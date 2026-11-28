@@ -1,6 +1,6 @@
 # Phone apps, part 09b: during the call (a locked phone, connection grades, more time, the chat)
 
-**Status:** a plan only. Written 20 November 2026 by the builder alone. Part of plan 45. Made
+**Status:** built (28 November 2026); see "As built" at the end. First written as a plan only. Written 20 November 2026 by the builder alone. Part of plan 45. Made
 when Astra's check split the first draft of part 09; its points are worked in. Brought up to
 date on 27 November 2026, after the website changed (the list is at the end).
 
@@ -139,3 +139,58 @@ This plan is read against the code once more on the day it is built.
 2. *The refusal for a bank dispute points to "your messages", which in the app will be
    something else.* Decision 4, with part 09a.
 3. *What is already built and wrong should not hide inside this part.* It is part 09a now.
+
+## As built (28 November 2026)
+
+Read against the code of the day first: nothing in `src/lib/extend` or `src/lib/quality` had
+changed since the plan was brought up to date. The first version was written by a terminal
+Claude from this plan; the plan's builder read it, ran the check scripts and walked the phones.
+
+**What was built, by decision:**
+
+1. *Camera off when the app is not at the front.* One plain rule, `whenAppMoves`
+   (`mobile/src/lib/during-rules.ts`, with tests), asked in `mobile/src/room/in-call.tsx`
+   whenever the phone says the app moved and whenever the camera or microphone goes on or off.
+2. *What each phone needs.* Android: the notice "In a call on Connect"
+   (`mobile/src/room/call-notice.ts`), a service of the microphone kind written into the app's
+   settings by `mobile/plugins/call-notice.js`. The camera check asks once, at "Join", for
+   permission to show notices (Android 13 and later), with one sentence on why. iPhone:
+   background sound is allowed in `mobile/app.json`. A microphone the phone dropped while the
+   app was away comes back on if the person had it on; one they muted stays muted.
+3. *Connection grades.* A twin address, `/api/app/calls/[id]/quality`, let in by the door;
+   `receiveNotes` skips only the "our own page" check for it. The website's address is unchanged.
+4. *More time.* The website's sentences moved, word for word, into `src/lib/extend/words.ts`,
+   and the website's call screen reads them from there. `src/lib/app-door/more-time.ts` turns
+   the shared reading of where the call stands into sentences, choices and prices; they come in
+   the `live` answer. Two new steps, `more-time` and `more-time-answer`, on the website's own
+   functions. Asking from the app passes "for the app" to `whyNoNewPayment`.
+5. *The chat.* LiveKit's own (`useChat`), behind a sixth button; both sides use the same topic.
+6. *The apps' switches.* With memberships off for the apps, time from a month is not offered
+   and the step refuses it; a choice the server itself puts on the card is still offered by
+   card, and then no word names a membership.
+
+**Where the build differs from the plan, or reads it one way:**
+
+- **"Other" (the customer's own number of minutes) is not in the app.** The website works a
+  typed number's price out in the browser; the app holds no price rule, so it offers the
+  server's 5, 10 and 15. Told to the founder.
+- **"Time was added to this call."** stands where the website says "10 minutes added.": once
+  the end has moved, the server's reading no longer names the request.
+- **A customer with a bank dispute sees the server's sentence in place of the card choices,**
+  before any press (the reading of "no try again"). The step refuses too.
+- **One new package, `react-native-background-actions` 4.1.1.** Nothing installed gives a
+  service of the microphone kind, and React Native stops an app's timers in the background
+  unless such a task runs; the video kit keeps its connection alive on timers.
+- **A person who refused the microphone gets no notice** (Android refuses a service of this
+  kind without it), so their call runs only while the app is in front.
+- **On an iPhone, "inactive" counts as not at the front** (control centre, a call banner): the
+  camera goes off there too.
+- The app's call page still says "paid from your membership" whatever the switch (`paidHow`,
+  part 08's); left, it is part 13's.
+
+**How it was tried:** `scripts/app-during-check.ts` (new, 59 checks: grades the app's way, a
+mixed app and website call, more time on a free call, by card with a real hold at Stripe in test
+mode, the bank refusing, an open bank dispute, a member's call with the switch on and off, "End
+call now" while a request waits). `app-room-check`, `app-calls-check`, `extend-check`,
+`refunds-check` and `member-calls-check` green. Lint, the type check and the unit tests pass
+for the website and the app. The walk on the phones is written under "On the phones" below.
