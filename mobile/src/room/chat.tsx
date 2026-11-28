@@ -73,7 +73,7 @@ export function ChatPanel({ words, lines, sending, bottom, onSend, onClose }: { 
 }
 
 const styles = StyleSheet.create({
-  panel: { position: "absolute", right: 0, bottom: 0, left: 0, top: "38%", backgroundColor: "rgba(12,10,9,0.94)", borderTopLeftRadius: 24, borderTopRightRadius: 24 },
+  panel: { position: "absolute", right: 0, bottom: 0, left: 0, top: "38%", backgroundColor: "#0c0a09", borderTopLeftRadius: 24, borderTopRightRadius: 24 },
   head: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 16, paddingTop: 12 },
   title: { color: "#ffffff", fontSize: type.body, fontWeight: "700", lineHeight: 22 },
   close: { minHeight: 44, justifyContent: "center", paddingHorizontal: 12 },

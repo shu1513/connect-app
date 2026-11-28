@@ -230,3 +230,35 @@ for the website and the app. The walk on the phones is written under "On the pho
   still reads the website's sentence about a longer request*; *the check script's helper looks
   at every overdue request in its own database* (it runs alone in one). All harmless; left.
 
+## On the phones (28 November 2026)
+
+**Android test phone (the customer in the app, the host on the website in a browser, a free
+test call):**
+
+- The camera check says once why a notice will show, and the phone asks its own question about
+  notices at "Join". Allowed.
+- In the call: six buttons, with "Chat". The phone's own list of running things shows the
+  call's service as "foreground", of the microphone kind, and its notice reads "In a call on
+  Connect. Touch to go back to the call."
+- The app sent to the background: on the website the customer's camera goes off within
+  seconds and the sound stays on. The phone locked for 80 seconds: still in the call, sound on,
+  connection "excellent". Touching the notice leads back to the call's screen, and the camera
+  is on again.
+- A camera the person switched off by hand stays off after leaving the app and coming back.
+- "Leave" takes the notice down.
+- The chat in both directions: a line written on the website shows in the app under the host's
+  name; a line written in the app shows on the website under the customer's name. The
+  keyboard pushes the writing box up. (The chat's panel let the buttons behind it show through;
+  its background is solid now.)
+- More time on a free call: in the last 90 seconds the app shows "Add time: +5 min, +10 min,
+  +15 min. The host is asked right away." After "+5 min": "Asked for 5 more minutes. Waiting
+  for Hana Host." The website shows the host "Cory Customer asks for 5 more minutes." with
+  Accept and Decline; after Accept the app says "Time was added to this call." and its clock
+  shows five minutes more. A call with no room after it shows the server's sentence instead of
+  choices.
+- The grades both people sent for these calls are in the database, the app's beside the
+  website's.
+
+Not tried on a phone here: more time paid by card and from a membership's month (the check
+script plays both against Stripe's test mode), a phone call coming in, headphones.
+
