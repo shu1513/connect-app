@@ -307,11 +307,12 @@ const styles = StyleSheet.create({
   report: { minHeight: 44, justifyContent: "center", paddingHorizontal: 12, borderRadius: 999, borderWidth: 1, borderColor: "#fca5a5" },
   reportWords: { color: "#fecaca", fontSize: type.small, fontWeight: "700", lineHeight: 20 },
   said: { color: "#ffffff", fontSize: type.body, lineHeight: 22 },
-  bar: { position: "absolute", right: 0, bottom: 0, left: 0, flexDirection: "row", justifyContent: "space-around", alignItems: "flex-start", paddingTop: 12, paddingHorizontal: 8, backgroundColor: "rgba(12,10,9,0.55)" },
+  bar: { position: "absolute", right: 0, bottom: 0, left: 0, flexDirection: "row", justifyContent: "space-around", alignItems: "flex-start", paddingTop: 12, paddingHorizontal: 4, backgroundColor: "rgba(12,10,9,0.55)" },
   button: { flex: 1, alignItems: "center", gap: 4, minHeight: 44 },
   dim: { opacity: 0.4 },
   round: { width: 52, height: 52, borderRadius: 26, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(255,255,255,0.22)" },
   roundOff: { backgroundColor: "#ffffff" },
   roundLeave: { backgroundColor: "#dc2626" },
-  label: { color: "#ffffff", fontSize: 12, lineHeight: 15, textAlign: "center" },
+  // Six buttons share the width of a narrow phone: the longest word under one ("Microphone") must fit on a line of its own.
+  label: { color: "#ffffff", fontSize: 11, lineHeight: 14, textAlign: "center" },
 });

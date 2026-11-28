@@ -259,8 +259,26 @@ test call):**
 - The grades both people sent for these calls are in the database, the app's beside the
   website's.
 
+**iPhone 18 Pro simulator (the same two-sided free call), on a fresh build with background
+sound allowed:**
+
+- No sentence about a notice on the camera check, and no question about notices (they are
+  Android's).
+- Six buttons. Their words were a size too large for an iPhone's width ("Microphon / e on");
+  they are a size smaller now and fit on both phones.
+- The chat in both directions, as on Android.
+- The app sent to the home screen for 75 seconds: still in the call, sound on, connection
+  "excellent"; back in the app the call's screen is as it was.
+- More time: the choices, "Asked for 5 more minutes. Waiting for Hana Host.", the host's Accept
+  on the website, "Time was added to this call." and five minutes more on the clock.
+- Not to be judged here: the camera going off and coming back. The simulator has no camera at
+  all (its picture is black from the start, and "camera on" does nothing in it). The rule that
+  decides is one and the same for both phones and is proven on Android; a real iPhone is part
+  20's.
+
 Not tried on a phone here: more time paid by card and from a membership's month (the check
-script plays both against Stripe's test mode), a phone call coming in, headphones.
+script plays both against Stripe's test mode), a phone call coming in, headphones, the
+keyboard on a real iPhone over the chat.
 
 ## Astra's closing look (28 November 2026): "not ready", four points, all small and all taken
 
