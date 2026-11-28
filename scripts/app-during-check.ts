@@ -427,9 +427,10 @@ async function main() {
       }
 
       // The way changed meanwhile: the month no longer covers what the screen showed as paid from it.
-      const free = (await monthNow()).freeCents;
+      // (What is free is moved to "expired", so that the month's places still add up to its total, as the database asks.)
+      const before = await monthNow();
       try {
-        await db.update(months).set({ freeCents: 0 }).where(eq(months.id, started.monthId));
+        await db.update(months).set({ freeCents: 0, expiredCents: before.expiredCents + before.freeCents }).where(eq(months.id, started.monthId));
         const changed = await askAs(id, member.jar, choiceOf(more, 5) ?? { minutes: 5, shown: { paidFrom: "membership" } });
         const byCard = extensionPriceCents(call.pricePer15Cents, 5);
         check("a press that shows \"from your membership\" when the month no longer covers it asks nothing, and says how it stands now", refusal(changed) === "not_valid" && /no longer covers this/.test(sentence(changed)) && sentence(changed).includes(`$${(byCard / 100).toFixed(2)}`) && (await requestsOf(id)).length === 0, `${changed.status} ${changed.text.slice(0, 200)}`);
@@ -439,7 +440,7 @@ async function main() {
         const offByCard = await live(id, member.jar);
         check("with memberships off for the apps it is still offered by card, since the server itself puts it on the card, and no word names a membership", (offByCard.more?.ask?.choices.length ?? 0) > 0 && offByCard.more?.ask?.choices.every((choice) => choice.shown?.paidFrom === "card") === true && !/membership/i.test(JSON.stringify(offByCard.more)), JSON.stringify(offByCard.more));
       } finally {
-        await db.update(months).set({ freeCents: free }).where(eq(months.id, started.monthId));
+        await db.update(months).set({ freeCents: before.freeCents, expiredCents: before.expiredCents }).where(eq(months.id, started.monthId));
         await setSwitches({ appMemberships: "on" });
       }
 
