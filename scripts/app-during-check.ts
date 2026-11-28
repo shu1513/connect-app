@@ -35,6 +35,7 @@ import type { AppCallLive, AppMoreTime, Refusal } from "../src/lib/app-door/type
 import { CARD_CONSENT_VERSION } from "../src/lib/booking/rules";
 import { extensionPriceCents } from "../src/lib/extend/rules";
 import { MORE_TIME_WORDS } from "../src/lib/extend/words";
+import { NOT_ASKED_IN_APP } from "../src/lib/app-door/more-time";
 import { TERMS_VERSION } from "../src/lib/terms";
 import { requireLocalDatabase } from "./local-only";
 import { whileDisputed } from "./stopped-customer";
@@ -275,7 +276,7 @@ async function main() {
       } finally {
         await db.update(schema.user).set({ pausedAt: null }).where(eq(schema.user.id, cust.id));
       }
-      check("someone whose account was paused a moment ago may still be in the call: their notes are taken, as on the website", paused.status === 204, `${paused.status}`);
+      check("someone whose account was paused a moment ago may still be in the call: their notes are taken, as on the website", paused.status === 204 && (await notesOf(open.id)).some((note) => note.seq === 4 && note.grade === "poor"), `${paused.status}`);
     }
 
     // ----------------------------------------------------------------------
@@ -351,7 +352,7 @@ async function main() {
       const asked = await askAs(id, cust.jar, choiceOf(more, 10) ?? { minutes: 10, shown: null });
       const [request] = await requestsOf(id);
       const extra = request ? await paymentOfRequest(request.id) : undefined;
-      check("the customer asks for 10 minutes: the server holds $13.33 on the saved card itself, and the host is asked", asked.status === 200 && (asked.json as { state?: string }).state === "waiting" && extra?.status === "held" && extra.bookedCents === 1333, `${asked.status} ${asked.text.slice(0, 160)}`);
+      check("the customer asks for 10 minutes: the server holds $13.33 on the saved card itself, and the host is asked", asked.status === 200 && (asked.json as { state?: string }).state === "waiting" && extra?.status === "held" && extra.bookedCents === 1333, `${asked.status} ${keys(asked.json)}`);
       check("there is no card sheet: the answer carries no secret of Stripe's, only where the request stands", keys(asked.json) === "state" && !/secret|pi_|seti_/.test(asked.text));
       const intent = extra?.stripePaymentIntentId ? await stripe().paymentIntents.retrieve(extra.stripePaymentIntentId) : null;
       check("Stripe holds it as a payment of its own, on the same card", intent?.status === "requires_capture" && intent.amount_capturable === 1333 && intent.payment_method === card.id, `${intent?.status}`);
@@ -439,6 +440,9 @@ async function main() {
         await setSwitches({ appMemberships: "off" });
         const offByCard = await live(id, member.jar);
         check("with memberships off for the apps it is still offered by card, since the server itself puts it on the card, and no word names a membership", (offByCard.more?.ask?.choices.length ?? 0) > 0 && offByCard.more?.ask?.choices.every((choice) => choice.shown?.paidFrom === "card") === true && !/membership/i.test(JSON.stringify(offByCard.more)), JSON.stringify(offByCard.more));
+        // A press that the shared code refuses in a sentence about a membership (here: the card price sent is not the price) is told otherwise.
+        const wrongPrice = await askAs(id, member.jar, { minutes: 5, shown: { paidFrom: "card", priceCents: byCard + 1 } });
+        check("and a press refused there is told so in words that name no membership, with nothing written", refusal(wrongPrice) === "not_valid" && sentence(wrongPrice) === NOT_ASKED_IN_APP && (await requestsOf(id)).length === 0, `${wrongPrice.status} ${refusal(wrongPrice)}`);
       } finally {
         await db.update(months).set({ freeCents: before.freeCents, expiredCents: before.expiredCents }).where(eq(months.id, started.monthId));
         await setSwitches({ appMemberships: "on" });

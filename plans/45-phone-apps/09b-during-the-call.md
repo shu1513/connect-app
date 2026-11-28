@@ -194,3 +194,39 @@ mode, the bank refusing, an open bank dispute, a member's call with the switch o
 call now" while a request waits). `app-room-check`, `app-calls-check`, `extend-check`,
 `refunds-check` and `member-calls-check` green. Lint, the type check and the unit tests pass
 for the website and the app. The walk on the phones is written under "On the phones" below.
+
+## Astra's first look at the code (28 November 2026): "not ready", six and five points
+
+**Taken:**
+
+- *The camera could come back on against the person's own press.* Someone presses "camera off"
+  and locks the phone at once; the video kit still said "on" when the app left, so unlocking
+  switched it on again. What is kept now is the person's own last choice (as for the
+  microphone), not what the kit says at that instant (`whenAppMoves`, with tests).
+- *A refusal could name a membership while memberships are off for the apps* ("your membership
+  has no saved card any more", "your membership time no longer covers this"). Such a refusal
+  now reaches the app as "That could not be asked. Nothing was added and nothing is held. Look
+  at the choices again." (`refusalForApp`, with tests; `app-during-check` plays a real press).
+- *The check script printed the start of an answer before testing it for a secret.* It prints
+  the answer's field names now. And it checks that a paused person's note was really kept.
+
+**Not taken, with the reasons:**
+
+- *Switch the camera off when Android's notification shade is pulled over the call.* Android
+  says "blur" for the app's own dialogs too (the question before "End call now"), so the camera
+  would go off on the person's own press. The person is still holding the phone at the call;
+  the rule is for another app in front and a locked phone, as the plan says.
+- *A host on the phone can accept more time that a website customer pays from a membership's
+  month, while memberships are off for the apps.* The switch is about what a member is offered
+  and can start in the app. The host starts nothing of a membership: she answers a request in a
+  call the app already lets her hold, and her question names no membership. Refusing would
+  leave a host on the phone unable to say yes during a live call.
+- *The app's step accepts a number of minutes the screen does not offer* (7, say). The server
+  works the price out by its own rule whatever is sent, as it does for the website's "Other";
+  a changed copy of the app can only ask for what its own person then pays.
+- *After a failed reading, an old choice can be pressed a second time* (refused by the server);
+  *"Decline" can succeed in the moment after "End call now"* (the request ends either way, and
+  the same on the website); *a customer with a bank dispute whose month covers every choice
+  still reads the website's sentence about a longer request*; *the check script's helper looks
+  at every overdue request in its own database* (it runs alone in one). All harmless; left.
+

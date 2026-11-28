@@ -1,6 +1,7 @@
 import { answer, appRequest, refuse } from "@/lib/app-door/gate";
 import { callPageFor } from "@/lib/app-door/calls";
 import { switchesForApps } from "@/lib/app-door/start";
+import { refusalForApp } from "@/lib/app-door/more-time";
 import type { AppBlocked, AppEnded, AppMoreTimeAnswered, AppMoreTimeAsked, AppPass, AppPayStep } from "@/lib/app-door/types";
 import { cancelledWords } from "@/lib/call-page/words";
 import { answerExtensionOfCall, askForMoreTime, ExtendError, WayChanged } from "@/lib/extend/extend";
@@ -131,7 +132,8 @@ export async function POST(request: Request, ctx: RouteContext<"/api/app/calls/[
         if (error instanceof WayChanged && error.way.paidFrom === "membership" && membershipsOff) return refuse("switched_off");
         // Nothing was asked and nothing is held, in the server's own sentence: the way or the price changed, the bank
         // said no, it is too late, a bank dispute. The app shows it and reads where the call stands again.
-        if (error instanceof ExtendError) return error.message === "Call not found." ? refuse("not_found") : refuse("not_valid", error.message);
+        // (With memberships off for the apps, never in a sentence that names a membership.)
+        if (error instanceof ExtendError) return error.message === "Call not found." ? refuse("not_found") : refuse("not_valid", refusalForApp(error.message, membershipsOff));
         console.error(`[more time] asking failed for call ${id}, from the app`, error);
         return notKnown();
       }

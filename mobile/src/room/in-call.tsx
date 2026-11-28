@@ -118,7 +118,7 @@ export function InCall(props: {
     <LiveKitRoom room={room} serverUrl={props.pass.serverUrl} token={props.pass.token} connect audio={props.choices.microphone} video={video} onError={failed}>
       {PICTURES_ALLOWED ? null : <NoPictures />}
       <QualityNotes callId={props.callId} pace={props.quality} serverNow={props.serverNow} />
-      <Stage words={props.words} other={props.other} wantsMicrophone={props.choices.microphone} clock={props.clock} early={props.early} more={props.more} onLeave={props.onLeave} onEndNow={props.onEndNow} onProblem={props.onProblem} />
+      <Stage words={props.words} other={props.other} wantsCamera={props.choices.camera} wantsMicrophone={props.choices.microphone} clock={props.clock} early={props.early} more={props.more} onLeave={props.onLeave} onEndNow={props.onEndNow} onProblem={props.onProblem} />
     </LiveKitRoom>
   );
 }
@@ -126,7 +126,7 @@ export function InCall(props: {
 /** More time, as the call's screen hands it in: the server's word, and what is on its way. */
 export type MoreTimeProps = { shown: AppMoreTime | null; added: string | null; notice: string | null; busy: string | null; answering: boolean; onAsk: (choice: MoreTimeChoice) => void; onAnswer: (id: string, accept: boolean) => void };
 
-function Stage({ words, other, wantsMicrophone, clock, early, more, onLeave, onEndNow, onProblem }: { words: Words; other: string; wantsMicrophone: boolean; clock: { text: string; last: boolean }; early: boolean; more: MoreTimeProps; onLeave: () => void; onEndNow: () => void; onProblem: (words: string) => void }) {
+function Stage({ words, other, wantsCamera, wantsMicrophone, clock, early, more, onLeave, onEndNow, onProblem }: { words: Words; other: string; wantsCamera: boolean; wantsMicrophone: boolean; clock: { text: string; last: boolean }; early: boolean; more: MoreTimeProps; onLeave: () => void; onEndNow: () => void; onProblem: (words: string) => void }) {
   const insets = useSafeAreaInsets();
   const watch = useWatch();
   const tracks = useTracks([Track.Source.Camera, Track.Source.ScreenShare]);
@@ -153,8 +153,11 @@ function Stage({ words, other, wantsMicrophone, clock, early, more, onLeave, onE
   // The person's own last choice for the microphone: what they entered with, then each press. A microphone the phone
   // dropped while the app was away (a phone call took it, say) comes on again only if this says so.
   const microphoneWanted = useRef(wantsMicrophone);
+  // The same for the camera: what comes back on is what the person last chose, not what the video kit said at the
+  // instant the app left (a press that was not carried out yet must not be undone by locking the phone).
+  const cameraWanted = useRef(wantsCamera);
   useEffect(() => {
-    const step = whenAppMoves(away.current, { atFront, cameraOn: isCameraEnabled, microphoneOn: isMicrophoneEnabled, microphoneWanted: microphoneWanted.current });
+    const step = whenAppMoves(away.current, { atFront, cameraOn: isCameraEnabled, cameraWanted: cameraWanted.current, microphoneOn: isMicrophoneEnabled, microphoneWanted: microphoneWanted.current });
     away.current = step.away;
     if (step.camera === "off") void localParticipant.setCameraEnabled(false).catch(() => {});
     if (step.camera === "on") void localParticipant.setCameraEnabled(true, { facingMode: front ? "user" : "environment" }).catch(() => onProblem(words.cameraRefused));
@@ -193,7 +196,13 @@ function Stage({ words, other, wantsMicrophone, clock, early, more, onLeave, onE
     await localParticipant.setMicrophoneEnabled(!isMicrophoneEnabled).catch(() => onProblem(words.microphoneRefused));
   }
   async function camera() {
-    await localParticipant.setCameraEnabled(!isCameraEnabled, { facingMode: front ? "user" : "environment" }).catch(() => onProblem(words.cameraRefused));
+    const wanted = !isCameraEnabled;
+    cameraWanted.current = wanted;
+    await localParticipant.setCameraEnabled(wanted, { facingMode: front ? "user" : "environment" }).catch(() => {
+      // The phone refused: the camera is as it was, and that is what is kept.
+      cameraWanted.current = !wanted;
+      onProblem(words.cameraRefused);
+    });
   }
   async function turn() {
     const track = localParticipant.getTrackPublication(Track.Source.Camera)?.videoTrack;

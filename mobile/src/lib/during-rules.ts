@@ -19,7 +19,7 @@ export function isAtFront(state: string): boolean {
   return state === "active";
 }
 
-/** Kept while the app is not at the front: whether the camera was on when it left. Null while the app is at the front. */
+/** Kept while the app is not at the front: whether the person had the camera on when it left (their own last choice). Null while the app is at the front. */
 export type Away = { cameraWasOn: boolean } | null;
 
 /**
@@ -27,19 +27,18 @@ export type Away = { cameraWasOn: boolean } | null;
  * front and whenever one of the two goes on or off.
  *
  * Not at the front: the sound goes on, the camera goes off. Nobody is on camera without the call
- * on their screen. What the camera was is kept. (A camera that only comes on after the app has
- * left, because entering the call finished behind another app, is switched off too, and counts as
- * having been on.)
+ * on their screen. What is kept is the person's own last choice for the camera (`cameraWanted`:
+ * what they entered with, then each press), not what the video kit says at that instant: someone
+ * who presses "camera off" and locks the phone at once must not find it on again. (A camera that
+ * only comes on after the app has left, because entering the call finished behind another app,
+ * is switched off too.)
  *
- * Back at the front: the camera comes on again only if it was on before. And the microphone comes
+ * Back at the front: the camera comes on again only if the person had it on. And the microphone comes
  * on again if the person had it on and the phone dropped it meanwhile (a phone call took it, say):
  * `microphoneWanted` is the person's own last choice, so a microphone they muted stays muted.
  */
-export function whenAppMoves(away: Away, now: { atFront: boolean; cameraOn: boolean; microphoneOn: boolean; microphoneWanted: boolean }): { away: Away; camera: "off" | "on" | "leave"; microphone: "on" | "leave" } {
-  if (!now.atFront) {
-    if (away === null) return { away: { cameraWasOn: now.cameraOn }, camera: now.cameraOn ? "off" : "leave", microphone: "leave" };
-    return now.cameraOn ? { away: { cameraWasOn: true }, camera: "off", microphone: "leave" } : { away, camera: "leave", microphone: "leave" };
-  }
+export function whenAppMoves(away: Away, now: { atFront: boolean; cameraOn: boolean; cameraWanted: boolean; microphoneOn: boolean; microphoneWanted: boolean }): { away: Away; camera: "off" | "on" | "leave"; microphone: "on" | "leave" } {
+  if (!now.atFront) return { away: away ?? { cameraWasOn: now.cameraWanted }, camera: now.cameraOn ? "off" : "leave", microphone: "leave" };
   if (away === null) return { away: null, camera: "leave", microphone: "leave" };
   return { away: null, camera: away.cameraWasOn && !now.cameraOn ? "on" : "leave", microphone: now.microphoneWanted && !now.microphoneOn ? "on" : "leave" };
 }

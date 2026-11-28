@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { MORE_TIME_WORDS } from "@/lib/extend/words";
-import { moreTimeFor } from "./more-time";
+import { moreTimeFor, NOT_ASKED_IN_APP, refusalForApp } from "./more-time";
 
 /** Stands for the sentence the address hands in for a customer who cannot start a new card payment (src/lib/disputes/paying.ts, which needs a database to be read). */
 const STOPPED_IN_APP = "You cannot start anything new that costs money on Connect right now.";
@@ -94,5 +94,19 @@ describe("more time, as the phone app is told it: the host", () => {
   });
   it("is told nothing about the customer's choices or an earlier request", () => {
     expect(asHost(standing(60, { lastExtension: { id: "r", minutes: 10, status: "declined" }, addTime: paid }))).toBeNull();
+  });
+});
+
+describe("a refusal of a press, as the phone app is told it", () => {
+  const noCard = "Time cannot be added to this call by card, because your membership has no saved card any more. The call ends as booked.";
+  const bank = "Your card could not be used for the extra time.";
+  it("is the server's own sentence", () => {
+    expect(refusalForApp(noCard, false)).toBe(noCard);
+    expect(refusalForApp(bank, true)).toBe(bank);
+  });
+  it("names no membership while memberships are off for the apps", () => {
+    expect(refusalForApp(noCard, true)).toBe(NOT_ASKED_IN_APP);
+    expect(refusalForApp("Your membership time no longer covers this. It would be paid by card: $6.67.", true)).toBe(NOT_ASKED_IN_APP);
+    expect(NOT_ASKED_IN_APP).not.toMatch(/membership/i);
   });
 });
