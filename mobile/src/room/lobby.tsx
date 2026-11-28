@@ -3,6 +3,7 @@ import { createLocalAudioTrack, createLocalVideoTrack, type LocalVideoTrack } fr
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { AppState, Linking, PermissionsAndroid, Platform, StyleSheet, View } from "react-native";
 import type { AppRoom } from "../../../src/lib/app-door/types";
+import { asksForNotices } from "@/lib/during-rules";
 import { Button, Loading, Notice, Tick, Words } from "@/ui/pieces";
 import { useColors } from "@/ui/theme";
 
@@ -15,6 +16,14 @@ type May = { camera: boolean; microphone: boolean; asked: boolean };
  * shown, and does not ask again.
  */
 let askedSinceOpened = false;
+
+/**
+ * Android: the same for notices. While the person is in a call the phone shows a notice at its top
+ * (plans/45-phone-apps/09b-during-the-call.md, decision 2), and a newer Android phone only shows an
+ * app's notices once the person has allowed them. Asked once, at "Join"; after a "no" the call
+ * goes on all the same, without the notice being seen.
+ */
+let askedForNoticesSinceOpened = false;
 
 /**
  * The check before entering a call (plans/45-phone-apps/09-the-call.md, decision 2): the person
@@ -91,6 +100,8 @@ export function Lobby({
   };
   /** Counts the looks at what the phone allows: each one tries the camera's picture afresh (it may have been allowed, or taken away, in the phone's settings meanwhile). */
   const [looked, setLooked] = useState(0);
+  /** Android: whether the phone would be asked to allow notices at "Join" (then the sentence on why is shown first). */
+  const [noticesToAsk, setNoticesToAsk] = useState(false);
 
   /** Looks at what the phone allows, without asking for anything. */
   const look = useCallback(async () => {
@@ -109,7 +120,8 @@ export function Lobby({
       setLooked((count) => count + 1);
       return;
     }
-    const [seen, heard] = await Promise.all([PermissionsAndroid.check(PermissionsAndroid.PERMISSIONS.CAMERA), PermissionsAndroid.check(PermissionsAndroid.PERMISSIONS.RECORD_AUDIO)]);
+    const [seen, heard, noticed] = await Promise.all([PermissionsAndroid.check(PermissionsAndroid.PERMISSIONS.CAMERA), PermissionsAndroid.check(PermissionsAndroid.PERMISSIONS.RECORD_AUDIO), PermissionsAndroid.check(PermissionsAndroid.PERMISSIONS.POST_NOTIFICATIONS)]);
+    if (alive.current) setNoticesToAsk(asksForNotices({ platform: Platform.OS, version: Number(Platform.Version), allowed: noticed, askedSinceOpened: askedForNoticesSinceOpened }));
     changeMay({ camera: seen, microphone: heard, asked: askedSinceOpened || (seen && heard) });
   }, [changeMay]);
   useEffect(() => {
@@ -132,6 +144,17 @@ export function Lobby({
     if (!got) return;
     askedSinceOpened = true;
     changeMay({ camera: got?.[CAMERA] === PermissionsAndroid.RESULTS.GRANTED, microphone: got?.[RECORD_AUDIO] === PermissionsAndroid.RESULTS.GRANTED, asked: true });
+  }
+
+  /** "Join": the phone is first asked to allow notices, where that is still to be asked. Whatever the answer, the person enters. */
+  async function join() {
+    if (noticesToAsk) {
+      askedForNoticesSinceOpened = true;
+      setNoticesToAsk(false);
+      await PermissionsAndroid.request(PermissionsAndroid.PERMISSIONS.POST_NOTIFICATIONS).catch(() => null);
+    }
+    tell();
+    onJoin();
   }
 
   // The person's own camera, only while it is wanted and allowed. It is let go when this check is left.
@@ -187,11 +210,8 @@ export function Lobby({
       {may.camera ? <Tick label={words.cameraOn} checked={camera} onChange={changeCamera} /> : <Notice>{words.cameraRefused}</Notice>}
       {may.microphone ? <Tick label={words.microphoneOn} checked={microphone} onChange={changeMicrophone} /> : <Notice>{words.microphoneRefused}</Notice>}
       {!may.camera || !may.microphone ? <Button label={words.openSettings} kind="plain" onPress={() => void Linking.openSettings().catch(() => {})} /> : null}
-      <Button label={joining ? words.joining : words.join} busy={joining} onPress={() => {
-          tell();
-          onJoin();
-        }}
-      />
+      {noticesToAsk ? <Words soft>{words.noticeWhy}</Words> : null}
+      <Button label={joining ? words.joining : words.join} busy={joining} onPress={() => void join()} />
     </View>
   );
 }

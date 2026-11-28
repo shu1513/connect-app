@@ -62,6 +62,19 @@ export type CallPage = {
 };
 
 /**
+ * The other person of a call, as the one looking knows them: a customer knows their host by the
+ * display name on the host's page, never by the host's account name.
+ */
+export async function otherNameOf(call: Pick<Call, "hostId" | "customerId">, role: "host" | "customer"): Promise<string | null> {
+  if (role === "customer") {
+    const [hostProfile] = await db.select({ displayName: schema.hostProfiles.displayName }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, call.hostId));
+    return hostProfile?.displayName ?? null;
+  }
+  const [person] = await db.select({ name: schema.user.name }).from(schema.user).where(eq(schema.user.id, call.customerId));
+  return person?.name ?? null;
+}
+
+/**
  * The page of one call, for one of its two people; null for anyone else, whether or not the call
  * exists. With `sync`, a hold that is waiting is first asked about at Stripe (coming back from a
  * bank's approval, or reloading): the website's page does that as it loads, the phone app asks
@@ -76,10 +89,7 @@ export async function gatherCallPage(userId: string, callId: string, now: Date, 
     payment = await syncHold(payment.id, now).catch(() => payment);
   }
 
-  const otherId = role === "host" ? call.customerId : call.hostId;
-  const [person] = await db.select({ name: schema.user.name }).from(schema.user).where(eq(schema.user.id, otherId));
-  // A customer knows their host by the display name on the host's page, never by the host's account name.
-  const [hostProfile] = role === "customer" ? await db.select({ displayName: schema.hostProfiles.displayName }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, call.hostId)) : [];
+  const otherName = await otherNameOf(call, role);
   // The host's own note about this customer. Fetched only for the host, with the person looking as the host:
   // nothing of it is in what the customer gets.
   // Withheld while the customer's details are (src/lib/home/customer-details.ts): his account paused or closed, or a
@@ -115,7 +125,7 @@ export async function gatherCallPage(userId: string, callId: string, now: Date, 
     role,
     payment,
     // A customer knows the host by the name on her page, and by nothing else: never by her account name.
-    otherName: role === "customer" ? (hostProfile?.displayName ?? null) : (person?.name ?? null),
+    otherName,
     about,
     bookedPrice,
     pricePer15: payment ? formatMoney(payment.pricePer15Cents) : null,

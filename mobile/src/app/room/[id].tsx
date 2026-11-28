@@ -3,16 +3,17 @@ import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { DisconnectReason } from "livekit-client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import type { AppCallLive, AppEnded, AppPass, AppRoom } from "../../../../src/lib/app-door/types";
+import type { AppCallLive, AppEnded, AppMoreTimeAnswered, AppMoreTimeAsked, AppPass, AppRoom } from "../../../../src/lib/app-door/types";
 import { ask } from "@/lib/api";
 import { UNREACHABLE } from "@/lib/api-rules";
 import { sameId } from "@/lib/book-rules";
 import { PLAIN_HTTP_ALLOWED } from "@/lib/config";
 import { useWatch } from "@/lib/here";
 import { useOpening } from "@/lib/opening";
-import { clockLine, isEnded, isLive, isPass, isRoom, laterEnd, notTheMoment, readRoomAgainAfterLoss, readRoomAgainAfterRefusal } from "@/lib/room-rules";
+import { clockLine, isEnded, isLive, isMoreTimeAnswered, isMoreTimeAsked, isPass, isRoom, laterEnd, notTheMoment, readRoomAgainAfterLoss, readRoomAgainAfterRefusal } from "@/lib/room-rules";
 import { InCall } from "@/room/in-call";
 import { Lobby } from "@/room/lobby";
+import type { MoreTimeChoice } from "@/room/more-time";
 import { BackLink, Button, Card, Loading, Notice, Page, Words } from "@/ui/pieces";
 import { type, useColors } from "@/ui/theme";
 
@@ -126,16 +127,28 @@ function OneRoom({ id }: { id: string }) {
     }, 1000);
     return () => clearInterval(timer);
   }, []);
+  /** The same reading of the server's clock at any moment, for the notes about the connection that the call sends in the background. */
+  const serverNow = useCallback(() => (clock.current ? clock.current.server + performance.now() - clock.current.at : Date.now()), []);
 
   // The call's end as far as this screen knows. It only ever moves later (when time is added).
   const knownEnd = useRef(0);
   const [endsAt, setEndsAt] = useState<number | null>(null);
+  /** The end has just moved later: said for a moment, beside the clock that shows the new time. */
+  const [added, setAdded] = useState(false);
   const followEnd = useCallback((said: string) => {
     const end = laterEnd(knownEnd.current, said);
     if (end === knownEnd.current) return;
+    // (Not the first end this screen learns: that one was not added to anything.)
+    if (knownEnd.current !== 0) setAdded(true);
     knownEnd.current = end;
     setEndsAt(end);
   }, []);
+  useEffect(() => {
+    if (!added) return undefined;
+    // News for a moment, not for the rest of the call.
+    const timer = setTimeout(() => setAdded(false), 20_000);
+    return () => clearTimeout(timer);
+  }, [added]);
 
   /**
    * What the screen needs before anyone enters. Gives back whether Connect answered (with the room, or with a
@@ -256,6 +269,46 @@ function OneRoom({ id }: { id: string }) {
       if (here()) setCheckedEnd(checking);
     })();
   }, [timeUp, endsAt, refresh]);
+
+  // --- More time (plans/45-phone-apps/09b-during-the-call.md, decision 4) ---------------------------
+  // The choices, their prices, how each is paid and where a request stands all come with the answer above. The app
+  // sends back what it was shown and reads the answer again; it holds no price and no rule, and shows no card sheet.
+  /** The words of the choice that was pressed, while the press is on its way. */
+  const [moreBusy, setMoreBusy] = useState<string | null>(null);
+  const [answering, setAnswering] = useState(false);
+  /** The server's sentence when a press was refused: the way or the price changed, the bank said no, it is too late. */
+  const [moreNotice, setMoreNotice] = useState<string | null>(null);
+  /** A press is being sent: a second one does not send twice. */
+  const moreSending = useRef(false);
+
+  async function askMore(choice: MoreTimeChoice) {
+    if (moreSending.current) return;
+    moreSending.current = true;
+    const still = watch();
+    setMoreNotice(null);
+    setMoreBusy(choice.busy);
+    // What the server said about this choice goes back with the press, exactly as it came.
+    const answer = await ask<AppMoreTimeAsked>(`${path}/more-time`, { body: { minutes: choice.minutes, shown: choice.shown } });
+    if (still() && !(answer.ok && isMoreTimeAsked(answer.data))) setMoreNotice(answer.ok ? UNREACHABLE : answer.message);
+    // Where the request stands now, and what can be asked next, is the server's to say.
+    await refresh();
+    moreSending.current = false;
+    setMoreBusy(null);
+  }
+
+  async function answerMore(extensionId: string, accept: boolean) {
+    if (moreSending.current) return;
+    moreSending.current = true;
+    const still = watch();
+    setMoreNotice(null);
+    setAnswering(true);
+    const answer = await ask<AppMoreTimeAnswered>(`${path}/more-time-answer`, { body: { extensionId, accept } });
+    if (still() && !(answer.ok && isMoreTimeAnswered(answer.data))) setMoreNotice(answer.ok ? UNREACHABLE : answer.message);
+    // The call's new end, if there is one, comes with this reading: the clock moves only when the server says so.
+    await refresh();
+    moreSending.current = false;
+    setAnswering(false);
+  }
 
   /**
    * Reads the room again before the camera check is offered (once more): what the screen read when it was opened
@@ -471,7 +524,33 @@ function OneRoom({ id }: { id: string }) {
   if (pass) {
     return (
       <View style={styles.fill}>
-        <InCall key={pass.token} pass={pass} choices={choices} words={words} clock={line} onLost={lost} onLeave={leave} early={now < startsAt} onEndNow={() => void endNow()} onProblem={setNotice} />
+        <InCall
+          key={pass.token}
+          callId={id}
+          other={room.other}
+          pass={pass}
+          choices={choices}
+          words={words}
+          clock={line}
+          onLost={lost}
+          onLeave={leave}
+          early={now < startsAt}
+          onEndNow={() => void endNow()}
+          onProblem={setNotice}
+          quality={room.quality}
+          serverNow={serverNow}
+          // More time is only spoken of near the call's end, while this screen is asking the server where the call
+          // stands: what an earlier answer said is not shown once the asking has stopped.
+          more={{
+            shown: watching ? (live?.moreTime ?? null) : null,
+            added: added ? words.timeAdded : null,
+            notice: watching ? moreNotice : null,
+            busy: moreBusy,
+            answering,
+            onAsk: (choice) => void askMore(choice),
+            onAnswer: (extensionId, accept) => void answerMore(extensionId, accept),
+          }}
+        />
         {notice ? (
           <View style={styles.over} pointerEvents="box-none">
             <Pressable accessibilityRole="alert" accessibilityLabel={notice} onPress={() => setNotice(null)} style={[styles.overNotice, { backgroundColor: colors.notice, borderColor: colors.noticeLine }]}>

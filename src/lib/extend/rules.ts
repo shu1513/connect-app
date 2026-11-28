@@ -80,3 +80,17 @@ export function minutesProblem(minutes: number, fits: number): string | null {
 export function extensionPriceCents(pricePer15Cents: number, minutes: number): number {
   return bookedTotalCents(pricePer15Cents, minutes * 60);
 }
+
+/**
+ * What a call screen says it showed for a request on a member's call, as it came in the request:
+ * `{ paidFrom: "membership" }`, or `{ paidFrom: "card", priceCents }`. Anything else is read as
+ * nothing shown. One reading for the website's address and the phone app's, so neither can take
+ * for "shown" what the other would not.
+ */
+export function readShown(sent: unknown): { paidFrom: "membership" } | { paidFrom: "card"; priceCents: number } | undefined {
+  if (sent === null || typeof sent !== "object") return undefined;
+  const { paidFrom, priceCents } = sent as { paidFrom?: unknown; priceCents?: unknown };
+  if (paidFrom === "membership") return { paidFrom: "membership" };
+  if (paidFrom === "card") return { paidFrom: "card", priceCents: Number(priceCents) };
+  return undefined;
+}

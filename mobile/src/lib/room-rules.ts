@@ -3,7 +3,7 @@
  * (plans/45-phone-apps/09-the-call.md): checking the server's answers before a screen reads them,
  * and the clock line. Plain logic with no phone in it, so it can be tested on its own.
  */
-import type { AppBlocked, AppCallLive, AppEnded, AppEndedScreen, AppPass, AppReportForm, AppReportSent, AppRoom } from "../../../src/lib/app-door/types";
+import type { AppBlocked, AppCallLive, AppEnded, AppEndedScreen, AppMoreTime, AppMoreTimeAnswered, AppMoreTimeAsked, AppPass, AppReportForm, AppReportSent, AppRoom } from "../../../src/lib/app-door/types";
 import { isId } from "./book-rules";
 import { clockWords } from "./home-rules";
 
@@ -18,6 +18,8 @@ export const ROOM_WORD_NAMES = [
   "endNow", "endNowSure", "endNowSureEarly", "endNowYes", "endNowNo", "ending", "endFailed", "tryAgain", "notJoined", "left", "otherCameraOff", "sharing", "reconnecting", "joinAgain",
   "cameraWhy", "microphoneWhy", "cameraRefused", "microphoneRefused", "openSettings", "cameraOn", "cameraOff", "microphoneOn", "microphoneOff", "turnCamera", "loudspeaker", "earpiece",
   "leave", "youLeft", "backToCall",
+  // Part 09b: time that was added, the notice of a call under way (Android), and the chat.
+  "timeAdded", "noticeTitle", "noticeText", "noticeWhy", "chat", "chatNew", "chatEmpty", "chatWrite", "chatSend", "chatClose", "chatYou", "chatNotSent",
 ] as const;
 
 /** Whether an answer really is what the call's screen needs before anyone enters. */
@@ -25,6 +27,7 @@ export function isRoom(data: unknown): data is AppRoom {
   if (!isThing(data) || !isId(data.id) || !(data.role === "customer" || data.role === "host") || !isText(data.other) || data.other.trim() === "") return false;
   if (!isMoment(data.startsAt) || !isMoment(data.endsAt) || !isMoment(data.opensAt) || !isMoment(data.serverNow) || typeof data.ready !== "boolean") return false;
   if (!isCount(data.watchSeconds) || !isCount(data.askEverySeconds) || !isCount(data.countdownSeconds)) return false;
+  if (!isThing(data.quality) || !isCount(data.quality.confirmEverySeconds) || !isCount(data.quality.sendEverySeconds) || !isCount(data.quality.perBatch)) return false;
   if (data.about !== null && !(isThing(data.about) && isText(data.about.title) && isText(data.about.text))) return false;
   const words = data.words;
   return isThing(words) && ROOM_WORD_NAMES.every((name) => isText(words[name]) && words[name] !== "");
@@ -40,9 +43,45 @@ export function isPass(data: unknown, options: { plain?: boolean } = {}): data i
   return isMoment(data.endsAt) && isMoment(data.serverNow);
 }
 
-/** Whether an answer really says where a call stands. */
+/** Whether an answer really says where a call stands. What it says about more time is either nothing, or whole. */
 export function isLive(data: unknown): data is AppCallLive {
-  return isThing(data) && isMoment(data.endsAt) && isMoment(data.serverNow) && typeof data.cancelled === "boolean" && typeof data.safetyEnded === "boolean";
+  if (!isThing(data) || !isMoment(data.endsAt) || !isMoment(data.serverNow) || typeof data.cancelled !== "boolean" || typeof data.safetyEnded !== "boolean") return false;
+  return data.moreTime === null || isMoreTime(data.moreTime);
+}
+
+/**
+ * Whether what the server says about more time is whole (plans/45-phone-apps/09b-during-the-call.md, decision 4):
+ * every sentence there, every choice with its words and with what goes back when it is pressed. The screen
+ * shows a price or a way of paying only as the server wrote it, so nothing half-read is shown.
+ */
+export function isMoreTime(data: unknown): data is AppMoreTime {
+  const said = (value: unknown): value is string => isText(value) && value.trim() !== "";
+  if (!isThing(data) || !(data.words === null || said(data.words))) return false;
+  const { ask, answer } = data;
+  if (ask !== null) {
+    if (!isThing(ask) || !said(ask.title) || !said(ask.small) || !Array.isArray(ask.choices)) return false;
+    const whole = ask.choices.every((choice) => {
+      if (!isThing(choice) || !isCount(choice.minutes) || !Number.isInteger(choice.minutes) || !said(choice.label) || !said(choice.busy)) return false;
+      const shown = choice.shown;
+      // How the server said it would be paid: handed back with the press exactly as it came.
+      return shown === null || (isThing(shown) && (shown.paidFrom === "membership" || (shown.paidFrom === "card" && typeof shown.priceCents === "number" && Number.isFinite(shown.priceCents))));
+    });
+    if (!whole) return false;
+  }
+  if (answer !== null) {
+    if (!isThing(answer) || !isId(answer.id) || !said(answer.words) || !(answer.accept === null || said(answer.accept)) || !said(answer.decline)) return false;
+  }
+  return true;
+}
+
+/** Whether an answer really says that a request for more time was written. */
+export function isMoreTimeAsked(data: unknown): data is AppMoreTimeAsked {
+  return isThing(data) && (data.state === "waiting" || data.state === "checking");
+}
+
+/** Whether an answer really says what became of a request the host answered. */
+export function isMoreTimeAnswered(data: unknown): data is AppMoreTimeAnswered {
+  return isThing(data) && (data.answer === "accepted" || data.answer === "declined");
 }
 
 export function isEnded(data: unknown): data is AppEnded {

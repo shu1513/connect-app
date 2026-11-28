@@ -1,7 +1,10 @@
 import { answer, appRequest, refuse } from "@/lib/app-door/gate";
 import { callPageFor } from "@/lib/app-door/calls";
-import type { AppBlocked, AppEnded, AppPass, AppPayStep } from "@/lib/app-door/types";
+import { switchesForApps } from "@/lib/app-door/start";
+import type { AppBlocked, AppEnded, AppMoreTimeAnswered, AppMoreTimeAsked, AppPass, AppPayStep } from "@/lib/app-door/types";
 import { cancelledWords } from "@/lib/call-page/words";
+import { answerExtensionOfCall, askForMoreTime, ExtendError, WayChanged } from "@/lib/extend/extend";
+import { readShown } from "@/lib/extend/rules";
 import { callForParticipant } from "@/lib/payments/access";
 import { cancelCallWith } from "@/lib/payments/cancel";
 import { MoneyError, OutcomeUnknownError } from "@/lib/payments/operations";
@@ -48,13 +51,21 @@ function refusalOf(step: StepRefused): Response {
  *                                            person of this call. Only the call is named; who that person is, is
  *                                            worked out here
  *
+ * And during the call (plans/45-phone-apps/09b-during-the-call.md, decision 4), on the functions the website's
+ * call screen uses (src/lib/extend/extend.ts):
+ *
+ *   POST /api/app/calls/[id]/more-time         { minutes, shown }: the customer asks for more time. `shown` is
+ *                                              what the app was given with the choice, handed back as it was.
+ *                                              The server tries the saved card itself: there is no card sheet
+ *   POST /api/app/calls/[id]/more-time-answer  { extensionId, accept }: the host accepts or declines
+ *
  * Who is asking comes from the sign-in. A call that does not exist, one that is somebody else's, and a
  * step that is the other person's are the same "not found". What the app says happened in Stripe's
  * sheet is never believed, and nothing here takes money: a hold is a hold.
  */
 export async function POST(request: Request, ctx: RouteContext<"/api/app/calls/[id]/[step]">) {
   const { id, step } = await ctx.params;
-  if (step !== "pay" && step !== "pay-check" && step !== "cancel" && step !== "enter" && step !== "end-now" && step !== "block") {
+  if (step !== "pay" && step !== "pay-check" && step !== "cancel" && step !== "enter" && step !== "end-now" && step !== "block" && step !== "more-time" && step !== "more-time-answer") {
     const anyone = await appRequest(request, "anyone");
     return anyone instanceof Response ? anyone : refuse("not_found");
   }
@@ -63,7 +74,9 @@ export async function POST(request: Request, ctx: RouteContext<"/api/app/calls/[
   // Entering a call is for someone who may act too. Ending a call one is in, reporting and blocking are for everyone.
   // "End call now" is answered for any copy of the app, also one that has become too old meanwhile.
   // So is "Block" from the screen after it: someone who could end a call must be able to block the other person.
-  const asked = await appRequest(request, step === "pay" || step === "enter" ? "active" : "member", { safety: step === "end-now" || step === "block" });
+  // Asking for more time starts something, so it is for someone who may act. Answering such a request is for the
+  // host as on the website: a host paused a moment ago can still decline (accepting is refused by the shared code).
+  const asked = await appRequest(request, step === "pay" || step === "enter" || step === "more-time" ? "active" : "member", { safety: step === "end-now" || step === "block" });
   if (asked instanceof Response) return asked;
   const me = asked.person!;
   const page = async (notice: string | null = null) => {
@@ -95,6 +108,45 @@ export async function POST(request: Request, ctx: RouteContext<"/api/app/calls/[
     }
     const body: AppPass = { token: pass.token, serverUrl: pass.serverUrl, endsAt: pass.endsAt, serverNow: pass.serverNow };
     return answer(body);
+  }
+
+  if (step === "more-time" || step === "more-time-answer") {
+    const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+    if (!uuid.test(id)) return refuse("not_found");
+    const sent = ((await request.json().catch(() => null)) ?? {}) as { minutes?: unknown; shown?: unknown; extensionId?: unknown; accept?: unknown };
+    if (step === "more-time") {
+      const shown = readShown(sent.shown);
+      // Time from a membership's month is a use of the membership. With memberships off for the apps it is not
+      // offered in the app, and refused here, so that no copy of the app can reach it (decision 6).
+      const membershipsOff = switchesForApps(asked.switches).memberships === "off";
+      if (shown?.paidFrom === "membership" && membershipsOff) return refuse("switched_off");
+      try {
+        // Only the call's customer can ask; for anyone else there is no such call. The refusal for a bank dispute
+        // comes in the sentence written for the apps (`fromApp`).
+        const made = await askForMoreTime({ callId: id, customerId: me.id, minutes: Number(sent.minutes), shown, fromApp: true });
+        const body: AppMoreTimeAsked = { state: made.state };
+        return answer(body);
+      } catch (error) {
+        // "It can now be paid from your membership": not said, and not offered, while memberships are off for the apps.
+        if (error instanceof WayChanged && error.way.paidFrom === "membership" && membershipsOff) return refuse("switched_off");
+        // Nothing was asked and nothing is held, in the server's own sentence: the way or the price changed, the bank
+        // said no, it is too late, a bank dispute. The app shows it and reads where the call stands again.
+        if (error instanceof ExtendError) return error.message === "Call not found." ? refuse("not_found") : refuse("not_valid", error.message);
+        console.error(`[more time] asking failed for call ${id}, from the app`, error);
+        return notKnown();
+      }
+    }
+    const extensionId = typeof sent.extensionId === "string" ? sent.extensionId : "";
+    if (!uuid.test(extensionId) || typeof sent.accept !== "boolean") return refuse("not_found");
+    try {
+      // The request must be this call's, and only the call's host can answer; for anyone else there is no such request.
+      const body: AppMoreTimeAnswered = { answer: await answerExtensionOfCall({ callId: id, extensionId, hostId: me.id, accept: sent.accept }) };
+      return answer(body);
+    } catch (error) {
+      if (error instanceof ExtendError) return error.message === "Request not found." ? refuse("not_found") : refuse("not_valid", error.message);
+      console.error(`[more time] answering failed for request ${extensionId}, from the app`, error);
+      return notKnown();
+    }
   }
 
   if (step === "end-now") {

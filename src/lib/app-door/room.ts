@@ -14,6 +14,7 @@ import { APP_ROOM_WORDS, ROOM_WORDS } from "@/lib/call-page/room-words";
 import { CALL_WORDS } from "@/lib/call-page/words";
 import { roomOpensAt, roomState } from "@/lib/calls";
 import { COUNTDOWN_SECONDS, WATCH_SECONDS } from "@/lib/extend/rules";
+import { CONFIRM_EVERY_MS, NOTES_PER_BATCH, SEND_EVERY_MS } from "@/lib/quality/rules";
 import { mayStillAct } from "@/lib/safety/may-act";
 import type { AppRoom } from "./types";
 
@@ -41,6 +42,8 @@ export async function roomFor(person: { id: string }, callId: string, now: Date)
     watchSeconds: WATCH_SECONDS,
     askEverySeconds: ASK_EVERY_SECONDS,
     countdownSeconds: COUNTDOWN_SECONDS,
+    // The pace the website's call screen keeps (src/app/calls/[id]/quality-notes.tsx), from the same numbers.
+    quality: { confirmEverySeconds: CONFIRM_EVERY_MS / 1000, sendEverySeconds: SEND_EVERY_MS / 1000, perBatch: NOTES_PER_BATCH },
     words: {
       check: ROOM_WORDS.check,
       join: ROOM_WORDS.join,
@@ -86,6 +89,18 @@ export async function roomFor(person: { id: string }, callId: string, now: Date)
       leave: APP_ROOM_WORDS.leave,
       youLeft: APP_ROOM_WORDS.left_,
       backToCall: APP_ROOM_WORDS.backToCall,
+      timeAdded: APP_ROOM_WORDS.timeAdded,
+      noticeTitle: APP_ROOM_WORDS.noticeTitle,
+      noticeText: APP_ROOM_WORDS.noticeText,
+      noticeWhy: APP_ROOM_WORDS.noticeWhy,
+      chat: APP_ROOM_WORDS.chat,
+      chatNew: APP_ROOM_WORDS.chatNew,
+      chatEmpty: APP_ROOM_WORDS.chatEmpty,
+      chatWrite: APP_ROOM_WORDS.chatWrite,
+      chatSend: APP_ROOM_WORDS.chatSend,
+      chatClose: APP_ROOM_WORDS.chatClose,
+      chatYou: APP_ROOM_WORDS.chatYou,
+      chatNotSent: APP_ROOM_WORDS.chatNotSent,
     },
   };
 }

@@ -63,4 +63,19 @@ export const APP_ROOM_WORDS = {
   leave: "Leave",
   left_: "You have left the call. You can join again while the room is open.",
   backToCall: "Back to the call's page",
+  // Part 09b (plans/45-phone-apps/09b-during-the-call.md).
+  /** Said for a moment when the call's end has moved later. The clock beside it shows the new time. */
+  timeAdded: "Time was added to this call.",
+  /** Android: the notice in the phone's top bar for as long as the person is in the call. Touching it leads back to the app. */
+  noticeTitle: "In a call on Connect",
+  noticeText: "Touch to go back to the call.",
+  noticeWhy: "While you are in a call, Connect shows a notice at the top of the phone, so that you can find your way back to the call.",
+  chat: "Chat",
+  chatNew: "Chat, new message",
+  chatEmpty: "No messages yet. What is written here is not kept after the call.",
+  chatWrite: "Write a message",
+  chatSend: "Send",
+  chatClose: "Close",
+  chatYou: "You",
+  chatNotSent: "Your message could not be sent. Please try again.",
 } as const;
