@@ -35,14 +35,18 @@ export function MoreTime({
 }) {
   if (!more && !added && !notice && !busy) return null;
   // One line about where things stand: the press on its way, else the server's refusal of the last press, else its word on the request.
-  const line = busy ?? notice ?? more?.words ?? null;
+  // A request that stands (the server says so, and offers nothing to press) is said before an older notice: the
+  // answer to the press may have been lost on its way back while the request itself arrived.
+  const stands = more && !more.ask && !more.answer ? more.words : null;
+  const shownNotice = stands ? null : notice;
+  const line = busy ?? stands ?? notice ?? more?.words ?? null;
   const ask = busy ? null : (more?.ask ?? null);
   const answer = more?.answer ?? null;
   return (
     <View style={styles.box}>
       {added ? <Text style={styles.added}>{added}</Text> : null}
       {line ? (
-        <Text accessibilityLiveRegion="polite" accessibilityRole={!busy && notice ? "alert" : undefined} style={!busy && notice ? styles.problem : styles.words}>
+        <Text accessibilityLiveRegion="polite" accessibilityRole={!busy && shownNotice ? "alert" : undefined} style={!busy && shownNotice ? styles.problem : styles.words}>
           {line}
         </Text>
       ) : null}

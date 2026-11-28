@@ -1,4 +1,4 @@
-import { asksForNotices, chatLines, chatText, hasNewChat, isAtFront, KEEP_NOTES_AT_MOST, newConnectionId, nextBatch, putBack, wantsCallNotice, whenAppMoves, withNote, type Away, type QualityNote } from "./during-rules";
+import { asksForNotices, chatLines, chatText, hasNewChat, isAtFront, KEEP_NOTES_AT_MOST, newConnectionId, nextBatch, putBack, wantsCallNotice, whenAppMoves, withNote, type QualityNote } from "./during-rules";
 
 const note = (seq: number): QualityNote => ({ about: "me", grade: "good", seenAt: 1_000 + seq, seq });
 
@@ -12,47 +12,46 @@ describe("whether the app is at the front", () => {
 
 describe("the camera and the microphone when the app leaves the front and comes back", () => {
   const on = { cameraOn: true, cameraWanted: true, microphoneOn: true, microphoneWanted: true };
-  it("leaving with the camera on switches it off and keeps that it was on; the microphone is left alone", () => {
-    expect(whenAppMoves(null, { atFront: false, ...on })).toEqual({ away: { cameraWasOn: true }, camera: "off", microphone: "leave" });
+  it("leaving with the camera on switches it off; the microphone is left alone", () => {
+    expect(whenAppMoves(false, { atFront: false, ...on })).toEqual({ away: true, camera: "off", microphone: "leave" });
   });
-  it("leaving with the camera off changes nothing, and keeps that it was off", () => {
-    expect(whenAppMoves(null, { atFront: false, ...on, cameraOn: false, cameraWanted: false })).toEqual({ away: { cameraWasOn: false }, camera: "leave", microphone: "leave" });
+  it("leaving with the camera off changes nothing", () => {
+    expect(whenAppMoves(false, { atFront: false, ...on, cameraOn: false, cameraWanted: false })).toEqual({ away: true, camera: "leave", microphone: "leave" });
+  });
+  it("coming back switches the camera on again only if the person wants it on", () => {
+    expect(whenAppMoves(true, { atFront: true, ...on, cameraOn: false })).toEqual({ away: false, camera: "on", microphone: "leave" });
+    expect(whenAppMoves(true, { atFront: true, ...on, cameraOn: false, cameraWanted: false })).toEqual({ away: false, camera: "leave", microphone: "leave" });
   });
   it("what counts is the person's own last press, not what the video kit still says: camera off, then the phone locked at once", () => {
     // The press is not carried out yet (the kit still says "on"): the camera is switched off, and stays off on coming back.
-    const left = whenAppMoves(null, { atFront: false, ...on, cameraOn: true, cameraWanted: false });
-    expect(left).toEqual({ away: { cameraWasOn: false }, camera: "off", microphone: "leave" });
-    expect(whenAppMoves(left.away, { atFront: true, ...on, cameraOn: false, cameraWanted: false }).camera).toBe("leave");
+    expect(whenAppMoves(false, { atFront: false, ...on, cameraOn: true, cameraWanted: false }).camera).toBe("off");
+    expect(whenAppMoves(true, { atFront: true, ...on, cameraOn: false, cameraWanted: false }).camera).toBe("leave");
   });
-  it("coming back switches the camera on again only if it was on before", () => {
-    expect(whenAppMoves({ cameraWasOn: true }, { atFront: true, ...on, cameraOn: false })).toEqual({ away: null, camera: "on", microphone: "leave" });
-    expect(whenAppMoves({ cameraWasOn: false }, { atFront: true, ...on, cameraOn: false })).toEqual({ away: null, camera: "leave", microphone: "leave" });
+  it("a press the phone refused while the app was away does not count: the choice is read on coming back", () => {
+    // "Camera on" was pressed, the app left, the phone refused (the choice was put back to "off"): nothing is tried again.
+    expect(whenAppMoves(false, { atFront: false, ...on, cameraOn: false, cameraWanted: true }).away).toBe(true);
+    expect(whenAppMoves(true, { atFront: true, ...on, cameraOn: false, cameraWanted: false }).camera).toBe("leave");
   });
-  it("what the camera was is kept through everything that happens while the app is away", () => {
-    // The camera went off (by this very rule): looked at again, still away, nothing more is done and "was on" stays.
-    let away: Away = whenAppMoves(null, { atFront: false, ...on }).away;
-    away = whenAppMoves(away, { atFront: false, ...on, cameraOn: false }).away;
-    away = whenAppMoves(away, { atFront: false, ...on, cameraOn: false, microphoneOn: false }).away;
-    expect(away).toEqual({ cameraWasOn: true });
-    expect(whenAppMoves(away, { atFront: true, ...on, cameraOn: false }).camera).toBe("on");
+  it("still away, nothing more is done once the camera is off", () => {
+    expect(whenAppMoves(true, { atFront: false, ...on, cameraOn: false })).toEqual({ away: true, camera: "leave", microphone: "leave" });
   });
   it("a camera that comes on while the app is away (entering finished behind another app) is switched off, and comes back on", () => {
-    const left = whenAppMoves(null, { atFront: false, ...on, cameraOn: false });
-    expect(whenAppMoves(left.away, { atFront: false, ...on, cameraOn: true })).toEqual({ away: { cameraWasOn: true }, camera: "off", microphone: "leave" });
+    expect(whenAppMoves(true, { atFront: false, ...on, cameraOn: true })).toEqual({ away: true, camera: "off", microphone: "leave" });
+    expect(whenAppMoves(true, { atFront: true, ...on, cameraOn: false }).camera).toBe("on");
   });
   it("at the front, nothing is touched", () => {
-    expect(whenAppMoves(null, { atFront: true, ...on })).toEqual({ away: null, camera: "leave", microphone: "leave" });
+    expect(whenAppMoves(false, { atFront: true, ...on })).toEqual({ away: false, camera: "leave", microphone: "leave" });
     // Also not a microphone that is off while the person wants it on: that is only put right on coming back.
-    expect(whenAppMoves(null, { atFront: true, ...on, microphoneOn: false })).toEqual({ away: null, camera: "leave", microphone: "leave" });
+    expect(whenAppMoves(false, { atFront: true, ...on, microphoneOn: false })).toEqual({ away: false, camera: "leave", microphone: "leave" });
   });
   it("a microphone the phone dropped while the app was away comes on again, if the person had it on", () => {
-    expect(whenAppMoves({ cameraWasOn: false }, { atFront: true, cameraOn: false, cameraWanted: false, microphoneOn: false, microphoneWanted: true }).microphone).toBe("on");
+    expect(whenAppMoves(true, { atFront: true, cameraOn: false, cameraWanted: false, microphoneOn: false, microphoneWanted: true }).microphone).toBe("on");
   });
   it("a microphone the person muted stays muted", () => {
-    expect(whenAppMoves({ cameraWasOn: true }, { atFront: true, cameraOn: false, cameraWanted: true, microphoneOn: false, microphoneWanted: false })).toEqual({ away: null, camera: "on", microphone: "leave" });
+    expect(whenAppMoves(true, { atFront: true, cameraOn: false, cameraWanted: true, microphoneOn: false, microphoneWanted: false })).toEqual({ away: false, camera: "on", microphone: "leave" });
   });
   it("the microphone is never switched off by leaving the front: the sound goes on", () => {
-    for (const cameraOn of [true, false]) expect(whenAppMoves(null, { atFront: false, cameraOn, cameraWanted: cameraOn, microphoneOn: true, microphoneWanted: true }).microphone).toBe("leave");
+    for (const cameraOn of [true, false]) expect(whenAppMoves(false, { atFront: false, cameraOn, cameraWanted: cameraOn, microphoneOn: true, microphoneWanted: true }).microphone).toBe("leave");
   });
 });
 

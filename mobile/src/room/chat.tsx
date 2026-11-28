@@ -22,8 +22,9 @@ export function ChatPanel({ words, lines, sending, bottom, onSend, onClose }: { 
     const text = chatText(typed);
     if (!text || sending) return;
     setFailed(false);
-    // What was typed stays in the box until it is known to be sent.
-    if (await onSend(text)) setTyped("");
+    // What was typed stays in the box until it is known to be sent. Only that: what the person has written on meanwhile is kept.
+    const sentFrom = typed;
+    if (await onSend(text)) setTyped((now) => (now === sentFrom ? "" : now));
     else setFailed(true);
   }
 

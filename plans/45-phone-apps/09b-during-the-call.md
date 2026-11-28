@@ -205,8 +205,8 @@ for the website and the app. The walk on the phones is written under "On the pho
   microphone), not what the kit says at that instant (`whenAppMoves`, with tests).
 - *A refusal could name a membership while memberships are off for the apps* ("your membership
   has no saved card any more", "your membership time no longer covers this"). Such a refusal
-  now reaches the app as "That could not be asked. Nothing was added and nothing is held. Look
-  at the choices again." (`refusalForApp`, with tests; `app-during-check` plays a real press).
+  now reaches the app as "That could not be asked. No time was added. Look at the choices
+  again." (`refusalForApp`, with tests; `app-during-check` plays a real press).
 - *The check script printed the start of an answer before testing it for a secret.* It prints
   the answer's field names now. And it checks that a paused person's note was really kept.
 
@@ -261,4 +261,18 @@ test call):**
 
 Not tried on a phone here: more time paid by card and from a membership's month (the check
 script plays both against Stripe's test mode), a phone call coming in, headphones.
+
+## Astra's closing look (28 November 2026): "not ready", four points, all small and all taken
+
+- *A camera press the phone refused while the app was away could be tried again on coming
+  back.* The rule now reads the person's choice at the moment of coming back, not a copy kept
+  when the app left (`whenAppMoves`, with a test).
+- *"Nothing is held" could be untrue in one rare case* (a membership's card retired in the
+  very moment of the hold). The neutral sentence says only what is certain: "That could not be
+  asked. No time was added. Look at the choices again."
+- *A lost answer could hide a request that did arrive:* the app kept "Cannot reach Connect"
+  over the server's "Asked for 5 more minutes. Waiting for ...". A request that stands is said
+  first now.
+- *A slow chat send could wipe what the person had typed meanwhile.* Only the sent text is
+  cleared.
 

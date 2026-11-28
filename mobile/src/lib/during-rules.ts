@@ -19,28 +19,27 @@ export function isAtFront(state: string): boolean {
   return state === "active";
 }
 
-/** Kept while the app is not at the front: whether the person had the camera on when it left (their own last choice). Null while the app is at the front. */
-export type Away = { cameraWasOn: boolean } | null;
-
 /**
  * What to do with the camera and the microphone, looked at whenever the app moves to or from the
- * front and whenever one of the two goes on or off.
+ * front and whenever one of the two goes on or off. `wasAway`: the app was not at the front at
+ * the last look.
  *
  * Not at the front: the sound goes on, the camera goes off. Nobody is on camera without the call
- * on their screen. What is kept is the person's own last choice for the camera (`cameraWanted`:
- * what they entered with, then each press), not what the video kit says at that instant: someone
- * who presses "camera off" and locks the phone at once must not find it on again. (A camera that
- * only comes on after the app has left, because entering the call finished behind another app,
- * is switched off too.)
+ * on their screen. (A camera that only comes on after the app has left, because entering the call
+ * finished behind another app, is switched off too.)
  *
- * Back at the front: the camera comes on again only if the person had it on. And the microphone comes
- * on again if the person had it on and the phone dropped it meanwhile (a phone call took it, say):
- * `microphoneWanted` is the person's own last choice, so a microphone they muted stays muted.
+ * Back at the front: the camera comes on again only if the person wants it on. What counts is
+ * their own last choice (`cameraWanted`: what they entered with, then each press, put back when
+ * the phone refuses a press), read at the moment of coming back, not what the video kit said when
+ * the app left: someone who presses "camera off" and locks the phone at once must not find it on
+ * again. And the microphone comes on again if the person had it on and the phone dropped it
+ * meanwhile (a phone call took it, say): `microphoneWanted` is the person's own last choice, so a
+ * microphone they muted stays muted.
  */
-export function whenAppMoves(away: Away, now: { atFront: boolean; cameraOn: boolean; cameraWanted: boolean; microphoneOn: boolean; microphoneWanted: boolean }): { away: Away; camera: "off" | "on" | "leave"; microphone: "on" | "leave" } {
-  if (!now.atFront) return { away: away ?? { cameraWasOn: now.cameraWanted }, camera: now.cameraOn ? "off" : "leave", microphone: "leave" };
-  if (away === null) return { away: null, camera: "leave", microphone: "leave" };
-  return { away: null, camera: away.cameraWasOn && !now.cameraOn ? "on" : "leave", microphone: now.microphoneWanted && !now.microphoneOn ? "on" : "leave" };
+export function whenAppMoves(wasAway: boolean, now: { atFront: boolean; cameraOn: boolean; cameraWanted: boolean; microphoneOn: boolean; microphoneWanted: boolean }): { away: boolean; camera: "off" | "on" | "leave"; microphone: "on" | "leave" } {
+  if (!now.atFront) return { away: true, camera: now.cameraOn ? "off" : "leave", microphone: "leave" };
+  if (!wasAway) return { away: false, camera: "leave", microphone: "leave" };
+  return { away: false, camera: now.cameraWanted && !now.cameraOn ? "on" : "leave", microphone: now.microphoneWanted && !now.microphoneOn ? "on" : "leave" };
 }
 
 /**

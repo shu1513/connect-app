@@ -17,9 +17,9 @@ import type { AppMoreTime } from "./types";
  * A refusal of a press, as the app is told it. With memberships off for the apps no sentence there
  * names a membership (decision 6): a refusal of the shared code that does ("your membership has no
  * saved card any more", "your membership time no longer covers this") is given in these words
- * instead. Nothing was asked and nothing is held in every such case.
+ * instead. They say only what is certain in every such case: no time was added.
  */
-export const NOT_ASKED_IN_APP = "That could not be asked. Nothing was added and nothing is held. Look at the choices again.";
+export const NOT_ASKED_IN_APP = "That could not be asked. No time was added. Look at the choices again.";
 export function refusalForApp(message: string, membershipsOff: boolean): string {
   return membershipsOff && /membership/i.test(message) ? NOT_ASKED_IN_APP : message;
 }

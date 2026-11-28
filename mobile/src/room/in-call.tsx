@@ -8,7 +8,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Alert, AppState, Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { AppMoreTime, AppPass, AppRoom } from "../../../src/lib/app-door/types";
-import { chatLines, hasNewChat, isAtFront, whenAppMoves, type Away } from "@/lib/during-rules";
+import { chatLines, hasNewChat, isAtFront, whenAppMoves } from "@/lib/during-rules";
 import { useWatch } from "@/lib/here";
 import { hideCallNotice, showCallNotice } from "@/room/call-notice";
 import { ChatPanel } from "@/room/chat";
@@ -149,7 +149,7 @@ function Stage({ words, other, wantsCamera, wantsMicrophone, clock, early, more,
     const listener = AppState.addEventListener("change", (state) => setAtFront(isAtFront(state)));
     return () => listener.remove();
   }, []);
-  const away = useRef<Away>(null);
+  const away = useRef(false);
   // The person's own last choice for the microphone: what they entered with, then each press. A microphone the phone
   // dropped while the app was away (a phone call took it, say) comes on again only if this says so.
   const microphoneWanted = useRef(wantsMicrophone);
