@@ -65,7 +65,15 @@
       "expo-font",
       "./plugins/stripe-store-build",
       "./plugins/quiet-test-build",
-      "./plugins/call-notice"
+      "./plugins/call-notice",
+      [
+        "expo-build-properties",
+        {
+          "ios": {
+            "useFrameworks": "dynamic"
+          }
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,
