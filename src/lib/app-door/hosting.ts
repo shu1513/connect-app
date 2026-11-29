@@ -35,7 +35,7 @@ import type { AppHosting, AppHostingAccounts, AppHostingPhoto, AppHostingStep, A
 type SocialAccount = typeof schema.socialAccounts.$inferSelect;
 
 /** Where each step of "Getting started" is done from the app: its own screens, or the website while a screen is not built. */
-const WHERE: Record<string, AppHostingStep["where"]> = { profile: "profile", identity: "identity", account: "accounts", approval: null, payouts: "website", calendar: "website" };
+const WHERE: Record<string, AppHostingStep["where"]> = { profile: "profile", identity: "identity", account: "accounts", approval: null, payouts: "payouts", calendar: "website" };
 
 export async function hostingFor(person: { id: string; name: string; paused: boolean }, now: Date = new Date()): Promise<AppHosting> {
   const [[profile], [settings], identity, socials, { hours }] = await Promise.all([

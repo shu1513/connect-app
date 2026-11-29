@@ -10,6 +10,7 @@ import { withNotice } from "@/lib/notice";
 import { collectEarnings } from "@/lib/payments/collect";
 import { ensurePayoutAccount, payoutSetupLink, PayoutSetupError, publicAppUrl } from "@/lib/payments/hosts";
 import { MoneyError } from "@/lib/payments/operations";
+import { PAYOUT_WORDS } from "@/lib/payments/payout-words";
 import { isAutomatic } from "@/lib/profiles/bio-check";
 import { priceCents, saveCancelRuleFor } from "@/lib/profiles/hosting-steps";
 import { ACCOUNT_WORDS, accountAdded, accountReadyWords, HOSTING_WORDS } from "@/lib/profiles/hosting-words";
@@ -57,7 +58,7 @@ export async function startPayoutSetup() {
     // A reason the host can read (no profile yet, or an account in another country than their profile's).
     if (error instanceof PayoutSetupError) back(error.message);
     console.error("[payments] could not start payout setup", error);
-    back("Payout setup could not be started. Please try again.");
+    back(PAYOUT_WORDS.notStartedNow);
   }
   redirect(url);
 }

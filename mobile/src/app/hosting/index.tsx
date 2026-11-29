@@ -127,6 +127,7 @@ export default function HostingScreen() {
             </Words>
           ))}
           {start.steps.some((one) => one.where === "identity") ? <Button label="Confirm who you are" kind="plain" onPress={() => router.push("/identity")} /> : null}
+          {start.steps.some((one) => one.where === "payouts") ? <Button label="Getting paid" kind="plain" onPress={() => router.push("/hosting/payouts")} /> : null}
           {start.steps.some((one) => one.where === "accounts") && page.accounts ? <Button label={page.accounts.title} kind="plain" onPress={() => router.push("/hosting/accounts")} /> : null}
         </Card>
       ) : null}
@@ -193,6 +194,9 @@ export default function HostingScreen() {
           <Button label={page.photo.locked ? "About your photo" : page.photo.id ? "Change or remove your photo" : "Choose a photo"} kind="plain" onPress={() => router.push("/hosting/photo")} />
         </Card>
       ) : null}
+
+      {/* The payout account, for every host: also when every step is done (to change the bank details at Stripe). */}
+      {profile ? <Button label="Getting paid: your payout account" kind="plain" onPress={() => router.push("/hosting/payouts")} /> : null}
 
       <Card>
         <Heading>{rules.cancel.title}</Heading>

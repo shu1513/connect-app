@@ -9,6 +9,7 @@ import {
   foreignKey,
   index,
   integer,
+  jsonb,
   pgTable,
   primaryKey,
   text,
@@ -262,6 +263,44 @@ export const phoneNotices = pgTable(
   (t) => [uniqueIndex("phone_notices_once_uq").on(t.phoneId, t.eventKey, t.alert), index("phone_notices_due_idx").on(t.status, t.nextAttemptAt), index("phone_notices_receipt_idx").on(t.status, t.receiptAfter)],
 );
 export type PhoneNotice = typeof phoneNotices.$inferSelect;
+
+/**
+ * One try, started in the phone app, at proving a social media account by signing in at the
+ * outside company (plans/45-phone-apps/14b-outside-pages.md, decision 2). The rule it keeps: only
+ * the signed-in app that started a try can attach the account that came back through that same
+ * try. Nothing here is a secret by itself: the value sent to the company, the app's secret and the
+ * ticket are each kept only as a fingerprint.
+ */
+export const appSignInAttempts = pgTable(
+  "app_sign_in_attempts",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    /** The app's own sign-in that started it (the login tool's id of it). Only that sign-in may finish. */
+    sessionId: text("session_id").notNull(),
+    /** tiktok or instagram. */
+    network: text("network").notNull(),
+    /** proof (confirm the account on the host's page) or photo (take the host's photo from it). One is never taken for the other. */
+    purpose: text("purpose").notNull(),
+    /** Fingerprint of the random value the outside company sends back. */
+    stateHash: text("state_hash").notNull(),
+    /** Fingerprint of the secret the app made and kept. */
+    secretHash: text("secret_hash").notNull(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    /** When the person came back from the outside company: only the first return counts. */
+    returnedAt: timestamp("returned_at", { withTimezone: true }),
+    /** What the company said about who signed in: [{ accountId, username }]. Noted at the return; attached to nothing by it. */
+    found: jsonb("found").$type<Array<{ accountId: string; username: string }>>(),
+    /** Fingerprint of the ticket handed to the phone at the return. */
+    ticketHash: text("ticket_hash"),
+    /** When it was used up, by attaching or by a newer try. Used once. */
+    usedAt: timestamp("used_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("app_sign_in_attempts_state_uq").on(t.stateHash), uniqueIndex("app_sign_in_attempts_ticket_uq").on(t.ticketHash), index("app_sign_in_attempts_user_idx").on(t.userId)],
+);
 
 /** Addresses we must not write to again: the sending service told us they bounce or complained. */
 export const emailSuppressions = pgTable("email_suppressions", {

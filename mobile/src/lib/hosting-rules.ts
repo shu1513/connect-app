@@ -6,7 +6,7 @@
  * No rule about a profile is here: no lowest price, no length of a name, no list of countries.
  * The app shows what it is sent, and the server says what is wrong with what was typed.
  */
-import type { AppAgreement, AppChoice, AppHosting, AppPart } from "../../../src/lib/app-door/types";
+import type { AppAgreement, AppChoice, AppHosting, AppHostingPayouts, AppPart } from "../../../src/lib/app-door/types";
 
 const isThing = (value: unknown): value is Record<string, unknown> => value !== null && typeof value === "object" && !Array.isArray(value);
 const isText = (value: unknown): value is string => typeof value === "string";
@@ -43,7 +43,7 @@ export function isHosting(value: unknown): value is AppHosting {
   if (photo !== null && !isPhoto(photo)) return false;
   if (start !== null) {
     if (!isThing(start) || !isText(start.title) || !isText(start.intro) || !isText(start.onWebsite) || !Array.isArray(start.steps)) return false;
-    if (!start.steps.every((step) => isThing(step) && isText(step.key) && typeof step.done === "boolean" && isText(step.words) && isTextOrNull(step.note) && (step.where === null || step.where === "profile" || step.where === "identity" || step.where === "accounts" || step.where === "website"))) return false;
+    if (!start.steps.every((step) => isThing(step) && isText(step.key) && typeof step.done === "boolean" && isText(step.words) && isTextOrNull(step.note) && (step.where === null || step.where === "profile" || step.where === "identity" || step.where === "accounts" || step.where === "payouts" || step.where === "website"))) return false;
   }
   if (!Array.isArray(agreements) || !agreements.every((one) => isThing(one) && isText(one.name) && isText(one.title) && isText(one.version) && isText(one.href))) return false;
   if (!Array.isArray(coming) || !coming.every((one) => isThing(one) && isText(one.version) && isText(one.words) && isText(one.link) && isText(one.href))) return false;
@@ -156,3 +156,27 @@ export function pictureForm(picture: Uint8Array, kind: string, random: () => num
  */
 export const consentKey = (userId: string) => `connect.photo-yes.${userId.replace(/[^A-Za-z0-9._-]/g, "_")}`;
 export const saidYes = (kept: string | null, userId: string) => kept !== null && kept !== "" && kept === userId;
+
+// ---------------------------------------------------------------------------
+// The payout account at Stripe (plans/45-phone-apps/14b-outside-pages.md)
+// ---------------------------------------------------------------------------
+
+/** Whether the server's answer about the payout account is whole. */
+export function isPayouts(value: unknown): value is AppHostingPayouts {
+  return isThing(value) && isText(value.title) && isText(value.words) && value.words !== "" && isTextOrNull(value.lastKnown) && isTextOrNull(value.paused) && isTextOrNull(value.button);
+}
+
+/**
+ * Whether an address is Stripe's own page for setting up a payout account: the only page the app
+ * opens for it, whatever the server's answer says. Locked (`https`), on Stripe's own name for
+ * these pages, with no name and password in it.
+ */
+export function isStripePayoutPage(address: unknown): address is string {
+  if (!isText(address)) return false;
+  try {
+    const url = new URL(address);
+    return url.protocol === "https:" && url.hostname === "connect.stripe.com" && url.username === "" && url.password === "" && url.port === "";
+  } catch {
+    return false;
+  }
+}

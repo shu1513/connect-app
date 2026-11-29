@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { withNotice } from "@/lib/notice";
 import { refreshPayoutsReady } from "@/lib/payments/hosts";
+import { PAYOUT_WORDS } from "@/lib/payments/payout-words";
 import { requireUser } from "@/lib/session";
 
 /**
@@ -12,11 +13,11 @@ export default async function PayoutsReturnPage() {
   let notice: string;
   try {
     notice = (await refreshPayoutsReady(user.id))
-      ? "Your payout account is ready."
-      : "Your payout account is not ready yet. Stripe may still be checking your details, which can take a few minutes: look at this page again. If Stripe needs something more from you, you can continue the setup below. If the setup cannot be continued, write to support.";
+      ? PAYOUT_WORDS.readyOnReturn
+      : PAYOUT_WORDS.notReady;
   } catch (error) {
     console.error("[payments] could not check a payout account with Stripe", error);
-    notice = "We could not check your payout account with Stripe just now. Please try again in a minute.";
+    notice = PAYOUT_WORDS.notCheckedOnReturn;
   }
   redirect(withNotice("/host", notice));
 }
