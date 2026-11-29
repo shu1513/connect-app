@@ -122,6 +122,19 @@ export function bytesOf(base64: string): Uint8Array | null {
  * app does not shrink or change a picture (the server makes its own copy, and recognises a
  * picture it has refused before by its bytes).
  */
+/**
+ * What kind of picture these bytes are, read from their first bytes. The phone's own word for it is
+ * not relied on: an iPhone hands every chosen picture's bytes over as a JPEG and may still call
+ * it by the kind the picture had before. Null for a kind not known here.
+ */
+export function kindOfPicture(picture: Uint8Array): string | null {
+  const starts = (...bytes: number[]) => bytes.every((byte, at) => picture[at] === byte);
+  if (starts(0xff, 0xd8, 0xff)) return "image/jpeg";
+  if (starts(0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a)) return "image/png";
+  if (starts(0x52, 0x49, 0x46, 0x46) && [0x57, 0x45, 0x42, 0x50].every((byte, at) => picture[8 + at] === byte)) return "image/webp";
+  return null;
+}
+
 export function pictureForm(picture: Uint8Array, kind: string, random: () => number = Math.random): { bytes: Uint8Array; kind: string } {
   const boundary = `----connect${Array.from({ length: 24 }, () => "abcdefghijklmnopqrstuvwxyz0123456789"[Math.floor(random() * 36) % 36]).join("")}`;
   // (Only a plain kind goes into the form's own line; anything else is sent as "a file", and the server reads the bytes.)

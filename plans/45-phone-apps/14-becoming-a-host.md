@@ -570,3 +570,16 @@ the picture's bytes arrive exactly as the phone handed them over. Taken:
 
 **Checked again after these:** `app-hosting-check` (70 checks), the app's unit tests, lint and
 the type check on both sides.
+
+**CodeRabbit's review of the third piece (29 November 2026): two points, both taken.**
+
+1. *An iPhone hands every chosen picture's bytes over as a JPEG and may still call it a PNG.*
+   The app now reads the kind of the picture from its own first bytes and says that to the
+   server, whatever the phone calls it.
+2. *A picture could be sent after the person had left the screen.* Getting a large picture
+   ready can take the phone a while. If Hana leaves the screen meanwhile, or signs out and
+   someone else signs in, the picture is no longer sent: the yes and the picture belong to
+   the visit they were given in.
+
+Tried again for real on the Android test phone as the test host: a PNG chosen from the
+phone's pictures passed the check and was saved; then removed again.

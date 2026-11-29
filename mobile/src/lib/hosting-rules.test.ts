@@ -1,5 +1,5 @@
 import type { AppHosting } from "../../../src/lib/app-door/types";
-import { applyBody, bytesOf, changeBody, consentKey, isHosting, pictureForm, saidYes, shownOf, startOf, tickLanguage, tickWords, type ProfileForm } from "./hosting-rules";
+import { applyBody, bytesOf, changeBody, consentKey, isHosting, kindOfPicture, pictureForm, saidYes, shownOf, startOf, tickLanguage, tickWords, type ProfileForm } from "./hosting-rules";
 
 const hosting = (over: Partial<AppHosting> = {}): AppHosting => ({
   paused: null,
@@ -114,6 +114,15 @@ describe("a host's photo", () => {
     expect(Array.from(bytesOf("AAE=") ?? [])).toEqual([0, 1]);
     expect(Array.from(bytesOf("AA\nEC") ?? [])).toEqual([0, 1, 2]);
     for (const none of ["", "abc", "ab!d", "====", "a=bc"]) expect(bytesOf(none)).toBeNull();
+  });
+
+  it("the kind of a picture is read from its own first bytes, whatever the phone calls it", () => {
+    expect(kindOfPicture(Uint8Array.from([0xff, 0xd8, 0xff, 0xe0, 1, 2]))).toBe("image/jpeg");
+    expect(kindOfPicture(Uint8Array.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0]))).toBe("image/png");
+    expect(kindOfPicture(Uint8Array.from([0x52, 0x49, 0x46, 0x46, 1, 2, 3, 4, 0x57, 0x45, 0x42, 0x50]))).toBe("image/webp");
+    expect(kindOfPicture(Uint8Array.from([0x52, 0x49, 0x46, 0x46, 1, 2, 3, 4, 0x57, 0x41, 0x56, 0x45]))).toBeNull();
+    expect(kindOfPicture(Uint8Array.from([1, 2, 3]))).toBeNull();
+    expect(kindOfPicture(new Uint8Array(0))).toBeNull();
   });
 
   it("is sent as one file named \"picture\", with its bytes untouched", () => {
