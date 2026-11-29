@@ -26,6 +26,7 @@ import { ask, tell } from "./api";
 import { UNREACHABLE, type Answer } from "./api-rules";
 import { hasLapsed, isNow, isNowAnswered, isPlace, keptAfter, makePlace, newRequests } from "./now-rules";
 import { useOpening } from "./opening";
+import { blockSent } from "./requests-fresh";
 
 /** Where the name this phone made up for itself is kept, so that it is the same phone after the app was closed and opened again. */
 const PLACE_KEY = "connect.now-place";
@@ -83,6 +84,18 @@ export function NowProvider({ hosting, children }: { hosting: boolean; children:
   const acting = useRef(false);
   /** The period this phone is keeping alive, as the server last said; null: none. */
   const kept = useRef<string | null>(null);
+  /**
+   * The same, and how often to say "still here", as state the sign of life goes by. Kept apart from what the screen
+   * shows: when Connect cannot be reached the screen shows nothing from before, and the signs of life go on.
+   */
+  const [keeping, setKeeping] = useState<string | null>(null);
+  const [every, setEvery] = useState<number | null>(null);
+  /** A sign of life is on its way: the next one waits for its answer, so a slow answer is never dropped for a newer question. */
+  const beating = useRef(false);
+  /** When the server last answered with how things stand. */
+  const heardAt = useRef(0);
+  /** A reading was asked for while a step was under way: it is done when the step is over. */
+  const owed = useRef(false);
   /** The requests this phone has already shown: each makes it vibrate once. */
   const seen = useRef(new Set<string>());
   const onScreen = useRef(false);
@@ -112,6 +125,8 @@ export function NowProvider({ hosting, children }: { hosting: boolean; children:
         const now = answer.data;
         if (!byHost && hasLapsed(kept.current, now)) setLapsed(true);
         kept.current = keptAfter(now);
+        setKeeping(kept.current);
+        setEvery(now.hereSeconds);
         const fresh = newRequests(seen.current, now);
         for (const id of fresh) seen.current.add(id);
         if (fresh.length > 0) {
@@ -127,6 +142,7 @@ export function NowProvider({ hosting, children }: { hosting: boolean; children:
             ]);
           }
         }
+        heardAt.current = Date.now();
         setRead({ now, at: Date.now() });
         setProblem(null);
         return true;
@@ -135,6 +151,7 @@ export function NowProvider({ hosting, children }: { hosting: boolean; children:
         // Not for this person as things stand (paused, switched off for the apps, signed out, this copy too old):
         // nothing is shown, and nothing is kept alive.
         kept.current = null;
+        setKeeping(null);
         setRead(null);
         setProblem(answer.message);
         if (answer.code !== "paused" && answer.code !== "switched_off") void askOpening();
@@ -142,7 +159,9 @@ export function NowProvider({ hosting, children }: { hosting: boolean; children:
         // A step that was refused, in the server's own sentence. What is on the screen stays.
         setSaid(answer.message);
       } else {
-        // Not reached: said beside what is on the screen. Whether the period still runs is the server's to say.
+        // Not reached: whether the period still runs is the server's to say, so nothing from before is shown as
+        // standing ("You are available now" from memory would be a promise). The signs of life go on meanwhile.
+        setRead(null);
         setProblem(answer.ok ? UNREACHABLE : answer.message);
       }
       return false;
@@ -151,7 +170,11 @@ export function NowProvider({ hosting, children }: { hosting: boolean; children:
   );
 
   const look = useCallback(async () => {
-    if (!place || acting.current) return;
+    if (!place) return;
+    if (acting.current) {
+      owed.current = true;
+      return;
+    }
     const mine = ++newest.current;
     take(await ask<AppNow>(`/api/app/now?place=${place}`), mine);
   }, [place, take]);
@@ -165,8 +188,12 @@ export function NowProvider({ hosting, children }: { hosting: boolean; children:
       if (minutes !== null) setLapsed(false);
       take(await ask<AppNow>(`/api/app/now/${minutes === null ? "off" : "on"}`, { body: minutes === null ? { place } : { place, minutes } }), mine, minutes === null);
       acting.current = false;
+      if (owed.current) {
+        owed.current = false;
+        void look();
+      }
     },
-    [place, take],
+    [place, take, look],
   );
 
   const answer = useCallback(
@@ -180,6 +207,8 @@ export function NowProvider({ hosting, children }: { hosting: boolean; children:
       let callId: string | null = null;
       if (done.ok && isNowAnswered(done.data)) {
         callId = done.data.callId;
+        // A block was sent: the list of requests elsewhere in the app is read anew before it shows that person again.
+        if (step === "block") blockSent();
         // Accepting ends the period: that is the host's own doing.
         if (take({ ok: true, data: done.data.now }, mine, callId !== null)) {
           setSaid(done.data.notice);
@@ -192,6 +221,7 @@ export function NowProvider({ hosting, children }: { hosting: boolean; children:
         const again = ++newest.current;
         take(await ask<AppNow>(`/api/app/now?place=${place}`), again);
       }
+      owed.current = false;
       return callId;
     },
     [place, take],
@@ -199,14 +229,24 @@ export function NowProvider({ hosting, children }: { hosting: boolean; children:
 
   // "Still here", only while a period this phone started runs, as often as the server says. Each answer is the
   // screen as it stands, so a new request is seen with it.
-  const period = read?.now.on?.mine ? read.now.on.period : null;
-  const hereSeconds = read?.now.hereSeconds ?? null;
+  const period = keeping;
+  const hereSeconds = every;
   useEffect(() => {
     if (!place || !period || !hereSeconds) return;
     const beat = () => {
-      if (AppState.currentState !== "active" || acting.current) return;
+      // No answer for more than two signs of life (a connection that hangs does not fail at once): nothing from
+      // before is shown as standing any more. The sign of life that is on its way, and the next ones, go on.
+      if (AppState.currentState === "active" && Date.now() - heardAt.current > (2 * hereSeconds + 1) * 1000) {
+        setRead(null);
+        setProblem(UNREACHABLE);
+      }
+      if (AppState.currentState !== "active" || acting.current || beating.current) return;
+      beating.current = true;
       const mine = ++newest.current;
-      void ask<AppNow>("/api/app/now/here", { body: { place } }).then((answer) => take(answer, mine));
+      void ask<AppNow>("/api/app/now/here", { body: { place } }).then((answer) => {
+        beating.current = false;
+        take(answer, mine);
+      });
     };
     // At once, too: reading how things stand renews nothing, and the last sign of life may be some seconds old.
     beat();
@@ -225,7 +265,11 @@ export function NowProvider({ hosting, children }: { hosting: boolean; children:
         newest.current++;
         if (kept.current) void tell("/api/app/now/off", { place, period: kept.current });
         setRead(null);
-      } else if (state === "active" && (hosting || onScreen.current)) void look();
+      } else if (state === "active" && (hosting || onScreen.current)) {
+        // Back at the front: the reading that is asked for now gets its own time to answer.
+        heardAt.current = Date.now();
+        void look();
+      }
     });
     return () => listener.remove();
   }, [place, hosting, look]);

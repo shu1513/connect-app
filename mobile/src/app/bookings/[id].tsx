@@ -99,6 +99,8 @@ function OneRequest({ id }: { id: string }) {
   const hasNote = useRef(false);
   /** How many readings that also ask about the card are under way: the timer's plain reading does not cut in on them. */
   const checking = useRef(0);
+  /** A plain reading by the timer is on its way. */
+  const plain = useRef(false);
   /** The stage the screen shows, for words that belong to it. */
   const stage = useRef<string | null>(null);
   const path = `/api/app/bookings/${id}`;
@@ -196,11 +198,16 @@ function OneRequest({ id }: { id: string }) {
       // The timer's plain reading stands back while a fuller one is under way: overtaking it would drop the question
       // about the card that follows it (a card saved while the app was away would then go unnoticed).
       if (!andCard && !now && checking.current > 0) return;
+      // Nor does the timer ask again while its own last question has no answer yet: on a slow connection every
+      // answer would otherwise be dropped for a newer question, and an accepted call "now" would never be seen.
+      if (!andCard && !now && plain.current) return;
       if (andCard) checking.current++;
+      else plain.current = true;
       try {
         await read(andCard);
       } finally {
         if (andCard) checking.current--;
+        else plain.current = false;
       }
     },
     [id, read],

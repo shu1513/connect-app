@@ -50,21 +50,29 @@ export async function POST(request: Request, ctx: RouteContext<"/api/app/now/[st
 
   if (answering) {
     if (typeof given.id !== "string" || !isUuid(given.id)) return refuse("not_found");
+    let done: Awaited<ReturnType<typeof answerNow>>;
     try {
-      const done = await answerNow({ hostId: me.id, bookingId: given.id, answer: answering, now });
-      // A request that does not exist, somebody else's, and a booked one (answered on its own page) are the same "not found".
-      if (done.kind === "not_found") return refuse("not_found");
-      const body: AppNowAnswered = {
-        callId: done.kind === "accepted" ? done.callId : null,
-        notice: done.kind === "block_failed" ? NOW_WORDS.blockFailed : done.kind === "accepted" ? null : answering === "block" ? NOW_WORDS.declinedAndBlocked : NOW_WORDS.declined,
-        blockAgain: done.kind === "block_failed" ? given.id : null,
-        now: await nowFor(me, place, new Date()),
-      };
-      return answer(body);
+      done = await answerNow({ hostId: me.id, bookingId: given.id, answer: answering, now });
     } catch (error) {
       if (!(error instanceof BookingError)) console.error(`[now] the answer "${answering}" failed for the app`, error);
       return refuse("not_valid", error instanceof BookingError ? error.message : NOW_WORDS.wrong);
     }
+    // A request that does not exist, somebody else's, and a booked one (answered on its own page) are the same "not found".
+    if (done.kind === "not_found") return refuse("not_found");
+    // The answer is given by now. If the panel cannot be read after it, that is "it cannot be told", never "nothing
+    // was changed": the app then reads again and finds the call.
+    const panel = await nowFor(me, place, new Date()).catch((error) => {
+      console.error(`[now] the panel could not be read after the answer "${answering}", for the app`, error);
+      return null;
+    });
+    if (!panel) return new Response(null, { status: 503, headers: { "cache-control": "private, no-store" } });
+    const body: AppNowAnswered = {
+      callId: done.kind === "accepted" ? done.callId : null,
+      notice: done.kind === "block_failed" ? NOW_WORDS.blockFailed : done.kind === "accepted" ? null : answering === "block" ? NOW_WORDS.declinedAndBlocked : NOW_WORDS.declined,
+      blockAgain: done.kind === "block_failed" ? given.id : null,
+      now: panel,
+    };
+    return answer(body);
   }
 
   try {

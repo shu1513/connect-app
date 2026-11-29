@@ -265,3 +265,38 @@ Stripe's test mode, and part 06's card step is the same one); a request that run
 unanswered; "Decline and block" (it would block the two test people; the check script plays
 it); the vibration (the test phone has no motor).
 
+
+## Astra's look at the code (29 November 2026): "not ready", eight and six points
+
+Astra found the server's side sound: the card step and the accepting are held to the right
+period under the calendar's lock, leftovers are ended without touching a request that is being
+accepted, money is safe in each case, the migration is safe with hosts available at that
+moment, and the three new addresses check the switch, the host and the request.
+
+Taken:
+
+- *The host's phone went on showing "You are available now" after the connection was lost.*
+  When Connect cannot be reached, or no answer has come for more than two signs of life (a
+  connection that hangs does not fail at once), the screen shows nothing from before, only
+  "Cannot reach Connect" and "Try again"; the signs of life go on meanwhile, and one sign of
+  life waits for its answer before the next is sent. Tried on the Android phone with the test
+  website frozen for 13 seconds.
+- *On a slow connection a customer could miss that the host had accepted:* every answer of the
+  waiting screen was dropped for the next question. The timer no longer asks while its last
+  question has no answer.
+- *After "Decline and block" the app's list of requests could still show that person* from its
+  memory. The block now tells that list to read anew.
+- *Coming back to the front in the middle of switching on could leave the host on a loading
+  screen.* A reading that was asked for during a step is done when the step is over.
+- *The app could say "Something went wrong" after an accept that had gone through,* when only
+  the reading of the panel afterwards failed. That is now "it cannot be told", and the app
+  reads again and finds the call.
+
+Not taken, with the reason:
+
+- *A browser tab that was open across the update and switches on afterwards is not ended by its
+  own closing;* *signing out on a phone leaves its period open.* Both end by the server's 15
+  seconds of silence, like an app that is stopped without warning.
+- *"Decline and block" does not say when a call still to come could not be cancelled.* The
+  website's own step never did; it was moved as it was.
+- *Six smaller points,* most about the check scripts.
