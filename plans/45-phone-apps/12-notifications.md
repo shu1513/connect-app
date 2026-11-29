@@ -585,3 +585,77 @@ piece): no package is installed yet, so nothing registers a phone but the check 
 **Checked again after these:** `app-notices-check` (35 checks, with the retry played at its
 own scheduled time, a touch from another phone of the same person, and the true "very
 sign-in" comparison), `app-now-check`, `app-door-check`; lint, the type check, the unit tests.
+
+## As built, second piece: the other kinds (29 November 2026)
+
+Built by the plan's builder in the desktop session. Nothing new in the database: the first
+piece's two tables carry every kind.
+
+**Nine more kinds, each written beside its email and only when that email was written now:**
+
+- **Requests waiting** (host): with her gathered email about new requests
+  (`src/lib/booking/jobs.ts`). Before it is sent: one of the very requests it was written
+  for still waits for her. Touched, it opens her list of requests.
+- **A request about to run out** (host): with that reminder (`reminders.ts`). Not sent to a
+  host who switched reminders off or was paused since.
+- **A request answered** (customer): accepted, declined, ran out, and an instant request that
+  another one overtook. The sentence does not say which; the app does. Not written for a kept
+  time, which is accepted by itself. A "yes" is only sent while the call it made still
+  stands. Touched, it opens that booking.
+- **The three reminders of a call** (both): a day before, an hour before, "the room is open",
+  each with its own sentence. Not sent for a cancelled call or after reminders were switched
+  off. Touched, it opens the call.
+- **A card that needs attention** (customer): for a booked call only, while its payment
+  still waits for a card and there is still time to pay.
+- **A refund asked for** (host), while it still waits for an answer; **a refund request
+  answered** (customer), once, whichever way the answer comes. Both open the call's results.
+- **A membership that needs its member** (member): a monthly payment that did not go through,
+  the way to resume after a pause, an offer of less time. Only while memberships are fully
+  on for the apps, when written and again when sent.
+- **"Connect has written to you."** (host): see below.
+
+**"Connect has written to you", as built.** Three causes, all for a host, and nothing else:
+a bank dispute's message that asks her to choose (`src/lib/disputes/record.ts`; not worth
+sending once her time to choose is up, and it leads nowhere once she has chosen); the notice
+of money she owes back and our answer to her objection (`src/lib/disputes/takeback.ts`: the
+messages "owed", "waiting" and "answered", and each of them sent again; not "your objection
+was taken", "called off", "taken" or "settled"); and what a collection the helper started for
+her really sent (`src/lib/payments/uncollected.ts`).
+
+- **What it is about decides** (`mayWriteAbout`, `mayWriteAboutCollection` in
+  `phone-notices.ts`): a call paid by card, yes; money of a membership, only while
+  memberships are fully on for the apps; a contribution or a tip, never. A collection counts
+  when it held at least one share that may be pointed to. Asked when the row is written,
+  again before it is sent, and again when it is touched.
+- **Touched,** the app is handed the sentence to show: "Connect has written to you. The
+  message is in your email, and on your Messages page on the website."
+- **Two things differ from the plan above.** The row is written by the three callers, right
+  after `tell` says that the message was written now, and not inside `tell`: `tell` stays
+  free of everything about phones. And the one cause for a customer (a report after ending a
+  call that did not change its charge) is gone, because that message is gone: since plan 57
+  a report never changes what a call is charged.
+- A collection the founder makes for a closed host writes no message through `tell` at all,
+  so it makes no notification either.
+
+**Chosen while building (the builder's):**
+
+- One notification for the answer to a refund request, however many ways the answer is told.
+- A reminder to a host about a request, and the reminders of a call, follow the person's own
+  "reminder emails" setting: there is no separate setting for phones yet (the third piece
+  brings the phone's own permission).
+- A membership-paid call's money counts as "money of a membership" for "Connect has written
+  to you".
+
+**Checked:** `scripts/app-notices-check.ts` (66 checks): each kind is written once, for the
+right person's phone only, says its fixed words and nothing of the person, the amount or the
+reason, is not sent once it is no longer so, and leads to the right screen for its owner
+alone. "Connect has written to you" is checked where the real thing is played, with a phone
+given to the host by a small helper (`scripts/phone-probe.ts`): a real test dispute that
+asks the host to choose (`dispute-answers-check`), a real refund after collecting with an
+objection and its answer (`owed-check`), a real collection by the helper (`payments-check
+--payouts`), and, for "never", a real dispute over a tip and money owed back for a tip
+(`tip-check --payouts`). Also green: `refunds-check`, `app-refunds-check`, `booking-check`,
+`app-requests-check`; lint, the type check, the unit tests.
+
+**Not in this piece:** everything on the phone (third piece). Notifications about a message
+in a conversation come with part 17b.

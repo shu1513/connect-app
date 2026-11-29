@@ -13,6 +13,7 @@ config({ path: ".env.local", quiet: true });
 import { randomUUID } from "node:crypto";
 import { and, eq, sql } from "drizzle-orm";
 import { requireLocalDatabase } from "./local-only";
+import { phoneProbe } from "./phone-probe";
 
 let failures = 0;
 function check(label: string, ok: boolean, detail = "") {
@@ -927,14 +928,20 @@ async function main() {
           const pk = await sent(k);
           check("after 12 months, counted from her oldest ready share, everything ready is sent, with the charge", pk.status === "sent" && pk.cents === 1238 - 25 && pk.fee === 25 && pk.transfers.length === 1 && pk.transfers[0]?.destination === account, `${pk.status} ${pk.cents} ${pk.fee} ${pk.transfers.length}`);
           check("the collection is the try's own, and the record says the helper started it, with nobody who pressed", made1?.id === try1?.id && made1?.startedAs === "helper" && made1?.startedBy === null && try1?.outcome === "collected", `${made1?.startedAs} ${try1?.outcome}`);
+          // She has a phone with the app on it (plans/45-phone-apps/12-notifications.md, decision 2a).
+          const phone1 = await phoneProbe(h1);
           await followUp(N1, h1);
           const [told1] = await toldOf(h1);
+          const wrote1 = await phone1.wrote();
+          check("her phone gets one notification for it, which says only \"Connect has written to you.\"", wrote1.length === 1 && wrote1[0].variant === "collection" && wrote1[0].aboutId === made1?.id && wrote1[0].eventKey === told1?.key && JSON.stringify(await phone1.sent()) === JSON.stringify(["Connect has written to you."]) && (await phone1.opened(wrote1[0].id))?.screen === "wrote", JSON.stringify(wrote1).slice(0, 200));
           check("she is told what really went: the amount in US dollars, and the charge", (await toldOf(h1)).length === 1 && Boolean(told1?.body.includes("Sent to your Stripe payout account: $12.13, in US dollars.")) && Boolean(told1?.body.includes("The collection charge that was taken: $0.25.")) && told1?.path === "/host", told1?.body);
           check("and an email with the same words is written", (await db.select().from(schema.emailOutbox).where(eq(schema.emailOutbox.dedupeKey, told1?.key ?? ""))).length === 1);
           await round(N1, h1);
           await followUp(new Date(N1.getTime() + 2 * DAY), h1);
           await round(new Date(N1.getTime() + 8 * DAY), h1);
           check("once: later rounds make no second try, collection or message", (await triesOf(h1)).length === 1 && (await collectionsOf(h1)).length === 1 && (await toldOf(h1)).length === 1);
+          check("and no second notification", (await phone1.wrote()).length === 1);
+          await phone1.remove();
           check("her Hosting page is told who started it", (await lastCollectionOf(h1))?.last.startedAs === "helper");
           // A share that is ready, so that it is the 24 hours that refuse her press, and not "nothing is ready".
           const next1 = await chargedCall(h1);

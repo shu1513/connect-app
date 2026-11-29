@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isNoticeKind, NOTICE_KINDS, NOTICE_OVER, noticeWords, REMINDER_VARIANTS } from "./phone-words";
+import { isNoticeKind, NOTICE_KINDS, NOTICE_OVER, noticeWords, REMINDER_VARIANTS, WROTE_OPENED } from "./phone-words";
 
 /** Every sentence there is: each kind's, and each of a reminder's three. */
 const everySentence = () => [...NOTICE_KINDS.map((kind) => noticeWords(kind)), ...REMINDER_VARIANTS.map((variant) => noticeWords("reminder", variant))].map((words) => `${words.title} ${words.body}`);
@@ -24,7 +24,7 @@ describe("what a notification on a phone says", () => {
   });
 
   it("says nothing about a project, a contribution, a diary or a tip", () => {
-    const all = [...everySentence(), NOTICE_OVER].join(" ").toLowerCase();
+    const all = [...everySentence(), NOTICE_OVER, WROTE_OPENED].join(" ").toLowerCase();
     for (const word of ["project", "contribution", "contribute", "diary", " tip", "donat"]) expect(all).not.toContain(word);
   });
 

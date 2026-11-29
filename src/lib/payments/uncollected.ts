@@ -30,6 +30,7 @@ import { HOME_COUNTRY } from "@/lib/profiles/countries";
 import { monthsBefore } from "@/lib/retention";
 import { formatMoney } from "./access";
 import { collectEarnings, hostsWithDatedShares, lastAcceptedAt, lastCollectionThrough, oldestDatedShare, unansweredCollectionsOf, viewOfCollection } from "./collect";
+import { mayWriteAboutCollection, queueConnectWrote } from "@/lib/notifications/phone-notices";
 import { getHostSettings } from "./hosts";
 import { MoneyError, type Tx } from "./operations";
 import { canCollectAgainAt } from "./rules";
@@ -265,7 +266,10 @@ export async function tellOfTry(tryId: string, now: Date = new Date()): Promise<
       checkingCharge: money(view.checkingFeeCents),
       abroad: Boolean(profile) && profile.country !== HOME_COUNTRY,
     });
-    await tell(tx, { to: host, key: `uncollected:${tried.id}:host:${host.id}`, subject: told.subject, text: told.text, path: "/host" });
+    const key = `uncollected:${tried.id}:host:${host.id}`;
+    const written = await tell(tx, { to: host, key, subject: told.subject, text: told.text, path: "/host" });
+    // Her phones too, unless the collection held nothing the apps may point to (plan 45, part 12, decision 2a).
+    if (written && (await mayWriteAboutCollection(tx, collection.id))) await queueConnectWrote(tx, { to: host.id, key, cause: "collection", aboutId: collection.id });
     await tx.update(schema.uncollectedTries).set({ toldAt: now }).where(eq(schema.uncollectedTries.id, tried.id));
     return true;
   });

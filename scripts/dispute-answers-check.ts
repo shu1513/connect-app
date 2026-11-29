@@ -21,6 +21,7 @@ import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { eq, like, or } from "drizzle-orm";
 import { requireLocalDatabase } from "./local-only";
+import { phoneProbe } from "./phone-probe";
 
 let failures = 0;
 function check(label: string, ok: boolean, detail = "") {
@@ -126,6 +127,9 @@ async function main() {
     console.log("\n1. The host is asked, and fights: the app sends its own proof");
     {
       const customer = await person("customer");
+      // Each has a phone with the app on it (plans/45-phone-apps/12-notifications.md, decision 2a).
+      const hostsPhone = await phoneProbe(host.id);
+      const customersPhone = await phoneProbe(customer.id);
       const d = await disputed(host, customer, "pm_card_createDispute");
       let row = await rowOf(d.id);
       const due = row.dueBy!;
@@ -135,6 +139,10 @@ async function main() {
       check("the host's message says they choose, by when, and that no choice means Connect fights", toHost.body.includes("You choose what Connect does") && toHost.body.includes("Choose by") && toHost.body.includes("If you do not choose by then, Connect fights it") && toHost.path === `/disputes/${d.id}`, toHost.body.slice(0, 200));
       const hostMail = (await emailsAbout(d.id)).find((mail) => mail.dedupeKey === toHost.key)!;
       check("the email that asks them is not sent any more once their time is up", hostMail.expiresAt !== null && hostMail.expiresAt.getTime() === row.askUntil!.getTime());
+      const wrote = await hostsPhone.wrote();
+      check("the host's phone gets one notification for the message that asks them, and it is not worth sending once their time is up", wrote.length === 1 && wrote[0].variant === "dispute_choice" && wrote[0].aboutId === d.id && wrote[0].eventKey === toHost.key && wrote[0].expiresAt?.getTime() === row.askUntil!.getTime(), JSON.stringify(wrote).slice(0, 200));
+      check("it says only \"Connect has written to you.\", and touched it says where the message can be read", JSON.stringify(await hostsPhone.sent()) === JSON.stringify(["Connect has written to you."]) && JSON.stringify(await hostsPhone.opened(wrote[0]?.id ?? "")) === JSON.stringify({ screen: "wrote", words: "Connect has written to you. The message is in your email, and on your Messages page on the website." }));
+      check("the customer's phone gets none for their own message about the dispute", (await customersPhone.wrote()).length === 0);
       const toCustomer = (await messagesAbout(d.id)).find((m) => m.userId === customer.id)!;
       check("the customer's message says what they cannot do while it is open, and what stays", toCustomer.body.includes("you cannot start anything new that costs money") && toCustomer.body.includes("changes nothing about calls you have already booked"));
       const toFounder = (await emailsAbout(d.id)).find((mail) => mail.dedupeKey?.includes(":founder:"));
@@ -166,6 +174,9 @@ async function main() {
       row = await rowOf(d.id);
       check("the helper's look then shows the bank deciding; the money stays held and the customer stopped", row.status === "under_review" && row.outcome === null && row.answer === "proof" && (await reload(d.payment.id)).disputeOpen === true && (await whyNoNewPayment(db, customer.id)) === STOPPED_WHILE_OPEN);
       check("the host can no longer choose", !canChoose(row, new Date()) && (await refused(chooseAnswer({ disputeId: d.id, by: host.id, choice: "give_back" }))) !== null);
+      check("and the notification, touched now, leads nowhere; no second one was written along the way", (await hostsPhone.opened(wrote[0]?.id ?? "")) === null && (await hostsPhone.wrote()).length === 1);
+      await hostsPhone.remove();
+      await customersPhone.remove();
     }
 
     // ----------------------------------------------------------------------

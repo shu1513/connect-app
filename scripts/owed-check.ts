@@ -27,6 +27,7 @@ config({ path: ".env.local", quiet: true });
 import { randomUUID } from "node:crypto";
 import { and, eq, inArray, isNull, like, or, sql } from "drizzle-orm";
 import { requireLocalDatabase } from "./local-only";
+import { phoneProbe } from "./phone-probe";
 
 let failures = 0;
 function check(label: string, ok: boolean, detail: unknown = "") {
@@ -442,8 +443,12 @@ async function main() {
       const paid = await charged(host, await person("customer"), CARD);
       const sent = await collect(paid.payment.id, 100);
       const whole = await refund(paid.payment.id, paid.payment.chargedCents!);
+      // She has a phone with the app on it (plans/45-phone-apps/12-notifications.md, decision 2a).
+      const phone = await phoneProbe(host.id);
       await pass(whole.id);
       const debt = await debtOf(whole.id);
+      const owedWrote = await phone.wrote();
+      check("the notice also reaches her phone, once, and says only \"Connect has written to you.\"", owedWrote.length === 1 && owedWrote[0].variant === "debt" && owedWrote[0].aboutId === debt.id && owedWrote[0].eventKey.includes(":owed:host:") && JSON.stringify(await phone.sent()) === JSON.stringify(["Connect has written to you."]) && (await phone.opened(owedWrote[0].id))?.screen === "wrote", JSON.stringify(owedWrote).slice(0, 200));
       check("her share lost all of it, and she owes only what was really sent to her (the charge for collecting is not asked back)", whole.hostOwesCents === sent.sentCents + 100 && debt?.status === "told" && debt.amountCents === sent.sentCents, `${whole.hostOwesCents} lost, ${debt?.amountCents} owed, ${sent.sentCents} sent`);
       const other = await person("another host");
       const notHers = await said(objectToDebt({ debtId: debt.id, hostId: other.id, objection: "This is not right at all, I think." }));
@@ -451,16 +456,21 @@ async function main() {
       await objectToDebt({ debtId: debt.id, hostId: host.id, objection: "The call took place in full, as it was booked." });
       const held = await debtOf(whole.id);
       check("the host says it is wrong: it is held, it has no day, and each admin is told", held.status === "objected" && held.dueAt === null && toldEachAdmin(await founderMail(debt.id, "objected")) && (await hostTold(debt.id, "objected")).length === 1);
+      check("the message that her own objection was taken makes no notification", (await phone.wrote()).length === 1);
       await passOnly(new Date(Date.now() + 40 * DAYS), whole.id);
       check("nothing is taken while it is held", (await debtOf(whole.id)).status === "objected" && (await transferAt(sent.transferId)).amount_reversed === 0);
       check("the founder answers in writing", (await answerObjection({ debtId: debt.id, adminId: admin, answer: "The customer was charged by mistake, so the refund stands." })) === true);
       check("an answer with its email not yet arrived gives no day", (await debtOf(whole.id)).status === "answered" && (await debtOf(whole.id)).dueAt === null);
+      const answerWrote = await phone.wrote();
+      check("the founder's answer reaches her phone too, once", answerWrote.length === 2 && answerWrote[1].variant === "debt" && answerWrote[1].eventKey.includes(":answered:host:"), JSON.stringify(answerWrote.map((one) => one.eventKey)));
       await sendNotices(whole.id);
       await passOnly(new Date(0), whole.id);
       const answered = await debtOf(whole.id);
       check("once the answer arrived: not before the notice's 14 days, and not before 3 days after the answer", answered.dueAt?.getTime() === answered.toldAt.getTime() + NOTICE_MS && answered.dueAt.getTime() >= answered.answeredAt!.getTime() + 3 * DAYS, answered.dueAt?.toISOString());
       check("the founder calls it off", (await cancelDebt({ debtId: debt.id, adminId: admin })) === true && (await cancelDebt({ debtId: debt.id, adminId: admin })) === false);
       check("Connect carries it, written down once as a cost of Connect's own; the host is told", (await debtOf(whole.id)).status === "cancelled" && (await ledgerOf(paid.payment.id, "connect_cost")) === debt.amountCents && (await linesOf(paid.payment.id, "connect_cost")) === 1 && (await hostTold(debt.id, "cancelled")).length === 1);
+      check("being told that it was called off makes no notification", (await phone.wrote()).length === 2);
+      await phone.remove();
       await passOnly(new Date(Date.now() + 60 * DAYS), whole.id);
       check("and nothing is ever taken for it", (await transferAt(sent.transferId)).amount_reversed === 0 && (await operationsOf(paid.payment.id)).length === 0 && (await ledgerOf(paid.payment.id, "host_takeback")) === 0);
 

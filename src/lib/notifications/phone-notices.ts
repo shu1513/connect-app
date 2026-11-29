@@ -16,12 +16,13 @@ import { and, eq, gt, inArray, isNull, lte, or, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
 import type { AppPhone, PhoneNotice } from "@/db/schema";
 import { isAvailableNow } from "@/lib/booking/now-rules";
+import { canChoose } from "@/lib/disputes/rules";
 import { ownPaymentOf } from "@/lib/payments/own";
 import { isAnswered } from "@/lib/refunds/requests";
 import { mayStillAct } from "@/lib/safety/may-act";
 import { switches } from "@/lib/safety/switches";
 import { BATCH, expoTransport, phoneNoticesConfigured, RECEIPT_BATCH, REQUEST_MS, ServiceBusy, type Transport } from "./expo";
-import { isNoticeKind, NOTICE_CHANNELS, noticeWords, NOW_SOUND, type NoticeKind } from "./phone-words";
+import { isNoticeKind, NOTICE_CHANNELS, noticeWords, NOW_SOUND, WROTE_OPENED, type NoticeKind, type WroteCause } from "./phone-words";
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 type Writer = Pick<typeof db, "select" | "insert">;
@@ -215,7 +216,53 @@ async function stillSo(row: Pick<PhoneNotice, "kind" | "userId" | "aboutId" | "v
       if (row.variant?.startsWith("offer:")) return membership.status === "active" && membership.offerId !== null && membership.offerId === row.variant.slice("offer:".length);
       return false;
     }
+    case "connect_wrote": {
+      // The thing the message was about is still this host's, and still of a kind the apps may point to.
+      if (row.variant === "dispute_choice") {
+        const [dispute] = await db.select().from(schema.disputes).where(eq(schema.disputes.id, row.aboutId));
+        return Boolean(dispute) && dispute.hostId === row.userId && canChoose(dispute, now) && (await mayWriteAbout(db, dispute));
+      }
+      if (row.variant === "debt") {
+        const [debt] = await db.select({ hostId: schema.hostDebts.hostId, paymentId: schema.hostDebts.paymentId }).from(schema.hostDebts).where(eq(schema.hostDebts.id, row.aboutId));
+        return Boolean(debt) && debt.hostId === row.userId && (await mayWriteAbout(db, debt));
+      }
+      if (row.variant === "collection") {
+        const [collection] = await db.select({ hostId: schema.collections.hostId }).from(schema.collections).where(eq(schema.collections.id, row.aboutId));
+        return Boolean(collection) && collection.hostId === row.userId && (await mayWriteAboutCollection(db, row.aboutId));
+      }
+      return false;
+    }
   }
+}
+
+/**
+ * May a message "From Connect" about this money also make a notification (decision 2a)? Yes for a
+ * call paid by card. For money of a membership only while memberships are fully on for the apps.
+ * Never for a contribution or a tip, whatever the sentence leaves unsaid.
+ */
+export async function mayWriteAbout(reader: Pick<typeof db, "select">, money: { paymentId?: string | null; monthId?: string | null }): Promise<boolean> {
+  if (money.paymentId) {
+    const [payment] = await reader.select({ kind: schema.payments.kind }).from(schema.payments).where(eq(schema.payments.id, money.paymentId));
+    if (!payment || payment.kind === "contribution") return false;
+    return payment.kind === "card" || membershipsFullyOnForApps(reader);
+  }
+  return money.monthId ? membershipsFullyOnForApps(reader) : false;
+}
+
+/** The same for a collection: it held at least one share the apps may point to. One of nothing but other earnings makes no notification. */
+export async function mayWriteAboutCollection(reader: Pick<typeof db, "select">, collectionId: string): Promise<boolean> {
+  const kinds = await reader
+    .select({ kind: schema.payments.kind })
+    .from(schema.collectionItems)
+    .innerJoin(schema.payments, eq(schema.payments.id, schema.collectionItems.paymentId))
+    .where(eq(schema.collectionItems.collectionId, collectionId));
+  if (kinds.some((one) => one.kind === "card")) return true;
+  return kinds.some((one) => one.kind !== "contribution") && membershipsFullyOnForApps(reader);
+}
+
+/** Writes "Connect has written to you." beside a message that was written now, under the message's own key. */
+export async function queueConnectWrote(tx: Writer, wrote: { to: string; key: string; cause: WroteCause; aboutId: string; expiresAt?: Date | null }): Promise<void> {
+  await queueNotice(tx, { to: wrote.to, kind: "connect_wrote", key: wrote.key, aboutId: wrote.aboutId, variant: wrote.cause, expiresAt: wrote.expiresAt });
 }
 
 /**
@@ -412,7 +459,7 @@ export async function checkPhoneReceipts(now: Date, transport?: Transport, only?
  * Where a touched notification leads in the app: a screen that asks the server itself, by its
  * name, and for a screen about one thing that thing's id, which is the signed-in person's own.
  */
-export type NoticeTarget = { screen: "now" } | { screen: "requests" } | { screen: "booking"; id: string } | { screen: "call"; id: string } | { screen: "results"; id: string } | { screen: "membership"; id: string };
+export type NoticeTarget = { screen: "now" } | { screen: "requests" } | { screen: "booking"; id: string } | { screen: "call"; id: string } | { screen: "results"; id: string } | { screen: "membership"; id: string } | { screen: "wrote"; words: string };
 
 /**
  * A notification that was touched: where it leads, for the signed-in person on the phone it was
@@ -451,5 +498,8 @@ export async function noticeFor(person: { id: string; sessionId: string }, phone
     }
     case "membership_needs_you":
       return { screen: "membership", id: found.notice.aboutId! };
+    case "connect_wrote":
+      // The apps have no screen for these messages: the app says where the message can be read.
+      return { screen: "wrote", words: WROTE_OPENED };
   }
 }

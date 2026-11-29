@@ -637,6 +637,14 @@ async function main() {
       await setSwitches({ appMemberships: "use_only" });
       await deliver();
       check("the way to resume: one alert, not sent after the apps' switch was turned to \"use only\", and the payment's alert now leads nowhere", resume.length === 1 && (await noticeOf(resume[0].id)).status === "not_wanted" && refusal(await touch(lee.jar, needs[0].id, leesPhone)) === "not_found");
+      // "Connect has written to you" about a membership's money: only while memberships are fully on for the apps.
+      // (The real messages, about a call, a tip and a collection, are played in dispute-answers-check, owed-check,
+      // payments-check and tip-check, each with a phone for its host.)
+      const aboutMonth = { monthId: randomUUID() };
+      const inUseOnly = await P.mayWriteAbout(db, aboutMonth);
+      await setSwitches({ appMemberships: "on" });
+      const fullyOn = await P.mayWriteAbout(db, aboutMonth);
+      check("a message from Connect about a membership's money reaches a phone only while memberships are fully on for the apps; one about nothing at all never does", inUseOnly === false && fullyOn === true && (await P.mayWriteAbout(db, {})) === false);
       await restoreSwitches();
 
       const all = JSON.stringify(await db.select().from(notices).where(inArray(notices.userId, [hana.id, cust.id, lee.id])));

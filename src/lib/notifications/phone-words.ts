@@ -7,7 +7,7 @@
  */
 
 /** The kinds of notification there are. Each is written at one fixed list of places (phone-notices.ts). */
-export const NOTICE_KINDS = ["now_request", "requests_waiting", "request_expiring", "request_answered", "reminder", "card_failed", "refund_asked", "refund_answered", "membership_needs_you"] as const;
+export const NOTICE_KINDS = ["now_request", "requests_waiting", "request_expiring", "request_answered", "reminder", "card_failed", "refund_asked", "refund_answered", "membership_needs_you", "connect_wrote"] as const;
 export type NoticeKind = (typeof NOTICE_KINDS)[number];
 
 export function isNoticeKind(value: unknown): value is NoticeKind {
@@ -39,7 +39,20 @@ const WORDS: Record<NoticeKind, Words> = {
   refund_answered: { title: "Connect", body: "Your refund request has an answer.", urgent: false },
   // Which of the three it is (a payment, resuming, an offer to answer) is said in the app.
   membership_needs_you: { title: "Connect", body: "A membership of yours needs your attention.", urgent: false },
+  // What the message is about is never said here: it is read in the email, or on the website.
+  connect_wrote: { title: "Connect", body: "Connect has written to you.", urgent: false },
 };
+
+/**
+ * The few messages "From Connect" that also make a notification (decision 2a), each for a host and
+ * each about a call: a bank dispute that waits for her choice, money she owes back (the notice, and
+ * our answer to her objection), and a collection Connect started for her.
+ */
+export const WROTE_CAUSES = ["dispute_choice", "debt", "collection"] as const;
+export type WroteCause = (typeof WROTE_CAUSES)[number];
+
+/** What the app says once such a notification was touched: the apps have no screen for these messages. */
+export const WROTE_OPENED = "Connect has written to you. The message is in your email, and on your Messages page on the website.";
 
 /** A reminder says which of the three it is: a day before, an hour before, and "the room is open". */
 export const REMINDER_VARIANTS = ["day", "hour", "open"] as const;

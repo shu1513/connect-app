@@ -32,6 +32,7 @@ import { appUrl, tell } from "@/lib/messages/messages";
 import { allDisputesOf, inTime, refreshPaymentDispute } from "@/lib/payments/disputes";
 import type { Tx } from "@/lib/payments/operations";
 import { stripe } from "@/lib/payments/stripe";
+import { mayWriteAbout, queueConnectWrote } from "@/lib/notifications/phone-notices";
 import { SUPPORT_EMAIL } from "@/lib/terms";
 import { askUntilFor, planFor, stopsPaying, waits } from "./rules";
 import { isAppeal, isCompliance, outcomeOf, reasonWords, stageOf, standingOf, type Outcome } from "./status";
@@ -213,7 +214,10 @@ export async function tellAll(tx: Tx, about: About, dispute: Dispute, event: Eve
     const host = wordsFor("host", people.host);
     // The email that asks the host to choose is not worth sending once their time is up. The message in the app stays.
     const asks = ("began" in event || "choice" in event || "plan" in event) && dispute.askUntil !== null;
-    await tell(tx, { to: people.host, key: `dispute:${dispute.id}:${what}:host:${people.host.id}`, subject: host.subject, text: host.text, path: disputePath(dispute.id), emailExpiresAt: asks ? dispute.askUntil! : undefined });
+    const key = `dispute:${dispute.id}:${what}:host:${people.host.id}`;
+    const written = await tell(tx, { to: people.host, key, subject: host.subject, text: host.text, path: disputePath(dispute.id), emailExpiresAt: asks ? dispute.askUntil! : undefined });
+    // Her phones too, only for a message that asks her to choose, and only about a call (plan 45, part 12, decision 2a).
+    if (written && asks && (await mayWriteAbout(tx, dispute))) await queueConnectWrote(tx, { to: people.host.id, key, cause: "dispute_choice", aboutId: dispute.id, expiresAt: dispute.askUntil });
   }
   if ("began" in event || "ended" in event) {
     const customer = wordsFor("customer", people.customer);
