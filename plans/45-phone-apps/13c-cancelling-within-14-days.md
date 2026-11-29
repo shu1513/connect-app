@@ -707,3 +707,25 @@ with the switch off; pressed again; a second membership; a resumed and two pause
 **What it cannot,** beside what section 6 lists: an answer that is lost on its way back to
 the phone after the membership has ended. That is for the walk on the phones: a press that
 reaches the server and whose answer does not arrive, then the screen read again.
+
+## Checked, and on the phone (29 November 2026)
+
+- **Check scripts, all green:** `app-membership-check` (now 97 checks, with the new part 10 and
+  the added cases in parts 2, 4 and 6, against Stripe's test mode), `membership-journey-check`
+  (125, unchanged: the website's page reads as before), `member-calls-check --only=11`,
+  `membership-check --only=29`, `app-door-check`; lint, the type check and the unit tests of
+  the website and the app. Run once on the branch as built, and once more after it was moved
+  onto `main` with part 13 merged.
+- **On the iPhone** (the apps' switch turned on in the test database for the walk, and put back
+  to "off"): a new member, the first month held. The "Cancel membership" card shows the third
+  way with its explanation ("until the end of 2026-12-13 (UTC)", "ends your membership at
+  once, for good"). The button asks once more, with the whole explanation and the answers
+  "Cancel within 14 days" and "Not yet"; the long text fits the phone's question box. After
+  the press: "Your membership is cancelled and has ended. …", the membership "Ended: it was
+  cancelled within 14 days of joining, as the member asked.", and the receipt "Nothing was
+  charged, because the membership ended."
+- **Not walked by hand:** a month that was taken with a used call, day 15, a request "not
+  finished yet", and a lost answer. The check script plays the first three against the same
+  addresses; the lost answer is part 13's own path ("could not confirm", then a read).
+- **Android:** not walked. The test phone stopped responding during part 13's walk (see part
+  13's plan); the screen is the same code on both.
