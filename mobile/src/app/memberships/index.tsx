@@ -5,7 +5,7 @@ import { ask } from "@/lib/api";
 import { UNREACHABLE } from "@/lib/api-rules";
 import { isMembershipList } from "@/lib/membership-rules";
 import { useOpening } from "@/lib/opening";
-import { BackLink, Button, Card, Heading, Loading, Notice, Page, Problem, Words } from "@/ui/pieces";
+import { BackLink, Button, Card, Heading, Loading, Notice, Page, Problem, Title, Words } from "@/ui/pieces";
 
 /**
  * A person's own memberships (plans/45-phone-apps/13-memberships.md, decision 2): the way to each
@@ -51,8 +51,9 @@ export default function MembershipsScreen() {
   const back = () => (router.canGoBack() ? router.back() : router.replace("/"));
   if (!list) return problem ? <Problem words={problem} onRetry={() => void load()} /> : <Loading />;
   return (
-    <Page title={list.title} refreshing={pulling} onRefresh={() => void pull()}>
+    <Page refreshing={pulling} onRefresh={() => void pull()}>
       <BackLink onBack={back} />
+      <Title>{list.title}</Title>
       {problem ? <Notice>{problem}</Notice> : null}
       {list.empty ? <Words soft>{list.empty}</Words> : null}
       {list.memberships.map((one) => (

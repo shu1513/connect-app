@@ -250,7 +250,7 @@ function OneMembership({ id }: { id: string }) {
   const idle = busy === null;
 
   return (
-    <Page refreshing={pulling} onRefresh={() => void pull()}>
+    <Page refreshing={pulling} onRefresh={() => void pull()} said={unsure ? page.notKnown : said}>
       <BackLink onBack={back} />
       <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>
         {page.title}

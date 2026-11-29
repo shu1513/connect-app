@@ -261,7 +261,8 @@ async function main() {
       await setSwitches({ appAvailableNow: false });
       const off = (await page(maya.handle)).body;
       check("with 'available now' switched off for the apps, nobody is shown as available, and she can still be asked for a time", off !== null && off.now === null && off.ask.closed === null && off.ask.title === "Ask for a call");
-      await restoreSwitches();
+      // (Back to "everything shown", where these checks start: memberships in the apps are born off.)
+      await setSwitches({ appAvailableNow: true });
       const fifteen = (await page(maya.handle, undefined, "?length=15")).body;
       check("choosing another length shows that length's times", fifteen?.ask.chosen === 15 && fifteen.ask.starts.length >= (p?.ask.starts.length ?? 0));
       check("a length she does not offer is read as none chosen", (await page(maya.handle, undefined, "?length=47")).body?.ask.chosen === 30);
@@ -315,7 +316,7 @@ async function main() {
       const invitedUseOnly = await page(hidden.handle, invited.jar);
       check("with 'use only', an invited person is not told of the invitation in the app", invitedUseOnly.reply.status === 200 && (invitedUseOnly.body?.membership?.invitedUntil ?? null) === null, JSON.stringify(invitedUseOnly.body?.membership));
       await db.update(schema.memberships).set({ inviteExpiresAt: new Date(Date.now() - 1000) }).where(and(eq(schema.memberships.hostId, hidden.id), eq(schema.memberships.customerId, invited.id)));
-      await restoreSwitches();
+      await setSwitches({ appMemberships: "on" });
       // Approved again, and hidden as at first.
       await db.update(schema.hostProfiles).set({ status: "approved", hidden: true }).where(eq(schema.hostProfiles.userId, hidden.id));
     }

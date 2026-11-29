@@ -24,7 +24,6 @@
  * would come back at the host's terms of that day), for no fault of theirs. Such a payment is
  * counted and said to the founder; it ends by itself when it is paid or when its 7 days are over.
  */
-import "server-only";
 import { and, eq, isNotNull, isNull } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { isStricter, mayInApp } from "@/lib/app-door/rules";
