@@ -16,6 +16,8 @@ const NOT_READ = "Something went wrong on this phone. Please try again.";
 
 /** How long the app waits for the server before saying it cannot be reached. */
 const WAIT_MS = 15_000;
+/** The same for a picture that is being sent, which the server also has checked before it answers. */
+const UPLOAD_WAIT_MS = 90_000;
 
 /**
  * Where the kept sign-in comes from. The sign-in itself is part 03's (better-auth's kit keeps it in
@@ -33,7 +35,7 @@ type Sent = { response: Awaited<ReturnType<typeof fetch>>; done: () => void } | 
  * Sends one request to an address of the door, and nothing anywhere else. The caller reads the
  * answer and then calls `done` (the time limit covers the reading too).
  */
-async function send(path: string, options: { method?: "GET" | "POST"; body?: unknown; accept: string }): Promise<Sent> {
+async function send(path: string, options: { method?: "GET" | "POST"; body?: unknown; /** A body sent exactly as it is (a file form), with its own kind. */ raw?: { bytes: Uint8Array; kind: string }; accept: string }): Promise<Sent> {
   const address = addressFor(SERVER, path, { plain: PLAIN_HTTP_ALLOWED });
   if (!address) return { failed: UNREACHABLE };
 
@@ -48,15 +50,18 @@ async function send(path: string, options: { method?: "GET" | "POST"; body?: unk
     return { failed: NOT_READ };
   }
   if (kept) headers[SIGN_IN_HEADER] = kept;
-  if (options.body !== undefined) headers["content-type"] = "application/json";
+  if (options.raw) headers["content-type"] = options.raw.kind;
+  else if (options.body !== undefined) headers["content-type"] = "application/json";
 
   const stop = new AbortController();
-  const timer = setTimeout(() => stop.abort(), WAIT_MS);
+  // A picture takes longer to send than a few words.
+  const timer = setTimeout(() => stop.abort(), options.raw ? UPLOAD_WAIT_MS : WAIT_MS);
   try {
     const response = await fetch(address, {
-      method: options.method ?? (options.body !== undefined ? "POST" : "GET"),
+      method: options.method ?? (options.body !== undefined || options.raw ? "POST" : "GET"),
       headers,
-      body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
+      // (Expo's sender takes plain bytes as they are; its type only names the kinds a browser's does.)
+      body: options.raw ? (options.raw.bytes as unknown as BodyInit) : options.body !== undefined ? JSON.stringify(options.body) : undefined,
       // The sign-in is handed over above, by this code alone. Nothing the phone keeps by itself is added.
       credentials: "omit",
       // The door never sends the app on to another address. If something on the way does, the
@@ -73,6 +78,24 @@ async function send(path: string, options: { method?: "GET" | "POST"; body?: unk
 
 export async function ask<T>(path: string, options: { method?: "GET" | "POST"; body?: unknown } = {}): Promise<Answer<T>> {
   const sent = await send(path, { ...options, accept: "application/json" });
+  if ("failed" in sent) return { ok: false, code: "unreachable", message: sent.failed };
+  try {
+    const body: unknown = await sent.response.json().catch(() => null);
+    return readAnswer<T>(sent.response.status, body);
+  } catch {
+    return { ok: false, code: "unreachable", message: UNREACHABLE };
+  } finally {
+    sent.done();
+  }
+}
+
+/**
+ * Sends a file form (one picture) to an address of the door, and reads its answer like any other.
+ * The form is put together by the caller (`pictureForm`); it goes out with the app's own headers
+ * and sign-in, to our own server only, as everything else does.
+ */
+export async function askWithFile<T>(path: string, form: { bytes: Uint8Array; kind: string }): Promise<Answer<T>> {
+  const sent = await send(path, { raw: form, accept: "application/json" });
   if ("failed" in sent) return { ok: false, code: "unreachable", message: sent.failed };
   try {
     const body: unknown = await sent.response.json().catch(() => null);

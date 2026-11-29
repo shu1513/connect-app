@@ -1397,6 +1397,27 @@ export type AppHosting = {
   };
   /** Her social media accounts, typed by hand. Null for someone with no profile: an account belongs to one. */
   accounts: AppHostingAccounts | null;
+  /** Her photo. Null for someone with no profile (a customer's own photo is the account screen's). */
+  photo: AppHostingPhoto | null;
+};
+/**
+ * A host's photo, as the app's Hosting screens show it. `id` is the photo's own, for the address
+ * that hands out pictures; `from` says where it came from and when. Each button is there only
+ * when the step can be taken; a locked photo has none.
+ */
+export type AppHostingPhoto = {
+  title: string;
+  locked: string | null;
+  intro: string;
+  id: string | null;
+  from: AppPart[];
+  /** Asked once on this phone, before a photo is first sent or taken from an account: who looks at it, and why. */
+  consent: { title: string; words: string; agree: string; no: string };
+  upload: { label: string; fromPictures: string; fromCamera: string } | null;
+  instagram: string | null;
+  remove: string | null;
+  after: string | null;
+  elsewhere: string[];
 };
 /** One account: its name, where it stands in the server's sentences, the code to put in its bio while one is wanted, and the buttons there are. */
 export type AppHostingAccount = { id: string; name: string; lines: AppPart[][]; code: string | null; ready: string | null; remove: string };

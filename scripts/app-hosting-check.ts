@@ -43,12 +43,12 @@ type Reply = { status: number; json: unknown; text: string; headers: http.Incomi
  * browser-like mark of its own to every request, which a phone app does not send, and which the
  * door rightly refuses.)
  */
-function plain(path: string, options: { body?: unknown; headers?: Record<string, string>; jar?: Jar } = {}): Promise<Reply> {
+function plain(path: string, options: { body?: unknown; /** A body sent as it is (a file form), with its own kind. */ raw?: { bytes: Buffer; kind: string }; headers?: Record<string, string>; jar?: Jar } = {}): Promise<Reply> {
   const url = new URL(path.startsWith("http") ? path : `${BASE}${path}`);
-  const payload = options.body !== undefined ? JSON.stringify(options.body) : undefined;
+  const payload = options.raw ? options.raw.bytes : options.body !== undefined ? JSON.stringify(options.body) : undefined;
   const headers: Record<string, string> = { ...options.headers };
   if (payload !== undefined) {
-    headers["content-type"] = "application/json";
+    headers["content-type"] = options.raw ? options.raw.kind : "application/json";
     headers["content-length"] = String(Buffer.byteLength(payload));
   }
   return new Promise((resolve, reject) => {
@@ -83,7 +83,7 @@ const asCookie = (jar: Jar) => [...jar].map(([name, value]) => `${name}=${value}
 /** Everything the Hosting addresses answered in this run, a refusal too, to be read at the end for words the apps must not have. */
 const answered: Array<{ path: string; text: string }> = [];
 /** A request the way the phone app sends it: to the door with its sign-in in the app's own header, to the login tool as the kit does. */
-async function asApp(path: string, options: { body?: unknown; jar?: Jar } = {}): Promise<Reply> {
+async function asApp(path: string, options: { body?: unknown; raw?: { bytes: Buffer; kind: string }; jar?: Jar } = {}): Promise<Reply> {
   const kept = options.jar?.size ? asCookie(options.jar) : null;
   const headers: Record<string, string> = { [APP_HEADER]: "android 1.0.0" };
   if (path.startsWith("/api/app/")) {
@@ -185,7 +185,7 @@ async function main() {
     check("the form's limits and sentences are the server's: the name starts as the person's own, the price at $20", empty.form.name.start === hana.name && empty.form.price.start === "20.00" && empty.form.price.label === HOSTING_WORDS.priceLabel && empty.form.handle.min === 3 && empty.form.handle.max === 30 && empty.form.countries.length > 20 && empty.form.languages.length > 40 && empty.form.languagesMost === 5);
     check("the two rules as they stand for someone new: free cancelling any time, anyone may ask", empty.rules.cancel.chosen === 0 && empty.rules.cancel.choices.length === 4 && empty.rules.verified.on === false);
     check("reading wrote nothing: no settings row was made", (await settingsOf(hana)) === undefined);
-    check("the answer has these parts and no other", Object.keys(empty).sort().join(",") === "accounts,agreements,box,coming,form,paused,profile,rules,seller,start" && empty.accounts === null);
+    check("the answer has these parts and no other", Object.keys(empty).sort().join(",") === "accounts,agreements,box,coming,form,paused,photo,profile,rules,seller,start" && empty.accounts === null && empty.photo === null);
 
     // ----------------------------------------------------------------------
     console.log("\n2. Applying");
@@ -295,7 +295,40 @@ async function main() {
     }
 
     // ----------------------------------------------------------------------
-    console.log("\n7. What no answer holds");
+    console.log("\n7. The photo");
+    {
+      // (No picture is really taken here: a picture that reaches the checking would be sent to an outside service.
+      // What is played is everything before that, and what the answer says. The checking itself is photo-check's.)
+      const { PHOTO_WORDS, photoNotice } = await import("../src/lib/profiles/photo-words");
+      const photo = (who: Person | null, path: string, options: { body?: unknown; raw?: { bytes: Buffer; kind: string } } = { body: {} }) => asApp(`/api/app/hosting/photo${path}`, { jar: who?.jar, ...options });
+      const form = (field: string, bytes = Buffer.from("not a picture")) => {
+        const boundary = `----check${RUN}`;
+        return { bytes: Buffer.concat([Buffer.from(`--${boundary}\r\nContent-Disposition: form-data; name="${field}"; filename="picture"\r\nContent-Type: image/jpeg\r\n\r\n`), bytes, Buffer.from(`\r\n--${boundary}--\r\n`)]), kind: `multipart/form-data; boundary=${boundary}` };
+      };
+      const triesOf = (who: Person) => db.select().from(schema.hostPhotoTries).where(eq(schema.hostPhotoTries.userId, who.id));
+      const shown = (await read(hana)).photo;
+      check("a host with no photo: said so, with the way to upload one and the yes that is asked first", shown?.id === null && shown.locked === null && shown.from[0] === PHOTO_WORDS.none && shown.upload?.fromPictures === PHOTO_WORDS.fromPictures && shown.remove === null && shown.after === null && shown.consent.words === PHOTO_WORDS.consent && shown.consent.words.includes("Sightengine"));
+      check("someone with no profile has no photo part here, and cannot upload through Hosting", (await read(other)).photo === null && said(await photo(other, "", { raw: form("picture") })) === `refused: ${PHOTO_WORDS.needsProfile}` && said(await photo(other, "/remove")) === `refused: ${PHOTO_WORDS.needsProfile}`);
+      check("what is no file form is refused before anything is read or counted", said(await photo(hana, "", { body: { picture: "x" } })) === `refused: ${PHOTO_WORDS.choosePicture}` && (await triesOf(hana)).length === 0);
+      const wrongField = said(await photo(hana, "", { raw: form("file") }));
+      check("a form whose file is not in the field \"picture\": told so in the server's sentence, and nothing is taken", wrongField === photoNotice({ outcome: "unusable", detail: PHOTO_WORDS.chooseOne }, "upload") || wrongField === photoNotice({ outcome: "no_checker" }, "upload"), wrongField);
+      check("there is no photo afterwards", (await read(hana)).photo?.id === null && (await db.select().from(schema.hostPhotos).where(eq(schema.hostPhotos.userId, hana.id))).length === 0);
+      check("removing with no photo says so; a step that is none is not found; nobody is refused", said(await photo(hana, "/remove")) === PHOTO_WORDS.noneToRemove && refusal(await photo(hana, "/tiktok")) === "not_found" && refusal(await photo(null, "/remove")) === "not_signed_in");
+      const noInstagram = said(await photo(hana, "/instagram"));
+      check("\"Use my Instagram photo\" without a confirmed Instagram account: the website's sentence, nothing taken", [photoNotice({ outcome: "no_account" }, "instagram"), photoNotice({ outcome: "no_checker" }, "instagram"), photoNotice({ outcome: "running" }, "instagram")].includes(noInstagram), noInstagram);
+      // A photo Connect removed and locked: said as that, with no button at all.
+      await db.insert(schema.hostPhotos).values({ userId: hana.id, network: "upload", sha256: `locked-${RUN}`, bytes: Buffer.from([255, 216, 255]), takenAt: new Date(), checkedBy: "a check", rulesVersion: "a check", width: 1, height: 1, byteLength: 3, lockedAt: new Date() });
+      const locked = (await read(hana)).photo;
+      check("a locked photo: the sentence, no picture, and no way to upload, take or remove one", locked?.locked === PHOTO_WORDS.locked && locked.id === null && locked.upload === null && locked.instagram === null && locked.remove === null);
+      const lockedTry = said(await photo(hana, "", { raw: form("picture") }));
+      check("and an upload is answered with \"removed by Connect\"", lockedTry === photoNotice({ outcome: "locked" }, "upload"), lockedTry);
+      await db.update(schema.user).set({ pausedAt: new Date(), pausedReason: "a check" }).where(eq(schema.user.id, hana.id));
+      check("a paused account cannot upload or remove", refusal(await photo(hana, "", { raw: form("picture") })) === "paused" && refusal(await photo(hana, "/remove")) === "paused");
+      await db.update(schema.user).set({ pausedAt: null, pausedReason: null }).where(eq(schema.user.id, hana.id));
+    }
+
+    // ----------------------------------------------------------------------
+    console.log("\n8. What no answer holds");
     const all = answered.map((one) => one.text).join("\n");
     check("no answer of this run, a refusal included, says anything about a project, a contribution, a diary or a tip", answered.length > 40 && !/project|contribut|diary|\btips?\b/i.test(all));
     check("and none has a field for earnings or for a membership", !/"(earnings|membership|memberships|collect[a-zA-Z]*|payout[a-zA-Z]*)"\s*:/.test(all));
@@ -304,6 +337,8 @@ async function main() {
     // Everyone this run signed up, also one whose sign-up stopped half-way: found by this run's own email addresses.
     const mine = await db.select({ id: schema.user.id }).from(schema.user).where(like(schema.user.email, `apphosting-${RUN}-%`));
     const ids = [...new Set([...made, ...mine.map((one) => one.id), "-"])];
+    await db.delete(schema.hostPhotoTries).where(inArray(schema.hostPhotoTries.userId, ids));
+    await db.delete(schema.hostPhotos).where(inArray(schema.hostPhotos.userId, ids));
     await db.delete(schema.socialAccounts).where(inArray(schema.socialAccounts.userId, ids));
     await db.delete(schema.agreementAcceptances).where(inArray(schema.agreementAcceptances.userId, ids));
     await db.delete(schema.hostSettings).where(inArray(schema.hostSettings.userId, ids));
