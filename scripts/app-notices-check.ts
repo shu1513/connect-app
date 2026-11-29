@@ -237,6 +237,8 @@ async function main() {
   const R = await import("../src/lib/notifications/reminders");
   const { runBookingJobs } = await import("../src/lib/booking/jobs");
   const RE = await import("../src/lib/refunds/emails");
+  const ME = await import("../src/lib/membership/emails");
+  type MembershipMonth = import("../src/db/schema").MembershipMonth;
   const { ServiceBusy } = await import("../src/lib/notifications/expo");
   type Outgoing = import("../src/lib/notifications/expo").Outgoing;
   type Taken = import("../src/lib/notifications/expo").Taken;
@@ -600,6 +602,43 @@ async function main() {
       const quickRow = (await rowsOf(hana.id, "refund_asked")).find((row) => row.aboutId === quick.id);
       check("a request answered before the host's alert went out: the alert is not sent", quickRow?.status === "not_wanted");
 
+      // ------------------------------------------------------------------
+      console.log("\n9. A membership that needs its member, only while memberships are fully on for the apps");
+      // (The emails' own writers are called as the membership's steps call them; the membership itself is written by hand.)
+      const [membership] = await db.insert(schema.memberships).values({ hostId: hana.id, customerId: lee.id, status: "unpaid", since: new Date() }).returning();
+      const month = (id: string) => ({ id, totalCents: 2000 }) as MembershipMonth;
+      const failed = (tryNo: number) => db.transaction((tx) => ME.queuePaymentFailedEmail(tx, membership, month(randomUUID()), { failedTry: tryNo, needsAction: false, giveUpAt: new Date(Date.now() + 7 * 24 * 60 * MINUTE) }));
+      await setSwitches({ memberships: "everyone", appMemberships: "off" });
+      await failed(1);
+      await setSwitches({ appMemberships: "use_only" });
+      await failed(2);
+      check("with memberships off for the apps, or in \"use only\": a failed monthly payment writes no alert", (await rowsOf(lee.id, "membership_needs_you")).length === 0);
+      await setSwitches({ appMemberships: "on" });
+      await failed(3);
+      const needs = await rowsOf(lee.id, "membership_needs_you");
+      check("fully on: one alert for the member's phone, none for the host", needs.length === 1 && needs[0].phoneId === leesPhone && needs[0].variant === "pay" && needs[0].aboutId === membership.id && (await rowsOf(hana.id, "membership_needs_you")).length === 0);
+      const needsOut = await deliver();
+      check("it says that a membership needs attention, and nothing of the host, the amount or the reason", bodies(needsOut.handed).includes("A membership of yours needs your attention.") && !/[$]|\d/.test(needsOut.handed.map((message) => message.body).join(" ")) && !JSON.stringify(needsOut.handed).includes(hana.name));
+      check("touched by the member, it leads to that membership's own screen; the host cannot open it", JSON.stringify((await touch(lee.jar, needs[0].id, leesPhone)).json) === JSON.stringify({ screen: "membership", id: membership.id }) && refusal(await touch(hana.jar, needs[0].id, hanasPhone)) === "not_found");
+
+      // An offer of less time: once for the offer, and only while that very offer is still to be answered.
+      const offerId = randomUUID();
+      const offered = () => db.transaction((tx) => ME.queueLessTimeOfferEmail(tx, membership, { offerId, offeredMinutes: 30, minutesNow: 60, pricePer15Cents: 500, answerBy: new Date(Date.now() + 24 * 60 * MINUTE) }));
+      await offered();
+      await offered();
+      const offers = (await rowsOf(lee.id, "membership_needs_you")).filter((row) => row.variant === `offer:${offerId}`);
+      await deliver();
+      check("an offer of less time: one alert for the offer, not sent while the membership holds no such offer", offers.length === 1 && (await noticeOf(offers[0].id)).status === "not_wanted");
+
+      // The way to resume after a pause: written while fully on, and not sent once the apps may no longer say where to pay.
+      await db.update(schema.memberships).set({ status: "paused" }).where(eq(schema.memberships.id, membership.id));
+      await db.transaction((tx) => ME.queueCanResumeEmail(tx, { ...membership, status: "paused" }, new Date()));
+      const resume = (await rowsOf(lee.id, "membership_needs_you")).filter((row) => row.variant === "resume");
+      await setSwitches({ appMemberships: "use_only" });
+      await deliver();
+      check("the way to resume: one alert, not sent after the apps' switch was turned to \"use only\", and the payment's alert now leads nowhere", resume.length === 1 && (await noticeOf(resume[0].id)).status === "not_wanted" && refusal(await touch(lee.jar, needs[0].id, leesPhone)) === "not_found");
+      await restoreSwitches();
+
       const all = JSON.stringify(await db.select().from(notices).where(inArray(notices.userId, [hana.id, cust.id, lee.id])));
       check("no row of any kind holds a word about a project, a contribution, a diary or a tip", !/project|contribut|diary|\btip\b/i.test(all));
     }
@@ -620,6 +659,7 @@ async function main() {
     if (callIds.length) await db.delete(schema.calls).where(inArray(schema.calls.id, callIds));
     await db.delete(schema.phoneNotices).where(inArray(schema.phoneNotices.userId, ids));
     await db.delete(schema.appPhones).where(inArray(schema.appPhones.userId, ids));
+    await db.delete(schema.memberships).where(or(inArray(schema.memberships.hostId, ids), inArray(schema.memberships.customerId, ids)));
     await db.delete(schema.identityChecks).where(inArray(schema.identityChecks.userId, ids));
     // The test customer this run made at Stripe goes too. One that could not be removed there is said, and counts as
     // a failed check: its id (not a secret) is the way to remove it by hand.

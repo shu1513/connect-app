@@ -204,7 +204,28 @@ async function stillSo(row: Pick<PhoneNotice, "kind" | "userId" | "aboutId" | "v
       const found = await refundRequestOf(row.aboutId);
       return Boolean(found) && found!.request.customerId === row.userId;
     }
+    case "membership_needs_you": {
+      // Only while memberships are fully on for the apps, for the member's own membership, and while the very
+      // thing that was asked of them is still open.
+      if (!(await membershipsFullyOnForApps())) return false;
+      const [membership] = await db.select().from(schema.memberships).where(eq(schema.memberships.id, row.aboutId));
+      if (!membership || membership.customerId !== row.userId) return false;
+      if (row.variant === "pay") return membership.status === "unpaid";
+      if (row.variant === "resume") return membership.status === "paused";
+      if (row.variant?.startsWith("offer:")) return membership.status === "active" && membership.offerId !== null && membership.offerId === row.variant.slice("offer:".length);
+      return false;
+    }
   }
+}
+
+/**
+ * Are memberships fully on for the phone apps (the website's own switch not off, and the apps' switch
+ * "on")? In the two other positions nothing in the app may say where to start paying again
+ * (src/lib/app-door/rules.ts, mayInApp).
+ */
+export async function membershipsFullyOnForApps(reader: Pick<typeof db, "select"> = db): Promise<boolean> {
+  const all = await switches(reader);
+  return all.memberships !== "off" && all.appMemberships === "on";
 }
 
 /** A refund request with the host of its call. */
@@ -391,7 +412,7 @@ export async function checkPhoneReceipts(now: Date, transport?: Transport, only?
  * Where a touched notification leads in the app: a screen that asks the server itself, by its
  * name, and for a screen about one thing that thing's id, which is the signed-in person's own.
  */
-export type NoticeTarget = { screen: "now" } | { screen: "requests" } | { screen: "booking"; id: string } | { screen: "call"; id: string } | { screen: "results"; id: string };
+export type NoticeTarget = { screen: "now" } | { screen: "requests" } | { screen: "booking"; id: string } | { screen: "call"; id: string } | { screen: "results"; id: string } | { screen: "membership"; id: string };
 
 /**
  * A notification that was touched: where it leads, for the signed-in person on the phone it was
@@ -428,5 +449,7 @@ export async function noticeFor(person: { id: string; sessionId: string }, phone
       const request = await refundRequestOf(found.notice.aboutId!);
       return request ? { screen: "results", id: request.request.callId } : null;
     }
+    case "membership_needs_you":
+      return { screen: "membership", id: found.notice.aboutId! };
   }
 }
