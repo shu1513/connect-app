@@ -1,6 +1,8 @@
 # Phone apps, part 12: notifications
 
-**Status:** a plan only. Written 20 November 2026 by the builder alone. Part of plan 45. Built
+**Status:** a plan only. **Read against the code on 29 November 2026: the code-level plan is
+the last section of this file, to be checked before the build.** Written 20 November 2026 by
+the builder alone. Part of plan 45. Built
 up to the point where only the founder's keys are missing, and switched on when they exist.
 Astra checked it once ("ready with changes"); its points are worked in (the list is at the end).
 Brought up to date on 27 November 2026, after the website changed (that list is at the end
@@ -236,3 +238,164 @@ This plan is read against the code once more on the day it is built.
    that a collection of nothing but other earnings makes no notification.
 2. *The time for a bank dispute's choice starts when she is asked, and is stored.* Decision 2a.
 3. *"The paused screen with its reason"* said the opposite of part 09a. Decision 2b.
+
+## Read against the code on the day it is built (29 November 2026): the code-level plan
+
+By the builder of the phone apps, on `main` after parts 13, 13c and 13b (pull request 138).
+Nothing is built yet: this section is checked first.
+
+**For the founder, in short.** The website already writes an email for every event, in the same
+database step as the event. Notifications are hung onto exactly those places: at a short list
+of them, one more row is written for each phone the person has. A small loop in the helper
+sends the rows, and looks once more before each one whether it is still true. Without your
+Apple and Google accounts nothing leaves this Mac; everything is built and tried against a
+stand-in. It is built in two pieces: the server first, then the app.
+
+### 1. What is out of date in the plan
+
+1. *Memberships are in the apps now* (parts 13, 13c, 13b), behind their switch, born "off".
+   "A membership needing the member" follows `mayInApp` (`src/lib/app-door/rules.ts`): only
+   in "on".
+2. *Part 11 is built* with its first step only. Its second step (a period that lasts "until
+   its time is up", kept alive by notifications) is NOT built in this part either: it needs
+   real delivery to be worth anything. Decision 9 stays for the day the founder's accounts
+   exist; this part only makes sure nothing stands in its way.
+3. *Messages between two people* (part 17b) are not built: their line in decision 2 is built
+   with part 17b.
+4. *Kept times* (plan 56, part 15b): their three notices are built with part 15b.
+5. *The instant request has no sound in the app today* (part 11): this part brings it.
+
+### 2. The two tables (one migration, the next free number)
+
+- **`app_phones`:** one row per app installation that allowed notifications: the person, the
+  phone's notification address (unique), "ios" or "android", when it was registered and last
+  seen, and when it ended (signing out, another person signing in on that phone, or the
+  outside service reporting the address dead).
+- **`phone_notices`:** one row for each event, for each phone, for each alert: the phone, the
+  person, the kind (from the list in section 3), the event's key (the email's own key where
+  there is one; unique together with the phone and the alert's number), what it is about (a
+  booking's, call's, refund request's or membership's id, for looking again before sending
+  and for where a touch leads), whether it is urgent, not to be sent before, not worth
+  sending after, and the sending's own columns as the email outbox has them (status, tries,
+  next try, lease, the outside service's ticket, when to ask for its receipt, last error).
+  No text is stored: the words of each kind are fixed in one words file.
+
+### 3. Where the rows are written: one writer, called at a fixed list of places
+
+One function, `queueNotice(tx, { to, kind, key, about, urgent?, notBefore?, expiresAt? })` in
+a new `src/lib/notifications/phone-notices.ts`, writes one row per open phone of that person,
+in the caller's database step, and nothing when the person has no phone. It is called
+directly beside the email it belongs to. Nothing else writes a notice.
+
+| Kind | Written where the email is written | To |
+| --- | --- | --- |
+| `now_request` (urgent; and a second alert one minute later) | an instant request is sent (`queueBookingEmails`, "sent", for a request with a "now" period) | host |
+| `requests_waiting` | the host's gathered email about new requests (`src/lib/booking/jobs.ts`, key `requests:…`) | host |
+| `request_answered` | "accepted", "declined", "passed_over", "ran_out" | customer |
+| `request_expiring` | `writeRequestReminders` (key `expiring:…`) | host |
+| `reminder` | `writeCallReminders`: a day before, an hour before, "it's time" (not written when the person switched reminders off) | both |
+| `refund_asked`, `refund_answered` | `queueRequestEmail`, `queueAnswerEmail` (`src/lib/refunds/emails.ts`) | host, customer |
+| `card_failed` | "card_problem", "card_reminder" | customer |
+| `membership_needs_you` | a monthly payment that did not go through (`month-failed:…`), and the way to resume after an account pause (`membership-can-resume:…`) | member |
+| `connect_wrote` | `tell` (`src/lib/messages/messages.ts`), only when the caller names one of the causes of decision 2a | the person told |
+
+- The second alert of an instant request is a second row with "not before" set one minute on
+  and the same end as the request.
+- `tell` gets one optional argument, `cause`, from a closed list (a host's bank dispute over a
+  call that waits for her choice; money a host owes back for a call, and the answer to her
+  objection; a collection that held a call's money; a customer's report after ending a call).
+  Callers that are about a contribution or a tip, and messages to the team, pass none, and
+  no row is written. The list of callers is in the check script.
+- Nothing is written for: contributions, tips, the diary, followers' emails, admin and
+  sign-in emails, a pause or a rating warning, a cancellation within 14 days.
+
+### 4. What a notification says
+
+One words file, `src/lib/notifications/phone-words.ts`: for each kind a title and one sentence
+with no name, no amount, no reason and no note ("Someone is asking for a call now.", "You
+have a call in an hour.", "Connect has written to you."), pinned by a test that also looks for
+an email address, a dollar sign and a digit followed by "minutes". The row's kind and what it
+is about travel with it as data, so the app knows what to ask the server when it is touched.
+
+### 5. Sending: a loop in the helper, and one more look before each row
+
+`deliverPhoneNotices(now, transport)` in `phone-notices.ts`, called from `worker/closer.ts`
+beside `deliverEmails`, built like it (claim with a lease, a count of tries, slower after a
+busy answer). Before a row is handed over, `stillWanted(row)` looks again:
+
+- the phone is still that person's and has not ended; the person is not closed;
+- for `now_request`, `requests_waiting`, `request_expiring`: the request is still waiting (for
+  `now_request` also: the period it was asked in is still the host's running one);
+- for `reminder`: the call is not cancelled and reminders are still wanted;
+- for `membership_needs_you`: memberships are fully on for the apps, and the payment is still
+  open (or resuming is still possible);
+- for `connect_wrote`: the cause is still that person's and still of an allowed kind;
+- the apps' switch for "available now" for `now_request`.
+
+A row that is no longer wanted is marked so and never sent. A row past its end is dropped.
+
+**The outside service is Expo's.** The transport is one small function with a key-shaped hole:
+with no setting (`PHONE_NOTICES=on`, and Expo's access token if the project asks for one)
+nothing is sent and the rows wait, as emails do without their key. As decision 7 says: a
+"taken" answer is recorded with its ticket; about a quarter of an hour later the helper asks
+for the receipt; "the address is dead" ends that phone; any other refusal keeps it; a busy
+answer is tried again more slowly; at most 100 rows a request. **The exact shape of Expo's
+answers is read in its documentation on the day this is built, not from memory.** For
+`now_request` the row carries a lifetime no longer than the time left to answer, the urgent
+priority, the sound's name and Android's urgent channel.
+
+### 6. The app's addresses (`src/app/api/app/phones/`)
+
+- `POST …/phones`: registers this installation's notification address for the signed-in
+  person (`{ address, platform }`). If the address is another person's row, that row ends
+  first (signing in as someone else on the same phone).
+- `POST …/phones/end`: ends this installation's row (`{ address }`), and marks what was still
+  waiting for it as no longer wanted. Called by the app before it signs out; the server's own
+  sign-out step ends the rows of that sign-in's phone too, where it knows the address.
+- No address hands out anything about a notice: touching one leads to a screen that already
+  asks the server where things stand (a request's screen, a call's page, a refund's box, the
+  membership's screen), or to the one sentence about a message from Connect.
+
+### 7. The app (second piece; needs new packages and a rebuild of both test apps)
+
+- `expo-notifications` (and what it needs) is installed; `mobile/app.json` gets its plugin,
+  the sound file and Android's channels ("Calls right now", urgent, with Connect's sound and
+  vibration; "Your calls", ordinary).
+- **Asking for permission** only at the two moments of decision 6, with one sentence first; a
+  "no" is kept and not asked again by the app.
+- The address is registered after permission and after each sign-in, and ended before
+  sign-out.
+- **Touching a notification** never shows anything by itself: the app looks who is signed in,
+  then opens the screen for what the notice is about, which asks the server.
+- **The instant request:** the urgent channel, the sound (just under 30 seconds), and, in the
+  app, removing the alert from the phone when the request is seen to be over.
+- A plain sound when a request arrives while the app is at the front (part 11 only vibrates).
+- For the walk: a button on the test build only that makes the phone itself show each kind,
+  so that the look and the sound can be seen and heard without an outside service.
+
+### 8. What is NOT built in this part
+
+Real delivery (the founder's accounts); part 11's second step; notices for messages between
+two people, kept times and money owed back (parts 17b, 15b, 16b, 16c bring their own, on this
+part's writer); a screen in the app for messages from Connect; any setting for choosing which
+notifications to get, beyond the reminders switch that exists and the phone's own settings.
+
+### 9. The check script
+
+`scripts/notifications-check.ts` grows by the cases of "How it is tried", with a stand-in
+transport: each kind writes one row per phone, once, in the same step as its email, and none
+for a person without a phone; the "never" list writes none (each named place is played); the
+second alert; every "no longer wanted" case of section 5 at the moment of sending; reminders
+off; a signed-out phone; another person signing in on the same phone; taken and accepted;
+taken and reported dead (the phone ends); taken and refused otherwise (the phone stays); busy
+(slower); never twice; the words of every kind against what they must never contain; and the
+two addresses (somebody else's address, a paused person, the apps' door closed).
+It cannot cover: a notification that really arrives, a locked screen, the sound.
+
+### 10. Questions for the checker
+
+1. Is "beside the email" the right place for each kind, or does any of them need its own
+   moment (the gathered requests email is the one that is made later than its event)?
+2. The second alert as a second row with "not before": is anything simpler safe?
+3. Is anything in sections 2 to 6 more than decisions 1 to 8 need?
+
