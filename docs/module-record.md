@@ -6628,8 +6628,17 @@ limits of 10 and 2 and 90 days, that weekly hours and time off do not limit it, 
 members book it as an ordinary request, nothing in the phone apps yet). The founder was asked
 about a special price for a kept time and has not answered; the usual price is used.
 
+**How it was built.** By a terminal Claude paid from the founder's API credit (a first build and
+one round of corrections, about $16), with the desktop session as the checker: it wrote the
+plan, read every change, ran the checks, looked in the browser and took the reviews.
+
 **Reviews.** Astra's check of the plan: "ready with changes", 8 points and 2 smaller; what was
-taken and what was not is at the end of the plan.
+taken and what was not is at the end of the plan. Astra's check of the code: "ready with
+changes"; it found no fault with money, double booking or who can see a kept time. Its two
+must-fix points (two pages could promise a booking that would then be refused) and six of its
+seven smaller ones (an email that could come too late, two sentences, three checks that could
+not fail) were taken; one was not (what an older ordinary request's page says after the host
+keeps that time for someone else).
 
 **Checks.** Unit tests for the rule of the start, the limits and the sentences. A new script,
 `scripts/kept-time-check.ts`, against a database of its own and Stripe's test area: keeping a
@@ -6640,9 +6649,15 @@ while the person is at the card step; the person taken elsewhere while entering 
 yes to an older request and to a call "now"; more time in a call under way; a pause and a block.
 It deletes what it made, also at Stripe. Lint, types and the automatic tests.
 
-**What was not tried.** The pages in a browser. The older check scripts (booking, member calls,
-"now", more time) were not run by the builder: the booking one needs the seeded test accounts,
-which the builder's own database does not have. (A paid kept request that the fixing itself
+The checker ran the new script and the older ones for booking, a call "now", more time and
+member calls on the shared test database: all passed. In a browser, as the test host and the
+test customer: keeping a time on the calendar page, the box on the host's page (and none for a
+visitor who is not signed in), and the booking page with its own sentences.
+
+**What was not tried.** Entering a card in the browser for a kept time (the script plays the
+paid booking against Stripe's test area). The phone apps: nothing was changed there, and a
+kept request opened in the app at its card step still reads "enter your card to book the
+call" after the kept time was removed (saving the card then ends the request safely). (A paid kept request that the fixing itself
 refuses after every look has passed is played by the script since the first round of
 corrections: an account is paused in the middle of the step.)
 

@@ -245,3 +245,20 @@ After the first round of corrections (28 November 2026):
   paid one), no longer only after the start. The email about a removal still runs to the start.
 - Two sentences were put right ("nobody you can keep a time for right now"; "at least" N hours
   for a paid time).
+
+## Astra's check of the code (28 November 2026): "ready with changes"
+
+No fault found with money, double booking or who can see or book a kept time; the free
+booking is undone as a whole, and a refused paid one goes back to before the sending.
+
+Taken (the first round of corrections above): the booking page and the request's page no
+longer promise a booking that would be refused; the email's last moment; two sentences; three
+checks in the script that could not fail (removing by someone else, a refusal after the
+sending, a block and the person's list).
+
+Not taken: changing what an older ordinary waiting request's page says after the host keeps
+that same time for someone else. It stays true enough ("the host chooses"), and she is told
+to remove the kept time before she can accept it.
+
+One change is the checker's own: a refusal at the very last step of a kept booking is worded
+for a host, so the customer reads "This time can no longer be booked." (`fixKept`).
