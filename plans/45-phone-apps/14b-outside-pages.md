@@ -325,7 +325,7 @@ famous account would land on Mallory's Connect page. With it:
   (a host's photo from TikTok) is recorded and kept apart from "proof"; its own last step is
   built with that button.
 
-**Checked:** `scripts/app-sign-in-check.ts`, 26 checks, with a made-up answer in the outside
+**Checked:** `scripts/app-sign-in-check.ts` (26 checks when first built, 30 after Astra's look), with a made-up answer in the outside
 company's place (nothing is asked of TikTok or Meta): the good way (the return attaches
 nothing; the name is told; no yes, nothing; with the yes, exactly that account); the attack
 above from each side (the starter without the ticket, the other person's app with ticket and
@@ -339,3 +339,28 @@ which one is already hers; only fingerprints are kept.
 **The builder's choices (small):** ten minutes for a whole try, as the website's sign-ins;
 one open try per person, company and purpose; a try whose attaching was refused is over (the
 person starts again).
+
+**Astra's look at the code (29 November 2026): "ready with changes".** It found no way for
+Mallory to learn Star's account name or to attach it. Its points:
+
+1. *Instagram, when several accounts were shared (taken).* Pia shares two accounts, is shown
+   the one already on her page, and says yes. If her page is changed in that very moment,
+   the website's rule would now refuse the two accounts, but the app's step had already
+   picked one and passed only that. Now everything Meta shared goes along with the name she
+   said yes to; the choice is made again with her profile locked
+   (`confirmInstagramBySignIn`, a new optional `saidYesTo`), and nothing is saved unless it
+   is still that account. The website's own sign-in does not pass it and is unchanged.
+2. *The check did not try whether Mallory can LOOK (taken).* She now tries with no ticket,
+   with a made-up one, and with the value she sent in the ticket's place: refused with the
+   one sentence each time, and Star's name is in none of the answers.
+
+Smaller, taken in the check script: a changed value is tried on an open try, and the right
+value still works after it; two returns at the same moment give one ticket and one question
+to the company; the name is looked at before the yes for Instagram; the three fingerprints
+are compared with what they should be; the photo's ticket is shown to work for the photo
+before it is refused for the proof.
+
+**Not taken:** the ten minutes are measured at the moment a step begins, not at the moment
+it writes. A company that answers slowly can so leave a ticket that is already too old (the
+person starts again), and a yes begun in the last instant can still go through. Astra itself
+says neither gives Mallory anything. Left as it is.

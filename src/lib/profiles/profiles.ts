@@ -583,6 +583,8 @@ async function writeConfirmed(tx: Tx, userId: string, network: "tiktok" | "insta
   await dropPhotoIfSourceGone(tx, userId);
 }
 
+/** Said in the phone app when the account that would be saved is no longer the one the host said yes to (her profile changed meanwhile). */
+export const SIGN_IN_NOT_THE_ONE = "Your profile changed in the meantime. Nothing was changed. Please start again.";
 export const NO_INSTAGRAM_SHARED = "Meta did not share an Instagram account with us. Nothing was changed. It must be a Creator or Business account.";
 export const SEVERAL_INSTAGRAM_SHARED = "You shared more than one Instagram account. Nothing was changed. Please try again and share only the one for your page.";
 
@@ -597,7 +599,12 @@ export const SEVERAL_INSTAGRAM_SHARED = "You shared more than one Instagram acco
  * the account that was picked is confirmed for another host, the database refuses and nothing
  * changes; no other shared account is taken in its place.
  */
-export async function confirmInstagramBySignIn(input: { userId: string; shared: SharedAccount[]; now?: Date }): Promise<{ nameKey: string }> {
+/**
+ * `saidYesTo` is for the phone app, where the host is shown the one account's name and says yes to it before
+ * anything is saved (src/lib/app-door/sign-in-attempts.ts): the account chosen here, with her profile locked, must
+ * be that very one, or nothing is saved. The website does not pass it.
+ */
+export async function confirmInstagramBySignIn(input: { userId: string; shared: SharedAccount[]; now?: Date; saidYesTo?: string }): Promise<{ nameKey: string }> {
   const now = input.now ?? new Date();
   try {
     return await db.transaction(async (tx) => {
@@ -609,6 +616,7 @@ export async function confirmInstagramBySignIn(input: { userId: string; shared: 
       const choice = chooseAccount(input.shared, entry ?? null);
       if (choice.kind === "none_shared") throw new ProfileError(NO_INSTAGRAM_SHARED);
       if (choice.kind === "several") throw new ProfileError(SEVERAL_INSTAGRAM_SHARED);
+      if (input.saidYesTo !== undefined && choice.account.username !== input.saidYesTo) throw new ProfileError(SIGN_IN_NOT_THE_ONE);
       const confirmed = confirmedEntry("instagram", choice.account, now);
       if (!confirmed) throw new ProfileError("Meta's answer could not be read. Nothing was changed.");
       await writeConfirmed(tx, input.userId, "instagram", confirmed);

@@ -98,6 +98,8 @@ async function main() {
     const noTicket = await attachProof({ person: mallory, ticket: randomBytes(32).toString("base64url"), secret: trap.secret, name: `star.${RUN}` });
     const stateAsTicket = await attachProof({ person: mallory, ticket: trap.state, secret: trap.secret, name: `star.${RUN}` });
     check("the starter with her secret and no ticket (or the value she sent in the ticket's place) gets nothing", !noTicket.ok && noTicket.said === ATTEMPT_OVER && !stateAsTicket.ok && (await entryOf(mallory, "tiktok")) === undefined);
+    const mallorysLooks = [await lookAtAttempt({ person: mallory, ticket: "", secret: trap.secret, purpose: "proof" }), await lookAtAttempt({ person: mallory, ticket: randomBytes(32).toString("base64url"), secret: trap.secret, purpose: "proof" }), await lookAtAttempt({ person: mallory, ticket: trap.state, secret: trap.secret, purpose: "proof" })];
+    check("and she is not told Star's name either: without the ticket, looking is refused with the one sentence", mallorysLooks.every((one) => "refused" in one && one.refused === ATTEMPT_OVER) && !JSON.stringify(mallorysLooks).includes(`star.${RUN}`), mallorysLooks);
     // Star's app holds the ticket, and is not the app that started.
     const starsApp = await attachProof({ person: star, ticket: trap.ticket, secret: trap.secret, name: `star.${RUN}` });
     const starsLook = await lookAtAttempt({ person: star, ticket: trap.ticket, secret: trap.secret, purpose: "proof" });
@@ -111,24 +113,31 @@ async function main() {
     console.log("\n3. Once, in time, and for what it was started for");
     const ines = await host("ines");
     const before = asked;
-    const changed = await noteReturn({ network: "tiktok", state: `${trap.state}x`, ask: async () => (asked++, [account("ines")]) });
+    const open = await beginAttempt({ person: ines, network: "tiktok", purpose: "proof", secretPrint: printOf(randomBytes(32).toString("base64url")) });
+    const changed = await noteReturn({ network: "tiktok", state: `${open!.state}x`, ask: async () => (asked++, [account("ines")]) });
+    check("a changed value on an open try: no ticket, and the company is not asked", changed === null && asked === before);
+    const atOnce = await Promise.all([1, 2].map(() => noteReturn({ network: "tiktok", state: open!.state, ask: async () => (asked++, [account("ines")]) })));
+    check("the right value still works after that; two returns at the same moment: one ticket, and the company is asked once", atOnce.filter((one) => one !== null).length === 1 && asked === before + 1, atOnce.length);
+    const againBefore = asked;
     const again = await noteReturn({ network: "tiktok", state: trap.state, ask: async () => (asked++, [account("ines")]) });
-    check("a changed value, and a second return of the same try: no ticket, and the company is not asked", changed === null && again === null && asked === before);
+    check("a second return of a try already come back: no ticket, and the company is not asked", again === null && asked === againBefore);
+    const before2 = asked;
     const slowSecret = randomBytes(32).toString("base64url");
     const slow = await beginAttempt({ person: ines, network: "tiktok", purpose: "proof", secretPrint: printOf(slowSecret) });
     const tooLate = await noteReturn({ network: "tiktok", state: slow!.state, now: later(ATTEMPT_MINUTES + 1), ask: async () => (asked++, [account("ines")]) });
-    check("a return after the ten minutes: no ticket, and the company is not asked", tooLate === null && asked === before);
+    check("a return after the ten minutes: no ticket, and the company is not asked", tooLate === null && asked === before2);
     const otherCompany = await noteReturn({ network: "instagram", state: slow!.state, ask: async () => (asked++, [account("ines")]) });
-    check("a value of a TikTok try coming back as Instagram's: no ticket", otherCompany === null && asked === before);
+    check("a value of a TikTok try coming back as Instagram's: no ticket", otherCompany === null && asked === before2);
     const inTime = await upToTheReturn(ines, "tiktok", [account("ines")]);
     const lateYes = await attachProof({ person: ines, ticket: inTime.ticket, secret: inTime.secret, name: `ines.${RUN}`, now: later(ATTEMPT_MINUTES + 1) });
     check("a yes after the ten minutes: refused", !lateYes.ok && lateYes.said === ATTEMPT_OVER && (await entryOf(ines, "tiktok")) === undefined);
     const both = await Promise.all([1, 2].map(() => attachProof({ person: ines, ticket: inTime.ticket, secret: inTime.secret, name: `ines.${RUN}` })));
     check("two yeses at the same moment: one attaches, the other is refused", both.filter((one) => one.ok).length === 1 && both.filter((one) => one.said === ATTEMPT_OVER).length === 1, both);
     const forPhoto = await upToTheReturn(ines, "tiktok", [account("ines-2")], "photo");
+    const lookAsPhoto = await lookAtAttempt({ person: ines, ticket: forPhoto.ticket, secret: forPhoto.secret, purpose: "photo" });
     const asProof = await attachProof({ person: ines, ticket: forPhoto.ticket, secret: forPhoto.secret, name: `ines-2.${RUN}` });
     const lookAsProof = await lookAtAttempt({ person: ines, ticket: forPhoto.ticket, secret: forPhoto.secret, purpose: "proof" });
-    check("a try started for the photo cannot be used for the proof", !asProof.ok && asProof.said === ATTEMPT_OVER && "refused" in lookAsProof && (await entryOf(ines, "tiktok"))?.providerAccountId === `id-${RUN}-ines`);
+    check("a try started for the photo (whose ticket works for the photo) cannot be used for the proof", "name" in lookAsPhoto && !asProof.ok && asProof.said === ATTEMPT_OVER && "refused" in lookAsProof && (await entryOf(ines, "tiktok"))?.providerAccountId === `id-${RUN}-ines`);
     const older = await upToTheReturn(ines, "tiktok", [account("ines-3")]);
     await upToTheReturn(ines, "tiktok", [account("ines-4")]);
     const olderYes = await attachProof({ person: ines, ticket: older.ticket, secret: older.secret, name: `ines-3.${RUN}` });
@@ -152,8 +161,9 @@ async function main() {
 
     console.log("\n5. Instagram, through Meta");
     const one = await upToTheReturn(pia, "instagram", [account("piaig")]);
+    const oneLook = await lookAtAttempt({ person: pia, ticket: one.ticket, secret: one.secret, purpose: "proof" });
     const oneYes = await attachProof({ person: pia, ticket: one.ticket, secret: one.secret, name: `piaig.${RUN}` });
-    check("one account shared: its name is asked and it is confirmed", oneYes.ok && oneYes.said === `Instagram @piaig.${RUN} is confirmed.` && (await entryOf(pia, "instagram"))?.providerAccountId === `id-${RUN}-piaig`, oneYes);
+    check("one account shared: its name is told and, with the yes, it is confirmed", "name" in oneLook && oneLook.name === `piaig.${RUN}` && oneYes.ok && oneYes.said === `Instagram @piaig.${RUN} is confirmed.` && (await entryOf(pia, "instagram"))?.providerAccountId === `id-${RUN}-piaig`, oneYes);
     const several = await upToTheReturn(star, "instagram", [account("stara"), account("starb")]);
     const severalLook = await lookAtAttempt({ person: star, ticket: several.ticket, secret: several.secret, purpose: "proof" });
     const severalYes = await attachProof({ person: star, ticket: several.ticket, secret: several.secret, name: `stara.${RUN}` });
@@ -161,11 +171,17 @@ async function main() {
     const hers = await upToTheReturn(pia, "instagram", [account("other"), account("piaig")]);
     const hersLook = await lookAtAttempt({ person: pia, ticket: hers.ticket, secret: hers.secret, purpose: "proof" });
     check("several shared, one of them the account already on her page: that one is named", "name" in hersLook && hersLook.name === `piaig.${RUN}`, hersLook);
+    // Between the look and the yes her page changes: the account on it is removed. The choice among the two shared
+    // accounts is made again at the yes, with her profile locked, and is no longer the one she said yes to.
+    await db.delete(schema.socialAccounts).where(and(eq(schema.socialAccounts.userId, pia.id), eq(schema.socialAccounts.network, "instagram")));
+    const changedPage = await attachProof({ person: pia, ticket: hers.ticket, secret: hers.secret, name: `piaig.${RUN}` });
+    check("her page changed between the look and the yes: the website's own refusal, and nothing is attached", !changedPage.ok && changedPage.said === SEVERAL_INSTAGRAM_SHARED && (await entryOf(pia, "instagram")) === undefined, changedPage);
 
     console.log("\n6. What is kept");
     const rows = await db.select().from(schema.appSignInAttempts).where(like(schema.appSignInAttempts.userId, `asi-${RUN}-%`));
     const text = JSON.stringify(rows);
-    check("no secret, no ticket and no value sent to a company is kept as it is: only fingerprints", rows.length > 8 && ![good, trap, inTime, forPhoto, one].some((kept) => text.includes(kept.secret) || text.includes(kept.ticket ?? "-") || text.includes(kept.state)));
+    const kept = rows.find((row) => row.stateHash === printOf(good.state));
+    check("no secret, no ticket and no value sent to a company is kept as it is: only their fingerprints", rows.length > 8 && kept?.secretHash === printOf(good.secret) && kept.ticketHash === printOf(good.ticket ?? "") && ![good, trap, inTime, forPhoto, one].some((made) => text.includes(made.secret) || text.includes(made.ticket ?? "-") || text.includes(made.state)));
   } finally {
     const mine = await db.select({ id: schema.user.id }).from(schema.user).where(like(schema.user.id, `asi-${RUN}-%`));
     for (const one of mine) {

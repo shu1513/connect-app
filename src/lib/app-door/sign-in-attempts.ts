@@ -142,7 +142,8 @@ export async function lookAtAttempt(input: { person: AttemptPerson; ticket: unkn
  * Step 4. The person said yes to the name they were shown: exactly that account is confirmed on
  * their page, as "Connect your TikTok" and "Connect your Instagram" do on the website (the same
  * functions, with the same refusals: a paused or closed account, no host profile, an account
- * confirmed for another host). The try is used up before anything is attached, so of two at the
+ * confirmed for another host; for Instagram, the choice among several shared accounts, made again
+ * with her profile locked). The try is used up before anything is attached, so of two at the
  * same moment only one goes on, and a try whose attaching was refused cannot be tried again.
  */
 export async function attachProof(input: { person: AttemptPerson; ticket: unknown; secret: unknown; name: unknown; now?: Date }): Promise<{ ok: boolean; said: string }> {
@@ -162,7 +163,9 @@ export async function attachProof(input: { person: AttemptPerson; ticket: unknow
     const { nameKey } =
       row.network === "tiktok"
         ? await confirmSocialByLogin({ userId: row.userId, network: "tiktok", accountId: account.accountId, username: account.username, now })
-        : await confirmInstagramBySignIn({ userId: row.userId, shared: [account], now });
+        : // Everything Meta shared goes along, with the name she said yes to: the choice is made again with her
+          // profile locked, and nothing is saved unless it is still that account.
+          await confirmInstagramBySignIn({ userId: row.userId, shared: row.found ?? [], now, saidYesTo: account.username });
     return { ok: true, said: `${row.network === "tiktok" ? "TikTok" : "Instagram"} @${nameKey} is confirmed.` };
   } catch (error) {
     if (error instanceof ProfileError) return { ok: false, said: error.message };
