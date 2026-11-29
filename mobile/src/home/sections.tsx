@@ -60,9 +60,12 @@ export function WaitingForYou({ toAnswer, toRate, serverNow }: { toAnswer: AppHo
         <View style={styles.gap}>
           <Text style={[styles.small, styles.bold, { color: colors.text }]}>Waiting for your rating</Text>
           {toRate.map((call) => (
-            <Text key={call.callId} style={[styles.small, { color: colors.text }]}>
-              Your call with {call.otherName} <Text style={{ color: colors.soft }}>({localTime(call.endsAt)})</Text>
-            </Text>
+            // To the call's results, where the rating is (plans/45-phone-apps/10-after-a-call.md).
+            <Pressable key={call.callId} accessibilityRole="link" onPress={() => router.push({ pathname: "/results", params: { call: call.callId } })}>
+              <Text style={[styles.small, { color: colors.text }]}>
+                <Text style={[styles.link, { color: colors.accent }]}>Your call with {call.otherName}</Text> <Text style={{ color: colors.soft }}>({localTime(call.endsAt)})</Text>
+              </Text>
+            </Pressable>
           ))}
         </View>
       ) : null}
@@ -277,6 +280,7 @@ const styles = StyleSheet.create({
   gap: { gap: 6 },
   line: { borderTopWidth: 1, paddingTop: 8, gap: 2 },
   small: { fontSize: type.small, lineHeight: 20 },
+  link: { fontWeight: "700", textDecorationLine: "underline" },
   bold: { fontWeight: "700" },
   rowTitle: { fontSize: type.body, fontWeight: "700", lineHeight: 22 },
   person: { flexDirection: "row", gap: 12, paddingTop: 12, borderTopWidth: 1, alignItems: "flex-start" },

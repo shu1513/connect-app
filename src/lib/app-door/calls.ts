@@ -84,6 +84,8 @@ export async function callPageFor(person: { id: string }, callId: string, now: D
       !over && page.cancel !== "not_allowed"
         ? { words: cancelWords({ member: payment?.kind === "member_call", outcome: page.cancel, bookedPrice: page.bookedPrice, frozen: page.memberFrozen }), button: CALL_WORDS.cancelButton, shown: page.cancel, yes: CALL_WORDS.cancelYes, no: CALL_WORDS.cancelNo }
         : null,
+    // A call that is over, or was cancelled, leads to its results, as the website's page does.
+    details: over ? { label: CALL_WORDS.details } : null,
     // Once the call is over, the two can still report or block each other: the screen that follows "End call now" does it.
     afterEnd: state === "ended" ? { label: END_WORDS.reportOrBlock(page.otherName ?? (role === "host" ? "the customer" : "the host")) } : null,
     refreshSeconds: over ? null : page.follows ? FOLLOW_SECONDS : WATCH_SECONDS,

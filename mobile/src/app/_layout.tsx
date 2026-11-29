@@ -44,7 +44,7 @@ function Opened() {
       // Every screen belongs to whoever is signed in. When that becomes someone else, every screen is made anew, so
       // nothing one person was shown (calls, notes, photos) can still stand on the next person's screen.
       <Stack key={opening.start.me?.id ?? "nobody"} screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.page } }}>
-        {/* The app itself, and the screens only someone signed in has: asking for a call, a request, a host's list of requests, a call's page, the call itself, the report form, the ID check, the connection check. */}
+        {/* The app itself, and the screens only someone signed in has: asking for a call, a request, a host's list of requests, a call's page, the call itself, what follows a call, the report form, the ID check, the connection check. */}
         <Stack.Protected guard={where === "home"}>
           <Stack.Screen name="(tabs)" />
           <Stack.Screen name="book/[handle]" />
@@ -55,6 +55,8 @@ function Opened() {
           <Stack.Screen name="room/[id]" options={{ gestureEnabled: false }} />
           {/* The screen after "End call now": no swipe back into the room that was just left. */}
           <Stack.Screen name="ended" options={{ gestureEnabled: false }} />
+          {/* The screen after a call: its times, its receipts, the rating. */}
+          <Stack.Screen name="results" />
           <Stack.Screen name="report" />
           <Stack.Screen name="identity" />
           <Stack.Screen name="connection-check" />

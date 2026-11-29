@@ -18,6 +18,7 @@ const page = {
   about: null,
   cancel: { words: "Cancelling now is free. Nothing is charged.", button: "Cancel this call", shown: "free", yes: "Cancel the call", no: "Keep it" },
   afterEnd: null,
+  details: null,
   refreshSeconds: 30,
   notice: null,
 };
@@ -37,6 +38,12 @@ describe("a call's page", () => {
     expect(isCallPage({ ...over, afterEnd: { label: "" } })).toBe(false);
     expect(isCallPage({ ...page, afterEnd: { label: "Report or block Maya" } })).toBe(false);
     expect(isCallPage({ ...over, afterEnd: undefined })).toBe(false);
+    // The way to the results comes with a call that is over or was cancelled; no other state has it.
+    expect(isCallPage({ ...over, details: { label: "See the details" } })).toBe(true);
+    expect(isCallPage({ ...page, state: "cancelled", room: null, cancel: null, refreshSeconds: null, words: ["This call was cancelled."], details: { label: "See the details" } })).toBe(true);
+    expect(isCallPage({ ...over, details: { label: "" } })).toBe(false);
+    expect(isCallPage({ ...page, details: { label: "See the details" } })).toBe(false);
+    expect(isCallPage({ ...over, details: undefined })).toBe(false);
   });
   it("refuses a page with a part missing, of the wrong kind, or that does not go with its state", () => {
     expect(isCallPage(null)).toBe(false);

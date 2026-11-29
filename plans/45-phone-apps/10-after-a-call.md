@@ -1,6 +1,6 @@
 # Phone apps, part 10: after a call (the results, the receipt, rating, following, the note)
 
-**Status:** a plan only. Written 20 November 2026 by the builder alone. Part of plan 45. Astra
+**Status:** built on 28 November 2026 (see "As built" at the end). Written 20 November 2026 by the builder alone. Part of plan 45. Astra
 checked the first draft ("not ready"); it was split in two (this part and 10b, refunds) and
 every point is worked in (the list is at the end). Brought up to date on 27 November 2026,
 after the website changed (that list is at the end too).
@@ -166,3 +166,144 @@ This plan is read against the code once more on the day it is built.
 5. *Not taken:* removing the tip field for good. Decision 5 stands: the field exists only
    while both tip switches are on, and the apps' switch is born off (part 09a, decision 4,
    says why).
+
+## Read against the code on the day it was built (28 November 2026): three changes
+
+1. **Nothing about a tip is built** (decision 5 said: a field only while both switches are
+   on). The apps' switch for tips is off and stays off, and the app has no tip screen, so a
+   field would be a thing nobody can see or try. The app's answer has no tip field, the app no
+   tip box, and no address about a tip is opened to the app. If a store ever allows tips, the
+   tip box for the app is a piece of work of its own.
+2. **The refund box stays with part 10b.** This part sends nothing about asking for a refund
+   and no message that went with one; a receipt still shows what was given back, as figures.
+   So decision 6a (a fixed sentence in place of what a person at Connect typed) has nothing to
+   do here yet.
+3. **"Write to [name]" is left to part 17b** (decision 9 already said so).
+
+## As built (28 November 2026)
+
+**Who built it.** A second Claude, started from the terminal on the founder's credits with a
+written brief, wrote the first version in one run (26 minutes); the builder of this plan read
+it, ran the check scripts, walked the phones and made the changes named below.
+
+**What was built,** decision by decision:
+
+- *1:* one address, `/api/app/calls/[id]/results`, built field by field
+  (`src/lib/app-door/results.ts`) from one reading that the website's page now uses too
+  (`gatherResults` in `src/lib/call-page/results.ts`), with one words file for both
+  (`src/lib/call-page/results-words.ts`). Always read as "not the founder": only the call's two
+  people get an answer.
+- *2:* one function writes each receipt for the website and the app (`receiptWords`). Connect's
+  fee, the host's share and the payout are rows of the host's answer only; the app's builder
+  also hands a customer's receipt no split at all.
+- *3:* two new steps, `rate` and `note`. Following, unfollowing, "don't follow" and the email
+  about being available already had addresses by the door (part 05); the screen uses those.
+  "Report" and "Block" lead to the screen of three choices where a call has one; a cancelled
+  call, and one that is not over yet, get the report form and the block step from this screen.
+- *3a:* the answer for the screen of three choices says whether a rating is open, and leads to
+  the results; "Neither", and "Done" after a report about a call, land there.
+- *4:* each number of stars comes with its question from the server ("Give Maya 4 stars? A
+  rating cannot be changed afterwards."), asked before anything is sent.
+- *7:* the "ended" line and a receipt's reason are the server's sentences by role; a host's
+  answer never says that she was reported.
+- *8:* the line that sent the app's reader to the website for the settled money is gone
+  (`END_WORDS.moneyDoneApp`); the app's page of a call that is over or cancelled has "See the
+  details", and the call's own screen leads to the results when the call is over.
+
+**The website's page** (`src/app/calls/[id]/results/page.tsx`, 712 lines before, 435 after)
+now draws its times, receipts, rating box, follow box, "ended" lines, record and connected
+periods from the shared reading and words. Left on the page as they were: the founder's own
+view, the project box, the tip box, "Write to", the refund request box, the host's own
+give-back form, a refund's message, the Report link and the Block button.
+
+**Different from the plan, or the builder's own reading:**
+
+- *No message with a refund reaches the app,* the host's included: a line says how much, by
+  whom, and where it stands.
+- *The sentence about when the money is taken names a refund request when one is open* ("or
+  sooner when the host answers the refund request"). It is the website's fixed sentence about
+  the call's money, sent word for word.
+- *A member's receipt says "membership" whatever the apps' switch,* as part 09b left "paid
+  from your membership": a thing about a call is shown as it truly is.
+- *"See the details" is only on a call that is over or cancelled.* The website also has a
+  "Results" link on every call's page; not copied.
+- *The labels "Following", "Unfollow" and "Follow" exist twice,* in the words file for the app
+  and in the website's own button, which was left alone.
+- *Nothing a person at Connect typed is in the answer.* The one note a receipt can carry (why
+  nothing was charged) is always a fixed sentence written by the system; read in the code.
+
+**Checks.** `app-results-check` is new (82 checks). One of its own lines was wrong and was put
+right: it looked for the word "reported" in a host's whole answer, and every answer's record
+says its times are "as reported by the video service". `app-calls-check` and `app-room-check`
+follow the new fields. The scripts that read the website's results page pass unchanged:
+`ratings-check`, `follow-check`, `end-now-check`, `refunds-check`, `tip-check`,
+`payments-check`, `member-calls-check`. Lint, the type check and the unit tests pass for the
+website and the app.
+
+## On the phones (28 November 2026)
+
+**Android test phone, as the customer:** a call with two payments (the call and 10 added
+minutes): both receipts, the record with its three totals, and when each was connected; no
+fee, share or payout anywhere. A call both had been in: the rating box, 4 stars chosen, the
+question "Give Hana Host 4 stars? A rating cannot be changed afterwards.", sent, and "You gave
+Hana Host 4 stars." in its place. "Don't follow", then "Follow", then the offer of an email
+when she is available. "Report or block" opened the screen of three choices, and "Neither"
+came back to the results. A cancelled call: its line, "Nothing was charged for this call.",
+and "Report" and "Block" on the screen itself. The call's own page: "See the details".
+
+**As the host** (a copy of a paid call with the two test people's roles swapped, made by hand
+in the test database): "you are the host", and under "Paid by the customer" the rows "Our fee
+$0.95", "Your share $12.38" and "Payout: Not collected yet. Ready to collect from ...".
+
+**iPhone simulator:** the same screen for the call with two payments, with the follow box as
+the Android phone had left it.
+
+Not seen on a phone: the host's notepad on this screen (the check script saves and reads a
+note; the box itself is part 07's, walked there); a member's call; a call ended with "End
+call now" (the check script reads every sentence of those).
+
+## Astra's look at the code (28 November 2026): "not ready", five and seven points
+
+Astra found no word, figure or who-sees-what changed on the website's page by the rework.
+
+Taken:
+
+- *A customer could read a host's account name* where the host has no page of her own (only a
+  test call can have such a host). A customer knows a host by the name on her page and by
+  nothing else: such a host is "the host" now, on the website's page and in the app.
+- *"Waiting for your rating" on the home page led nowhere.* Plan 04 left that link to this
+  part: each call there opens its results. Pressed on the Android phone.
+- *The record lost its seconds on the phone.* The booked times and the connected periods are
+  written to the second, as on the website ("10:27:40 AM → 10:47:40 AM").
+- *"Neither", and "Done" after a report, put a second copy of the results over the first.* They
+  go back to the results that are there. Tried: Back then leaves the results in one press.
+- *Two lines of the check script:* the "no fee, no share" test no longer trips over a call's
+  number that happens to hold the letters "fee", and a failure prints the error's own words,
+  never the whole thing Stripe sent with it.
+
+Not taken, with the reason:
+
+- *A host could work out that she was reported from her sentence changing* (from "the whole
+  booking" to "your time in the call up to that moment") *when the amount stays the same.* The
+  sentences are plan 51's, and the website's page has shown them since: the app shows what the
+  website shows. Changing what a host reads there is a decision about plan 51, for the
+  founder, not a repair in this part. *(Put to the founder.)*
+- *A rating could be sent a second time if the page cannot be read again after it was saved:*
+  the server keeps the first and refuses the second.
+- *The question before blocking, on a call still to come, says "your other calls":* nothing
+  leads to the results of a call still to come.
+- *Three more lines of the check script* (the email offer, both tip figures in both answers,
+  a Stripe cancellation that fails while cleaning up): small, and the same in its siblings.
+
+## CodeRabbit (28 November 2026): four remarks, one taken
+
+- *Taken:* two more lines of the check script could trip over a call's number that happens to
+  hold the letters "fee"; all three now set such numbers aside first.
+- *Not taken, three remarks about the shared reading* (`gatherResults`): reading the payments
+  and their refunds in one database snapshot, taking "a refund was asked for" from one of the
+  two readings of the request instead of the other, and handing the page's clock to the
+  attendance reading. All three describe the website's page exactly as it read before this
+  part: the reading was moved, not rewritten, so that what the website shows cannot change
+  with it. Each needs two things to happen in the same instant, and the next reading of the
+  page puts it right; nothing here takes or moves money.
+

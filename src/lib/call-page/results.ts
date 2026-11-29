@@ -1,0 +1,185 @@
+/**
+ * What the page after a call shows, its results, read once for the website's page
+ * (/calls/[id]/results) and for the phone app (plans/45-phone-apps/10-after-a-call.md, decision 1):
+ * the times, every payment of the call with what was held, charged and given back and when the
+ * money is taken, where the rating stands, the follow box, the host's note, how the call ended,
+ * and whether the customer may book again. It only reads.
+ *
+ * Not read here, because the phone app does not get them and the website's page asks their own
+ * functions: the host's project, a tip, and "Write to". (The refund request is read here, because
+ * what will be taken for a charge depends on its answer; the app's answer is built without it.)
+ */
+import "server-only";
+import { asc, eq, inArray } from "drizzle-orm";
+import { db, schema } from "@/db";
+import type { Payment } from "@/db/schema";
+import { loadAttendance } from "@/lib/attendance/load";
+import { followEmailsOf } from "@/lib/follows/emails";
+import { asksForOnline, followingOf, followStillToCome, hasBlocked } from "@/lib/follows/follows";
+import { followEmailsOn } from "@/lib/follows/rules";
+import { isFrozen } from "@/lib/membership/rules";
+import { callForViewer } from "@/lib/payments/access";
+import { owedFor } from "@/lib/payments/owed";
+import { paymentsOfCall } from "@/lib/payments/own";
+import { MIN_CHARGE_CENTS } from "@/lib/payments/pricing";
+import { moneyTiming } from "@/lib/payments/rules";
+import { isDecided, moneyPlan } from "@/lib/payments/take";
+import { hostNoteAbout } from "@/lib/people/contacts";
+import { publicProfile } from "@/lib/profiles/profiles";
+import { myRating, ratingStateOf } from "@/lib/ratings/ratings";
+import { requestViewOf } from "@/lib/refunds/requests";
+import { isBlockedEitherWay } from "@/lib/safety/block-check";
+import { END_WORDS, endMoneyFor } from "./end-words";
+
+/** One payment of the call (its own, or one for time added during it), with what its receipt is written from. */
+export type ResultsReceipt = {
+  payment: Payment;
+  refunds: Array<typeof schema.refunds.$inferSelect>;
+  /** For a payment from a membership: what of it is owed back to the member's card. */
+  toCard: Array<typeof schema.membershipRefunds.$inferSelect>;
+  /** The payment's month is frozen by a bank dispute. */
+  monthFrozen: boolean;
+  /** Null for the call's own payment. Otherwise the minutes this payment was asked for. */
+  addedMinutes: number | null;
+  /** For a charge still on hold: what the record gives now (null until it is final), when the money is taken, and whether a refund request was made and decided. */
+  waiting: { cents: number | null; takeAt: Date | null; decided: boolean; askedFor: boolean } | null;
+};
+
+/**
+ * Null for anyone who may not see the call: only its two people may, and (on the website, with a
+ * full admin login) the founder, who is then "admin" here and gets no rating, no note and no follow box.
+ */
+export async function gatherResults(userId: string, callId: string, now: Date, options: { founder: boolean }) {
+  const access = await callForViewer(callId, userId, options.founder);
+  if (!access) return null;
+  const { call, payment, role } = access;
+
+  // Every payment of the call: its own, then one for each request for more time. Each is its own line.
+  const payments = payment ? await paymentsOfCall(call.id) : [];
+  const [attendance, people, refunds, extensions] = await Promise.all([
+    loadAttendance(call),
+    db
+      .select({ id: schema.user.id, name: schema.user.name })
+      .from(schema.user)
+      .where(inArray(schema.user.id, [call.hostId, call.customerId])),
+    payments.length > 0
+      ? db.select().from(schema.refunds).where(inArray(schema.refunds.paymentId, payments.map((p) => p.id))).orderBy(asc(schema.refunds.createdAt))
+      : [],
+    db.select().from(schema.callExtensions).where(eq(schema.callExtensions.callId, call.id)).orderBy(asc(schema.callExtensions.createdAt)),
+  ]);
+  // For a call paid from a membership: money of it that is owed back to the member's card (what came back after the
+  // member could no longer book from that month). Everything else that came back is membership time again.
+  const memberPayments = payments.filter((p) => p.kind === "member_call").map((p) => p.id);
+  const toCard = memberPayments.length > 0 ? await db.select().from(schema.membershipRefunds).where(inArray(schema.membershipRefunds.paymentId, memberPayments)) : [];
+  // A month whose charge the member's bank is disputing is frozen: nothing of it is used, given back, paid back or collected.
+  const monthIds = payments.flatMap((p) => (p.kind === "member_call" && p.monthId ? [p.monthId] : []));
+  const disputed = monthIds.length > 0 ? await db.select({ id: schema.membershipMonths.id, dispute: schema.membershipMonths.dispute }).from(schema.membershipMonths).where(inArray(schema.membershipMonths.id, monthIds)) : [];
+  const frozenMonths = new Set(disputed.filter(isFrozen).map((month) => month.id));
+  // Where the money stands: the charges still on hold, what the record gives for each right now, and when they are taken.
+  const plan = payments.length > 0 ? await moneyPlan(call) : null;
+  const request = payments.length > 0 ? await requestViewOf(call) : null;
+  const toBeCharged = new Map<string, number | null>();
+  for (const held of plan?.held ?? []) {
+    // The same rule the money step asks (owed.ts): also "the whole booking" after the customer ended the call himself.
+    const owed = await owedFor(call, held, now);
+    const byRecord = owed.is === "amount" ? owed.cents : null;
+    // Never more than was set aside for a call paid from a membership.
+    const record = byRecord !== null && held.kind === "member_call" ? Math.min(byRecord, held.bookedCents) : byRecord;
+    // With an answer already saved for this charge, what will be taken is what the answer allows, not what the record gives.
+    const answer = request?.request.status === "answered" ? request.answers.find((a) => a.paymentId === held.id) : undefined;
+    const cents = record === null || !answer || answer.choice === "full" ? record : answer.choice === "less" ? Math.min(answer.maxCents ?? 0, record) : 0;
+    toBeCharged.set(held.id, cents !== null && cents < MIN_CHARGE_CENTS ? 0 : cents);
+  }
+  // When each payment's money is taken by itself. They share the call's moment, with one exception that settling
+  // makes too: time added by card to a call booked with a membership follows its own hold, which can end sooner.
+  const takeAtOf = (p: Payment): Date | null =>
+    payment?.kind === "member_call" && p.kind === "card" && p.holdExpiresAt
+      ? moneyTiming({ callStartsAt: call.startsAt, requestedAt: plan?.request?.askedAt ?? null, holdExpiresAt: p.holdExpiresAt }).takeAt
+      : (plan?.timing?.takeAt ?? null);
+  const extensionOf = new Map(extensions.map((e) => [e.id, e]));
+  const addedMinutes = extensions.filter((e) => e.status === "accepted").reduce((sum, e) => sum + e.minutes, 0);
+  const receipts: ResultsReceipt[] = payments.map((p) => ({
+    payment: p,
+    refunds: refunds.filter((r) => r.paymentId === p.id),
+    toCard: toCard.filter((line) => line.paymentId === p.id),
+    monthFrozen: Boolean(p.monthId && frozenMonths.has(p.monthId)),
+    addedMinutes: p.extensionId ? (extensionOf.get(p.extensionId)?.minutes ?? 0) : null,
+    waiting: toBeCharged.has(p.id) ? { cents: toBeCharged.get(p.id) ?? null, takeAt: takeAtOf(p), decided: isDecided(plan?.request), askedFor: Boolean(plan?.request) } : null,
+  }));
+
+  const nameOf = new Map(people.map((p) => [p.id, p.name]));
+  // A customer knows their host by the display name on the host's page, never by the host's account name:
+  // everywhere on this page. (A host sees a customer, and an admin sees both, by their own names.)
+  const [hostProfile] =
+    role === "customer"
+      ? await db
+          .select({ displayName: schema.hostProfiles.displayName, handle: schema.hostProfiles.handle })
+          .from(schema.hostProfiles)
+          .where(eq(schema.hostProfiles.userId, call.hostId))
+      : [];
+  // (A host with no page, which only a test call can have, is "the host": never her account name.)
+  if (role === "customer") nameOf.set(call.hostId, hostProfile?.displayName ?? "the host");
+  // A call ended with the call's red button. With "End call now" (plans/51) the page says who ended it and which
+  // rule the charge follows; a host is never told here that she was reported. A call ended with the earlier
+  // button, "End call and report", keeps its own line: its charge is the founder's to decide.
+  const oldStop = call.safetyEndedAt !== null && call.endedNowBy === null;
+  const endedBy = call.safetyEndedAt && call.endedNowBy ? (call.safetyEndedBy === userId && role !== "admin" ? "You" : (nameOf.get(call.safetyEndedBy ?? "") ?? (call.endedNowBy === "host" ? "The host" : "The customer"))) : null;
+  const endMoney = call.endedNowBy ? END_WORDS.money(role, endMoneyFor(call), { host: nameOf.get(call.hostId) ?? "the host", customer: nameOf.get(call.customerId) ?? "the customer" }) : null;
+  // For a customer, the way back to the host's page: only while that page can really be opened
+  // (approved, not hidden, account open), and never across a block in either direction. Never after the earlier button.
+  const openPage = hostProfile ? await publicProfile(hostProfile.handle) : null;
+  const bookAgain = hostProfile && openPage && !(await isBlockedEitherWay(userId, call.hostId)) && !oldStop ? hostProfile.handle : null;
+  // Following (plans/30), for the customer of the call only. Nothing here depends on whether the host has blocked
+  // the customer, so the box never gives a block away; only the customer's own block takes it away.
+  let follow: { state: "following" | "ended" | "none"; askEmail: boolean; box: "following" | "to-come" | "offer" } | null = null;
+  if (role === "customer" && hostProfile && !(await hasBlocked(userId, call.hostId))) {
+    const [booking] = await db.select({ source: schema.bookings.source }).from(schema.bookings).where(eq(schema.bookings.callId, call.id));
+    const state = await followingOf(userId, call.hostId);
+    // Which box it is: "You follow ...", "Don't follow" while the follow that comes by itself is still to come, or
+    // the plain Follow button while her page can be opened. Otherwise there is no box.
+    const box = state === "following" ? "following" : state === "none" && followStillToCome(call, booking?.source ?? null, now) ? "to-come" : openPage ? "offer" : null;
+    // The one question of plans/31: asked here, of a follower who has not said yes yet, while those emails are switched on
+    // for the site and for their own account (someone who switched them all off is not asked to tick one).
+    if (box) follow = { state, box, askEmail: state === "following" && followEmailsOn() && (await followEmailsOf(userId)) && !(await asksForOnline(userId, call.hostId)) };
+  }
+  // Rating: for the two people on the call only. Each sees their own rating, never the other's.
+  const otherName = role === "admin" ? "" : (nameOf.get(role === "host" ? call.customerId : call.hostId) ?? "the other person");
+  const rating = role === "admin" ? null : { state: await ratingStateOf(call, now), mine: await myRating(call.id, userId) };
+  // The host's private notepad about this customer (plans/32). It has nothing to do with the rating: it is there
+  // after a cancelled or missed call too. Fetched only for the host of this call, with the logged-in person as the
+  // host, and never loaded for anyone else: a founder looking at someone else's call is "admin" here and gets nothing.
+  const note = role === "host" ? await hostNoteAbout(userId, call.customerId) : null;
+
+  return {
+    call,
+    role,
+    /** The call's own payment; null for a free call. */
+    payment,
+    payments,
+    receipts,
+    attendance,
+    extensionOf,
+    addedMinutes,
+    /** The refund request and what would be taken for each charge still on hold: for the website's refund box. */
+    request,
+    toBeCharged,
+    frozenMonths,
+    /** Each of the two by the name the person looking knows them by: a customer knows the host by the name on her page. */
+    nameOf,
+    otherName,
+    hostProfile: hostProfile ?? null,
+    /** The host's page, while anyone may open it (only asked for a customer). */
+    openPage,
+    /** The handle of the host's page, when the customer may be offered "Book another call". */
+    bookAgain,
+    follow,
+    rating,
+    note,
+    oldStop,
+    /** For a call ended with "End call now": who ended it ("You", or their name), and the rule the charge follows, by role. */
+    endedBy,
+    endMoney,
+  };
+}
+
+export type CallResults = NonNullable<Awaited<ReturnType<typeof gatherResults>>>;

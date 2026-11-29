@@ -1,0 +1,119 @@
+import { isRated, isResults } from "./results-rules";
+
+const ID = "157202f9-5fd5-49e8-a4b7-e80af19ab4e8";
+const receipt = {
+  title: "Payment",
+  headline: "Charged $13.33 of the $40.00 booked.",
+  toBe: null,
+  small: [],
+  rows: [
+    { label: "Price", value: ["$20.00 per 15 minutes"] },
+    { label: "Paid by the customer", value: ["$13.33"] },
+  ],
+  warnings: [],
+  givenBack: [],
+};
+const results = {
+  id: ID,
+  role: "customer",
+  title: "Call results",
+  who: "Call with Maya",
+  roleWords: "(you are the customer)",
+  booked: ["Booked ", { time: "2026-11-20T17:00:00.000Z" }, " to ", { time: "2026-11-20T17:30:00.000Z" }, " (30:00)."],
+  rating: null,
+  note: null,
+  follow: null,
+  ended: null,
+  cancelled: null,
+  bookAgain: null,
+  afterEnd: { label: "Report or block Maya" },
+  report: null,
+  block: null,
+  receipts: [receipt],
+  free: null,
+  record: {
+    label: "Complete",
+    note: "The call is over and the record is consistent.",
+    byHand: null,
+    totals: [
+      { label: "Host time", value: "10:00" },
+      { label: "Customer time", value: "10:00" },
+      { label: "Time together", value: "10:00" },
+    ],
+    small: "Connected time as reported by the video service, counted only inside the booked window. This call charges the host's time.",
+  },
+  periods: { title: "When each of you was connected, inside the booked time", none: "None", groups: [{ title: "Host", stretches: [[{ time: "2026-11-20T17:00:00.000Z" }, " → ", { time: "2026-11-20T17:10:00.000Z" }, " (10:00)"]] }, { title: "Customer", stretches: [] }] },
+};
+const open = {
+  state: "open",
+  title: "How was your call with Maya?",
+  hint: "Maya never sees what you gave.",
+  choices: [1, 2, 3, 4, 5].map((stars) => ({ stars, label: `${stars} stars`, sure: `Give Maya ${stars} stars? A rating cannot be changed afterwards.` })),
+  send: "Send rating",
+  no: "Not yet",
+};
+const follow = { handle: "maya", box: "following", words: "You follow Maya.", standing: "Following", button: "Unfollow", online: { label: "Email me when Maya is available now", small: "At most one in 20 hours." } };
+const note = { title: "About Cory", hint: "Your private notes. Only you can see them.", text: null, max: 4000, save: "Save", notSaved: "Nothing was saved." };
+const cancelled = { ...results, afterEnd: null, report: { label: "Report Maya" }, block: { label: "Block Maya", sure: "Maya can no longer ask you for calls.", yes: "Block", no: "Not now" }, cancelled: ["This call was cancelled by the host on ", { time: "2026-11-20T16:00:00.000Z" }, "."] };
+
+describe("the results of a call", () => {
+  it("are taken when whole, for each of the two people", () => {
+    expect(isResults(results)).toBe(true);
+    expect(isResults({ ...results, rating: open, follow, bookAgain: { label: "Book another call with Maya", handle: "maya" } })).toBe(true);
+    expect(isResults({ ...results, rating: { state: "given", words: "You gave Maya 5 stars." } })).toBe(true);
+    expect(isResults({ ...results, rating: { state: "not_yet", words: "You can rate this call a few minutes after its booked end." } })).toBe(true);
+    expect(isResults({ ...results, role: "host", note, who: "Call with Cory", roleWords: "(you are the host)" })).toBe(true);
+    expect(isResults({ ...results, receipts: [], free: "This was a free call. Nothing is charged." })).toBe(true);
+    expect(isResults({ ...results, ended: ["Maya ended this call on ", { time: "2026-11-20T17:10:00.000Z" }, ', with "End call now".'] })).toBe(true);
+    expect(isResults({ ...results, receipts: [{ ...receipt, toBe: ["To be charged: ", { bold: "$13.33" }, ", on ", { time: "2026-11-21T17:03:00.000Z" }, "."], small: ["A line."], warnings: ["The customer's bank is disputing this charge."], givenBack: ["Refund of $5.00 by the host: sent"] }] })).toBe(true);
+  });
+
+  it("are refused with a part missing or of the wrong kind", () => {
+    expect(isResults(null)).toBe(false);
+    expect(isResults({ ...results, id: "../start" })).toBe(false);
+    expect(isResults({ ...results, role: "admin" })).toBe(false);
+    expect(isResults({ ...results, booked: [] })).toBe(false);
+    expect(isResults({ ...results, record: { ...results.record, totals: [{ label: "Host time", value: 600 }] } })).toBe(false);
+    expect(isResults({ ...results, periods: { ...results.periods, groups: [{ title: "Host", stretches: [[]] }] } })).toBe(false);
+    expect(isResults({ ...results, receipts: undefined })).toBe(false);
+    // A receipt is shown only with every figure it came with: a row without its value is not drawn.
+    expect(isResults({ ...results, receipts: [{ ...receipt, rows: [{ label: "Price", value: [] }] }] })).toBe(false);
+    expect(isResults({ ...results, receipts: [{ ...receipt, rows: [{ label: "", value: ["$1.00"] }] }] })).toBe(false);
+    expect(isResults({ ...results, receipts: [{ ...receipt, headline: "" }] })).toBe(false);
+    expect(isResults({ ...results, receipts: [{ ...receipt, givenBack: [5] }] })).toBe(false);
+  });
+
+  it("a rating to give comes with stars from 1 to 5, each with its question", () => {
+    expect(isResults({ ...results, rating: { ...open, choices: [] } })).toBe(false);
+    expect(isResults({ ...results, rating: { ...open, choices: [{ stars: 6, label: "6 stars", sure: "Give Maya 6 stars?" }] } })).toBe(false);
+    expect(isResults({ ...results, rating: { ...open, choices: [{ stars: 4, label: "4 stars", sure: "" }] } })).toBe(false);
+    expect(isResults({ ...results, rating: { ...open, send: "" } })).toBe(false);
+    expect(isResults({ ...results, rating: { state: "closed", words: "Too late." } })).toBe(false);
+    expect(isResults({ ...results, rating: undefined })).toBe(false);
+  });
+
+  it("the host's note is only ever the host's, and the follow box and booking again only the customer's", () => {
+    expect(isResults({ ...results, note })).toBe(false);
+    expect(isResults({ ...results, role: "host", follow })).toBe(false);
+    expect(isResults({ ...results, role: "host", bookAgain: { label: "Book another call with Maya", handle: "maya" } })).toBe(false);
+    expect(isResults({ ...results, follow: { ...follow, handle: "../start" } })).toBe(false);
+    expect(isResults({ ...results, follow: { ...follow, box: "maybe" } })).toBe(false);
+    expect(isResults({ ...results, follow: { ...follow, online: { label: "", small: "x" } } })).toBe(false);
+    expect(isResults({ ...results, follow: { ...follow, box: "offer", words: null, standing: null, button: "Follow", online: null } })).toBe(true);
+  });
+
+  it('"Report" and "Block" come one way only: the three choices, or the report form and the block step', () => {
+    expect(isResults(cancelled)).toBe(true);
+    expect(isResults({ ...cancelled, afterEnd: { label: "Report or block Maya" } })).toBe(false);
+    expect(isResults({ ...cancelled, block: null })).toBe(false);
+    expect(isResults({ ...cancelled, report: null })).toBe(false);
+    expect(isResults({ ...results, afterEnd: null })).toBe(false);
+    expect(isResults({ ...cancelled, block: { ...cancelled.block, sure: " " } })).toBe(false);
+  });
+
+  it("a saved rating is read only with its sentence", () => {
+    expect(isRated({ notice: "Thank you. Your rating was saved." })).toBe(true);
+    expect(isRated({ notice: "" })).toBe(false);
+    expect(isRated({})).toBe(false);
+  });
+});
