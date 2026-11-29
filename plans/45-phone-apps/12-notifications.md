@@ -544,3 +544,44 @@ unchanged and green; lint, the type check and the unit tests.
 
 **Not in this piece:** every other kind (second piece), and everything on the phone (third
 piece): no package is installed yet, so nothing registers a phone but the check script.
+
+## Astra's look at the first piece (29 November 2026): "not ready", seven points and seven smaller
+
+**Taken:**
+
+1. *A busy answer from the outside service was tried again only two minutes later,* which is
+   the whole time a host has for an instant request; and a helper that died held its row for
+   two minutes too. Now a failed try comes again after 5 seconds, then 10, 20 and so on, and
+   a row is held for 20 seconds at most. (Astra's point 4.)
+2. *Rows were looked at in a batch and handed over together,* so a phone that changed hands
+   or a request that was answered while later rows were looked at could still be sent to.
+   Now each row is looked at and handed over by itself, at the clock of that moment, and
+   carries the moment it ends (not a count of seconds). (Point 3.)
+3. *The loop waited behind the emails,* so a slow email service could use up an alert's two
+   minutes. It has a loop of its own in the helper. (Point 5.)
+4. *A touched notification was not tied to the phone it was sent to,* only to the sign-in.
+   The phone now sends its own registration's id with it, and that must match. (Point 2.)
+5. *"Stop sending here" was refused to a copy of the app that had become too old* while the
+   phone was offline. That one address is now open to an old copy too. (Point 6.)
+6. *The check script* first makes sure the app it asks runs on its own database, and its
+   stand-in only ever takes this run's own rows. (Point 7.)
+7. *Smaller:* a registration's id that is no id is answered like any other; when asking for
+   receipts fails, the rows are asked about later and not on every round, and are left as
+   unknown after a day; an answer of the service that does not fit is not applied; both
+   forms of an address that Expo knows are taken; several checks of the script no longer
+   pass on nothing.
+
+**Left as it is, with the reason:**
+
+- *Someone who is signed in and knows another phone's address could register it as theirs*
+  (point 1). A phone's address is known to that phone, to the outside service and to
+  Connect, and to nobody else; whoever holds it can already send that phone notifications
+  through the outside service itself. Asking the old phone to confirm a handover is more
+  than this needs. If addresses ever leak, Expo's own "access token" setting is the answer,
+  and `expo.ts` already sends one when it is set.
+- *Smaller:* two phones registering the same new address in the same instant (one of them
+  gets an error and tries again); the script's failure lines print an error's own words.
+
+**Checked again after these:** `app-notices-check` (35 checks, with the retry played at its
+own scheduled time, a touch from another phone of the same person, and the true "very
+sign-in" comparison), `app-now-check`, `app-door-check`; lint, the type check, the unit tests.

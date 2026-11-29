@@ -18,7 +18,7 @@ import type { AppPhone, PhoneNotice } from "@/db/schema";
 import { isAvailableNow } from "@/lib/booking/now-rules";
 import { mayStillAct } from "@/lib/safety/may-act";
 import { switches } from "@/lib/safety/switches";
-import { BATCH, expoTransport, phoneNoticesConfigured, RECEIPT_BATCH, ServiceBusy, type Outgoing, type Transport } from "./expo";
+import { BATCH, expoTransport, phoneNoticesConfigured, RECEIPT_BATCH, REQUEST_MS, ServiceBusy, type Transport } from "./expo";
 import { isNoticeKind, NOTICE_CHANNELS, noticeWords, NOW_SOUND, type NoticeKind } from "./phone-words";
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
@@ -28,16 +28,26 @@ const phones = schema.appPhones;
 const notices = schema.phoneNotices;
 
 const MINUTE = 60_000;
-/** A helper that took rows and died leaves them to be taken again after this. */
-const LEASE_MS = 2 * MINUTE;
+/**
+ * A helper that took a row and died leaves it to be taken again after this: longer than one request
+ * to the service may take, and short against the two minutes a host has for an instant request.
+ */
+const LEASE_MS = REQUEST_MS + 10_000;
 /** The service's word on what became of a message is asked for this long after it took it, and again as often until a day is over. */
 const RECEIPT_AFTER_MS = 15 * MINUTE;
 const RECEIPTS_KEPT_MS = 24 * 60 * MINUTE;
-/** A whole request that failed is tried again after 1, 2, 4… minutes, at most this many times. */
-const TRIES = 6;
+/** A request that failed is tried again after 5, 10, 20… seconds (at most 10 minutes apart): an alert that lives two minutes must get more than one try. */
+const TRIES = 8;
 
 /** What an address of the outside service looks like. (A made-up one of this shape stands in until the founder's accounts exist.) */
-const IS_ADDRESS = /^Expo(nent)?PushToken\[[A-Za-z0-9_:-]{1,200}\]$/;
+const IS_ADDRESS = /^(Expo(nent)?PushToken\[[A-Za-z0-9_:-]{1,200}\]|[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12})$/i;
+
+const IS_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** A registration's or a notice's own id, in the form the database has them. */
+export function isNoticeId(value: unknown): value is string {
+  return typeof value === "string" && IS_ID.test(value);
+}
 
 export function isPhoneAddress(value: unknown): value is string {
   return typeof value === "string" && IS_ADDRESS.test(value);
@@ -143,24 +153,33 @@ async function stillSo(row: Pick<PhoneNotice, "kind" | "userId" | "aboutId">, no
   }
 }
 
-const backoff = (attempts: number) => MINUTE * 2 ** Math.min(attempts, 6);
+const backoff = (attempts: number) => Math.min(10 * MINUTE, 5_000 * 2 ** Math.max(0, attempts - 1));
 
-/** Claims the rows that are due, so that no other helper touches them for a while. A row a dead helper left in "sending" is taken again: a notification may arrive twice, and must not be lost for that. */
-async function claim(now: Date): Promise<PhoneNotice[]> {
+/** For a check script: only these people's rows, so that a run touches nothing but what it made. */
+export type Only = { userIds: string[] };
+
+/**
+ * Claims one row that is due, so that no other helper touches it for a while. A row a dead helper
+ * left in "sending" is taken again: a notification may arrive twice, and must not be lost for that.
+ */
+async function claimOne(now: Date, only?: Only): Promise<PhoneNotice | undefined> {
   return db.transaction(async (tx) => {
-    const due = await tx
+    const [due] = await tx
       .select({ id: notices.id })
       .from(notices)
-      .where(or(and(eq(notices.status, "queued"), lte(notices.nextAttemptAt, now), lte(notices.notBefore, now)), and(eq(notices.status, "sending"), lte(notices.leaseUntil, now))))
+      .where(
+        and(
+          or(and(eq(notices.status, "queued"), lte(notices.nextAttemptAt, now), lte(notices.notBefore, now)), and(eq(notices.status, "sending"), lte(notices.leaseUntil, now))),
+          only ? inArray(notices.userId, only.userIds) : undefined,
+        ),
+      )
       .orderBy(notices.nextAttemptAt)
-      .limit(BATCH)
+      .limit(1)
       .for("update", { skipLocked: true });
-    if (due.length === 0) return [];
-    return tx
-      .update(notices)
-      .set({ status: "sending", leaseUntil: new Date(Math.max(now.getTime(), Date.now()) + LEASE_MS) })
-      .where(inArray(notices.id, due.map((row) => row.id)))
-      .returning();
+    if (!due) return undefined;
+    // The hold runs from the real clock, however long the round has been going.
+    const [row] = await tx.update(notices).set({ status: "sending", leaseUntil: new Date(Date.now() + LEASE_MS) }).where(eq(notices.id, due.id)).returning();
+    return row;
   });
 }
 
@@ -171,70 +190,74 @@ const settle = (row: PhoneNotice, values: Partial<typeof notices.$inferInsert>) 
 /**
  * One round of sending. Rows past their time are closed whether or not sending is set up. With no
  * setting for the outside service (and no stand-in handed in), nothing is sent and the rows wait.
- * Returns how many messages the service took.
+ *
+ * Each row is looked at and handed over by itself, at the real clock of that moment: nothing that
+ * was looked at waits in memory while other rows are looked at, so a phone that changed hands or a
+ * request that was answered a moment ago is not sent to. Returns how many the service took.
  */
-export async function deliverPhoneNotices(now: Date, transport?: Transport): Promise<number> {
+export async function deliverPhoneNotices(now: Date, transport?: Transport, only?: Only): Promise<number> {
+  const mine = only ? inArray(notices.userId, only.userIds) : undefined;
   await db
     .update(notices)
     .set({ status: "expired", leaseUntil: null })
-    .where(and(or(eq(notices.status, "queued"), and(eq(notices.status, "sending"), lte(notices.leaseUntil, now))), lte(notices.expiresAt, now)));
+    .where(and(or(eq(notices.status, "queued"), and(eq(notices.status, "sending"), lte(notices.leaseUntil, now))), lte(notices.expiresAt, now), mine));
   if (!transport && !phoneNoticesConfigured()) return 0;
   const service = transport ?? expoTransport;
 
-  const claimed = await claim(now);
-  const wanted: { row: PhoneNotice; message: Outgoing }[] = [];
-  for (const row of claimed) {
-    // The look before sending, at the moment of the handing over.
-    const phone = await phoneStands(row, now);
-    if (!phone || !(await stillSo(row, now)) || !isNoticeKind(row.kind)) {
+  let taken = 0;
+  for (let handled = 0; handled < BATCH; handled++) {
+    const row = await claimOne(now, only);
+    if (!row) break;
+    // The look before sending, at this very moment.
+    const at = new Date(Math.max(now.getTime(), Date.now()));
+    if (row.expiresAt && row.expiresAt <= at) {
+      await settle(row, { status: "expired" });
+      continue;
+    }
+    const phone = await phoneStands(row, at);
+    if (!phone || !isNoticeKind(row.kind) || !(await stillSo(row, at))) {
       await settle(row, { status: "not_wanted", lastError: phone ? "no longer so at the moment of sending" : "the phone or its sign-in no longer stands" });
       continue;
     }
     const words = noticeWords(row.kind);
-    wanted.push({
-      row,
-      message: {
-        to: phone.address,
-        title: words.title,
-        body: words.body,
-        // Only the notice's own id travels: what it is about is asked of the server when it is touched.
-        data: { notice: row.id },
-        urgent: words.urgent,
-        expiresAt: row.expiresAt,
-        sound: words.urgent ? NOW_SOUND : "default",
-        channelId: words.urgent ? NOTICE_CHANNELS.urgent : NOTICE_CHANNELS.ordinary,
-      },
-    });
-  }
-  if (wanted.length === 0) return 0;
-
-  let answers;
-  try {
-    answers = await service.send(wanted.map(({ message }) => message));
-  } catch (error) {
-    // The whole request failed. A busy service is tried again more slowly; so is anything else, a few times, before the rows are given up.
-    const busy = error instanceof ServiceBusy;
-    console.error(`[phone notices] the service did not take a batch of ${wanted.length} (${error instanceof Error ? error.message : "unknown error"})`);
-    for (const { row } of wanted) {
-      const attempts = row.attempts + 1;
+    const attempts = row.attempts + 1;
+    let answer;
+    try {
+      const answers = await service.send([
+        {
+          to: phone.address,
+          title: words.title,
+          body: words.body,
+          // Only the notice's own id travels: what it is about is asked of the server when it is touched.
+          data: { notice: row.id },
+          urgent: words.urgent,
+          expiresAt: row.expiresAt,
+          sound: words.urgent ? NOW_SOUND : "default",
+          channelId: words.urgent ? NOTICE_CHANNELS.urgent : NOTICE_CHANNELS.ordinary,
+        },
+      ]);
+      if (answers.length !== 1) throw new Error("the service's answer does not match what was sent");
+      answer = answers[0];
+    } catch (error) {
+      // The request failed. A busy service is tried again soon, then more slowly; so is anything else, a few times,
+      // before the row is given up. (A row with a time of its own ends with that time, whatever was tried.)
+      const busy = error instanceof ServiceBusy;
+      console.error(`[phone notices] the service did not take a notification (${error instanceof Error ? error.message : "unknown error"})`);
       if (!busy && attempts >= TRIES) await settle(row, { status: "refused", attempts, lastError: "the service refused the request" });
-      else await settle(row, { status: "queued", attempts, nextAttemptAt: new Date(now.getTime() + backoff(attempts)), lastError: busy ? "the service was busy" : "the service refused the request" });
+      else await settle(row, { status: "queued", attempts, nextAttemptAt: new Date(Date.now() + backoff(attempts)), lastError: busy ? "the service was busy" : "the service refused the request" });
+      // The service is not answering as it should: the rest of this round would fare no better.
+      break;
     }
-    return 0;
-  }
-  let taken = 0;
-  for (const [index, { row }] of wanted.entries()) {
-    const answer = answers[index];
     if (answer.kind === "taken") {
       taken++;
-      await settle(row, { status: "taken", ticketId: answer.ticketId, takenAt: now, receiptAfter: new Date(now.getTime() + RECEIPT_AFTER_MS), attempts: row.attempts + 1 });
+      await settle(row, { status: "taken", ticketId: answer.ticketId, takenAt: at, receiptAfter: new Date(at.getTime() + RECEIPT_AFTER_MS), attempts });
     } else if (answer.kind === "dead") {
       // The address is dead: that registration ends, and nothing more is sent to it.
-      await settle(row, { status: "refused", lastError: "the address is dead", attempts: row.attempts + 1 });
-      await db.transaction((tx) => endInStep(tx, row.phoneId, "dead_address", now));
+      await settle(row, { status: "refused", lastError: "the address is dead", attempts });
+      await db.transaction((tx) => endInStep(tx, row.phoneId, "dead_address", at));
     } else {
       // Any other refusal says nothing against the phone: it stays.
-      await settle(row, { status: "refused", lastError: answer.reason.slice(0, 200), attempts: row.attempts + 1 });
+      await settle(row, { status: "refused", lastError: answer.reason.slice(0, 200), attempts });
     }
   }
   return taken;
@@ -245,10 +268,14 @@ export async function deliverPhoneNotices(now: Date, transport?: Transport): Pro
  * is dead (that registration ends), or it was refused for another reason (the phone stays). A
  * ticket the service has no word about is asked again later, and after a day is left as "unknown".
  */
-export async function checkPhoneReceipts(now: Date, transport?: Transport): Promise<number> {
+export async function checkPhoneReceipts(now: Date, transport?: Transport, only?: Only): Promise<number> {
   if (!transport && !phoneNoticesConfigured()) return 0;
   const service = transport ?? expoTransport;
-  const waiting = await db.select().from(notices).where(and(eq(notices.status, "taken"), lte(notices.receiptAfter, now))).limit(RECEIPT_BATCH);
+  const waiting = await db
+    .select()
+    .from(notices)
+    .where(and(eq(notices.status, "taken"), lte(notices.receiptAfter, now), only ? inArray(notices.userId, only.userIds) : undefined))
+    .limit(RECEIPT_BATCH);
   const asked = waiting.filter((row) => row.ticketId);
   if (asked.length === 0) return 0;
   let receipts;
@@ -256,6 +283,14 @@ export async function checkPhoneReceipts(now: Date, transport?: Transport): Prom
     receipts = await service.receipts(asked.map((row) => row.ticketId!));
   } catch (error) {
     console.error(`[phone notices] could not ask what became of ${asked.length} notification(s) (${error instanceof Error ? error.message : "unknown error"})`);
+    // Asked again later, not on every round; and what the service kept for a day at most is not asked for after it.
+    for (const row of asked) {
+      const old = row.takenAt && now.getTime() - row.takenAt.getTime() > RECEIPTS_KEPT_MS;
+      await db
+        .update(notices)
+        .set(old ? { status: "unknown", lastError: "the service never said what became of it" } : { receiptAfter: new Date(now.getTime() + RECEIPT_AFTER_MS) })
+        .where(and(eq(notices.id, row.id), eq(notices.status, "taken")));
+    }
     return 0;
   }
   for (const row of asked) {
@@ -282,17 +317,19 @@ export type NoticeTarget = { screen: "now" };
 /**
  * A notification that was touched: where it leads, for the signed-in person on the phone it was
  * sent to, or null. Null for somebody else's, for one sent to another registration (another
- * person has since signed in on that phone, or this person signed in afresh), and for one whose
- * event is over. The caller says the same for all of these.
+ * person has since signed in on that phone, this person signed in afresh, or it went to another
+ * phone of theirs), and for one whose event is over. The caller says the same for all of these.
  */
-export async function noticeFor(person: { id: string; sessionId: string }, noticeId: string, now: Date): Promise<NoticeTarget | null> {
-  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(noticeId)) return null;
+export async function noticeFor(person: { id: string; sessionId: string }, phoneId: string, noticeId: string, now: Date): Promise<NoticeTarget | null> {
+  if (!IS_ID.test(noticeId) || !IS_ID.test(phoneId)) return null;
   const [found] = await db
     .select({ notice: notices, phone: phones })
     .from(notices)
     .innerJoin(phones, eq(phones.id, notices.phoneId))
     .where(eq(notices.id, noticeId.toLowerCase()));
   if (!found || found.notice.userId !== person.id) return null;
+  // The phone that asks is the one it was sent to: its own registration, by the id that phone keeps.
+  if (found.phone.id !== phoneId.toLowerCase()) return null;
   if (found.phone.endedAt || found.phone.userId !== person.id || found.phone.sessionId !== person.sessionId) return null;
   if (!(await stillSo(found.notice, now))) return null;
   switch (found.notice.kind as NoticeKind) {

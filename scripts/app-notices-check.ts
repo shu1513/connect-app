@@ -27,7 +27,7 @@ import http from "node:http";
 import { and, desc, eq, inArray, isNotNull, like, or, sql } from "drizzle-orm";
 import { APP_ORIGIN } from "../src/lib/auth-rules";
 import { APP_HEADER, SIGN_IN_HEADER } from "../src/lib/app-door/rules";
-import type { AppNoticeOpened, AppPhoneRegistered, Refusal } from "../src/lib/app-door/types";
+import type { AppNoticeOpened, AppPhoneRegistered, AppStart, Refusal } from "../src/lib/app-door/types";
 import { TERMS_VERSION } from "../src/lib/terms";
 import { requireLocalDatabase } from "./local-only";
 
@@ -140,6 +140,23 @@ async function main() {
     });
   }
 
+  // Is the app that is running at BASE really working on this same database? A wrong port would otherwise let
+  // this script make accounts in one database and clean up in another. A switch is turned here, the app is asked
+  // whether it sees it, and the switch is put back. Nobody is signed up before this has passed.
+  {
+    let sees = false;
+    try {
+      await setSwitches({ appOldestVersion: "9000.0.0" });
+      const high = await asApp("/api/app/start");
+      await setSwitches({ appOldestVersion: "" });
+      const none = await asApp("/api/app/start");
+      sees = high.status === 200 && none.status === 200 && (high.json as AppStart | null)?.updateNeeded === true && (none.json as AppStart | null)?.updateNeeded === false;
+    } finally {
+      await restoreSwitches();
+    }
+    if (!sees) throw new Error(`The app at ${BASE} does not see changes made in the database "${database}". It is running against another database; nothing was changed there.`);
+  }
+
   const now = new Date();
   const made: string[] = [];
   /** Signs up the app's way, confirms the email in a browser, finishes "18 and terms" (pretended), and signs in the app's way. */
@@ -241,7 +258,8 @@ async function main() {
   };
   const deliver = async () => {
     handed.length = 0;
-    const taken = await P.deliverPhoneNotices(new Date(), standIn);
+    // Only this run's own people: another run's rows, or anything else that waits in this database, is not touched.
+    const taken = await P.deliverPhoneNotices(new Date(), standIn, { userIds: made });
     return { taken, handed: [...handed] };
   };
 
@@ -257,7 +275,9 @@ async function main() {
   const noticeOf = async (id: string) => (await db.select().from(notices).where(eq(notices.id, id)))[0];
   /** Makes every waiting alert of a request due now (the second one is written for a minute on). */
   const dueNow = (bookingId: string) => db.update(notices).set({ notBefore: new Date(Date.now() - 1000), nextAttemptAt: new Date(Date.now() - 1000) }).where(and(eq(notices.aboutId, bookingId), eq(notices.status, "queued")));
-  const touch = (jar: Jar | undefined, notice: unknown) => asApp("/api/app/phones/notice", { jar, body: { notice } });
+  const touch = (jar: Jar | undefined, notice: unknown, phone?: unknown) => asApp("/api/app/phones/notice", { jar, body: { notice, phone } });
+  /** Every one of at least `least` rows has this state: a check on "all of them" must not pass on none. */
+  const allAre = (rows: { status: string }[], status: string, least = 2) => rows.length >= least && rows.every((row) => row.status === status);
   const on = async (host: { id: string }, place: string) => {
     await N.setAvailableNow({ hostId: host.id, minutes: 60, now: new Date(), place: `app:${place}` });
     staying.add(host.id);
@@ -284,7 +304,9 @@ async function main() {
       check("someone who is not signed in, an address that is none, and a kind of phone that is none: refused, nothing written", nobody.status !== 200 && refusal(badAddress) === "not_valid" && refusal(badPlatform) === "not_valid" && (await db.select().from(phones).where(eq(phones.address, address("nobody")))).length === 0, `${refusal(nobody)} / ${refusal(badAddress)} / ${refusal(badPlatform)}`);
       const row = await phoneOf(hanasPhone);
       const [signIn] = await db.select().from(schema.session).where(eq(schema.session.id, row.sessionId));
-      check("a registration is the signed-in person's, in the very sign-in the request came with", isUuid(hanasPhone) && row.userId === hana.id && row.platform === "android" && row.endedAt === null && signIn?.userId === hana.id);
+      // The sign-in her app holds, as the login tool names it in its cookie (the part before the signature).
+      const signInOfJar = decodeURIComponent([...hana.jar.entries()].find(([name]) => name.includes("session_token"))?.[1] ?? "").split(".")[0];
+      check("a registration is the signed-in person's, in the very sign-in the request came with", isUuid(hanasPhone) && row.userId === hana.id && row.platform === "android" && row.endedAt === null && signIn?.userId === hana.id && signInOfJar !== "" && signIn.token === signInOfJar, [...hana.jar.keys()].join(","));
       const again = await registered(hana.jar, "hana");
       check("the same phone in the same sign-in registers once", again === hanasPhone && (await db.select().from(phones).where(eq(phones.address, address("hana")))).length === 1);
       const answer = JSON.stringify((await register(hana.jar, { address: address("hana"), platform: "android" })).json);
@@ -328,12 +350,16 @@ async function main() {
 
       // ------------------------------------------------------------------
       console.log("\n3. A touched notification: where it leads, and for whom");
-      const hers = await touch(hana.jar, firstNotice);
+      const hers = await touch(hana.jar, firstNotice, hanasPhone);
       check("for her, while the request waits: the screen of \"available now\", and nothing of the request", hers.status === 200 && keys(hers.json) === "screen" && (hers.json as AppNoticeOpened).screen === "now" && !hers.text.includes(request.id));
-      const others = [await touch(cust.jar, firstNotice), await touch(other.jar, firstNotice), await touch(hana.jar, randomUUID()), await touch(hana.jar, "not-an-id"), await touch(undefined, firstNotice)];
+      const others = [await touch(cust.jar, firstNotice, hanasPhone), await touch(other.jar, firstNotice, hanasPhone), await touch(hana.jar, randomUUID(), hanasPhone), await touch(hana.jar, "not-an-id", hanasPhone), await touch(undefined, firstNotice, hanasPhone)];
       check("for the customer, another host, a made-up id, something that is no id, and nobody signed in: not found (or not let in)", others.slice(0, 4).every((reply) => refusal(reply) === "not_found") && others[4].status !== 200, others.map(refusal).join(","));
+      const otherPhone = await registered(hana.jar, "elsewhere");
+      const wrongPhone = [await touch(hana.jar, firstNotice, otherPhone), await touch(hana.jar, firstNotice, randomUUID()), await touch(hana.jar, firstNotice)];
+      check("for her own other phone, a made-up registration, and no registration named: not found. A notification is for the phone it was sent to", wrongPhone.every((reply) => refusal(reply) === "not_found"), wrongPhone.map(refusal).join(","));
+      await asApp("/api/app/phones/end", { body: { phone: otherPhone, address: address("elsewhere") } });
       await N.answerNow({ hostId: hana.id, bookingId: request.id, answer: "decline", now: new Date() });
-      check("once the request is answered, the same notification leads nowhere", refusal(await touch(hana.jar, firstNotice)) === "not_found");
+      check("once the request is answered, the same notification leads nowhere", refusal(await touch(hana.jar, firstNotice, hanasPhone)) === "not_found");
     }
 
     // ----------------------------------------------------------------------
@@ -343,34 +369,34 @@ async function main() {
       await N.answerNow({ hostId: hana.id, bookingId: answered.id, answer: "decline", now: new Date() });
       await dueNow(answered.id);
       const afterAnswer = await deliver();
-      check("a request she answered meanwhile: neither alert is sent", afterAnswer.handed.length === 0 && (await noticesFor(answered.id)).every((row) => row.status === "not_wanted"), (await noticesFor(answered.id)).map((row) => row.status).join(","));
+      check("a request she answered meanwhile: neither alert is sent", afterAnswer.handed.length === 0 && allAre(await noticesFor(answered.id), "not_wanted"), (await noticesFor(answered.id)).map((row) => row.status).join(","));
 
       const switchedOff = await ask(cy, hana.id);
       await stopStaying(hana.id);
       await offClean(hana.id);
       await dueNow(switchedOff.id);
-      check("she switched \"available now\" off: not sent", (await deliver()).handed.length === 0 && (await noticesFor(switchedOff.id)).every((row) => row.status === "not_wanted"));
+      check("she switched \"available now\" off: not sent", (await deliver()).handed.length === 0 && allAre(await noticesFor(switchedOff.id), "not_wanted"));
       await on(hana, PLACE);
 
       const silent = await ask(dee, hana.id);
       await stopStaying(hana.id);
       await seenAgo(hana.id, 60);
       await dueNow(silent.id);
-      check("her period is no longer alive (no sign of life): not sent", (await deliver()).handed.length === 0 && (await noticesFor(silent.id)).every((row) => row.status === "not_wanted"));
+      check("her period is no longer alive (no sign of life): not sent", (await deliver()).handed.length === 0 && allAre(await noticesFor(silent.id), "not_wanted"));
       await offClean(hana.id);
       await on(hana, PLACE);
 
       const forApps = await ask(eve, hana.id);
       await setSwitches({ appAvailableNow: false });
       await dueNow(forApps.id);
-      check("\"available now\" switched off for the apps: not sent", (await deliver()).handed.length === 0 && (await noticesFor(forApps.id)).every((row) => row.status === "not_wanted"));
+      check("\"available now\" switched off for the apps: not sent", (await deliver()).handed.length === 0 && allAre(await noticesFor(forApps.id), "not_wanted"));
       await setSwitches({ appAvailableNow: true });
       await N.answerNow({ hostId: hana.id, bookingId: forApps.id, answer: "decline", now: new Date() });
 
       const late = await ask(fay, hana.id);
       await db.update(notices).set({ expiresAt: new Date(Date.now() - 1000) }).where(eq(notices.aboutId, late.id));
       await dueNow(late.id);
-      check("past its time: closed as expired, not sent", (await deliver()).handed.length === 0 && (await noticesFor(late.id)).every((row) => row.status === "expired"));
+      check("past its time: closed as expired, not sent", (await deliver()).handed.length === 0 && allAre(await noticesFor(late.id), "expired"));
       await N.answerNow({ hostId: hana.id, bookingId: late.id, answer: "decline", now: new Date() });
 
       // The sign-in the phone was registered in is gone (a password reset, a sign-in that ran out): nothing is sent,
@@ -381,7 +407,7 @@ async function main() {
       await db.delete(schema.session).where(eq(schema.session.userId, other.id));
       await dueNow(orphan.id);
       const gone = await deliver();
-      check("the sign-in the phone was registered in no longer stands: not sent, to either of her registrations", gone.handed.length === 0 && (await noticesFor(orphan.id)).length === 4 && (await noticesFor(orphan.id)).every((row) => row.status === "not_wanted") && (await phoneOf(othersPhone)).endedAt === null, `${gone.handed.length} handed over`);
+      check("the sign-in the phone was registered in no longer stands: not sent, to either of her registrations", gone.handed.length === 0 && allAre(await noticesFor(orphan.id), "not_wanted", 4) && (await phoneOf(othersPhone)).endedAt === null, `${gone.handed.length} handed over`);
       await stopStaying(other.id);
       await offClean(other.id);
     }
@@ -405,9 +431,12 @@ async function main() {
       answerWith = "busy";
       const busy = await deliver();
       const waited = (await noticesFor(request.id)).find((row) => row.phoneId === hanasPhone && row.alert === 1)!;
-      check("busy: nothing counts as sent, and the row waits to be tried again later", busy.taken === 0 && waited.status === "queued" && waited.attempts === 1 && waited.nextAttemptAt > new Date() && waited.lastError === "the service was busy", `${waited.status} / ${waited.attempts}`);
+      const retryIn = waited.nextAttemptAt.getTime() - Date.now();
+      check("busy: nothing counts as sent, and the row is tried again within seconds, well inside the time to answer", busy.taken === 0 && waited.status === "queued" && waited.attempts === 1 && retryIn > 0 && retryIn <= 6000 && waited.lastError === "the service was busy", `${waited.status} / ${waited.attempts} / in ${retryIn} ms`);
+      check("before that moment it is not tried", (await deliver()).handed.length === 0 && (await noticeOf(waited.id)).attempts === 1);
+      // At its own scheduled time, with the service still not well: refused this time, for a reason of its own.
       answerWith = () => ({ kind: "refused", reason: "MessageTooBig" });
-      await dueNow(request.id);
+      await pause(Math.max(0, waited.nextAttemptAt.getTime() - Date.now()) + 300);
       await deliver();
       check("refused for a reason that says nothing against the phone: the row is closed, and the phone stays", (await noticeOf(waited.id)).status === "refused" && (await noticeOf(waited.id)).lastError === "MessageTooBig" && (await phoneOf(hanasPhone)).endedAt === null);
       answerWith = null;
@@ -419,14 +448,14 @@ async function main() {
       await dueNow(next.id);
       const both = await deliver();
       const tickets = (await noticesFor(next.id)).filter((row) => row.status === "taken");
-      const early = await P.checkPhoneReceipts(new Date(), standIn);
+      const early = await P.checkPhoneReceipts(new Date(), standIn, { userIds: made });
       check("what became of a message is not asked before its quarter of an hour", both.taken === 4 && tickets.length === 4 && early === 0, `${both.taken} taken, ${early} asked`);
       await db.update(notices).set({ receiptAfter: new Date(Date.now() - 1000) }).where(eq(notices.aboutId, next.id));
       const [accepted, silent, dead, old] = [tickets.find((row) => row.phoneId === hanasPhone && row.alert === 1)!, tickets.find((row) => row.phoneId === hanasPhone && row.alert === 2)!, tickets.find((row) => row.phoneId === spare && row.alert === 1)!, tickets.find((row) => row.phoneId === spare && row.alert === 2)!];
       said.set(accepted.ticketId!, { kind: "accepted" });
       said.set(dead.ticketId!, { kind: "dead" });
       await db.update(notices).set({ takenAt: new Date(Date.now() - 25 * 60 * MINUTE) }).where(eq(notices.id, old.id));
-      await P.checkPhoneReceipts(new Date(), standIn);
+      await P.checkPhoneReceipts(new Date(), standIn, { userIds: made });
       check("accepted by Apple or Google: the row says so, and nothing more is claimed", (await noticeOf(accepted.id)).status === "accepted");
       check("no word yet: asked again later; no word after a day: left as unknown", (await noticeOf(silent.id)).status === "taken" && (await noticeOf(silent.id)).receiptAfter! > new Date() && (await noticeOf(old.id)).status === "unknown");
       check("the address is dead: that registration ends, and her other phone stays", (await noticeOf(dead.id)).status === "refused" && (await phoneOf(spare)).endedHow === "dead_address" && (await phoneOf(hanasPhone)).endedAt === null);
@@ -443,7 +472,7 @@ async function main() {
       // Without the setting for the outside service, and without a stand-in, nothing is sent and the rows wait.
       await dueNow(last.id);
       const before = (await noticesFor(last.id)).filter((row) => row.status === "queued").length;
-      const unset = process.env.PHONE_NOTICES === undefined ? await P.deliverPhoneNotices(new Date()) : -1;
+      const unset = process.env.PHONE_NOTICES === undefined ? await P.deliverPhoneNotices(new Date(), undefined, { userIds: made }) : -1;
       check("with no setting for the outside service, nothing is sent and the rows wait", unset === 0 && before > 0 && (await noticesFor(last.id)).filter((row) => row.status === "queued").length === before, `${unset} sent, ${before} waiting`);
     }
   } finally {

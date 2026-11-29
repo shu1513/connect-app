@@ -52,6 +52,9 @@ export type Transport = {
 export const BATCH = 100;
 export const RECEIPT_BATCH = 1000;
 
+/** How long one request to the service may take. Kept well under a helper's hold on a row (phone-notices.ts). */
+export const REQUEST_MS = 10_000;
+
 const SEND_URL = "https://exp.host/--/api/v2/push/send";
 const RECEIPTS_URL = "https://exp.host/--/api/v2/push/getReceipts";
 
@@ -71,7 +74,7 @@ type ExpoTicket = { status?: string; id?: string; message?: string; details?: { 
 async function post(url: string, body: unknown): Promise<unknown> {
   let response: Response;
   try {
-    response = await fetch(url, { method: "POST", headers: headers(), body: JSON.stringify(body), signal: AbortSignal.timeout(20_000) });
+    response = await fetch(url, { method: "POST", headers: headers(), body: JSON.stringify(body), signal: AbortSignal.timeout(REQUEST_MS) });
   } catch (error) {
     throw new ServiceBusy(error instanceof Error ? error.name : "the request did not get through");
   }
@@ -82,14 +85,9 @@ async function post(url: string, body: unknown): Promise<unknown> {
   return json;
 }
 
-/** Seconds a message may still be kept for delivery; never less than one, so a phone that is dozing can still get it. */
-function ttl(expiresAt: Date | null, now: number): number | undefined {
-  return expiresAt ? Math.max(1, Math.floor((expiresAt.getTime() - now) / 1000)) : undefined;
-}
 
 export const expoTransport: Transport = {
   async send(messages) {
-    const now = Date.now();
     const json = await post(
       SEND_URL,
       messages.map((message) => ({
@@ -97,7 +95,8 @@ export const expoTransport: Transport = {
         title: message.title,
         body: message.body,
         data: message.data,
-        ttl: ttl(message.expiresAt, now),
+        // The moment itself, in seconds since 1970: the service drops what it could not deliver by then.
+        ...(message.expiresAt ? { expiration: Math.floor(message.expiresAt.getTime() / 1000) } : {}),
         priority: message.urgent ? "high" : "default",
         channelId: message.channelId,
         ...(message.sound ? { sound: message.sound } : {}),

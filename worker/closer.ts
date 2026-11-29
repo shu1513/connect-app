@@ -267,7 +267,13 @@ async function main() {
   /** Sending emails runs beside the main pass, so a slow sending service never delays closing a room or the money work. */
   async function sendPass() {
     await deliverEmails(new Date()).catch((error) => console.error("[email] delivery failed; will retry", error));
-    // Notifications for phones go the same way: handed to the outside service, and its word on each asked for later.
+  }
+
+  /**
+   * Notifications for phones are handed to the outside service in a loop of their own: an alert for someone who
+   * asks for a call now lives two minutes, and a slow email service must never use that time up.
+   */
+  async function phonePass() {
     await deliverPhoneNotices(new Date()).catch((error) => console.error("[phone notices] sending failed; will retry", error));
     await checkPhoneReceipts(new Date()).catch((error) => console.error("[phone notices] asking for receipts failed; will retry", error));
   }
@@ -287,6 +293,7 @@ async function main() {
     await pass();
     await remindPass();
     await sendPass();
+    await phonePass();
     await testPass();
     await picturePass();
     await followPass();
@@ -315,7 +322,7 @@ async function main() {
       await sleep();
     }
   }
-  await Promise.all([loop("closer", tick), loop("jobs", pass), loop("reminders", remindPass), loop("email", sendPass), loop("connection tests", testPass), loop("pictures", picturePass), loop("follows", followPass), loop("disputes", disputePass), loop("notices", noticePass), loop("uncollected", uncollectedPass), loop("uncollected tries", uncollectedRerunPass), loop("uncollected notices", uncollectedTellPass)]);
+  await Promise.all([loop("closer", tick), loop("jobs", pass), loop("reminders", remindPass), loop("email", sendPass), loop("phone notices", phonePass), loop("connection tests", testPass), loop("pictures", picturePass), loop("follows", followPass), loop("disputes", disputePass), loop("notices", noticePass), loop("uncollected", uncollectedPass), loop("uncollected tries", uncollectedRerunPass), loop("uncollected notices", uncollectedTellPass)]);
   // A round of pauses that is under way is finished before the helper exits.
   await autoPauseRound;
   process.exit(0);

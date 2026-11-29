@@ -1,6 +1,6 @@
 import { answer, appRequest } from "@/lib/app-door/gate";
 import type { AppPhoneEnded } from "@/lib/app-door/types";
-import { endPhone, isPhoneAddress } from "@/lib/notifications/phone-notices";
+import { endPhone, isNoticeId, isPhoneAddress } from "@/lib/notifications/phone-notices";
 
 /**
  * The phone app ends its registration for notifications: "stop sending here"
@@ -15,10 +15,12 @@ import { endPhone, isPhoneAddress } from "@/lib/notifications/phone-notices";
  * such a registration.
  */
 export async function POST(request: Request) {
-  const asked = await appRequest(request, "anyone");
+  // Also for a copy of the app that is too old for everything else: a sign-out made offline must still be able
+  // to say "stop sending here" when the phone is back, whatever the oldest allowed version has become meanwhile.
+  const asked = await appRequest(request, "anyone", { safety: true });
   if (asked instanceof Response) return asked;
   const sent = ((await request.json().catch(() => null)) ?? {}) as Record<string, unknown>;
-  if (typeof sent.phone === "string" && /^[0-9a-f-]{36}$/i.test(sent.phone) && isPhoneAddress(sent.address)) {
+  if (isNoticeId(sent.phone) && isPhoneAddress(sent.address)) {
     await endPhone({ phoneId: sent.phone.toLowerCase(), address: sent.address, now: new Date() });
   }
   const body: AppPhoneEnded = { ended: true };
