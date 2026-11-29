@@ -135,6 +135,7 @@ describe("what a call screen says it showed", () => {
   });
   it("takes a card without a price for a price that matches nothing", () => {
     expect(readShown({ paidFrom: "card" })).toEqual({ paidFrom: "card", priceCents: NaN });
+    for (const priceCents of ["1333", null, {}, { toString: null }, [1333]]) expect(readShown({ paidFrom: "card", priceCents })).toEqual({ paidFrom: "card", priceCents: NaN });
   });
   it("reads anything else as nothing shown", () => {
     for (const sent of [undefined, null, "membership", 7, {}, { paidFrom: "gift" }, []]) expect(readShown(sent)).toBeUndefined();

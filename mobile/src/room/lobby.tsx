@@ -152,6 +152,8 @@ export function Lobby({
       askedForNoticesSinceOpened = true;
       setNoticesToAsk(false);
       await PermissionsAndroid.request(PermissionsAndroid.PERMISSIONS.POST_NOTIFICATIONS).catch(() => null);
+      // The person left this camera check while the phone was asking: that press no longer joins anything.
+      if (!alive.current) return;
     }
     tell();
     onJoin();

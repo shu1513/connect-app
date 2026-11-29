@@ -91,6 +91,7 @@ export function readShown(sent: unknown): { paidFrom: "membership" } | { paidFro
   if (sent === null || typeof sent !== "object") return undefined;
   const { paidFrom, priceCents } = sent as { paidFrom?: unknown; priceCents?: unknown };
   if (paidFrom === "membership") return { paidFrom: "membership" };
-  if (paidFrom === "card") return { paidFrom: "card", priceCents: Number(priceCents) };
+  // Anything but a number is no price at all (never converted: a made-up value could make the conversion itself fail).
+  if (paidFrom === "card") return { paidFrom: "card", priceCents: typeof priceCents === "number" ? priceCents : Number.NaN };
   return undefined;
 }

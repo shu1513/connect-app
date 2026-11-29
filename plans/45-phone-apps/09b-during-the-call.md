@@ -294,3 +294,18 @@ keyboard on a real iPhone over the chat.
 - *A slow chat send could wipe what the person had typed meanwhile.* Only the sent text is
   cleared.
 
+
+## CodeRabbit (28 November 2026): four small remarks, two taken
+
+- *Taken: "Join" pressed, then the camera check left while the phone asks about notices.* That
+  press no longer joins anything (`mobile/src/room/lobby.tsx`).
+- *Taken: a made-up price in "what the screen showed" could make the reading itself fail*, and
+  the address then answered with an error instead of a refusal. Anything but a number is now no
+  price at all, for the website and the app alike (`readShown`, with a test); the same for the
+  number of minutes in the app's step.
+- *Not taken: one more try for a batch of connection grades whose sending failed in the moment
+  of leaving.* The website's call screen does the same, and a sending that just failed would
+  most likely fail again.
+- *Not taken: reading the clock once more after the choices are worked out.* It needs the
+  database to take long exactly across the last moment for asking, and nobody is harmed beyond a
+  refused press with the server's own sentence.

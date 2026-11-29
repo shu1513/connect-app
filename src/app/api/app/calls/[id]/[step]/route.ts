@@ -124,7 +124,7 @@ export async function POST(request: Request, ctx: RouteContext<"/api/app/calls/[
       try {
         // Only the call's customer can ask; for anyone else there is no such call. The refusal for a bank dispute
         // comes in the sentence written for the apps (`fromApp`).
-        const made = await askForMoreTime({ callId: id, customerId: me.id, minutes: Number(sent.minutes), shown, fromApp: true });
+        const made = await askForMoreTime({ callId: id, customerId: me.id, minutes: typeof sent.minutes === "number" ? sent.minutes : Number.NaN, shown, fromApp: true });
         const body: AppMoreTimeAsked = { state: made.state };
         return answer(body);
       } catch (error) {
