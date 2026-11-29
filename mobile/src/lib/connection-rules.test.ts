@@ -1,4 +1,4 @@
-import { answerFor, APP_CHECK_WORDS, checkWords, figuresFrom, NOT_AGAIN_FOR_MS, onWifi, readingFrom, startsByItself, WORDS, type Reading } from "./connection-rules";
+import { answerFor, APP_CHECK_WORDS, checkWords, figuresFrom, onWifi, readingFrom, WORDS, type Reading } from "./connection-rules";
 
 // What the phone's video kit hands over, once a second, about the picture it is sending: a list of entries. The
 // one about the picture going out names the report the far side sent back about it.
@@ -47,31 +47,5 @@ describe("whether the phone is on Wi-Fi", () => {
   });
   it("mobile data, and whatever the phone cannot tell, is not Wi-Fi: the sentence about mobile data is then shown", () => {
     for (const type of ["CELLULAR", "VPN", "UNKNOWN", "NONE", "OTHER", "BLUETOOTH", "WIMAX", "", "wifi", null, undefined]) expect(onWifi(type)).toBe(false);
-  });
-});
-
-describe("whether a check starts by itself on a call's screen", () => {
-  const now = 1_800_000_000_000;
-  const fine = { wifi: true, atFront: true, picture: true, lastFinishedAt: null, joined: false, now };
-  it("once, on Wi-Fi, with the app at the front and the camera's picture there", () => {
-    expect(startsByItself(fine)).toBe(true);
-  });
-  it("never on a connection that is not Wi-Fi: the person reads what it uses and starts it", () => {
-    expect(startsByItself({ ...fine, wifi: false })).toBe(false);
-  });
-  it("not without a picture to send, and not with the app behind another", () => {
-    expect(startsByItself({ ...fine, picture: false })).toBe(false);
-    expect(startsByItself({ ...fine, atFront: false })).toBe(false);
-  });
-  it("not within 15 minutes of the last check finishing", () => {
-    expect(startsByItself({ ...fine, lastFinishedAt: now - 1 })).toBe(false);
-    expect(startsByItself({ ...fine, lastFinishedAt: now - NOT_AGAIN_FOR_MS + 1 })).toBe(false);
-    expect(startsByItself({ ...fine, lastFinishedAt: now - NOT_AGAIN_FOR_MS })).toBe(true);
-    // The phone's clock was set back meanwhile: the note does not hold checks off for longer than it would have.
-    expect(startsByItself({ ...fine, lastFinishedAt: now + 60_000 })).toBe(false);
-    expect(startsByItself({ ...fine, lastFinishedAt: now + NOT_AGAIN_FOR_MS })).toBe(true);
-  });
-  it("not on a call the person has already pressed \"Join\" on", () => {
-    expect(startsByItself({ ...fine, joined: true })).toBe(false);
   });
 });

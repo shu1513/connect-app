@@ -579,7 +579,7 @@ function OneRoom({ id }: { id: string }) {
           {aboutOpen ? <Words>{room.about.text}</Words> : null}
         </Card>
       ) : null}
-      <Lobby callId={id} words={words} joining={joining} onChoice={noteChoice} onLeft={lobbyLeft} onJoin={() => void join()} />
+      <Lobby words={words} joining={joining} onChoice={noteChoice} onLeft={lobbyLeft} onJoin={() => void join()} />
       <Button label={words.backToCall} kind="plain" onPress={toCall} />
     </Page>
   );

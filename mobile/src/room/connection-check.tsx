@@ -3,9 +3,8 @@ import "@/room/kit";
 import * as Network from "expo-network";
 import { createLocalVideoTrack, type LocalVideoTrack } from "livekit-client";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { AppState, StyleSheet, Text, View } from "react-native";
-import { APP_CHECK_WORDS, checkWords, onWifi, startsByItself, WORDS, type Answer } from "@/lib/connection-rules";
-import { isAtFront } from "@/lib/during-rules";
+import { StyleSheet, Text, View } from "react-native";
+import { APP_CHECK_WORDS, checkWords, onWifi, WORDS, type Answer } from "@/lib/connection-rules";
 import { runConnectionCheck, type RunningCheck } from "@/room/connection-run";
 import { Notice, TextLink, Words } from "@/ui/pieces";
 import { useColors } from "@/ui/theme";
@@ -14,30 +13,21 @@ import { useColors } from "@/ui/theme";
 const SAID = checkWords("app");
 
 /**
- * Two small notes, kept only while the app is open and never on the server (the website keeps the same two in the
- * browser tab): when a check last finished, and on which calls the person has pressed "Join". With them a check
- * does not start by itself again and again. The answer itself is not kept, even here.
- */
-let lastFinishedAt: number | null = null;
-const joinedCalls = new Set<string>();
-
-/**
  * "Test your connection" (plans/45-phone-apps/09c-the-connection-check.md): a short check of this
  * phone's connection to the video service, with a plain answer and a tip. It only ever warns: it
  * takes no button away and never stops anyone from joining, and nobody else sees the answer.
  *
- * The check sends the camera's picture (a phone cannot send a made-up one, see connection-run.ts),
- * and says so. On a call's screen it shares the one picture the camera check already holds, so the
- * two never ask the phone for the camera at the same time; there it starts by itself, once, on
- * Wi-Fi, and stops the moment "Join" is pressed. On its own screen it takes the camera itself when
- * the person starts it, and lets it go when the check is over.
+ * The check sends the camera's picture (a phone cannot send a made-up one, see connection-run.ts).
+ * So it never starts by itself, as the website's does with its made-up picture: the box first says
+ * what will be sent, and the person starts it. On a call's screen it shares the one picture the
+ * camera check already holds, so the two never ask the phone for the camera at the same time, and
+ * it stops the moment "Join" is pressed. On its own screen it takes the camera itself when the
+ * person starts it, and lets it go when the check is over.
  *
- * On a connection that is not Wi-Fi it says what the check uses before it starts, and starts only
- * when pressed (decision 5).
+ * On a connection that is not Wi-Fi it also says what the check uses, before it starts (decision 5).
  */
 export function ConnectionCheck({
   shared,
-  callId,
   joined = false,
 }: {
   /**
@@ -45,7 +35,6 @@ export function ConnectionCheck({
    * allowed, or not there yet). Left out on the check's own screen, where the check takes the camera itself.
    */
   shared?: LocalVideoTrack | null;
-  callId?: string;
   /** The person has pressed "Join": the check is over, and nothing of it is shown. */
   joined?: boolean;
 }) {
@@ -56,8 +45,6 @@ export function ConnectionCheck({
   const running = useRef<RunningCheck | null>(null);
   /** Every start and every stop takes a number: what an earlier start still brings (a camera, an answer) is not used. */
   const turn = useRef(0);
-  /** Whether the one start by itself has had its moment on this screen. */
-  const hadItsMoment = useRef(false);
   const sharing = shared !== undefined;
 
   const stop = useCallback(() => {
@@ -86,9 +73,7 @@ export function ConnectionCheck({
       own?.stop();
       if (mine !== turn.current) return; // stopped or replaced meanwhile
       running.current = null;
-      if (answer === null) return;
-      lastFinishedAt = Date.now();
-      setState(answer);
+      if (answer !== null) setState(answer);
     });
   }, [shared, sharing, stop]);
 
@@ -117,26 +102,10 @@ export function ConnectionCheck({
     [shared, stop],
   );
 
-  // The one start that happens by itself, on a call's screen: once the phone has said what it is connected by and
-  // the camera's picture is there. A check the person started themselves is left to finish.
-  useEffect(() => {
-    if (!sharing || !shared || network === null || joined || hadItsMoment.current) return undefined;
-    // (As soon as this has been drawn.)
-    const first = setTimeout(() => {
-      hadItsMoment.current = true;
-      if (running.current) return;
-      const fine = startsByItself({ wifi: onWifi(network), atFront: isAtFront(AppState.currentState ?? "active"), picture: true, lastFinishedAt, joined: callId ? joinedCalls.has(callId) : false, now: Date.now() });
-      if (fine) void start();
-    }, 0);
-    return () => clearTimeout(first);
-  }, [sharing, shared, network, joined, callId, start]);
-
   // Joining never waits for the check: the moment "Join" is pressed, the check is over.
   useEffect(() => {
-    if (!joined) return;
-    if (callId) joinedCalls.add(callId);
-    stop();
-  }, [joined, callId, stop]);
+    if (joined) stop();
+  }, [joined, stop]);
 
   // In the call, and after dropping out of it, nothing about the check is shown by the camera check that was joined from.
   if (joined) return null;

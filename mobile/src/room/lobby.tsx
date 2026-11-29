@@ -37,15 +37,12 @@ let askedForNoticesSinceOpened = false;
  * itself asks, with the same sentences, the first time the camera is used.
  */
 export function Lobby({
-  callId,
   words,
   joining,
   onChoice,
   onLeft,
   onJoin,
 }: {
-  /** The call: the connection check notes that "Join" was pressed on it, and then does not start by itself on it again. */
-  callId: string;
   words: AppRoom["words"];
   joining: boolean;
   /** Told what is chosen whenever it changes, also while "Joining…" is shown: the person enters with what is chosen at that moment. */
@@ -220,11 +217,11 @@ export function Lobby({
       {may.camera ? <Tick label={words.cameraOn} checked={camera} onChange={changeCamera} /> : <Notice>{words.cameraRefused}</Notice>}
       {may.microphone ? <Tick label={words.microphoneOn} checked={microphone} onChange={changeMicrophone} /> : <Notice>{words.microphoneRefused}</Notice>}
       {!may.camera || !may.microphone ? <Button label={words.openSettings} kind="plain" onPress={() => void Linking.openSettings().catch(() => {})} /> : null}
-      {/* The connection check sends the one picture this camera check holds: the phone is never asked for the camera twice.
-          It only warns: "Join" below is there whatever it finds. */}
-      <ConnectionCheck callId={callId} shared={preview && showing ? preview : null} joined={pressedJoin} />
       {noticesToAsk ? <Words soft>{words.noticeWhy}</Words> : null}
       <Button label={joining ? words.joining : words.join} busy={joining} onPress={() => void join()} />
+      {/* The connection check sends the one picture this camera check holds: the phone is never asked for the camera twice.
+          It only warns. It stands under "Join", so that "Join" does not move under a finger when the box changes height. */}
+      <ConnectionCheck shared={preview && showing ? preview : null} joined={pressedJoin} />
     </View>
   );
 }
