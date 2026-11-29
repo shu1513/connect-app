@@ -76,8 +76,8 @@ every change, ran the check scripts, walked both phones and made the changes nam
 
 - *1, the proof:* a phone's video kit can make a picture from the camera or the screen and from
   nothing else, so **the check sends the camera's picture** for about 8 seconds, into the
-  private test room whose pass cannot receive. The reports can be read on a phone: on the
-  Android test phone the check gave all four answers. `mobile/src/room/connection-run.ts`.
+  private test room whose pass cannot receive. The reports can be read on a phone: the
+  Android test phone gave "no problems", "weak" and "could not reach" from real figures. `mobile/src/room/connection-run.ts`.
 - *2:* the app reads the website's rule file as it is (`src/lib/connection/answer.ts`; the
   reading of one report moved into it from `run-test.ts`, so browser and phone read reports by
   one rule) and the sentences from one new words file (`src/lib/connection/words.ts`), which
@@ -120,8 +120,8 @@ for the website and the app.
 
 **Android test phone,** from the Account screen and from a call's camera check: "No connection
 problems found."; "Your connection is weak."; with the phone's network switched off, "This
-device could not reach the video service."; past the limit of 10 an hour, "We could not
-measure your connection"; the sentence about mobile data with Wi-Fi off. Switching the camera
+device could not reach the video service."; the sentence about mobile data with Wi-Fi off.
+("We could not measure your connection" was seen on the iPhone simulator, below.) Switching the camera
 off in the middle of a check stops it and the box is back at the start; "Join" pressed in the
 middle of a check ends the check and enters the call with a working camera; after two checks
 the preview still moves.
