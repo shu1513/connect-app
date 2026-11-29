@@ -128,6 +128,33 @@ export function agreedFor(agree: AppMembershipAgree | null): string | null {
   return JSON.stringify([agree.box, agree.wording, agree.sentences, agree.terms.headline, agree.terms.prices]);
 }
 
+/**
+ * The key that makes "Join" or "Resume" sent twice count once. It belongs to one agreement being
+ * on the screen, for one of the two steps: `for` is what a tick of that agreement would be given
+ * for (`agreedFor`), `id` the key the server sent when that agreement first came.
+ */
+export type PressKey = { step: "join" | "resume"; for: string; id: string };
+
+/**
+ * The key to keep after an answer with the membership's screen. The same key for as long as the
+ * same agreement stays on the screen for the same step, so a press sent again is the same press.
+ * Forgotten when the answer brings no agreement (the membership runs, say): an agreement that
+ * comes later is a new one, also when its words are the same (resuming at the same terms). And a
+ * key taken for joining is never kept for resuming, nor the other way round.
+ */
+export function keyAfter(kept: PressKey | null, page: Pick<AppMembership, "join" | "resume">): PressKey | null {
+  const step = page.join ? "join" : page.resume ? "resume" : null;
+  const agree = page.join ?? page.resume;
+  const now = agreedFor(agree);
+  if (!step || !agree || !now) return null;
+  return kept && kept.step === step && kept.for === now ? kept : { step, for: now, id: agree.requestId };
+}
+
+/** The key that goes with a press of "Join" or "Resume": the one kept for exactly this step and this agreement, or else the one the agreement on the screen came with. */
+export function keyToSend(kept: PressKey | null, step: PressKey["step"], agree: AppMembershipAgree): string {
+  return kept && kept.step === step && kept.for === agreedFor(agree) ? kept.id : agree.requestId;
+}
+
 /** Whether an answer really is what a member reads before booking from their membership's time. */
 export function isMemberBook(data: unknown): data is AppMemberBook {
   if (!isThing(data) || !isText(data.title)) return false;

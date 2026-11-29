@@ -103,8 +103,11 @@ export async function POST(request: Request, ctx: RouteContext<"/api/app/members
       if (step === "join") {
         // The box itself, ticked, for the wording the screen showed: nothing else counts as a yes (join.ts checks both).
         // (A refusal for a bank dispute comes in the apps' own sentence: `fromApp`, plans/45-phone-apps/09a, decision 5.)
+        // "Join" is for the membership in the address: the invitation named must be this membership's own (ids are
+        // compared as the database stores them). Another invitation, also one of this person's own, is "not found" here.
+        if (!found.membership.inviteId || text(sent.invite).toLowerCase() !== found.membership.inviteId) return refuse("not_found");
         const joined = await join({ customerId: me.id, inviteId: text(sent.invite), requestId: text(sent.requestId), agreed: sent.agreed === true, wordingVersion: text(sent.wording), fromApp: true, now });
-        // The invitation names its own membership: the answer is about that one, whatever the address said.
+        // The invitation names its own membership, the one in the address: the answer is about that one.
         ({ monthId, membershipId } = joined);
       } else if (step === "resume") {
         const shown = (sent.shown !== null && typeof sent.shown === "object" ? sent.shown : {}) as { price?: unknown; minutes?: unknown };
@@ -170,6 +173,10 @@ export async function POST(request: Request, ctx: RouteContext<"/api/app/members
   // The steps that are asked about once more: sent without "sure", nothing is done.
   if (step === "cancel" || step === "cancel-now" || step === "accept-offer" || step === "decline-offer") {
     const question = sureFor(found, step);
+    // "Cancel now" lets a hold go for good, so it is never carried out without its question. Where there is no
+    // question for it (no month that is only held, with its time for "Cancel now" still open), it does not apply:
+    // refused, and nothing done. (Without this, a membership whose month is unpaid would be paused at once, unasked.)
+    if (step === "cancel-now" && !question) return refuse("not_valid", MEMBER_WORDS.movedOnCancel);
     if (question && sent.sure !== true) {
       const body: AppMembershipAsk = { ask: question };
       return answer(body);

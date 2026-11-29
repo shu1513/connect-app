@@ -236,7 +236,14 @@ async function main() {
   /** The website's own page as a person reads it, with the same sign-in, handed over the way a browser does. */
   const site = async (path: string, jar: Jar) => words((await asBrowser(path, { jar })).text);
 
+  // The switches' row exactly as it is found, every column of it (or no row at all): that is what is put back.
+  const [rowBefore] = await db.select().from(schema.siteSwitches).where(eq(schema.siteSwitches.id, 1));
   const before = await switches();
+  /** Puts the switches' row back exactly as it was found: every column, or no row where there was none. */
+  const switchesBack = async () => {
+    if (!rowBefore) await db.delete(schema.siteSwitches).where(eq(schema.siteSwitches.id, 1));
+    else await db.insert(schema.siteSwitches).values(rowBefore).onConflictDoUpdate({ target: schema.siteSwitches.id, set: rowBefore });
+  };
   try {
     const host = await newPerson("host");
     const alice = await newPerson("alice"); // joins in the app, books, cancels, answers an offer, is paused with her own account, resumes
@@ -281,6 +288,9 @@ async function main() {
       await db.insert(schema.siteSwitches).values({ id: 1 });
       const [born] = await db.select().from(schema.siteSwitches).where(eq(schema.siteSwitches.id, 1));
       check("with no switch ever saved, and in a row the database makes by itself, memberships in the apps are off", none.appMemberships === "off" && born.appMemberships === "off", `${none.appMemberships} / ${born.appMemberships}`);
+      // The row comes back at once as it was found, with the columns this tool does not know (the run goes on with
+      // them as they were); then only the apps' memberships are set, to "off".
+      await switchesBack();
       await setSwitches({ ...before, appMemberships: "off" });
       await founderOn();
       const mine = await list(alice.jar);
@@ -294,6 +304,9 @@ async function main() {
     // ----------------------------------------------------------------------
     console.log("\n2. On: joining by invitation, with the agreement the server sends, and paying the first month");
     await setSwitches({ appMemberships: "on" });
+    // Bob is a member from here on (made by this tool): a second real member of the same host, with a real month,
+    // for the checks of what is nobody else's. Part 5 uses his "Cancel now".
+    const bobs = await member(bob);
     let aliceMonth = "";
     {
       const invited = (await screen(invitedAlice.membershipId, alice.jar)).body;
@@ -302,7 +315,7 @@ async function main() {
       check("the invitation is shown under the app's name for a membership", invited?.title === `Membership: monthly talk time with ${hostName}` && invited.status === "invited" && join?.title === MEMBER_WORDS.inviteTitle(hostName), `${invited?.title} / ${invited?.status}`);
       check("the agreement is the server's text, word for word, with its box and its wording's version", JSON.stringify(join?.sentences) === JSON.stringify(sentences) && join?.box === agreementBox(hostName) && join.wording === MEMBERSHIP_WORDING_VERSION && join.terms.headline === "$60.00 a month for 2 hours of calls" && join.terms.prices.includes("$7.50 per 15 minutes") && join.terms.prices.includes("$10.00 per 15 minutes"), `${join?.wording} / ${join?.terms.headline}`);
       check("the host's next open times come with it, and her page in the app leads to the invitation", (join?.times.starts.length ?? 0) > 0 && (await hostPage(handle, alice.jar))?.membership?.id === invitedAlice.membershipId);
-      check("a stranger, and another member-to-be, get nothing of her invitation", refusal((await screen(invitedAlice.membershipId, stranger.jar)).reply) === "not_found" && refusal(await to(invitedAlice.membershipId, "join", stranger.jar, { invite: invitedAlice.inviteId, requestId: randomUUID(), agreed: true, wording: MEMBERSHIP_WORDING_VERSION })) === "not_found");
+      check("a stranger, and another member of the same host, get nothing of her invitation", refusal((await screen(invitedAlice.membershipId, stranger.jar)).reply) === "not_found" && refusal((await screen(invitedAlice.membershipId, bob.jar)).reply) === "not_found" && refusal(await to(invitedAlice.membershipId, "join", bob.jar, { invite: invitedAlice.inviteId, requestId: randomUUID(), agreed: true, wording: MEMBERSHIP_WORDING_VERSION })) === "not_found");
       const body = { invite: invitedAlice.inviteId, requestId: join?.requestId ?? randomUUID(), wording: join?.wording };
       const noTick = await to(invitedAlice.membershipId, "join", alice.jar, { ...body, agreed: false });
       const oldWords = await to(invitedAlice.membershipId, "join", alice.jar, { ...body, agreed: true, wording: "2020-01-01" });
@@ -325,7 +338,7 @@ async function main() {
       const held = await monthOf(aliceMonth);
       check("once the sheet has paid, the server asks Stripe and the membership runs: 2 hours left, the amount only held, and until when", after?.status === "active" && held.status === "held" && lines(after).includes("2 hours left this month") && lines(after).includes("held on your card, not yet taken") && after.pay === null && after.receipts.months.length === 1 && said(after.receipts.months[0].lines[0]).includes("Held on your card, not yet taken"), `${after?.status} / ${held.status} / ${lines(after)}`);
       check("both ways of cancelling are there, each with what it does, and \"Cancel now\" with its question and its month", after?.cancel?.atEnd?.button === MEMBER_WORDS.cancelAtEnd && after.cancel.atEnd.sure === null && after.cancel.now?.button === MEMBER_WORDS.cancelNow && after.cancel.now.month === aliceMonth && after.cancel.now.sure.title === MEMBER_WORDS.sureCancelNowTitle);
-      check("a month of another membership cannot be asked about through this one", refusal(await to(invitedAlice.membershipId, "pay-check", alice.jar, { month: randomUUID() })) === "not_found");
+      check("a month of another membership cannot be asked about through this one", refusal(await to(invitedAlice.membershipId, "pay-check", alice.jar, { month: bobs.monthId })) === "not_found" && (await monthOf(bobs.monthId)).status === "held");
       const web = await site(`/memberships/${invitedAlice.membershipId}`, alice.jar);
       check("the website's own page says the same sentences", web.includes(`Your membership with ${hostName}`) && web.includes("2 hours left this month") && web.includes("held on your card, not yet taken") && web.includes(MEMBER_WORDS.cancelAtEnd) && web.includes(MEMBER_WORDS.cancelNow) && web.includes("Monthly receipts"), web.slice(0, 200));
       check("nothing in the app's answers is about a project, a contribution, a diary or a tip, and no account id travels", nothingForbidden(JSON.stringify(after)) && nothingForbidden(JSON.stringify(invited)) && !JSON.stringify(after).includes(host.id) && !JSON.stringify(after).includes(alice.id));
@@ -401,7 +414,6 @@ async function main() {
 
     // ----------------------------------------------------------------------
     console.log("\n5. \"Cancel now\", while a month's amount is only held");
-    const bobs = await member(bob);
     {
       const asked = await to(bobs.membershipId, "cancel-now", bob.jar, { month: bobs.monthId });
       const untouched = (await monthOf(bobs.monthId)).status === "held" && (await membershipOf(bobs.membershipId)).status === "active";
@@ -566,8 +578,12 @@ async function main() {
       const nextSummary = (await summary(handle, alice.jar, nextTime)).body;
       const nextOk = nextSummary?.kind === "ok" ? nextSummary : null;
       const fromPaid = await book(handle, alice.jar, { start: nextTime, length: 30, requestKey: nextOk?.requestKey ?? randomUUID(), wordsVersion: nextOk?.wordsVersion, seen: nextOk?.seen });
-      check("in the middle position a booking from time that is already paid is made, and \"Cancel now\" is no longer there to offer", (taking.json as AppMemberBooked | null)?.outcome === "booked" && (await monthOf(aliceMonth)).status === "running" && paidPage?.membership?.member?.canBook === true && nextOk !== null && (fromPaid.json as AppMemberBooked | null)?.outcome === "booked", `${told(taking)} / ${told(fromPaid)}`);
-      check("an address that does not exist is \"not found\" in every position", refusal(await to(id, "refund", alice.jar)) === "not_found");
+      // Her ways of cancelling as the screen gives them now: there must be some, and "Cancel now" not among them.
+      const cancelling = (await screen(id, alice.jar)).body?.cancel ?? null;
+      check("in the middle position a booking from time that is already paid is made, and \"Cancel now\" is no longer there to offer", (taking.json as AppMemberBooked | null)?.outcome === "booked" && (await monthOf(aliceMonth)).status === "running" && paidPage?.membership?.member?.canBook === true && nextOk !== null && (fromPaid.json as AppMemberBooked | null)?.outcome === "booked" && cancelling !== null && cancelling.atEnd !== null && cancelling.now === null, `${told(taking)} / ${told(fromPaid)} / ${cancelling === null ? "no way to cancel" : cancelling.now === null ? "no Cancel now" : "Cancel now offered"}`);
+      const unknown: string[] = [];
+      for (const position of ["on", "use_only", "off"] as const) unknown.push(await setSwitches({ appMemberships: position }).then(async () => refusal(await to(id, "refund", alice.jar))));
+      check("an address that does not exist is \"not found\" in every position", unknown.length === 3 && unknown.every((code) => code === "not_found"), unknown.join(","));
     }
 
     // ----------------------------------------------------------------------
@@ -592,7 +608,16 @@ async function main() {
       check("the card step that was still open is ended: its payment cancelled at Stripe, nothing charged, and she is invited as before", turn.stricter && turn.ended === 1 && eves.endedHow === "app_switch" && evesIntent.status === "canceled" && (await membershipOf(invitedEve.membershipId)).status === "invited", `${JSON.stringify(turn)} / ${eves.endedHow} / ${evesIntent.status}`);
       check("the payment that was already sent is recorded as the bank shows it: held, and he is a member", turn.settled === 1 && dans.status === "held" && (await membershipOf(invitedDan.membershipId)).status === "active", `${dans.status}`);
       check("a member's paying again for a month that did not go through is not cancelled (that would pause the membership): it is counted as left open", turn.left === 1 && (await monthOf(unpaid.id)).endedHow === null, JSON.stringify(turn));
-      check("from the first moment no app can begin a payment: the card step again is refused, and no month is marked", refusal(await to(invitedEve.membershipId, "join", eve.jar, { invite: invitedEve.inviteId, requestId: randomUUID(), agreed: true, wording: MEMBERSHIP_WORDING_VERSION })) === "switched_off" && (await membershipOf(invitedEve.membershipId)).status === "invited");
+      const refusedAfter = await to(invitedEve.membershipId, "join", eve.jar, { invite: invitedEve.inviteId, requestId: randomUUID(), agreed: true, wording: MEMBERSHIP_WORDING_VERSION });
+      // The mark itself is read: of her membership's months, only the card step that was ended carries one.
+      const marked = (await db.select({ id: months.id, at: months.appStartedAt }).from(months).where(eq(months.membershipId, invitedEve.membershipId))).filter((month) => month.at !== null).map((month) => month.id);
+      check("after the turn no app can begin a payment: the card step again is refused, and no further month is marked as begun in an app", refusal(refusedAfter) === "switched_off" && (await membershipOf(invitedEve.membershipId)).status === "invited" && marked.length === 1 && marked[0] === evePay.month, `${told(refusedAfter)} / ${marked.length} marked`);
+      // What the turn does when a hold was recorded between its look at Stripe and its ending of the card step:
+      // the ending step itself, sent to a month that is held in our record, leaves it alone and says so.
+      const endedHeld = await C.abandonIfStillToPay(danPay.month, "app_switch", new Date());
+      const dansAfter = await monthOf(danPay.month);
+      const dansIntent = await stripe().paymentIntents.retrieve(dansAfter.stripePaymentIntentId!);
+      check("a month whose hold is in our record when the turn's ending reaches it is left alone: still held, here and at Stripe, and he is still a member", endedHeld === false && dansAfter.status === "held" && dansAfter.endedHow === null && dansIntent.status === "requires_capture" && (await membershipOf(invitedDan.membershipId)).status === "active", `${endedHeld} / ${dansAfter.status} ${dansAfter.endedHow} / ${dansIntent.status}`);
       check("the sheet that was open can pay nothing: its payment is gone at Stripe", evesIntent.status === "canceled" && evesIntent.amount_received === 0);
       const again = await turnAppMemberships("use_only");
       check("saving the same position again goes on where it was left: nothing is ended twice", again.ended === 0 && again.settled === 0 && again.left === 1 && !again.stricter, JSON.stringify(again));
@@ -602,7 +627,7 @@ async function main() {
     }
   } finally {
     // The founder's switches go back first, whatever becomes of the rest.
-    await setSwitches({ ...before }).catch(() => {
+    await switchesBack().catch(() => {
       failures++;
       console.log(" FAIL  could not put the founder's switches back as they were");
     });

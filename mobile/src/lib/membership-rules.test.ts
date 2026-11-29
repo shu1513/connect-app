@@ -1,5 +1,5 @@
 import type { AppMemberBook, AppMembership, AppMembershipAgree } from "../../../src/lib/app-door/types";
-import { agreedFor, isMemberBook, isMemberBooked, isMembership, isMembershipAsk, isMembershipList, isMembershipPay, isSure, membershipScreen } from "./membership-rules";
+import { agreedFor, isMemberBook, isMemberBooked, isMembership, isMembershipAsk, isMembershipList, isMembershipPay, isSure, keyAfter, keyToSend, membershipScreen } from "./membership-rules";
 
 const ID = "0b9c5a52-5a0e-4c0e-9d5e-3f1d2c4b6a70";
 const MONTH = "1b9c5a52-5a0e-4c0e-9d5e-3f1d2c4b6a71";
@@ -109,6 +109,44 @@ describe("what a tick of the agreement's box was given for", () => {
     expect(agreedFor({ ...agree, sentences: [...agree.sentences, "A new sentence."] })).not.toBe(was);
     expect(agreedFor({ ...agree, box: "I agree to something else." })).not.toBe(was);
     expect(agreedFor({ ...agree, terms: { ...agree.terms, headline: "$80.00 a month for 2 hours of calls" } })).not.toBe(was);
+  });
+});
+
+describe("the key that makes a press of \"Join\" or \"Resume\" count once", () => {
+  const OTHER = "2b9c5a52-5a0e-4c0e-9d5e-3f1d2c4b6a72";
+
+  it("stays the same while the same agreement is on the screen, whatever key a later reading brings", () => {
+    const first = keyAfter(null, { join, resume: null });
+    expect(first).toEqual({ step: "join", for: agreedFor(join), id: ID });
+    const again = keyAfter(first, { join: { ...join, requestId: OTHER }, resume: null });
+    expect(again).toBe(first);
+    expect(keyToSend(again, "join", { ...join, requestId: OTHER })).toBe(ID);
+  });
+
+  it("is a new one when the agreement's words change", () => {
+    const first = keyAfter(null, { join, resume: null });
+    const changed = { ...join, wording: "2027-01-01", requestId: OTHER };
+    expect(keyAfter(first, { join: changed, resume: null })?.id).toBe(OTHER);
+    // A press in the moment before the new reading is settled never goes out with the old words' key.
+    expect(keyToSend(first, "join", changed)).toBe(OTHER);
+  });
+
+  it("is forgotten when an answer brings no agreement: \"Resume\" after \"Join\" and \"Cancel now\" is a press of its own, also with the same words", () => {
+    const joined = keyAfter(null, { join, resume: null });
+    const running = keyAfter(joined, { join: null, resume: null });
+    expect(running).toBeNull();
+    const paused = keyAfter(running, { join: null, resume: { ...resume, requestId: OTHER } });
+    expect(paused).toEqual({ step: "resume", for: agreedFor(resume), id: OTHER });
+    // And resuming a second time, at the same terms, after the membership ran in between.
+    expect(keyAfter(keyAfter(paused, { join: null, resume: null }), { join: null, resume })?.id).toBe(ID);
+  });
+
+  it("is never sent with the other step: a key taken for joining does not go with \"Resume\"", () => {
+    const joined = keyAfter(null, { join, resume: null });
+    expect(agreedFor(resume)).toBe(agreedFor(join));
+    expect(keyToSend(joined, "resume", { ...resume, requestId: OTHER })).toBe(OTHER);
+    expect(keyAfter(joined, { join: null, resume: { ...resume, requestId: OTHER } })).toEqual({ step: "resume", for: agreedFor(resume), id: OTHER });
+    expect(keyToSend(null, "resume", resume)).toBe(ID);
   });
 });
 
