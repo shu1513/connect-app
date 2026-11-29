@@ -134,6 +134,25 @@ Mac as the other (the same room). The test phone's camera shows a made-up moving
   and only then run `update calls set closed_at = now() where closed_at is null;`. On any
   other database that statement would close every open call.
 
+## Trying notifications
+
+Connect has no project at the outside service (Expo's) and no Apple or Google account yet, so no
+notification can really be delivered. What can be tried on this Mac:
+
+- **The test screen "Notifications"** (Account, "Test screens"): how things stand on this phone,
+  the two ways the app asks for permission, and buttons that make the phone show a notification
+  by itself five seconds later (leave the app or lock the phone after the press). With the id of
+  a row of `phone_notices` typed in, a touch asks the server where it leads.
+- **A test build registers a made-up address** in place of a real one, so registering, touching
+  and signing out run against the server. Any other copy of the app registers nothing.
+- **An iPhone simulator can be handed a pretend push** from outside the app, which is the
+  nearest thing to a real delivery: `xcrun simctl push booted app.connect.mobile payload.json`,
+  with the notice's id under `"body": { "notice": "…" }` beside `"aps"`.
+
+When the accounts exist, three things are switched on together: fetching the real address in
+`src/lib/phone-notices.ts` (`addressOfThisPhone`), `enableRemoteNotifications` in `app.json`, and
+`PHONE_NOTICES=on` on the server (plans/45-phone-apps/12-notifications.md).
+
 ## The iPhone
 
 Building the iPhone app needs Xcode 26.4 or later. Until this Mac has it, only the Android app is
