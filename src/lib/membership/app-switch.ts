@@ -28,7 +28,7 @@ import { and, eq, isNotNull, isNull } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { isStricter, mayInApp } from "@/lib/app-door/rules";
 import { setSwitches, switches, type AppMembershipsSwitch, type Switches } from "@/lib/safety/switches";
-import { abandonMonth, syncMonth } from "./charge";
+import { abandonIfStillToPay, syncMonth } from "./charge";
 
 const months = schema.membershipMonths;
 
@@ -84,9 +84,11 @@ export async function turnAppMemberships(position: AppMembershipsSwitch, now: Da
       if (month.status !== "to_pay" || month.endedHow) {
         turn.settled++;
       } else if (month.cardStepExpiresAt) {
-        // A first month's card step: ended, as when its time runs out. Nothing is charged.
-        await abandonMonth(id, "app_switch", now);
-        turn.ended++;
+        // A first month's card step: ended, as when its time runs out. Nothing is charged. Only if it is still to
+        // be paid when its own lock is held: a hold that was recorded since Stripe was asked just above (by a
+        // message from Stripe, or by the member's own app asking) stands, and that person paid before the turn.
+        if (await abandonIfStillToPay(id, "app_switch", now)) turn.ended++;
+        else turn.settled++;
       } else {
         turn.left++;
       }
