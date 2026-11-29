@@ -333,3 +333,14 @@ the host can accept until 5 seconds before it. The refusal for asking too early 
 2 minutes", and the agreement draft says "normally from two minutes"
 (`docs/legal/astra-drafts.md`). This replaces the founder's own earlier choice (plan 09,
 decision 2).
+
+**Tried (28 November 2026).** `app-during-check` (with a real ask of 7 typed minutes by card,
+$9.33 held at Stripe's test mode), `app-room-check` and `extend-check` pass, with lint, the type
+check and the unit tests. On the Android test phone, in a free call with the host on the
+website: the choices and "Other" appeared just after 2:00 was left and not before; "3" typed
+gave "Enter a whole number of minutes from 5 to 60." with "Ask" greyed out; "7" gave "+7 min";
+"Ask", the host accepted on the website, and the clock gained 7 minutes ("Time was added to
+this call."). On the iPhone simulator: the choices at 1:54, "12" typed gave "+12 min", "Ask"
+gave "Asked for 12 more minutes. Waiting for Hana Host." and the keyboard went away. Not tried
+on a phone: a typed number paid by card or from a membership's month (the check script plays
+the card), and the number pad on a real iPhone.
