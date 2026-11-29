@@ -1,0 +1,42 @@
+import { addOffFor, changeHoursFor, removeOffFor, saveChoicesFor } from "@/lib/app-door/calendar";
+import { answer, appRequest, refuse } from "@/lib/app-door/gate";
+import { hasProfile } from "@/lib/app-door/hosting";
+import { switchesForApps } from "@/lib/app-door/start";
+import type { AppCalendarDone } from "@/lib/app-door/types";
+import { CalendarError } from "@/lib/booking/calendar";
+import { CALENDAR_WORDS } from "@/lib/booking/calendar-words";
+
+/**
+ * The steps of the calendar screen (plans/45-phone-apps/15-a-hosts-hours.md), on the very
+ * functions the website's forms call:
+ *
+ *   POST /api/app/hosting/calendar/choices     { timeZone, shortest, longest, noticeHours, horizonWeeks, breakMinutes }
+ *   POST /api/app/hosting/calendar/hours       { add? { weekday, from, to, membersOnly? }, remove?, cut? { mark, members } }
+ *   POST /api/app/hosting/calendar/off         { from, to }   ("2026-12-24T09:00", in the calendar's time zone)
+ *   POST /api/app/hosting/calendar/off-remove  { id }
+ *
+ * For a host whose account is not paused. A step that was done answers with the sentence the
+ * website shows after it; a refusal is the shared function's own sentence. A cut in hours that
+ * touches members is answered with the step to show first (`ask`), and nothing is saved by that.
+ */
+export async function POST(request: Request, context: { params: Promise<{ step: string }> }) {
+  const asked = await appRequest(request, "active");
+  if (asked instanceof Response) return asked;
+  const me = asked.person!;
+  const { step } = await context.params;
+  if (step !== "choices" && step !== "hours" && step !== "off" && step !== "off-remove") return refuse("not_found");
+  const body = (await request.json().catch(() => null)) as unknown;
+  const sent = body && typeof body === "object" && !Array.isArray(body) ? (body as Record<string, unknown>) : {};
+  if (!(await hasProfile(me.id))) return refuse("not_found");
+  const done = (said: string) => answer({ said } satisfies AppCalendarDone);
+  try {
+    if (step === "choices") return done(await saveChoicesFor(me, sent));
+    if (step === "off") return done(await addOffFor(me, sent, new Date()));
+    if (step === "off-remove") return done(await removeOffFor(me, sent));
+    return answer((await changeHoursFor(me, switchesForApps(asked.switches).memberships, sent, new Date())) satisfies AppCalendarDone);
+  } catch (error) {
+    if (error instanceof CalendarError) return refuse("not_valid", error.message);
+    console.error("[app calendar] a step failed", error instanceof Error ? error.message : error);
+    return refuse("not_valid", CALENDAR_WORDS.wentWrongApp);
+  }
+}

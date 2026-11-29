@@ -1,0 +1,63 @@
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+import { breakChoice, CALENDAR_WORDS, clockText, CUT_WORDS, cutChange, cutInvitations, cutLeaving, cutMember, cutNeeded, cutOpenOffer, cutOwed, horizonChoice, hoursLine, noticeChoice, ownLine, zoneWords } from "./calendar-words";
+
+/** A page's source as its sentences read: line breaks and indentation gone, the two written-out signs put back. */
+const read = (path: string) => readFileSync(path, "utf8").replace(/&apos;/g, "'").replace(/&quot;/g, '"').replace(/\\"/g, '"').replace(/\s+/g, " ");
+
+describe("a host's calendar, as the website and the app both say it", () => {
+  const page = read("src/app/host/calendar/page.tsx");
+  const cut = read("src/app/host/calendar/cut/page.tsx");
+
+  it("every sentence of the calendar page that the app says too is in the page's source, to the letter", () => {
+    const { choicesSaved, lengthsWrong, hoursAdded, hoursAddedMembers, hoursRemoved, hoursChanged, hoursGone, membersNotYetAdd, membersNotYetKeep, offAdded, offRemoved, cutSaved, wentWrong, paused, wentWrongApp, touchesMembers, needsAll, ...onThePage } = CALENDAR_WORDS;
+    for (const [key, sentence] of Object.entries(onThePage)) expect(page, key).toContain(sentence);
+    // The forms' answers are read from the file by the website's own actions.
+    const actions = readFileSync("src/app/host/calendar/actions.ts", "utf8");
+    for (const key of ["choicesSaved", "lengthsWrong", "hoursAdded", "hoursAddedMembers", "hoursRemoved", "hoursChanged", "hoursGone", "membersNotYetAdd", "membersNotYetKeep", "offAdded", "offRemoved", "cutSaved", "wentWrong"]) expect(actions, key).toContain(`CALENDAR_WORDS.${key}`);
+    expect([choicesSaved, lengthsWrong, hoursAdded, hoursAddedMembers, hoursRemoved, hoursChanged, hoursGone, membersNotYetAdd, membersNotYetKeep, offAdded, offRemoved, cutSaved, wentWrong, paused, wentWrongApp, touchesMembers, needsAll].every((one) => one.length > 10)).toBe(true);
+  });
+
+  it("the forms' answers, to the letter", () => {
+    expect(CALENDAR_WORDS.choicesSaved).toBe("Your calendar settings were saved. They apply to requests made from now on.");
+    expect(CALENDAR_WORDS.hoursRemoved).toBe("Those hours were removed. Calls already booked in them still happen.");
+    expect(CALENDAR_WORDS.hoursChanged).toBe("Those hours were changed. Calls already booked in the old hours still happen.");
+    expect(CALENDAR_WORDS.offAdded).toBe("Your time off was added. Calls already booked in it still happen; cancel them yourself if you need to.");
+    expect(CALENDAR_WORDS.cutSaved).toBe("Your hours were changed, and your members were told what you chose for them. Months that have started go on as they are.");
+    expect(CALENDAR_WORDS.membersNotYetAdd).toBe("Hours for members only can be added once you can offer a membership. Nothing was added.");
+  });
+
+  it("the sentences the page writes around a value: the pieces are in its source", () => {
+    expect(zoneWords("America/New_York")).toBe("Times are in your calendar's time zone (America/New York). They stay the same for you when the clocks change.");
+    for (const piece of ["Times are in your calendar's time zone (", "). They stay the same for you when the clocks change.", "{DAYS[h.weekday - 1]}, {clockText(h.startMinute)} to {clockText(h.endMinute)}", '{hours / 24} {hours === 24 ? "day" : "days"}', "{weeks} weeks", "{minutes} minutes"]) expect(page).toContain(piece);
+    expect(hoursLine({ weekday: 1, startMinute: 1110, endMinute: 1440 })).toBe("Monday, 18:30 to 24:00");
+    expect(clockText(65)).toBe("01:05");
+    expect([noticeChoice(24), noticeChoice(48), horizonChoice(4), breakChoice(2)]).toEqual(["1 day", "2 days", "4 weeks", "2 minutes"]);
+    expect(ownLine({ from: "A", to: "B", hostName: "Maya", waiting: true, freeAgain: "C" })).toBe("A to B: your request to Maya, waiting for an answer. You can be booked again from C.");
+    expect(ownLine({ from: "A", to: "B", hostName: "Maya", waiting: false, freeAgain: "C" })).toBe("A to B: your call with Maya. You can be booked again from C.");
+    for (const piece of ["your request to ${own.hostName}, waiting for an answer", "your call with ${own.hostName}", "You can be booked again from {inZone(calendar.timeZone, own.freeAgainAt)}."]) expect(page).toContain(piece);
+  });
+
+  it("the step for a cut in hours: its sentences are in that page's source", () => {
+    const { after, back, less, ...plain } = CUT_WORDS;
+    for (const [key, sentence] of Object.entries(plain)) expect(cut, key).toContain(sentence);
+    for (const sentence of after) expect(cut).toContain(sentence);
+    expect(cut).toContain(`← ${back}`);
+    expect(cut).toContain(`/> ${less}`);
+    expect(cutChange({ weekday: 2, startMinute: 600, endMinute: 720 }, undefined)).toBe("The change: Tuesday, 10:00 to 12:00 is removed.");
+    expect(cutChange({ weekday: 2, startMinute: 600, endMinute: 720 }, { weekday: 3, from: "10:00", to: "00:00", membersOnly: true })).toBe("The change: Tuesday, 10:00 to 12:00 becomes Wednesday, 10:00 to 24:00 (members only).");
+    expect(cutNeeded(120, 60)).toBe("Your members need 2 hours a month from their next payment on. With these hours you offer 1 hour.");
+    expect(cutOwed(90)).toContain("This month you still owe 1 hour 30 minutes. Months that have already started go on whatever you choose here");
+    expect(cutInvitations(1, "Ben")).toBe("1 open invitation no longer fits and is taken back: Ben. They are told. Invitations give way before members.");
+    expect(cutInvitations(2, "")).toBe("2 open invitations no longer fit and are taken back. They are told. Invitations give way before members.");
+    expect(cutLeaving(1)).toBe("1 member whose renewal is already stopped is leaving anyway and need no choice.");
+    expect(cutMember("Ben", 60)).toBe("Ben: 1 hour a month");
+    expect(cutOpenOffer(30)).toBe('Has an open offer of 30 minutes a month from an earlier cut. "Keep" leaves them with that offer; "pause" takes it back.');
+    for (const piece of ["Your members need {timeWords(cut.needed)} a month from their next payment on. With these hours you offer {timeWords(cut.hoursAfter)}.", "This month you still owe {timeWords(cut.owedThisMonth)}. Months that have already started go on whatever you choose here, so for a while you may owe more than your new hours hold. Nobody loses anything in the middle of a month they paid for.", "open invitation no longer fits and is", "open invitations no longer fit and are", "They are told. Invitations give way before members.", "member whose renewal is already stopped is", "leaving anyway and need no choice.", "Has an open offer of {timeWords(member.openOfferMinutes)} a month from an earlier cut.", "{timeWords(member.minutes)} a month"]) expect(cut).toContain(piece);
+  });
+
+  it("says nothing about a project, a contribution, a diary or a tip", () => {
+    const all = [...Object.values(CALENDAR_WORDS), ...Object.values(CUT_WORDS).flat()].join(" ").toLowerCase();
+    for (const word of ["project", "contribut", "diary", " tip", "donat"]) expect(all).not.toContain(word);
+  });
+});

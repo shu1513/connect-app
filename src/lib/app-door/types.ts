@@ -1343,7 +1343,7 @@ export type AppNoticeOpened = { screen: "now" } | { screen: "requests" } | { scr
  */
 export type AppChoice = { value: string; label: string };
 /** `where`: where a step that is still to do is done. A screen of the app, or the website while the app has no screen for it; null for a step that is Connect's own. */
-export type AppHostingStep = { key: string; done: boolean; words: string; note: string | null; where: "profile" | "identity" | "accounts" | "payouts" | "website" | null };
+export type AppHostingStep = { key: string; done: boolean; words: string; note: string | null; where: "profile" | "identity" | "accounts" | "payouts" | "calendar" | "website" | null };
 /** A version of the Host Agreement that is announced and not yet in effect, in fixed words. */
 export type AppHostingComing = { name: string; version: string; words: string; link: string; href: string };
 export type AppHostingProfile = {
@@ -1440,3 +1440,83 @@ export type AppHostingDone = { said: string };
 export type AppHostingPayouts = { title: string; words: string; lastKnown: string | null; paused: string | null; button: string | null };
 /** Stripe's own page for the payout setup, which the app opens in the phone's browser sheet. */
 export type AppHostingPayoutsStart = { url: string };
+
+// ---------------------------------------------------------------------------
+// A host's hours and rules (plans/45-phone-apps/15-a-hosts-hours.md)
+// ---------------------------------------------------------------------------
+
+/** One choice of a list whose values are numbers (minutes, hours, weeks). */
+export type AppNumberChoice = { value: number; words: string };
+
+/** A host's calendar: weekly hours, time off, and her choices. Every list of choices, and every sentence, is the server's. */
+export type AppCalendar = {
+  /** Said to a paused account, which can read all of this and change none of it. */
+  paused: string | null;
+  title: string;
+  intro: string;
+  hours: {
+    title: string;
+    /** Names the calendar's time zone: every time on this screen is in it, whatever the phone's own zone. */
+    zoneWords: string;
+    none: string | null;
+    list: Array<{
+      id: string;
+      words: string;
+      weekday: number;
+      /** "18:00". "To" of "00:00" is midnight at the end of the day. */
+      from: string;
+      to: string;
+      membersOnly: boolean;
+      /** "Members only", for a stretch that is. */
+      tag: string | null;
+      /** Why this stretch cannot be changed or removed in the app as things stand, or null. */
+      locked: string | null;
+    }>;
+    days: string[];
+    labels: { day: string; from: string; to: string; add: string; change: string; save: string; remove: string };
+    midnight: string;
+    /** The "Members only" tick, for a host who may keep such hours and may change them in the app. */
+    membersTick: { label: string; hint: string } | null;
+  };
+  /** Her own bookings as a customer that take her time. */
+  own: { title: string; words: string; list: Array<{ bookingId: string; words: string }> } | null;
+  off: { title: string; words: string; list: Array<{ id: string; words: string }>; labels: { from: string; to: string; add: string; remove: string } };
+  choices: {
+    title: string;
+    zone: { label: string; hint: string; saved: string; zones: string[] };
+    lengths: { label: string; shortestLabel: string; longestLabel: string; hint: string; choices: AppNumberChoice[]; shortest: number; longest: number };
+    notice: { label: string; hint: string; choices: AppNumberChoice[]; saved: number };
+    horizon: { label: string; choices: AppNumberChoice[]; saved: number };
+    break: { label: string; hint: string; choices: AppNumberChoice[]; saved: number };
+    save: string;
+  };
+};
+
+/** The step for a cut in hours that touches members: what it does, and a choice to make for each member. Nothing is saved by being shown it. */
+export type AppCalendarCut = {
+  title: string;
+  change: string;
+  lines: string[];
+  heading: string;
+  intro: string;
+  /** Said when no member would get a next month. */
+  none: string | null;
+  members: Array<{
+    membershipId: string;
+    words: string;
+    notes: string[];
+    keep: string;
+    /** Offering less time, where that can be offered: the smaller times, and the one the list starts on. */
+    less: { label: string; tail: string; choices: AppNumberChoice[]; start: number } | null;
+    pause: string;
+    suggested: "keep" | "pause";
+  }>;
+  after: string[];
+  /** What this was worked out from. Sent back with the choices: if anything changed since, nothing is saved. */
+  mark: string;
+  save: string;
+  cancel: string;
+};
+
+/** What a calendar step answers: the sentence for what was done, or, for a cut that touches members, the step to show first (nothing was saved). */
+export type AppCalendarDone = { said: string } | { ask: AppCalendarCut };

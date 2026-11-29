@@ -1,0 +1,147 @@
+/**
+ * A host's hours and rules in the app (plans/45-phone-apps/15-a-hosts-hours.md): the plain logic
+ * of the calendar screen, kept apart from the screen so that it can be tested on its own.
+ *
+ * Every time on that screen is in the calendar's own time zone, whatever the phone's zone is. The
+ * app does no arithmetic with zones at all: the phone's time chooser is told to work in UTC, the
+ * hands it shows are taken as they stand ("18:00", "2026-12-24T09:00"), and the server reads them
+ * in the calendar's zone, as it reads the website's forms.
+ */
+import type { AppCalendar, AppCalendarCut, AppCalendarDone, AppNumberChoice } from "../../../src/lib/app-door/types";
+
+const isThing = (value: unknown): value is Record<string, unknown> => value !== null && typeof value === "object" && !Array.isArray(value);
+const isText = (value: unknown): value is string => typeof value === "string";
+const isTextOrNull = (value: unknown): value is string | null => value === null || typeof value === "string";
+const isTexts = (value: unknown): value is string[] => Array.isArray(value) && value.every(isText);
+const isNumber = (value: unknown): value is number => typeof value === "number" && Number.isFinite(value);
+const isChoices = (value: unknown): value is AppNumberChoice[] => Array.isArray(value) && value.every((one) => isThing(one) && isNumber(one.value) && isText(one.words));
+const hasTexts = (value: unknown, keys: string[]): value is Record<string, unknown> => isThing(value) && keys.every((key) => isText(value[key]));
+
+/** Whether the server's answer about the calendar is whole. */
+export function isCalendar(value: unknown): value is AppCalendar {
+  if (!isThing(value) || !isTextOrNull(value.paused) || !isText(value.title) || !isText(value.intro)) return false;
+  const { hours, own, off, choices } = value;
+  if (!hasTexts(hours, ["title", "zoneWords", "midnight"]) || !isTextOrNull(hours.none) || !isTexts(hours.days) || hours.days.length !== 7 || !Array.isArray(hours.list)) return false;
+  if (!hasTexts(hours.labels, ["day", "from", "to", "add", "change", "save", "remove"])) return false;
+  if (hours.membersTick !== null && !hasTexts(hours.membersTick, ["label", "hint"])) return false;
+  if (!hours.list.every((one) => hasTexts(one, ["id", "words", "from", "to"]) && isNumber(one.weekday) && typeof one.membersOnly === "boolean" && isTextOrNull(one.tag) && isTextOrNull(one.locked))) return false;
+  if (own !== null && !(hasTexts(own, ["title", "words"]) && Array.isArray(own.list) && own.list.every((one) => hasTexts(one, ["bookingId", "words"])))) return false;
+  if (!hasTexts(off, ["title", "words"]) || !Array.isArray(off.list) || !off.list.every((one) => hasTexts(one, ["id", "words"])) || !hasTexts(off.labels, ["from", "to", "add", "remove"])) return false;
+  if (!hasTexts(choices, ["title", "save"])) return false;
+  const { zone, lengths, notice, horizon } = choices;
+  const rest = choices.break;
+  if (!hasTexts(zone, ["label", "hint", "saved"]) || !isTexts(zone.zones)) return false;
+  if (!hasTexts(lengths, ["label", "shortestLabel", "longestLabel", "hint"]) || !isChoices(lengths.choices) || !isNumber(lengths.shortest) || !isNumber(lengths.longest)) return false;
+  if (!hasTexts(notice, ["label", "hint"]) || !isChoices(notice.choices) || !isNumber(notice.saved)) return false;
+  if (!hasTexts(horizon, ["label"]) || !isChoices(horizon.choices) || !isNumber(horizon.saved)) return false;
+  return hasTexts(rest, ["label", "hint"]) && isChoices(rest.choices) && isNumber(rest.saved);
+}
+
+function isCut(value: unknown): value is AppCalendarCut {
+  if (!hasTexts(value, ["title", "change", "heading", "intro", "mark", "save", "cancel"]) || !isTexts(value.lines) || !isTexts(value.after) || !isTextOrNull(value.none) || !Array.isArray(value.members)) return false;
+  return value.members.every(
+    (one) =>
+      hasTexts(one, ["membershipId", "words", "keep", "pause"]) &&
+      isTexts(one.notes) &&
+      (one.suggested === "keep" || one.suggested === "pause") &&
+      (one.less === null || (hasTexts(one.less, ["label", "tail"]) && isChoices(one.less.choices) && one.less.choices.length > 0 && isNumber(one.less.start))),
+  );
+}
+
+/** What a calendar step answered: the sentence for what was done, the step for a cut to show first, or nothing that can be read. */
+export function doneOf(value: unknown): { said: string } | { ask: AppCalendarCut } | null {
+  if (!isThing(value)) return null;
+  const done = value as Partial<Record<"said" | "ask", unknown>> & AppCalendarDone;
+  if (isText(done.said)) return { said: done.said };
+  return isCut(done.ask) ? { ask: done.ask } : null;
+}
+
+// ---------------------------------------------------------------------------
+// The hands of a clock, as they stand
+// ---------------------------------------------------------------------------
+
+const two = (n: number) => String(n).padStart(2, "0");
+
+/** "18:00" as a moment for the time chooser, which is told to work in UTC. Nine in the morning when nothing is chosen yet. */
+export function clockDate(clock: string): Date {
+  const match = /^(\d{1,2}):(\d{2})$/.exec(clock);
+  const hours = match ? Number(match[1]) : 9;
+  const minutes = match ? Number(match[2]) : 0;
+  return new Date(Date.UTC(2000, 0, 1, hours <= 23 ? hours : 9, minutes <= 59 ? minutes : 0));
+}
+
+/** What the time chooser gave back, as the hands stand: "18:00". */
+export function clockOf(chosen: Date): string {
+  return `${two(chosen.getUTCHours())}:${two(chosen.getUTCMinutes())}`;
+}
+
+/** "2026-12-24T09:00" as a moment for the chooser. With nothing chosen yet: tomorrow, by the phone's own date, at nine. */
+export function stampDate(stamp: string, today: Date = new Date()): Date {
+  const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/.exec(stamp);
+  if (match) return new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3]), Number(match[4]), Number(match[5])));
+  return new Date(Date.UTC(today.getFullYear(), today.getMonth(), today.getDate() + 1, 9, 0));
+}
+
+/** What the chooser gave back, as day and hands stand: "2026-12-24T09:00". */
+export function stampOf(chosen: Date): string {
+  return `${chosen.getUTCFullYear()}-${two(chosen.getUTCMonth() + 1)}-${two(chosen.getUTCDate())}T${clockOf(chosen)}`;
+}
+
+/** A day chosen first and a time after it (an Android phone asks one after the other), put together as they stand. */
+export function dayWithClock(day: Date, time: Date): Date {
+  return new Date(Date.UTC(day.getUTCFullYear(), day.getUTCMonth(), day.getUTCDate(), time.getUTCHours(), time.getUTCMinutes()));
+}
+
+/** "2026-12-24T09:00" for a person to read: "Thu, Dec 24, 2026, 09:00". */
+export function stampWords(stamp: string): string {
+  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(stamp)) return "";
+  const day = new Intl.DateTimeFormat("en-US", { timeZone: "UTC", weekday: "short", month: "short", day: "numeric", year: "numeric" }).format(stampDate(stamp));
+  return `${day}, ${stamp.slice(11)}`;
+}
+
+// ---------------------------------------------------------------------------
+// What is sent
+// ---------------------------------------------------------------------------
+
+export type HoursForm = { weekday: number; from: string; to: string; membersOnly: boolean };
+export const emptyHours: HoursForm = { weekday: 1, from: "", to: "", membersOnly: false };
+
+/** A change of weekly hours as the server reads it: a stretch added, removed, or replaced in one go. The tick is sent only where it was offered. */
+export function hoursBody(change: { remove?: string; add?: HoursForm }, withTick: boolean): Record<string, unknown> {
+  return {
+    ...(change.remove ? { remove: change.remove } : {}),
+    ...(change.add ? { add: { weekday: change.add.weekday, from: change.add.from, to: change.add.to, ...(withTick ? { membersOnly: change.add.membersOnly } : {}) } } : {}),
+  };
+}
+
+/** What is chosen for one member in the step for a cut. */
+export type Pick = { choice: "keep" | "less" | "pause"; minutes: number | null };
+
+/** What the step starts with: the server's suggestion for each member, and for "less time" the time its list starts on. */
+export function startPicks(cut: AppCalendarCut): Record<string, Pick> {
+  return Object.fromEntries(cut.members.map((one) => [one.membershipId, { choice: one.suggested, minutes: one.less?.start ?? null }]));
+}
+
+/** Her choices as the server reads them, with the mark of what she was shown. A member with no pick is left out: the server then says that a choice is missing. */
+export function cutBody(cut: AppCalendarCut, picks: Record<string, Pick>): { mark: string; members: { membershipId: string; choice: string; minutes?: number }[] } {
+  return {
+    mark: cut.mark,
+    members: cut.members.flatMap((one) => {
+      const pick = picks[one.membershipId];
+      if (!pick) return [];
+      return [{ membershipId: one.membershipId, choice: pick.choice, ...(pick.choice === "less" && pick.minutes !== null ? { minutes: pick.minutes } : {}) }];
+    }),
+  };
+}
+
+export type ChoicesForm = { timeZone: string; shortest: number; longest: number; noticeHours: number; horizonWeeks: number; breakMinutes: number };
+/** "Your choices" as the server last said they stand. */
+export function choicesOf(page: AppCalendar): ChoicesForm {
+  const { zone, lengths, notice, horizon } = page.choices;
+  return { timeZone: zone.saved, shortest: lengths.shortest, longest: lengths.longest, noticeHours: notice.saved, horizonWeeks: horizon.saved, breakMinutes: page.choices.break.saved };
+}
+
+/** The words of a choice, for showing what is chosen now. */
+export function wordsOf(choices: readonly AppNumberChoice[], value: number): string {
+  return choices.find((one) => one.value === value)?.words ?? String(value);
+}

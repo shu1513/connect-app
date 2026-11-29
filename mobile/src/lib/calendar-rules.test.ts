@@ -1,0 +1,130 @@
+import type { AppCalendar, AppCalendarCut } from "../../../src/lib/app-door/types";
+import { choicesOf, clockDate, clockOf, cutBody, dayWithClock, doneOf, hoursBody, isCalendar, stampDate, stampOf, stampWords, startPicks, wordsOf } from "./calendar-rules";
+
+const choice = (value: number, words: string) => ({ value, words });
+const calendar: AppCalendar = {
+  paused: null,
+  title: "Your calendar",
+  intro: "People can ask you for a call in the hours you set here.",
+  hours: {
+    title: "Your weekly hours",
+    zoneWords: "Times are in your calendar's time zone (Europe/Berlin).",
+    none: null,
+    list: [{ id: "h1", words: "Monday, 18:00 to 21:00", weekday: 1, from: "18:00", to: "21:00", membersOnly: false, tag: null, locked: null }],
+    days: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"],
+    labels: { day: "Day", from: "From", to: "To", add: "Add hours", change: "Change these hours", save: "Save", remove: "Remove" },
+    midnight: "To end at midnight, enter 00:00.",
+    membersTick: null,
+  },
+  own: null,
+  off: { title: "Time off", words: "A holiday.", list: [], labels: { from: "From", to: "To", add: "Add time off", remove: "Remove" } },
+  choices: {
+    title: "Your choices",
+    zone: { label: "Calendar time zone", hint: "Changing this moves your future open times.", saved: "Europe/Berlin", zones: ["UTC", "Europe/Berlin"] },
+    lengths: { label: "Call lengths you offer", shortestLabel: "Shortest call", longestLabel: "Longest call", hint: "A customer picks any length.", choices: [choice(15, "15 minutes"), choice(60, "1 hour")], shortest: 15, longest: 60 },
+    notice: { label: "Shortest notice", hint: "Paid calls need longer.", choices: [choice(24, "1 day")], saved: 24 },
+    horizon: { label: "How far ahead", choices: [choice(4, "4 weeks")], saved: 4 },
+    break: { label: "Break after each call", hint: "With a short break…", choices: [choice(5, "5 minutes")], saved: 5 },
+    save: "Save",
+  },
+};
+const cut: AppCalendarCut = {
+  title: "Fewer hours",
+  change: "The change: Monday, 09:00 to 10:00 is removed.",
+  lines: ["Your members need 2 hours a month."],
+  heading: "Choose for each member",
+  intro: "Everyone still fits.",
+  none: null,
+  members: [
+    { membershipId: "m1", words: "Ben: 2 hours a month", notes: [], keep: "Keep", less: { label: "Offer less time:", tail: "a month, at their price", choices: [choice(30, "30 minutes"), choice(60, "1 hour"), choice(90, "1 hour 30 minutes")], start: 90 }, pause: "Pause after this month", suggested: "keep" },
+    { membershipId: "m2", words: "Cleo: 30 minutes a month", notes: ["Their payment is still open."], keep: "Keep", less: null, pause: "Pause now", suggested: "pause" },
+  ],
+  after: ["A member you pause is told by email."],
+  mark: "abc",
+  save: "Save the new hours and these choices",
+  cancel: "Do not change anything",
+};
+
+describe("the calendar's answer, as the app checks it before it shows it", () => {
+  it("a whole answer is taken", () => {
+    expect(isCalendar(calendar)).toBe(true);
+    expect(isCalendar({ ...calendar, paused: "Your account is paused.", own: { title: "Taken", words: "…", list: [{ bookingId: "b1", words: "Mon to Tue" }] }, hours: { ...calendar.hours, membersTick: { label: "Members only", hint: "…" } } })).toBe(true);
+  });
+
+  it("a broken one is not", () => {
+    for (const broken of [
+      null,
+      {},
+      { ...calendar, title: 3 },
+      { ...calendar, hours: { ...calendar.hours, days: ["Monday"] } },
+      { ...calendar, hours: { ...calendar.hours, list: [{ ...calendar.hours.list[0], weekday: "1" }] } },
+      { ...calendar, hours: { ...calendar.hours, labels: { ...calendar.hours.labels, remove: undefined } } },
+      { ...calendar, off: { ...calendar.off, list: [{ id: 1, words: "x" }] } },
+      { ...calendar, own: { title: "x" } },
+      { ...calendar, choices: { ...calendar.choices, break: { ...calendar.choices.break, saved: "5" } } },
+      { ...calendar, choices: { ...calendar.choices, zone: { ...calendar.choices.zone, zones: [1] } } },
+      { ...calendar, choices: { ...calendar.choices, lengths: { ...calendar.choices.lengths, choices: [{ value: "15", words: "15 minutes" }] } } },
+    ])
+      expect(isCalendar(broken)).toBe(false);
+  });
+
+  it("a step's answer is a sentence, the step for a cut, or nothing that can be read", () => {
+    expect(doneOf({ said: "Those hours were added." })).toEqual({ said: "Those hours were added." });
+    expect(doneOf({ ask: cut })).toEqual({ ask: cut });
+    for (const broken of [null, {}, { said: 3 }, { ask: { ...cut, mark: undefined } }, { ask: { ...cut, members: [{ ...cut.members[0], suggested: "forget" }] } }, { ask: { ...cut, members: [{ ...cut.members[0], less: { ...cut.members[0].less, choices: [] } }] } }]) expect(doneOf(broken)).toBeNull();
+  });
+});
+
+describe("times are taken as the hands stand, whatever zone the phone is in", () => {
+  it("a time of day goes to the chooser and comes back unchanged", () => {
+    for (const clock of ["00:00", "09:05", "18:00", "23:59"]) expect(clockOf(clockDate(clock))).toBe(clock);
+    expect(clockOf(clockDate(""))).toBe("09:00");
+    expect(clockOf(clockDate("25:99"))).toBe("09:00");
+    // The chooser works in UTC: these are the hands of that clock, not of the phone's.
+    expect(clockDate("18:30").toISOString()).toBe("2000-01-01T18:30:00.000Z");
+  });
+
+  it("a day and time goes to the chooser and comes back unchanged", () => {
+    for (const stamp of ["2026-12-24T09:00", "2027-03-28T02:30", "2028-02-29T23:55"]) expect(stampOf(stampDate(stamp))).toBe(stamp);
+    expect(stampDate("2026-12-24T09:00").toISOString()).toBe("2026-12-24T09:00:00.000Z");
+  });
+
+  it("with nothing chosen the chooser starts tomorrow at nine, by the phone's own date", () => {
+    // 30 November, late in the evening on the phone.
+    expect(stampOf(stampDate("", new Date(2026, 10, 30, 23, 30)))).toBe("2026-12-01T09:00");
+  });
+
+  it("a day chosen first and a time after it are put together as they stand", () => {
+    expect(stampOf(dayWithClock(stampDate("2026-12-24T00:00"), clockDate("17:45")))).toBe("2026-12-24T17:45");
+  });
+
+  it("is written out for a person to read", () => {
+    expect(stampWords("2026-12-24T09:00")).toBe("Thu, Dec 24, 2026, 09:00");
+    expect(stampWords("")).toBe("");
+  });
+});
+
+describe("what the calendar screen sends", () => {
+  it("a change of hours: added, removed, or replaced in one go; the tick only where it was offered", () => {
+    const add = { weekday: 3, from: "10:00", to: "12:30", membersOnly: true };
+    expect(hoursBody({ add }, false)).toEqual({ add: { weekday: 3, from: "10:00", to: "12:30" } });
+    expect(hoursBody({ add }, true)).toEqual({ add: { weekday: 3, from: "10:00", to: "12:30", membersOnly: true } });
+    expect(hoursBody({ remove: "h1" }, true)).toEqual({ remove: "h1" });
+    expect(hoursBody({ remove: "h1", add }, false)).toEqual({ remove: "h1", add: { weekday: 3, from: "10:00", to: "12:30" } });
+  });
+
+  it("the step for a cut starts with the server's suggestions, and sends her choices with its mark", () => {
+    const picks = startPicks(cut);
+    expect(picks).toEqual({ m1: { choice: "keep", minutes: 90 }, m2: { choice: "pause", minutes: null } });
+    expect(cutBody(cut, picks)).toEqual({ mark: "abc", members: [{ membershipId: "m1", choice: "keep" }, { membershipId: "m2", choice: "pause" }] });
+    expect(cutBody(cut, { ...picks, m1: { choice: "less", minutes: 60 } }).members[0]).toEqual({ membershipId: "m1", choice: "less", minutes: 60 });
+    // A member with no pick is left out, so that the server says a choice is missing.
+    expect(cutBody(cut, { m1: picks.m1 }).members).toEqual([{ membershipId: "m1", choice: "keep" }]);
+  });
+
+  it("her choices start as the server says they stand", () => {
+    expect(choicesOf(calendar)).toEqual({ timeZone: "Europe/Berlin", shortest: 15, longest: 60, noticeHours: 24, horizonWeeks: 4, breakMinutes: 5 });
+    expect(wordsOf(calendar.choices.lengths.choices, 60)).toBe("1 hour");
+    expect(wordsOf(calendar.choices.lengths.choices, 45)).toBe("45");
+  });
+});

@@ -1,0 +1,119 @@
+/**
+ * A host's calendar, in words: the sentences of the website's calendar page, of its step for a cut
+ * in hours, and of what its forms answer, which the phone app says too
+ * (plans/45-phone-apps/15-a-hosts-hours.md). The forms' answers are read from here by the website;
+ * the pages' own sentences stay written in the pages, and a test looks for each of these in their
+ * source, so that the two cannot drift apart unnoticed.
+ */
+import { timeWords } from "@/lib/membership/rules";
+
+export const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"] as const;
+
+/** 1110 → "18:30"; 1440 → "24:00". */
+export function clockText(minutes: number): string {
+  return `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
+}
+
+export const CALENDAR_WORDS = {
+  title: "Your calendar",
+  intro: "People can ask you for a call in the hours you set here. Several people may ask for the same time, and you choose who you take.",
+  hoursTitle: "Your weekly hours",
+  noHours: "You have no hours yet, so nobody can book you.",
+  membersOnly: "Members only",
+  remove: "Remove",
+  change: "Change these hours",
+  day: "Day",
+  from: "From",
+  to: "To",
+  save: "Save",
+  addHours: "Add hours",
+  midnight: 'To end at midnight, enter 00:00 as the "to" time.',
+  membersHint:
+    'Hours marked "Members only" can be booked by your members with their membership time, and by nobody else. They count toward the room you have for members like any other hours.',
+  ownTitle: "Taken by your own bookings",
+  ownIntro: "Calls you booked with other hosts, and requests of yours that wait for an answer. Nobody can book you at these times, or in your break after them.",
+  offTitle: "Time off",
+  offIntro: "A holiday or an afternoon when you cannot take calls, whatever your weekly hours say.",
+  addOff: "Add time off",
+  choicesTitle: "Your choices",
+  zoneLabel: "Calendar time zone",
+  zoneHint: "Changing this moves your future open times. Calls already booked do not move.",
+  lengthsLabel: "Call lengths you offer",
+  shortest: "Shortest call",
+  longest: "Longest call",
+  lengthsHint:
+    "A customer picks any length between the two, in steps of 5 minutes. The price of a call follows its length: a 5-minute call costs a third of your 15-minute price. Our fee includes 30 cents for each paid call, whatever its length, so on a short call at a low price it takes a larger part. The same 30 cents is taken again each time paid time is added during a call.",
+  noticeLabel: "Shortest notice",
+  noticeHint: "Paid calls sometimes need a little longer than this, so there is time for you to answer and for the payment to be arranged.",
+  horizonLabel: "How far ahead you can be booked",
+  breakLabel: "Break after each call",
+  breakHint: "With a short break, your next customer may already be waiting in their room while you finish. Their waiting is never counted.",
+
+  // What the forms answer.
+  choicesSaved: "Your calendar settings were saved. They apply to requests made from now on.",
+  lengthsWrong: "Choose your shortest and your longest call from the lists. The shortest cannot be longer than the longest.",
+  hoursAdded: "Those hours were added.",
+  hoursAddedMembers: "Those hours were added, for your members only.",
+  hoursRemoved: "Those hours were removed. Calls already booked in them still happen.",
+  hoursChanged: "Those hours were changed. Calls already booked in the old hours still happen.",
+  hoursGone: "Those hours could not be changed. Please look at your calendar again.",
+  membersNotYetAdd: "Hours for members only can be added once you can offer a membership. Nothing was added.",
+  membersNotYetKeep: "Hours for members only can be kept once you can offer a membership. Nothing was changed.",
+  offAdded: "Your time off was added. Calls already booked in it still happen; cancel them yourself if you need to.",
+  offRemoved: "That time off was removed.",
+  cutSaved: "Your hours were changed, and your members were told what you chose for them. Months that have started go on as they are.",
+  wentWrong: "Something went wrong. Please reload the page to see what was saved, and try again.",
+
+  // Said by the phone app only.
+  paused: "Your account is paused, so your calendar cannot be changed at the moment.",
+  wentWrongApp: "Something went wrong. Look at what the screen shows now, and try again.",
+  /** A change of hours that would do something to members or invitations, while memberships are not fully on for the apps (decision 5). */
+  touchesMembers: "This change affects your members; it cannot be made here right now.",
+  needsAll: "Please fill in every field.",
+} as const;
+
+export const zoneWords = (timeZone: string) => `Times are in your calendar's time zone (${timeZone.replace(/_/g, " ")}). They stay the same for you when the clocks change.`;
+export const hoursLine = (hours: { weekday: number; startMinute: number; endMinute: number }) => `${DAYS[hours.weekday - 1]}, ${clockText(hours.startMinute)} to ${clockText(hours.endMinute)}`;
+export const noticeChoice = (hours: number) => `${hours / 24} ${hours === 24 ? "day" : "days"}`;
+export const horizonChoice = (weeks: number) => `${weeks} weeks`;
+export const breakChoice = (minutes: number) => `${minutes} minutes`;
+/** One of her own bookings that takes her time. The three moments are already written out in her calendar's zone. */
+export const ownLine = (own: { from: string; to: string; hostName: string; waiting: boolean; freeAgain: string }) =>
+  `${own.from} to ${own.to}: ${own.waiting ? `your request to ${own.hostName}, waiting for an answer` : `your call with ${own.hostName}`}. You can be booked again from ${own.freeAgain}.`;
+
+const people = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+
+/** The step for a cut in hours: what happens to her members. */
+export const CUT_WORDS = {
+  title: "Fewer hours: what happens to your members",
+  back: "Your calendar (nothing is changed)",
+  heading: "Choose for each member",
+  allFit: "Everyone still fits. You can keep them all.",
+  notAllFit:
+    'To start with, your newest members are set to "pause" until the others fit. Change it as you like. The change is saved only when the members you keep, with the smaller times you offer, fit in the new hours.',
+  noMembers: "No member would get a next month, so there is nothing to choose.",
+  keep: "Keep",
+  less: "Offer less time:",
+  lessTail: "a month, at their price",
+  pauseNow: "Pause now",
+  pauseLater: "Pause after this month",
+  openPayment: "Their payment for the next month is still open. Pausing them cancels that payment and pauses them at once.",
+  after: [
+    "A member you pause is told by email, keeps the month they paid for, and is paused when it ends. (One whose payment is still open has no month to keep: they are paused at once.) They can resume as soon as there is room.",
+    'A member you offer less time gets an email with two buttons, to accept or to say "No thanks". With "No thanks", or no answer before their month ends, they are paused when it ends. A "No thanks" cannot be undone by you.',
+    "You can undo a pause you chose, or take an unanswered offer back, in your member list for as long as that member's month runs, if there is room.",
+  ],
+  save: "Save the new hours and these choices",
+  cancel: "Do not change anything",
+} as const;
+
+export const cutChange = (removed: { weekday: number; startMinute: number; endMinute: number }, add: { weekday: number; from: string; to: string; membersOnly?: boolean } | undefined) =>
+  `The change: ${hoursLine(removed)}${add ? ` becomes ${DAYS[add.weekday - 1] ?? "?"}, ${add.from} to ${add.to === "00:00" ? "24:00" : add.to}${add.membersOnly ? " (members only)" : ""}.` : " is removed."}`;
+export const cutNeeded = (needed: number, hoursAfter: number) => `Your members need ${timeWords(needed)} a month from their next payment on. With these hours you offer ${timeWords(hoursAfter)}.`;
+export const cutOwed = (owed: number) =>
+  `This month you still owe ${timeWords(owed)}. Months that have already started go on whatever you choose here, so for a while you may owe more than your new hours hold. Nobody loses anything in the middle of a month they paid for.`;
+export const cutInvitations = (count: number, names: string) =>
+  `${people(count, "open invitation no longer fits and is", "open invitations no longer fit and are")} taken back${names ? `: ${names}` : ""}. They are told. Invitations give way before members.`;
+export const cutLeaving = (count: number) => `${people(count, "member whose renewal is already stopped is", "members whose renewal is already stopped are")} leaving anyway and need no choice.`;
+export const cutMember = (name: string, minutes: number) => `${name}: ${timeWords(minutes)} a month`;
+export const cutOpenOffer = (minutes: number) => `Has an open offer of ${timeWords(minutes)} a month from an earlier cut. "Keep" leaves them with that offer; "pause" takes it back.`;

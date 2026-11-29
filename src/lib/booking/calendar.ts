@@ -279,10 +279,7 @@ export async function hoursAndTimeOff(userId: string, now: Date) {
   return { hours, off };
 }
 
-/** 1110 → "18:30"; 1440 → "24:00". */
-export function clockText(minutes: number): string {
-  return `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
-}
+export { clockText } from "./calendar-words";
 
 /** A moment written out in a given time zone, for the host's own lists. */
 export function inZone(timeZone: string, moment: Date): string {
