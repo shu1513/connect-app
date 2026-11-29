@@ -41,6 +41,11 @@ export const MORE_TIME_WORDS = {
   other: "Other",
   otherLabel: "Minutes to add",
   ask: "Ask",
+  /**
+   * For the phone app, which is sent every number it may ask for: said when the number typed under "Other" is not
+   * one of them. Those numbers are always one unbroken run, and the sentence names only the run, never how it is paid.
+   */
+  otherRange: (from: number, to: number) => (from === to ? `The only number of minutes you can enter is ${from}.` : `Enter a whole number of minutes from ${from} to ${to}.`),
   /** On a button: "+5 min", "+5 min $6.67", "+5 min · from your membership", "+5 min · $6.67 by card". */
   choice: (choices: MoreTimeChoices, minutes: number) => {
     const price = priceWords(choices, minutes);

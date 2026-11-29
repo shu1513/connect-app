@@ -1,5 +1,7 @@
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { useState } from "react";
+import { Keyboard, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import type { AppMoreTime } from "../../../src/lib/app-door/types";
+import { typedChoice } from "@/lib/during-rules";
 import { type } from "@/ui/theme";
 
 export type MoreTimeChoice = NonNullable<AppMoreTime["ask"]>["choices"][number];
@@ -12,6 +14,10 @@ export type MoreTimeChoice = NonNullable<AppMoreTime["ask"]>["choices"][number];
  * Everything here is drawn as the server sent it. No price is worked out, no choice is added or
  * left out, and nothing is decided about when one may ask or accept: a button is there when the
  * server sent it. There is no card sheet: the server tries the saved card itself.
+ *
+ * "Other" is a number the customer types. The server sent every number that can be asked for, each
+ * with its words and its price: the typed one is looked up (`typedChoice`) and sent exactly as a
+ * quick choice is. A number the server did not send cannot be asked.
  */
 export function MoreTime({
   more,
@@ -33,6 +39,15 @@ export function MoreTime({
   onAsk: (choice: MoreTimeChoice) => void;
   onAnswer: (id: string, accept: boolean) => void;
 }) {
+  const [otherOpen, setOtherOpen] = useState(false);
+  const [typed, setTyped] = useState("");
+  const other = busy ? null : (more?.ask?.other ?? null);
+  // The field goes when the server stops offering it, and when a press is on its way: the next time it is closed and empty.
+  if (!other && (otherOpen || typed !== "")) {
+    setOtherOpen(false);
+    setTyped("");
+  }
+  const entry = other ? typedChoice(typed, other.choices) : null;
   if (!more && !added && !notice && !busy) return null;
   // One line about where things stand: the press on its way, else the server's refusal of the last press, else its word on the request.
   // A request that stands (the server says so, and offers nothing to press) is said before an older notice: the
@@ -52,7 +67,7 @@ export function MoreTime({
       ) : null}
       {ask ? (
         <View style={styles.gap}>
-          {ask.choices.length > 0 ? (
+          {ask.choices.length > 0 || other ? (
             <View style={styles.row}>
               <Text style={styles.bold}>{ask.title}</Text>
               {ask.choices.map((choice) => (
@@ -60,6 +75,35 @@ export function MoreTime({
                   <Text style={styles.choiceWords}>{choice.label}</Text>
                 </Pressable>
               ))}
+              {other && !otherOpen ? (
+                <Pressable accessibilityRole="button" accessibilityLabel={other.label} onPress={() => setOtherOpen(true)} style={styles.choice}>
+                  <Text style={styles.choiceWords}>{other.label}</Text>
+                </Pressable>
+              ) : null}
+            </View>
+          ) : null}
+          {other && otherOpen ? (
+            // One line that does not wrap, so the field and its button stay side by side on a narrow phone: the words between them take what is left.
+            // The box is at the top of the screen, so the keyboard does not cover it. (On an iPhone "Done" over the number pad puts the keyboard away.)
+            <View style={styles.typing}>
+              <TextInput accessibilityLabel={other.fieldLabel} autoFocus keyboardType="number-pad" returnKeyType="done" value={typed} onChangeText={setTyped} selectionColor="#ffffff" style={styles.field} />
+              <Text accessibilityLiveRegion="polite" style={[entry ? styles.choiceWords : styles.small, styles.beside]}>
+                {entry ? entry.label : typed !== "" ? other.range : ""}
+              </Text>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={other.ask}
+                accessibilityState={{ disabled: !entry }}
+                disabled={!entry}
+                onPress={() => {
+                  if (!entry) return;
+                  Keyboard.dismiss();
+                  onAsk(entry);
+                }}
+                style={[styles.accept, entry ? null : styles.dim]}
+              >
+                <Text style={styles.acceptWords}>{other.ask}</Text>
+              </Pressable>
             </View>
           ) : null}
           <Text style={styles.small}>{ask.small}</Text>
@@ -88,6 +132,9 @@ const styles = StyleSheet.create({
   box: { gap: 8 },
   gap: { gap: 8 },
   row: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 8 },
+  typing: { flexDirection: "row", alignItems: "center", gap: 8 },
+  field: { width: 72, minHeight: 44, paddingVertical: 0, paddingHorizontal: 8, borderRadius: 12, borderWidth: 1, borderColor: "#ffffff", color: "#ffffff", fontSize: type.body, fontWeight: "700", textAlign: "center" },
+  beside: { flex: 1 },
   words: { color: "#ffffff", fontSize: type.body, lineHeight: 22 },
   problem: { color: "#fecaca", fontSize: type.body, lineHeight: 22 },
   added: { color: "#bbf7d0", fontSize: type.body, fontWeight: "700", lineHeight: 22 },
