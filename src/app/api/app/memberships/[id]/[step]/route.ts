@@ -214,7 +214,11 @@ export async function POST(request: Request, ctx: RouteContext<"/api/app/members
         // "Not finished yet" is not a refusal: the request is on record, calls may already be cancelled, and the
         // helper goes on with it. The app is answered with the membership as it stands and the function's sentence.
         if (!(error instanceof NotFinishedYet)) throw error;
-        notice = error.message;
+        // The helper may finish the request in the moment between that answer and the reading here: a screen that
+        // says "Ended" then comes with the sentence for done, never with "not cancelled yet" above it.
+        const body = await membershipPageFor(me, id, position, new Date(), error.message);
+        if (!body) return refuse("not_found");
+        return answer(body.status === "ended" ? { ...body, notice: MEMBER_WORDS.fourteenDone } : body);
       }
       return page(notice);
     }

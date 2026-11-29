@@ -724,8 +724,22 @@ reaches the server and whose answer does not arrive, then the screen read again.
   the press: "Your membership is cancelled and has ended. …", the membership "Ended: it was
   cancelled within 14 days of joining, as the member asked.", and the receipt "Nothing was
   charged, because the membership ended."
-- **Not walked by hand:** a month that was taken with a used call, day 15, a request "not
-  finished yet", and a lost answer. The check script plays the first three against the same
-  addresses; the lost answer is part 13's own path ("could not confirm", then a read).
+- **Not walked by hand:** a month that was taken, day 15, a request "not finished yet", a
+  call that was used or charged late, and a lost answer. The app's check script plays the
+  first three against the same addresses (its call is one still to come, paid back in full);
+  used and late-charged calls are journey 11 of `member-calls-check`, through the one shared
+  money function; the lost answer is part 13's own path ("could not confirm", then a read).
 - **Android:** not walked. The test phone stopped responding during part 13's walk (see part
   13's plan); the screen is the same code on both.
+
+
+## Astra's look at the code (29 November 2026): "ready", no must-fix, five smaller
+
+- *Taken:* if the helper finishes a request in the moment between a "not finished yet" answer
+  and the screen being read for that same answer, the app is now told "cancelled and has
+  ended", not "not cancelled yet" above "Ended". And the walk notes above no longer credit the
+  app's script with a used call.
+- *Left:* three wishes for the check script (every answer scanned for every test account's id,
+  the receipt's displayed amount and state, two labels that say a little more than they
+  test). The amounts, the pay-back's key and the ending email are asserted in the database by
+  the same script, and journey 11 covers the money.
