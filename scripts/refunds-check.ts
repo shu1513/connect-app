@@ -16,6 +16,7 @@ config({ path: ".env.local", quiet: true });
 import { randomUUID } from "node:crypto";
 import { and, eq, like, sql } from "drizzle-orm";
 import { requireLocalDatabase } from "./local-only";
+import { phoneProbe } from "./phone-probe";
 
 let failures = 0;
 function check(label: string, ok: boolean, detail = "") {
@@ -365,6 +366,10 @@ async function main() {
 
     console.log("   …a late refund of part of it");
     const part = await unanswered();
+    // The customer has a phone with the app on it (plans/45-phone-apps/12-notifications.md). The request is moved to
+    // a few minutes ago, as it would stand in real life: the refund below is real, and is made now.
+    const customersPhone = await phoneProbe(customer.id);
+    await db.update(schema.refundRequests).set({ askedAt: new Date(Date.now() - 5 * 60_000) }).where(eq(schema.refundRequests.callId, part.call.id));
     const refundId = randomUUID();
     await refundPayment({ paymentId: part.payment.id, amountCents: 400, decidedBy: host.id, decidedAs: "host", reason: "Sorry about the sound.", requestId: refundId });
     await startedAfterRequest(part, refundId);
@@ -374,6 +379,7 @@ async function main() {
     const staleNo = await problem(R.declineRequest({ callId: part.call.id, by: host.id, as: "host", message: "No." }));
     const staleClose = await problem(R.closeRequest({ callId: part.call.id, adminId: founder.id }));
     const partRequest = await requestOf(part);
+    check("the customer's phone hears once that the request has an answer", (await customersPhone.rows("refund_answered")).filter((row) => row.aboutId === partRequest.id).length === 1);
     check("a \"no\" or a close arriving after that refund changes nothing and sends no second answer", staleNo instanceof RequestError && staleClose instanceof RequestError && partRequest.status === "asked" && !(await mail(`refund-request:${partRequest.id}:declined`)) && !(await mail(`refund-request:${partRequest.id}:closed`)));
 
     console.log("   …a late refund in full");
@@ -391,8 +397,15 @@ async function main() {
     check("one that is still on its way", !(await R.requestViewOf(none.call))!.answered);
     await db.update(schema.refunds).set({ status: "failed", finishedAt: new Date() }).where(eq(schema.refunds.id, onItsWay));
     check("one that failed", !(await R.requestViewOf(none.call))!.answered);
-    await db.insert(schema.refunds).values({ paymentId: none.payment.id, amountCents: 100, decidedBy: host.id, decidedAs: "host", status: "done", createdAt: new Date(asked.getTime() - 3_600_000) });
+    const [early] = await db.insert(schema.refunds).values({ paymentId: none.payment.id, amountCents: 100, decidedBy: host.id, decidedAs: "host", status: "done", createdAt: new Date(asked.getTime() - 3_600_000) }).returning();
     check("one that was started before the request", !(await R.requestViewOf(none.call))!.answered && (await holdOn(none)) === "request");
+    // The customer is told of that earlier refund by email, as the refund's own step does it: their phone is not told
+    // that the request has an answer, because it has none.
+    const { queueRefundEmail } = await import("../src/lib/refunds/emails");
+    await db.transaction((tx) => queueRefundEmail(tx, early));
+    const noneRequest = await requestOf(none);
+    check("and being told of that earlier refund does not tell the customer's phone that the request has an answer", Boolean(await mail(`refund:${early.id}`)) && (await customersPhone.rows("refund_answered")).filter((row) => row.aboutId === noneRequest.id).length === 0);
+    await customersPhone.remove();
     check("the founder's list shows what is still waiting, and not what was answered", (await R.unansweredRequests()).some((r) => r.call.id === none.call.id) && !(await R.unansweredRequests()).some((r) => [c.call.id, part.call.id, whole.call.id].includes(r.call.id)));
   }
 

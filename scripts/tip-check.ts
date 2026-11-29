@@ -38,6 +38,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { and, eq, inArray, like, or, sql } from "drizzle-orm";
 import { TERMS_VERSION } from "../src/lib/terms";
 import { requireLocalDatabase } from "./local-only";
+import { phoneProbe } from "./phone-probe";
 import { refusalWhileDisputed } from "./stopped-customer";
 import { totpCode } from "./totp";
 
@@ -590,6 +591,8 @@ async function main() {
               const [debt] = own ? await db.select().from(schema.hostDebts).where(eq(schema.hostDebts.refundId, own.id)) : [];
               return { line, own, debt };
             };
+            // She has a phone with the app on it (plans/45-phone-apps/12-notifications.md, decision 2a).
+            const tipHostsPhone = await phoneProbe(host.id);
             const first = await half();
             check("the founder refunds half of the collected tip, $2.73 of $5.46: her share loses $2.50 of the $5.00 she got, and she owes $2.50", first.line.afterCollection && !first.line.connectsOwn && first.own?.status === "done" && first.own.amountCents === 273 && first.own.shareBeforeCents === 500 && first.own.shareAfterCents === 250 && first.own.hostOwesCents === 250 && first.debt?.amountCents === 250 && (await shareOf(paymentId)).refundedCents === 273, first);
             const { own, debt } = await half();
@@ -597,6 +600,12 @@ async function main() {
             check("the other half: her share has lost the whole $5.00 and the payment fee is never hers to owe", own?.status === "done" && own.shareBeforeCents === 250 && own.shareAfterCents === 0 && own.hostOwesCents === 250 && own.afterCollectionNo === 2 && lowered.refundedCents === 546 && lowered.transferStatus === "sent" && (await PM(paymentId)).refundedCents === 546, own);
             // This tip was alone in its collection, so 25 cents of it went to the collection charge: $4.75 was sent, and no more than that can be owed in all.
             check("she owes no more in all than the $4.75 that was really sent to her: $2.25 for the second half; with no published Host Agreement accepted before the charge the app does not take it by itself", debt?.amountCents === 225 && debt.status === "waiting" && first.debt?.status === "waiting" && debt.hostId === host.id, debt);
+            const toldOfDebt = debt ? await db.select().from(schema.messages).where(like(schema.messages.key, `takeback:${debt.id}:%`)) : [];
+            const [inCollection] = await db.select().from(schema.collectionItems).where(eq(schema.collectionItems.paymentId, lowered.id));
+            const { mayWriteAboutCollection } = await import("../src/lib/notifications/phone-notices");
+            check("she is told of it by message, and her phone gets no notification: nothing about a tip reaches the apps", toldOfDebt.length >= 1 && (await tipHostsPhone.wrote()).length === 0, `${toldOfDebt.length} message(s)`);
+            check("nor would a collection that held nothing but this tip", Boolean(inCollection) && (await mayWriteAboutCollection(db, inCollection.collectionId)) === false);
+            await tipHostsPhone.remove();
             const about = debt ? await TB.debtForPage(debt.id, "host", { timeZone: null }) : null;
             check("its page says what it is about: a tip for that call", /^a tip for the call on /.test(about?.what ?? ""), about?.what);
           }
@@ -822,12 +831,16 @@ async function main() {
     }
     check("(Stripe's test card opened a dispute)", Boolean(disputeId));
     if (disputeId) {
+      // The host has a phone with the app on it (plans/45-phone-apps/12-notifications.md, decision 2a).
+      const piasPhone = await phoneProbe(pia.id);
       await handleStripeEvent({ type: "charge.dispute.created", data: { object: { id: disputeId } } } as Parameters<typeof handleStripeEvent>[0]);
       check("a message about a dispute finds the tip's payment and records it as open", (await PM(disputed.paymentId)).dispute === "open");
       const [recorded] = await db.select().from(schema.disputes).where(eq(schema.disputes.id, disputeId));
       check("the dispute has a record of its own, as the tip's payment's, for this host and this customer (plans/47)", recorded?.contributionPaymentId === disputed.paymentId && recorded.hostId === pia.id && recorded.customerId === dora.id, JSON.stringify(recorded ?? null).slice(0, 160));
       const toldAbout = await db.select().from(schema.messages).where(like(schema.messages.key, `dispute:${disputeId}:%`));
       check("the host is told in words about a tip, and the customer's message leads to that call's page", toldAbout.some((one) => one.userId === pia.id && one.body.includes("a tip for the call on")) && toldAbout.some((one) => one.userId === dora.id && one.path === `/calls/${disputed.callId}/results`), toldAbout.map((one) => one.path).join(" "));
+      check("the host is asked to choose, as for a call, and their phone gets no notification: nothing about a tip reaches the apps", Boolean(recorded?.askUntil) && (await piasPhone.wrote()).length === 0);
+      await piasPhone.remove();
       check("the tip can be neither collected nor refunded", (await unsentEarnings(new Date(Date.now() + 40 * DAY), pia.id)).find((one) => one.payment.contributionPaymentId === disputed.paymentId)?.heldBack === "dispute" && /disputed/.test(await refused(R.refundContribution({ paymentId: disputed.paymentId, amountCents: 100, by: "host", deciderId: pia.id, reason: "a check", requestKey: randomUUID() }))));
       check("and her monthly contribution goes on", (await CO(doraMonthlyId)).status === "running");
       const nextCall = await hadCall(pia, dora);

@@ -44,6 +44,7 @@ import { splitAfterRefunds } from "@/lib/payments/pricing";
 import { stripe } from "@/lib/payments/stripe";
 import { SUPPORT_EMAIL } from "@/lib/terms";
 import { lockForPayment, lockShare } from "@/lib/contributions/locks";
+import { mayWriteAbout, queueConnectWrote } from "@/lib/notifications/phone-notices";
 import { aboutOwner, disputePath, ownerOf, peopleFor, type Only, type Owner } from "./record";
 import { outcomeOf } from "./status";
 import { againstBank, canAnswer, canCancel, canHold, canObject, canSettle, CONFIRM_WITHIN_MS, dueDay, dueToTake, leftAfterRefunds, OPEN, owedCents, paidBackCents, refundOwes, repaidOutsideStanding, RESERVED, roomOn, stateBeforeTaking, TAKEABLE, takebackLabel, tellFounderOfRefusals, toGiveBackCents } from "./takeback-rules";
@@ -190,6 +191,9 @@ async function tellingFor(tx: Tx, debt: Pick<HostDebt, "amountCents" | "dueAt" |
   return { people, facts };
 }
 
+/** The messages of a take-back that also reach her phones: the notice (first, and sent again) and the answer to her objection. */
+const ON_PHONES = /^(owed|waiting|answered)(:|$)/;
+
 /**
  * One message to the host (in the app and by email, as a pair) under a key of this take-back. Gives back the email's
  * own number, for the two messages whose sending starts a count of days (the notice, the answer to an objection).
@@ -199,7 +203,9 @@ async function tellHost(tx: Tx, debt: HostDebt, cause: Cause, what: string, word
   if (!telling) return null;
   const told = words(telling.facts("host", telling.people.host));
   const key = `takeback:${debt.id}:${what}:host:${telling.people.host.id}`;
-  await tell(tx, { to: telling.people.host, key, subject: told.subject, text: told.text, path: pathOf(debt, cause) });
+  const written = await tell(tx, { to: telling.people.host, key, subject: told.subject, text: told.text, path: pathOf(debt, cause) });
+  // Her phones too, for the notice itself and for our answer to her objection, and only about a call (plan 45, part 12, decision 2a).
+  if (written && ON_PHONES.test(what) && (await mayWriteAbout(tx, debt))) await queueConnectWrote(tx, { to: telling.people.host.id, key, cause: "debt", aboutId: debt.id });
   // The email that pairs with the message is written under the same key (messages.ts).
   const [email] = await tx.select({ id: schema.emailOutbox.id }).from(schema.emailOutbox).where(eq(schema.emailOutbox.dedupeKey, key));
   return email?.id ?? null;

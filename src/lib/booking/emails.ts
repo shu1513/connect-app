@@ -2,6 +2,7 @@
  * The emails a booking cannot work without. Each is written in the same
  * database step as the event it is about (see queueEmail).
  */
+import { queueNotice } from "@/lib/notifications/phone-notices";
 import { eq, inArray } from "drizzle-orm";
 import { db, schema } from "@/db";
 import type { Booking } from "@/db/schema";
@@ -76,8 +77,28 @@ export async function queueBookingEmails(tx: Writer, booking: Booking, event: Bo
   const length = `${booking.lengthMinutes}-minute`;
   const page = `${appUrl()}/bookings/${booking.id}`;
   const footer = `—\nConnect · questions: ${SUPPORT_EMAIL}`;
-  const toCustomer = (subject: string, lines: string[], link = page, expiresAt?: Date) =>
-    queueEmail(tx, { to: customer.email, subject, text: [`Hi ${customer.name},`, "", ...lines, "", link, "", footer].join("\n"), key: `${event}:${booking.id}:customer`, expiresAt });
+  // Whether the customer's email about this event was written in this very step (not on a repeat of it): a
+  // notification for their phones is written only then, so an event is never told again to a phone registered later.
+  let customerTold = false;
+  const toCustomer = async (subject: string, lines: string[], link = page, expiresAt?: Date) => {
+    customerTold = await queueEmail(tx, { to: customer.email, subject, text: [`Hi ${customer.name},`, "", ...lines, "", link, "", footer].join("\n"), key: `${event}:${booking.id}:customer`, expiresAt });
+  };
+  /**
+   * The notification that goes with the customer's email (plans/45-phone-apps/12-notifications.md): their request
+   * got its answer, or their card needs them for a booked call. Not for a time a host kept for them (nobody
+   * answered anything), and never for a member's booking.
+   */
+  const noticeForCustomer = async () => {
+    if (!customerTold) return;
+    const answered = event === "accepted" || event === "declined" || event === "passed_over" || event === "ran_out";
+    if (answered && !(event === "accepted" && booking.keptTimeId !== null)) {
+      // A yes is news until the call starts; a no for a day.
+      await queueNotice(tx, { to: customer.id, kind: "request_answered", key: `${event}:${booking.id}:customer`, aboutId: booking.id, variant: event, expiresAt: event === "accepted" ? booking.startsAt : new Date(Date.now() + 24 * 60 * 60_000) });
+    }
+    if ((event === "card_problem" || event === "card_reminder") && booking.source === "customer") {
+      await queueNotice(tx, { to: customer.id, kind: "card_failed", key: `${event}:${booking.id}:customer`, aboutId: booking.id, expiresAt: booking.payBy });
+    }
+  };
   const toHost = (subject: string, lines: string[], link = page, expiresAt?: Date) =>
     queueEmail(tx, { to: host.email, subject, text: [`Hi ${host.name},`, "", ...lines, "", link, "", footer].join("\n"), key: `${event}:${booking.id}:host`, expiresAt });
   const whenC = whenFor(customer, booking.startsAt);
@@ -193,6 +214,7 @@ export async function queueBookingEmails(tx: Writer, booking: Booking, event: Bo
       default:
         break;
     }
+    await noticeForCustomer();
     return;
   }
 
@@ -282,4 +304,5 @@ export async function queueBookingEmails(tx: Writer, booking: Booking, event: Bo
       await toHost("Your call was cancelled", [`Your call with ${customer.name} on ${whenH} was cancelled by Connect.`]);
       break;
   }
+  await noticeForCustomer();
 }

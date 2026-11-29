@@ -4,6 +4,7 @@
  * written once per call, person and moment, and only inside its window, so
  * a helper that was down does not send a pile of stale reminders later.
  */
+import { queueNotice } from "./phone-notices";
 import { and, eq, gt, inArray, isNull, lte } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { whenFor } from "@/lib/booking/emails";
@@ -70,8 +71,8 @@ export async function writeCallReminders(now: Date): Promise<number> {
           kind === "open"
             ? `The room for your ${minutes}-minute call with ${otherName} is open now. The call starts at ${when}.`
             : `A reminder: your ${minutes}-minute call with ${otherName} is at ${when}.`;
-        await db.transaction((tx) =>
-          queueEmail(tx, {
+        await db.transaction(async (tx) => {
+          const told = await queueEmail(tx, {
             to: person.email,
             subject,
             text: [`Hi ${person.name},`, "", lead + paidNote, "", `Join here: ${link}`, "", reminderFooter(person)].join("\n"),
@@ -79,8 +80,10 @@ export async function writeCallReminders(now: Date): Promise<number> {
             // A late reminder would be wrong: each is dropped once its moment has passed.
             expiresAt: reminderExpiresAt(kind, call.startsAt),
             headers: unsubscribeHeaders(person),
-          }),
-        );
+          });
+          // The same reminder on their phones, with the same end (plans/45-phone-apps/12-notifications.md).
+          if (told) await queueNotice(tx, { to: person.id, kind: "reminder", key: keyFor(call.id, person.id, kind), aboutId: call.id, variant: kind, expiresAt: reminderExpiresAt(kind, call.startsAt) });
+        });
         written++;
       }
     }
@@ -101,8 +104,8 @@ export async function writeRequestReminders(now: Date): Promise<number> {
     if (alreadyWritten.has(`expiring:${booking.id}`)) continue;
     if (!found.reminderEmails || found.closedAt || found.pausedAt) continue;
     const host = { ...found, unsubscribeToken: found.unsubscribeToken ?? (await unsubscribeTokenFor(found.id)) };
-    await db.transaction((tx) =>
-      queueEmail(tx, {
+    await db.transaction(async (tx) => {
+      const told = await queueEmail(tx, {
         to: host.email,
         subject: "A request for a call runs out soon",
         text: [
@@ -117,8 +120,9 @@ export async function writeRequestReminders(now: Date): Promise<number> {
         key: `expiring:${booking.id}`,
         expiresAt: booking.respondBy!,
         headers: unsubscribeHeaders(host),
-      }),
-    );
+      });
+      if (told) await queueNotice(tx, { to: host.id, kind: "request_expiring", key: `expiring:${booking.id}`, aboutId: booking.id, expiresAt: booking.respondBy! });
+    });
     written++;
   }
   return written;

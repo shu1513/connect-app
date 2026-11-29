@@ -5,6 +5,7 @@
  * Their links use the addresses fixed in the rulebook (plans/19-memberships.md, "How the parts
  * connect"). Those pages are built in part three; until then only the check scripts get these.
  */
+import { membershipsFullyOnForApps, queueNotice } from "@/lib/notifications/phone-notices";
 import { eq, inArray } from "drizzle-orm";
 import { db, schema } from "@/db";
 import type { Membership, MembershipMonth } from "@/db/schema";
@@ -61,7 +62,7 @@ export async function queuePaymentFailedEmail(tx: Writer, membership: Membership
   const found = await peopleOf(tx, membership);
   if (!found) return;
   const { member, hostName } = found;
-  await queueEmail(tx, {
+  const told = await queueEmail(tx, {
     to: member.email,
     key: `month-failed:${month.id}:${input.failedTry}`,
     subject: `Your membership payment for ${hostName} did not go through`,
@@ -71,6 +72,8 @@ export async function queuePaymentFailedEmail(tx: Writer, membership: Membership
       `Until it goes through you have no membership time and cannot book as a member.\n\n` +
       `You can pay here: ${payPage(membership)}\n\n${input.triedAgain === false ? "We will not try by ourselves again. " : "We will also try your card again. "}If no payment has gone through by ${whenFor(member, input.giveUpAt)}, your membership is paused. Nothing is charged while it is paused, and you can resume it whenever you like.\n`,
   });
+  // A payment that waits for the member, on their phones too, as often as the email (plans/45-phone-apps/12-notifications.md).
+  if (told) await needsYouNotice(tx, membership, { key: `month-failed:${month.id}:${input.failedTry}`, variant: "pay", expiresAt: input.giveUpAt });
 }
 
 // The reason a membership carries when it was paused because one of its two accounts was paused (plans/53).
@@ -79,6 +82,17 @@ export { ACCOUNT_PAUSE };
 // Why a membership is paused, in the words said to its member: one table for the email here and for the
 // member's page and the phone app (member-words.ts).
 export { PAUSED_WHY };
+
+/**
+ * "Your membership needs you", on the member's phones (plans/45-phone-apps/12-notifications.md): a payment
+ * that did not go through, the way to resume after a pause with an account, an offer of less time to
+ * answer. Only while memberships are fully on for the apps: in the other positions nothing in the app
+ * may say where to start paying again. Looked at again before it is sent.
+ */
+async function needsYouNotice(tx: Writer, membership: Membership, notice: { key: string; variant: string; expiresAt: Date | null }): Promise<void> {
+  if (!(await membershipsFullyOnForApps(tx))) return;
+  await queueNotice(tx, { to: membership.customerId, kind: "membership_needs_you", key: notice.key, aboutId: membership.id, variant: notice.variant, expiresAt: notice.expiresAt });
+}
 
 /** The membership is paused: why, and that it can be resumed. To the member, and to the host. */
 export async function queuePausedEmail(tx: Writer, membership: Membership, reason: string): Promise<void> {
@@ -126,12 +140,13 @@ export async function queueCanResumeEmail(tx: Writer, membership: Membership, at
   const found = await peopleOf(tx, membership);
   if (!found) return;
   const { member, hostName } = found;
-  await queueEmail(tx, {
+  const told = await queueEmail(tx, {
     to: member.email,
     key: `membership-can-resume:${membership.id}:${at.getTime()}`,
     subject: `You can resume your membership with ${hostName}`,
     text: `Hi ${member.name},\n\nYour membership with ${hostName} was paused because one of the two accounts was paused. That pause is over.\n\nYour membership is still paused, and no new month starts until you resume it yourself. When you resume, a new month starts, with the time you had, at the price you had (or at ${hostName}'s member price of that day, if that is lower). If resuming is not possible at that moment (the host's hours may be full, say), the page tells you why.\n\nYour membership: ${memberPage(membership)}\n`,
   });
+  if (told) await needsYouNotice(tx, membership, { key: `membership-can-resume:${membership.id}:${at.getTime()}`, variant: "resume", expiresAt: null });
 }
 
 /** What a host reads in place of the reason, when the reason is a member's bank dispute. */
@@ -314,7 +329,7 @@ export async function queueLessTimeOfferEmail(tx: Writer, membership: Membership
   if (!found) return;
   const { member, hostName } = found;
   const monthly = (minutes: number) => money((input.pricePer15Cents * minutes) / 15);
-  await queueEmail(tx, {
+  const told = await queueEmail(tx, {
     to: member.email,
     key: `membership-offer:${input.offerId}`,
     subject: `${hostName} offers you less time instead of a pause`,
@@ -323,6 +338,8 @@ export async function queueLessTimeOfferEmail(tx: Writer, membership: Membership
       `If you say no, or do not answer in time, your membership is paused when this month ends. The month you paid for stays as it is either way.\n\n` +
       `The smaller time stays, also if ${hostName} adds hours again later; to get more time you would need a new invitation, or to come back after a pause on the terms at that time.\n\n${memberPage(membership)}?offer=${input.offerId}\n`,
   });
+  // Without an answer the membership pauses when the month ends: once for each offer, until its time to answer is over.
+  if (told) await needsYouNotice(tx, membership, { key: `membership-offer:${input.offerId}`, variant: `offer:${input.offerId}`, expiresAt: input.answerBy });
 }
 
 /** What became of an offer of less time. To both. */

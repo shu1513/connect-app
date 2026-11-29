@@ -969,6 +969,13 @@ async function endWaiting(
     ),
   );
   if (stage !== "taken_back") for (const booking of ended) await queueBookingEmails(tx, booking, stage);
+  // An instant request that another one overtook gets no email (its page says so at once), and still an answer on
+  // the customer's phones (plans/45-phone-apps/12-notifications.md).
+  if (stage === "passed_over") {
+    for (const booking of ended.filter((one) => one.source === "now")) {
+      await queueNotice(tx, { to: booking.customerId, kind: "request_answered", key: `passed_over:${booking.id}:customer`, aboutId: booking.id, variant: "passed_over", expiresAt: new Date(now.getTime() + 24 * 60 * 60_000) });
+    }
+  }
   return ended;
 }
 

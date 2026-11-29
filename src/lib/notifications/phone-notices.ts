@@ -16,10 +16,13 @@ import { and, eq, gt, inArray, isNull, lte, or, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
 import type { AppPhone, PhoneNotice } from "@/db/schema";
 import { isAvailableNow } from "@/lib/booking/now-rules";
+import { canChoose } from "@/lib/disputes/rules";
+import { ownPaymentOf } from "@/lib/payments/own";
+import { isAnswered, moneyAtStake } from "@/lib/refunds/requests";
 import { mayStillAct } from "@/lib/safety/may-act";
 import { switches } from "@/lib/safety/switches";
 import { BATCH, expoTransport, phoneNoticesConfigured, RECEIPT_BATCH, REQUEST_MS, ServiceBusy, type Transport } from "./expo";
-import { isNoticeKind, NOTICE_CHANNELS, noticeWords, NOW_SOUND, type NoticeKind } from "./phone-words";
+import { isNoticeKind, NOTICE_CHANNELS, noticeWords, NOW_SOUND, WROTE_OPENED, type NoticeKind, type WroteCause } from "./phone-words";
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 type Writer = Pick<typeof db, "select" | "insert">;
@@ -136,7 +139,7 @@ async function phoneStands(row: PhoneNotice, now: Date): Promise<AppPhone | null
 }
 
 /** Is what the notification is about still so, for that person? Asked before sending, and again when it is touched. */
-async function stillSo(row: Pick<PhoneNotice, "kind" | "userId" | "aboutId">, now: Date): Promise<boolean> {
+async function stillSo(row: Pick<PhoneNotice, "kind" | "userId" | "aboutId" | "variant">, now: Date): Promise<boolean> {
   if (!isNoticeKind(row.kind) || !row.aboutId) return false;
   switch (row.kind) {
     case "now_request": {
@@ -150,7 +153,145 @@ async function stillSo(row: Pick<PhoneNotice, "kind" | "userId" | "aboutId">, no
       if (!calendar || !isAvailableNow(calendar, now) || (calendar.availablePeriod ?? null) !== (booking.nowPeriod ?? null)) return false;
       return mayStillAct(booking.hostId, booking.customerId);
     }
+    case "requests_waiting": {
+      // One of the very requests this alert was written for still waits for her (`variant` is that batch's stamp).
+      if (!row.variant || row.aboutId !== row.userId) return false;
+      const batch = await db
+        .select({ customerId: schema.bookings.customerId })
+        .from(schema.bookings)
+        .where(and(eq(schema.bookings.hostId, row.userId), eq(schema.bookings.stage, "waiting"), eq(schema.bookings.hostNotifiedAt, new Date(row.variant)), gt(schema.bookings.respondBy, now)));
+      for (const one of batch) if (await mayStillAct(row.userId, one.customerId)) return true;
+      return false;
+    }
+    case "request_expiring": {
+      const [booking] = await db.select().from(schema.bookings).where(eq(schema.bookings.id, row.aboutId));
+      if (!booking || booking.hostId !== row.userId || booking.stage !== "waiting" || !booking.respondBy || booking.respondBy <= now) return false;
+      // It is a reminder: not for a host who switched reminders off, or was paused, since it was written.
+      if (!(await wantsReminders(row.userId))) return false;
+      return mayStillAct(booking.hostId, booking.customerId);
+    }
+    case "request_answered": {
+      const [booking] = await db.select().from(schema.bookings).where(eq(schema.bookings.id, row.aboutId));
+      if (!booking || booking.customerId !== row.userId) return false;
+      // A "no" is itself the news. A "yes" is news only while the call it made still stands.
+      if (row.variant !== "accepted") return booking.stage === row.variant;
+      if (booking.stage !== "accepted" || !booking.callId) return false;
+      const [call] = await db.select().from(schema.calls).where(eq(schema.calls.id, booking.callId));
+      return Boolean(call) && !call.cancelledAt && !call.safetyEndedAt && !call.closedAt;
+    }
+    case "reminder": {
+      // The call still stands, it is this person's, and they still want reminders.
+      const [call] = await db.select().from(schema.calls).where(eq(schema.calls.id, row.aboutId));
+      if (!call || (call.hostId !== row.userId && call.customerId !== row.userId)) return false;
+      if (call.cancelledAt || call.safetyEndedAt || call.closedAt) return false;
+      return wantsReminders(row.userId);
+    }
+    case "card_failed": {
+      // The booked call's own payment still waits for a card, the call stands, and there is still time to pay.
+      const [booking] = await db.select().from(schema.bookings).where(eq(schema.bookings.id, row.aboutId));
+      if (!booking || booking.customerId !== row.userId || booking.stage !== "accepted" || booking.source !== "customer" || !booking.callId) return false;
+      if (!booking.payBy || booking.payBy <= now) return false;
+      const [call] = await db.select().from(schema.calls).where(eq(schema.calls.id, booking.callId));
+      if (!call || call.cancelledAt || call.safetyEndedAt) return false;
+      return (await ownPaymentOf(booking.callId))?.status === "awaiting_payment";
+    }
+    case "refund_asked": {
+      // The request is for one of her calls, still waits for an answer, and there is still something to give back.
+      const found = await refundRequestOf(row.aboutId);
+      return Boolean(found) && found!.hostId === row.userId && !(await isAnswered(found!.request)) && (await moneyAtStake(db, found!.request.callId));
+    }
+    case "refund_answered": {
+      // This customer's own request, and answered by the rule the call's page uses (a refund that failed after all is no answer).
+      const found = await refundRequestOf(row.aboutId);
+      return Boolean(found) && found!.request.customerId === row.userId && (await isAnswered(found!.request));
+    }
+    case "membership_needs_you": {
+      // Only while memberships are fully on for the apps, for the member's own membership, and while the very
+      // thing that was asked of them is still open.
+      if (!(await membershipsFullyOnForApps())) return false;
+      const [membership] = await db.select().from(schema.memberships).where(eq(schema.memberships.id, row.aboutId));
+      if (!membership || membership.customerId !== row.userId) return false;
+      if (row.variant === "pay") return membership.status === "unpaid";
+      if (row.variant === "resume") return membership.status === "paused";
+      if (row.variant?.startsWith("offer:")) return membership.status === "active" && membership.offerId !== null && membership.offerId === row.variant.slice("offer:".length);
+      return false;
+    }
+    case "connect_wrote": {
+      // The thing the message was about is still this host's, and still of a kind the apps may point to.
+      if (row.variant === "dispute_choice") {
+        const [dispute] = await db.select().from(schema.disputes).where(eq(schema.disputes.id, row.aboutId));
+        return Boolean(dispute) && dispute.hostId === row.userId && canChoose(dispute, now) && (await mayWriteAbout(db, dispute));
+      }
+      if (row.variant === "debt") {
+        const [debt] = await db.select({ hostId: schema.hostDebts.hostId, paymentId: schema.hostDebts.paymentId }).from(schema.hostDebts).where(eq(schema.hostDebts.id, row.aboutId));
+        return Boolean(debt) && debt.hostId === row.userId && (await mayWriteAbout(db, debt));
+      }
+      if (row.variant === "collection") {
+        const [collection] = await db.select({ hostId: schema.collections.hostId }).from(schema.collections).where(eq(schema.collections.id, row.aboutId));
+        return Boolean(collection) && collection.hostId === row.userId && (await mayWriteAboutCollection(db, row.aboutId));
+      }
+      return false;
+    }
   }
+}
+
+/** The kinds of payment that are a call's own money ("member_expired" is a month's, "contribution" a contribution's or a tip's). */
+const IS_A_CALL = ["card", "member_call"];
+
+/**
+ * May a message "From Connect" about this money also make a notification (decision 2a)? Yes for a
+ * call, paid by card or with a member's time. For a membership month itself only while memberships
+ * are fully on for the apps. Never for a contribution or a tip, whatever the sentence leaves unsaid.
+ */
+export async function mayWriteAbout(reader: Pick<typeof db, "select">, money: { paymentId?: string | null; monthId?: string | null }): Promise<boolean> {
+  if (money.paymentId) {
+    const [payment] = await reader.select({ kind: schema.payments.kind }).from(schema.payments).where(eq(schema.payments.id, money.paymentId));
+    if (!payment || payment.kind === "contribution") return false;
+    return IS_A_CALL.includes(payment.kind) || membershipsFullyOnForApps(reader);
+  }
+  return money.monthId ? membershipsFullyOnForApps(reader) : false;
+}
+
+/** The same for a collection: it held at least one share the apps may point to. One of nothing but other earnings makes no notification. */
+export async function mayWriteAboutCollection(reader: Pick<typeof db, "select">, collectionId: string): Promise<boolean> {
+  const kinds = await reader
+    .select({ kind: schema.payments.kind })
+    .from(schema.collectionItems)
+    .innerJoin(schema.payments, eq(schema.payments.id, schema.collectionItems.paymentId))
+    .where(eq(schema.collectionItems.collectionId, collectionId));
+  if (kinds.some((one) => IS_A_CALL.includes(one.kind))) return true;
+  return kinds.some((one) => one.kind !== "contribution") && membershipsFullyOnForApps(reader);
+}
+
+/** Writes "Connect has written to you." beside a message that was written now, under the message's own key. */
+export async function queueConnectWrote(tx: Writer, wrote: { to: string; key: string; cause: WroteCause; aboutId: string; expiresAt?: Date | null }): Promise<void> {
+  await queueNotice(tx, { to: wrote.to, kind: "connect_wrote", key: wrote.key, aboutId: wrote.aboutId, variant: wrote.cause, expiresAt: wrote.expiresAt });
+}
+
+/**
+ * Are memberships fully on for the phone apps (the website's own switch not off, and the apps' switch
+ * "on")? In the two other positions nothing in the app may say where to start paying again
+ * (src/lib/app-door/rules.ts, mayInApp).
+ */
+export async function membershipsFullyOnForApps(reader: Pick<typeof db, "select"> = db): Promise<boolean> {
+  const all = await switches(reader);
+  return all.memberships !== "off" && all.appMemberships === "on";
+}
+
+/** A refund request with the host of its call. */
+async function refundRequestOf(requestId: string) {
+  const [found] = await db
+    .select({ request: schema.refundRequests, hostId: schema.calls.hostId })
+    .from(schema.refundRequests)
+    .innerJoin(schema.calls, eq(schema.calls.id, schema.refundRequests.callId))
+    .where(eq(schema.refundRequests.id, requestId));
+  return found ?? null;
+}
+
+/** Does this person still get reminders: they have not switched them off, and their account is neither paused nor closed? */
+async function wantsReminders(userId: string): Promise<boolean> {
+  const [person] = await db.select({ on: schema.user.reminderEmails, pausedAt: schema.user.pausedAt, closedAt: schema.user.closedAt }).from(schema.user).where(eq(schema.user.id, userId));
+  return Boolean(person?.on) && !person.pausedAt && !person.closedAt;
 }
 
 const backoff = (attempts: number) => Math.min(10 * MINUTE, 5_000 * 2 ** Math.max(0, attempts - 1));
@@ -220,7 +361,7 @@ export async function deliverPhoneNotices(now: Date, transport?: Transport, only
       await settle(row, { status: "not_wanted", lastError: phone ? "no longer so at the moment of sending" : "the phone or its sign-in no longer stands" });
       continue;
     }
-    const words = noticeWords(row.kind);
+    const words = noticeWords(row.kind, row.variant);
     const attempts = row.attempts + 1;
     let answer;
     try {
@@ -317,8 +458,11 @@ export async function checkPhoneReceipts(now: Date, transport?: Transport, only?
   return asked.length;
 }
 
-/** Where a touched notification leads in the app. A screen that asks the server itself, by name; nothing about the event. */
-export type NoticeTarget = { screen: "now" };
+/**
+ * Where a touched notification leads in the app: a screen that asks the server itself, by its
+ * name, and for a screen about one thing that thing's id, which is the signed-in person's own.
+ */
+export type NoticeTarget = { screen: "now" } | { screen: "requests" } | { screen: "booking"; id: string } | { screen: "call"; id: string } | { screen: "results"; id: string } | { screen: "membership"; id: string } | { screen: "wrote"; words: string };
 
 /**
  * A notification that was touched: where it leads, for the signed-in person on the phone it was
@@ -341,5 +485,24 @@ export async function noticeFor(person: { id: string; sessionId: string }, phone
   switch (found.notice.kind as NoticeKind) {
     case "now_request":
       return { screen: "now" };
+    case "requests_waiting":
+    case "request_expiring":
+      return { screen: "requests" };
+    case "request_answered":
+    case "card_failed":
+      return { screen: "booking", id: found.notice.aboutId! };
+    case "reminder":
+      return { screen: "call", id: found.notice.aboutId! };
+    case "refund_asked":
+    case "refund_answered": {
+      // The call's results screen, where a refund is asked for and answered.
+      const request = await refundRequestOf(found.notice.aboutId!);
+      return request ? { screen: "results", id: request.request.callId } : null;
+    }
+    case "membership_needs_you":
+      return { screen: "membership", id: found.notice.aboutId! };
+    case "connect_wrote":
+      // The apps have no screen for these messages: the app says where the message can be read.
+      return { screen: "wrote", words: WROTE_OPENED };
   }
 }
