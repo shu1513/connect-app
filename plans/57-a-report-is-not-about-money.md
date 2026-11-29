@@ -144,3 +144,30 @@ ran the check scripts and made the two changes named in decision 6.
   `safety-check` and `member-calls-check` (a member who ends and reports uses his whole booked
   time) pass, with lint, the type check and the unit tests.
 
+## Astra's look at the code (28 November 2026): "ready with changes"
+
+Astra found no path left by which a report changes what is owed, used from a membership,
+refunded or collected; both old marks still give the lower amount; and a report still does
+everything else it did (saved, the block, the calls still to come, the team, the automatic
+pause).
+
+Taken:
+
+- *The thank-you could name a refund that will never be offered:* "once its booked time is
+  over" was said by the clock alone, also for a call with nothing on hold and nothing taken.
+  It is now said only when a request would be taken at the booked end.
+- A comment in the money step and one line of the README still spoke of the old rule.
+
+Not taken, with the reason:
+
+- *"A report does not change what this call is charged." is also read by a customer whose call
+  will cost nothing* (the host ended it before its start; nobody was charged). The sentence is
+  true there too, and the lines above it say what is charged. Working out "can this call still
+  cost something" only to leave a true sentence out is machinery for no harm.
+- *The agreement drafts shown in the app still describe the rule from before plan 51* (the money
+  waits for a review; the most that is charged is the time before the stop). That is plan 51's
+  decision 24, unchanged: the drafts wait for the lawyer's words and go in once. It is on the
+  lawyer's list.
+- *The check script proves the refund sentence by its two parts, not through the report's own
+  path:* a real report between the script's people would block them for the rest of the run.
+

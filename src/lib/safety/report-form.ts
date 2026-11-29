@@ -42,7 +42,11 @@ async function moneyWordsFor(reporterId: string, callId: string, now: Date): Pro
   const access = await callForParticipant(callId, reporterId);
   if (!access || access.call.cancelledAt || !reportIsNotMoneyFor(access.role, access.call)) return null;
   const until = await askBy(access.call, now);
-  return END_WORDS.thanksNoMoney(until !== null && now < until ? "now" : now < access.call.endsAt ? "later" : "no");
+  if (until !== null && now < until) return END_WORDS.thanksNoMoney("now");
+  // While the booked time is still running: only if a request would be taken at its end, so that no form is
+  // promised that will never be there (a call with nothing on hold and nothing taken has nothing to give back).
+  const later = now < access.call.endsAt && (await askBy(access.call, access.call.endsAt)) !== null;
+  return END_WORDS.thanksNoMoney(later ? "later" : "no");
 }
 
 /**
