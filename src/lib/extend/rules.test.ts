@@ -8,11 +8,11 @@ const before = (seconds: number) => new Date(endsAt.getTime() - seconds * 1000);
 const after = (minutes: number) => new Date(endsAt.getTime() + minutes * 60_000);
 
 describe("when the customer can ask for more time", () => {
-  it("is too early with more than 1 minute 30 left", () => {
-    expect(askWindow({ now: before(91), endsAt })).toBe("too_early");
+  it("is too early with more than 2 minutes left", () => {
+    expect(askWindow({ now: before(121), endsAt })).toBe("too_early");
   });
-  it("opens with exactly 1 minute 30 left", () => {
-    expect(askWindow({ now: before(90), endsAt })).toBe("open");
+  it("opens with exactly 2 minutes left", () => {
+    expect(askWindow({ now: before(120), endsAt })).toBe("open");
   });
   it("is still open with 16 seconds left", () => {
     expect(askWindow({ now: before(16), endsAt })).toBe("open");

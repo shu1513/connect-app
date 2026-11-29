@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { answerFor, figuresFrom, LIMITS, type Reading } from "./answer";
+import { answerFor, figuresFrom, LIMITS, readingFrom, type Reading } from "./answer";
 
 const report = (madeAt: number, roundTripSeconds: number | null, lossShare: number | null): Reading => ({ report: { madeAt, roundTripSeconds, lossShare } });
 const none: Reading = { report: null };
@@ -72,5 +72,44 @@ describe("answerFor", () => {
     expect(answerFor(figuresFrom(true, [], true))).toBe("weak");
     // Never having got through at all is still its own answer.
     expect(answerFor(figuresFrom(false, [], true))).toBe("no_connection");
+  });
+});
+
+describe("readingFrom", () => {
+  // What a browser, or a phone's video kit, hands over: a list of entries, each with a name of its own.
+  const entries = (...list: Record<string, unknown>[]) => new Map(list.map((entry, index) => [String(entry.id ?? index), entry]));
+  const out = { id: "out-1", type: "outbound-rtp", kind: "video", ssrc: 77, remoteId: "back-1" };
+  const back = { id: "back-1", type: "remote-inbound-rtp", kind: "video", ssrc: 77, timestamp: 5000, fractionLost: 0.01, roundTripTime: 0.08 };
+
+  it("reads the far side's report about the picture going out: when it arrived, the loss and the round trip", () => {
+    expect(readingFrom(entries(out, back))).toEqual({ report: { madeAt: 5000, lossShare: 0.01, roundTripSeconds: 0.08 } });
+  });
+  it("finds that report by its name, or by the number of the stream when the name is not said", () => {
+    expect(readingFrom(entries(out, { ...back, ssrc: 1 })).report?.madeAt).toBe(5000);
+    expect(readingFrom(entries({ ...out, remoteId: undefined }, { ...back, id: "another-name" })).report?.madeAt).toBe(5000);
+    // An older way of saying "video".
+    expect(readingFrom(entries({ ...out, kind: undefined, mediaType: "video" }, back)).report?.madeAt).toBe(5000);
+  });
+  it("is not misled by the sound's report, or by a report about another stream", () => {
+    const sound = { id: "back-2", type: "remote-inbound-rtp", kind: "audio", ssrc: 78, timestamp: 9000, fractionLost: 0.5, roundTripTime: 2 };
+    expect(readingFrom(entries(out, back, sound))).toEqual({ report: { madeAt: 5000, lossShare: 0.01, roundTripSeconds: 0.08 } });
+    expect(readingFrom(entries(out, sound))).toEqual({ report: null });
+  });
+  it("has no report while none has come back, or when nothing is being sent", () => {
+    expect(readingFrom(entries(out))).toEqual({ report: null });
+    expect(readingFrom(entries())).toEqual({ report: null });
+  });
+  it("a figure that is not said, or is not a number, is \"not said\", never zero: such a report cannot make an answer good", () => {
+    const scraps = readingFrom(entries(out, { ...back, fractionLost: undefined, roundTripTime: "0.08" }));
+    expect(scraps).toEqual({ report: { madeAt: 5000, lossShare: null, roundTripSeconds: null } });
+    const noTime = readingFrom(entries(out, { ...back, timestamp: undefined }));
+    expect(figuresFrom(true, [noTime, noTime]).reports).toBe(0);
+    expect(answerFor(figuresFrom(true, [scraps, noTime]))).toBe("not_measured");
+  });
+  it("a second of readings, as a test takes them: the same report read twice counts once", () => {
+    const later = { ...back, timestamp: 6000, fractionLost: 0, roundTripTime: 0.1 };
+    const readings = [readingFrom(entries(out)), readingFrom(entries(out, back)), readingFrom(entries(out, back)), readingFrom(entries(out, later))];
+    expect(figuresFrom(true, readings).reports).toBe(2);
+    expect(answerFor(figuresFrom(true, readings))).toBe("good");
   });
 });

@@ -45,7 +45,8 @@ export const APP_ROOM_WORDS = {
   sharing: (other: string) => `${other} is showing their screen.`,
   reconnecting: "The connection was lost. Trying to connect again…",
   joinAgain: "Join again",
-  cameraWhy: (other: string) => `Connect uses the camera only during the call, so that ${other} can see you.`,
+  // (The phone app's connection check sends the camera's picture too, and only when the person starts one: plans/45-phone-apps/09c-the-connection-check.md.)
+  cameraWhy: (other: string) => `Connect uses the camera only during the call, so that ${other} can see you, and for a connection check that you start yourself.`,
   microphoneWhy: (other: string) => `Connect uses the microphone only during the call, so that ${other} can hear you.`,
   cameraRefused: "Connect is not allowed to use the camera on this phone. To be seen, allow it in the phone's settings. You can also join without it.",
   microphoneRefused: "Connect is not allowed to use the microphone on this phone. To be heard, allow it in the phone's settings. You can also join without it.",

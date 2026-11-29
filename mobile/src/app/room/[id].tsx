@@ -1,4 +1,3 @@
-import { registerGlobals } from "@livekit/react-native";
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { DisconnectReason } from "livekit-client";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -12,13 +11,12 @@ import { useWatch } from "@/lib/here";
 import { useOpening } from "@/lib/opening";
 import { clockLine, isEnded, isLive, isMoreTimeAnswered, isMoreTimeAsked, isPass, isRoom, laterEnd, notTheMoment, readRoomAgainAfterLoss, readRoomAgainAfterRefusal } from "@/lib/room-rules";
 import { InCall } from "@/room/in-call";
+// The video kit's parts must be in place before anything of it is used.
+import "@/room/kit";
 import { Lobby } from "@/room/lobby";
 import type { MoreTimeChoice } from "@/room/more-time";
 import { BackLink, Button, Card, Loading, Notice, Page, Words } from "@/ui/pieces";
 import { type, useColors } from "@/ui/theme";
-
-// The video kit's parts must be in place before anything of it is used. Once for the app's whole run.
-registerGlobals();
 
 const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
 

@@ -6,16 +6,16 @@
 import { AFTER_CALL_MINUTES, MAX_LENGTH_MINUTES } from "@/lib/booking/rules";
 import { bookedTotalCents } from "@/lib/payments/pricing";
 
-/** The customer can ask from this long before the end. */
-export const ASK_OPENS_SECONDS = 90;
+/** The customer can ask from this long before the end. (The founder's: 2 minutes since 28 November 2026, 1 minute 30 before.) */
+export const ASK_OPENS_SECONDS = 120;
 /** Asking stops this long before the end: the bank needs a moment to hold the money. */
 export const ASK_CLOSES_SECONDS = 15;
 /** The host can accept until this long before the end. */
 export const ACCEPT_CLOSES_SECONDS = 5;
 /** Both people see the big countdown for this long before the end. */
 export const COUNTDOWN_SECONDS = 60;
-/** While this close to the end, the call screen asks the server for news every couple of seconds. */
-export const WATCH_SECONDS = 120;
+/** While this close to the end, the call screen asks the server for news every couple of seconds. (Half a minute before asking opens, so the choices are there on time.) */
+export const WATCH_SECONDS = 150;
 
 /** The quick choices, in minutes. */
 export const EXTENSION_CHOICES_MINUTES = [5, 10, 15] as const;

@@ -1,6 +1,25 @@
-import { asksForNotices, chatLines, chatText, hasNewChat, isAtFront, KEEP_NOTES_AT_MOST, newConnectionId, nextBatch, putBack, wantsCallNotice, whenAppMoves, withNote, type QualityNote } from "./during-rules";
+import { asksForNotices, chatLines, chatText, hasNewChat, isAtFront, KEEP_NOTES_AT_MOST, newConnectionId, nextBatch, putBack, typedChoice, wantsCallNotice, whenAppMoves, withNote, type QualityNote } from "./during-rules";
 
 const note = (seq: number): QualityNote => ({ about: "me", grade: "good", seenAt: 1_000 + seq, seq });
+
+describe("more time: the number of minutes that was typed", () => {
+  // What the server sent: every number from 5 to 9, each with its own words.
+  const sent = [5, 6, 7, 8, 9].map((minutes) => ({ minutes, label: `+${minutes} min (made up)` }));
+  it("finds the server's own entry for that number, and hands it on as it came", () => {
+    expect(typedChoice("7", sent)).toBe(sent[2]);
+    expect(typedChoice("5", sent)).toBe(sent[0]);
+    expect(typedChoice("9", sent)).toBe(sent[4]);
+    // A nought in front is still that number.
+    expect(typedChoice("07", sent)).toBe(sent[2]);
+  });
+  it("finds nothing for a number the server did not send", () => {
+    for (const typed of ["4", "10", "0", "70", "99999999999999999999999"]) expect(typedChoice(typed, sent)).toBeNull();
+    expect(typedChoice("7", [])).toBeNull();
+  });
+  it("finds nothing for what is not digits only", () => {
+    for (const typed of ["", " ", "7.5", "7,5", "07x", "x7", " 7", "7 ", "-7", "+7", "7e0", "0x7", "seven", "７"]) expect(typedChoice(typed, sent)).toBeNull();
+  });
+});
 
 describe("whether the app is at the front", () => {
   it("only when the phone says it is active", () => {

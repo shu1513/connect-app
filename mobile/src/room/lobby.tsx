@@ -4,6 +4,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 import { AppState, Linking, PermissionsAndroid, Platform, StyleSheet, View } from "react-native";
 import type { AppRoom } from "../../../src/lib/app-door/types";
 import { asksForNotices } from "@/lib/during-rules";
+import { ConnectionCheck } from "@/room/connection-check";
 import { Button, Loading, Notice, Tick, Words } from "@/ui/pieces";
 import { useColors } from "@/ui/theme";
 
@@ -102,6 +103,19 @@ export function Lobby({
   const [looked, setLooked] = useState(0);
   /** Android: whether the phone would be asked to allow notices at "Join" (then the sentence on why is shown first). */
   const [noticesToAsk, setNoticesToAsk] = useState(false);
+  /** "Join" was pressed on this camera check: the connection check is over (plans/45-phone-apps/09c-the-connection-check.md, decision 3). */
+  const [pressedJoin, setPressedJoin] = useState(false);
+  // A try at joining that ended with this camera check still on the screen (the pass could not be had): the
+  // connection check is offered again, as a new box at its start.
+  const [checkNo, setCheckNo] = useState(0);
+  const wasJoining = useRef(false);
+  useEffect(() => {
+    if (wasJoining.current && !joining) {
+      setPressedJoin(false);
+      setCheckNo((no) => no + 1);
+    }
+    wasJoining.current = joining;
+  }, [joining]);
 
   /** Looks at what the phone allows, without asking for anything. */
   const look = useCallback(async () => {
@@ -148,6 +162,8 @@ export function Lobby({
 
   /** "Join": the phone is first asked to allow notices, where that is still to be asked. Whatever the answer, the person enters. */
   async function join() {
+    // Joining never waits for the connection check: it stops at the press.
+    setPressedJoin(true);
     if (noticesToAsk) {
       askedForNoticesSinceOpened = true;
       setNoticesToAsk(false);
@@ -214,6 +230,9 @@ export function Lobby({
       {!may.camera || !may.microphone ? <Button label={words.openSettings} kind="plain" onPress={() => void Linking.openSettings().catch(() => {})} /> : null}
       {noticesToAsk ? <Words soft>{words.noticeWhy}</Words> : null}
       <Button label={joining ? words.joining : words.join} busy={joining} onPress={() => void join()} />
+      {/* The connection check sends the one picture this camera check holds: the phone is never asked for the camera twice.
+          It only warns. It stands under "Join", so that "Join" does not move under a finger when the box changes height. */}
+      <ConnectionCheck key={checkNo} shared={preview && showing ? preview : null} joined={pressedJoin} />
     </View>
   );
 }

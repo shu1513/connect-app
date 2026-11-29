@@ -3,6 +3,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { WORDS, type Answer } from "@/lib/connection/answer";
 import { runConnectionTest, type RunningTest } from "@/lib/connection/run-test";
+import { checkWords } from "@/lib/connection/words";
+
+/** The sentences around the test. The phone app has its own, from the same place. */
+const SAID = checkWords("website");
 
 /** No test starts by itself within this long of the last one finishing. */
 const NOT_AGAIN_FOR_MS = 15 * 60_000;
@@ -132,18 +136,18 @@ export function ConnectionTest({
       {state === "idle" && (
         <p>
           <button type="button" onClick={start} className="underline underline-offset-2">
-            Test your connection
+            {SAID.start}
           </button>{" "}
-          <span className="opacity-70">(about 12 seconds; it does not use your camera or microphone)</span>
+          <span className="opacity-70">{SAID.startSmall}</span>
         </p>
       )}
-      {state === "testing" && <p className="opacity-80">Testing your connection… This takes about 12 seconds. You do not have to wait for it.</p>}
+      {state === "testing" && <p className="opacity-80">{SAID.testing}</p>}
       {state !== "idle" && state !== "testing" && (
         <>
           <p className={state === "weak" || state === "no_connection" ? "font-medium text-amber-700" : "font-medium"}>{WORDS[state].title}</p>
           <p className="mt-1 opacity-80">{WORDS[state].tip}</p>
           <button type="button" onClick={start} className="mt-2 underline underline-offset-2">
-            Test again
+            {SAID.again}
           </button>
         </>
       )}
