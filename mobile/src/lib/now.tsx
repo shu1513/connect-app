@@ -13,8 +13,8 @@
  * A period started somewhere else (a browser tab, another phone) is only shown: this phone's
  * being open does not keep it alive, and its leaving does not end it.
  *
- * A request that arrives while the app is open makes the phone vibrate, once. (No sound: nothing
- * installed in the app can play one.) If another screen is in front, a box says that someone is
+ * A request that arrives while the app is open makes the phone vibrate, once, and on a phone that
+ * allows notifications it sounds once (lib/phone-notices.ts). If another screen is in front, a box says that someone is
  * asking and offers the way to the "Available now" screen.
  */
 import { router, usePathname } from "expo-router";
@@ -26,6 +26,7 @@ import { ask, tell } from "./api";
 import { UNREACHABLE, type Answer } from "./api-rules";
 import { hasLapsed, isNow, isNowAnswered, isPlace, keptAfter, makePlace, newRequests } from "./now-rules";
 import { useOpening } from "./opening";
+import { askForNotices, clearUrgent, soundOnce } from "./phone-notices";
 import { blockSent } from "./requests-fresh";
 
 /** Where the name this phone made up for itself is kept, so that it is the same phone after the app was closed and opened again. */
@@ -71,7 +72,8 @@ const NowContext = createContext<Value>({ read: null, problem: null, lapsed: fal
 
 /** `hosting`: this person is a host who may use "available now" in the app. Only then does the app ask by itself. */
 export function NowProvider({ hosting, children }: { hosting: boolean; children: ReactNode }) {
-  const { refresh: askOpening } = useOpening();
+  const { refresh: askOpening, opening } = useOpening();
+  const me = opening.kind === "ready" ? (opening.start.me?.id ?? null) : null;
   const [place, setPlace] = useState<string | null>(null);
   const [read, setRead] = useState<Read | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
@@ -137,6 +139,8 @@ export function NowProvider({ hosting, children }: { hosting: boolean; children:
           } catch {
             // A phone that will not vibrate still shows the request.
           }
+          // And a plain sound, once, on a phone that allows notifications.
+          void soundOnce();
           if (!onScreen.current) {
             Alert.alert(now.arrived.title, now.arrived.words, [
               { text: now.arrived.later, style: "cancel" },
@@ -144,6 +148,8 @@ export function NowProvider({ hosting, children }: { hosting: boolean; children:
             ]);
           }
         }
+        // Nobody is asking any more: an alert about someone asking, still on the phone, is taken away.
+        if (now.requests.list.length === 0) void clearUrgent();
         heardAt.current = Date.now();
         setRead({ now, at: Date.now() });
         setProblem(null);
@@ -190,6 +196,9 @@ export function NowProvider({ hosting, children }: { hosting: boolean; children:
     async (minutes: number | null) => {
       if (!place || acting.current) return;
       acting.current = true;
+      // Switching on is one of the two moments the app asks whether it may send notifications (once, with one
+      // sentence on why). Whatever the answer, she is switched on.
+      if (minutes !== null && me) await askForNotices("host", me);
       const mine = ++newest.current;
       setSaid(null);
       if (minutes !== null) setLapsed(false);
@@ -200,7 +209,7 @@ export function NowProvider({ hosting, children }: { hosting: boolean; children:
         void look();
       }
     },
-    [place, take, look],
+    [place, take, look, me],
   );
 
   const answer = useCallback(

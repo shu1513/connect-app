@@ -9,7 +9,9 @@ import { ask } from "./api";
 import type { Answer } from "./api-rules";
 import { RENEW_LOOK_MS, renewSignIn, signOut, startLeaving } from "./auth";
 import { isStart, openingAfter, signedOut, type Opening } from "./opening-rules";
+import { syncPhone } from "./phone-notices";
 import { forgetPhotos } from "./photos";
+import { whereFor } from "./where-rules";
 
 type Value = {
   opening: Opening;
@@ -44,6 +46,9 @@ export function OpeningProvider({ children }: { children: ReactNode }) {
         const now = answer.data.me?.id ?? null;
         if (who.current !== undefined && who.current !== now) forgetPhotos();
         who.current = now;
+        // This phone's registration for notifications follows who is signed in and at home in the app: registered
+        // for them, ended for whoever was there before (plans/45-phone-apps/12-notifications.md, decision 8).
+        void syncPhone(whereFor(answer.data) === "home" ? now : null);
       }
       setOpening((now) => openingAfter(now, answer));
     }
@@ -84,6 +89,9 @@ export function OpeningProvider({ children }: { children: ReactNode }) {
     if (!begun) return false;
     forgetPhotos();
     who.current = null;
+    // Notifications for the person who is leaving stop: the server is told, now or (if it cannot be reached) the
+    // next time it can. Telling it needs no sign-in, so it does not wait for the sign-out and is not undone by it.
+    void syncPhone(null);
     setOpening(signedOut);
     // "finished": the phone could not note the sign-out, so all of it was done before the screen changed.
     if (begun === "noted") await signOut();

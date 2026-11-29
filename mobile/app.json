@@ -67,6 +67,15 @@
       "./plugins/quiet-test-build",
       "./plugins/call-notice",
       [
+        "expo-notifications",
+        {
+          "sounds": [
+            "./assets/sounds/call_now.wav"
+          ],
+          "enableRemoteNotifications": false
+        }
+      ],
+      [
         "expo-build-properties",
         {
           "ios": {

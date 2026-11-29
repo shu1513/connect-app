@@ -4,6 +4,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 import { AppState, Linking, PermissionsAndroid, Platform, StyleSheet, View } from "react-native";
 import type { AppRoom } from "../../../src/lib/app-door/types";
 import { asksForNotices } from "@/lib/during-rules";
+import { noteNoticesAsked, noticesAskedBefore } from "@/lib/phone-notices";
 import { ConnectionCheck } from "@/room/connection-check";
 import { Button, Loading, Notice, Tick, Words } from "@/ui/pieces";
 import { useColors } from "@/ui/theme";
@@ -135,7 +136,9 @@ export function Lobby({
       return;
     }
     const [seen, heard, noticed] = await Promise.all([PermissionsAndroid.check(PermissionsAndroid.PERMISSIONS.CAMERA), PermissionsAndroid.check(PermissionsAndroid.PERMISSIONS.RECORD_AUDIO), PermissionsAndroid.check(PermissionsAndroid.PERMISSIONS.POST_NOTIFICATIONS)]);
-    if (alive.current) setNoticesToAsk(asksForNotices({ platform: Platform.OS, version: Number(Platform.Version), allowed: noticed, askedSinceOpened: askedForNoticesSinceOpened }));
+    // (The app asks once, wherever it asks: here, or at one of the two moments of lib/phone-notices.ts.)
+    const askedBefore = askedForNoticesSinceOpened || (await noticesAskedBefore());
+    if (alive.current) setNoticesToAsk(asksForNotices({ platform: Platform.OS, version: Number(Platform.Version), allowed: noticed, askedSinceOpened: askedBefore }));
     changeMay({ camera: seen, microphone: heard, asked: askedSinceOpened || (seen && heard) });
   }, [changeMay]);
   useEffect(() => {
@@ -166,6 +169,7 @@ export function Lobby({
     setPressedJoin(true);
     if (noticesToAsk) {
       askedForNoticesSinceOpened = true;
+      void noteNoticesAsked();
       setNoticesToAsk(false);
       await PermissionsAndroid.request(PermissionsAndroid.PERMISSIONS.POST_NOTIFICATIONS).catch(() => null);
       // The person left this camera check while the phone was asking: that press no longer joins anything.

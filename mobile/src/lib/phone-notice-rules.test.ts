@@ -1,0 +1,88 @@
+import { CHANNELS, isKeptPhone, isUuid, makeStandIn, isNoticeOpened, isUrgent, leadsTo, mayAsk, nextStep, noticeIdOf, OVER, WHY, type KeptPhone } from "./phone-notice-rules";
+
+const ID = "0b6f7a52-1c3d-4e5f-8a9b-0c1d2e3f4a5b";
+const kept = (over: Partial<KeptPhone> = {}): KeptPhone => ({ phone: ID, address: "made-up-address", userId: "hana", ending: false, ...over });
+
+describe("this phone's registration", () => {
+  it("is registered for whoever is signed in, once the phone allows notifications", () => {
+    expect(nextStep(null, "hana", true)).toBe("register");
+    expect(nextStep(null, "hana", false)).toBe("nothing");
+    expect(nextStep(null, null, true)).toBe("nothing");
+    expect(nextStep(kept(), "hana", true)).toBe("nothing");
+  });
+
+  it("is ended when its person signed out, or somebody else is signed in, whatever the phone allows", () => {
+    expect(nextStep(kept(), null, true)).toBe("end");
+    expect(nextStep(kept(), "maya", true)).toBe("end");
+    expect(nextStep(kept(), "maya", false)).toBe("end");
+    // A sign-out the server has not heard of yet: ended first, also when the same person is back.
+    expect(nextStep(kept({ ending: true }), "hana", true)).toBe("end");
+  });
+
+  it("a test build's made-up address has the shape the server takes for one", () => {
+    expect(isUuid(makeStandIn())).toBe(true);
+    expect(makeStandIn(() => 0)).toBe("00000000-0000-0000-0000-000000000000");
+    expect(makeStandIn()).not.toBe(makeStandIn());
+  });
+
+  it("only a whole kept registration counts", () => {
+    expect(isKeptPhone(kept())).toBe(true);
+    for (const broken of [null, "x", {}, { ...kept(), phone: "1" }, { ...kept(), address: "" }, { ...kept(), userId: 3 }, { ...kept(), ending: "no" }]) expect(isKeptPhone(broken)).toBe(false);
+  });
+});
+
+describe("asking the phone for permission", () => {
+  it("happens once: not when allowed, not when the phone will not ask again, not when the app has asked before", () => {
+    expect(mayAsk({ granted: false, canAskAgain: true, askedBefore: false })).toBe(true);
+    expect(mayAsk({ granted: true, canAskAgain: true, askedBefore: false })).toBe(false);
+    expect(mayAsk({ granted: false, canAskAgain: false, askedBefore: false })).toBe(false);
+    expect(mayAsk({ granted: false, canAskAgain: true, askedBefore: true })).toBe(false);
+  });
+
+  it("each sentence says what the notifications are for, and nothing about money", () => {
+    for (const words of [WHY.host, WHY.customer]) {
+      expect(words).toMatch(/^Your phone will now ask/);
+      expect(words.toLowerCase()).not.toMatch(/tip|contribut|project|diary|\$/);
+    }
+  });
+});
+
+describe("a touched notification", () => {
+  it("carries only an id of its own", () => {
+    expect(noticeIdOf({ notice: ID.toUpperCase() })).toBe(ID);
+    for (const other of [null, undefined, "x", {}, { notice: "1" }, { notice: 7 }, { id: ID }]) expect(noticeIdOf(other)).toBeNull();
+  });
+
+  it("leads to the screen the server names, which asks the server itself", () => {
+    expect(leadsTo({ screen: "now" })).toEqual({ to: "/now" });
+    expect(leadsTo({ screen: "requests" })).toEqual({ to: "/requests" });
+    expect(leadsTo({ screen: "booking", id: ID })).toEqual({ to: "/bookings/[id]", id: ID });
+    expect(leadsTo({ screen: "call", id: ID })).toEqual({ to: "/calls/[id]", id: ID });
+    expect(leadsTo({ screen: "results", id: ID })).toEqual({ to: "/results", call: ID });
+    expect(leadsTo({ screen: "membership", id: ID })).toEqual({ to: "/memberships/[id]", id: ID });
+    expect(leadsTo({ screen: "wrote", words: "Connect has written to you." })).toEqual({ words: "Connect has written to you." });
+  });
+
+  it("an answer that is not whole leads nowhere", () => {
+    for (const whole of [{ screen: "now" }, { screen: "requests" }, { screen: "call", id: ID }, { screen: "wrote", words: "x" }]) expect(isNoticeOpened(whole)).toBe(true);
+    for (const broken of [null, {}, { screen: "call" }, { screen: "call", id: "../x" }, { screen: "wrote" }, { screen: "wrote", words: "" }, { screen: "tips", id: ID }, { error: { code: "not_found" } }]) expect(isNoticeOpened(broken)).toBe(false);
+  });
+
+  it("the sentence for one that is over says nothing of what it was", () => {
+    expect(OVER).toBe("That notification is no longer open.");
+  });
+});
+
+describe("which notifications are the urgent kind", () => {
+  const shown = (content: object, trigger: unknown) => ({ request: { content, trigger } });
+  it("an iPhone's time-sensitive one, and Android's in the urgent channel, from the outside service or made by the app", () => {
+    expect(isUrgent(shown({ interruptionLevel: "timeSensitive" }, { type: "push" }))).toBe(true);
+    expect(isUrgent(shown({}, { type: "push", remoteMessage: { notification: { channelId: CHANNELS.urgent } } }))).toBe(true);
+    expect(isUrgent(shown({}, { channelId: CHANNELS.urgent }))).toBe(true);
+  });
+  it("nothing else", () => {
+    expect(isUrgent(shown({ interruptionLevel: "active" }, { type: "push" }))).toBe(false);
+    expect(isUrgent(shown({}, { type: "push", remoteMessage: { notification: { channelId: CHANNELS.ordinary } } }))).toBe(false);
+    expect(isUrgent(shown({}, null))).toBe(false);
+  });
+});

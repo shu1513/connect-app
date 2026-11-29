@@ -9,6 +9,7 @@ import { useWatch } from "@/lib/here";
 import { localTime } from "@/lib/home-rules";
 import { chosenLength } from "@/lib/now-rules";
 import { useOpening } from "@/lib/opening";
+import { askForNotices } from "@/lib/phone-notices";
 import { BackLink, Button, Card, Field, Heading, Loading, Notice, Page, Problem, Tick, Words } from "@/ui/pieces";
 import { Sentence } from "@/ui/sentence";
 import { type, useColors } from "@/ui/theme";
@@ -44,7 +45,8 @@ export default function BookScreen() {
 
 function OneSummary({ handle, time, nowLength }: { handle: string; time: { start: string; length: number } | null; nowLength: number | null }) {
   const colors = useColors();
-  const { refresh: askOpening } = useOpening();
+  const { refresh: askOpening, opening } = useOpening();
+  const me = opening.kind === "ready" ? (opening.start.me?.id ?? null) : null;
   const watch = useWatch();
   const [summary, setSummary] = useState<AppBookSummary | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
@@ -145,6 +147,8 @@ function OneSummary({ handle, time, nowLength }: { handle: string; time: { start
       setUnsure(null);
       setMade(answer.data.id);
       if (still()) router.replace(`/bookings/${answer.data.id}`);
+      // A request was sent: one of the two moments the app asks whether it may send notifications (once).
+      if (me) void askForNotices("customer", me);
     } else if (!answer.ok && again && answer.code !== "not_valid" && answer.code !== "not_found") {
       // An unsettled request was sent again and turned away at the door (paused, signed out, this copy too old),
       // before the server looked whether the first sending had arrived. What became of it is still not known: what

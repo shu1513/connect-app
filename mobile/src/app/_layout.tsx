@@ -1,10 +1,12 @@
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from "expo-router";
 import { StatusBar } from "expo-status-bar";
+import { useEffect } from "react";
 import { useColorScheme } from "react-native";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import { useCardReturns } from "@/lib/card";
 import { NowProvider } from "@/lib/now";
 import { OpeningProvider, useOpening } from "@/lib/opening";
+import { makeChannels, useTouchedNotices } from "@/lib/phone-notices";
 import { whereFor } from "@/lib/where-rules";
 import { Loading, Problem } from "@/ui/pieces";
 import { useColors } from "@/ui/theme";
@@ -22,6 +24,8 @@ import { useColors } from "@/ui/theme";
  */
 export default function RootLayout() {
   const dark = useColorScheme() === "dark";
+  // Android's notification channels, before anything could be sent to this phone (lib/phone-notices.ts).
+  useEffect(() => void makeChannels(), []);
   return (
     <SafeAreaProvider>
       <ThemeProvider value={dark ? DarkTheme : DefaultTheme}>
@@ -39,6 +43,8 @@ function Opened() {
   const colors = useColors();
   // A bank's approval page hands the person back to the app by a link; Stripe's kit is told (an iPhone needs it).
   useCardReturns();
+  // A touched notification is followed for the person whose screens are open, and for nobody else (lib/phone-notices.ts).
+  useTouchedNotices(opening.kind !== "ready" ? undefined : whereFor(opening.start) === "home" ? (opening.start.me?.id ?? null) : null);
   if (opening.kind === "ready") {
     const where = whereFor(opening.start);
     const me = opening.start.me;
