@@ -12,7 +12,7 @@ import { ensurePayoutAccount, payoutSetupLink, PayoutSetupError, publicAppUrl } 
 import { MoneyError } from "@/lib/payments/operations";
 import { isAutomatic } from "@/lib/profiles/bio-check";
 import { priceCents, saveCancelRuleFor } from "@/lib/profiles/hosting-steps";
-import { HOSTING_WORDS } from "@/lib/profiles/hosting-words";
+import { ACCOUNT_WORDS, accountAdded, accountReadyWords, HOSTING_WORDS } from "@/lib/profiles/hosting-words";
 import {
   addSocialName,
   answerHostBox,
@@ -173,7 +173,7 @@ export async function addSocial(formData: FormData) {
   try {
     const network = String(formData.get("network") ?? "");
     await addSocialName(user.id, network, String(formData.get("name") ?? ""));
-    notice = `Added. Now put the code shown below in ${network === "youtube" ? "that channel's description" : "that account's bio"}, then press "${isAutomatic(network) ? "Check now" : "I've done it"}".`;
+    notice = accountAdded(network, isAutomatic(network));
   } catch (error) {
     notice = problem(error);
   }
@@ -189,19 +189,7 @@ export async function socialReady(formData: FormData) {
   let notice: string;
   try {
     const { outcome, network, nameKey } = await socialNameReady(user.id, String(formData.get("id") ?? ""));
-    const tryLater = "We could not check right now. Please try again in a few minutes.";
-    notice = {
-      waiting: `Thank you. We will look at the account and confirm it. Keep the code in ${network === "youtube" ? "the channel's description" : "the bio"} until then.`,
-      confirmed: "Account confirmed. You can remove the code.",
-      not_found: `We looked at @${nameKey} and did not find the code. Save it, wait a minute, and press Check now again.`,
-      no_account: `We could not read @${nameKey}. Check the name.${network === "instagram" ? " On Instagram it must be a Creator or Business account, which is free to switch to in Instagram's settings." : ""}`,
-      unavailable: tryLater,
-      busy: "Many people are checking right now. Please try again in a little while.",
-      too_soon: "Please wait a moment before checking again.",
-      limit: "You have checked many times. Please try again in an hour.",
-      gone: "This check made no change. Look at the account below to see where it stands.",
-      taken: "That account is already confirmed for another host. If it is yours, write to us.",
-    }[outcome];
+    notice = accountReadyWords(outcome, network, nameKey);
   } catch (error) {
     notice = problem(error);
   }
@@ -213,7 +201,7 @@ export async function removeSocial(formData: FormData) {
   let notice: string;
   try {
     await removeSocialName(user.id, String(formData.get("id") ?? ""));
-    notice = "That account is no longer on your profile.";
+    notice = ACCOUNT_WORDS.removed;
   } catch (error) {
     notice = problem(error);
   }
