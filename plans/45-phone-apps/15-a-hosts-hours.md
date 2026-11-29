@@ -205,3 +205,21 @@ step; and the count that failed without a Stripe key.
 **Not taken:** the time-off chooser starts on "tomorrow" by the phone's own date (she picks
 the day herself); an app built before this part would not understand the new step's place
 (no such app is in anyone's hands).
+
+**Astra's second look (29 November 2026).** The guard of point 1 holds in all three positions
+of the switch, every change that can shorten her week reaches the saving with a mark or the
+guard, and the look-only step cannot save. Three follow-up points:
+
+- *A look could make a calendar row for a host who has none (taken).* It no longer does.
+- *If the look after a refused "Save" got no answer, the step was dropped (taken).* The step
+  now stays as it was, with the refusal said. And when the look says why the step can no
+  longer be shown, that reason is what she reads back on her calendar.
+- *Saving "Your choices" sends all six settings (not taken).* Maya opens the phone, changes
+  her time zone on the website, and then, without the phone's screen having been read again,
+  saves a new break on the phone: the old zone goes back with it. The website's own form
+  does exactly the same from a page that was opened earlier, and the phone reads again each
+  time the screen comes to the front. Left as the website has it.
+
+Smaller, taken: an iPhone's open wheels close when their form is emptied. `app-calendar-check`
+stands at 56.
+

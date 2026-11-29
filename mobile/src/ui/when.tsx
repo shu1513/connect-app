@@ -18,6 +18,12 @@ import { Button, Words } from "./pieces";
  */
 export function WhenField({ label, kind, value, onChange, disabled = false }: { label: string; kind: "clock" | "moment"; value: string; onChange: (value: string) => void; disabled?: boolean }) {
   const [draft, setDraft] = useState<Date | null>(null);
+  // When the form is emptied (its step was done), wheels that are still open are closed with it.
+  const [seen, setSeen] = useState(value);
+  if (seen !== value) {
+    setSeen(value);
+    if (!value) setDraft(null);
+  }
   const shown = kind === "clock" ? value : stampWords(value);
   const start = () => (kind === "clock" ? clockDate(value) : stampDate(value));
   const written = (chosen: Date) => (kind === "clock" ? clockOf(chosen) : stampOf(chosen));

@@ -246,6 +246,9 @@ async function main() {
     const olgasNow = await db.select().from(schema.weeklyHours).where(eq(schema.weeklyHours.hostId, olga.id));
     check("another host's hours can be neither removed nor replaced", said(notHers[1]) === `refused: ${CALENDAR_WORDS.hoursGone}` && olgasNow.length === 1 && olgasNow[0].id === olgasHours.id && olgasNow[0].startMinute === 600 && (await hoursOf(maya)).length === 2);
     check("choices for members, or a look at the step for a cut, sent with hours that are only added: refused, nothing added", said(await post(maya, "hours", { add: { weekday: 5, from: "10:00", to: "11:00" }, cut: { mark: "x", members: [] } })) === `refused: ${CALENDAR_WORDS.hoursGone}` && said(await post(maya, "hours", { add: { weekday: 5, from: "10:00", to: "11:00" }, look: true })) === `refused: ${CALENDAR_WORDS.hoursGone}` && (await hoursOf(maya)).length === 2);
+    // Olga never opened her calendar: she has no calendar row. Asking only to look makes none.
+    const olgaLooks = await post(olga, "hours", { remove: randomUUID(), look: true });
+    check("a look at the step for hours that are not there is refused, and makes no calendar for a host who has none", said(olgaLooks) === `refused: ${CALENDAR_WORDS.hoursGone}` && (await calendarOf(olga)) === undefined);
     const wednesday = (await read(maya)).hours.list[1];
     check("a stretch removed (a cut that touches nobody is saved directly): the website's sentence", said(await post(maya, "hours", { remove: wednesday.id })) === CALENDAR_WORDS.hoursRemoved && lines(await read(maya)) === "Tuesday, 22:00 to 24:00");
 

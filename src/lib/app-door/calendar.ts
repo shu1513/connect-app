@@ -217,7 +217,8 @@ export async function changeHoursFor(person: Host, position: AppMemberships, sen
   const [removed] = change.remove !== undefined && isUuid(change.remove) ? await db.select().from(schema.weeklyHours).where(and(eq(schema.weeklyHours.id, change.remove), eq(schema.weeklyHours.hostId, person.id))) : [];
   if (!full && (change.add?.membersOnly || removed?.membersOnly || choices)) throw new CalendarError(CALENDAR_WORDS.touchesMembers);
   if (change.add?.membersOnly && !(await mayKeepMemberHours(person.id))) throw new CalendarError(change.remove === undefined ? CALENDAR_WORDS.membersNotYetAdd : CALENDAR_WORDS.membersNotYetKeep);
-  await calendarOf(person.id, person.timeZone);
+  // (A look saves nothing, so it makes no calendar either.)
+  if (sent.look !== true) await calendarOf(person.id, person.timeZone);
 
   // Choices for members, and a look at the step, belong to a stretch that is removed or changed (the website's step says the same).
   if ((choices || sent.look === true) && change.remove === undefined) throw new CalendarError(CALENDAR_WORDS.hoursGone);

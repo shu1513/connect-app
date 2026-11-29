@@ -109,6 +109,21 @@ export default function HostCalendarScreen() {
         setBusy(null);
         return;
       }
+      if (again.ok || again.code === "unreachable") {
+        // The look itself got no answer that can be read. The step stays as it was, with the refusal said: pressing
+        // "Save" again is refused again and looks again; nothing can be saved from it that she was not shown.
+        setCut((now) => (now ? { ...now, notice: words } : now));
+        working.current = false;
+        setBusy(null);
+        return;
+      }
+      // The step can no longer be shown, and the server says why (the hours are gone, or the week is no longer made shorter).
+      setCut(null);
+      if (!(await read())) setPage(null);
+      setSaid(again.message);
+      working.current = false;
+      setBusy(null);
+      return;
     }
     // The step for a cut is over: a new press shows it as things stand then.
     setCut(null);
