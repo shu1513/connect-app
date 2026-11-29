@@ -575,6 +575,11 @@ export const bookings = pgTable(
     stripePaymentMethodId: text("stripe_payment_method_id"),
     /** For a booking made as a member (source "member"): the membership month its time comes from. */
     monthId: uuid("month_id").references((): AnyPgColumn => membershipMonths.id),
+    /**
+     * For a request for a time the host kept for this customer (plans/56): that kept time. Such a
+     * request becomes a call in the step that sends it, so it never waits for an answer.
+     */
+    keptTimeId: uuid("kept_time_id").references((): AnyPgColumn => keptTimes.id),
     callId: uuid("call_id")
       .unique()
       .references(() => calls.id),
@@ -594,6 +599,33 @@ export const bookings = pgTable(
     index("bookings_customer_idx").on(t.customerId, t.stage),
     index("bookings_stage_idx").on(t.stage),
   ],
+);
+
+/**
+ * A time a host keeps for one person (plans/56-a-time-for-one-person.md): an exact start and a
+ * length. While it is open (not ended, and its start still to come) nobody else can ask the host
+ * for anything that touches it, and that one person can book it without waiting for an answer.
+ * It ends when it is booked or when the host removes it; a start that has passed ends nothing
+ * here, the row is simply no longer open. Start and length never change.
+ */
+export const keptTimes = pgTable(
+  "kept_times",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    hostId: text("host_id")
+      .notNull()
+      .references(() => user.id),
+    customerId: text("customer_id")
+      .notNull()
+      .references(() => user.id),
+    startsAt: timestamp("starts_at", { withTimezone: true }).notNull(),
+    lengthMinutes: integer("length_minutes").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    endedAt: timestamp("ended_at", { withTimezone: true }),
+    /** How it ended: "booked" or "removed". */
+    endedHow: text("ended_how"),
+  },
+  (t) => [index("kept_times_host_idx").on(t.hostId), index("kept_times_customer_idx").on(t.customerId)],
 );
 
 /**
@@ -2843,6 +2875,7 @@ export type Project = typeof projects.$inferSelect;
 export type ProjectPost = typeof projectPosts.$inferSelect;
 
 export type Booking = typeof bookings.$inferSelect;
+export type KeptTime = typeof keptTimes.$inferSelect;
 export type HostCalendar = typeof hostCalendars.$inferSelect;
 export type Payment = typeof payments.$inferSelect;
 export type CallExtension = typeof callExtensions.$inferSelect;

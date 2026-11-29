@@ -9,12 +9,15 @@ import {
   calendarOf,
   changeWeeklyHours,
   mayKeepMemberHours,
+  momentIn,
   previewWeeklyHoursChange,
   removeTimeOff,
   saveCalendarChoices,
   type HoursChange,
   type MemberChoice,
 } from "@/lib/booking/calendar";
+import { keepTime, removeKeptTime } from "@/lib/booking/kept-times";
+import { KEPT_WORDS } from "@/lib/booking/kept-words";
 import { hostMinutes } from "@/lib/membership/room";
 import { lengthRange } from "@/lib/booking/rules";
 import { withNotice } from "@/lib/notice";
@@ -92,6 +95,36 @@ export async function removeOff(formData: FormData) {
   let notice = "That time off was removed.";
   try {
     await removeTimeOff(user.id, String(formData.get("id") ?? ""));
+  } catch (error) {
+    notice = problem(error);
+  }
+  back(notice);
+}
+
+// ---------------------------------------------------------------------------
+// A time kept for one person (plans/56-a-time-for-one-person.md)
+// ---------------------------------------------------------------------------
+
+/** The host keeps a time for one person. The typed day and time are read in her calendar's time zone, as time off is. */
+export async function keepTimeAction(formData: FormData) {
+  const user = await requireActiveUser();
+  let notice: string;
+  try {
+    const calendar = await calendarOf(user.id, user.timeZone);
+    const customerId = String(formData.get("person") ?? "");
+    await keepTime({ hostId: user.id, customerId, startsAt: momentIn(calendar.timeZone, String(formData.get("start") ?? "")), lengthMinutes: Number(formData.get("length")), now: new Date() });
+    notice = KEPT_WORDS.kept;
+  } catch (error) {
+    notice = problem(error);
+  }
+  back(notice);
+}
+
+export async function removeKeptAction(formData: FormData) {
+  const user = await requireActiveUser();
+  let notice: string = KEPT_WORDS.removed;
+  try {
+    await removeKeptTime({ hostId: user.id, keptTimeId: String(formData.get("id") ?? ""), now: new Date() });
   } catch (error) {
     notice = problem(error);
   }

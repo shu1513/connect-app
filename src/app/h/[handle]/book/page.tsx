@@ -6,7 +6,7 @@ import { LocalTime } from "@/components/local-time";
 import { isHostToo } from "@/lib/booking/bookings";
 import { gatherBookPage } from "@/lib/booking/book-page";
 import { BOOK_WORDS, bookPoints, cardTermsWords, type Part } from "@/lib/booking/book-words";
-import { MEMBER_END_NOW_RULE } from "@/lib/booking/rules";
+import { isUuid, MEMBER_END_NOW_RULE } from "@/lib/booking/rules";
 import { whenFor } from "@/lib/booking/emails";
 import { CARD_CONSENT_VERSION, LIMITS } from "@/lib/booking/rules";
 import { readNotice } from "@/lib/notice";
@@ -46,9 +46,18 @@ export default async function BookPage(props: PageProps<"/h/[handle]/book">) {
   // A page hidden from the public still opens for a member of this host (asked of the membership's own access rules).
   const profile = (await publicProfile(handle)) ?? (person && !person.closed ? await hostForMemberByHandle(person.id, handle) : null);
   if (!profile) notFound();
-  const asMember = query.as === "member";
+  // A time this host keeps for the person looking (plans/56): the address carries its id, and the start and the length
+  // are read from the kept time itself, whatever else the address says. It is booked as an ordinary request, also by a member.
+  const kept = query.kept;
+  const asMember = query.as === "member" && kept === undefined;
   // This page's own address, to come back to after logging in or signing up. Opened without a time, that is the host's page.
-  const here = typeof start === "string" && typeof length === "string" ? `/h/${profile.handle}/book?${asMember ? "as=member&" : ""}length=${encodeURIComponent(length)}&start=${encodeURIComponent(start)}` : `/h/${profile.handle}`;
+  // A kept time's id is kept through all of it (only an id as the database makes them is ever put into an address).
+  const here =
+    typeof kept === "string" && isUuid(kept)
+      ? `/h/${profile.handle}/book?kept=${kept}`
+      : typeof start === "string" && typeof length === "string"
+        ? `/h/${profile.handle}/book?${asMember ? "as=member&" : ""}length=${encodeURIComponent(length)}&start=${encodeURIComponent(start)}`
+        : `/h/${profile.handle}`;
   if (!person || person.closed || !person.emailVerified) redirect(`/login?next=${encodeURIComponent(here)}`);
   if (!person.welcomed) redirect(`/welcome?next=${encodeURIComponent(here)}`);
 
@@ -57,7 +66,7 @@ export default async function BookPage(props: PageProps<"/h/[handle]/book">) {
   const now = new Date();
   if (asMember) return <MemberBook profile={profile} person={person} minutes={Number(length)} startsAt={new Date(String(start))} now={now} problem={problem} here={here} />;
   // What this page shows is gathered in one place, for this page and for the phone app (book-page.ts).
-  const page = await gatherBookPage(person, profile, { start, length }, now);
+  const page = await gatherBookPage(person, profile, { start, length, kept }, now);
 
   if (page.kind === "gone") {
     return (
@@ -81,7 +90,9 @@ export default async function BookPage(props: PageProps<"/h/[handle]/book">) {
   }
   if (page.kind === "confirm_id") return <ConfirmIdFirst reason={page.reason} hostName={profile.displayName} next={here} />;
   const { offer, startsAt, minutes, totalCents: total, paid } = page;
-  const points = bookPoints({ hostName: profile.displayName, totalCents: total, freeCancelMinutes: offer.freeCancelMinutes, answerBy: page.answerBy, payBy: page.payBy, hostToo: page.hostToo });
+  // For a kept time the sentences say what really happens: the call is booked at once, and nobody else can ask for it.
+  const forKept = page.keptTimeId !== null;
+  const points = bookPoints({ hostName: profile.displayName, totalCents: total, freeCancelMinutes: offer.freeCancelMinutes, answerBy: page.answerBy, payBy: page.payBy, hostToo: page.hostToo, kept: forKept });
 
   return (
     <SitePage className="mx-auto w-full max-w-xl px-4 py-12">
@@ -90,7 +101,7 @@ export default async function BookPage(props: PageProps<"/h/[handle]/book">) {
           ← Other times
         </Link>
       </p>
-      <h1 className="mt-4 text-2xl font-semibold">{BOOK_WORDS.title(profile.displayName)}</h1>
+      <h1 className="mt-4 text-2xl font-semibold">{forKept ? BOOK_WORDS.keptTitle(profile.displayName) : BOOK_WORDS.title(profile.displayName)}</h1>
 
       {problem && (
         <p role="alert" className="mt-4 rounded border border-red-600 p-3 text-sm">
@@ -112,43 +123,61 @@ export default async function BookPage(props: PageProps<"/h/[handle]/book">) {
         </div>
       </dl>
 
-      <section className="mt-6 rounded border border-neutral-400 p-4 text-sm">
-        <h2 className="font-semibold">{BOOK_WORDS.pointsTitle(profile.displayName)}</h2>
-        <SellerLine hostId={profile.userId} name={profile.displayName} />
-        <ul className="mt-2 list-disc space-y-1 pl-5">
-          {points.map((point, index) => (
-            <li key={index}>
-              <Sentence parts={point} />
-            </li>
-          ))}
-        </ul>
-      </section>
+      {/* A kept time the person cannot book right now, because they are taken then themselves: said plainly, with no promise and no button. */}
+      {page.ownTaken && (
+        <section className="mt-6 rounded border border-neutral-400 p-4 text-sm" data-own-taken>
+          <p>{BOOK_WORDS.keptOwnTaken}</p>
+          <p className="mt-2">
+            <Link href="/" className="inline-flex min-h-11 items-center underline underline-offset-2">
+              {BOOK_WORDS.keptOwnTakenLink}
+            </Link>
+          </p>
+        </section>
+      )}
 
-      <form action={sendRequest} className="mt-6 space-y-4 text-sm">
-        <input type="hidden" name="handle" value={profile.handle} />
-        <input type="hidden" name="start" value={startsAt.toISOString()} />
-        <input type="hidden" name="length" value={minutes} />
-        <input type="hidden" name="requestKey" value={randomUUID()} />
-        {/* What this page showed. If the host has changed either since, the request is not sent. */}
-        <input type="hidden" name="seenPrice" value={offer.pricePer15Cents} />
-        <input type="hidden" name="seenFreeCancel" value={offer.freeCancelMinutes} />
-        <label className="block">
-          {BOOK_WORDS.note(profile.displayName)}
-          <textarea name="note" rows={3} maxLength={LIMITS.noteMax} className="mt-1 w-full rounded border border-neutral-400 bg-transparent px-3 py-2" />
-        </label>
-        {paid && (
-          <label className="flex items-start gap-2">
-            <input type="checkbox" name="cardTerms" required className="mt-1" />
-            {/* Which wording this box stands beside. If it has been changed by the time the form arrives, nothing is sent. */}
-            <input type="hidden" name="cardTermsVersion" value={CARD_CONSENT_VERSION} />
-            <span>{cardTermsWords(total)}</span>
-          </label>
-        )}
-        {page.idConfirmed && <p className="opacity-70">{BOOK_WORDS.idLine(profile.displayName)}</p>}
-        <button type="submit" className="w-full rounded bg-blue-600 px-4 py-2 font-medium text-white">
-          {BOOK_WORDS.button(paid)}
-        </button>
-      </form>
+      {!page.ownTaken && (
+        <>
+          <section className="mt-6 rounded border border-neutral-400 p-4 text-sm">
+            <h2 className="font-semibold">{forKept ? BOOK_WORDS.keptPointsTitle : BOOK_WORDS.pointsTitle(profile.displayName)}</h2>
+            <SellerLine hostId={profile.userId} name={profile.displayName} />
+            <ul className="mt-2 list-disc space-y-1 pl-5">
+              {points.map((point, index) => (
+                <li key={index}>
+                  <Sentence parts={point} />
+                </li>
+              ))}
+            </ul>
+          </section>
+
+          <form action={sendRequest} className="mt-6 space-y-4 text-sm">
+            <input type="hidden" name="handle" value={profile.handle} />
+            <input type="hidden" name="start" value={startsAt.toISOString()} />
+            <input type="hidden" name="length" value={minutes} />
+            <input type="hidden" name="requestKey" value={randomUUID()} />
+            {/* A kept time: its id. The start and the length above then count for nothing; they are read from the kept time when the request is made. */}
+            {page.keptTimeId && <input type="hidden" name="kept" value={page.keptTimeId} />}
+            {/* What this page showed. If the host has changed either since, the request is not sent. */}
+            <input type="hidden" name="seenPrice" value={offer.pricePer15Cents} />
+            <input type="hidden" name="seenFreeCancel" value={offer.freeCancelMinutes} />
+            <label className="block">
+              {BOOK_WORDS.note(profile.displayName)}
+              <textarea name="note" rows={3} maxLength={LIMITS.noteMax} className="mt-1 w-full rounded border border-neutral-400 bg-transparent px-3 py-2" />
+            </label>
+            {paid && (
+              <label className="flex items-start gap-2">
+                <input type="checkbox" name="cardTerms" required className="mt-1" />
+                {/* Which wording this box stands beside. If it has been changed by the time the form arrives, nothing is sent. */}
+                <input type="hidden" name="cardTermsVersion" value={CARD_CONSENT_VERSION} />
+                <span>{cardTermsWords(total)}</span>
+              </label>
+            )}
+            {page.idConfirmed && <p className="opacity-70">{BOOK_WORDS.idLine(profile.displayName)}</p>}
+            <button type="submit" className="w-full rounded bg-blue-600 px-4 py-2 font-medium text-white">
+              {forKept ? BOOK_WORDS.keptButton(paid) : BOOK_WORDS.button(paid)}
+            </button>
+          </form>
+        </>
+      )}
     </SitePage>
   );
 }

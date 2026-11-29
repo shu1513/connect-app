@@ -214,6 +214,43 @@ export function answerDeadline(input: Terms & { requestedAt: Date }): Date {
   return new Date(Math.min(usual, latest));
 }
 
+/**
+ * A time a host keeps for one person (plans/56-a-time-for-one-person.md): how many she can keep
+ * open at once, for everyone together and for one person, and how far ahead.
+ */
+export const KEPT = { perHost: 10, perPerson: 2, daysAhead: 90 } as const;
+
+/**
+ * Whether a kept time with this start can be booked at this moment, as far as the clock goes. The
+ * same rules as for any request, with the host's own notice counted as zero (keeping the time was
+ * her own choice): the start is not too soon to be asked for and paid, and a time to answer
+ * counted from now has not already passed. Without the second, a free call less than 2 hours
+ * ahead could be kept and then never be fixed.
+ */
+export function keptStartBookable(input: Terms & { now: Date }): boolean {
+  const earliest = earliestStartFor({ now: input.now, paid: input.paid, freeCancelMinutes: input.freeCancelMinutes, noticeHours: 0 });
+  return input.startsAt >= earliest && answerDeadline({ ...input, requestedAt: input.now }) > input.now;
+}
+
+/**
+ * The last moment at which a kept time with this start can still be booked by the clock: the start less the lead
+ * that `keptStartBookable` asks for. (A paid time can be booked up to and at this moment, a free one until just
+ * before it.) After it, the email that tells the person about the kept time is not worth sending.
+ */
+export function keptBookableUntil(input: Terms): Date {
+  return new Date(input.startsAt.getTime() - keptLeadHours(input) * HOUR);
+}
+
+/** How many hours ahead that rule asks for, in round numbers, for the sentence that tells a host her start is too soon. */
+export function keptLeadHours(input: { paid: boolean; freeCancelMinutes: number }): number {
+  return input.paid ? Math.max(input.freeCancelMinutes * MINUTE, PAY_LEAD_MS) / HOUR + 8 : 2;
+}
+
+/** Whether a call from `start` to `end` (its break included) touches a stretch somebody is taken for. */
+export function touches(taken: { start: Date; end: Date }, start: Date, end: Date): boolean {
+  return taken.start < end && taken.end > start;
+}
+
 export type Stage = "card" | "paying" | "waiting" | "accepted" | "declined" | "passed_over" | "ran_out" | "taken_back" | "cancelled";
 
 const NEXT: Record<Stage, Stage[]> = {

@@ -7,20 +7,21 @@ import { useEffect, useMemo, useState } from "react";
 
 /**
  * The customer saves a card for a paid request, in Stripe's own form.
- * Nothing is held or charged by this step.
+ * Nothing is held or charged by this step. `button`: the words on its button, which say what
+ * saving the card does (it sends the request; for a time the host kept, it books the call).
  */
-export function CardStep({ bookingId, clientSecret, publishableKey }: { bookingId: string; clientSecret: string; publishableKey: string }) {
+export function CardStep({ bookingId, clientSecret, publishableKey, button }: { bookingId: string; clientSecret: string; publishableKey: string; button: string }) {
   const stripe = useMemo(() => loadStripe(publishableKey), [publishableKey]);
   return (
     <div className="mt-4 rounded bg-white p-4">
       <Elements stripe={stripe} options={{ clientSecret }}>
-        <CardForm bookingId={bookingId} clientSecret={clientSecret} />
+        <CardForm bookingId={bookingId} clientSecret={clientSecret} button={button} />
       </Elements>
     </div>
   );
 }
 
-function CardForm({ bookingId, clientSecret }: { bookingId: string; clientSecret: string }) {
+function CardForm({ bookingId, clientSecret, button }: { bookingId: string; clientSecret: string; button: string }) {
   const stripe = useStripe();
   const elements = useElements();
   const router = useRouter();
@@ -78,7 +79,7 @@ function CardForm({ bookingId, clientSecret }: { bookingId: string; clientSecret
         </p>
       )}
       <button type="submit" disabled={!stripe || busy} className="mt-4 w-full rounded bg-blue-600 px-4 py-2 font-medium text-white disabled:opacity-50">
-        {busy ? "Saving your card…" : "Save card and send request"}
+        {busy ? "Saving your card…" : button}
       </button>
     </form>
   );

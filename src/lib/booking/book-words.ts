@@ -42,25 +42,43 @@ export const BOOK_WORDS = {
   note: (hostName: string) => `What would you like to talk about? (optional, up to ${LIMITS.noteMax} characters; ${hostName} sees it, and Connect only if one of you reports the other)`,
   idLine: (hostName: string) => `${hostName} can see that your ID is confirmed, never your ID or the name on it.`,
   button: (paid: boolean) => (paid ? "Continue to card details" : "Send request"),
+  /** For a time the host kept for this person (plans/56-a-time-for-one-person.md): nothing is asked, the call is booked. */
+  keptTitle: (hostName: string) => `Book the time ${hostName} kept for you`,
+  keptPointsTitle: "What happens when you book this time",
+  keptButton: (paid: boolean) => (paid ? "Continue to card details" : "Book this call"),
+  /** In place of the promise and the button, when the person is already taken at the kept time by something of their own. */
+  keptOwnTaken: `You already have a request or a call at that time, or within ${AFTER_CALL_MINUTES} minutes of it. You can book this time once that one is taken back or cancelled.`,
+  keptOwnTakenLink: "See your calls and requests",
 } as const;
 
 /**
  * The points a customer reads before sending the request: that it is a request, by when the
  * answer comes, what it keeps free, and, for a paid call, everything about the money.
  */
-export function bookPoints(input: { hostName: string; totalCents: number; freeCancelMinutes: number; answerBy: Date; payBy: Date; hostToo: boolean }): Part[][] {
+export function bookPoints(input: { hostName: string; totalCents: number; freeCancelMinutes: number; answerBy: Date; payBy: Date; hostToo: boolean; kept?: boolean }): Part[][] {
   const { hostName } = input;
   const total = formatMoney(input.totalCents);
-  const points: Part[][] = [
-    [{ bold: "This is a request, not a reservation." }, ` Other people may ask for the same time, and ${hostName} chooses.`],
-    ["You will have an answer by ", { time: input.answerBy.toISOString() }, ". If there is none by then, the request ends by itself."],
-    [`While you wait, this time is kept for this request in your own Connect calendar: you cannot ask for another call that overlaps it or starts in the ${AFTER_CALL_MINUTES} minutes after it.`],
-  ];
-  if (input.hostToo) points.push([{ bold: "You are a host too:" }, " while this request waits, and during the call, nobody can book you at this time."]);
-  points.push(["You can take the request back for free at any time before it is accepted."]);
+  // `kept`: a time the host keeps for this person (plans/56, decision 7). The call is fixed as soon as the request is
+  // sent (for a paid call: as soon as the card is saved), so nothing here speaks of waiting, of other people asking,
+  // or of taking the request back.
+  const points: Part[][] = input.kept
+    ? [
+        [{ bold: "This time is kept for you." }, ` Nobody else can ask ${hostName} for it.`],
+        [
+          { bold: input.totalCents > 0 ? "Your call is booked as soon as your card is saved." : "Your call is booked as soon as you press the button." },
+          ` ${hostName} has already said yes by keeping this time, so there is no waiting for an answer.`,
+        ],
+      ]
+    : [
+        [{ bold: "This is a request, not a reservation." }, ` Other people may ask for the same time, and ${hostName} chooses.`],
+        ["You will have an answer by ", { time: input.answerBy.toISOString() }, ". If there is none by then, the request ends by itself."],
+        [`While you wait, this time is kept for this request in your own Connect calendar: you cannot ask for another call that overlaps it or starts in the ${AFTER_CALL_MINUTES} minutes after it.`],
+      ];
+  if (input.hostToo) points.push([{ bold: "You are a host too:" }, input.kept ? " nobody can book you during this call, and requests to you for that time end." : " while this request waits, and during the call, nobody can book you at this time."]);
+  if (!input.kept) points.push(["You can take the request back for free at any time before it is accepted."]);
   if (input.totalCents > 0) {
     points.push(
-      [{ bold: "Nothing is held or charged now." }, ` If your request is accepted, ${total} is held on your card 2 days before the call (or right away, if the call is sooner). You do not need to come back for that.`],
+      [{ bold: "Nothing is held or charged now." }, ` ${input.kept ? `${total} is` : `If your request is accepted, ${total} is`} held on your card 2 days before the call (or right away, if the call is sooner). You do not need to come back for that.`],
       [
         `After the call you are charged for the time ${hostName} was in the call during the booked time, never more than ${total}. `,
         { bold: "That includes time they spend waiting if you are late or do not join." },
