@@ -5,10 +5,11 @@
  * person looking, whether the time can still be asked for and on what terms.
  */
 import "server-only";
+import { db } from "@/db";
 import { isBlockedEitherWay } from "@/lib/safety/block-check";
 import { identityState } from "@/lib/safety/identity";
 import { bookedTotalCents } from "@/lib/payments/pricing";
-import { isHostToo, offerOf, openTimes, type Offer } from "./bookings";
+import { isHostToo, keptTimeToBook, offerOf, openTimes, type Offer } from "./bookings";
 import { whenFor } from "./emails";
 import { answerDeadline, payCutoff } from "./rules";
 
@@ -35,14 +36,26 @@ export type BookPage =
       hostZoneTime: string;
       /** The person asking is a host too: the call takes time out of their own calendar. */
       hostToo: boolean;
+      /**
+       * The time is one the host keeps for this person (plans/56-a-time-for-one-person.md): its id, and null for
+       * every other time. Such a call is booked as soon as the request is sent, so `answerBy` means nothing for it.
+       */
+      keptTimeId: string | null;
     };
 
-export async function gatherBookPage(person: { id: string }, host: { userId: string }, asked: { start: unknown; length: unknown }, now: Date): Promise<BookPage> {
-  const minutes = Number(asked.length);
-  const startsAt = new Date(String(asked.start));
+/**
+ * `asked.kept`: the id of a time the host keeps for this person (only the website's page hands one in). The start
+ * and the length are then the kept time's own, whatever else the address says, and whether it can be booked is
+ * asked of the one rule for that (`keptTimeToBook`): a kept time that fails it looks like any time that is gone.
+ */
+export async function gatherBookPage(person: { id: string }, host: { userId: string }, asked: { start: unknown; length: unknown; kept?: unknown }, now: Date): Promise<BookPage> {
   const offer = await offerOf(host.userId);
-  const open = offer && offer.lengths.includes(minutes) && !Number.isNaN(startsAt.getTime()) ? await openTimes(offer, minutes, now) : [];
-  const stillOpen = open.some((o) => o.getTime() === startsAt.getTime());
+  const forKept = asked.kept !== undefined;
+  const kept = forKept && offer ? await keptTimeToBook(db, { keptTimeId: String(asked.kept), customerId: person.id, offer, now }) : null;
+  const minutes = forKept ? (kept?.lengthMinutes ?? 0) : Number(asked.length);
+  const startsAt = kept ? kept.startsAt : new Date(String(asked.start));
+  const open = !forKept && offer && offer.lengths.includes(minutes) && !Number.isNaN(startsAt.getTime()) ? await openTimes(offer, minutes, now) : [];
+  const stillOpen = forKept ? kept !== null : open.some((o) => o.getTime() === startsAt.getTime());
   // A block either way looks, from here, exactly like a time that is no longer open.
   if (!offer || !stillOpen || (await isBlockedEitherWay(person.id, host.userId))) return { kind: "gone", minutes };
   if (person.id === host.userId) return { kind: "own" };
@@ -63,5 +76,6 @@ export async function gatherBookPage(person: { id: string }, host: { userId: str
     payBy: payCutoff(startsAt, offer.freeCancelMinutes),
     hostZoneTime: whenFor({ timeZone: offer.timeZone }, startsAt),
     hostToo: await isHostToo(person.id),
+    keptTimeId: kept?.id ?? null,
   };
 }

@@ -16,7 +16,7 @@
  *   - The database itself refuses a longer call that would overlap anything
  *     else either person is taken for.
  */
-import { and, asc, desc, eq, gte, inArray, isNotNull, lte, ne, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gte, inArray, isNotNull, isNull, lte, ne, or, sql } from "drizzle-orm";
 import { whyNoNewPayment } from "@/lib/disputes/paying";
 import { db, schema } from "@/db";
 import type { Call, CallExtension, Payment } from "@/db/schema";
@@ -86,7 +86,9 @@ async function whyNot(reader: Reader, call: Call, now: Date): Promise<string | n
  * How many more minutes fit after this call's end: before the host's next
  * thing (leaving the break fixed on this booking) and before the customer's.
  * The host's weekly hours and time off do not limit it: the host is there and
- * says yes themselves. Zero for a call that has no booking behind it.
+ * says yes themselves. A time the host keeps for one person does limit it, like
+ * any call of hers: the minutes end where a kept time begins (plans/56,
+ * decision 5). Zero for a call that has no booking behind it.
  */
 async function minutesFitting(reader: Reader, call: Call): Promise<number> {
   const [booking] = await reader.select({ id: schema.bookings.id, breakMinutes: schema.bookings.breakMinutes }).from(schema.bookings).where(eq(schema.bookings.callId, call.id));
@@ -101,7 +103,17 @@ async function minutesFitting(reader: Reader, call: Call): Promise<number> {
       .limit(1);
     return next?.startsAt ?? null;
   };
-  return minutesThatFit({ startsAt: call.startsAt, endsAt: call.endsAt, breakMinutes: booking.breakMinutes, hostNextAt: await nextFor(call.hostId), customerNextAt: await nextFor(call.customerId) });
+  // The host's next kept time that has not ended. (The list of taken times knows nothing of kept times. A kept time
+  // never overlaps a call of hers, so one that starts at or after this call's start comes after it too.)
+  const [kept] = await reader
+    .select({ startsAt: schema.keptTimes.startsAt })
+    .from(schema.keptTimes)
+    .where(and(eq(schema.keptTimes.hostId, call.hostId), isNull(schema.keptTimes.endedAt), gte(schema.keptTimes.startsAt, call.startsAt)))
+    .orderBy(asc(schema.keptTimes.startsAt))
+    .limit(1);
+  const hostNext = await nextFor(call.hostId);
+  const hostNextAt = kept && (!hostNext || kept.startsAt < hostNext) ? kept.startsAt : hostNext;
+  return minutesThatFit({ startsAt: call.startsAt, endsAt: call.endsAt, breakMinutes: booking.breakMinutes, hostNextAt, customerNextAt: await nextFor(call.customerId) });
 }
 
 export type AddTimeChoices = {

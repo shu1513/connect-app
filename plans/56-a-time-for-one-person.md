@@ -197,3 +197,38 @@ Not taken, with the reason:
   time can no longer be booked.
 - "Leave out the box on the host's page." Kept: a person who was told "a time is kept for you"
   and opens the host's page should find it there.
+
+## As built (28 November 2026)
+
+Built as planned, with these differences and additions:
+
+- **Where the one rule lives.** The plan put decision 7's rule in `kept-times.ts`. It is in
+  `bookings.ts` (`keptTimeToBook`), beside `takenAsHost`: the sending itself needs it there, and
+  `kept-times.ts` needs `bookings.ts`, so the other way round the two files would have needed
+  each other. `kept-times.ts` holds keeping, removing and the two lists. The plain parts (the
+  start that is far enough ahead, the limits) are in `rules.ts`.
+- **Two things were added to that rule** so that the box, the booking page and the sending can
+  never disagree: the kept length must still be one she offers, and she must still be able to
+  take paid calls if she charges. Sending a request already refused both; now the box and the
+  page do not offer such a time either. No new rule for the host: if she changes her lengths, a
+  time kept with an old length can simply no longer be booked, and she can remove it.
+- **The words beside the card box are unchanged** ("... if my request is accepted, to hold up to
+  ..."). They are the wording the card version names, and they stay true for a kept time: the
+  request is accepted, at once. The points above the box say what really happens.
+- **Two sentences outside the booking page were changed** because they would have been untrue:
+  the request's page says "enter your card to book the call" and, to the host, "They booked the
+  time you kept for them"; the "accepted" emails have their own subjects for a kept time ("Your
+  call with NAME is booked", "NAME booked the time you kept for them") and tell the host there
+  was nothing to accept. The phone app shows the same sentences for such a request if it is
+  opened there, because it reads them from the same file; nothing else in the apps changed.
+- **A clash found by the database** while a kept request is fixed can now be the host's as well
+  as the person's. For a kept time the sentence is "you or the host already have a request or a
+  call at that time, or right after it"; ordinary requests keep their sentence.
+- **Removing takes both calendars' locks**, the person's too, so that a block between the two
+  cannot come between "may they still be told" and the message.
+- **The name in "You are keeping that time for NAME"** and on the host's list is the person's
+  account name, the name she knows her customers by. In the list of people to choose from,
+  someone who was also her host appears under their host name, as on "People you have talked
+  to".
+- **Not built, as planned:** no helper job, nothing in `mobile/` or the app's addresses, no
+  second look in `answerExtension`, no shortcut on "People you have talked to".

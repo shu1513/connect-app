@@ -10,6 +10,8 @@ import { timeWords } from "@/lib/membership/rules";
 import { NOW } from "@/lib/booking/now-rules";
 import { REPORT_WORDS } from "@/lib/safety/report-words";
 import { firstLength, lengthWords } from "@/lib/booking/rules";
+import { keptTimePath } from "@/lib/booking/kept-times";
+import { KEPT_WORDS } from "@/lib/booking/kept-words";
 import { formatMoney } from "@/lib/payments/access";
 import { HostPhoto } from "@/components/host-photo";
 import { Rating } from "@/components/rating";
@@ -51,7 +53,7 @@ export default async function HostPublicPage(props: PageProps<"/h/[handle]">) {
   const viewer = await getUser();
   const query = await props.searchParams;
   const notice = readNotice(`/h/${profile.handle}`, query);
-  const { offer, follow, memberView, own, invitedUntil, memberChosen, memberTimes, chosen, starts, now, rating, languages, project, latestPost, mine, offerIdCheck } = await gatherHostPage(viewer, profile, query, { project: true });
+  const { offer, follow, memberView, own, invitedUntil, memberChosen, memberTimes, chosen, starts, now, rating, languages, project, latestPost, mine, offerIdCheck, keptForViewer } = await gatherHostPage(viewer, profile, query, { project: true, kept: true });
   // Whether she offers calls as a business or as a private person, by her own statement (plans/46, decision 10).
   const seller = await sellerLine(profile.userId, profile.displayName);
 
@@ -78,6 +80,26 @@ export default async function HostPublicPage(props: PageProps<"/h/[handle]">) {
         <p role="status" className="mt-4 rounded border border-neutral-400 p-3 text-sm">
           {notice}
         </p>
+      )}
+
+      {/* A time she keeps for the person looking (plans/56): at the top, each with its own link. Booked there, never from the lists below. */}
+      {keptForViewer.length > 0 && (
+        <section className={`${warm.card} mt-6`} data-kept-times>
+          <h2 className="text-lg font-semibold">{KEPT_WORDS.boxTitle(profile.displayName)}</h2>
+          <p className="mt-1 text-sm">{KEPT_WORDS.boxWords(profile.displayName)}</p>
+          <ul className="mt-3 space-y-2 text-sm">
+            {keptForViewer.map((kept) => (
+              <li key={kept.id} className="flex flex-wrap items-center gap-x-4 gap-y-1">
+                <span>
+                  <LocalTime iso={kept.startsAt.toISOString()} /> ({lengthWords(kept.lengthMinutes)})
+                </span>
+                <Link href={keptTimePath(profile.handle, kept.id)} className={warm.button}>
+                  {KEPT_WORDS.book}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
 
       {follow && (

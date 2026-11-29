@@ -41,7 +41,15 @@ const STAGE_FOR_HOST: Record<string, string> = {
 const OWN_CALL_FOR_CUSTOMER = "The host is no longer free at that time.";
 const OWN_CALL_FOR_HOST = "A call you booked yourself took this time.";
 
-type Told = { stage: string; source: string; endedReason: string | null; totalCents: number; lengthMinutes: number };
+/**
+ * A request for a time the host kept for this customer (plans/56-a-time-for-one-person.md) becomes a call as soon
+ * as it is sent, so it never waits for an answer: where the usual sentence speaks of sending or accepting, these say
+ * what really happens.
+ */
+const KEPT_CARD_FOR_CUSTOMER = "Almost there: enter your card to book the call.";
+const KEPT_BOOKED_FOR_HOST = "They booked the time you kept for them. The call is booked.";
+
+type Told = { stage: string; source: string; endedReason: string | null; totalCents: number; lengthMinutes: number; keptTimeId?: string | null };
 
 /** The heading of the page. */
 export function requestTitle(booking: Told, role: "host" | "customer", otherName: string | undefined): string {
@@ -61,6 +69,8 @@ const ENDED_FOR_HOST = "This request has ended.";
 export function stageWords(booking: Told, role: "host" | "customer"): string {
   if (booking.stage === "passed_over" && booking.endedReason === PASSED_OVER.ownCall) return role === "host" ? OWN_CALL_FOR_HOST : OWN_CALL_FOR_CUSTOMER;
   if (role === "host" && booking.source !== "member" && booking.stage === "ran_out" && booking.endedReason === COULD_NOT_GO_AHEAD) return ENDED_FOR_HOST;
+  if (booking.keptTimeId && role === "customer" && booking.stage === "card") return KEPT_CARD_FOR_CUSTOMER;
+  if (booking.keptTimeId && role === "host" && booking.stage === "accepted") return KEPT_BOOKED_FOR_HOST;
   const byMember = booking.source === "member";
   return (byMember ? (role === "host" ? MEMBER_STAGE_FOR_HOST : MEMBER_STAGE_FOR_CUSTOMER) : role === "host" ? STAGE_FOR_HOST : STAGE_FOR_CUSTOMER)[booking.stage] ?? booking.stage;
 }
@@ -92,6 +102,9 @@ export const REQUEST_WORDS = {
   cardNotLoaded: "The card form could not be loaded just now. Nothing was sent and nothing is held.",
   cardNotLoadedAfter: "An unfinished request disappears by itself.",
   cardButton: "Save card and send request",
+  /** The same two for a time the host kept for this customer: saving the card books the call, nothing is sent for an answer. */
+  keptCard: "Nothing is held or charged now. Your card is kept by Stripe for this booking only. The call is booked as soon as the card is saved.",
+  keptCardButton: "Save card and book the call",
   /** For the phone app, whose card form is a sheet that can be closed: what it says after the sheet, when the request is still not sent. */
   cardGivenUp: "You closed the card form before a card was saved. Nothing was sent.",
   cardNotSaved: "Your card could not be saved. Nothing was sent. Please try again, or try another card.",

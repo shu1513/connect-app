@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { isUuid, newRequestKey, REQUEST_KEY_LIFE_MS, requestKeyLives, requestKeyMadeAt, AFTER_CALL_MINUTES, BREAK_CHOICES_MINUTES, takenUntil, answerDeadline, canMoveBooking, cardReminderDue, DEFAULT_LENGTHS, earliestStartFor, firstLength, latestRequestAt, LENGTH_CHOICES_MINUTES, lengthRange, lengthWords, payCutoff, readLengths } from "./rules";
+import { KEPT, keptLeadHours, keptStartBookable, touches } from "./rules";
 
 const S = new Date("2026-11-10T20:00:00Z");
 const hoursBefore = (date: Date, hours: number) => new Date(date.getTime() - hours * 3_600_000);
@@ -203,5 +204,57 @@ describe("a once-only key for the phone app", () => {
     expect(requestKeyMadeAt("3f2c1b7a-9d4e-4f6a-8b1c-2d3e4f5a6b7c")).toBeNull();
     expect(requestKeyLives("3f2c1b7a-9d4e-4f6a-8b1c-2d3e4f5a6b7c", made)).toBe(false);
     expect(requestKeyLives("again", made)).toBe(false);
+  });
+});
+
+describe("a time a host keeps for one person (plans/56)", () => {
+  const now = new Date("2026-12-01T12:00:00Z");
+  const after = (hours: number, minutes = 0) => new Date(now.getTime() + hours * 3_600_000 + minutes * 60_000);
+  const free = { paid: false, freeCancelMinutes: 0 };
+  const paid = { paid: true, freeCancelMinutes: 0 };
+
+  it("a free time can be booked only while a time to answer is still left: more than 2 hours ahead", () => {
+    expect(keptStartBookable({ ...free, now, startsAt: after(1) })).toBe(false);
+    expect(keptStartBookable({ ...free, now, startsAt: after(2) })).toBe(false);
+    expect(keptStartBookable({ ...free, now, startsAt: after(2, 1) })).toBe(true);
+    // The time to answer a free request ends 2 hours before the start: bookable exactly while that lies ahead.
+    expect(answerDeadline({ startsAt: after(2), paid: false, freeCancelMinutes: 0, requestedAt: now }) > now).toBe(false);
+    expect(answerDeadline({ startsAt: after(2, 1), paid: false, freeCancelMinutes: 0, requestedAt: now }) > now).toBe(true);
+  });
+
+  it("a paid time needs what any paid request needs, with the host's own notice counted as zero: 24 hours to pay and 8 more", () => {
+    expect(keptStartBookable({ ...paid, now, startsAt: after(31, 59) })).toBe(false);
+    expect(keptStartBookable({ ...paid, now, startsAt: after(32) })).toBe(true);
+    // The same moment the rule for open times gives a host with no notice at all.
+    expect(earliestStartFor({ now, paid: true, freeCancelMinutes: 0, noticeHours: 0 })).toEqual(after(32));
+  });
+
+  it("a free-cancelling period longer than a day moves the earliest paid start with it", () => {
+    expect(keptStartBookable({ paid: true, freeCancelMinutes: 2880, now, startsAt: after(55) })).toBe(false);
+    expect(keptStartBookable({ paid: true, freeCancelMinutes: 2880, now, startsAt: after(56) })).toBe(true);
+  });
+
+  it("a start that has passed can never be booked", () => {
+    expect(keptStartBookable({ ...free, now, startsAt: after(-1) })).toBe(false);
+    expect(keptStartBookable({ ...paid, now, startsAt: after(-1) })).toBe(false);
+  });
+
+  it("the hours in the sentence for the host are the hours of the rule", () => {
+    expect(keptLeadHours(free)).toBe(2);
+    expect(keptLeadHours(paid)).toBe(32);
+    expect(keptLeadHours({ paid: true, freeCancelMinutes: 720 })).toBe(32);
+    expect(keptLeadHours({ paid: true, freeCancelMinutes: 2880 })).toBe(56);
+  });
+
+  it("the limits: 10 open kept times for a host, 2 for one person, at most 90 days ahead", () => {
+    expect(KEPT).toEqual({ perHost: 10, perPerson: 2, daysAhead: 90 });
+  });
+
+  it("two stretches touch when they share any time, and not when one ends as the other starts", () => {
+    const taken = { start: after(10), end: after(11) };
+    expect(touches(taken, after(10, 30), after(12))).toBe(true);
+    expect(touches(taken, after(9), after(10, 1))).toBe(true);
+    expect(touches(taken, after(11), after(12))).toBe(false);
+    expect(touches(taken, after(9), after(10))).toBe(false);
   });
 });

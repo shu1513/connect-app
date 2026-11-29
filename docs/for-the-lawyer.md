@@ -1057,3 +1057,13 @@ Questions:
   "Connect does not keep it" the right promise when the picture passes through another
   company's video service?
 
+
+## 29. A time a host keeps for one person is booked without a second yes from her (new, plan 56, 28 November 2026)
+
+A host can keep an exact time for one person who has already been her customer
+(`plans/56-a-time-for-one-person.md`). When that person books it, the call is fixed at once, at
+her price and cancelling rule of that moment: she is not asked again, because keeping the time
+was her yes (a member's booking is already fixed the same way). The person is told so before
+they book ("there is no waiting for an answer"). Is a yes given in advance, for one named person
+and one time, enough for the contract between the two, also when her price has changed between
+keeping the time and the booking?

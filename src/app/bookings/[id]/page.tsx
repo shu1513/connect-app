@@ -125,8 +125,9 @@ export default async function BookingPage(props: PageProps<"/bookings/[id]">) {
       {role === "customer" && booking.stage === "card" && clientSecret && (
         <section className="mt-6">
           <h2 className="text-lg font-semibold">{REQUEST_WORDS.cardTitle}</h2>
-          <p className="mt-1 text-sm opacity-70">{REQUEST_WORDS.card}</p>
-          <CardStep bookingId={booking.id} clientSecret={clientSecret} publishableKey={stripePublishableKey()} />
+          {/* A time the host kept for this customer is booked as soon as the card is saved: the sentence and the button say so (plans/56). */}
+          <p className="mt-1 text-sm opacity-70">{booking.keptTimeId ? REQUEST_WORDS.keptCard : REQUEST_WORDS.card}</p>
+          <CardStep bookingId={booking.id} clientSecret={clientSecret} publishableKey={stripePublishableKey()} button={booking.keptTimeId ? REQUEST_WORDS.keptCardButton : REQUEST_WORDS.cardButton} />
         </section>
       )}
 

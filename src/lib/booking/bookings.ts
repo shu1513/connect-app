@@ -11,7 +11,7 @@ import { randomUUID } from "node:crypto";
 import { whyNoNewPayment } from "@/lib/disputes/paying";
 import { and, asc, desc, eq, gt, inArray, isNull, lt, lte, ne, or, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
-import type { Booking } from "@/db/schema";
+import type { Booking, KeptTime } from "@/db/schema";
 import { bookingCardSeen } from "@/lib/membership/cards";
 import { createPaymentForCall, stripeCustomerFor } from "@/lib/payments/hold";
 import { bookedTotalCents, MIN_CHARGE_CENTS } from "@/lib/payments/pricing";
@@ -22,7 +22,7 @@ import { mayActWith, mayStillAct } from "@/lib/safety/may-act";
 import { switches } from "@/lib/safety/switches";
 import { queueBookingEmails } from "./emails";
 import { fittingLengths, instantAnswerBy, instantPayBy, instantStart, isAvailableNow, latestInstantStart, NOW } from "./now-rules";
-import { AFTER_CALL_MINUTES, answerDeadline, CARD_CONSENT_VERSION, cardStepOpen, earliestStartFor, isUuid, LIMITS, PASSED_OVER, payCutoff, readLengths, REQUEST_KEY_LIFE_MS, requestKeyLives, requestKeyMadeAt, takenUntil } from "./rules";
+import { AFTER_CALL_MINUTES, answerDeadline, CARD_CONSENT_VERSION, cardStepOpen, earliestStartFor, isUuid, keptStartBookable, LIMITS, PASSED_OVER, payCutoff, readLengths, REQUEST_KEY_LIFE_MS, requestKeyLives, requestKeyMadeAt, takenUntil, touches } from "./rules";
 import { stretchesFor, isOpenStart, openStarts, withOwnBreak, type Interval } from "./slots";
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
@@ -35,6 +35,15 @@ const DECLINED_BY_HOST = "declined by the host";
 /** Said to a customer who is already taken at the time they ask for, the time kept free after each call included. */
 export const TAKEN_THEN = `You already have a request or a call at that time, or within ${AFTER_CALL_MINUTES} minutes of it.`;
 const TAKEN_NOW = `You already have a request or a call at this time, or within ${AFTER_CALL_MINUTES} minutes of it.`;
+/** Said of a time that cannot be asked for (any more), whatever the reason: gone, never offered, a block, a kept time that is not this person's. */
+const NO_LONGER_OPEN = "That time is no longer open. Please choose another.";
+/**
+ * A request for a kept time becomes a call in the step that sends it (plans/56), so there the database's "already
+ * taken" can mean either of the two people. The sentence is true for both; `KEPT_TAKEN_REASON` is the same, as the
+ * reason written on a request that ended at its card step.
+ */
+const KEPT_TAKEN = "This time can no longer be booked: you or the host already have a request or a call at that time, or right after it.";
+const KEPT_TAKEN_REASON = "you or the host already have a request or a call at that time, or right after it";
 
 /** True when the database refused a row because the person is already taken at that time. */
 export function isOverlap(error: unknown): boolean {
@@ -262,20 +271,75 @@ export async function busyOf(reader: Pick<typeof db, "select">, userId: string, 
  *
  * Only for what others may ask of her. What she does herself is checked against busyOf.
  */
-export async function takenAsHost(reader: Pick<typeof db, "select">, hostId: string, from: Date): Promise<Interval[]> {
-  const [calendar] = await reader.select({ breakMinutes: schema.hostCalendars.breakMinutes }).from(schema.hostCalendars).where(eq(schema.hostCalendars.userId, hostId));
-  // As in offerOf: never less than the time kept free after every call, also for a break stored before that rule.
-  const breakMinutes = calendar ? Math.max(calendar.breakMinutes, AFTER_CALL_MINUTES) : 0;
+export async function takenAsHost(reader: Pick<typeof db, "select">, hostId: string, from: Date, options: { exceptKeptTimeId?: string | null } = {}): Promise<Interval[]> {
+  const breakMinutes = await breakOfToday(reader, hostId);
   const rows = await reader
     .select({ start: schema.busyEntries.startsAt, end: schema.busyEntries.endsAt, customerId: schema.bookings.customerId, callEnd: schema.bookings.endsAt })
     .from(schema.busyEntries)
     .innerJoin(schema.bookings, eq(schema.bookings.id, schema.busyEntries.bookingId))
     // An entry that is over can still count: her break after it may not be.
     .where(and(eq(schema.busyEntries.userId, hostId), gt(schema.busyEntries.endsAt, new Date(from.getTime() - breakMinutes * 60_000))));
-  return withOwnBreak(
+  const taken = withOwnBreak(
     rows.map((row) => ({ start: row.start, end: row.end, ownCallEnd: row.customerId === hostId ? row.callEnd : null })),
     breakMinutes,
-  ).filter((taken) => taken.end > from);
+  ).filter((entry) => entry.end > from);
+  // A time she keeps for one person holds her like a call (plans/56, decision 5). `exceptKeptTimeId`: the kept time
+  // that is itself being booked, which must not count as "taken by something else".
+  const kept = (await keptStretchesOf(reader, hostId, from, breakMinutes)).filter((stretch) => stretch.id !== options.exceptKeptTimeId);
+  return [...taken, ...kept.map(({ start, end }) => ({ start, end }))];
+}
+
+/** A host's break as her calendar has it now. As in offerOf: never less than the time kept free after every call, also for a break stored before that rule. A person without a calendar has no break. */
+async function breakOfToday(reader: Pick<typeof db, "select">, hostId: string): Promise<number> {
+  const [calendar] = await reader.select({ breakMinutes: schema.hostCalendars.breakMinutes }).from(schema.hostCalendars).where(eq(schema.hostCalendars.userId, hostId));
+  return calendar ? Math.max(calendar.breakMinutes, AFTER_CALL_MINUTES) : 0;
+}
+
+/**
+ * The times a host is keeping for one person each that are still open (plans/56-a-time-for-one-person.md):
+ * not booked, not removed, and their start still to come. Soonest first. One reader for everyone who
+ * asks: what she is taken for, the yes to a request, her own list and its limits.
+ */
+export async function openKeptTimesOf(reader: Pick<typeof db, "select">, hostId: string, now: Date): Promise<KeptTime[]> {
+  return reader
+    .select()
+    .from(schema.keptTimes)
+    .where(and(eq(schema.keptTimes.hostId, hostId), isNull(schema.keptTimes.endedAt), gt(schema.keptTimes.startsAt, now)))
+    .orderBy(asc(schema.keptTimes.startsAt));
+}
+
+/** What those kept times hold of her time, each with whom it is for: from its start to its end and the break after it. */
+async function keptStretchesOf(reader: Pick<typeof db, "select">, hostId: string, now: Date, breakMinutes: number): Promise<Array<Interval & { id: string; customerId: string }>> {
+  return (await openKeptTimesOf(reader, hostId, now)).map((kept) => ({
+    id: kept.id,
+    customerId: kept.customerId,
+    start: kept.startsAt,
+    end: new Date(kept.startsAt.getTime() + (kept.lengthMinutes + breakMinutes) * 60_000),
+  }));
+}
+
+/**
+ * The one rule for "can this kept time be booked right now" (plans/56, decision 7), used by the box on the
+ * host's page, the booking page and the sending itself. It gives the kept time, or null: it is open, it is
+ * this person's and this host's, its length is still one she offers and she can be booked, its start is not
+ * too soon (`keptStartBookable`), the two may act with each other (both accounts open, neither paused, no
+ * block either way), and nothing else takes the host for the call and the break after it.
+ *
+ * `offer` is what the host offers as the caller holds it: at the card step it carries the terms fixed on
+ * the request, as for any request. Null says nothing about why: from outside, a kept time that fails looks
+ * like any time that is no longer open.
+ */
+export async function keptTimeToBook(reader: Pick<typeof db, "select">, input: { keptTimeId: string; customerId: string; offer: Offer; now: Date }): Promise<KeptTime | null> {
+  const { offer, now } = input;
+  if (!isUuid(input.keptTimeId)) return null;
+  const [kept] = await reader.select().from(schema.keptTimes).where(eq(schema.keptTimes.id, input.keptTimeId));
+  if (!kept || kept.endedAt || kept.hostId !== offer.hostId || kept.customerId !== input.customerId) return null;
+  if (!offer.canTakePaid || !offer.lengths.includes(kept.lengthMinutes)) return null;
+  if (!keptStartBookable({ now, startsAt: kept.startsAt, paid: offer.pricePer15Cents > 0, freeCancelMinutes: offer.freeCancelMinutes })) return null;
+  if (!(await mayStillAct(kept.hostId, kept.customerId, reader))) return null;
+  const until = new Date(kept.startsAt.getTime() + (kept.lengthMinutes + offer.breakMinutes) * 60_000);
+  const taken = await takenAsHost(reader, kept.hostId, now, { exceptKeptTimeId: kept.id });
+  return taken.some((entry) => touches(entry, kept.startsAt, until)) ? null : kept;
 }
 
 /**
@@ -318,7 +382,7 @@ export async function openTimes(offer: Offer, lengthMinutes: number, now: Date):
 type Person = { id: string; name: string; email: string };
 
 /** Checks, with both calendars locked, that this request may be sent right now. Throws BookingError if not. */
-async function checkMayAsk(tx: Tx, offer: Offer, booking: { id?: string; customerId: string; startsAt: Date; lengthMinutes: number; totalCents: number; source?: string }, now: Date) {
+async function checkMayAsk(tx: Tx, offer: Offer, booking: { id?: string; customerId: string; startsAt: Date; lengthMinutes: number; totalCents: number; source?: string; keptTimeId?: string | null }, now: Date) {
   const instant = booking.source === "now";
   const [me] = await tx.select({ pausedAt: schema.user.pausedAt, closedAt: schema.user.closedAt }).from(schema.user).where(eq(schema.user.id, booking.customerId));
   if (!me || me.closedAt || me.pausedAt) throw new BookingError("Your account cannot make requests at the moment.");
@@ -326,8 +390,13 @@ async function checkMayAsk(tx: Tx, offer: Offer, booking: { id?: string; custome
   // A block either way looks, from here, exactly like a time that is no longer open.
   if (await isBlockedEitherWay(booking.customerId, offer.hostId, tx)) throw new BookingError(instant ? "This host is not available right now." : "That time is no longer open. Please choose another.");
   if (instant) await checkMayAskNow(tx, offer, booking, now);
-  else if (!isOpenStart(booking.startsAt, slotInput(offer, await takenAsHost(tx, offer.hostId, now), booking.lengthMinutes, now))) {
-    throw new BookingError("That time is no longer open. Please choose another.");
+  else if (booking.keptTimeId) {
+    // A time the host keeps for this person (plans/56, decision 8): its own rule stands in for her open times. The
+    // request carries the kept time's own start and length; one that says anything else is not a request for it.
+    const kept = await keptTimeToBook(tx, { keptTimeId: booking.keptTimeId, customerId: booking.customerId, offer, now });
+    if (!kept || kept.startsAt.getTime() !== booking.startsAt.getTime() || kept.lengthMinutes !== booking.lengthMinutes) throw new BookingError(NO_LONGER_OPEN);
+  } else if (!isOpenStart(booking.startsAt, slotInput(offer, await takenAsHost(tx, offer.hostId, now), booking.lengthMinutes, now))) {
+    throw new BookingError(NO_LONGER_OPEN);
   }
   // Before a first free call, the customer confirms who they are (a paid call has a card behind it).
   // A host can ask the same of everyone. Only the customer's own passed check counts.
@@ -362,7 +431,8 @@ async function checkMayAsk(tx: Tx, offer: Offer, booking: { id?: string; custome
     if (upcomingFree >= LIMITS.upcomingFree) throw new BookingError(`You can have at most ${LIMITS.upcomingFree} free calls coming up at a time.`);
   }
   // (Declining a call *now* is not a rejection of the person: that has its own 15-minute rule, in checkMayAskNow.)
-  const declinedLately = await count(
+  // Nor does an earlier "no" stand in the way of a time she has since kept for this very person: keeping it is her yes.
+  const declinedLately = booking.keptTimeId ? 0 : await count(
     mine,
     thisHost,
     ne(schema.bookings.source, "now"),
@@ -441,7 +511,9 @@ async function sendToHost(tx: Tx, booking: Booking, now: Date, paymentMethodId: 
     })
     .where(eq(schema.bookings.id, booking.id))
     .returning();
-  await queueBookingEmails(tx, sent, "sent");
+  // A request for a kept time is fixed in this same step (plans/56, decision 9): the "sent" email, which says that
+  // others can still ask for the time and that an answer will come, would be untrue for it.
+  if (!sent.keptTimeId) await queueBookingEmails(tx, sent, "sent");
   return sent;
 }
 
@@ -469,6 +541,13 @@ export async function askForCall(input: {
    * request. Only code that leaves the field out altogether (the check scripts) is not asked.
    */
   seen: { pricePer15Cents: number; freeCancelMinutes: number; cardTermsVersion?: string | null };
+  /**
+   * The request is for a time the host keeps for this customer (plans/56-a-time-for-one-person.md). The start and
+   * the length are then read from the kept time's own row, and `startsAt` and `lengthMinutes` above count for
+   * nothing. Everything else is as for any request, except that the call is fixed in the step that sends it (at
+   * once for a free call, when the card is saved for a paid one): the host said yes by keeping the time.
+   */
+  keptTimeId?: string;
   /**
    * A sending from the phone app. Two things are then different from the website's form: the wait for another
    * sending with the same key has a limit (see `queueForKey`), and the key itself must be one the server made
@@ -510,15 +589,23 @@ export async function askForCall(input: {
       await lockCalendars(tx, [input.hostId, customer.id]);
       // What the host offers, read with the calendars locked: nothing about it can change under this request now.
       const current = await offerOf(input.hostId, tx);
-      if (!current || !current.lengths.includes(input.lengthMinutes) || !current.canTakePaid) throw new BookingError("This host cannot be booked right now.");
-      const totalCents = bookedTotalCents(current.pricePer15Cents, input.lengthMinutes * 60);
+      let { startsAt, lengthMinutes } = input;
+      if (current && input.keptTimeId !== undefined) {
+        // A kept time says itself when it is and how long: never the link or the form. (Whether it can be booked is the
+        // one rule of `keptTimeToBook`, asked again by `checkMayAsk` below like every time is.)
+        const kept = await keptTimeToBook(tx, { keptTimeId: input.keptTimeId, customerId: customer.id, offer: current, now });
+        if (!kept) throw new BookingError(NO_LONGER_OPEN);
+        ({ startsAt, lengthMinutes } = kept);
+      }
+      if (!current || !current.lengths.includes(lengthMinutes) || !current.canTakePaid) throw new BookingError("This host cannot be booked right now.");
+      const totalCents = bookedTotalCents(current.pricePer15Cents, lengthMinutes * 60);
       const paid = totalCents > 0;
       if (paid && totalCents < MIN_CHARGE_CENTS) throw new BookingError("This call is too short to be charged for.");
       if (paid && !input.agreedToCardTerms) throw new BookingError("Please tick the box about your card to continue.");
       if (current.pricePer15Cents !== input.seen.pricePer15Cents || current.freeCancelMinutes !== input.seen.freeCancelMinutes) {
         throw new BookingError("This host's price or cancelling rule changed while you were looking. Please check the details again.");
       }
-      await checkMayAsk(tx, current, { customerId: customer.id, startsAt: input.startsAt, lengthMinutes: input.lengthMinutes, totalCents }, now);
+      await checkMayAsk(tx, current, { customerId: customer.id, startsAt, lengthMinutes, totalCents, keptTimeId: input.keptTimeId }, now);
       // A customer with a chargeback cannot make a new agreement to pay (plans/47, decision 9). Asked here, where the new
       // request is written, and not in the shared check above, which the card step of a request already made uses too.
       // (In the phone app the sentence names no bank and no dispute: plans/45-phone-apps/09a, decision 5.)
@@ -526,8 +613,8 @@ export async function askForCall(input: {
       if (stopped) throw new BookingError(stopped);
       // Say so now, before a card is entered, if the customer is already taken at that time.
       // (The database still has the last word when the request is finally sent.)
-      const endsAt = new Date(input.startsAt.getTime() + input.lengthMinutes * 60_000);
-      const taken = (await busyOf(tx, customer.id, input.startsAt)).some((b) => b.start < takenUntil(endsAt) && b.end > input.startsAt);
+      const endsAt = new Date(startsAt.getTime() + lengthMinutes * 60_000);
+      const taken = (await busyOf(tx, customer.id, startsAt)).some((b) => b.start < takenUntil(endsAt) && b.end > startsAt);
       if (taken) throw new BookingError(TAKEN_THEN);
       if (paid) {
         // The tick is recorded with the version of the words in force. A tick given for other words is not one for these.
@@ -557,9 +644,9 @@ export async function askForCall(input: {
         .values({
           hostId: input.hostId,
           customerId: customer.id,
-          startsAt: input.startsAt,
-          endsAt: new Date(input.startsAt.getTime() + input.lengthMinutes * 60_000),
-          lengthMinutes: input.lengthMinutes,
+          startsAt,
+          endsAt,
+          lengthMinutes,
           breakMinutes: current.breakMinutes,
           pricePer15Cents: current.pricePer15Cents,
           totalCents,
@@ -567,14 +654,20 @@ export async function askForCall(input: {
           note,
           stage: "card",
           requestKey: input.requestKey,
+          keptTimeId: input.keptTimeId ?? null,
           cardConsentVersion: paid ? CARD_CONSENT_VERSION : null,
           cardConsentAt: paid ? now : null,
         })
         .returning();
-      return paid ? draft : sendToHost(tx, draft, now, null);
+      if (paid) return draft;
+      const sent = await sendToHost(tx, draft, now, null);
+      // A free request for a kept time becomes a call here, in the step that sends it (plans/56, decision 9). If that
+      // is refused, the refusal undoes this whole step: no request is made at all.
+      return sent.keptTimeId ? fixKept(tx, sent, now) : sent;
     });
   } catch (error) {
-    if (isOverlap(error)) throw new BookingError(TAKEN_THEN);
+    // (For a kept time the host is written down as taken in this step too, so the clash may be hers.)
+    if (isOverlap(error)) throw new BookingError(input.keptTimeId !== undefined ? KEPT_TAKEN : TAKEN_THEN);
     throw error;
   }
   return cardStepFor(booking, customer);
@@ -768,11 +861,21 @@ export async function finishCardStep(input: { bookingId: string; customerId: str
         if (error instanceof BookingError) return end(error.message);
         throw error;
       }
-      return sendToHost(tx, booking, at, paymentMethodId);
+      if (!booking.keptTimeId) return sendToHost(tx, booking, at, paymentMethodId);
+      // A request for a kept time becomes a call in the step that sends it (plans/56, decision 9). The sending and the
+      // fixing are one step inside this one: if the fixing is refused, the sending is undone with it, and the request
+      // ends at its card step like any other that could not be sent. Nothing half-written stays.
+      try {
+        return await tx.transaction(async (inner) => fixKept(inner, await sendToHost(inner, booking, at, paymentMethodId), at));
+      } catch (error) {
+        if (error instanceof BookingError) return end(error.message);
+        throw error;
+      }
     });
   } catch (error) {
     if (!isOverlap(error)) throw error;
-    // The customer took another request or call at that time while entering the card.
+    // The customer took another request or call at that time while entering the card. (For a kept time, which is
+    // fixed in that same step, the one who is taken may also be the host.)
     const ended = await db.transaction(async (tx) => {
       // The booking first, then the card: the same order as above, so the two can never wait for each other.
       const [still] = await tx.select({ stage: schema.bookings.stage }).from(schema.bookings).where(eq(schema.bookings.id, before.id)).for("update");
@@ -780,7 +883,7 @@ export async function finishCardStep(input: { bookingId: string; customerId: str
       const mine = await bookingCardSeen(tx, before.id, paymentMethodId);
       const [row] = await tx
         .update(schema.bookings)
-        .set({ stage: "ran_out", endedReason: `you already have a request or a call at that time, or within ${AFTER_CALL_MINUTES} minutes of it`, endedAt: input.live ? new Date() : input.now, stripePaymentMethodId: mine ? paymentMethodId : null })
+        .set({ stage: "ran_out", endedReason: before.keptTimeId ? KEPT_TAKEN_REASON : `you already have a request or a call at that time, or within ${AFTER_CALL_MINUTES} minutes of it`, endedAt: input.live ? new Date() : input.now, stripePaymentMethodId: mine ? paymentMethodId : null })
         .where(and(eq(schema.bookings.id, before.id), eq(schema.bookings.stage, "card")))
         .returning();
       return row;
@@ -880,72 +983,108 @@ export async function accept(input: { bookingId: string; hostId: string; now: Da
       // locked and the request in hand: getting this far can take a while, and the time to answer may have run out
       // meanwhile. A check script that works with a clock of its own is judged by the `now` it hands in.
       const at = input.live ? new Date() : input.now;
-      if (booking.stage !== "waiting") throw new BookingError("This request is no longer waiting for an answer.");
-      if (!booking.respondBy || booking.respondBy <= at) throw new BookingError("The time to answer this request has passed.");
-
-      // Both people must still be able to take part. (A hidden profile can still accept what it was asked.)
-      const [parties] = await tx
-        .select({ hostClosed: schema.user.closedAt, status: schema.hostProfiles.status, payoutsReady: schema.hostSettings.payoutsReady })
-        .from(schema.user)
-        .leftJoin(schema.hostProfiles, eq(schema.hostProfiles.userId, schema.user.id))
-        .leftJoin(schema.hostSettings, eq(schema.hostSettings.userId, schema.user.id))
-        .where(eq(schema.user.id, booking.hostId));
-      const [customer] = await tx.select({ closedAt: schema.user.closedAt, pausedAt: schema.user.pausedAt }).from(schema.user).where(eq(schema.user.id, booking.customerId));
-      const [me] = await tx.select({ pausedAt: schema.user.pausedAt }).from(schema.user).where(eq(schema.user.id, booking.hostId));
-      if (!parties || parties.hostClosed || parties.status !== "approved" || me?.pausedAt) throw new BookingError("Your host profile is not active, so you cannot accept requests.");
-      if (!customer || customer.closedAt || customer.pausedAt) throw new BookingError("This customer's account is no longer active.");
-      if (await isBlockedEitherWay(booking.hostId, booking.customerId, tx)) throw new BookingError("This request can no longer be accepted.");
-      const paid = booking.totalCents > 0;
-      if (paid && !(stripeConfigured() && parties.payoutsReady)) {
-        throw new BookingError("Your payout account is not ready, so you cannot accept paid requests yet. Finish the payout setup first.");
-      }
-
-      const instant = booking.source === "now";
-      let { startsAt, endsAt } = booking;
-      if (instant) {
-        // The host must still be available (on their page), and the call is timed from this moment.
-        const offer = await offerOf(booking.hostId, tx);
-        if (!offer || !isAvailableNow(offer, at)) throw new BookingError("You are no longer available, so this request cannot be accepted.");
-        startsAt = instantStart(at);
-        endsAt = new Date(startsAt.getTime() + booking.lengthMinutes * 60_000);
-        await tx.update(schema.busyEntries).set({ startsAt, endsAt: takenUntil(endsAt) }).where(and(eq(schema.busyEntries.bookingId, booking.id), eq(schema.busyEntries.userId, booking.customerId)));
-        // One instant call at a time: being available ends with accepting. (And with it an announcement to followers that was still waiting, plans/31.)
-        await tx.update(schema.hostCalendars).set({ availableUntil: null, availableSeenAt: null, announceAt: null, updatedAt: at }).where(eq(schema.hostCalendars.userId, booking.hostId));
-      }
-
-      // The host is now taken for the call and the break after it. If they already are, the database refuses.
-      const busyUntil = new Date(endsAt.getTime() + booking.breakMinutes * 60_000);
-      await tx.insert(schema.busyEntries).values({ bookingId: booking.id, userId: booking.hostId, startsAt, endsAt: busyUntil });
-
-      const [call] = await tx
-        .insert(schema.calls)
-        .values({
-          hostId: booking.hostId,
-          customerId: booking.customerId,
-          startsAt,
-          endsAt,
-          roomName: `call-${randomUUID()}`,
-          pricePer15Cents: booking.pricePer15Cents,
-          freeCancelMinutes: booking.freeCancelMinutes,
-          // An instant call charges the time both people were in; a booked call the host's time.
-          billing: instant ? "together" : "host",
-        })
-        .returning();
-      if (paid) await createPaymentForCall(tx, call);
-      const [accepted] = await tx
-        .update(schema.bookings)
-        .set({ stage: "accepted", callId: call.id, decidedAt: at, startsAt, endsAt, payBy: instant && paid ? instantPayBy(at) : booking.payBy })
-        .where(eq(schema.bookings.id, booking.id))
-        .returning();
-      await queueBookingEmails(tx, accepted, "accepted");
-
-      await endRequestsInTheWay(tx, { hostId: booking.hostId, exceptBookingId: booking.id, from: startsAt, until: busyUntil, now: at });
-      // The customer may be a host too: requests to her that this call of her own makes impossible end as well.
-      await endRequestsInTheWay(tx, { hostId: booking.customerId, exceptBookingId: booking.id, from: startsAt, until: takenUntil(endsAt), now: at, reason: PASSED_OVER.ownCall });
-      return { callId: call.id };
+      return { callId: (await acceptInStep(tx, booking, at)).callId };
     });
   } catch (error) {
     if (isOverlap(error)) throw new BookingError("You already have a call or a request of your own at that time, so this one cannot be accepted.");
+    throw error;
+  }
+}
+
+/**
+ * What the host's yes does, inside a step that is already running, with both calendars locked and the request
+ * read in that step; `at` is the moment of deciding. Used by `accept`, and by the two steps that send a request
+ * for a time the host kept for this customer (plans/56, decision 9: keeping the time was her yes, so the request
+ * becomes a call in the step that sends it). A refusal is thrown as a BookingError, and the caller's step decides
+ * what is undone. Gives the call and the request as it now stands.
+ */
+async function acceptInStep(tx: Tx, booking: Booking, at: Date): Promise<{ callId: string; booking: Booking }> {
+  if (booking.stage !== "waiting") throw new BookingError("This request is no longer waiting for an answer.");
+  if (!booking.respondBy || booking.respondBy <= at) throw new BookingError("The time to answer this request has passed.");
+
+  // Both people must still be able to take part. (A hidden profile can still accept what it was asked.)
+  const [parties] = await tx
+    .select({ hostClosed: schema.user.closedAt, status: schema.hostProfiles.status, payoutsReady: schema.hostSettings.payoutsReady })
+    .from(schema.user)
+    .leftJoin(schema.hostProfiles, eq(schema.hostProfiles.userId, schema.user.id))
+    .leftJoin(schema.hostSettings, eq(schema.hostSettings.userId, schema.user.id))
+    .where(eq(schema.user.id, booking.hostId));
+  const [customer] = await tx.select({ closedAt: schema.user.closedAt, pausedAt: schema.user.pausedAt }).from(schema.user).where(eq(schema.user.id, booking.customerId));
+  const [me] = await tx.select({ pausedAt: schema.user.pausedAt }).from(schema.user).where(eq(schema.user.id, booking.hostId));
+  if (!parties || parties.hostClosed || parties.status !== "approved" || me?.pausedAt) throw new BookingError("Your host profile is not active, so you cannot accept requests.");
+  if (!customer || customer.closedAt || customer.pausedAt) throw new BookingError("This customer's account is no longer active.");
+  if (await isBlockedEitherWay(booking.hostId, booking.customerId, tx)) throw new BookingError("This request can no longer be accepted.");
+  const paid = booking.totalCents > 0;
+  if (paid && !(stripeConfigured() && parties.payoutsReady)) {
+    throw new BookingError("Your payout account is not ready, so you cannot accept paid requests yet. Finish the payout setup first.");
+  }
+
+  const instant = booking.source === "now";
+  let { startsAt, endsAt } = booking;
+  if (instant) {
+    // The host must still be available (on their page), and the call is timed from this moment.
+    const offer = await offerOf(booking.hostId, tx);
+    if (!offer || !isAvailableNow(offer, at)) throw new BookingError("You are no longer available, so this request cannot be accepted.");
+    startsAt = instantStart(at);
+    endsAt = new Date(startsAt.getTime() + booking.lengthMinutes * 60_000);
+    await tx.update(schema.busyEntries).set({ startsAt, endsAt: takenUntil(endsAt) }).where(and(eq(schema.busyEntries.bookingId, booking.id), eq(schema.busyEntries.userId, booking.customerId)));
+    // One instant call at a time: being available ends with accepting. (And with it an announcement to followers that was still waiting, plans/31.)
+    await tx.update(schema.hostCalendars).set({ availableUntil: null, availableSeenAt: null, announceAt: null, updatedAt: at }).where(eq(schema.hostCalendars.userId, booking.hostId));
+  }
+
+  // The host is now taken for the call and the break after it. If they already are, the database refuses.
+  const busyUntil = new Date(endsAt.getTime() + booking.breakMinutes * 60_000);
+  // A time she keeps for someone holds her as well, and the database's rule knows nothing of kept times (plans/56,
+  // decision 5): looked at here, for the call's final start to the end of its break. Only the kept time this very
+  // request is for is left out. (For a call "now" things were already written above; the refusal undoes the step.)
+  const inTheWay = (await keptStretchesOf(tx, booking.hostId, at, await breakOfToday(tx, booking.hostId))).find((kept) => kept.id !== booking.keptTimeId && touches(kept, startsAt, busyUntil));
+  if (inTheWay) {
+    const [keptFor] = await tx.select({ name: schema.user.name }).from(schema.user).where(eq(schema.user.id, inTheWay.customerId));
+    throw new BookingError(`You are keeping that time for ${keptFor?.name ?? "someone"}. Remove the kept time first, or decline this request.`);
+  }
+  await tx.insert(schema.busyEntries).values({ bookingId: booking.id, userId: booking.hostId, startsAt, endsAt: busyUntil });
+
+  const [call] = await tx
+    .insert(schema.calls)
+    .values({
+      hostId: booking.hostId,
+      customerId: booking.customerId,
+      startsAt,
+      endsAt,
+      roomName: `call-${randomUUID()}`,
+      pricePer15Cents: booking.pricePer15Cents,
+      freeCancelMinutes: booking.freeCancelMinutes,
+      // An instant call charges the time both people were in; a booked call the host's time.
+      billing: instant ? "together" : "host",
+    })
+    .returning();
+  if (paid) await createPaymentForCall(tx, call);
+  const [accepted] = await tx
+    .update(schema.bookings)
+    .set({ stage: "accepted", callId: call.id, decidedAt: at, startsAt, endsAt, payBy: instant && paid ? instantPayBy(at) : booking.payBy })
+    .where(eq(schema.bookings.id, booking.id))
+    .returning();
+  await queueBookingEmails(tx, accepted, "accepted");
+  // The kept time this request was for has done its work: it ends as booked, and a later cancelling of the call
+  // does not bring it back (plans/56, decision 11).
+  if (booking.keptTimeId) await tx.update(schema.keptTimes).set({ endedAt: at, endedHow: "booked" }).where(eq(schema.keptTimes.id, booking.keptTimeId));
+
+  await endRequestsInTheWay(tx, { hostId: booking.hostId, exceptBookingId: booking.id, from: startsAt, until: busyUntil, now: at });
+  // The customer may be a host too: requests to her that this call of her own makes impossible end as well.
+  await endRequestsInTheWay(tx, { hostId: booking.customerId, exceptBookingId: booking.id, from: startsAt, until: takenUntil(endsAt), now: at, reason: PASSED_OVER.ownCall });
+  return { callId: call.id, booking: accepted };
+}
+
+/**
+ * Fixes a request for a kept time in the step that sent it. `acceptInStep`'s refusals are worded for a host who
+ * is answering a request ("Your payout account is not ready..."); here the one who reads the refusal is the
+ * customer, so they get a sentence of their own.
+ */
+async function fixKept(tx: Tx, sent: Booking, at: Date): Promise<Booking> {
+  try {
+    return (await acceptInStep(tx, sent, at)).booking;
+  } catch (error) {
+    if (error instanceof BookingError) throw new BookingError("This time can no longer be booked.");
     throw error;
   }
 }
