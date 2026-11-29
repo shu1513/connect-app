@@ -290,7 +290,7 @@ never done and never refused.
 - Some sentences in the app say "this page": they are the website's, word for word.
 - The app's page of a host still holds part 05's own short sentences about an invitation.
 
-**Checks.** New: `scripts/app-membership-check.ts`, 74 checks against Stripe's test mode
+**Checks.** New: `scripts/app-membership-check.ts`, 74 checks (75 after the corrections) against Stripe's test mode
 (born off; joining with the agreement; the booking that takes a held month; cancelling, keep,
 an offer; "Cancel now"; paused with each account and resuming; a bank dispute; every address
 in the three positions with the founder's switch and the host's offer on and off; a turn of
@@ -384,3 +384,11 @@ With the switch turned in the test database for the walk and put back to "off" a
 - *Smaller:* the identity check comes before the held-month check in the booking summary;
   the script's clean-up at Stripe ignores a payment that is already cancelled; its failure
   lines print an error's own words.
+
+**Checked again after the corrections (29 November 2026):** `app-membership-check` (now 75
+checks), `app-door-check` and `membership-journey-check` green, with lint, the type check and
+the unit tests. On the iPhone: resumed a paused membership (the card step paid at Stripe in
+the sheet's place), "Cancel now" with its question, then "Resume" once more on the same open
+screen: a new month was made and Stripe's sheet opened, where it could not before. Then the
+switch was turned to "off" in the test database with that card step open: it was ended
+("app_switch"), nothing charged.
