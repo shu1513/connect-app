@@ -363,4 +363,21 @@ before it is refused for the proof.
 **Not taken:** the ten minutes are measured at the moment a step begins, not at the moment
 it writes. A company that answers slowly can so leave a ticket that is already too old (the
 person starts again), and a yes begun in the last instant can still go through. Astra itself
-says neither gives Mallory anything. Left as it is.
+says neither gives Mallory anything. Left as it was then; taken after CodeRabbit's review
+(below), which said the same.
+
+## CodeRabbit's review (29 November 2026): four points and a smaller one, all taken
+
+1. *The payout screen could say a refusal from an earlier visit.* A refusal that comes after
+   the host left that visit of the screen is no longer said on a later one.
+2. *Two starts at the same moment could both stay open.* The person's own row is now held
+   while the older try is ended and the new one written, so they go one after the other.
+3. and 4. *The ten minutes were measured before a wait.* Astra had said the same and it was
+   left; with two readers saying it, it is now taken: at each writing the database's own
+   clock is asked, so a try that ran out while the outside company answered gets no ticket,
+   and a yes that waited past the end attaches nothing.
+5. *Smaller:* the check script now reaches the guard inside the website's own saving
+   directly (a yes to another name than the account chosen with her profile locked).
+
+`scripts/app-sign-in-check.ts` stands at 32.
+

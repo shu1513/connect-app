@@ -29,7 +29,7 @@
  * answer in the outside company's place.
  */
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
-import { and, eq, gt, isNull } from "drizzle-orm";
+import { and, eq, gt, isNull, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { chooseAccount, type SharedAccount } from "@/lib/profiles/instagram";
 import { confirmInstagramBySignIn, confirmSocialByLogin, NO_INSTAGRAM_SHARED, ProfileError, SEVERAL_INSTAGRAM_SHARED } from "@/lib/profiles/profiles";
@@ -46,6 +46,12 @@ export const ATTEMPT_OVER = "This sign-in can no longer be used. Nothing was cha
 export const ATTEMPT_NO_YES = "Nothing was changed.";
 
 const attempts = schema.appSignInAttempts;
+/**
+ * "Not yet run out", asked of the database's own clock at the moment of the writing, never of a clock read
+ * before a wait (the outside company's answer, a lock): a try that ran out meanwhile is not written to. A later
+ * clock handed in (a check script's) still counts.
+ */
+const notRunOut = (now: Date) => gt(attempts.expiresAt, sql`greatest(${now.toISOString()}::timestamptz, now())`);
 const printOf = (text: string) => createHash("sha256").update(text).digest("hex");
 const isPrint = (value: unknown): value is string => typeof value === "string" && /^[0-9a-f]{64}$/.test(value);
 const isShown = (value: unknown): value is string => typeof value === "string" && value.length > 0 && value.length <= 200;
@@ -58,8 +64,9 @@ function same(one: string, other: string): boolean {
 /**
  * Step 1. Writes the try down and gives back the random value to send to the outside company.
  * `secretPrint` is the fingerprint (SHA-256, in hex) of a secret the app made and keeps. A person
- * has one open try per company and purpose: a new one ends the one before. Null if the
- * fingerprint is not one.
+ * has one open try per company and purpose: a new one ends the one before (the person's own row
+ * is held while that is done, so that two starts at the same moment go one after the other). Null
+ * if the fingerprint is not one.
  */
 export async function beginAttempt(input: { person: AttemptPerson; network: AttemptNetwork; purpose: AttemptPurpose; secretPrint: unknown; now?: Date }): Promise<{ state: string; expiresAt: Date } | null> {
   if (!isPrint(input.secretPrint)) return null;
@@ -68,6 +75,7 @@ export async function beginAttempt(input: { person: AttemptPerson; network: Atte
   const state = randomBytes(24).toString("base64url");
   const expiresAt = new Date(now.getTime() + ATTEMPT_MINUTES * 60_000);
   await db.transaction(async (tx) => {
+    await tx.select({ id: schema.user.id }).from(schema.user).where(eq(schema.user.id, input.person.id)).for("no key update");
     await tx
       .update(attempts)
       .set({ usedAt: now })
@@ -103,7 +111,8 @@ export async function noteReturn(input: { network: AttemptNetwork; state: unknow
   const [noted] = await db
     .update(attempts)
     .set({ found, ticketHash: printOf(ticket) })
-    .where(and(eq(attempts.id, taken.id), isNull(attempts.usedAt)))
+    // (The company may have taken its time over the answer: a try that ran out meanwhile gets no ticket.)
+    .where(and(eq(attempts.id, taken.id), isNull(attempts.usedAt), notRunOut(now)))
     .returning({ id: attempts.id });
   return noted ? { ticket } : null;
 }
@@ -156,7 +165,7 @@ export async function attachProof(input: { person: AttemptPerson; ticket: unknow
   const [mine] = await db
     .update(attempts)
     .set({ usedAt: now })
-    .where(and(eq(attempts.id, row.id), isNull(attempts.usedAt), gt(attempts.expiresAt, now)))
+    .where(and(eq(attempts.id, row.id), isNull(attempts.usedAt), notRunOut(now)))
     .returning({ id: attempts.id });
   if (!mine) return { ok: false, said: ATTEMPT_OVER };
   try {

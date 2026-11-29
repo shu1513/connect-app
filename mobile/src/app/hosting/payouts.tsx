@@ -81,7 +81,8 @@ export default function HostPayoutsScreen() {
       // Only on the screen it was asked from: an answer that comes after the person left this screen (and perhaps
       // came back to it) opens nothing. The link is simply not used; the next press asks for a new one.
       if (still() && !(await openOutside(answer.data.url, still))) setSaid("Stripe's page could not be opened on this phone. Please try again.");
-    } else setSaid(answer.ok ? UNREACHABLE : answer.message);
+    } else if (still()) setSaid(answer.ok ? UNREACHABLE : answer.message);
+    // (A refusal that comes after the person left this visit of the screen belongs to that visit: it is not said on a later one.)
     // Whatever happened on Stripe's page (an iPhone's sheet is closed by now), the server says where the account stands.
     await read();
     busy.current = false;

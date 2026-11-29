@@ -38,7 +38,7 @@ async function main() {
   if (!database.endsWith("_check")) throw new Error(`This script only runs against a database made for checking (a name ending in "_check"), not "${database}".`);
   const { db, schema } = await import("../src/db");
   const { ATTEMPT_MINUTES, ATTEMPT_NO_YES, ATTEMPT_OVER, attachProof, beginAttempt, lookAtAttempt, noteReturn } = await import("../src/lib/app-door/sign-in-attempts");
-  const { SEVERAL_INSTAGRAM_SHARED } = await import("../src/lib/profiles/profiles");
+  const { confirmInstagramBySignIn, ProfileError, SEVERAL_INSTAGRAM_SHARED, SIGN_IN_NOT_THE_ONE } = await import("../src/lib/profiles/profiles");
 
   const RUN = randomBytes(3).toString("hex");
   let made = 0;
@@ -142,6 +142,9 @@ async function main() {
     await upToTheReturn(ines, "tiktok", [account("ines-4")]);
     const olderYes = await attachProof({ person: ines, ticket: older.ticket, secret: older.secret, name: `ines-3.${RUN}` });
     check("a newer try ends the one before", !olderYes.ok && olderYes.said === ATTEMPT_OVER);
+    await Promise.all([1, 2, 3].map(() => beginAttempt({ person: ines, network: "instagram", purpose: "photo", secretPrint: printOf(randomBytes(32).toString("base64url")) })));
+    const openNow = (await db.select().from(schema.appSignInAttempts).where(and(eq(schema.appSignInAttempts.userId, ines.id), eq(schema.appSignInAttempts.network, "instagram"), eq(schema.appSignInAttempts.purpose, "photo")))).filter((row) => row.usedAt === null);
+    check("three starts at the same moment leave one try open, not three", openNow.length === 1, openNow.length);
     const beforeNothing = asked;
     const nothing = await upToTheReturn(ines, "tiktok", null);
     check("the company gave no account (the person said no there, or it could not be asked): no ticket", nothing.ticket === null && asked === beforeNothing + 1);
@@ -171,6 +174,12 @@ async function main() {
     const hers = await upToTheReturn(pia, "instagram", [account("other"), account("piaig")]);
     const hersLook = await lookAtAttempt({ person: pia, ticket: hers.ticket, secret: hers.secret, purpose: "proof" });
     check("several shared, one of them the account already on her page: that one is named", "name" in hersLook && hersLook.name === `piaig.${RUN}`, hersLook);
+    // The guard inside the website's own saving, reached directly: with her profile locked the account chosen is
+    // the one on her page, and she said yes to another name. Nothing is saved.
+    const beforeGuard = await entryOf(pia, "instagram");
+    const guarded = await confirmInstagramBySignIn({ userId: pia.id, shared: [account("other"), account("piaig")], saidYesTo: `other.${RUN}` }).then(() => "saved", (error: unknown) => (error instanceof ProfileError ? error.message : "another error"));
+    const afterGuard = await entryOf(pia, "instagram");
+    check("the account chosen with her profile locked is not the one she said yes to: refused there, and her page is as it was", guarded === SIGN_IN_NOT_THE_ONE && afterGuard?.providerAccountId === beforeGuard?.providerAccountId && afterGuard?.confirmedAt?.getTime() === beforeGuard?.confirmedAt?.getTime(), guarded);
     // Between the look and the yes her page changes: the account on it is removed. The choice among the two shared
     // accounts is made again at the yes, with her profile locked, and is no longer the one she said yes to.
     await db.delete(schema.socialAccounts).where(and(eq(schema.socialAccounts.userId, pia.id), eq(schema.socialAccounts.network, "instagram")));
