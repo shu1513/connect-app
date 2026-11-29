@@ -22,13 +22,15 @@ import { HANDLE_MAX, HANDLE_MIN } from "@/lib/profiles/handles";
 import { bioSettings, isAutomatic } from "@/lib/profiles/bio-check";
 import { ACCOUNT_CODE_UNTIL, ACCOUNT_WORDS, accountPutCode, accountWaiting, CANCEL_RULE_LABEL, COMING_AGREEMENT_LINK, comingAgreementWords, gettingStarted, hostBoxWords, HOSTING_WORDS, topPriceWords } from "@/lib/profiles/hosting-words";
 import { instagramSignInOn } from "@/lib/profiles/instagram";
+import { ownPhotoState } from "@/lib/profiles/photo";
+import { PHOTO_WORDS, photoIntro } from "@/lib/profiles/photo-words";
 import { HOST_LANGUAGES, languageNames, MAX_LANGUAGES } from "@/lib/profiles/languages";
 import { ABOUT_MAX, NAME_MAX, NAME_MIN, sellerKindOf } from "@/lib/profiles/profiles";
 import { isNetwork, NETWORKS } from "@/lib/profiles/social";
 import { tiktokSignInOn } from "@/lib/profiles/tiktok";
 import { identityState } from "@/lib/safety/identity";
 import { shownFrom } from "./shown";
-import type { AppHosting, AppHostingAccounts, AppHostingStep, AppPart } from "./types";
+import type { AppHosting, AppHostingAccounts, AppHostingPhoto, AppHostingStep, AppPart } from "./types";
 
 type SocialAccount = typeof schema.socialAccounts.$inferSelect;
 
@@ -146,6 +148,32 @@ export async function hostingFor(person: { id: string; name: string; paused: boo
       },
     },
     accounts: profile ? accountsOf(socials, now) : null,
+    photo: profile ? await photoOf(person.id, socials) : null,
+  };
+}
+
+/**
+ * A host's photo as the app shows it: the website's photo section, with its sentences and the
+ * buttons there are. Taking the picture from TikTok needs a sign-in at TikTok each time, which the
+ * app does not have yet (part 14b): the app says that this is done on the website for now.
+ */
+async function photoOf(userId: string, socials: SocialAccount[]): Promise<AppHostingPhoto> {
+  const { photo, locked } = await ownPhotoState(userId);
+  const fromInstagram = Boolean(bioSettings().instagram) && socials.some((social) => social.network === "instagram" && social.confirmedAt);
+  const fromTikTok = tiktokSignInOn() && socials.some((social) => social.network === "tiktok" && social.confirmedAt);
+  const label = (network: string) => (isNetwork(network) ? NETWORKS[network].label : network);
+  return {
+    title: PHOTO_WORDS.title,
+    locked: locked ? PHOTO_WORDS.locked : null,
+    intro: photoIntro({ instagram: Boolean(bioSettings().instagram) }),
+    id: locked ? null : (photo?.id ?? null),
+    from: !photo ? [PHOTO_WORDS.none] : photo.network === "upload" ? [`${PHOTO_WORDS.uploaded} `, { time: photo.takenAt.toISOString() }, "."] : [`From ${label(photo.network)} @${photo.sourceNameKey}, ${PHOTO_WORDS.taken} `, { time: photo.takenAt.toISOString() }, "."],
+    consent: { title: PHOTO_WORDS.consentTitle, words: PHOTO_WORDS.consent, agree: PHOTO_WORDS.agree, no: PHOTO_WORDS.notNow },
+    upload: locked ? null : { label: `${photo ? PHOTO_WORDS.uploadAnother : PHOTO_WORDS.uploadFirst} ${PHOTO_WORDS.uploadKinds}`, fromPictures: PHOTO_WORDS.fromPictures, fromCamera: PHOTO_WORDS.fromCamera },
+    instagram: !locked && fromInstagram ? (photo?.network === "instagram" ? PHOTO_WORDS.update : PHOTO_WORDS.useInstagram) : null,
+    remove: !locked && photo ? PHOTO_WORDS.remove : null,
+    after: !locked && photo ? `${photo.network !== "upload" ? PHOTO_WORDS.updateFetches : ""}${PHOTO_WORDS.staysUntil}` : null,
+    elsewhere: !locked && fromTikTok ? [PHOTO_WORDS.tiktokOnWebsite] : [],
   };
 }
 

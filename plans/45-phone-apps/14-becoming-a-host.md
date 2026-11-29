@@ -481,3 +481,105 @@ when the website shows them. The points were on the app's side; all were taken.
 
 **Checked again after these:** `app-hosting-check` (59 checks), lint, the type check and the
 unit tests, website and app.
+
+## As built, third piece: the photo (29 November 2026)
+
+Built by the plan's builder in the desktop session. One new package in the app,
+`expo-image-picker` (58.0.10, pinned like the others), so both test apps were rebuilt.
+
+- **The words** (`src/lib/profiles/photo-words.ts`): the photo section's sentences that the
+  app says too, what it says first (`photoIntro`, the website's sentence without the part
+  about TikTok), and the app's own question before a first photo. A test looks for these
+  words in the website's page, its upload address and its buttons, and for the three
+  companies' names in the privacy page, so none of them can drift apart unnoticed. The
+  website's own files are not changed by this piece.
+- **The answer** has a new part, `photo` (nothing for someone with no profile): the photo's
+  id, where it came from and when, and only the buttons that can be pressed. A photo that
+  Connect removed and locked is said as that, with no button.
+- **Three addresses:** `POST /api/app/hosting/photo` (one file in the field "picture", as the
+  website's form sends it, read piece by piece and never past the limit, on `uploadPhoto`),
+  `…/photo/instagram` (`takePhoto`) and `…/photo/remove` (`removePhoto`). All need a profile
+  and an account that is not paused.
+- **The picture goes up exactly as the phone hands it over.** The app does not shrink or
+  change it (Astra's point 7 on the plan): the server makes its own copy, and recognises a
+  picture it refused before by its bytes. An iPhone's own kind of picture is handed over by
+  the phone as a JPEG. A picture over 10 MB is refused with the server's sentence.
+- **The yes before the first photo** is asked once for each person on a phone, in the
+  server's words: that the copy is checked automatically, without the person's name, by
+  OpenAI, Microsoft (Azure AI Content Safety) and Sightengine. It is asked before an upload
+  and before a photo is taken from Instagram.
+- **The app:** `mobile/src/app/hosting/photo.tsx` (from the phone's pictures, or its camera;
+  from Instagram where that is offered; remove, which asks once more), reached from the
+  Hosting screen, which shows the photo. The app's sender can now send one file
+  (`askWithFile`), with the app's own headers and sign-in as for everything else.
+- **Not here:** the picture from TikTok (it needs a sign-in at TikTok each time: part 14b;
+  the app says that this is done on the website for now).
+
+**Chosen while building (the builder's):**
+
+- No second package for making pictures smaller. The plan's first words ("made smaller on
+  the phone") gave way to Astra's point that a changed picture is no longer recognised.
+- The app asks for no access to the phone's picture library: the phone's own chooser hands
+  over only the picture that was chosen. The camera's permission sentence now also names
+  the profile photo.
+- The yes is kept on the phone only. The website asks for none; whether it should is a
+  point in the lawyer's file.
+
+**Checked:** `scripts/app-hosting-check.ts` grew to 69 checks: no photo part and no upload
+without a profile; what is no file form refused before anything is read or counted; a form
+whose file is not in the field "picture"; removing with no photo; Instagram without a
+confirmed account; a locked photo (the sentence, no buttons, an upload answered "removed by
+Connect"); a paused account. No picture is really taken by the script (it would be sent to
+an outside service); the checking itself is `photo-check`'s, which is unchanged and green.
+Unit tests for the picture's bytes, the file form and the sentences.
+
+**On the phones (29 November 2026).** Android test phone, as the test host: the question
+"Before your photo is checked", "I agree", Android's own picture chooser ("Connect will only
+have access to the photos you select"), a made-up picture, "Your photo passed the check and
+is saved…", the photo on the screen with "Uploaded" and the time, and "Remove" with its
+question. iPhone simulator: the same question, the iPhone's own chooser ("Private Access to
+Photos"), one of its sample pictures, passed and shown in its circle. Both pictures were
+really checked (by the one checking service that is set up on this Mac) and removed again
+afterwards. Not tried: the camera (the test phones have none worth the name), and the
+Instagram photo (no confirmed Instagram account with a key here).
+
+## Astra's look at the third piece (29 November 2026): "ready with changes", three points and seven smaller
+
+The server keeps the website's limits, who owns what, and the protection of a locked photo;
+the picture's bytes arrive exactly as the phone handed them over. Taken:
+
+- *One person's yes could stand for another's* whose id only differs in a sign the phone's
+  store cannot keep. The yes now names the very person it was given by, and only counts for
+  them.
+- *A picture could leave the phone with no sign-in* (it went away while the chooser was
+  open); the server refused it unread, but the bytes had been sent. A file is no longer sent
+  at all without a sign-in.
+- *"Use my Instagram photo" was given 15 seconds,* though fetching and checking can take
+  longer; it now waits as long as an upload does.
+- *Smaller:* a chooser that is closed leaves what the last step said on the screen; four
+  checks were made to test what they say, and a form that says it is too large is played.
+
+**Left as it is, with the reason:**
+
+- *"Your page shows the first letter of your name"* where the website says "this letter"
+  beside its own preview: the app's circle shows initials everywhere, and the sentence is
+  true of her page.
+- *A file form with a malformed boundary* reaches the upload function and counts a try, as on
+  the website's own address; *a boundary that happens to appear inside the picture's bytes*
+  is as good as impossible (24 random letters).
+
+**Checked again after these:** `app-hosting-check` (70 checks), the app's unit tests, lint and
+the type check on both sides.
+
+**CodeRabbit's review of the third piece (29 November 2026): two points, both taken.**
+
+1. *An iPhone hands every chosen picture's bytes over as a JPEG and may still call it a PNG.*
+   The app now reads the kind of the picture from its own first bytes and says that to the
+   server, whatever the phone calls it.
+2. *A picture could be sent after the person had left the screen.* Getting a large picture
+   ready can take the phone a while. If Hana leaves the screen meanwhile, or signs out and
+   someone else signs in, the picture is no longer sent: the yes and the picture belong to
+   the visit they were given in.
+
+Tried again for real on the Android test phone as the test host: a PNG chosen from the
+phone's pictures passed the check and was saved; then removed again.

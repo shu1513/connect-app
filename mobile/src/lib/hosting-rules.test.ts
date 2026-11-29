@@ -1,5 +1,5 @@
 import type { AppHosting } from "../../../src/lib/app-door/types";
-import { applyBody, changeBody, isHosting, shownOf, startOf, tickLanguage, tickWords, type ProfileForm } from "./hosting-rules";
+import { applyBody, bytesOf, changeBody, consentKey, isHosting, kindOfPicture, pictureForm, saidYes, shownOf, startOf, tickLanguage, tickWords, type ProfileForm } from "./hosting-rules";
 
 const hosting = (over: Partial<AppHosting> = {}): AppHosting => ({
   paused: null,
@@ -25,6 +25,7 @@ const hosting = (over: Partial<AppHosting> = {}): AppHosting => ({
   },
   rules: { cancel: { title: "…", intro: "…", choices: [{ minutes: 0, label: "Any time" }], chosen: 0, save: "Save rule" }, verified: { title: "…", label: "…", hint: "…", on: false } },
   accounts: null,
+  photo: null,
   ...over,
 });
 const profile = { status: "approved", words: "…", reason: null, page: "/h/hana", handle: "hana", country: "United States", displayName: "Hana H", about: "Gardens.", languages: ["en"], languageNames: ["English"], hidden: false, hide: "Hide my profile" };
@@ -85,3 +86,68 @@ describe("the form", () => {
     expect(tickWords("I have read and accept the", hosting().agreements)).toBe("I have read and accept the Host Agreement.");
   });
 });
+
+describe("a host's photo", () => {
+  const photo = {
+    title: "Your photo",
+    locked: null,
+    intro: "…",
+    id: null,
+    from: ["You have no photo yet."],
+    consent: { title: "Before your photo is checked", words: "…", agree: "I agree", no: "Not now" },
+    upload: { label: "Upload a picture (JPEG, PNG or WebP, up to 10 MB)", fromPictures: "Choose from your pictures", fromCamera: "Take a picture" },
+    instagram: null,
+    remove: null,
+    after: null,
+    elsewhere: [],
+  };
+  it("is taken as part of the answer, also a locked one with no buttons", () => {
+    expect(isHosting(hosting({ profile, photo }))).toBe(true);
+    expect(isHosting(hosting({ profile, photo: { ...photo, locked: "Removed by Connect.", upload: null, from: ["Uploaded ", { time: "2026-11-29T10:00:00.000Z" }, "."] } }))).toBe(true);
+    expect(isHosting({ ...hosting({ profile }), photo: { ...photo, consent: { title: "x" } } })).toBe(false);
+    expect(isHosting({ ...hosting({ profile }), photo: { ...photo, upload: { label: "x" } } })).toBe(false);
+  });
+
+  it("the picture's bytes come out of the chooser's text exactly", () => {
+    expect(Array.from(bytesOf("/9j/4A==") ?? [])).toEqual([255, 216, 255, 224]);
+    expect(Array.from(bytesOf("AAEC") ?? [])).toEqual([0, 1, 2]);
+    expect(Array.from(bytesOf("AAE=") ?? [])).toEqual([0, 1]);
+    expect(Array.from(bytesOf("AA\nEC") ?? [])).toEqual([0, 1, 2]);
+    for (const none of ["", "abc", "ab!d", "====", "a=bc"]) expect(bytesOf(none)).toBeNull();
+  });
+
+  it("the kind of a picture is read from its own first bytes, whatever the phone calls it", () => {
+    expect(kindOfPicture(Uint8Array.from([0xff, 0xd8, 0xff, 0xe0, 1, 2]))).toBe("image/jpeg");
+    expect(kindOfPicture(Uint8Array.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0]))).toBe("image/png");
+    expect(kindOfPicture(Uint8Array.from([0x52, 0x49, 0x46, 0x46, 1, 2, 3, 4, 0x57, 0x45, 0x42, 0x50]))).toBe("image/webp");
+    expect(kindOfPicture(Uint8Array.from([0x52, 0x49, 0x46, 0x46, 1, 2, 3, 4, 0x57, 0x41, 0x56, 0x45]))).toBeNull();
+    expect(kindOfPicture(Uint8Array.from([1, 2, 3]))).toBeNull();
+    expect(kindOfPicture(new Uint8Array(0))).toBeNull();
+  });
+
+  it("is sent as one file named \"picture\", with its bytes untouched", () => {
+    const form = pictureForm(Uint8Array.from([255, 216, 255, 0, 13, 10]), "image/jpeg", () => 0);
+    const boundary = "----connectaaaaaaaaaaaaaaaaaaaaaaaa";
+    expect(form.kind).toBe(`multipart/form-data; boundary=${boundary}`);
+    const head = `--${boundary}\r\nContent-Disposition: form-data; name="picture"; filename="picture"\r\nContent-Type: image/jpeg\r\n\r\n`;
+    const tail = `\r\n--${boundary}--\r\n`;
+    expect(String.fromCharCode(...form.bytes.slice(0, head.length))).toBe(head);
+    expect(Array.from(form.bytes.slice(head.length, head.length + 6))).toEqual([255, 216, 255, 0, 13, 10]);
+    expect(String.fromCharCode(...form.bytes.slice(head.length + 6))).toBe(tail);
+    // A kind that could break the form's own line is never written into it.
+    expect(String.fromCharCode(...pictureForm(Uint8Array.from([1]), 'image/x"\r\nX: y').bytes)).toContain("Content-Type: application/octet-stream\r\n");
+  });
+
+  it("the yes is kept for one person", () => {
+    expect(consentKey("user_1")).toBe("connect.photo-yes.user_1");
+    expect(consentKey("a/b c")).toBe("connect.photo-yes.a_b_c");
+    // Two ids that share a place in the store: the yes of one is not the other's, who is asked.
+    expect(consentKey("a/b")).toBe(consentKey("a_b"));
+    expect(saidYes("a/b", "a/b")).toBe(true);
+    expect(saidYes("a/b", "a_b")).toBe(false);
+    expect(saidYes("1", "a_b")).toBe(false);
+    expect(saidYes(null, "a_b")).toBe(false);
+    expect(saidYes("", "")).toBe(false);
+  });
+});
+

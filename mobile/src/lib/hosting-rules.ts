@@ -26,11 +26,21 @@ function isAccounts(value: unknown): boolean {
   return isText(add.network) && isChoices(add.networks) && isText(add.name) && isLimit(add.nameMost) && isText(add.hint) && isText(add.button);
 }
 
+/** A host's photo, as the answer carries it. */
+function isPhoto(value: unknown): boolean {
+  if (!isThing(value) || !isText(value.title) || !isTextOrNull(value.locked) || !isText(value.intro) || !isTextOrNull(value.id) || !Array.isArray(value.from) || !value.from.every(isPart)) return false;
+  const { consent, upload } = value;
+  if (!isThing(consent) || !isText(consent.title) || !isText(consent.words) || !isText(consent.agree) || !isText(consent.no)) return false;
+  if (upload !== null && !(isThing(upload) && isText(upload.label) && isText(upload.fromPictures) && isText(upload.fromCamera))) return false;
+  return isTextOrNull(value.instagram) && isTextOrNull(value.remove) && isTextOrNull(value.after) && isTexts(value.elsewhere);
+}
+
 /** Whether the server's answer for the Hosting screens is whole. Anything else is treated as not reached. */
 export function isHosting(value: unknown): value is AppHosting {
   if (!isThing(value) || !isTextOrNull(value.paused)) return false;
-  const { start, agreements, coming, box, seller, profile, form, rules, accounts } = value;
+  const { start, agreements, coming, box, seller, profile, form, rules, accounts, photo } = value;
   if (accounts !== null && !isAccounts(accounts)) return false;
+  if (photo !== null && !isPhoto(photo)) return false;
   if (start !== null) {
     if (!isThing(start) || !isText(start.title) || !isText(start.intro) || !isText(start.onWebsite) || !Array.isArray(start.steps)) return false;
     if (!start.steps.every((step) => isThing(step) && isText(step.key) && typeof step.done === "boolean" && isText(step.words) && isTextOrNull(step.note) && (step.where === null || step.where === "profile" || step.where === "identity" || step.where === "accounts" || step.where === "website"))) return false;
@@ -82,3 +92,67 @@ export function changeBody(form: ProfileForm): Record<string, unknown> {
 
 /** The words beside the agreement's tick: the server's own start, then each document by its title. */
 export const tickWords = (start: string, agreements: readonly AppAgreement[]) => `${start} ${agreements.map((one) => one.title).join(", ")}.`;
+
+// ---------------------------------------------------------------------------
+// Sending a picture (third piece)
+// ---------------------------------------------------------------------------
+
+const BASE64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+
+/** A picture's bytes from the text the phone's picture chooser hands over (base64). Null for text that is none. */
+export function bytesOf(base64: string): Uint8Array | null {
+  const text = base64.replace(/[\r\n]/g, "");
+  if (text.length === 0 || text.length % 4 !== 0 || !/^[A-Za-z0-9+/]*={0,2}$/.test(text)) return null;
+  const padding = text.endsWith("==") ? 2 : text.endsWith("=") ? 1 : 0;
+  const bytes = new Uint8Array((text.length / 4) * 3 - padding);
+  let at = 0;
+  for (let i = 0; i < text.length; i += 4) {
+    const [a, b, c, d] = [0, 1, 2, 3].map((k) => (text[i + k] === "=" ? 0 : BASE64.indexOf(text[i + k])));
+    const three = (a << 18) | (b << 12) | (c << 6) | d;
+    if (at < bytes.length) bytes[at++] = (three >> 16) & 255;
+    if (at < bytes.length) bytes[at++] = (three >> 8) & 255;
+    if (at < bytes.length) bytes[at++] = three & 255;
+  }
+  return bytes;
+}
+
+/**
+ * The file form the server's upload address takes: one file, in the field called "picture", as a
+ * browser's form sends it. The picture's bytes go in exactly as the phone handed them over: the
+ * app does not shrink or change a picture (the server makes its own copy, and recognises a
+ * picture it has refused before by its bytes).
+ */
+/**
+ * What kind of picture these bytes are, read from their first bytes. The phone's own word for it is
+ * not relied on: an iPhone hands every chosen picture's bytes over as a JPEG and may still call
+ * it by the kind the picture had before. Null for a kind not known here.
+ */
+export function kindOfPicture(picture: Uint8Array): string | null {
+  const starts = (...bytes: number[]) => bytes.every((byte, at) => picture[at] === byte);
+  if (starts(0xff, 0xd8, 0xff)) return "image/jpeg";
+  if (starts(0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a)) return "image/png";
+  if (starts(0x52, 0x49, 0x46, 0x46) && [0x57, 0x45, 0x42, 0x50].every((byte, at) => picture[8 + at] === byte)) return "image/webp";
+  return null;
+}
+
+export function pictureForm(picture: Uint8Array, kind: string, random: () => number = Math.random): { bytes: Uint8Array; kind: string } {
+  const boundary = `----connect${Array.from({ length: 24 }, () => "abcdefghijklmnopqrstuvwxyz0123456789"[Math.floor(random() * 36) % 36]).join("")}`;
+  // (Only a plain kind goes into the form's own line; anything else is sent as "a file", and the server reads the bytes.)
+  const safeKind = /^image\/[a-z0-9.+-]{1,20}$/.test(kind) ? kind : "application/octet-stream";
+  const text = (words: string) => Uint8Array.from(Array.from(words, (letter) => letter.charCodeAt(0)));
+  const head = text(`--${boundary}\r\nContent-Disposition: form-data; name="picture"; filename="picture"\r\nContent-Type: ${safeKind}\r\n\r\n`);
+  const tail = text(`\r\n--${boundary}--\r\n`);
+  const bytes = new Uint8Array(head.length + picture.length + tail.length);
+  bytes.set(head, 0);
+  bytes.set(picture, head.length);
+  bytes.set(tail, head.length + picture.length);
+  return { bytes, kind: `multipart/form-data; boundary=${boundary}` };
+}
+
+/**
+ * Where the phone keeps one person's yes to having their photo checked by the companies the server
+ * names. The phone's store only takes plain names, so the person's own id is also what is kept
+ * there, whole: a yes counts only for the very person it names (`saidYes`).
+ */
+export const consentKey = (userId: string) => `connect.photo-yes.${userId.replace(/[^A-Za-z0-9._-]/g, "_")}`;
+export const saidYes = (kept: string | null, userId: string) => kept !== null && kept !== "" && kept === userId;

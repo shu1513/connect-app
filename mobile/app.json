@@ -58,7 +58,7 @@
       [
         "@config-plugins/react-native-webrtc",
         {
-          "cameraPermission": "Connect uses the camera during a one-to-one video call, so the person you are talking to can see you, and for a connection check that you start yourself.",
+          "cameraPermission": "Connect uses the camera during a one-to-one video call, so the person you are talking to can see you, and for a connection check that you start yourself, and to take your profile photo if you choose to.",
           "microphonePermission": "Connect uses the microphone during a one-to-one video call, so the person you are talking to can hear you."
         }
       ],
@@ -73,6 +73,14 @@
             "./assets/sounds/call_now.wav"
           ],
           "enableRemoteNotifications": false
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": false,
+          "cameraPermission": "Connect uses the camera during a one-to-one video call, so the person you are talking to can see you, and for a connection check that you start yourself, and to take your profile photo if you choose to.",
+          "microphonePermission": "Connect uses the microphone during a one-to-one video call, so the person you are talking to can hear you."
         }
       ],
       [

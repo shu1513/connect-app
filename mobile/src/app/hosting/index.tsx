@@ -6,6 +6,7 @@ import { UNREACHABLE } from "@/lib/api-rules";
 import { isHosting, shownOf, tickWords } from "@/lib/hosting-rules";
 import { useOpening } from "@/lib/opening";
 import { openWebsite } from "@/lib/website";
+import { Photo } from "@/ui/photo";
 import { BackLink, Button, Card, Heading, Loading, Notice, Page, Problem, TextLink, Tick, Title, Words } from "@/ui/pieces";
 
 /** Said when a step's answer cannot be read: it may have been done or not. */
@@ -182,6 +183,14 @@ export default function HostingScreen() {
           <Heading>{page.accounts.title}</Heading>
           {page.accounts.list.length > 0 ? page.accounts.list.map((one) => <Words key={one.id}>{one.name}</Words>) : <Words soft>None yet.</Words>}
           <Button label={page.accounts.list.length > 0 ? "Your accounts and their codes" : "Add an account"} kind="plain" onPress={() => router.push("/hosting/accounts")} />
+        </Card>
+      ) : null}
+
+      {page.photo ? (
+        <Card>
+          <Heading>{page.photo.title}</Heading>
+          <Photo photoId={page.photo.id} name={profile?.displayName ?? ""} />
+          <Button label={page.photo.locked ? "About your photo" : page.photo.id ? "Change or remove your photo" : "Choose a photo"} kind="plain" onPress={() => router.push("/hosting/photo")} />
         </Card>
       ) : null}
 
