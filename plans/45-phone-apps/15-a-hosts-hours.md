@@ -140,7 +140,7 @@ does not either); on an iPhone the time wheels are shown in the page with "Done"
 a refusal in the step for a cut closes the step, and the next press shows it as things stand
 then (the app never saves a change she did not press for).
 
-**Checked:** `scripts/app-calendar-check.ts`, 48 checks, through the app's own addresses and
+**Checked:** `scripts/app-calendar-check.ts` (48 checks when first built, 55 after Astra's look), through the app's own addresses and
 with a real test member (Stripe's test mode): reading without writing; each choice saved and
 each refused; hours added, changed in one go, removed; midnight; a stretch past midnight;
 time off for part of a day, read in her zone and not the phone's; another host's time off;
@@ -161,3 +161,47 @@ invitation named and the member's three choices; "Offer less time: 1 hour" was s
 member got the offer and the invitation was taken back. iPhone simulator: hours added with
 the time wheels and removed again; a refusal shown ("The end must be later than the start.").
 Everything made for the walks was removed again.
+
+## Astra's look at the code (29 November 2026): "not ready", six points and smaller ones
+
+Astra found decision 5 to hold for an ordinary cut, the app to have no power over members the
+website does not give, and the website's own messages and steps unchanged. Its points:
+
+1. *A change saved "as touching nobody" could take an invitation back after all (taken).*
+   Maya's phone reads her week, her website adds half an hour elsewhere, and only then does
+   the phone work out that removing Monday does not make her week shorter. It was then saved
+   without the mark; if an invitation had been made meanwhile, it was taken back unseen. Now
+   the saving itself, with her calendar held, refuses such a change when it would touch a
+   member or an invitation after all (`changeWeeklyHours`, a new option `unseen` that only
+   the app's address passes). The website's own way is unchanged.
+2. *A paused host can read her calendar (not taken: this is meant).* A paused account reads
+   and changes nothing, as on the Hosting screen and on the website. The brief's sentence
+   was read the other way.
+3. *Her choices for a member could still be changed on the screen after "Save" (taken).*
+   While her choices are on their way, the step for a cut answers nothing, "Back" included.
+4. *After a refused "Save" the step was closed, and the next "Remove" could save at once
+   (taken).* If Jay declines his invitation while Maya is choosing, her save is refused
+   (rightly: things changed). The app now asks the server only to LOOK (`look: true`, which
+   never saves) and shows her the step again as things stand, with the refusal above it, as
+   the website does. If the change no longer makes her week shorter, she is told so and is
+   back on her calendar.
+5. *A draft of "Your choices" could put an old value back (taken).* Maya changes only her
+   break on the phone, then her time zone on the website. The phone used to send every
+   setting as it first read them, the old zone too. Now only what she changed on this screen
+   is kept as a draft; everything else is always what the server last said, and a save whose
+   answer was lost clears the draft, so the screen shows what the server has.
+6. *A host with no calendar yet could be told a wrong "free again" time (taken).* Her own
+   bookings are now read with the break the screen shows.
+
+Smaller, taken: choices for members sent with hours that are only added are refused, as on
+the website; the list of choices may be as long as a host can have members; on an iPhone the
+form takes the time as the wheels turn, so "Save" with the wheels still open sends what they
+show. In the check script: every step refused for someone signed out; the lengths looked at
+one by one; another host's real hours; the exact sentence for offering too much time; the
+whole "free again" sentence; a move-and-shorten that leaves a member short with no
+invitation involved, in both other positions of the switch; point 1's guard; the look-only
+step; and the count that failed without a Stripe key.
+
+**Not taken:** the time-off chooser starts on "tomorrow" by the phone's own date (she picks
+the day herself); an app built before this part would not understand the new step's place
+(no such app is in anyone's hands).

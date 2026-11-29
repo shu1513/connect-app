@@ -70,7 +70,8 @@ const mayTouchMembers = (position: AppMemberships) => mayInApp(position, "host_s
 export async function calendarFor(person: Host, position: AppMemberships, now: Date): Promise<AppCalendar> {
   const [saved] = await db.select().from(schema.hostCalendars).where(eq(schema.hostCalendars.userId, person.id));
   const calendar = saved ?? { timeZone: person.timeZone && isCalendarZone(person.timeZone) ? person.timeZone : "America/New_York", lengths: DEFAULT_LENGTHS.join(","), noticeHours: 24, horizonWeeks: 4, breakMinutes: 5 };
-  const [{ hours, off }, own, keepsMemberHours] = await Promise.all([hoursAndTimeOff(person.id, now), ownBookingsTakingTime(person.id, now), mayKeepMemberHours(person.id)]);
+  // (Her own bookings are read with the break shown here, also when she has no calendar row yet.)
+  const [{ hours, off }, own, keepsMemberHours] = await Promise.all([hoursAndTimeOff(person.id, now), ownBookingsTakingTime(person.id, now, calendar.breakMinutes), mayKeepMemberHours(person.id)]);
   const full = mayTouchMembers(position);
   const readLengthsSaved = readLengths(calendar.lengths);
   const lengths = readLengthsSaved.length > 0 ? readLengthsSaved : DEFAULT_LENGTHS;
@@ -178,7 +179,7 @@ function changeFrom(sent: Record<string, unknown>): HoursChange | null {
 /** The host's choices for her members, as sent with a cut, or null if they are not that. */
 function choicesFrom(sent: unknown): { mark: string; members: MemberChoice[] } | null {
   const cut = sent as { mark?: unknown; members?: unknown } | null;
-  if (!cut || typeof cut !== "object" || !text(cut.mark) || !Array.isArray(cut.members) || cut.members.length > 500) return null;
+  if (!cut || typeof cut !== "object" || !text(cut.mark) || !Array.isArray(cut.members) || cut.members.length > 5000) return null;
   const members: MemberChoice[] = [];
   for (const one of cut.members as Array<Record<string, unknown> | null>) {
     if (!one || !text(one.membershipId) || (one.choice !== "keep" && one.choice !== "less" && one.choice !== "pause")) return null;
@@ -198,10 +199,14 @@ function choicesFrom(sent: unknown): { mark: string; members: MemberChoice[] } |
  * nobody is saved with the mark of what was just worked out and every member kept, so that if
  * anything changed in between, nothing is saved.
  *
+ * `look: true` asks only for that step, as things stand now, and never saves: the app asks it
+ * after her choices were refused, as the website shows its step again.
+ *
  * While memberships are not fully on for the apps (decision 5) nothing here touches members:
  * hours for members only cannot be added, changed or removed, and a cut that would be answered
  * with the step is refused. The mark protects the moment between working out and saving, as on
- * the website.
+ * the website; and a change saved without a mark (it was worked out as not making her week
+ * shorter) is refused inside the saving itself if it would touch anyone after all.
  */
 export async function changeHoursFor(person: Host, position: AppMemberships, sent: Record<string, unknown>, now: Date): Promise<AppCalendarDone> {
   const change = changeFrom(sent);
@@ -214,11 +219,13 @@ export async function changeHoursFor(person: Host, position: AppMemberships, sen
   if (change.add?.membersOnly && !(await mayKeepMemberHours(person.id))) throw new CalendarError(change.remove === undefined ? CALENDAR_WORDS.membersNotYetAdd : CALENDAR_WORDS.membersNotYetKeep);
   await calendarOf(person.id, person.timeZone);
 
+  // Choices for members, and a look at the step, belong to a stretch that is removed or changed (the website's step says the same).
+  if ((choices || sent.look === true) && change.remove === undefined) throw new CalendarError(CALENDAR_WORDS.hoursGone);
   if (change.remove === undefined) {
     await addWeeklyHours(person.id, change.add!);
     return { said: change.add!.membersOnly ? CALENDAR_WORDS.hoursAddedMembers : CALENDAR_WORDS.hoursAdded };
   }
-  if (choices) {
+  if (choices && sent.look !== true) {
     await changeWeeklyHours(person.id, change, choices, now);
     return { said: CALENDAR_WORDS.cutSaved };
   }
@@ -227,11 +234,20 @@ export async function changeHoursFor(person: Host, position: AppMemberships, sen
   const before = await hostMinutes(db, person.id);
   const cut = await previewWeeklyHoursChange(person.id, change, now);
   const shrinks = cut.hoursAfter < before;
+  if (sent.look === true) {
+    // Only to be shown the step: nothing is saved, whatever it finds.
+    if (!full) throw new CalendarError(CALENDAR_WORDS.touchesMembers);
+    if (!removed) throw new CalendarError(CALENDAR_WORDS.hoursGone);
+    if (!shrinks) throw new CalendarError(CUT_WORDS.notShorter);
+    return { ask: await cutAnswer(person.id, removed, change.add, cut) };
+  }
   if (shrinks && (cut.needed > cut.hoursAfter || cut.invitationsTakenBack.length > 0)) {
     if (!full || !removed) throw new CalendarError(CALENDAR_WORDS.touchesMembers);
     return { ask: await cutAnswer(person.id, removed, change.add, cut) };
   }
-  await changeWeeklyHours(person.id, change, shrinks ? { mark: cut.mark, members: cut.members.map((member) => ({ membershipId: member.membershipId, choice: "keep" as const })) } : undefined, now);
+  // Saved as touching nobody. If it would touch someone after all once the calendar is held, nothing is saved.
+  const unseen = full ? CALENDAR_WORDS.changedMeanwhile : CALENDAR_WORDS.touchesMembers;
+  await changeWeeklyHours(person.id, change, shrinks ? { mark: cut.mark, members: cut.members.map((member) => ({ membershipId: member.membershipId, choice: "keep" as const })) } : undefined, now, { unseen });
   return { said: change.add ? CALENDAR_WORDS.hoursChanged : CALENDAR_WORDS.hoursRemoved };
 }
 

@@ -13,8 +13,8 @@ import { Button, Words } from "./pieces";
  * said by the screen, and read by the server.
  *
  * An Android phone asks in a window of its own (for a day and time: the day first, then the time).
- * An iPhone shows the wheels in the page, with "Done" under them, so that the time the wheels
- * start on can be taken as it is.
+ * An iPhone shows the wheels in the page, with "Done" under them. What the wheels show is taken
+ * as they turn, and "Done" takes it too, so that the time they start on can be taken as it is.
  */
 export function WhenField({ label, kind, value, onChange, disabled = false }: { label: string; kind: "clock" | "moment"; value: string; onChange: (value: string) => void; disabled?: boolean }) {
   const [draft, setDraft] = useState<Date | null>(null);
@@ -46,7 +46,7 @@ export function WhenField({ label, kind, value, onChange, disabled = false }: { 
       </Words>
       {draft ? (
         <>
-          <DateTimePicker value={draft} mode={kind === "clock" ? "time" : "datetime"} display="spinner" timeZoneName="UTC" onValueChange={(_event, chosen) => setDraft(chosen)} />
+          <DateTimePicker value={draft} mode={kind === "clock" ? "time" : "datetime"} display="spinner" timeZoneName="UTC" onValueChange={(_event, chosen) => (setDraft(chosen), onChange(written(chosen)))} />
           <Button
             label="Done"
             kind="plain"

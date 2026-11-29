@@ -70,6 +70,8 @@ export const CALENDAR_WORDS = {
   /** A change of hours that would do something to members or invitations, while memberships are not fully on for the apps (decision 5). */
   touchesMembers: "This change affects your members; it cannot be made here right now.",
   needsAll: "Please fill in every field.",
+  /** A change that was worked out as touching nobody, and would touch someone after all once the calendar is held. */
+  changedMeanwhile: "Something about your members changed in the meantime. Nothing was saved. Please try again.",
 } as const;
 
 export const zoneWords = (timeZone: string) => `Times are in your calendar's time zone (${timeZone.replace(/_/g, " ")}). They stay the same for you when the clocks change.`;
@@ -105,6 +107,7 @@ export const CUT_WORDS = {
   ],
   save: "Save the new hours and these choices",
   cancel: "Do not change anything",
+  notShorter: "This change does not make your week shorter, so there is nothing to choose for your members. Nothing was changed. You can make it on your calendar page.",
 } as const;
 
 export const cutChange = (removed: { weekday: number; startMinute: number; endMinute: number }, add: { weekday: number; from: string; to: string; membersOnly?: boolean } | undefined) =>

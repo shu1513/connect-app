@@ -10,12 +10,12 @@ describe("a host's calendar, as the website and the app both say it", () => {
   const cut = read("src/app/host/calendar/cut/page.tsx");
 
   it("every sentence of the calendar page that the app says too is in the page's source, to the letter", () => {
-    const { choicesSaved, lengthsWrong, hoursAdded, hoursAddedMembers, hoursRemoved, hoursChanged, hoursGone, membersNotYetAdd, membersNotYetKeep, offAdded, offRemoved, cutSaved, wentWrong, paused, wentWrongApp, touchesMembers, needsAll, ...onThePage } = CALENDAR_WORDS;
+    const { choicesSaved, lengthsWrong, hoursAdded, hoursAddedMembers, hoursRemoved, hoursChanged, hoursGone, membersNotYetAdd, membersNotYetKeep, offAdded, offRemoved, cutSaved, wentWrong, paused, wentWrongApp, touchesMembers, needsAll, changedMeanwhile, ...onThePage } = CALENDAR_WORDS;
     for (const [key, sentence] of Object.entries(onThePage)) expect(page, key).toContain(sentence);
     // The forms' answers are read from the file by the website's own actions.
     const actions = readFileSync("src/app/host/calendar/actions.ts", "utf8");
     for (const key of ["choicesSaved", "lengthsWrong", "hoursAdded", "hoursAddedMembers", "hoursRemoved", "hoursChanged", "hoursGone", "membersNotYetAdd", "membersNotYetKeep", "offAdded", "offRemoved", "cutSaved", "wentWrong"]) expect(actions, key).toContain(`CALENDAR_WORDS.${key}`);
-    expect([choicesSaved, lengthsWrong, hoursAdded, hoursAddedMembers, hoursRemoved, hoursChanged, hoursGone, membersNotYetAdd, membersNotYetKeep, offAdded, offRemoved, cutSaved, wentWrong, paused, wentWrongApp, touchesMembers, needsAll].every((one) => one.length > 10)).toBe(true);
+    expect([choicesSaved, lengthsWrong, hoursAdded, hoursAddedMembers, hoursRemoved, hoursChanged, hoursGone, membersNotYetAdd, membersNotYetKeep, offAdded, offRemoved, cutSaved, wentWrong, paused, wentWrongApp, touchesMembers, needsAll, changedMeanwhile].every((one) => one.length > 10)).toBe(true);
   });
 
   it("the forms' answers, to the letter", () => {

@@ -45,12 +45,12 @@ export default function HostCalendarScreen() {
   const [adding, setAdding] = useState<HoursForm>(emptyHours);
   const [editing, setEditing] = useState<{ id: string; form: HoursForm } | null>(null);
   const [off, setOff] = useState({ from: "", to: "" });
-  /** "Your choices" as changed on this screen and not saved yet; null while they are as the server says. */
-  const [changed, setChanged] = useState<ChoicesForm | null>(null);
+  /** Only what she changed in "Your choices" and has not saved: everything else is always what the server last said. */
+  const [changed, setChanged] = useState<Partial<ChoicesForm>>({});
   const [open, setOpen] = useState<string | null>(null);
   const [typedZone, setTypedZone] = useState("");
   /** The step for a cut in hours: the change it is about, what the server said it does, and her choices so far. */
-  const [cut, setCut] = useState<{ change: { remove: string; add?: HoursForm }; ask: AppCalendarCut; picks: Record<string, Pick> } | null>(null);
+  const [cut, setCut] = useState<{ change: { remove: string; add?: HoursForm }; ask: AppCalendarCut; picks: Record<string, Pick>; notice: string | null } | null>(null);
   const newest = useRef(0);
   const working = useRef(false);
 
@@ -74,8 +74,12 @@ export default function HostCalendarScreen() {
     }, [read]),
   );
 
-  /** One step: what it sends, the server's sentence about it, and everything read again. `change` is given for a stretch removed or changed, which the server may answer with the step for a cut. */
-  async function step(key: string, name: string, body: unknown, onDone?: () => void, change?: { remove: string; add?: HoursForm }) {
+  /**
+   * One step: what it sends, the server's sentence about it, and everything read again. `change` is given for a
+   * stretch removed or changed, which the server may answer with the step for a cut. `onSettled` runs when the step
+   * was done, and also when it is not known whether it was: what the screen then shows must be the server's.
+   */
+  async function step(key: string, name: string, body: unknown, onSettled?: () => void, change?: { remove: string; add?: HoursForm }) {
     if (working.current) return;
     working.current = true;
     setBusy(key);
@@ -83,17 +87,30 @@ export default function HostCalendarScreen() {
     const done = answer.ok ? doneOf(answer.data) : null;
     if (done && "ask" in done && change) {
       // Nothing was saved. She is shown what the cut would do, and chooses.
-      setCut({ change, ask: done.ask, picks: startPicks(done.ask) });
+      setCut({ change, ask: done.ask, picks: startPicks(done.ask), notice: null });
       setSaid(null);
       working.current = false;
       setBusy(null);
       return;
     }
     // An answer that cannot be read, or that never came, is "not known". A refusal is the server's own sentence.
-    const words = done && "said" in done ? done.said : answer.ok || answer.code === "unreachable" ? NOT_KNOWN : answer.message;
-    if (done && "said" in done) onDone?.();
-    if (!answer.ok && answer.code !== "unreachable" && answer.code !== "not_valid") void askOpening();
-    // Whatever became of it, the step for a cut is over: a new press shows it as things stand then.
+    const refused = !answer.ok && answer.code !== "unreachable";
+    const words = done && "said" in done ? done.said : refused ? answer.message : NOT_KNOWN;
+    if (!refused) onSettled?.();
+    if (refused && answer.code !== "not_valid") void askOpening();
+    if (refused && key === "cut" && change) {
+      // Her choices were not taken (something about her members changed meanwhile, or they do not fit). She is
+      // shown the step again as things stand now. This asks only to look: nothing is saved by it.
+      const again = await ask<unknown>("/api/app/hosting/calendar/hours", { body: { ...hoursBody(change, page?.hours.membersTick != null), look: true } });
+      const fresh = again.ok ? doneOf(again.data) : null;
+      if (fresh && "ask" in fresh) {
+        setCut({ change, ask: fresh.ask, picks: startPicks(fresh.ask), notice: words });
+        working.current = false;
+        setBusy(null);
+        return;
+      }
+    }
+    // The step for a cut is over: a new press shows it as things stand then.
     setCut(null);
     if (!(await read())) setPage(null);
     setSaid(words);
@@ -121,11 +138,13 @@ export default function HostCalendarScreen() {
 
   if (cut) {
     const { ask: shown, picks } = cut;
-    const pick = (id: string, next: Partial<Pick>) => setCut({ ...cut, picks: { ...picks, [id]: { ...picks[id], ...next } } });
+    // While her choices are on their way, nothing on this step answers: what she sees stays what was sent.
+    const pick = (id: string, next: Partial<Pick>) => (busy ? undefined : setCut({ ...cut, picks: { ...picks, [id]: { ...picks[id], ...next } } }));
     return (
-      <Page said={shown.title}>
-        <BackLink onBack={() => setCut(null)} />
+      <Page said={cut.notice ?? shown.mark}>
+        <BackLink onBack={() => (busy ? undefined : setCut(null))} />
         <Title>{shown.title}</Title>
+        {cut.notice ? <Notice>{cut.notice}</Notice> : null}
         <Words>{shown.change}</Words>
         {shown.lines.map((line) => (
           <Words key={line}>• {line}</Words>
@@ -159,14 +178,16 @@ export default function HostCalendarScreen() {
             • {line}
           </Words>
         ))}
-        <Button label={shown.save} busy={busy === "cut"} disabled={off_} onPress={() => void step("cut", "hours", { ...hoursBody(cut.change, tick !== null), cut: cutBody(shown, picks) }, () => setEditing(null))} />
+        <Button label={shown.save} busy={busy === "cut"} disabled={off_} onPress={() => void step("cut", "hours", { ...hoursBody(cut.change, tick !== null), cut: cutBody(shown, picks) }, () => setEditing(null), cut.change)} />
         <Button label={shown.cancel} kind="plain" disabled={Boolean(busy)} onPress={() => setCut(null)} />
       </Page>
     );
   }
 
-  const form = changed ?? choicesOf(page);
-  const change = (next: Partial<ChoicesForm>) => setChanged({ ...form, ...next });
+  const saved = choicesOf(page);
+  const form: ChoicesForm = { ...saved, ...changed };
+  const unsaved = (Object.keys(changed) as (keyof ChoicesForm)[]).some((key) => changed[key] !== saved[key]);
+  const change = (next: Partial<ChoicesForm>) => setChanged({ ...changed, ...next });
   const zones = zonesMatching(typedZone, choices.zone.zones);
   /** The fields of one stretch: its day, from, to, and the "Members only" tick where the server offers it. */
   const stretch = (key: string, value: HoursForm, set: (next: HoursForm) => void) => (
@@ -287,8 +308,8 @@ export default function HostCalendarScreen() {
         <Chooser label={choices.horizon.label} choices={choices.horizon.choices} value={form.horizonWeeks} open={open === "horizon"} onToggle={() => toggle("horizon")} onPick={(horizonWeeks) => (change({ horizonWeeks }), setOpen(null))} disabled={off_} />
         <Chooser label={choices.break.label} choices={choices.break.choices} value={form.breakMinutes} open={open === "break"} onToggle={() => toggle("break")} onPick={(breakMinutes) => (change({ breakMinutes }), setOpen(null))} disabled={off_} />
         <Words soft>{choices.break.hint}</Words>
-        {changed ? <Words soft>Not saved yet.</Words> : null}
-        <Button label={choices.save} busy={busy === "choices"} disabled={off_} onPress={() => void step("choices", "choices", form, () => setChanged(null))} />
+        {unsaved ? <Words soft>Not saved yet.</Words> : null}
+        <Button label={choices.save} busy={busy === "choices"} disabled={off_} onPress={() => void step("choices", "choices", form, () => setChanged({}))} />
       </Card>
     </Page>
   );

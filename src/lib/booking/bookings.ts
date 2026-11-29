@@ -193,9 +193,9 @@ export type OwnBooking = { bookingId: string; hostName: string; startsAt: Date; 
  * her break after it still runs. `freeAgainAt` is the moment she can be booked again: the same
  * arithmetic as takenAsHost, which is what her customers are held to.
  */
-export async function ownBookingsTakingTime(userId: string, now: Date): Promise<OwnBooking[]> {
+export async function ownBookingsTakingTime(userId: string, now: Date, /** The break to count with for a host who has no calendar yet (the phone app shows her calendar without making one). */ breakWithoutCalendar = 0): Promise<OwnBooking[]> {
   const [calendar] = await db.select({ breakMinutes: schema.hostCalendars.breakMinutes }).from(schema.hostCalendars).where(eq(schema.hostCalendars.userId, userId));
-  const breakMs = (calendar ? Math.max(calendar.breakMinutes, AFTER_CALL_MINUTES) : 0) * 60_000;
+  const breakMs = (calendar ? Math.max(calendar.breakMinutes, AFTER_CALL_MINUTES) : breakWithoutCalendar) * 60_000;
   const rows = await db
     .select({
       bookingId: schema.bookings.id,
