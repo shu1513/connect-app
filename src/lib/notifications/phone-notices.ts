@@ -12,7 +12,7 @@
  * - A message the service took is not a phone that rang. Nothing here, and nothing anywhere in
  *   Connect, counts a notification as "the notice arrived".
  */
-import { and, eq, gt, inArray, isNull, lte, or } from "drizzle-orm";
+import { and, eq, gt, inArray, isNull, lte, or, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
 import type { AppPhone, PhoneNotice } from "@/db/schema";
 import { isAvailableNow } from "@/lib/booking/now-rules";
@@ -173,7 +173,8 @@ async function claimOne(now: Date, only?: Only): Promise<PhoneNotice | undefined
           only ? inArray(notices.userId, only.userIds) : undefined,
         ),
       )
-      .orderBy(notices.nextAttemptAt)
+      // Someone asking for a call now goes first: it is only worth anything for two minutes, and rows are handed over one at a time.
+      .orderBy(sql`(${notices.kind} = 'now_request') desc`, notices.nextAttemptAt)
       .limit(1)
       .for("update", { skipLocked: true });
     if (!due) return undefined;
@@ -252,9 +253,12 @@ export async function deliverPhoneNotices(now: Date, transport?: Transport, only
       taken++;
       await settle(row, { status: "taken", ticketId: answer.ticketId, takenAt: at, receiptAfter: new Date(at.getTime() + RECEIPT_AFTER_MS), attempts });
     } else if (answer.kind === "dead") {
-      // The address is dead: that registration ends, and nothing more is sent to it.
-      await settle(row, { status: "refused", lastError: "the address is dead", attempts });
-      await db.transaction((tx) => endInStep(tx, row.phoneId, "dead_address", at));
+      // The address is dead: that registration ends, and nothing more is sent to it. The two in one step, so a
+      // helper that stops in between does not leave a dead address open.
+      await db.transaction(async (tx) => {
+        await tx.update(notices).set({ status: "refused", lastError: "the address is dead", attempts, leaseUntil: null }).where(held(row));
+        await endInStep(tx, row.phoneId, "dead_address", at);
+      });
     } else {
       // Any other refusal says nothing against the phone: it stays.
       await settle(row, { status: "refused", lastError: answer.reason.slice(0, 200), attempts });
@@ -302,8 +306,10 @@ export async function checkPhoneReceipts(now: Date, transport?: Transport, only?
     } else if (receipt.kind === "accepted") {
       await db.update(notices).set({ status: "accepted" }).where(still);
     } else if (receipt.kind === "dead") {
-      await db.update(notices).set({ status: "refused", lastError: "the address is dead" }).where(still);
-      await db.transaction((tx) => endInStep(tx, row.phoneId, "dead_address", now));
+      await db.transaction(async (tx) => {
+        await tx.update(notices).set({ status: "refused", lastError: "the address is dead" }).where(still);
+        await endInStep(tx, row.phoneId, "dead_address", now);
+      });
     } else {
       await db.update(notices).set({ status: "refused", lastError: receipt.reason.slice(0, 200) }).where(still);
     }

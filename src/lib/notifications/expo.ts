@@ -105,8 +105,10 @@ export const expoTransport: Transport = {
     );
     const tickets = (json as { data?: unknown } | null)?.data;
     if (!Array.isArray(tickets) || tickets.length !== messages.length) throw new Error("the service's answer does not match what was sent");
-    return (tickets as ExpoTicket[]).map((ticket): Taken => {
-      if (ticket.status === "ok" && typeof ticket.id === "string") return { kind: "taken", ticketId: ticket.id };
+    return (tickets as (ExpoTicket | null)[]).map((ticket): Taken => {
+      if (ticket?.status === "ok" && typeof ticket.id === "string") return { kind: "taken", ticketId: ticket.id };
+      // Neither a taking nor a refusal in the service's own words: the answer is not applied, and the row is tried again.
+      if (ticket?.status !== "error") throw new Error("the service's answer holds a ticket that is neither taken nor refused");
       if (ticket.details?.error === "DeviceNotRegistered") return { kind: "dead" };
       return { kind: "refused", reason: ticket.details?.error ?? "refused" };
     });
@@ -116,7 +118,9 @@ export const expoTransport: Transport = {
     const data = (json as { data?: unknown } | null)?.data;
     const found = new Map<string, Receipt>();
     if (data === null || typeof data !== "object") return found;
-    for (const [id, receipt] of Object.entries(data as Record<string, ExpoTicket>)) {
+    for (const [id, receipt] of Object.entries(data as Record<string, ExpoTicket | null>)) {
+      // An entry that says neither "ok" nor "error" is no word at all: that ticket is asked about again later.
+      if (receipt?.status !== "ok" && receipt?.status !== "error") continue;
       if (receipt.status === "ok") found.set(id, { kind: "accepted" });
       else if (receipt.details?.error === "DeviceNotRegistered") found.set(id, { kind: "dead" });
       else if (receipt.details?.error === "MessageRateExceeded") found.set(id, { kind: "slower", reason: "MessageRateExceeded" });
