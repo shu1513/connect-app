@@ -188,6 +188,81 @@ export const emailOutbox = pgTable(
   ],
 );
 
+/**
+ * A phone app that allowed notifications (plans/45-phone-apps/12-notifications.md): one row for
+ * each installation, for the sign-in it was registered in. A row ends when that sign-in ends on
+ * the phone (signing out, another person signing in there) or when the outside service reports
+ * the address dead. Before anything is sent, the sign-in itself must still stand: a password
+ * that was reset or a sign-in that ran out ends the alerts without the phone having to say so.
+ */
+export const appPhones = pgTable(
+  "app_phones",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    /** The sign-in (the login tool's own session) this phone was registered in. Not a reference: a sign-in that is gone must leave the row readable. */
+    sessionId: text("session_id").notNull(),
+    /** The phone's notification address at the outside service. Unique among the rows that are open. */
+    address: text("address").notNull(),
+    /** "ios" or "android". */
+    platform: text("platform").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    seenAt: timestamp("seen_at", { withTimezone: true }).notNull().defaultNow(),
+    endedAt: timestamp("ended_at", { withTimezone: true }),
+    /** signed_out, another_person, registered_again or dead_address. */
+    endedHow: text("ended_how"),
+  },
+  (t) => [uniqueIndex("app_phones_open_address_uq").on(t.address).where(sql`${t.endedAt} is null`), index("app_phones_user_idx").on(t.userId)],
+);
+export type AppPhone = typeof appPhones.$inferSelect;
+
+/**
+ * Notifications waiting to be handed to the outside service, and what became of each: one row for
+ * each event, for each phone, for each alert (an instant request's second alert is a row of its
+ * own). Written in the same database step as the event, beside its email. No words are kept: each
+ * kind's words are fixed (src/lib/notifications/phone-words.ts), and name nobody and nothing.
+ */
+export const phoneNotices = pgTable(
+  "phone_notices",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    phoneId: uuid("phone_id")
+      .notNull()
+      .references(() => appPhones.id, { onDelete: "cascade" }),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    /** One of the kinds of phone-words.ts. */
+    kind: text("kind").notNull(),
+    /** Names the event (the email's own key where there is one). */
+    eventKey: text("event_key").notNull(),
+    /** 1, or 2 for an instant request's second alert. */
+    alert: integer("alert").notNull().default(1),
+    /** For a reminder: which of the three. */
+    variant: text("variant"),
+    /** What it is about (a booking's, call's, request's or membership's id): for the look before sending, and for where a touch leads. Never sent to the phone. */
+    aboutId: text("about_id"),
+    notBefore: timestamp("not_before", { withTimezone: true }).notNull().defaultNow(),
+    /** After this it is no longer worth sending (an instant request's time to answer). */
+    expiresAt: timestamp("expires_at", { withTimezone: true }),
+    /** queued, sending, taken (the outside service has it), accepted (Apple or Google has it), refused, unknown (no word came back), not_wanted, expired. */
+    status: text("status").notNull().default("queued"),
+    attempts: integer("attempts").notNull().default(0),
+    nextAttemptAt: timestamp("next_attempt_at", { withTimezone: true }).notNull().defaultNow(),
+    leaseUntil: timestamp("lease_until", { withTimezone: true }),
+    /** The outside service's number for what it took, and when to ask what became of it. */
+    ticketId: text("ticket_id"),
+    receiptAfter: timestamp("receipt_after", { withTimezone: true }),
+    takenAt: timestamp("taken_at", { withTimezone: true }),
+    lastError: text("last_error"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("phone_notices_once_uq").on(t.phoneId, t.eventKey, t.alert), index("phone_notices_due_idx").on(t.status, t.nextAttemptAt), index("phone_notices_receipt_idx").on(t.status, t.receiptAfter)],
+);
+export type PhoneNotice = typeof phoneNotices.$inferSelect;
+
 /** Addresses we must not write to again: the sending service told us they bounce or complained. */
 export const emailSuppressions = pgTable("email_suppressions", {
   address: text("address").primaryKey(),

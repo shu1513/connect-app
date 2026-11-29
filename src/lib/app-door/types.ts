@@ -1325,3 +1325,12 @@ export type AppHostOfferChange = { notKnown: string; lookAgain: string } & (
   | { kind: "nothing"; title: string; words: string }
   | { kind: "ok"; title: string; takenAs: string | null; points: AppPart[][]; save: { on: boolean; priceCents: number; minutes: number; mark: string; button: string }; back: string }
 );
+
+/**
+ * Notifications (plans/45-phone-apps/12-notifications.md). The phone registers its address and
+ * keeps the registration's id; a touched notification, which carries only an id of its own, is
+ * asked about, and the answer names a screen of the app that asks the server itself.
+ */
+export type AppPhoneRegistered = { phone: string };
+export type AppPhoneEnded = { ended: true };
+export type AppNoticeOpened = { screen: "now" };

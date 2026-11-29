@@ -27,6 +27,8 @@ export type SignedIn = CurrentUser & {
   closed: boolean;
   twoFactorEnabled: boolean;
   sessionCreatedAt: Date;
+  /** The login tool's own id of this sign-in. Never sent to a browser or a phone: a phone's notifications are tied to it (plans/45-phone-apps/12-notifications.md). */
+  sessionId: string;
 };
 
 /**
@@ -59,6 +61,7 @@ export async function signedInFrom(requestHeaders: Headers, options: { renew?: b
     closed: Boolean(row.closedAt),
     twoFactorEnabled: row.twoFactorEnabled,
     sessionCreatedAt: session.session.createdAt,
+    sessionId: session.session.id,
   };
 }
 
