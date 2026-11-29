@@ -1,7 +1,7 @@
 import { answer, appRequest, refuse } from "@/lib/app-door/gate";
 import type { AppHostingDone } from "@/lib/app-door/types";
 import { ACCOUNT_WORDS, accountReadyWords, HOSTING_WORDS } from "@/lib/profiles/hosting-words";
-import { ProfileError, removeSocialName, socialNameReady } from "@/lib/profiles/profiles";
+import { ProfileError, removeSocialName, socialNameReady, USE_TIKTOK_SIGN_IN } from "@/lib/profiles/profiles";
 
 const IS_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -31,7 +31,8 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
     const { outcome, network, nameKey } = await socialNameReady(me.id, id);
     return answer({ said: accountReadyWords(outcome, network, nameKey) } satisfies AppHostingDone);
   } catch (error) {
-    if (error instanceof ProfileError) return refuse("not_valid", error.message);
+    // (A TikTok entry pressed after TikTok's sign-in was switched on: the server names a button the app does not have.)
+    if (error instanceof ProfileError) return refuse("not_valid", error.message === USE_TIKTOK_SIGN_IN ? ACCOUNT_WORDS.tiktokOnWebsite : error.message);
     console.error("[app hosting] a step on an account failed", error instanceof Error ? error.message : error);
     return refuse("not_valid", HOSTING_WORDS.wentWrong);
   }

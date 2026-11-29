@@ -161,7 +161,7 @@ function accountsOf(socials: SocialAccount[], now: Date): AppHostingAccounts {
   return {
     title: ACCOUNT_WORDS.title,
     intro: ACCOUNT_WORDS.intro,
-    elsewhere: tiktokOn ? [ACCOUNT_WORDS.tiktokOnWebsite] : [],
+    elsewhere: [...(tiktokOn ? [ACCOUNT_WORDS.tiktokOnWebsite] : []), ...(instagramOn ? [ACCOUNT_WORDS.instagramElsewhere] : [])],
     list: socials.map((social) => {
       const expired = social.codeExpiresAt <= now;
       // Connect looks itself (Instagram and YouTube, when their settings are there), or the founder does.

@@ -457,3 +457,27 @@ while Connect looks; a code that ran out and a fresh one; an approved host's las
 account cannot be removed, and someone not approved can remove theirs. `accounts-check`
 (219) unchanged and green. On the Android test phone, as the test host: the list with two
 confirmed accounts, a made-up account added, "I've done it", and removed again.
+
+## Astra's look at the second piece (29 November 2026): "ready with changes", four points and five smaller
+
+The website's accounts section and every sentence after "Add", "Check now" / "I've done it"
+and "Remove" read word for word as before, and the app gets the code and the button exactly
+when the website shows them. The points were on the app's side; all were taken.
+
+- *A press on an old "I've done it" for a TikTok account,* after TikTok's sign-in was
+  switched on, was answered with "Press "Connect your TikTok"", a button the app does not
+  have. The app is now told where that is done, as it already was when adding.
+- *An "Add" whose answer never came* said "check your connection and try again", though the
+  account may have been added: adding again would give a new code and make the one just
+  given useless. It now says that it could not be told whether it was done, and shows how
+  things stand. (The same for every step of the Hosting screen.)
+- *"Put the code shown below" could stand above the old code* for a moment. A step's
+  sentence is now shown once the screen has been read again.
+- *A host with no Instagram name typed in was not told about the other way* (logging in at
+  Meta). The screen now says so above the list, where that way is switched on.
+- *Smaller:* while a step is under way, and for a paused account, the other buttons cannot be
+  pressed; a reading that failed says so also when a list is on the screen; the code can be
+  marked and copied; three checks were made to test what they say.
+
+**Checked again after these:** `app-hosting-check` (59 checks), lint, the type check and the
+unit tests, website and app.

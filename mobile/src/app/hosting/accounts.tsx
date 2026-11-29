@@ -1,6 +1,6 @@
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useRef, useState } from "react";
-import { Alert } from "react-native";
+import { Alert, Text } from "react-native";
 import type { AppHosting, AppHostingAccount, AppHostingDone } from "../../../../src/lib/app-door/types";
 import { ask } from "@/lib/api";
 import { UNREACHABLE } from "@/lib/api-rules";
@@ -8,6 +8,7 @@ import { isHosting } from "@/lib/hosting-rules";
 import { useOpening } from "@/lib/opening";
 import { BackLink, Button, Card, Field, Heading, Loading, Notice, Page, Problem, Tick, Title, Words } from "@/ui/pieces";
 import { Sentence } from "@/ui/sentence";
+import { useColors } from "@/ui/theme";
 
 /** Said when a step's answer cannot be read: it may have been done or not. */
 const NOT_KNOWN = "We could not tell whether that was done. Look at what the screen shows now.";
@@ -23,6 +24,7 @@ const NOT_KNOWN = "We could not tell whether that was done. Look at what the scr
  */
 export default function HostAccountsScreen() {
   const { refresh: askOpening } = useOpening();
+  const colors = useColors();
   const [page, setPage] = useState<AppHosting | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [said, setSaid] = useState<string | null>(null);
@@ -58,9 +60,13 @@ export default function HostAccountsScreen() {
     setSaid(null);
     const answer = await ask<AppHostingDone>(path, { body });
     const went = answer.ok && typeof answer.data?.said === "string";
-    setSaid(answer.ok ? (went ? answer.data.said : NOT_KNOWN) : answer.message);
+    // An answer that cannot be read, or that never came, is "not known": the step may have been done (an account
+    // added again would get a new code, and the one just given would stop working). A refusal is the server's own sentence.
+    const words = answer.ok ? (went ? answer.data.said : NOT_KNOWN) : answer.code === "unreachable" ? NOT_KNOWN : answer.message;
     // What was on the screen may no longer be so: read again, or taken away until it can be.
     if (!(await read())) setPage(null);
+    // Said once the screen shows how things stand now: "the code shown below" is then the new one.
+    setSaid(words);
     setBusy(null);
     return went;
   }
@@ -79,6 +85,8 @@ export default function HostAccountsScreen() {
   }
 
   const chosen = network ?? accounts.add.networks[0]?.value ?? "";
+  // One step at a time, and none for a paused account: the other buttons say so by not being there to press.
+  const off = busy !== null || Boolean(page.paused);
   const remove = (one: AppHostingAccount) =>
     Alert.alert(one.name, "Remove this account from your profile?", [
       { text: "Not now", style: "cancel" },
@@ -91,6 +99,7 @@ export default function HostAccountsScreen() {
       <Title>{accounts.title}</Title>
       {page.paused ? <Notice>{page.paused}</Notice> : null}
       {said ? <Notice>{said}</Notice> : null}
+      {problem ? <Problem words={problem} onRetry={() => void read()} /> : null}
       <Words soft>{accounts.intro}</Words>
       {accounts.elsewhere.map((line) => (
         <Words key={line}>{line}</Words>
@@ -102,9 +111,14 @@ export default function HostAccountsScreen() {
           {one.lines.map((line, index) => (
             <Sentence key={index} parts={line} />
           ))}
-          {one.code ? <Words>{one.code}</Words> : null}
-          {one.ready ? <Button label={one.ready} busy={busy === `ready:${one.id}`} onPress={() => void step(`ready:${one.id}`, `/api/app/hosting/accounts/${one.id}/ready`, {})} /> : null}
-          <Button label={one.remove} kind="plain" busy={busy === `remove:${one.id}`} onPress={() => remove(one)} />
+          {/* The code can be marked and copied, to be put into the account's bio. */}
+          {one.code ? (
+            <Text selectable style={{ fontSize: 18, fontWeight: "700", color: colors.text }}>
+              {one.code}
+            </Text>
+          ) : null}
+          {one.ready ? <Button label={one.ready} busy={busy === `ready:${one.id}`} disabled={off} onPress={() => void step(`ready:${one.id}`, `/api/app/hosting/accounts/${one.id}/ready`, {})} /> : null}
+          <Button label={one.remove} kind="plain" busy={busy === `remove:${one.id}`} disabled={off} onPress={() => remove(one)} />
         </Card>
       ))}
 
@@ -118,7 +132,7 @@ export default function HostAccountsScreen() {
         <Button
           label={accounts.add.button}
           busy={busy === "add"}
-          disabled={Boolean(page.paused)}
+          disabled={off}
           onPress={() =>
             void step("add", "/api/app/hosting/accounts", { network: chosen, name }).then((went) => {
               // The name is kept until the server has taken it.

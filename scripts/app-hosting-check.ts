@@ -270,7 +270,7 @@ async function main() {
       check("added: the website's sentence about what to do with the code", said(await account(hana, "", { network: "x", name: `@${xName.toUpperCase()}` })) === accountAdded("x", false) && (await rowsOf(hana)).length === 1 && (await rowsOf(hana))[0].nameKey === xName);
       const [added] = await rowsOf(hana);
       const shown = (await read(hana)).accounts?.list.find((one) => one.id === added.id);
-      check("the screen shows it with its code, until when the code works, and \"I've done it\"", shown?.name === `X: @${xName}` && shown.code === added.code && shown.ready === ACCOUNT_WORDS.doneIt && shown.lines[0]?.[0] === accountPutCode("x") && JSON.stringify(shown.lines[1]).includes(added.codeExpiresAt.toISOString()));
+      check("the screen shows it with its code, until when the code works, and \"I've done it\"", shown?.name === `X: @${xName}` && shown.code === added.code && shown.ready === ACCOUNT_WORDS.doneIt && shown.lines[0]?.[0] === accountPutCode("x") && shown.lines[1]?.some((part) => typeof part === "object" && "time" in part && part.time === added.codeExpiresAt.toISOString()) === true);
       // (For another person the entry does not exist: both steps say what the website says of an account that is not on their profile, and change nothing.)
       check("another person can neither press its button nor remove it", said(await account(lia, `/${added.id}/ready`)) === `refused: ${ACCOUNT_WORDS.removed}` && said(await account(lia, `/${added.id}/remove`)) === ACCOUNT_WORDS.removed && (await rowsOf(hana)).length === 1 && (await rowsOf(hana))[0].claimedAt === null);
       check("\"I've done it\": Connect will look, and says so", said(await account(hana, `/${added.id}/ready`)) === accountReadyWords("waiting", "x", xName) && (await rowsOf(hana))[0].claimedAt !== null);
@@ -282,7 +282,7 @@ async function main() {
       const yt = (await rowsOf(hana)).find((one) => one.network === "youtube")!;
       await db.update(schema.socialAccounts).set({ codeExpiresAt: new Date(Date.now() - 60_000) }).where(eq(schema.socialAccounts.id, yt.id));
       const ranOut = (await read(hana)).accounts?.list.find((one) => one.id === yt.id);
-      check("a code that ran out: said so, with no code and no button; adding the account again gives a new code", ranOut?.lines[0]?.[0] === ACCOUNT_WORDS.expired && ranOut.code === null && ranOut.ready === null && said(await account(hana, "", { network: "youtube", name: ytName })).startsWith("Added.") && (await rowsOf(hana)).find((one) => one.network === "youtube")!.codeExpiresAt > new Date());
+      check("a code that ran out: said so, with no code and no button; adding the account again gives a new code", ranOut?.lines[0]?.[0] === ACCOUNT_WORDS.expired && ranOut.code === null && ranOut.ready === null && said(await account(hana, "", { network: "youtube", name: ytName })).startsWith("Added.") && (await rowsOf(hana)).find((one) => one.network === "youtube")!.codeExpiresAt > new Date() && (await rowsOf(hana)).find((one) => one.network === "youtube")!.code !== yt.code);
       // The last confirmed account: an approved host keeps one, someone not approved may remove it.
       await db.update(schema.socialAccounts).set({ confirmedAt: new Date() }).where(eq(schema.socialAccounts.id, added.id));
       await db.update(schema.hostProfiles).set({ status: "approved" }).where(eq(schema.hostProfiles.userId, hana.id));
@@ -291,7 +291,7 @@ async function main() {
       check("an approved host cannot remove her last confirmed account", said(await account(hana, `/${added.id}/remove`)) === `refused: ${LAST_CONFIRMED_ACCOUNT}` && (await rowsOf(hana)).some((one) => one.id === added.id));
       await db.update(schema.hostProfiles).set({ status: "pending" }).where(eq(schema.hostProfiles.userId, hana.id));
       check("a host who is not approved can: removed, with the website's sentence", said(await account(hana, `/${added.id}/remove`)) === ACCOUNT_WORDS.removed && !(await rowsOf(hana)).some((one) => one.id === added.id));
-      check("an id that is none, a step that is none, and nobody: refused", refusal(await account(hana, "/not-an-id/ready")) === "not_found" && refusal(await account(hana, `/${yt.id}/confirm`)) === "not_found" && (await account(null, `/${yt.id}/remove`)).status !== 200);
+      check("an id that is none, a step that is none, and nobody: refused", refusal(await account(hana, "/not-an-id/ready")) === "not_found" && refusal(await account(hana, `/${yt.id}/confirm`)) === "not_found" && refusal(await account(null, `/${yt.id}/remove`)) === "not_signed_in");
     }
 
     // ----------------------------------------------------------------------
