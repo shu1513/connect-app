@@ -424,3 +424,36 @@ slow or lost, and about the check script.
 
 **Checked again after these:** `app-hosting-check` (46 checks), lint, the type check and the
 unit tests, website and app; on the Android test phone a rule saved and the form opened.
+
+## As built, second piece: social accounts by hand (29 November 2026)
+
+Built by the plan's builder in the desktop session. No new package, no migration.
+
+- **The words** (`hosting-words.ts`): what the website's forms answer with after "Add",
+  "Check now" / "I've done it" and "Remove", and the plain sentences of the list (confirmed,
+  the code has run out, the labels). The website's page and form functions read them from
+  there. Where the website's page sets the code apart in its own letters it still writes
+  that sentence in pieces; a test looks for those pieces in the page, so the two cannot
+  drift apart unnoticed.
+- **The answer** has a new part, `accounts` (nothing for someone with no profile): each
+  account with its name, where it stands in the server's sentences, the code while one is
+  wanted, and which of the two buttons there is. The step "prove one account" of "Getting
+  started" now leads to the app's own screen.
+- **Three addresses:** `POST /api/app/hosting/accounts` (add), and
+  `…/accounts/[id]/ready` and `…/accounts/[id]/remove`, on `addSocialName`,
+  `socialNameReady` and `removeSocialName`. Adding needs a profile, and the name is checked
+  as typed (at most 200 characters), as the website's field checks it.
+- **Logging in at TikTok or Meta** is not in the app yet (part 14b). Where the website has
+  a button for it, the app says that this is done on the website for now; a TikTok account
+  cannot be typed in while it is proven that way.
+- **The app:** `mobile/src/app/hosting/accounts.tsx`, reached from the Hosting screen.
+  "Remove" asks once more.
+
+**Checked:** `scripts/app-hosting-check.ts` grew to 59 checks: no accounts part and no adding
+without a profile; a name that is empty or too long, a network that is none; adding, with
+the website's sentence; the code, until when it works and the button; another person can
+neither press the button nor remove the account; "I've done it" and what the screen says
+while Connect looks; a code that ran out and a fresh one; an approved host's last confirmed
+account cannot be removed, and someone not approved can remove theirs. `accounts-check`
+(219) unchanged and green. On the Android test phone, as the test host: the list with two
+confirmed accounts, a made-up account added, "I've done it", and removed again.

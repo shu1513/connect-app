@@ -1,0 +1,133 @@
+import { router, useFocusEffect } from "expo-router";
+import { useCallback, useRef, useState } from "react";
+import { Alert } from "react-native";
+import type { AppHosting, AppHostingAccount, AppHostingDone } from "../../../../src/lib/app-door/types";
+import { ask } from "@/lib/api";
+import { UNREACHABLE } from "@/lib/api-rules";
+import { isHosting } from "@/lib/hosting-rules";
+import { useOpening } from "@/lib/opening";
+import { BackLink, Button, Card, Field, Heading, Loading, Notice, Page, Problem, Tick, Title, Words } from "@/ui/pieces";
+import { Sentence } from "@/ui/sentence";
+
+/** Said when a step's answer cannot be read: it may have been done or not. */
+const NOT_KNOWN = "We could not tell whether that was done. Look at what the screen shows now.";
+
+/**
+ * A host's social media accounts, typed by hand (plans/45-phone-apps/14-becoming-a-host.md, second
+ * piece): add one, put the code Connect gives in that account's bio, press the button beside it,
+ * remove one. Every sentence, the code and which buttons there are come from the server; a step is
+ * sent, its sentence is shown, and everything is read again.
+ *
+ * Proving an account by logging in at TikTok or Meta is done on the website for now: the server
+ * says so where that is the way.
+ */
+export default function HostAccountsScreen() {
+  const { refresh: askOpening } = useOpening();
+  const [page, setPage] = useState<AppHosting | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
+  const [said, setSaid] = useState<string | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [network, setNetwork] = useState<string | null>(null);
+  const [name, setName] = useState("");
+  const newest = useRef(0);
+
+  const read = useCallback(async (): Promise<boolean> => {
+    const mine = ++newest.current;
+    const answer = await ask<AppHosting>("/api/app/hosting");
+    if (mine !== newest.current) return true;
+    if (answer.ok && isHosting(answer.data)) {
+      setPage(answer.data);
+      setProblem(null);
+      return true;
+    }
+    setProblem(answer.ok ? UNREACHABLE : answer.message);
+    if (!answer.ok && answer.code !== "unreachable") void askOpening();
+    return false;
+  }, [askOpening]);
+
+  useFocusEffect(
+    useCallback(() => {
+      void read();
+    }, [read]),
+  );
+
+  /** Sends one step, says the server's sentence about it, and reads everything again. Gives back whether the step went through. */
+  async function step(key: string, path: string, body: Record<string, unknown>): Promise<boolean> {
+    if (busy) return false;
+    setBusy(key);
+    setSaid(null);
+    const answer = await ask<AppHostingDone>(path, { body });
+    const went = answer.ok && typeof answer.data?.said === "string";
+    setSaid(answer.ok ? (went ? answer.data.said : NOT_KNOWN) : answer.message);
+    // What was on the screen may no longer be so: read again, or taken away until it can be.
+    if (!(await read())) setPage(null);
+    setBusy(null);
+    return went;
+  }
+
+  const back = () => (router.canGoBack() ? router.back() : router.replace("/hosting"));
+  const accounts = page?.accounts ?? null;
+  if (!page || !accounts) {
+    return (
+      <Page>
+        <BackLink onBack={back} />
+        <Title>Your social media accounts</Title>
+        {said ? <Notice>{said}</Notice> : null}
+        {page ? <Words>You can add an account once you have applied to host.</Words> : problem ? <Problem words={problem} onRetry={() => void read()} /> : <Loading />}
+      </Page>
+    );
+  }
+
+  const chosen = network ?? accounts.add.networks[0]?.value ?? "";
+  const remove = (one: AppHostingAccount) =>
+    Alert.alert(one.name, "Remove this account from your profile?", [
+      { text: "Not now", style: "cancel" },
+      { text: one.remove, style: "destructive", onPress: () => void step(`remove:${one.id}`, `/api/app/hosting/accounts/${one.id}/remove`, {}) },
+    ]);
+
+  return (
+    <Page said={said}>
+      <BackLink onBack={back} />
+      <Title>{accounts.title}</Title>
+      {page.paused ? <Notice>{page.paused}</Notice> : null}
+      {said ? <Notice>{said}</Notice> : null}
+      <Words soft>{accounts.intro}</Words>
+      {accounts.elsewhere.map((line) => (
+        <Words key={line}>{line}</Words>
+      ))}
+
+      {accounts.list.map((one) => (
+        <Card key={one.id}>
+          <Heading>{one.name}</Heading>
+          {one.lines.map((line, index) => (
+            <Sentence key={index} parts={line} />
+          ))}
+          {one.code ? <Words>{one.code}</Words> : null}
+          {one.ready ? <Button label={one.ready} busy={busy === `ready:${one.id}`} onPress={() => void step(`ready:${one.id}`, `/api/app/hosting/accounts/${one.id}/ready`, {})} /> : null}
+          <Button label={one.remove} kind="plain" busy={busy === `remove:${one.id}`} onPress={() => remove(one)} />
+        </Card>
+      ))}
+
+      <Card>
+        <Heading>{accounts.add.button}</Heading>
+        <Words>{accounts.add.network}</Words>
+        {accounts.add.networks.map((one) => (
+          <Tick key={one.value} label={one.label} checked={chosen === one.value} onChange={() => setNetwork(one.value)} />
+        ))}
+        <Field label={accounts.add.name} value={name} onChangeText={setName} maxLength={accounts.add.nameMost} placeholder="@yourname" autoCapitalize="none" autoCorrect={false} editable={!busy} />
+        <Button
+          label={accounts.add.button}
+          busy={busy === "add"}
+          disabled={Boolean(page.paused)}
+          onPress={() =>
+            void step("add", "/api/app/hosting/accounts", { network: chosen, name }).then((went) => {
+              // The name is kept until the server has taken it.
+              if (went) setName("");
+            })
+          }
+        />
+        <Words soft>{accounts.add.hint}</Words>
+      </Card>
+    </Page>
+  );
+}

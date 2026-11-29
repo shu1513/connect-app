@@ -126,6 +126,7 @@ export default function HostingScreen() {
             </Words>
           ))}
           {start.steps.some((one) => one.where === "identity") ? <Button label="Confirm who you are" kind="plain" onPress={() => router.push("/identity")} /> : null}
+          {start.steps.some((one) => one.where === "accounts") && page.accounts ? <Button label={page.accounts.title} kind="plain" onPress={() => router.push("/hosting/accounts")} /> : null}
         </Card>
       ) : null}
 
@@ -175,6 +176,14 @@ export default function HostingScreen() {
           </>
         )}
       </Card>
+
+      {page.accounts ? (
+        <Card>
+          <Heading>{page.accounts.title}</Heading>
+          {page.accounts.list.length > 0 ? page.accounts.list.map((one) => <Words key={one.id}>{one.name}</Words>) : <Words soft>None yet.</Words>}
+          <Button label={page.accounts.list.length > 0 ? "Your accounts and their codes" : "Add an account"} kind="plain" onPress={() => router.push("/hosting/accounts")} />
+        </Card>
+      ) : null}
 
       <Card>
         <Heading>{rules.cancel.title}</Heading>

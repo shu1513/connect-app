@@ -24,6 +24,7 @@ const hosting = (over: Partial<AppHosting> = {}): AppHosting => ({
     price: { label: "Price", start: "20.00", notes: [] },
   },
   rules: { cancel: { title: "…", intro: "…", choices: [{ minutes: 0, label: "Any time" }], chosen: 0, save: "Save rule" }, verified: { title: "…", label: "…", hint: "…", on: false } },
+  accounts: null,
   ...over,
 });
 const profile = { status: "approved", words: "…", reason: null, page: "/h/hana", handle: "hana", country: "United States", displayName: "Hana H", about: "Gardens.", languages: ["en"], languageNames: ["English"], hidden: false, hide: "Hide my profile" };
@@ -33,6 +34,18 @@ describe("the server's answer for the Hosting screens", () => {
   it("is taken when it is whole, with or without a profile, a box or a list of steps", () => {
     expect(isHosting(hosting())).toBe(true);
     expect(isHosting(hosting({ profile, start: null, box: { title: "One thing", words: "…" }, paused: "Paused." }))).toBe(true);
+  });
+  it("is taken with a host's accounts, each with its sentences, its code and its buttons", () => {
+    const accounts = {
+      title: "Your social media accounts",
+      intro: "…",
+      elsewhere: [],
+      list: [{ id: "a1", name: "Instagram: @hana", lines: [["Put this code anywhere in that account's bio:"], ["The code works until ", { time: "2026-12-01T10:00:00.000Z" }, "."]], code: "connect-1234", ready: "Check now", remove: "Remove" }],
+      add: { network: "Network", networks: [{ value: "instagram", label: "Instagram" }], name: "Account name", nameMost: 200, hint: "…", button: "Add" },
+    };
+    expect(isHosting(hosting({ profile, accounts }))).toBe(true);
+    expect(isHosting({ ...hosting({ profile }), accounts: { ...accounts, list: [{ ...accounts.list[0], lines: [[{ time: "not a moment" }]] }] } })).toBe(false);
+    expect(isHosting({ ...hosting({ profile }), accounts: { ...accounts, add: { ...accounts.add, networks: "instagram" } } })).toBe(false);
   });
   it("is not taken when a part is missing or of another kind", () => {
     expect(isHosting(null)).toBe(false);

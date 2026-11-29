@@ -72,6 +72,7 @@ function Opened() {
           {/* Hosting: what a person still needs, their profile and its form, and the rules a host sets. */}
           <Stack.Screen name="hosting/index" />
           <Stack.Screen name="hosting/profile" />
+          <Stack.Screen name="hosting/accounts" />
           <Stack.Screen name="requests" />
           <Stack.Screen name="now" />
           <Stack.Screen name="calls/[id]" />
