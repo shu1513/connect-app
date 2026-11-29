@@ -12,9 +12,8 @@ import { callForParticipant } from "@/lib/payments/access";
 import { ordinaryPayments } from "@/lib/payments/take";
 import { myRating, ratingStateOf } from "@/lib/ratings/ratings";
 import { BLOCK_WORDS } from "@/lib/safety/block-words";
-import { endReportPreview } from "@/lib/safety/end-report";
 import { REPORT_WORDS } from "@/lib/safety/report-words";
-import { END_WORDS, endMoneyFor } from "./end-words";
+import { END_WORDS, endMoneyFor, reportIsNotMoneyFor } from "./end-words";
 
 export type EndedScreen = {
   callId: string;
@@ -28,6 +27,7 @@ export type EndedScreen = {
   /** Who ended the call, and what that means for the money. */
   lines: string[];
   what: string;
+  /** `money`: for the customer of a call that is charged, that a report does not change the charge. Null for everyone else. */
   report: { label: string; what: string; money: string | null };
   /** `done`: the block stands; `doneWords` says so, and nothing more (whether every call still to come was cancelled is said when the block is made). */
   block: { label: string; what: string; done: boolean; doneWords: string };
@@ -74,9 +74,8 @@ export async function endedScreenFor(userId: string, callId: string, now: Date, 
       const kind = endMoneyFor(call);
       // (Where nothing is charged there is nothing to wait for.)
       if (money) lines.push(...(kind === "free_early" ? [money] : [money, settled ? END_WORDS.moneyDone : END_WORDS.moneyWhen]));
-      // For the customer who pressed: what a report would do to the charge right now, so nothing is promised that the guard would not give.
-      const preview = await endReportPreview(call, userId, now);
-      reportMoney = preview === null ? null : preview.effect === "whole" ? END_WORDS.reportDoesNotLower : END_WORDS.reportLowers(otherName, preview.partly);
+      // For the customer of a call that is charged: a report does not change the charge (plans/56-a-report-is-not-about-money.md).
+      if (reportIsNotMoneyFor(role, call)) reportMoney = END_WORDS.reportNoMoney;
     }
   }
   const blockDone = await hasBlocked(userId, otherId);

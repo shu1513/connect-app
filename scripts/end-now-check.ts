@@ -3,9 +3,11 @@
  * app and Stripe's test area. It makes its own people, and tidies up after itself.
  *
  * What it proves: who pressed is what was written; how a call is charged in each case (with a real
- * hold and a real charge in Stripe's test area where money moves); what a customer's report after
- * his own press does, and what every other report does not do; the guard at 2 and at 3 of 5, with
- * the founder told once; that nothing reaches the founder's review list; the three choices.
+ * hold and a real charge in Stripe's test area where money moves); that a report changes nothing
+ * about the money, whoever made it and whoever pressed (plans/56-a-report-is-not-about-money.md),
+ * is saved and blocks as before, and tells nobody anything about the reporter; that a call an
+ * earlier report did lower keeps its amount; that a refund can still be asked for the ordinary
+ * way; that nothing reaches the founder's review list; the three choices.
  *
  * Needs: the app running, the test accounts (npm run seed), and test-accounts.local.md in this folder.
  * Usage: npx tsx scripts/end-now-check.ts [--app=http://localhost:3000]
@@ -15,7 +17,7 @@ config({ path: ".env.local", quiet: true });
 
 import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
-import { and, eq, inArray, like, or } from "drizzle-orm";
+import { and, eq, inArray, isNotNull, like, or } from "drizzle-orm";
 import { CARD_CONSENT_VERSION } from "../src/lib/booking/rules";
 import { TERMS_VERSION } from "../src/lib/terms";
 import { requireLocalDatabase } from "./local-only";
@@ -65,7 +67,7 @@ async function main() {
   const B = await import("../src/lib/booking/bookings");
   const R = await import("../src/lib/safety/reports");
   const { endCallNow } = await import("../src/lib/safety/calls");
-  const { endReportPreview } = await import("../src/lib/safety/end-report");
+  const { askBy } = await import("../src/lib/refunds/requests");
   const { block } = await import("../src/lib/safety/blocks");
   const { isBlockedEitherWay } = await import("../src/lib/safety/block-check");
   const { owedFor } = await import("../src/lib/payments/owed");
@@ -74,7 +76,7 @@ async function main() {
   const { releasePayment } = await import("../src/lib/payments/actions");
   const { reviewChargeLimitCents } = await import("../src/lib/payments/pricing");
   const { stripe } = await import("../src/lib/payments/stripe");
-  const { END_WORDS } = await import("../src/lib/call-page/end-words");
+  const { END_WORDS, reportIsNotMoneyFor } = await import("../src/lib/call-page/end-words");
   const { REPORT_WORDS } = await import("../src/lib/safety/report-words");
   const { BLOCK_WORDS } = await import("../src/lib/safety/block-words");
 
@@ -143,10 +145,7 @@ async function main() {
     const result = await owed(call);
     return result.is === "amount" ? `${result.cents} ${result.reason}` : result.is;
   };
-  /** Marks a call's payment as charged in full, in our own record only (no money moves): a normal call that was paid for. */
-  const paidInFull = async (call: CallRow) => db.update(schema.payments).set({ status: "charged", chargedCents: 4000, chargeReason: "attendance", chargedAt: new Date(), transferStatus: "not_owed" }).where(eq(schema.payments.callId, call.id));
   const report = (reporter: Person, callId: string, at = new Date()) => R.createReport({ reporterId: reporter.id, context: "call", contextId: callId, reason: "other", text: "Check.", now: at });
-  const messagesLike = async (key: string) => db.select().from(schema.messages).where(like(schema.messages.key, key));
 
   try {
     // ----------------------------------------------------------------------
@@ -280,7 +279,7 @@ async function main() {
       await press(freeBefore, cust, -120);
       await attend(freeBefore, [["host", -200, -119], ["customer", -200, -119]]);
       check("he pressed 2 minutes before the start, where cancelling was still free: nothing", (await cents(freeBefore)) === "0 attendance", await cents(freeBefore));
-      check("and a report after that has nothing to lower: it decides and counts nothing", (await endReportPreview(await callOf(freeBefore.id), cust.id, new Date())) === null);
+      check("and nothing is said to him there about a report and the charge: nothing is charged", !reportIsNotMoneyFor("customer", await callOf(freeBefore.id)));
       await press(lateBefore, cust, -120);
       await attend(lateBefore, [["customer", -200, -119]]);
       check("he pressed 2 minutes before the start, where cancelling would have cost the booking: the whole $40.00", (await cents(lateBefore)) === "4000 customer_ended", await cents(lateBefore));
@@ -318,7 +317,7 @@ async function main() {
     }
 
     // ----------------------------------------------------------------------
-    console.log("\n4. The customer's report after his own press");
+    console.log("\n4. A report changes nothing about the money (plans/56-a-report-is-not-about-money.md)");
     {
       const host = await hostPerson("h4");
       const other = await hostPerson("h4b");
@@ -326,75 +325,85 @@ async function main() {
       const fourth = await hostPerson("h4d");
       const fifth = await hostPerson("h4e");
       const cust = await person("c4");
-      // With a real hold: he ends the call 10 minutes in, reports the host, and Stripe takes only the 10 minutes.
+      /** Until when the server takes a refund request for this call, asked at this moment; null when it takes none. */
+      const askAt = async (call: CallRow, at: Date) => askBy(await callOf(call.id), at);
+      // With a real hold: he ends the call 10 minutes in and reports the host. Stripe still takes the whole booking.
       const real = await newCall(host, cust, { startsIn: 12 });
       await hold(real, cust);
       await press(real, cust, 600);
       await attend(real, [["host", 0, 601], ["customer", 0, 601]]);
       check("before a report: the whole booking, $40.00", (await cents(real)) === "4000 customer_ended");
-      check("and a report would lower it, which is what the screen may say", (await endReportPreview(await callOf(real.id), cust.id, new Date()))?.effect === "minutes");
       const sent = await report(cust, real.id);
       const after = await callOf(real.id);
-      check("his report from that call is written on the call as: charged by the minutes", sent.endEffect === "minutes" && after.endReportEffect === "minutes" && after.endReportAt !== null, String(after.endReportEffect));
-      check("the report blocks, as everywhere", sent.block === "done" && (await isBlockedEitherWay(cust.id, host.id)));
-      check("the thank-you says what it did to the charge", (await import("../src/lib/safety/report-words")).reportNotice(sent).notice.endsWith(END_WORDS.thanksLowered));
-      check("now the record gives the 10 minutes, $13.33", (await cents(real)) === "1333 attendance", await cents(real));
+      check("his report is saved, and it blocks, as everywhere", (await db.select().from(schema.reports).where(eq(schema.reports.reference, sent.reference))).length === 1 && sent.block === "done" && (await isBlockedEitherWay(cust.id, host.id)));
+      check("it writes nothing about the money on the call", after.endReportEffect === null && after.endReportAt === null, String(after.endReportEffect));
+      check("after the report the record still gives the whole booking, $40.00", (await cents(real)) === "4000 customer_ended", await cents(real));
+      check("he is one of those who are told that a report does not change the charge; the host is told nothing about a report", reportIsNotMoneyFor("customer", after) && !reportIsNotMoneyFor("host", after));
+      // The ordinary refund request stays (decision 6). The server takes one from the call's BOOKED end, not from the
+      // press, until 24 hours after the call's start, whoever pressed and whether or not there is a report.
+      check("a refund cannot be asked for before the booked end, also after the press", (await askAt(real, new Date(real.startsAt.getTime() + 11 * MIN))) === null);
+      check("from the booked end he can ask the host for a refund, until 24 hours after the call's start", (await askAt(real, new Date(real.endsAt.getTime() + MIN)))?.getTime() === real.startsAt.getTime() + DAY && (await askAt(real, new Date(real.startsAt.getTime() + DAY + 4 * MIN))) === null);
       await take(real);
       const p = await pay(real.id);
       const intent = await stripe().paymentIntents.retrieve(p.stripePaymentIntentId!);
-      check("Stripe took $13.33, with nothing on the founder's review list", p.status === "charged" && p.chargedCents === 1333 && p.chargeReason === "attendance" && !p.needsReview && intent.amount_received === 1333, `${p.status} ${p.chargedCents}`);
-      const second = await report(cust, real.id);
-      check("a second report about the same call decides nothing more", second.endEffect === null && (await callOf(real.id)).endReportEffect === "minutes");
+      check("Stripe took the whole $40.00, with nothing on the founder's review list", p.status === "charged" && p.chargedCents === 4000 && p.chargeReason === "customer_ended" && !p.needsReview && intent.amount_received === 4000, `${p.status} ${p.chargedCents}`);
+      await report(cust, real.id);
+      check("a second report about the same call changes nothing either", (await callOf(real.id)).endReportEffect === null && (await pay(real.id)).chargedCents === 4000);
 
-      // The host pressed, and the customer reports: the minutes either way, and nothing is written.
+      // The host pressed, and the customer reports: the minutes, as without a report.
       const hostPressed = await newCall(other, cust, { startsIn: -300 });
       await pretendHeld(hostPressed);
       await press(hostPressed, other, 600);
       await attend(hostPressed, [["host", 0, 601], ["customer", 0, 601]]);
-      const whenHost = await report(cust, hostPressed.id);
-      check("the host had pressed: his report changes nothing about the money", whenHost.endEffect === null && (await callOf(hostPressed.id)).endReportEffect === null && (await cents(hostPressed)) === "1333 attendance");
+      await report(cust, hostPressed.id);
+      check("the host had pressed: his report changes nothing about the money", (await callOf(hostPressed.id)).endReportEffect === null && (await cents(hostPressed)) === "1333 attendance");
+      check("and he can ask for a refund in the same way as after his own press", (await askAt(hostPressed, new Date()))?.getTime() === hostPressed.startsAt.getTime() + DAY);
 
       // The customer pressed, and the HOST reports him: the whole booking stays.
       const hostReports = await newCall(third, cust, { startsIn: -260 });
       await pretendHeld(hostReports);
       await press(hostReports, cust, 600);
       await attend(hostReports, [["host", 0, 601], ["customer", 0, 601]]);
-      const byHost = await report(third, hostReports.id);
-      check("a report by the host changes nothing about the money: the whole booking stays", byHost.endEffect === null && (await callOf(hostReports.id)).endReportEffect === null && (await cents(hostReports)) === "4000 customer_ended");
+      await report(third, hostReports.id);
+      check("a report by the host changes nothing about the money: the whole booking stays", (await callOf(hostReports.id)).endReportEffect === null && (await cents(hostReports)) === "4000 customer_ended");
 
-      // A report made from her page, not from the call, decides nothing.
+      // A report made from her page, not from the call.
       const elsewhere = await newCall(fourth, cust, { startsIn: -220 });
       await pretendHeld(elsewhere);
       await press(elsewhere, cust, 600);
       await attend(elsewhere, [["host", 0, 601], ["customer", 0, 601]]);
-      const fromPage = await R.createReport({ reporterId: cust.id, context: "profile", contextId: `en${RUN}h4d`, reason: "other", text: "Check.", now: new Date() });
-      check("a report made from the host's page, not from the call, decides nothing about the call", fromPage.endEffect === null && (await callOf(elsewhere.id)).endReportEffect === null && (await cents(elsewhere)) === "4000 customer_ended");
+      await R.createReport({ reporterId: cust.id, context: "profile", contextId: `en${RUN}h4d`, reason: "other", text: "Check.", now: new Date() });
+      check("a report made from the host's page changes nothing about the call either", (await callOf(elsewhere.id)).endReportEffect === null && (await cents(elsewhere)) === "4000 customer_ended");
 
-      // After the money was taken a report changes nothing by itself.
+      // After the money was taken: nothing changes, and the ordinary refund request is still there.
       const tooLate = await newCall(fifth, cust, { startsIn: -180 });
       await pretendHeld(tooLate);
       await press(tooLate, cust, 600);
       await attend(tooLate, [["host", 0, 601], ["customer", 0, 601]]);
       await db.update(schema.payments).set({ status: "charged", chargedCents: 4000, chargeReason: "customer_ended", chargedAt: new Date() }).where(eq(schema.payments.id, (await pay(tooLate.id)).id));
-      const lateReport = await report(cust, tooLate.id);
-      check("after the money was taken, a report decides nothing by itself (the refund paths remain), and he is told so", lateReport.endEffect === null && lateReport.endTooLate && (await callOf(tooLate.id)).endReportEffect === null && (await pay(tooLate.id)).chargedCents === 4000 && (await endReportPreview(await callOf(tooLate.id), cust.id, new Date())) === null && (await import("../src/lib/safety/report-words")).reportNotice(lateReport).notice.endsWith(END_WORDS.thanksTooLate));
+      await report(cust, tooLate.id);
+      check("after the money was taken, a report changes nothing, and a refund can still be asked for the ordinary way", (await callOf(tooLate.id)).endReportEffect === null && (await pay(tooLate.id)).chargedCents === 4000 && (await askAt(tooLate, new Date()))?.getTime() === tooLate.startsAt.getTime() + DAY);
 
-      // His card step was begun before the press and its hold is not recorded yet when he reports (the bank's approval
-      // may still arrive): the report is taken into account all the same, so that hold cannot be charged in full afterwards.
+      // A call that an earlier report did lower (decision 4). Nothing writes that mark any more, so it is written
+      // here by hand, as it stands on calls in a test database. Such a call keeps the amount it was given.
       const seventh = await hostPerson("h4g");
-      const stillOpen = await newCall(seventh, cust, { startsIn: -100 });
-      await db.update(schema.payments).set({ stripePaymentIntentId: `pi_endnowcheck_${RUN}` }).where(eq(schema.payments.callId, stillOpen.id));
-      fakeHeld.push((await pay(stillOpen.id)).id);
-      await press(stillOpen, cust, 600);
-      await attend(stillOpen, [["host", 0, 601], ["customer", 0, 601]]);
-      const whileOpen = await report(cust, stillOpen.id);
-      check("a report made while a card step that was begun is still open is written on the call: charged by the minutes", (await pay(stillOpen.id)).status === "awaiting_payment" && (whileOpen.endEffect === "minutes" || whileOpen.endEffect === "minutes_uncounted") && (await callOf(stillOpen.id)).endReportEffect === whileOpen.endEffect, String(whileOpen.endEffect));
-      // A call whose card step was never begun cannot be paid for any more: a report has nothing to lower, and says nothing about money.
+      const marked = await newCall(seventh, cust, { startsIn: -100 });
+      await pretendHeld(marked);
+      await press(marked, cust, 600);
+      await attend(marked, [["host", 0, 601], ["customer", 0, 601]]);
+      check("(without the mark that call would be the whole booking, $40.00)", (await cents(marked)) === "4000 customer_ended", await cents(marked));
+      await db.update(schema.calls).set({ endReportAt: new Date(), endReportEffect: "minutes" }).where(eq(schema.calls.id, marked.id));
+      check("a call that already carries the mark of an earlier report is still charged by the minutes, $13.33", (await cents(marked)) === "1333 attendance", await cents(marked));
+      await report(cust, marked.id);
+      check("a report made today leaves that mark and that amount as they are", (await callOf(marked.id)).endReportEffect === "minutes" && (await cents(marked)) === "1333 attendance");
+      // And one on which the guard of that time had said no: the whole booking, as it was.
       const tenth = await hostPerson("h4j");
-      const neverPaid = await newCall(tenth, cust, { startsIn: -460 });
-      await press(neverPaid, cust, 600);
-      const onUnpaid = await report(cust, neverPaid.id);
-      check("a report about a call that was never paid for decides nothing, counts nothing, and says nothing about money", onUnpaid.endEffect === null && !onUnpaid.endTooLate && (await callOf(neverPaid.id)).endReportEffect === null);
+      const markedWhole = await newCall(tenth, cust, { startsIn: -460 });
+      await pretendHeld(markedWhole);
+      await press(markedWhole, cust, 600);
+      await attend(markedWhole, [["host", 0, 601], ["customer", 0, 601]]);
+      await db.update(schema.calls).set({ endReportAt: new Date(), endReportEffect: "whole" }).where(eq(schema.calls.id, markedWhole.id));
+      check("a call that carries 'not lowered' from that time stays the whole booking, $40.00", (await cents(markedWhole)) === "4000 customer_ended", await cents(markedWhole));
 
       // He was never told that it costs the whole booking: his booking was made under the earlier words. The call is
       // charged by the host's time, as he was told. (Only the booking's own words decide this, never the page or the
@@ -405,180 +414,47 @@ async function main() {
       await db.update(schema.bookings).set({ cardConsentVersion: "2026-11-c" }).where(eq(schema.bookings.callId, oldWords.id));
       await press(oldWords, cust, 600);
       await attend(oldWords, [["host", 0, 601], ["customer", 0, 601]]);
-      check("a booking made under the earlier words: his press is written as 'not told', and he pays for the host's 10 minutes only", (await callOf(oldWords.id)).endedNowBy === "customer_untold" && (await cents(oldWords)) === "1333 attendance" && (await endReportPreview(await callOf(oldWords.id), cust.id, new Date())) === null, `${(await callOf(oldWords.id)).endedNowBy} ${await cents(oldWords)}`);
-      // A call ended with the earlier button: its money is the founder's, and a report decides nothing.
+      check("a booking made under the earlier words: his press is written as 'not told', and he pays for the host's 10 minutes only", (await callOf(oldWords.id)).endedNowBy === "customer_untold" && (await cents(oldWords)) === "1333 attendance", `${(await callOf(oldWords.id)).endedNowBy} ${await cents(oldWords)}`);
+      // A call ended with the earlier button: its money is the founder's, and a report writes nothing.
       const sixth = await hostPerson("h4f");
       const old = await newCall(sixth, cust, { startsIn: -140 });
       await pretendHeld(old);
       await db.update(schema.calls).set({ safetyEndedAt: new Date(old.startsAt.getTime() + 600_000), safetyEndedBy: cust.id }).where(eq(schema.calls.id, old.id));
       await db.update(schema.payments).set({ needsReview: true, reviewReason: "The call was ended with \"End call and report\". Decide the amount after reading the report." }).where(eq(schema.payments.id, (await pay(old.id)).id));
       await attend(old, [["host", 0, 601], ["customer", 0, 601]]);
-      const onOld = await report(cust, old.id);
+      await report(cust, old.id);
       await settleOrdinaryCharges(old.id, takenAt(old));
       const oldRow = await callOf(old.id);
       const oldPay = await pay(old.id);
-      check('a call ended with the earlier "End call and report" keeps its review and its ceiling', onOld.endEffect === null && oldRow.endReportEffect === null && oldPay.needsReview && oldPay.status === "held" && reviewChargeLimitCents({ pricePer15Cents: PRICE, coversFrom: oldPay.coversFrom, coversUntil: oldPay.coversUntil, callEndsAt: oldRow.endsAt, safetyEndedAt: oldRow.safetyEndedAt }) === 1333);
+      check('a call ended with the earlier "End call and report" keeps its review and its ceiling, and nothing is said to him about its charge', oldRow.endReportEffect === null && !reportIsNotMoneyFor("customer", oldRow) && oldPay.needsReview && oldPay.status === "held" && reviewChargeLimitCents({ pricePer15Cents: PRICE, coversFrom: oldPay.coversFrom, coversUntil: oldPay.coversUntil, callEndsAt: oldRow.endsAt, safetyEndedAt: oldRow.safetyEndedAt }) === 1333);
+
+      // No guard, and no message about a customer who ends calls and reports (decision 3): four calls in a row,
+      // each with a host of its own. Under the earlier rule the fourth report was treated differently and the
+      // founder was written to. Now every one is the whole booking, and nobody is told anything about him.
+      const many = await person("c4many");
+      const each: string[] = [];
+      const theirs: string[] = [];
+      for (let i = 0; i < 4; i++) {
+        const one = await newCall(await hostPerson(`m${i}`), many, { startsIn: -3000 + i * 40 });
+        await pretendHeld(one);
+        await press(one, many, 600);
+        await attend(one, [["host", 0, 601], ["customer", 0, 601]]);
+        const filed = await report(many, one.id);
+        each.push(`${await cents(one)} ${(await callOf(one.id)).endReportEffect} ${filed.block}`);
+        theirs.push(one.id);
+      }
+      check("four calls ended and reported by one customer: each is charged the whole booking, each report blocks, and nothing is written on any call", each.every((one) => one === "4000 customer_ended null done"), each.join(" | "));
+      const guardMessages = await db.select().from(schema.messages).where(or(like(schema.messages.key, "end-guard:%"), like(schema.messages.key, "end-report-whole:%")));
+      const guardEmails = await db.select().from(schema.emailOutbox).where(or(like(schema.emailOutbox.dedupeKey, "end-guard:%"), like(schema.emailOutbox.dedupeKey, "end-report-whole:%")));
+      check("nobody is told anything about him: no message or email to the founder, and none to him", !guardMessages.some((m) => m.key.includes(many.id) || theirs.some((id) => m.key.includes(id))) && !guardEmails.some((e) => (e.dedupeKey ?? "").includes(many.id) || theirs.some((id) => (e.dedupeKey ?? "").includes(id))));
+
+      // Every report of this run went through the real step that saves a report. Only the two calls marked by hand carry a mark.
+      const carrying = await db.select({ id: schema.calls.id }).from(schema.calls).where(and(inArray(schema.calls.customerId, made), isNotNull(schema.calls.endReportEffect)));
+      check("no report of this run wrote a mark on a call", carrying.map((row) => row.id).sort().join() === [marked.id, markedWhole.id].sort().join(), carrying.map((row) => row.id).join());
     }
 
     // ----------------------------------------------------------------------
-    console.log("\n5. The guard: three of the last five");
-    {
-      const cust = await person("c5");
-      const admins = await db.select({ id: schema.admins.userId }).from(schema.admins);
-      const founderTold = async () => (await messagesLike(`end-guard:${cust.id}:%`)).length;
-      const custTold = async (callId: string) => (await messagesLike(`end-report-whole:${callId}`)).length;
-      let n = 0;
-      let slot = -3000;
-      /** A booked call of his with a host of its own, that took place: both there, ended by him 10 minutes in (or run to its end). */
-      const call = async (ended: boolean) => {
-        const host = await hostPerson(`g${n++}`);
-        const made = await newCall(host, cust, { startsIn: (slot += 40) });
-        await pretendHeld(made);
-        if (ended) await press(made, cust, 600);
-        await attend(made, ended ? [["host", 0, 601], ["customer", 0, 601]] : [["host", 0, 1800], ["customer", 0, 1800]]);
-        // A call that ran to its end and was paid for: only such a call, or one that carries a report, is one of "his last 5".
-        if (!ended) await paidInFull(made);
-        return { call: made, host };
-      };
-      const endedAndReported = async () => {
-        const one = await call(true);
-        const sent = await report(cust, one.call.id);
-        return { ...one, sent };
-      };
-
-      const somebody = await person("c5other");
-      /** Another person's call with that host: it took place (both there), or it was only ever booked. */
-      const theirCall = async (host: Person, tookPlace: boolean) => {
-        const theirs = await newCall(host, somebody, { startsIn: (slot += 40) });
-        // "Took place" here means it was really paid for: a call that cost that person nothing proves nothing.
-        if (tookPlace) {
-          await attend(theirs, [["host", 0, 1800], ["customer", 0, 1800]]);
-          await paidInFull(theirs);
-        } else {
-          // Both in the room for a moment, and nothing charged: anyone can arrange that.
-          await attend(theirs, [["host", 0, 5], ["customer", 0, 5]]);
-        }
-        return theirs;
-      };
-
-      // His first. Somebody else has reported that host from a call that cost them nothing (both in the room for a moment): that changes nothing.
-      const firstCall = await call(true);
-      await report(somebody, (await theirCall(firstCall.host, false)).id);
-      const first = await report(cust, firstCall.call.id);
-      check("his first report after ending a call lowers the charge, is counted, and tells nobody", first.endEffect === "minutes" && (await founderTold()) === 0, String(first.endEffect));
-      check("(a report by someone else from a call that cost them nothing does not make his uncounted)", (await callOf(firstCall.call.id)).endReportEffect === "minutes");
-
-      // A host that another person has also reported, from a call of their own that took place: lowered, and not counted.
-      const reportedHost = await call(true);
-      await report(somebody, (await theirCall(reportedHost.host, true)).id);
-      const uncounted = await report(cust, reportedHost.call.id);
-      check("a report about a host another person has also reported from a call they really paid for: lowered, and not counted", uncounted.endEffect === "minutes_uncounted" && (await cents(reportedHost.call)) === "1333 attendance", String(uncounted.endEffect));
-      check("what he reads is the same as for any lowered report: nothing tells him about other people's reports", (await import("../src/lib/safety/report-words")).reportNotice(uncounted).notice.replace(/R-\d+/, "R-0") === (await import("../src/lib/safety/report-words")).reportNotice(first).notice.replace(/R-\d+/, "R-0"));
-
-      // The next. Somebody else has reported this host's PAGE, which anyone can do: that changes nothing either.
-      const secondCall = await call(true);
-      await R.createReport({ reporterId: somebody.id, context: "profile", contextId: `en${RUN}g${n - 1}`, reason: "other", text: "Check.", now: new Date() });
-      const second = await report(cust, secondCall.call.id);
-      check("2 of 5 (the one that did not count is not one of them): lowered, counted, and still nobody is told", second.endEffect === "minutes" && (await founderTold()) === 0 && (await cents(secondCall.call)) === "1333 attendance", String(second.endEffect));
-      const third = await endedAndReported();
-      const told = await messagesLike(`end-guard:${cust.id}:%`);
-      check("3 of 5: lowered, and the founder is told once, in the app and by email", third.sent.endEffect === "minutes" && told.length === admins.length && told.length > 0, `${told.length} of ${admins.length}`);
-      check("what the founder reads names the customer and no detail of any report", told.every((m) => m.subject === END_WORDS.founderSubject && m.body.includes(cust.name) && m.body.includes("3 times among their last 5 calls") && !m.body.includes("Check.") && !/Host g\d/.test(m.body) && m.path === "/admin/reports"));
-      check("with its email", (await db.select().from(schema.emailOutbox).where(like(schema.emailOutbox.dedupeKey, `end-guard:${cust.id}:%`))).length === admins.length);
-
-      // Past the line. This host, too, was reported by somebody else from a call that took place: it makes no difference now.
-      const fourthCall = await call(true);
-      await report(somebody, (await theirCall(fourthCall.host, true)).id);
-      check("past the line, the screen no longer promises a lower charge", (await endReportPreview(await callOf(fourthCall.call.id), cust.id, new Date()))?.effect === "whole");
-      const fourth = await report(cust, fourthCall.call.id);
-      check("the next report is not lowered: the whole booking is charged, whoever else has reported that host", fourth.endEffect === "whole" && (await callOf(fourthCall.call.id)).endReportEffect === "whole" && (await cents(fourthCall.call)) === "4000 customer_ended", await cents(fourthCall.call));
-      check("the report and the block still go through", fourth.block === "done" && (await isBlockedEitherWay(cust.id, fourthCall.host.id)) && (await db.select().from(schema.reports).where(eq(schema.reports.reference, fourth.reference))).length === 1);
-      const toCust = await messagesLike(`end-report-whole:${fourthCall.call.id}`);
-      check("the customer is told at once, plainly, by the name he knows the host by, without being accused", toCust.length === 1 && toCust[0].userId === cust.id && toCust[0].body.includes(fourthCall.host.displayName) && toCust[0].body.includes("It does not change what the call you ended is charged") && !/abus|fraud|cheat|false/i.test(toCust[0].body) && toCust[0].path === `/calls/${fourthCall.call.id}/results`);
-      check("and the thank-you after the report says the same", (await import("../src/lib/safety/report-words")).reportNotice(fourth).notice.endsWith(END_WORDS.thanksNotLowered));
-      check("the founder is not told again", (await founderTold()) === admins.length && (await custTold(reportedHost.call.id)) === 0);
-
-      // Normal calls push the old ones out of "his last 5".
-      await call(false);
-      await call(false);
-      await call(false);
-      const later = await endedAndReported();
-      check("after normal calls have pushed the old ones out, a report lowers the charge again", later.sent.endEffect === "minutes" && (await founderTold()) === admins.length, String(later.sent.endEffect));
-
-      // Reports made newest first decide the same: what counts is what stands on his calls, not the order he reports in.
-      const rev = await person("c5rev");
-      let slotRev = -3000;
-      const revCalls: CallRow[] = [];
-      for (let i = 0; i < 4; i++) {
-        const host = await hostPerson(`r${n++}`);
-        const made = await newCall(host, rev, { startsIn: (slotRev += 40) });
-        await pretendHeld(made);
-        await press(made, rev, 600);
-        await attend(made, [["host", 0, 601], ["customer", 0, 601]]);
-        revCalls.push(made);
-      }
-      const reversed: Array<string | null> = [];
-      for (const made of [...revCalls].reverse()) reversed.push((await report(rev, made.id)).endEffect);
-      check("four ended calls reported newest first: three are lowered, the fourth is not, as in any other order", reversed.join() === "minutes,minutes,minutes,whole", reversed.join());
-      check("and the founder is told of that customer once", (await messagesLike(`end-guard:${rev.id}:%`)).length === admins.length);
-
-      // "Available now" calls are not among his last 5: they cannot push anything out.
-      const fresh = await person("c5b");
-      let slot2 = -3000;
-      const quick = async (kind: "reported" | "instant") => {
-        const host = await hostPerson(`q${n++}`);
-        const made = await newCall(host, fresh, { startsIn: (slot2 += 40), billing: kind === "instant" ? "together" : "host" });
-        await pretendHeld(made);
-        if (kind === "reported") await press(made, fresh, 600);
-        await attend(made, [["host", 0, 601], ["customer", 0, 601]]);
-        if (kind !== "reported") await paidInFull(made);
-        return kind === "reported" ? (await report(fresh, made.id)).endEffect : null;
-      };
-      const three = [await quick("reported"), await quick("reported"), await quick("reported")];
-      for (let i = 0; i < 4; i++) await quick("instant");
-      // Nor does a booked call that cost him nothing (both joined for a moment, nothing was charged).
-      for (let i = 0; i < 4; i++) {
-        const host = await hostPerson(`q${n++}`);
-        const made = await newCall(host, fresh, { startsIn: (slot2 += 40) });
-        await pretendHeld(made);
-        await attend(made, [["host", 0, 5], ["customer", 0, 5]]);
-      }
-      check('"available now" calls, and booked calls that cost nothing, do not push anything out of his last 5', three.join() === "minutes,minutes,minutes" && (await quick("reported")) === "whole");
-      // Past the line, reports on calls that then cost nothing (the host never came) are not lowered and are no part of
-      // his history either: they cannot push the counted ones out.
-      const noShows: Array<string | null> = [];
-      for (let i = 0; i < 2; i++) {
-        const host = await hostPerson(`q${n++}`);
-        const made = await newCall(host, fresh, { startsIn: (slot2 += 40) });
-        await pretendHeld(made);
-        await press(made, fresh, 600);
-        await attend(made, [["customer", 0, 601]]);
-        noShows.push((await report(fresh, made.id)).endEffect);
-      }
-      check("two reports past the line on calls that cost nothing do not clear it: the next real one is still not lowered", noShows.join() === "whole,whole" && (await quick("reported")) === "whole", noShows.join());
-
-      // Two reports in the same moment cannot both slip under the line.
-      const twin = await person("c5c");
-      let slot3 = -3000;
-      const twinCall = async () => {
-        const host = await hostPerson(`t${n++}`);
-        const made = await newCall(host, twin, { startsIn: (slot3 += 40) });
-        await pretendHeld(made);
-        await press(made, twin, 600);
-        await attend(made, [["host", 0, 601], ["customer", 0, 601]]);
-        return made;
-      };
-      await report(twin, (await twinCall()).id);
-      await report(twin, (await twinCall()).id);
-      const [x, y, z] = [await twinCall(), await twinCall(), await twinCall()];
-      const together = await Promise.all([report(twin, x.id), report(twin, y.id), report(twin, z.id)]);
-      const effects = together.map((sent) => sent.endEffect).sort().join();
-      check("three reports in the same moment, with two already lowered: one more is lowered, the others are not", effects === "minutes,whole,whole", effects);
-      check("and the founder is told of that customer once", (await messagesLike(`end-guard:${twin.id}:%`)).length === admins.length);
-    }
-
-    // ----------------------------------------------------------------------
-    console.log("\n6. The screen after the press, and the pages, as the test host and the test customer");
+    console.log("\n5. The screen after the press, and the pages, as the test host and the test customer");
     {
       const lines = readFileSync("test-accounts.local.md", "utf8").split("\n");
       const passwordOf = (email: string) => lines.find((l) => l.includes(email))?.split("|").map((c) => c.trim())[3] ?? "";
@@ -633,12 +509,12 @@ async function main() {
         const [appOn, appOff] = [END_WORDS.blockWhat("X", { memberships: true }), END_WORDS.blockWhat("X", { memberships: false })];
         check("the website's page shows the website's sentence, not the phone app's", !screen.includes(END_WORDS.blockWhat(hanaPage.displayName, { memberships: true })) && !screen.includes(END_WORDS.blockWhat(hanaPage.displayName, { memberships: false })));
         check("the phone app's sentence, from the same function, names no contribution; a membership only while those are on for the apps", [appOn, appOff].every((said) => /still to come are cancelled at no charge/.test(said) && !/contribution/i.test(said)) && /any membership between you ends/.test(appOn) && !/membership/i.test(appOff), `${appOn} | ${appOff}`);
-        check("it says openly that a report lowers this call's charge", screen.includes(END_WORDS.reportLowers(hanaPage.displayName, false)));
+        check("it promises no lower charge for a report: under \"Report\" it says that a report does not change what the call is charged", screen.includes(END_WORDS.reportNoMoney) && !/If you report|only for the time it lasted/.test(screen));
         check("he knows the host by the name on her page, never by her account name", hanaPage.displayName === hana.name || !screen.includes(hana.name));
         const form = words((await send(`/report?call=${paid.id}`, { jar: coryJar })).text);
-        check("the report form says the call was ended, and what a report does to its charge", (form.includes(REPORT_WORDS.stopped) || form.includes(REPORT_WORDS.stopping)) && form.includes(END_WORDS.reportLowers(hanaPage.displayName, false)) && !form.includes("looked at by a person"));
+        check("the report form says the call was ended, and that a report does not change its charge", (form.includes(REPORT_WORDS.stopped) || form.includes(REPORT_WORDS.stopping)) && form.includes(END_WORDS.reportNoMoney) && !/If you report|only for the time it lasted/.test(form) && !form.includes("looked at by a person"));
         const hostScreen = words((await send(`/calls/${paid.id}/ended`, { jar: hanaJar })).text);
-        check("the host's screen says the customer ended it, and has the same three choices by his name", hostScreen.includes(`${cory.name} ended this call`) && hostScreen.includes("the whole booked time is charged") && hostScreen.includes(BLOCK_WORDS.label(cory.name)) && hostScreen.includes(END_WORDS.neither) && !hostScreen.includes("If you report"));
+        check("the host's screen says the customer ended it, and has the same three choices by his name", hostScreen.includes(`${cory.name} ended this call`) && hostScreen.includes("the whole booked time is charged") && hostScreen.includes(BLOCK_WORDS.label(cory.name)) && hostScreen.includes(END_WORDS.neither) && !hostScreen.includes("If you report") && !hostScreen.includes(END_WORDS.reportNoMoney));
         const results = words((await send(`/calls/${paid.id}/results`, { jar: coryJar })).text);
         check('the call\'s page says who ended it, with "End call now", and keeps "Report" and "Block"', results.includes("You ended this call on") && results.includes('with "End call now"') && results.includes("your whole booked time is charged") && results.includes(`Report ${hanaPage.displayName}`) && results.includes(`Block ${hanaPage.displayName}`) && !results.includes("End call and report") && !results.includes("decided by a person"));
 
@@ -646,14 +522,14 @@ async function main() {
         const screenHtml = (await send(`/calls/${paid.id}/ended`, { jar: coryJar })).text;
         check('"Neither" is a plain link to the call\'s page, and "Report" a link to the form for this call', new RegExp(`data-choice="neither"[^]*?href="/calls/${paid.id}/results"[^]*?</section>`).test(screenHtml) && new RegExp(`data-choice="report"[^]*?href="/report\\?call=${paid.id}"[^]*?</section>`).test(screenHtml));
         check('"Neither" changes nothing: no report, and the charge as it was', (await callOf(paid.id)).endReportEffect === null && (await db.select().from(schema.reports).where(and(eq(schema.reports.context, "call"), eq(schema.reports.contextId, paid.id)))).length === 0);
-        // After a report of his that lowered the charge. (Written straight onto the call here: a real report would block,
-        // and a block between the two test accounts would end what other checks have set up between them.)
+        // A call that an earlier report did lower (plans/56, decision 4): its pages still say why. (The mark is written
+        // straight onto the call here: nothing writes it any more.)
         await db.update(schema.calls).set({ endReportAt: new Date(), endReportEffect: "minutes" }).where(eq(schema.calls.id, paid.id));
         const hostAfter = words((await send(`/calls/${paid.id}/results`, { jar: hanaJar })).text);
         const custAfter = words((await send(`/calls/${paid.id}/results`, { jar: coryJar })).text);
-        check("after his report his page says the charge is by the time the call lasted", custAfter.includes("is charged only for the time the call lasted"));
+        check("on a call that carries the mark of an earlier report, his page still says the charge is by the time the call lasted", custAfter.includes("is charged only for the time the call lasted"));
         check("the host's page says only which rule the charge follows, never that she was reported", !/reported (the host|you|her|him)|You reported/i.test(hostAfter) && hostAfter.includes("It is charged for your time in the call up to that moment."), hostAfter.slice(0, 200));
-        check("nor does her screen after the call", !/reported (the host|you|her|him)|You reported|If you report/i.test(words((await send(`/calls/${paid.id}/ended`, { jar: hanaJar })).text)));
+        check("nor does her screen after the call", !/reported (the host|you|her|him)|You reported|If you report|A report does not change/i.test(words((await send(`/calls/${paid.id}/ended`, { jar: hanaJar })).text)));
 
         // The host presses on another call: her screen, and the customer's.
         const second = await direct(PRICE, -2);
@@ -661,7 +537,7 @@ async function main() {
         const hers = words((await send(`/calls/${second.id}/ended`, { jar: hanaJar })).text);
         const his = words((await send(`/calls/${second.id}/ended`, { jar: coryJar })).text);
         check("the host presses: her screen says she ended it and is paid for her time up to then", byHost.json?.ended === "you" && hers.includes("You ended this call") && hers.includes("Only your time in the call up to that moment is charged"), hers.slice(0, 200));
-        check("the customer's says the host ended it and he pays only for her time, and promises nothing for a report", his.includes(`${hanaPage.displayName} ended this call`) && his.includes(`You pay only for the time ${hanaPage.displayName} was in the call`) && !his.includes("If you report"));
+        check("the customer's says the host ended it and he pays only for her time, and that a report does not change the charge", his.includes(`${hanaPage.displayName} ended this call`) && his.includes(`You pay only for the time ${hanaPage.displayName} was in the call`) && his.includes(END_WORDS.reportNoMoney) && !his.includes("If you report") && !hers.includes(END_WORDS.reportNoMoney));
 
         // The address the button had before still ends the call (a page that was open when the app was updated). It is
         // no way to choose a cheaper rule: which rule holds comes from the booking's own words, never from the address.
@@ -701,7 +577,7 @@ async function main() {
     }
 
     // ----------------------------------------------------------------------
-    console.log('\n7. "Block", from the screen after the press');
+    console.log('\n6. "Block", from the screen after the press');
     {
       const host = await hostPerson("h7");
       const cust = await person("c7");
@@ -720,8 +596,7 @@ async function main() {
     const left = await db.select({ id: schema.payments.id }).from(schema.payments).innerJoin(schema.calls, eq(schema.calls.id, schema.payments.callId)).where(and(inArray(schema.calls.customerId, ids), eq(schema.payments.status, "held")));
     for (const { id } of left) await releasePayment({ paymentId: id, note: "Released by the end-now check." }).catch(() => null);
     await db.delete(schema.messages).where(inArray(schema.messages.userId, ids));
-    await db.delete(schema.messages).where(like(schema.messages.key, `end-guard:en-${RUN}-%`));
-    await db.delete(schema.emailOutbox).where(or(like(schema.emailOutbox.to, `endnowcheck-${RUN}-%`), like(schema.emailOutbox.dedupeKey, `end-guard:en-${RUN}-%`)));
+    await db.delete(schema.emailOutbox).where(like(schema.emailOutbox.to, `endnowcheck-${RUN}-%`));
     await db.delete(schema.reports).where(or(inArray(schema.reports.reporterId, ids), inArray(schema.reports.reportedId, ids)));
     await db.delete(schema.blocks).where(or(inArray(schema.blocks.blockerId, ids), inArray(schema.blocks.blockedId, ids)));
     const bookings = await db.select({ id: schema.bookings.id }).from(schema.bookings).where(or(inArray(schema.bookings.customerId, ids), inArray(schema.bookings.hostId, ids)));

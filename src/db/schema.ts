@@ -677,10 +677,11 @@ export const calls = pgTable(
      */
     endedNowBy: text("ended_now_by"),
     /**
-     * The customer's report after his own "End call now" (plans/51, decisions 14 to 16): when it was taken,
-     * and what it did to the charge: "minutes" (lowered to the time the call lasted, and counted by the
-     * guard), "minutes_uncounted" (lowered, not counted) or "whole" (not lowered). Written once, in the
-     * report's own step, and never worked out again.
+     * The mark of a customer's report after his own "End call now", as plan 51 wrote it until 28 November 2026:
+     * when it was taken, and what it did to the charge: "minutes" (lowered to the time the call lasted, and
+     * counted by the guard of that time), "minutes_uncounted" (lowered, not counted) or "whole" (not lowered).
+     * Nothing writes it any more: a report is about safety, not about money (plans/56). It is still read, so
+     * that a call that carries it keeps its amount and its sentences (payments/owed.ts, call-page/end-words.ts).
      */
     endReportAt: timestamp("end_report_at", { withTimezone: true }),
     endReportEffect: text("end_report_effect"),

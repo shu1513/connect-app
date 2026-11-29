@@ -25,7 +25,7 @@ export type EndedNow = {
    * under words that say it (the call carries "customer", not "customer_untold").
    */
   wholeSaid: boolean;
-  /** The customer reported the host after his own press, and that lowered the charge to the minutes. */
+  /** The call carries the mark of a report that lowered its charge to the minutes (see `lowers`). No call ended today gets it. */
   loweredByReport: boolean;
   /** The press came before the booked start (the room opens a little early). */
   beforeStart: boolean;
@@ -36,9 +36,18 @@ export type EndedNow = {
 };
 
 /**
+ * Whether the mark on a call (`calls.endReportEffect`) means "charged by the minutes". Until
+ * 28 November 2026 a customer's report after his own press wrote that mark. Nothing writes it any
+ * more: a report is about safety, not about money (plans/56-a-report-is-not-about-money.md). It
+ * is still read, so that a call that already carries it keeps the amount it was given.
+ */
+export const lowers = (effect: string | null | undefined): boolean => effect === "minutes" || effect === "minutes_uncounted";
+
+/**
  * Whether "the rest of the booking" (the booked time after the press) is charged on top of the
  * time that counted before it. Only ever when the customer pressed, having been told that it costs
- * his whole booked time, on a call that charges the host's time, and no report of his lowered it. Then:
+ * his whole booked time, on a call that charges the host's time, and the call does not carry the mark of an
+ * earlier report that lowered it. Then:
  *   - pressed during the call: only if the host was in the call at that moment (a customer who
  *     waited for a host who never came does not pay for time she would not have given either);
  *   - pressed before the booked start: as his cancelling at that moment would be charged, so the

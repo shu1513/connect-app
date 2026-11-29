@@ -97,7 +97,7 @@ describe("where a call stands, and the end of a call", () => {
       neither: { label: "Neither", what: "Nothing else happens." },
     };
     expect(isEndedScreen(screen)).toBe(true);
-    expect(isEndedScreen({ ...screen, report: { ...screen.report, money: "If you report Maya, this call is charged only for the time it lasted." } })).toBe(true);
+    expect(isEndedScreen({ ...screen, report: { ...screen.report, money: "A report does not change what this call is charged." } })).toBe(true);
     expect(isEndedScreen({ ...screen, lines: [] })).toBe(true);
     expect(isEndedScreen({ ...screen, lines: [""] })).toBe(false);
     expect(isEndedScreen({ ...screen, report: { ...screen.report, money: "" } })).toBe(false);

@@ -45,7 +45,7 @@ export async function POST(request: Request) {
     // exactly as a request that does not exist, or is not this person's, and before the form's own checks, so the
     // three cannot be told apart. The same test as the "Report" link on the request's page.
     if (!(await appMayReportFrom(asked.person!, given.place, given.id))) return refuse("not_valid", REQUEST_NOT_FOUND);
-    const { notice } = await sendReportFor(asked.person!.id, { context: given.place, contextId: given.id, reason: given.reason, text: typeof given.text === "string" ? given.text : "" }, new Date());
+    const { notice } = await sendReportFor(asked.person!.id, { context: given.place, contextId: given.id, reason: given.reason, text: typeof given.text === "string" ? given.text : "" }, new Date(), true);
     const body: AppReportSent = { notice };
     return answer(body);
   } catch (error) {

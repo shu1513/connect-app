@@ -213,7 +213,7 @@ async function main() {
     }
 
     // ----------------------------------------------------------------------
-    console.log("\n5. End call now (the money and the guard are in scripts/end-now-check.ts)");
+    console.log("\n5. End call now (the money is in scripts/end-now-check.ts)");
     {
       const [hana] = await db.select().from(schema.user).where(eq(schema.user.email, "host@test.local"));
       const cust = await person("cust5");
@@ -276,12 +276,12 @@ async function main() {
       check("the report is about the other person on the call, worked out by the server", report.reportedId === hana.id && report.urgent === true);
       check("the admin is emailed at once because it is urgent", (await emails("admin@test.local", `Urgent report R-${reference}`)) === 1);
       check("reporting also blocks", await isBlockedEitherWay(cust.id, hana.id));
-      check("his report after ending the call himself is written on the call: charged by the minutes, with nothing for the founder to decide", ["minutes", "minutes_uncounted"].includes((await db.select().from(schema.calls).where(eq(schema.calls.id, callId)))[0].endReportEffect ?? "") && (await payment()).needsReview === false);
+      // (plans/56-a-report-is-not-about-money.md: until 28 November 2026 such a report lowered the charge to the minutes.)
+      check("his report after ending the call himself writes nothing about the money on the call, and leaves nothing for the founder to decide", (await db.select().from(schema.calls).where(eq(schema.calls.id, callId)))[0].endReportEffect === null && (await payment()).needsReview === false && (await payment()).status === "held");
       await unblock(cust.id, hana.id);
 
       // Both report each other about the same call (plans/51, decision 26): the founder's list says so on each report.
       check("with one report only, the founder's list says nothing about a report the other way", (await R.openReports()).find((o) => o.report.id === report.id)?.reportedBack.count === 0);
-      const effectBefore = (await db.select().from(schema.calls).where(eq(schema.calls.id, callId)))[0].endReportEffect;
       // First from her page of the request, which is another place than his report's: counted, but not "the same".
       const [itsBooking] = await db.select({ id: schema.bookings.id }).from(schema.bookings).where(eq(schema.bookings.callId, callId));
       const fromRequest = await R.createReport({ reporterId: hana.id, context: "booking", contextId: itsBooking.id, reason: "other", text: "Check: from the request.", now: new Date() });
@@ -294,7 +294,7 @@ async function main() {
       check("when both reported each other from one call, each of the two reports says so (however the call's id was spelt)", backOf(reference) === JSON.stringify({ count: 2, same: "call" }) && backOf(hers.reference) === JSON.stringify({ count: 1, same: "call" }), `${backOf(reference)} ${backOf(hers.reference)}`);
       check("her report from the request says only that he reported her too, from somewhere else", backOf(fromRequest.reference) === JSON.stringify({ count: 1, same: null }), backOf(fromRequest.reference));
       const [callAfter] = await db.select().from(schema.calls).where(eq(schema.calls.id, callId));
-      check("and her reports changed nothing about the call's money", callAfter.endReportEffect === effectBefore && effectBefore !== null && (await payment()).needsReview === false);
+      check("and her reports changed nothing about the call's money", callAfter.endReportEffect === null && (await payment()).needsReview === false);
 
       check("a report about a call you are not on is refused", await refused(R.createReport({ reporterId: (await person("nosy")).id, context: "call", contextId: callId, reason: "other", text: "", now: new Date() })));
       check("an unknown reason is refused", await refused(R.createReport({ reporterId: cust.id, context: "call", contextId: callId, reason: "made-up", text: "", now: new Date() })));
