@@ -1,0 +1,158 @@
+/**
+ * The plain logic of a host's membership screens in the app
+ * (plans/45-phone-apps/13b-a-hosts-memberships.md): checking the server's answers before a screen
+ * reads them, telling what became of a step from the answer to it, and the address that asks what
+ * a change would do. Plain logic with no phone in it, so it can be tested on its own.
+ *
+ * No rule about money or time is here: no lowest price, no highest, no step of time. The app
+ * shows what it is sent, and hands back what it was shown.
+ */
+import type { AppHostAsk, AppHostMember, AppHostMembership, AppHostOfferChange, AppPart, RefusalCode } from "../../../src/lib/app-door/types";
+import type { Answer } from "./api-rules";
+import { isId } from "./book-rules";
+import { isSure } from "./membership-rules";
+
+const isThing = (value: unknown): value is Record<string, unknown> => value !== null && typeof value === "object" && !Array.isArray(value);
+const isText = (value: unknown): value is string => typeof value === "string";
+const isTextOrNull = (value: unknown): value is string | null => value === null || typeof value === "string";
+const isMoment = (value: unknown): value is string => isText(value) && !Number.isNaN(Date.parse(value));
+const isWhole = (value: unknown): value is number => typeof value === "number" && Number.isInteger(value) && value >= 0;
+// (A part is drawn by what it carries: stressed words where it has "bold", else a moment. Each is checked as the one it will be drawn as.)
+const isPart = (value: unknown): value is AppPart => isText(value) || (isThing(value) && ("bold" in value ? isText(value.bold) : isMoment(value.time)));
+const isSentence = (value: unknown): value is AppPart[] => Array.isArray(value) && value.every(isPart);
+const isSentences = (value: unknown): value is AppPart[][] => Array.isArray(value) && value.every(isSentence);
+const isLabel = (value: unknown): value is string => isText(value) && value.trim() !== "";
+
+/** What goes back with "Pause": the month the screen showed, and which of the two things the press does. */
+const isPauseFor = (value: Record<string, unknown>): boolean => isId(value.month) && (value.effect === "now" || value.effect === "after_month") && (value.offer === null || isId(value.offer));
+
+/** One member's row, with the parts the screen reads. */
+function isMemberRow(row: unknown): row is AppHostMember {
+  if (!isThing(row) || !isId(row.id) || !isLabel(row.name) || !isTextOrNull(row.paused) || !(row.terms === null || isSentence(row.terms)) || !isSentences(row.lines)) return false;
+  const { pause, undo, offer, end } = row;
+  if (pause !== null) {
+    // A pause never comes without the month and the effect it is for: the press could be held to nothing.
+    if (!isThing(pause) || !isLabel(pause.button) || !isPauseFor(pause) || !(pause.sure === null || isSure(pause.sure))) return false;
+    // "Pause now" cancels a payment and cannot be undone: it never comes without its question.
+    if (pause.effect === "now" && pause.sure === null) return false;
+  }
+  if (undo !== null && !(isThing(undo) && isLabel(undo.button) && isTextOrNull(undo.small) && typeof undo.stopped === "string" && !Number.isNaN(Date.parse(undo.stopped)))) return false;
+  if (offer !== null && !(isThing(offer) && isLabel(offer.offerId) && isLabel(offer.keep) && isLabel(offer.pause))) return false;
+  // "End membership" cannot be undone: it never comes without its question.
+  return end === null || (isThing(end) && isLabel(end.button) && isSure(end.sure));
+}
+
+/** Whether an answer really is a host's membership and her members, with the parts the screen reads. */
+export function isHostMembership(data: unknown): data is AppHostMembership {
+  if (!isThing(data) || !isLabel(data.title) || !isTextOrNull(data.closed) || !isText(data.notKnown) || !isLabel(data.lookAgain) || !isTextOrNull(data.notice)) return false;
+  if (!Array.isArray(data.lines) || !data.lines.every((line) => isThing(line) && isSentence(line.words))) return false;
+  const { change, members } = data;
+  if (change !== null) {
+    if (!isThing(change) || !isLabel(change.button) || !isText(change.small)) return false;
+    const { on, price, time } = change;
+    if (!isThing(on) || !isLabel(on.label) || typeof on.value !== "boolean") return false;
+    if (!isThing(price) || !isLabel(price.label) || !isText(price.value)) return false;
+    if (!isThing(time) || !isLabel(time.label) || !isWhole(time.value) || !Array.isArray(time.choices) || time.choices.length === 0) return false;
+    if (!time.choices.every((choice) => isThing(choice) && isWhole(choice.minutes) && isLabel(choice.words))) return false;
+  }
+  if (members !== null) {
+    if (!isThing(members) || !isLabel(members.title) || !isTextOrNull(members.none) || !isTextOrNull(members.small)) return false;
+    if (!Array.isArray(members.rows) || !members.rows.every(isMemberRow)) return false;
+  }
+  return true;
+}
+
+/** Whether an answer is "ask this first": nothing was done. For "Pause" it says what the question is about. */
+export function isHostAsk(data: unknown): data is AppHostAsk {
+  return isThing(data) && isSure(data.ask) && (data.pause === null || (isThing(data.pause) && isPauseFor(data.pause)));
+}
+
+/** Whether an answer really is what a change to her membership would do, with the parts the screen reads. */
+export function isHostOfferChange(data: unknown): data is AppHostOfferChange {
+  if (!isThing(data) || !isLabel(data.title) || !isText(data.notKnown) || !isLabel(data.lookAgain)) return false;
+  if (data.kind === "cannot_save") return isLabel(data.problem) && isText(data.small);
+  if (data.kind === "nothing") return isLabel(data.words);
+  if (data.kind !== "ok") return false;
+  if (!isTextOrNull(data.takenAs) || !isSentences(data.points) || data.points.length === 0 || !isLabel(data.back)) return false;
+  // What "Save this change" hands back: all of it, in its own kinds, or there is nothing to save with.
+  const { save } = data;
+  return isThing(save) && typeof save.on === "boolean" && isWhole(save.priceCents) && isWhole(save.minutes) && isLabel(save.mark) && isLabel(save.button);
+}
+
+/**
+ * What became of a step, as far as the phone can tell from the answer to it:
+ * - "done": the server answered with her membership as it stands afterwards;
+ * - "ask": nothing was done, and the server asks its question first;
+ * - "refused": nothing was done, and the server says why, in one of the door's refusals;
+ * - "not_known": no answer came, or one that cannot be read. The step may well have been carried
+ *   out. It is never taken for done and never for refused: the screen says so, reads how things
+ *   stand, and does not send the step again by itself.
+ */
+export type StepOutcome = { kind: "done"; page: AppHostMembership } | { kind: "ask"; ask: AppHostAsk } | { kind: "refused"; code: RefusalCode; message: string } | { kind: "not_known" };
+
+export function afterStep(answer: Answer<unknown>): StepOutcome {
+  if (answer.ok) {
+    if (isHostAsk(answer.data)) return { kind: "ask", ask: answer.data };
+    return isHostMembership(answer.data) ? { kind: "done", page: answer.data } : { kind: "not_known" };
+  }
+  return answer.code === "unreachable" ? { kind: "not_known" } : { kind: "refused", code: answer.code, message: answer.message };
+}
+
+/** Whether a refusal is one the screen shows in the server's sentence and stays for (the others lead the person elsewhere, as everywhere in the app). */
+export function staysAfter(code: RefusalCode): boolean {
+  return code === "not_valid" || code === "paused" || code === "switched_off" || code === "not_found";
+}
+
+/** What a host has typed into the form: the tick, the price as she typed it, and the time chosen from the server's list. */
+export type Typed = { on: boolean; price: string; minutes: number };
+
+/** The form as the server says it stands. */
+export function typedFrom(change: NonNullable<AppHostMembership["change"]>): Typed {
+  return { on: change.on.value, price: change.price.value, minutes: change.time.value };
+}
+
+/**
+ * What the server's form stands at. What a host typed is kept for as long as this stays the same
+ * (the screen is read again whenever it comes to the front); when it changes (she saved a change,
+ * here or on the website), the form starts from the server's values again.
+ */
+export function formKey(change: NonNullable<AppHostMembership["change"]>): string {
+  return JSON.stringify([change.on.value, change.price.value, change.time.value]);
+}
+
+type Choices = NonNullable<AppHostMembership["change"]>["time"]["choices"];
+
+/** The words of the time that is chosen, from the server's list; null for a time the list does not have. */
+export function timeChosen(choices: Choices, minutes: number): string | null {
+  return choices.find((choice) => choice.minutes === minutes)?.words ?? null;
+}
+
+/**
+ * The time before (`by` -1) or after (`by` 1) the chosen one in the server's list, or the same
+ * one at either end. The app holds no step of its own: it only moves along the list it was sent.
+ * A time the list does not have becomes the list's first.
+ */
+export function timeBeside(choices: Choices, minutes: number, by: -1 | 1): number {
+  const at = choices.findIndex((choice) => choice.minutes === minutes);
+  if (at === -1) return choices[0]?.minutes ?? minutes;
+  return choices[Math.min(choices.length - 1, Math.max(0, at + by))].minutes;
+}
+
+/** The longest price text the app sends on: far more than any price needs, and short enough for an address. */
+const PRICE_MAX = 24;
+
+/**
+ * The address that asks what a change would do, with what the host typed exactly as she typed it:
+ * the server turns the price into cents and judges all of it. Null for something that is no tick,
+ * no text or no number of minutes at all, and then nothing is asked.
+ */
+export function changePath(typed: { on: unknown; price: unknown; minutes: unknown }): string | null {
+  const on = typed.on === "1" ? "1" : typed.on === "0" ? "0" : null;
+  if (on === null || !isText(typed.price) || typed.price.length > PRICE_MAX || !isText(typed.minutes) || !/^\d{1,6}$/.test(typed.minutes)) return null;
+  try {
+    return `/api/app/host/membership/change?on=${on}&price=${encodeURIComponent(typed.price)}&minutes=${typed.minutes}`;
+  } catch {
+    // Half a character that no address can carry.
+    return null;
+  }
+}

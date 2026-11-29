@@ -60,6 +60,9 @@ function Opened() {
           <Stack.Screen name="memberships/index" />
           <Stack.Screen name="memberships/[id]" />
           <Stack.Screen name="member-book/[handle]" />
+          {/* Memberships, the host's side: her membership with her members, and what a change to it would do. */}
+          <Stack.Screen name="host-membership/index" />
+          <Stack.Screen name="host-membership/change" />
           <Stack.Screen name="requests" />
           <Stack.Screen name="now" />
           <Stack.Screen name="calls/[id]" />

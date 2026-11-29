@@ -1,0 +1,230 @@
+import type { AppHostAsk, AppHostMember, AppHostMembership, AppHostOfferChange } from "../../../src/lib/app-door/types";
+import { addressFor, readAnswer, UNREACHABLE } from "./api-rules";
+import { afterStep, changePath, formKey, isHostAsk, isHostMembership, isHostOfferChange, staysAfter, timeBeside, timeChosen, typedFrom } from "./host-membership-rules";
+
+const ID = "0b9c5a52-5a0e-4c0e-9d5e-3f1d2c4b6a70";
+const MONTH = "1b9c5a52-5a0e-4c0e-9d5e-3f1d2c4b6a71";
+const OFFER = "2b9c5a52-5a0e-4c0e-9d5e-3f1d2c4b6a72";
+const endSure = { title: "End this membership?", words: ["Ben Carter's membership ends at once. This cannot be undone."], yes: "End membership", no: "Not yet" };
+const pauseNowSure = { title: "Pause now?", words: [{ bold: "Ben Carter" }, ". Their monthly payment did not go through. You cannot undo this."], yes: "Pause now", no: "Not yet" };
+
+const row: AppHostMember = {
+  id: ID,
+  name: "Ben Carter",
+  paused: null,
+  terms: ["Member since ", { time: "2026-10-01T10:00:00.000Z" }, ". 2 hours a month at $7.50 per 15 minutes."],
+  lines: [["1 hour 30 minutes left this month. The month ends on ", { time: "2026-12-31T10:00:00.000Z" }, ", and renews then."], ['You chose "Pause after this month".']],
+  pause: { month: MONTH, effect: "after_month", offer: OFFER, button: "Pause after this month", sure: null },
+  undo: { button: "Undo", small: null, stopped: "2026-12-01T10:00:00.000Z" },
+  offer: { offerId: OFFER, keep: "Take the offer back and keep them at their time", pause: "Take it back and pause them after this month" },
+  end: { button: "End membership", sure: endSure },
+};
+
+const change = {
+  on: { label: "Offer a membership", value: true },
+  price: { label: "Member price per 15 minutes, in US dollars", value: "7.50" },
+  time: { label: "Time included each month", value: 120, choices: [{ minutes: 30, words: "30 minutes" }, { minutes: 60, words: "1 hour" }, { minutes: 120, words: "2 hours" }] },
+  button: "See what this changes",
+  small: "Nothing is saved yet.",
+};
+
+const page: AppHostMembership = {
+  title: "Membership",
+  closed: null,
+  lines: [{ words: [{ bold: "Your membership is on." }, " Members pay $60.00 a month for 2 hours."] }],
+  change,
+  members: { title: "Your members", none: null, rows: [row], small: "What the two buttons do." },
+  notKnown: "We could not confirm what happened.",
+  lookAgain: "Look again",
+  notice: null,
+};
+
+/** The same host where the apps offer nothing: a short sentence, no form, and only "Pause" and "End membership" on a row. */
+const restricted: AppHostMembership = { ...page, lines: [{ words: ["Your membership is on."] }], change: null, members: { ...page.members!, rows: [{ ...row, undo: null, offer: null }] } };
+
+const ok: AppHostOfferChange = {
+  kind: "ok",
+  title: "Change your membership?",
+  takenAs: "The price you typed is taken as $7.50 per 15 minutes.",
+  points: [[{ bold: "Members pay $60.00 a month for 2 hours" }, " ($7.50 per 15 minutes)."]],
+  save: { on: true, priceCents: 750, minutes: 120, mark: "a-made-up-mark", button: "Save this change" },
+  back: "Do not change anything",
+  notKnown: "We could not confirm what happened.",
+  lookAgain: "Look again",
+};
+
+describe("the server's answers about a host's membership", () => {
+  it("are taken when they have what the screens read", () => {
+    expect(isHostMembership(page)).toBe(true);
+    expect(isHostMembership(restricted)).toBe(true);
+    expect(isHostMembership({ ...page, closed: "Memberships are not open yet.", lines: [], change: null, members: null })).toBe(true);
+    expect(isHostMembership({ ...page, members: { title: "Your members", none: "No members yet.", rows: [], small: null }, notice: "The membership has ended." })).toBe(true);
+    // A paused member, and a host whose own account is paused: no button at all.
+    expect(isHostMembership({ ...page, change: null, members: { ...page.members!, small: null, rows: [{ ...row, paused: "Paused", terms: null, pause: null, undo: null, offer: null, end: null }] } })).toBe(true);
+    expect(isHostMembership({ ...page, members: { ...page.members!, rows: [{ ...row, pause: { month: MONTH, effect: "now", offer: null, button: "Pause now", sure: pauseNowSure } }] } })).toBe(true);
+  });
+
+  it("are not taken when a part the screen reads is missing or of the wrong kind", () => {
+    const withRow = (bad: unknown) => ({ ...page, members: { ...page.members!, rows: [bad] } });
+    for (const bad of [
+      null,
+      [],
+      {},
+      { ...page, title: "" },
+      { ...page, lines: [{ words: "Your membership is on." }] },
+      { ...page, lookAgain: "" },
+      { ...page, notice: 3 },
+      { ...page, change: { ...change, time: { ...change.time, choices: [] } } },
+      { ...page, change: { ...change, on: { label: "Offer a membership", value: "yes" } } },
+      { ...page, change: { ...change, price: { label: "Member price", value: 7.5 } } },
+      { ...page, members: { ...page.members!, rows: null } },
+      withRow({ ...row, id: "nine" }),
+      withRow({ ...row, name: "" }),
+      withRow({ ...row, lines: ["2 hours left"] }),
+      withRow({ ...row, offer: { ...row.offer!, offerId: "" } }),
+      withRow({ ...row, undo: { button: "" , small: null } }),
+    ]) {
+      expect(isHostMembership(bad)).toBe(false);
+    }
+  });
+
+  it("never take a step that cannot be undone without its question, nor a pause that is held to nothing", () => {
+    const withRow = (bad: unknown) => ({ ...page, members: { ...page.members!, rows: [bad] } });
+    expect(isHostMembership(withRow({ ...row, end: { button: "End membership", sure: null } }))).toBe(false);
+    expect(isHostMembership(withRow({ ...row, end: { button: "End membership" } }))).toBe(false);
+    expect(isHostMembership(withRow({ ...row, pause: { month: MONTH, effect: "now", button: "Pause now", sure: null } }))).toBe(false);
+    expect(isHostMembership(withRow({ ...row, pause: { ...row.pause!, month: "" } }))).toBe(false);
+    expect(isHostMembership(withRow({ ...row, pause: { ...row.pause!, effect: "later" } }))).toBe(false);
+    expect(isHostMembership(withRow({ ...row, pause: { button: "Pause after this month", sure: null } }))).toBe(false);
+  });
+
+  it("a question is taken with what it is about, and nothing else passes for one", () => {
+    const pauseAsk: AppHostAsk = { ask: pauseNowSure, pause: { month: MONTH, effect: "now", offer: null } };
+    expect(isHostAsk(pauseAsk)).toBe(true);
+    expect(isHostAsk({ ask: endSure, pause: null })).toBe(true);
+    expect(isHostAsk({ ask: endSure })).toBe(false);
+    expect(isHostAsk({ ask: null, pause: null })).toBe(false);
+    expect(isHostAsk({ ask: pauseNowSure, pause: { month: "", effect: "now" } })).toBe(false);
+    expect(isHostAsk({ ask: pauseNowSure, pause: { month: MONTH, effect: "soon" } })).toBe(false);
+    expect(isHostAsk(page)).toBe(false);
+  });
+});
+
+describe("the server's answers about a change", () => {
+  it("are taken in each of their three kinds", () => {
+    expect(isHostOfferChange(ok)).toBe(true);
+    expect(isHostOfferChange({ ...ok, takenAs: null })).toBe(true);
+    expect(isHostOfferChange({ kind: "cannot_save", title: "This cannot be saved", problem: "The member price cannot be more than your regular price.", small: "Nothing was changed.", notKnown: "n", lookAgain: "Look again" })).toBe(true);
+    expect(isHostOfferChange({ kind: "nothing", title: "Change your membership?", words: "There is nothing to save.", notKnown: "n", lookAgain: "Look again" })).toBe(true);
+  });
+
+  it("are not taken without everything \"Save this change\" hands back, in its own kinds", () => {
+    for (const bad of [
+      null,
+      {},
+      { ...ok, kind: "saved" },
+      { ...ok, points: [] },
+      { ...ok, back: "" },
+      { ...ok, save: { ...ok.save, mark: "" } },
+      { ...ok, save: { ...ok.save, on: 1 } },
+      { ...ok, save: { ...ok.save, priceCents: 7.5 } },
+      { ...ok, save: { ...ok.save, priceCents: "750" } },
+      { ...ok, save: { ...ok.save, minutes: -30 } },
+      { ...ok, save: null },
+      { kind: "cannot_save", title: "This cannot be saved", problem: "", small: "Nothing was changed.", notKnown: "n", lookAgain: "Look again" },
+      { kind: "nothing", title: "Change your membership?", notKnown: "n", lookAgain: "Look again" },
+    ]) {
+      expect(isHostOfferChange(bad)).toBe(false);
+    }
+  });
+});
+
+describe("what became of a step, as far as the phone can tell", () => {
+  it("done: the server answered with her membership as it stands afterwards", () => {
+    const after = { ...restricted, notice: "The membership has ended." };
+    expect(afterStep(readAnswer(200, after))).toEqual({ kind: "done", page: after });
+  });
+
+  it("a question: nothing was done", () => {
+    const question: AppHostAsk = { ask: endSure, pause: null };
+    expect(afterStep(readAnswer(200, question))).toEqual({ kind: "ask", ask: question });
+  });
+
+  it("refused: the server's own code and sentence, also when the outcome was \"not found\" or \"switched off\"", () => {
+    expect(afterStep(readAnswer(400, { error: { code: "not_valid", message: "This membership is already paused." } }))).toEqual({ kind: "refused", code: "not_valid", message: "This membership is already paused." });
+    expect(afterStep(readAnswer(404, { error: { code: "not_found", message: "Not found." } }))).toEqual({ kind: "refused", code: "not_found", message: "Not found." });
+    expect(afterStep(readAnswer(403, { error: { code: "switched_off", message: "This is not available in the app right now." } })).kind).toBe("refused");
+  });
+
+  it("not known: no answer, the server's \"cannot tell\", or an answer that cannot be read. Never done, never refused", () => {
+    const notKnown = { kind: "not_known" };
+    // The connection was lost on the way back.
+    expect(afterStep({ ok: false, code: "unreachable", message: UNREACHABLE })).toEqual(notKnown);
+    // The server's own "it cannot be told just now": a bare 503.
+    expect(afterStep(readAnswer(503, null))).toEqual(notKnown);
+    // An answer with a 200 that is not her membership: half of one, a list, another screen's, nothing.
+    expect(afterStep(readAnswer(200, { ...page, members: { ...page.members!, rows: [{ ...row, id: "nine" }] } }))).toEqual(notKnown);
+    expect(afterStep(readAnswer(200, { title: "Membership" }))).toEqual(notKnown);
+    expect(afterStep(readAnswer(200, {}))).toEqual(notKnown);
+    expect(afterStep(readAnswer(200, [page]))).toEqual(notKnown);
+    expect(afterStep(readAnswer(200, null))).toEqual(notKnown);
+    expect(afterStep(readAnswer(200, ok))).toEqual(notKnown);
+    // A refusal this copy of the app does not know.
+    expect(afterStep(readAnswer(409, { error: { code: "a_later_code", message: "Something new." } }))).toEqual(notKnown);
+  });
+
+  it("which refusals the screen stays for, in the server's sentence", () => {
+    for (const code of ["not_valid", "paused", "switched_off", "not_found"] as const) expect(staysAfter(code)).toBe(true);
+    for (const code of ["not_signed_in", "update_needed", "welcome_needed", "confirm_email", "not_the_app"] as const) expect(staysAfter(code)).toBe(false);
+  });
+});
+
+describe("the form that asks what a change would do", () => {
+  it("starts from the server's values, and knows when they have changed", () => {
+    expect(typedFrom(change)).toEqual({ on: true, price: "7.50", minutes: 120 });
+    expect(formKey(change)).toBe(formKey({ ...change, button: "Other words" }));
+    expect(formKey(change)).not.toBe(formKey({ ...change, price: { ...change.price, value: "7.00" } }));
+    expect(formKey(change)).not.toBe(formKey({ ...change, on: { ...change.on, value: false } }));
+    expect(formKey(change)).not.toBe(formKey({ ...change, time: { ...change.time, value: 60 } }));
+  });
+
+  it("moves along the server's list of times, and holds no step of its own", () => {
+    const { choices } = change.time;
+    expect(timeChosen(choices, 60)).toBe("1 hour");
+    expect(timeChosen(choices, 90)).toBeNull();
+    expect(timeBeside(choices, 60, 1)).toBe(120);
+    expect(timeBeside(choices, 60, -1)).toBe(30);
+    expect(timeBeside(choices, 120, 1)).toBe(120);
+    expect(timeBeside(choices, 30, -1)).toBe(30);
+    // A time the list does not have becomes the list's first.
+    expect(timeBeside(choices, 90, 1)).toBe(30);
+  });
+
+  it("sends what was typed exactly as it was typed, in an address the app may ask", () => {
+    const server = "https://connect.example";
+    expect(changePath({ on: "1", price: "7.50", minutes: "120" })).toBe("/api/app/host/membership/change?on=1&price=7.50&minutes=120");
+    expect(changePath({ on: "0", price: "7.50", minutes: "120" })).toBe("/api/app/host/membership/change?on=0&price=7.50&minutes=120");
+    // Whatever a phone's keyboard can put into the field travels as it is, for the server to judge: nothing is tidied here.
+    for (const typed of ["7.505", "7,50", " 7.5 ", "$7.50", "7.50#x", "7&on=0", 'a"b\\c', "７.５０", ""]) {
+      const path = changePath({ on: "1", price: typed, minutes: "120" });
+      expect(path).not.toBeNull();
+      const address = addressFor(server, path!);
+      expect(address).not.toBeNull();
+      const query = new URL(address!).searchParams;
+      expect(query.get("price")).toBe(typed);
+      expect(query.get("on")).toBe("1");
+      expect(query.get("minutes")).toBe("120");
+    }
+  });
+
+  it("asks nothing for what is no tick, no text or no number of minutes at all", () => {
+    expect(changePath({ on: undefined, price: "7.50", minutes: "120" })).toBeNull();
+    expect(changePath({ on: "yes", price: "7.50", minutes: "120" })).toBeNull();
+    expect(changePath({ on: "1", price: undefined, minutes: "120" })).toBeNull();
+    expect(changePath({ on: "1", price: "7".repeat(25), minutes: "120" })).toBeNull();
+    expect(changePath({ on: "1", price: "7.50", minutes: undefined })).toBeNull();
+    expect(changePath({ on: "1", price: "7.50", minutes: "120&on=0" })).toBeNull();
+    expect(changePath({ on: "1", price: "7.50", minutes: "two hours" })).toBeNull();
+    expect(changePath({ on: "1", price: "\ud800", minutes: "120" })).toBeNull();
+  });
+});

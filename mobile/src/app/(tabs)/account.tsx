@@ -37,6 +37,8 @@ export default function AccountPlace() {
       </Card>
       {/* A person's own memberships: always here, whatever is switched on for the apps (plans/45-phone-apps/13-memberships.md, decision 2). */}
       <Button label="Your memberships" kind="plain" onPress={() => router.push("/memberships")} />
+      {/* A host's own membership and her members, for someone with a host profile: there whatever is switched on for the apps, so that she can always see whom she takes payments from, and stop (plans/45-phone-apps/13b-a-hosts-memberships.md). */}
+      {start?.me?.host ? <Button label="Hosting: your membership" kind="plain" onPress={() => router.push("/host-membership")} /> : null}
       <Button label="Confirm who you are" kind="plain" onPress={() => router.push("/identity")} />
       {/* The connection check on a screen of its own, for any time (plans/45-phone-apps/09c-the-connection-check.md, decision 3). */}
       <Button label={checkWords("app").start} kind="plain" onPress={() => router.push("/connection-check")} />

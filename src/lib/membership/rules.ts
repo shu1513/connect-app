@@ -10,6 +10,12 @@ import type { FeeTerms } from "@/lib/payments/pricing";
 export class MembershipError extends Error {}
 
 /**
+ * The membership is not there for what was asked: said to the website like any MembershipError,
+ * and answered by the phone app's addresses as "not found", the same as someone else's membership.
+ */
+export class MembershipNotFound extends MembershipError {}
+
+/**
  * The moment something is really decided: the clock read again once the locks are held. A request
  * can arrive just before a deadline and wait for a lock until after it; a deadline is judged by
  * when the step happens, not by when it was asked for. (A later `asOf`, as the check scripts pass, stands.)
@@ -83,6 +89,13 @@ export const UNDONE_BOOKINGS_PER_DAY = 5;
 
 /** The reason a membership carries when it was paused because one of its two accounts was paused (plans/53). */
 export const ACCOUNT_PAUSE = "account";
+
+/**
+ * The reason a membership is ended with when the member's bank disputes one of its payments
+ * (ending.ts, recordMonthDispute). The member is told it. The host never is: her copy of the email
+ * about the ending says neutral words in its place (emails.ts), as her pages do.
+ */
+export const ENDED_BY_DISPUTE = "the member's bank disputed a membership payment";
 
 /**
  * The price and the time a member gets when they resume (plans/55). Resuming is like joining
