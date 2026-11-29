@@ -1,8 +1,10 @@
 # Phone apps, part 13b: memberships, the host's side
 
-**Status:** a plan only. Written 20 November 2026 by the builder alone. Part of plan 45. Made
-when Astra's check split the first draft of part 13. Brought up to date on 27 November 2026,
-after the website changed (the list is at the end).
+**Status:** a plan only; nothing is built. Written 20 November 2026 by the builder alone. Part
+of plan 45. Made when Astra's check split the first draft of part 13. Brought up to date on 27
+November 2026, after the website changed (the list is below). **Read against the code of part
+13 on 29 November 2026: the code-level plan is the last section, at the end. It is to be
+checked before the build.** It changes decision 2, and says so first.
 
 ## For the founder: what this is
 
@@ -91,3 +93,463 @@ This plan is read against the code once more on the day it is built.
 1. *Her list holds no ended memberships.* "What is there today"; decision 4.
 2. *Not every ending sends her an email,* and *a month has a highest price.* "What is there
    today".
+
+## Read against the code on the day it is built (29 November 2026): the code-level plan
+
+Read by the builder alone, against this branch: part 13 as built (in review, not merged), and
+the website's host side as it is today. Nothing is built. Where this section and the decisions
+above differ, this section is the newer one. The one real change is to decision 2.
+
+An example is used throughout: Maya is a host, and Ben is one of her members.
+
+The three positions of the apps' switch are called here what the code calls them: "on", "use
+only" (the plan's "on, but nothing is bought in the app") and "off".
+
+### 1. What is untrue or out of date in the plan
+
+1. **Decision 2 cannot stay as it is.** It says that in "use only" and in "off" the host's
+   membership screens are not in the app at all, and that their addresses refuse. The rule
+   this part is built to now is that a host must always be able to stop taking payments from
+   a member, just as part 13 gives every member "see" and "cancel" in every position (`ALWAYS`
+   in `src/lib/app-door/rules.ts:135`). The website already draws the same line for the
+   founder's own switch: when memberships are not open, Maya "can still look after" her
+   members, and only what starts something new is gone (`src/app/host/membership.tsx:65`). So
+   in every position Maya sees her members and can pause or end each of them. Everything else
+   is there only in "on". Section 2 says it step by step.
+2. **"Pausing a member and undoing it" is not one pair of buttons.** The button is "Pause
+   after this month": it stops Ben's renewal, and he keeps the month he paid for
+   (`stopRenewal`, `src/lib/membership/ending.ts:265`). For a member whose month is still to
+   be paid it reads "Pause now" (`membership.tsx:240`): that cancels the open payment and
+   pauses him at once, and Maya cannot take it back. "Undo" exists only while the paid month
+   runs, and only for her own stop: not after Ben's "No thanks" to a smaller time
+   (`membership.tsx:202`, `ending.ts:303`), and never for a membership that is already
+   paused, whatever paused it (`ending.ts:299`). So decision 4's "no undo for a membership
+   paused with an account" is true of every paused membership: a paused row has "End
+   membership" and nothing else.
+3. **"On the same functions" needs work the plan does not name.** The website's preview page
+   works out more than `previewOfferChange` gives it: it reads the memberships again
+   (`src/app/host/membership/page.tsx:45`), counts who is paying (`:66`), and estimates "about
+   $17.00 less for you" from Connect's fee (`:69`). That last one is a sum about money, and
+   it lives in a page. The sentences are written inside the pages too: the preview's
+   (`page.tsx:82` to `:123`), the member list's (`membership.tsx:161` to `:257`), and what is
+   said after each button (`src/app/host/membership-actions.ts:43`, `:54`, `:68`, `:69`,
+   `:76`, `:88`, `:102`). All of it has to move into shared code first, as part 13 did for the
+   member's pages.
+4. **Two checks sit in the website's own page and action,** in front of the money function.
+   "End membership" checks the tick "End it for good" in the action
+   (`membership-actions.ts:90`). And the price Maya types is turned into cents, and judged
+   to be a number at all, in the page (`page.tsx:32`, `:40`). Both move into shared functions
+   that the website and the app call.
+5. **"`membership-check` unchanged" is untrue.** Its source checks name the four files of the
+   host's that may reach the membership code, and count her actions: two files, seven
+   actions, each calling a money function by its name (`scripts/membership-check.ts:2082` to
+   `:2090`). A shared steps file and new addresses for the app change those expectations,
+   exactly as part 13 changed the member's. `membership-journey-check` does stay unchanged,
+   and is the proof that the website's pages read as before.
+6. **Invitations are part 17's, all of them.** The plan says so for inviting. The same is true
+   of seeing an open invitation and taking it back (`src/app/contacts/page.tsx:79` to `:110`,
+   `src/app/contacts/actions.ts:52`, `:64`). The Hosting page only counts them and links to
+   Contacts (`membership.tsx:114` to `:128`), and its member list leaves invitations out
+   (`:55`), although `endByHost` would take one back if it were asked to (`ending.ts:353`). So
+   in this part an invitation is counted, and cannot be touched.
+7. **The plan names fewer states than the page has.** Missing: a member at the card step
+   (`membership.tsx:183`), a monthly payment that did not go through (`:184`), a payment
+   being taken at this moment (`:185`), memberships never opened for this host (`:37`), and
+   the founder's switch off while she has members (`:65`). Section 3 lists every state.
+8. **A paused host: decision 5 points to part 18, which is not built.** The code already
+   answers it. A paused host can read her Hosting page (`requireUser`,
+   `src/app/host/page.tsx:61`), and every action refuses her (`requireActiveUser`,
+   `membership-actions.ts:38`, `:53`, `:75`, `:87`, `:100`). The app does the same. She has
+   nothing left to stop: every membership of hers with a member in it was paused in the same
+   step as her account (`pauseMembershipsOf`, `src/lib/membership/state.ts:161`).
+9. **The host has sentences of her own.** For a pause with an account her page says "It was
+   paused because one of the two accounts was paused; they can resume by themselves once that
+   is over and there is room." (`membership.tsx:179`). For every other pause it gives no
+   reason at all. The member's table of reasons (`PAUSED_WHY` in `member-words.ts`) is not
+   used for a host and must not be: it says "you cancelled it".
+
+Read and found true as written: her list holds no ended memberships (`membersOfHost`,
+`src/lib/membership/access.ts:139`), so a membership cancelled within 14 days, or ended by a
+bank dispute (`recordMonthDispute`, `ending.ts:187`), is simply gone from it; the email about a
+pause with an account names neither account (`src/lib/membership/emails.ts:98`); the cut in
+hours is part 15's; giving time back after collecting is part 10b's and 16b's.
+
+### 2. Decision by decision, on part 13's code
+
+**The files.** The pattern is part 13's, one to one.
+
+- `src/lib/membership/host-page.ts` (new, beside `member-page.ts`): everything the two
+  website pages work out today, once. `gatherHostMembership` gives what `MembershipPart` and
+  `Member` work out (`membership.tsx:31` to `:56` and `:150` to `:159`): whether memberships
+  are open for her, her offer, room, the open invitations' number, and for each member the
+  facts and which buttons the row has. It takes her regular price and "payout account ready"
+  from its caller, as the component does today. `gatherOfferChange` gives what the preview
+  page works out (`page.tsx:32` to `:69`), the typed price turned into cents included. The
+  list of times a membership can include (`TIMES`, `membership.tsx:18`) moves here.
+- `src/lib/membership/host-words.ts` (new, beside `member-words.ts`): every sentence of the
+  three website files, as `HOST_WORDS`. A sentence with bold words or a moment in it is given
+  in parts, as in `member-words.ts`.
+- `src/lib/membership/host-steps.ts` (new, beside `member-steps.ts`): five small functions,
+  each calling the one money function and giving back the sentence to say. `saveMembership`
+  calls `saveOffer`. `pauseMember` calls `stopRenewal` and then reads how it stands, to choose
+  among the three sentences. `undoPause` calls `undoStop`. `endMember` checks "sure" and
+  calls `endByHost`. `takeBackOffer` calls `takeBackLessTime`.
+- The website's `membership.tsx`, `membership/page.tsx` and `membership-actions.ts` are moved
+  onto those three files. Each action stays what it is: it asks who is signed in
+  (`requireActiveUser`), calls its step, and sends the browser on with the sentence.
+- `src/lib/app-door/host-membership.ts` (new, beside `membership.ts`): builds the app's
+  answers field by field from `host-page.ts` and `host-words.ts`.
+- `src/lib/app-door/types.ts`: three new shapes (below). `AppSure`, `AppMembershipAsk` and
+  `AppPart` are used as they are.
+- `src/lib/app-door/rules.ts`: three new names in `MembershipStep`, and two of them in
+  `ALWAYS`. `mayInApp` itself is not changed.
+- Nothing changes in `offers.ts`, `ending.ts`, `join.ts`, `access.ts`, `room.ts`, or the
+  database. No migration.
+
+**Decision 1: the website's screens, on the same functions.** The app's addresses, written the
+way part 13's are (and after reading the route guide in `node_modules/next/dist/docs/`, as
+`AGENTS.md` asks):
+
+- `GET /api/app/host/membership`: her membership and her members. It only reads.
+- `GET /api/app/host/membership/change?on=1&price=7.50&minutes=120`: what a change would do.
+  It only reads and saves nothing, like the website's page. The app sends what Maya typed, as
+  she typed it; the server turns it into cents by the same shared function as the website.
+- `POST /api/app/host/membership/change` with `{ on, priceCents, minutes, mark }`: "Save this
+  change". The four values are the ones the preview's answer carried, handed back as they
+  came. If anything changed since (`saveOffer` compares the mark, `offers.ts:138`), nothing
+  is saved, the server's sentence is shown, and the app reads the preview again.
+- `POST /api/app/host/membership/members/[id]/pause`, `…/undo-pause`, `…/end`,
+  `…/take-back-offer` with `{ offer, keep }`. `[id]` is the membership's own id.
+
+Each address does the same things in the same order as part 13's
+(`src/app/api/app/memberships/[id]/[step]/route.ts`): the gate; then the one rule, before
+anything is read; then, for a member's step, the membership is looked for among the rows her
+list shows; then the question, if the step needs one; then the shared step. Every step answers
+with her membership and her members as they stand afterwards, and the sentence about what was
+done.
+
+**Decision 2, changed: what each step asks of the apps' switch.** Three new names for the one
+rule: `host_see` and `host_stop`, which join "see" and "cancel" in `ALWAYS`, and `host_sell`,
+which is allowed only in "on" like every name the rule does not list.
+
+- **Seeing her membership and her members** (`host_see`): in "on", "use only" and "off". Maya
+  cannot stop what she cannot see, and it only reads.
+- **"Pause after this month" and "Pause now"** (`host_stop`): in all three. It can only ever
+  stop a payment.
+- **"End membership"** (`host_stop`): in all three. It stops for good, and the time Ben has
+  not used goes back to his card.
+- **Seeing what a change to her offer does, and saving it** (`host_sell`): only in "on".
+  Setting it up, switching it on, another price or time, a lower price too: each sets what
+  members buy, which is the plan's own reason. Switching the whole offer off goes the same
+  way for now, because it is the same form and the same two addresses (question 2).
+- **"Undo"** (`host_sell`): only in "on". It brings Ben's renewal back, and the code itself
+  calls that "a new promise to pay" (`ending.ts:309`). Part 13 refuses Ben's own "Keep my
+  membership" outside "on" for the same reason.
+- **Taking back an offer of less time,** both ways (`host_sell`): only in "on". "Keep them at
+  their time" brings back a renewal at the larger amount, and needs everything a new promise
+  needs (`ending.ts:433`). "Pause them after this month" is a stop, but Maya loses nothing
+  by its absence: "Pause after this month" is there in every position, closes the open offer
+  and writes the very same stop (`ending.ts:277` to `:281`).
+
+So in "use only" and in "off" a host has exactly three things: see, pause, end. In those two
+positions the answer also leaves out every sentence about offering or filling a membership:
+the introduction, the room line, the form with its hints, the invitations line. What stays is
+the heading, the founder's-switch sentence if it applies, how her offer stands, and her
+members. Two sentences that speak of "Undo" lose that part where the app has no "Undo": the
+bracket beside it, and "You can undo this until then." after a pause. The website always
+says both in full.
+
+The gate, as on the website: the reading address is for anyone signed in, a paused host
+included (`"member"`); the preview, the save and all four member steps are for an account that
+is not paused (`"active"`), and a paused host is refused there with "Your account is paused."
+The reading sends a paused host no button at all, as `membershipPageFor` does
+(`src/lib/app-door/membership.ts:109`).
+
+Nothing new is needed for a turn of the switch (`turnAppMemberships`): no step of a host's
+starts a payment or opens a card sheet.
+
+**Decision 3: which steps ask once more.** As in part 13, a step that needs a question and is
+sent without `sure` does nothing and answers `{ ask }`; the question is worked out on the
+server from the membership as it stands, by one function, for the screen and for the address.
+
+- **"End membership": always.** It cannot be taken back, and it gives money back. The question
+  takes the place of the website's tick "End it for good"; its words are the website's own
+  sentence about that button (`membership.tsx:256`), its "yes" is "End membership". The
+  shared step refuses without "sure" in the website's sentence, for both.
+- **"Pause now": yes.** It cancels a payment and Maya cannot undo it. The words are the
+  website's sentence about it (`membership.tsx:184`, `:185`). The website does not ask here;
+  the app does, because a touch by mistake on a phone is easier than a click.
+- **"Pause after this month": no.** She can undo it. If the month turned into one that is
+  still to be paid between the screen and the press, the server answers with the "Pause now"
+  question, and nothing is done.
+- **Saving a change: no second question.** The preview is the question: "Save this change" or
+  "Do not change anything".
+- **"Undo" and taking an offer back: no.** Nothing is charged and nothing is given back. As on
+  the website.
+
+The questions' headings ("End this membership?", "Pause now?") are new words for the app
+alone. "Not yet" is part 13's.
+
+**Decision 4: what Maya is shown about each member, and what never.** Shown, as on the
+website's list and no more: Ben's name; since when he is a member; his own time and price; the
+state's sentences; the time left and when the month ends. Never sent, and the check script
+looks for each:
+
+- **Which account was paused, or why.** One sentence serves both cases.
+- **A bank dispute.** A membership a bank dispute ended is gone from her list, and the app
+  shows no ended membership and so no reason for an ending. Where a dispute of Ben's stands in
+  the way of "Undo", the money function already answers a host "This person's renewal cannot
+  be switched back on at the moment." (`src/lib/membership/join.ts:60`); for a pause, a
+  closed account or a block it answers "This person cannot become a member at the moment."
+  (`join.ts:69`). The host's steps do not pass "from the app": that only changes a sentence a
+  host is never given.
+- **An account id or an email address.** A row carries the membership's own id, which the app
+  hands back, and an open offer's own id. Not Ben's account id, not Maya's.
+- **Anything the website's list does not have:** his photo, his rating, the ID mark, her
+  private note about him, his receipts, his card, money on its way back to him.
+
+A moment (member since, the month's end) is sent as a moment; the phone writes it in its own
+time zone, as the website writes it in the browser's. The app counts nothing.
+
+**Decision 5: a paused host.** Said above: she reads, with no button; every step refuses her.
+
+**The shapes** (`types.ts`):
+
+- `AppHostMembership`, the answer of the reading address and of every step: `title`; `closed`
+  (the one sentence when memberships were never opened for her, and then nothing else);
+  `lines` (the introduction, the founder's-switch sentence, how her offer stands, room, why
+  she cannot offer one, the invitations' number: whichever apply); `change` (the form: the
+  tick, the price as it stands, the time as it stands, the list of times with their words,
+  the labels, the button, the hint; null wherever the website shows no form, and outside
+  "on"); `members` (heading, "No members yet.", the rows, and the sentence that explains the
+  two buttons; null where the website shows no list); `notKnown`, `lookAgain`, `notice`.
+- `AppHostMember`, one row: `id`, `name`, `paused` (the mark "Paused" or null), `lines`,
+  `pause` (button, and its question or null), `undo` (its sentence, button and bracket),
+  `offer` (its sentence, the offer's id, the two buttons), `end` (button and its question).
+  A button the row does not have, the switch does not allow, or a paused host may not press
+  is null.
+- `AppHostOfferChange`, the answer of the preview: either "This cannot be saved" with the
+  server's sentence; or "there is nothing to save"; or the heading, the points one by one,
+  and `save` (`on`, `priceCents`, `minutes`, `mark`, the two buttons' words).
+
+**Which sentences move, and how the website stays word for word.** Into `HOST_WORDS` go: every
+sentence of `membership.tsx` (the heading, the introduction, the two "not open" sentences, the
+three ways her offer stands, the room line, the three reasons she cannot offer one, the form's
+labels and hint, the invitations' number, "Your members", "No members yet.", and all of a
+member's row); every sentence of `membership/page.tsx` (the three headings, "This cannot be
+saved", "Nothing was changed.", "nothing to save", the five points of switching off, the six of
+a change, the two buttons); and the sentences of `membership-actions.ts` after each step. Not
+moved: the refusals the money functions throw, which reach both as they are; and the two
+links to Contacts, which stay on the website's page until part 17.
+
+The website's pages then draw from `HOST_WORDS`. `host-words.test.ts` pins each sentence as
+the pages write it today (written from the pages before they are moved), and
+`membership-journey-check` reads the real pages and presses the real buttons, unchanged.
+
+**How a refusal and "not known" are told to the app.** As part 13: the switch refuses with
+`switched_off`; someone else's membership, one that does not exist, an ended one and an
+invitation are all the same `not_found`; a refusal of a money function is `not_valid` with the
+function's own sentence; anything else that is thrown is a bare 503, and the app says "We
+could not confirm what happened" with "Look again", never done and never refused. (The
+website keeps its own "Something went wrong. Nothing was changed.")
+
+**The app's screens.**
+
+- **Account** (`mobile/src/app/(tabs)/account.tsx`): one more button, shown only to someone
+  with a host profile, under "Your memberships": "Hosting: your membership". The label is the
+  builder's.
+- **Her membership** (`mobile/src/app/host-membership/index.tsx`): the lines, the form where
+  the server sends one, and her members, each row with the buttons the server sends and no
+  others. It is read when it comes to the front and when pulled down. After a step it shows
+  what the server answered; after a refusal or "not known" it reads again.
+- **What the change does** (`mobile/src/app/host-membership/change.tsx`): the points, "Save
+  this change", "Do not change anything".
+- `mobile/src/lib/host-membership-rules.ts`, with its test: checks the three shapes before a
+  screen reads them, as `membership-rules.ts` does.
+
+The price is a text field, and the time is chosen from the server's list. The app holds no
+lowest price, no highest, and no step: a price the server will not take is refused by the
+preview in the server's sentence.
+
+### 3. Every state, and what the app shows
+
+Every sentence below is the website's, from `HOST_WORDS`.
+
+**Her offer** (in "on"; in the two stricter positions as said under decision 2):
+
+1. **Memberships were never opened for her** (the founder's switch does not cover her, and she
+   has no offer and no members): "Memberships are not open yet.", and nothing else.
+2. **The founder's switch is off while she has an offer or members:** "Memberships are not
+   open at the moment. Months that have started go on…", above everything else. The list and
+   its buttons stay.
+3. **No offer yet:** "You do not offer a membership yet.", and the form, or in its place the
+   reason she cannot offer one (no host page; free calls; payout account not ready).
+4. **Her offer is on:** "Your membership is on. Members pay $60.00 a month for 2 hours…", with
+   her regular price beside it; the room line with "Room for 3 more members."; the form.
+5. **Her offer is switched off:** "Your membership is switched off. Nobody can be invited, join
+   or resume."; the room line while she has members; the form.
+6. **Open invitations:** "2 open invitations.", with no way to them until part 17.
+7. **The member list** is there once she has, or has had, an offer: "No members yet.", or the
+   rows.
+
+**The preview:** it cannot be saved (the server's reason, "Nothing was changed."); there is
+nothing to save; "Offer this membership?"; "Change your membership?" (who pays less and by how
+much, which invitations are taken back, who keeps their terms); "Switch your membership off?"
+(whose renewal stops, who is paused at once). After saving: one of the three sentences. Saved
+with an old mark: "Something about your membership or your members changed…", and the preview
+again.
+
+**A member in her list.** Every row has the name, "Member since…" and the member's own time and
+price where they exist, and "End membership". Then:
+
+1. **At the card step** (joining for the first time, or resuming): "Is at the card step right
+   now." No "Pause".
+2. **Running, and it renews:** "1 hour 30 minutes left this month. The month ends on …, and
+   renews then." "Pause after this month".
+3. **Running, the founder's switch off:** the same, ending "It does not renew while memberships
+   are not open."
+4. **Running, he cancelled:** "…and does not renew." and "They cancelled: their membership is
+   paused when this month ends." "Pause after this month" is still there.
+5. **Running, she switched her offer off during the month:** "…does not renew." and "You
+   switched your membership off during this month…"
+6. **Running, she chose "Pause after this month":** "You chose "Pause after this month"." with
+   "Undo", and the bracket when another stop is there too. No "Pause".
+7. **Running, he said "No thanks" to a smaller time:** "They said "No thanks"… That stands…"
+   No "Undo", no "Pause".
+8. **Running, with an offer of less time not answered:** "It renews then only if they accept
+   the smaller time you offered…", "You offered them 1 hour a month instead. They have not
+   answered yet.", and the two ways of taking it back. "Pause after this month".
+9. **The next month's payment is being taken right now:** its sentence. "Pause now".
+10. **The monthly payment did not go through:** "Their monthly payment did not go through…
+    Pausing them cancels that payment and pauses them at once." "Pause now".
+11. **Between two months** (the month has ended and the next is not written down yet): the
+    website says nothing more than the name and the terms, and neither does the app. "Pause
+    after this month".
+12. **Paused,** for any reason but an account: the mark "Paused", and "Paused: they pay
+    nothing and have no member time. They can resume by themselves when there is room. If you
+    do not want them to come back, end the membership." Only "End membership".
+13. **Paused with one of the two accounts:** the mark, and the sentence that says so and names
+    neither. Only "End membership". If the paused account is her own, she has no button.
+14. **Invited:** not a row. Counted in the invitations line.
+15. **Ended,** however: not there. That covers a membership she ended, one cancelled within 14
+    days, one a bank dispute ended, a closed account, a block.
+
+### 4. Keeping the 4.9%
+
+What a store looks for is something sold or advertised to the person holding the phone. On
+these screens nobody buys anything: there is no card, no amount to pay, and no button that
+starts a payment. Maya is the seller, looking after her own price and her own customers.
+
+- **In "on":** three things could be read as the selling side of a membership: the form
+  ("Offer a membership", her price, the time a month includes), the preview ("Members pay
+  $60.00 a month for 2 hours"), and "Room for 3 more members." They are the same membership
+  the "on" position already shows from the buyer's side, and they go into what is sent to the
+  reviewers together with part 13 (part 20). Nothing new is risked by them.
+- **In "use only" and in "off":** none of those three is there. What is left says who pays
+  her and lets her stop it. The one line that names a price is how her offer stands; it is
+  there for the same reason a member always sees what he is paying for.
+- **In every position:** no word and no link points to the website; the two links to Contacts
+  are left out, not replaced. Nothing is about a project, a contribution, a diary or a tip:
+  the three website files were read for it and hold none, and the check script looks at every
+  answer. The preview's "After our fee…" is Connect's own fee to the host, not a store's
+  matter.
+
+If a store objects all the same, the switch goes to "off" and a host keeps exactly: see,
+pause, end.
+
+### 5. The check script
+
+`scripts/app-host-membership-check.ts`, built like `app-membership-check.ts`: against a
+database of its own whose name ends in "_check", with Stripe's test mode, turning the apps'
+switch itself (it is born "off") and putting every switch back.
+
+1. **Who may ask.** Nobody signed in; a browser; a person who is no host; another host asking
+   for Maya's member (the same "not found" on every step).
+2. **Reading, in "on".** Her offer, room and members say what the website's Hosting page says
+   for the same state, read from the real page.
+3. **The preview.** A first offer; a lower price with a paying member (the same figures as
+   the website's page, "about … less for you" among them); "nothing to save"; a price above
+   her regular one, and one that is not a number, refused in the server's sentence.
+4. **Saving.** With the mark: saved, and the website's page shows it. With no mark, and with a
+   mark from before she invited someone: refused, nothing saved. (The mark is made from her
+   offer, her hours, her regular price and each member's standing, `offers.ts:95`; a member's
+   own cancelling is not in it, so that is not the case to play.) Switching off: an
+   invitation taken back, Ben's renewal stopped, his paid month untouched.
+5. **Pause and undo.** "Pause after this month" with no question; "Undo"; "Undo" with no room;
+   "Undo" while Ben has an open bank dispute (the neutral sentence, with neither "bank" nor
+   "dispute" in it); "Pause now" asked once more first with nothing done, then done.
+   *Cannot cover:* a renewal that really failed at Stripe. The month to pay is written into
+   the database, as part 13's script does; the real thing is `membership-check`'s.
+6. **End.** Without "sure": the question, nothing done. With it: ended, his coming member call
+   cancelled, his unused time owed back to his card, and the same emails queued as when the
+   website's function ends a twin of his. Pressed again: "not found". He is gone from the
+   list.
+7. **An offer of less time,** taken back both ways, and with an id that is not the open one.
+   *Cannot cover:* making the offer, which is the cut in hours (part 15); it is written into
+   the database, as part 13's script does.
+8. **Paused with an account.** With Ben's account and, for another member, with Maya's: the
+   same sentence in both rows; only "End membership"; "Undo" and "Pause" refused in the
+   money function's sentence. Maya paused: the reading answers with no button, and every
+   step is refused as "paused".
+9. **Gone from the list:** a member who cancelled within 14 days; a membership ended by a bank
+   dispute.
+10. **Never sent.** Every answer of this part is searched: no account id of anyone, no email
+    address, no "bank" or "dispute", nothing about a project, a contribution, a diary or a
+    tip.
+11. **Every address in each position of the switch,** with the founder's switch for Maya and
+    her own offer on and off. In all nine rounds reading, pausing and ending work. In "use
+    only" and "off": the preview, the save, "Undo" and the take-back are refused as switched
+    off, and the reading holds no form, no "Undo", no take-back and none of the offering
+    sentences. In "on": nothing is refused as switched off, and each step is the money
+    function's own to take or refuse.
+
+**What the script cannot cover at all.** Time really passing: a month's end is played by
+moving dates in the database. Two presses in the same instant, one on the phone and one on
+the website: the locks are the money functions' own, and `membership-check` plays them. "Not
+known": a 503 cannot be brought about from outside without breaking the server; it is the same
+few lines as part 13's. And the screens themselves.
+
+**Beside it.** `host-words.test.ts`; `rules.test.ts` grows by the three names in each position;
+the app's own type check and tests. `membership-check`'s source checks are brought up to date
+(point 5 of section 1). `membership-journey-check`, `app-membership-check` and
+`member-calls-check` run unchanged and must pass. Then the walk on the test phones, with
+pictures: her membership in "on" with the form, the preview, saving, each kind of row, "Pause"
+and "Undo", "Pause now" with its question, "End membership" with its question, a row paused
+with an account; and the same screen in "use only" and in "off".
+
+### 6. What is not built in this part
+
+- **Inviting, the open invitations, taking one back:** part 17. Until then the app counts
+  them and offers no way to them.
+- **Cutting hours, and making an offer of less time:** part 15.
+- **What a host earns from members, money she owes back, a bank dispute's page:** parts 16,
+  16b, 16c. **A notification** when a member joins or cancels: part 12; the emails go as
+  today.
+- **Changing or switching off the whole offer in "use only" and "off"** (question 2).
+- **Asking Stripe afresh whether her payout account is ready** each time the screen is read.
+  The website's Hosting page does (`host/page.tsx:125`); the app reads what is stored, and the
+  saving step refuses in the server's sentence if it is not. Part 14b owns the payout account.
+- **A screen that refreshes by itself.** The website's page does not either.
+- **Anything the website does not have:** a history of ended memberships, a member's photo or
+  rating in the list, a page for one member.
+- Nothing on the home page, no migration, no change to a money function or to the turn of the
+  switch.
+
+**One build or two?** One. This part is about half of part 13: it starts no payment, opens no
+card sheet and adds no migration. But it is built in this order, and the first step is checked
+alone before the second begins: first the three shared files with the website moved onto them
+(`host-words.test.ts`, `membership-journey-check` and `membership-check` green, and nothing
+else touched); then the rule, the addresses and the check script; then the screens. If the
+first step turns out larger than it looks, it can be a pull request of its own, since it
+changes nothing a person can see.
+
+### 7. Questions for the checker
+
+1. **Decision 2 is changed. Is this the reading you want?** In "use only" and in "off" Maya
+   sees how her offer stands and her members, and has "Pause" and "End membership". Nothing
+   else of this part answers her there. The plan had said: no screen at all.
+2. **Should Maya be able to switch her whole membership off from the app in those two
+   positions?** It stops every renewal and every new joining at once, and charges nobody.
+   It is left out, because the plan does not name it and pausing each member already stops
+   every payment; it would cost one more button and the preview in those positions. Say if it
+   is wanted.
