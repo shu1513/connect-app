@@ -1,0 +1,244 @@
+/**
+ * A host's "available now" in the app, kept in one place above every screen
+ * (plans/45-phone-apps/11-available-now.md, decisions 1, 3 and 6).
+ *
+ * In the app, "available now" follows the website's rule: it is on while the app is open at the
+ * front. So this is not one screen's business: while a period that this phone started runs, the
+ * app says "still here" as often as the server asks, whichever screen is in front; when the app
+ * leaves the front it says "gone" for that period; and when it comes back it asks the server how
+ * things stand and shows nothing from memory. The phone's "still here" may be late and its
+ * "gone" may never be sent (a phone can stop an app without warning): the server's own 15
+ * seconds decide, never this file.
+ *
+ * A period started somewhere else (a browser tab, another phone) is only shown: this phone's
+ * being open does not keep it alive, and its leaving does not end it.
+ *
+ * A request that arrives while the app is open makes the phone vibrate, once. (No sound: nothing
+ * installed in the app can play one.) If another screen is in front, a box says that someone is
+ * asking and offers the way to the "Available now" screen.
+ */
+import { router, usePathname } from "expo-router";
+import * as SecureStore from "expo-secure-store";
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { Alert, AppState, Vibration } from "react-native";
+import type { AppNow, AppNowAnswered } from "../../../src/lib/app-door/types";
+import { ask, tell } from "./api";
+import { UNREACHABLE, type Answer } from "./api-rules";
+import { hasLapsed, isNow, isNowAnswered, isPlace, keptAfter, makePlace, newRequests } from "./now-rules";
+import { useOpening } from "./opening";
+
+/** Where the name this phone made up for itself is kept, so that it is the same phone after the app was closed and opened again. */
+const PLACE_KEY = "connect.now-place";
+
+/** This phone's name for itself: the one it kept, or a new one (kept if the phone can keep it). */
+async function placeOfThisPhone(): Promise<string> {
+  try {
+    const kept = await SecureStore.getItemAsync(PLACE_KEY);
+    if (isPlace(kept)) return kept;
+  } catch {
+    // The phone could not read what it keeps: a name for this run of the app will do.
+  }
+  const made = makePlace();
+  await SecureStore.setItemAsync(PLACE_KEY, made).catch(() => {});
+  return made;
+}
+
+/** The screen that shows "available now". On it, an arriving request needs no box: it is on the screen. */
+const SCREEN = "/now";
+
+type Read = { now: AppNow; at: number };
+type Value = {
+  /** The server's newest answer and when the phone heard it; null until one has come in since the app was last at the front. */
+  read: Read | null;
+  /** Why nothing can be shown, or why what is shown may be old: the server's own sentence, or "cannot reach Connect". */
+  problem: string | null;
+  /** This phone's own period has ended without the host ending it here: said until she switches on again or puts it away. */
+  lapsed: boolean;
+  /** What was just done, or why a step was refused. */
+  said: string | null;
+  /** A request whose decline went through while the block did not: the block can be tried again. */
+  blockAgain: string | null;
+  /** Asks the server how things stand. */
+  look: () => Promise<void>;
+  /** Switches on for so many minutes, or off (null). */
+  set: (minutes: number | null) => Promise<void>;
+  /** Accept, decline, or decline and block one request. Gives back the call that accepting made, or null. */
+  answer: (id: string, step: "accept" | "decline" | "block") => Promise<string | null>;
+};
+
+const NowContext = createContext<Value>({ read: null, problem: null, lapsed: false, said: null, blockAgain: null, look: async () => {}, set: async () => {}, answer: async () => null });
+
+/** `hosting`: this person is a host who may use "available now" in the app. Only then does the app ask by itself. */
+export function NowProvider({ hosting, children }: { hosting: boolean; children: ReactNode }) {
+  const { refresh: askOpening } = useOpening();
+  const [place, setPlace] = useState<string | null>(null);
+  const [read, setRead] = useState<Read | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
+  const [lapsed, setLapsed] = useState(false);
+  const [said, setSaid] = useState<string | null>(null);
+  const [blockAgain, setBlockAgain] = useState<string | null>(null);
+  /** Only the answer to the newest question counts. */
+  const newest = useRef(0);
+  /** A step is under way (switching, answering): nothing else is asked meanwhile, so no older answer overtakes its own. */
+  const acting = useRef(false);
+  /** The period this phone is keeping alive, as the server last said; null: none. */
+  const kept = useRef<string | null>(null);
+  /** The requests this phone has already shown: each makes it vibrate once. */
+  const seen = useRef(new Set<string>());
+  const onScreen = useRef(false);
+  const path = usePathname();
+  useEffect(() => {
+    onScreen.current = path === SCREEN;
+  }, [path]);
+
+  useEffect(() => {
+    let there = true;
+    void placeOfThisPhone().then((name) => {
+      if (there) setPlace(name);
+    });
+    return () => {
+      there = false;
+    };
+  }, []);
+
+  /**
+   * Takes an answer that should be the host's "available now". `byHost`: the host herself just ended the period
+   * here (she switched off, or accepted a call), so its ending is not said as something that happened to her.
+   */
+  const take = useCallback(
+    (answer: Answer<AppNow>, mine: number, byHost = false): boolean => {
+      if (mine !== newest.current) return false;
+      if (answer.ok && isNow(answer.data)) {
+        const now = answer.data;
+        if (!byHost && hasLapsed(kept.current, now)) setLapsed(true);
+        kept.current = keptAfter(now);
+        const fresh = newRequests(seen.current, now);
+        for (const id of fresh) seen.current.add(id);
+        if (fresh.length > 0) {
+          try {
+            Vibration.vibrate([0, 400, 200, 400]);
+          } catch {
+            // A phone that will not vibrate still shows the request.
+          }
+          if (!onScreen.current) {
+            Alert.alert(now.arrived.title, now.arrived.words, [
+              { text: now.arrived.later, style: "cancel" },
+              { text: now.arrived.open, onPress: () => router.push(SCREEN) },
+            ]);
+          }
+        }
+        setRead({ now, at: Date.now() });
+        setProblem(null);
+        return true;
+      }
+      if (!answer.ok && answer.code !== "unreachable" && answer.code !== "not_valid" && answer.code !== "not_found") {
+        // Not for this person as things stand (paused, switched off for the apps, signed out, this copy too old):
+        // nothing is shown, and nothing is kept alive.
+        kept.current = null;
+        setRead(null);
+        setProblem(answer.message);
+        if (answer.code !== "paused" && answer.code !== "switched_off") void askOpening();
+      } else if (!answer.ok && answer.code !== "unreachable") {
+        // A step that was refused, in the server's own sentence. What is on the screen stays.
+        setSaid(answer.message);
+      } else {
+        // Not reached: said beside what is on the screen. Whether the period still runs is the server's to say.
+        setProblem(answer.ok ? UNREACHABLE : answer.message);
+      }
+      return false;
+    },
+    [askOpening],
+  );
+
+  const look = useCallback(async () => {
+    if (!place || acting.current) return;
+    const mine = ++newest.current;
+    take(await ask<AppNow>(`/api/app/now?place=${place}`), mine);
+  }, [place, take]);
+
+  const set = useCallback(
+    async (minutes: number | null) => {
+      if (!place || acting.current) return;
+      acting.current = true;
+      const mine = ++newest.current;
+      setSaid(null);
+      if (minutes !== null) setLapsed(false);
+      take(await ask<AppNow>(`/api/app/now/${minutes === null ? "off" : "on"}`, { body: minutes === null ? { place } : { place, minutes } }), mine, minutes === null);
+      acting.current = false;
+    },
+    [place, take],
+  );
+
+  const answer = useCallback(
+    async (id: string, step: "accept" | "decline" | "block"): Promise<string | null> => {
+      if (!place || acting.current) return null;
+      acting.current = true;
+      const mine = ++newest.current;
+      setSaid(null);
+      setBlockAgain(null);
+      const done = await ask<AppNowAnswered>(`/api/app/now/${step}`, { body: { place, id } });
+      let callId: string | null = null;
+      if (done.ok && isNowAnswered(done.data)) {
+        callId = done.data.callId;
+        // Accepting ends the period: that is the host's own doing.
+        if (take({ ok: true, data: done.data.now }, mine, callId !== null)) {
+          setSaid(done.data.notice);
+          setBlockAgain(done.data.blockAgain);
+        }
+      } else take(done.ok ? { ok: false, code: "unreachable", message: UNREACHABLE } : done, mine);
+      acting.current = false;
+      // Refused, or not reached: the screen is read again, so it shows where things really stand.
+      if (!done.ok) {
+        const again = ++newest.current;
+        take(await ask<AppNow>(`/api/app/now?place=${place}`), again);
+      }
+      return callId;
+    },
+    [place, take],
+  );
+
+  // "Still here", only while a period this phone started runs, as often as the server says. Each answer is the
+  // screen as it stands, so a new request is seen with it.
+  const period = read?.now.on?.mine ? read.now.on.period : null;
+  const hereSeconds = read?.now.hereSeconds ?? null;
+  useEffect(() => {
+    if (!place || !period || !hereSeconds) return;
+    const beat = () => {
+      if (AppState.currentState !== "active" || acting.current) return;
+      const mine = ++newest.current;
+      void ask<AppNow>("/api/app/now/here", { body: { place } }).then((answer) => take(answer, mine));
+    };
+    // At once, too: reading how things stand renews nothing, and the last sign of life may be some seconds old.
+    beat();
+    const timer = setInterval(beat, hereSeconds * 1000);
+    return () => clearInterval(timer);
+  }, [place, period, hereSeconds, take]);
+
+  // Leaving the front ends this phone's own period at once, as closing the website's page does: the app says
+  // "gone" for exactly that period (best effort: the server's 15 seconds are what decide). Coming back, it asks
+  // how things stand, and until the answer is in it shows nothing from before.
+  useEffect(() => {
+    if (!place) return;
+    const listener = AppState.addEventListener("change", (state) => {
+      if (state === "background") {
+        // An answer still on its way was for the app at the front.
+        newest.current++;
+        if (kept.current) void tell("/api/app/now/off", { place, period: kept.current });
+        setRead(null);
+      } else if (state === "active" && (hosting || onScreen.current)) void look();
+    });
+    return () => listener.remove();
+  }, [place, hosting, look]);
+
+  // When the app opens: a host is asked about once, so a period this phone started a moment ago (the app was
+  // closed and opened again within the server's 15 seconds) is kept alive again, and one that lapsed is said.
+  useEffect(() => {
+    if (hosting) void look();
+  }, [hosting, look]);
+
+  return <NowContext.Provider value={{ read, problem, lapsed, said, blockAgain, look, set, answer }}>{children}</NowContext.Provider>;
+}
+
+export function useNow(): Value {
+  return useContext(NowContext);
+}

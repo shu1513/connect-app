@@ -25,7 +25,8 @@ import { type, useColors } from "@/ui/theme";
 export default function RequestsScreen() {
   const colors = useColors();
   const watch = useWatch();
-  const { refresh: askOpening } = useOpening();
+  const { opening, refresh: askOpening } = useOpening();
+  const availableNowOn = opening.kind === "ready" && opening.start.switches.availableNow;
   const [list, setList] = useState<AppRequests | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [said, setSaid] = useState<string | null>(null);
@@ -157,7 +158,11 @@ export default function RequestsScreen() {
                   </View>
                 </View>
               ) : request.answer.elsewhere ? (
-                <Text style={[styles.small, { color: colors.text }]}>{request.answer.elsewhere}</Text>
+                <>
+                  <Text style={[styles.small, { color: colors.text }]}>{request.answer.elsewhere}</Text>
+                  {/* Where a call asked for right now is answered (plans/45-phone-apps/11-available-now.md). */}
+                  {availableNowOn ? <Button label="Available now" kind="plain" onPress={() => router.push("/now")} /> : null}
+                </>
               ) : null}
             </View>
           ))}

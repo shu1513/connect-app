@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { clockOf, NOW_WORDS } from "@/lib/booking/now-words";
 
 type Live = { stage: string; callId: string | null; respondBy: string | null; endedReason: string | null };
 
@@ -75,10 +76,10 @@ export function NowWaiting(props: { bookingId: string; respondBy: string; hostNa
   const seconds = now === null ? null : Math.max(0, Math.round((new Date(live?.respondBy ?? props.respondBy).getTime() - now) / 1000));
   return (
     <section className="mt-6 rounded border-2 border-green-700 p-4" aria-live="polite">
-      <p className="text-lg font-semibold">Asking {props.hostName}…</p>
+      <p className="text-lg font-semibold">{NOW_WORDS.asking(props.hostName)}</p>
       <p className="mt-1 text-sm">
-        {seconds === null ? "" : seconds > 0 ? `They have ${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")} to answer. ` : "Their time to answer is up; this request is ending. "}
-        Keep this page open: when they accept, it takes you to the call, which starts about a minute later.
+        {seconds === null ? "" : seconds > 0 ? `${NOW_WORDS.theyHaveBefore}${clockOf(seconds)}${NOW_WORDS.theyHaveAfter}` : NOW_WORDS.theirTimeUp}
+        {NOW_WORDS.whileWaiting("website")}
       </p>
     </section>
   );
