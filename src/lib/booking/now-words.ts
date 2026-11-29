@@ -38,7 +38,7 @@ export const NOW_WORDS = {
   offWords: 'Say for how long. Your page then shows "Available now" and people can ask for a call right away.',
   duration: (minutes: number) => `Available for ${minutes >= 60 ? `${minutes / 60} hour${minutes > 60 ? "s" : ""}` : `${minutes} minutes`}`,
   /** For the phone app, when its own period has ended without the host switching it off (decision 3). */
-  lapsed: "Available now has switched off. That happens when you leave the app, when the connection drops, and when the time you chose is up. You can switch it on again.",
+  lapsed: "Available now has switched off. That happens when you leave the app, when the connection drops, when the time you chose is up, and when you switch it off somewhere else. You can switch it on again.",
   requestsHeading: (count: number) => `Asking for a call now (${count})`,
   nobodyYet: "Nobody yet. This page updates by itself.",
   switchOnFirst: "Switch on availability to receive requests.",

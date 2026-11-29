@@ -1,6 +1,6 @@
 # Phone apps, part 11: "available now"
 
-**Status:** a plan only. Written 20 November 2026 by the builder alone. Part of plan 45. It
+**Status:** built on 29 November 2026, its first step (see "As built" at the end). Written 20 November 2026 by the builder alone. Part of plan 45. It
 builds on plan 7 (the feature) and plan 39, decision 9 (how it behaves on a phone). Astra
 checked it once ("ready with changes"); its points are worked in (the list is at the end).
 Brought up to date on 27 November 2026, after the website changed (that list is at the end
@@ -165,3 +165,103 @@ This plan is read against the code once more on the day it is built.
    uses part 09a's one rule for all three places.
 2. *The host's "business or private" line belongs before the terms of an instant call too.*
    Decision 7.
+
+## Read against the code on the day it was built (29 November 2026): what is built now
+
+- **Only the first of decision 1's two steps:** in the app "available now" follows the
+  website's rule, on while the app is open at the front. Nothing about notifications (part 12
+  is not built).
+- **Decision 2 without the second kind of period.** Built: a period's own name and the place
+  that started it; only that place keeps it alive; a request belongs to its period. Not built,
+  and left to part 12 with nothing prepared for it in the code: a period that lives "until its
+  time is up" on a phone that can be notified, its ending by the first unanswered request, and
+  the last sentence of decision 5a (a pause ends such a period for good).
+- **Kept times** (plan 56, merged the same day) count as taken for a call "now" too; nothing
+  to build here.
+
+## As built (29 November 2026)
+
+**Who built it.** A second Claude, started from the terminal on the founder's credits with a
+written brief, wrote the first version in one run (36 minutes); the builder of this plan read
+it, ran the check scripts and walked both phones.
+
+**What was built,** decision by decision:
+
+- *1:* "available now" is on while the app is at the front, on whichever screen. A small
+  keeper above all screens says "still here" as often as the server asks and "gone" when the
+  app leaves the front (`mobile/src/lib/now.tsx`). The host's screen is `mobile/src/app/now.tsx`,
+  reached from "Available now" on her home page; under the switch: "Keep the Connect app open
+  and in front: you are available only while it is. Leaving the app or locking the phone
+  switches this off at once."
+- *2:* each switch-on gets a name of its own and the place that started it (one browser tab,
+  or one phone, which keeps its made-up name in its secure store); only that place's "still
+  here" counts and only its closing ends the period; switching off on purpose works from
+  anywhere. Every instant request stores its period and is held to it when the card is
+  finished and when it is accepted; a request left over from an older period is ended when a
+  new one begins. (`src/lib/booking/now.ts`, `bookings.ts`; migration `0073_now_periods`: the
+  period and its place on the host's row, the period on a request. Rows from before count as
+  the website's.) "Is she available?" already went through one function everywhere.
+- *3:* the server's 15 seconds decide. On coming back to the front the app reads again, and
+  if its period is gone it says so: "Available now has switched off. That happens when you
+  leave the app, when the connection drops, when the time you chose is up, and when you switch
+  it off somewhere else. You can switch it on again."
+- *5:* with the apps' switch off the three new addresses refuse, and neither the host's button
+  nor the customer's "Call now" is shown.
+- *5a, first part:* the lists already had the pair rule from part 09a; one request's own
+  screen now has it too, on the website and in the app (`gatherRequest`).
+- *6:* the host's screen shows what the website's panel shows, with "Accept and start",
+  "Decline", "Decline and block" and "Try the block again". The step is one shared function
+  (`answerNow`) for the website's address and the app's. A new request makes the phone vibrate.
+- *7:* the app's asking screen also asks for a call now, from "Call now" on the host's page;
+  the request's screen counts the wait down by the server's clock and opens the call's page by
+  itself when the host accepts.
+
+**The website's own "available now" changed with it:** only the tab that switched on keeps the
+period alive and ends it by closing; any other tab shows "You switched this on somewhere else:
+in another tab, or on your phone" with the requests and the off button. Its clocks, limits and
+sentences are as before.
+
+**Different from the plan:**
+
+- **No sound, only a vibration,** for a new request: nothing installed in the app can play a
+  sound, and no package was added. *(A sound comes with notifications, part 12, or sooner if
+  the founder wants one.)*
+- **A second place that switches on while a period runs starts a new period,** and the
+  requests waiting in the old one end (their customers are told at once).
+- The box that says a request has arrived while another screen of the app is in front, and the
+  phone keeping its name across restarts, are the first build's own.
+
+**Checks.** `app-now-check` (new) and `now-check` (with a new section for the place rules)
+passed on their first run; `app-requests-check`, `app-booking-check`, `app-home-check`,
+`app-hosts-check`, `booking-check` and `photo-check` pass (two of them needed one expected line
+brought up to date: a new field in a request's answer, and a line of the host's page that plan
+56 had changed). Lint, the type check and the unit tests pass for the website and the app.
+
+## On the phones (29 November 2026)
+
+The host on the Android test phone, the customer on the iPhone simulator, the website in a
+browser as the host's other place. (For the walk the test host was made free and the test
+customer's ID marked confirmed in the test database, and both put back afterwards.)
+
+- **The host switches on:** "You are available now. Until 10:53 PM", with the line about
+  keeping the app in front; the database shows the period with the phone as its place and a
+  sign of life every few seconds.
+- **The customer asks:** "Call Hana Host now", 15 minutes, free, "How a call now works", "Ask
+  now"; then "Asking Hana Host... They have 1:51 to answer."
+- **The host's phone** shows "Asking for a call now (1)": Cory Customer, 15 minutes, free, "New:
+  not enough ratings yet", "ID confirmed", "Answer within 1:52", "Accept and start", "Decline".
+- **Accept:** both phones moved by themselves to the call's page ("The room is open. The call
+  starts in 0:53."), and the host's status went off.
+- **Decline:** the customer read "The host could not take this request."; the host stayed
+  available.
+- **The app left while available:** off in the database within 4 seconds; on coming back, the
+  sentence that it has switched off, and the buttons to switch on again.
+- **Two places:** with the phone's period running, the website's page said "You switched this
+  on somewhere else: in another tab, or on your phone" and could switch it off; the phone then
+  said it had switched off.
+
+Not walked on a phone: a paid call now with the card sheet (the check scripts play it with
+Stripe's test mode, and part 06's card step is the same one); a request that runs out
+unanswered; "Decline and block" (it would block the two test people; the check script plays
+it); the vibration (the test phone has no motor).
+
