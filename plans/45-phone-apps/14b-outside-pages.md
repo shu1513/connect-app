@@ -103,3 +103,87 @@ Meta's and TikTok's real pages in a real phone's sheet; an iPhone.
 ## Keeping the 4.9%
 
 Nothing is paid in any sheet.
+
+## Read against the code on the day it is built (29 November 2026): the code-level plan
+
+Read against `main` after pull request 143 (part 14's first two pieces; its third, the photo,
+is in pull request 144). Where this section and the decisions above disagree, this section
+wins.
+
+### 1. What can be built and tried now, and what cannot
+
+**Now: Stripe's two flows** (decisions 1 and 3). They need nothing that does not exist: the
+app's own ID check (part 06, built) already leaves for Stripe's page in the phone's browser
+sheet and comes back through one fixed page of ours that anyone may open
+(`/identity/done`), and the result is then read by the app from the server, which asks
+Stripe. The payout account is built the same way, and the host's ID check *is* part 06's
+screen.
+
+**Not now: proving an account by signing in at TikTok or Meta, and the photo from TikTok**
+(decision 2). The plan's own design needs two things that do not exist yet:
+
+- *a link that only the real Connect app can open* (a "verified" link). That takes a real
+  `https` address of Connect's with two small files on it, and the app's lasting identity at
+  Apple and Google. The test website on this Mac has neither; and
+- *the outside companies' own test apps pointing at that address* (TikTok's and Meta's
+  settings name the exact address a person is sent back to).
+
+Without them the hand-over to the app, which is the very thing Astra's two checks of this
+plan were about, cannot be tried at all. Decision 4 already says that each of these is
+switched on for the apps only after it has worked in test mode on a test phone, and that
+until then the app says that it is done on the website. **So decision 2 is not built in this
+part.** The app already says "done on Connect's website for now" in each place (part 14,
+second and third piece). The design above stays as the plan for it; it is built, and shown
+to Astra again, when the real address and the store identities exist (part 20 brings both).
+
+*This is the builder's reading of the founder's "build every part": a part of a part that
+cannot be tried anywhere, and whose whole point is a safety property, is not built blind.*
+
+### 2. The payout account from the app
+
+- **`src/lib/payments/payout-words.ts`** (new, with a test): the sentences of the website's
+  "Getting paid" section that say where the account stands (not started, not ready yet,
+  ready, could not be asked), and the two buttons' words. The website's page and its return
+  page read them from there, word for word. **Not moved, and never sent to the app:** the
+  sentences about earnings, collecting and the fee, and everything of the earnings list
+  (part 16).
+- **`GET /api/app/hosting/payouts`** ("member", someone with a host profile): asks Stripe
+  afresh (`refreshPayoutsReady`) where the account stands, as the website's page does, and
+  answers with the sentence and the button there is ("Set up payouts", "Continue payout
+  setup", "Update your payout details at Stripe"). If Stripe cannot be asked: the sentence
+  for that, and what was last known is said to be only that.
+- **`POST /api/app/hosting/payouts/start`** ("active"): `ensurePayoutAccount` and
+  `payoutSetupLink`, exactly as the website's button, with two fixed pages of ours as the
+  addresses Stripe sends the person back to. Answers with Stripe's page. The app opens only
+  an address of Stripe's (checked on the phone, as for the ID check).
+- **`/host/payouts-done`** (new page, built like `/identity/done`): for "finished or left"
+  and for "the link ran out" alike. It asks for no sign-in, reads nothing from its address,
+  knows nobody, shows no result and changes nothing: "Return to the Connect app", with a
+  fixed link into the app's payout screen. Back in the app, the screen asks the server,
+  which asks Stripe; "not ready yet" and "the link ran out" both show as "not ready yet"
+  with "Continue payout setup", which asks for a fresh link.
+- **The app:** `mobile/src/app/hosting/payouts.tsx`, reached from the Hosting screen; the
+  step "Set up payouts" of "Getting started" leads to it (`where: "payouts"`).
+- **The host's ID check:** the step already leads to the app's ID screen. Nothing more.
+
+### 3. The check script and the walk
+
+`scripts/app-hosting-check.ts` grows a section: no payout part and no start without a
+profile; a paused account cannot start; the answer for an account not started; `start`
+answers with an address of Stripe's and nothing else (Stripe's test mode); the fixed page
+needs no sign-in and reads nothing from its address; no word or field about earnings, a
+collection, a fee, a contribution or a tip in any answer. `payments-check` unchanged.
+On the Android test phone and the iPhone simulator: "Set up payouts" opens Stripe's test
+page in the sheet; leaving it leads to the fixed page and back into the app; the screen then
+says "not ready yet" with "Continue payout setup".
+
+### 4. Questions for the checker
+
+1. Is section 1 sound: is there any honest way to build and try decision 2's hand-over on a
+   test website with a plain `http://localhost` address and no store identities, which this
+   reading has missed? If not, is leaving it unbuilt (and said to be done on the website)
+   right, or would you build any piece of it now?
+2. Does a fixed, sign-in-free return page for the payout account open any hole that
+   `/identity/done` does not (the website's own return page asks for a sign-in and tells the
+   result)?
+3. Is anything in section 2 about earnings, or more than decision 1 needs?
