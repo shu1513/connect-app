@@ -167,6 +167,8 @@ async function main() {
   /** Signs up the app's way, confirms the email in a browser, finishes "18 and terms" (pretended), and signs in the app's way. */
   async function newPerson(name: string): Promise<Person> {
     const person = { name: `Hostcheck ${name} ${RUN}`, email: `apphost-${RUN}-${name}@example.test`, password: randomBytes(12).toString("base64url"), jar: new Map() as Jar };
+    // This tool makes more accounts than one address may make in a row: the count of attempts is emptied before each.
+    await db.delete(schema.rateLimit);
     await asApp("/api/auth/sign-up/email", { body: { name: person.name, email: person.email, password: person.password, callbackURL: `${BASE}/welcome` } });
     let link = "";
     for (let i = 0; i < 25 && !link; i++) {
@@ -191,6 +193,13 @@ async function main() {
   const membershipOf = async (id: string) => (await db.select().from(schema.memberships).where(eq(schema.memberships.id, id)))[0];
   const offerOf = async (hostId: string) => (await db.select().from(schema.membershipOffers).where(eq(schema.membershipOffers.hostId, hostId)))[0];
   /** The emails queued about a membership's ending, by whose copy it is. */
+  /** Where two texts first differ, for a failed comparison's line: a few words of each from that place. */
+  const firstDifference = (one: string | null, other: string | null, what: string): string => {
+    if (one === other || one === null || other === null) return "";
+    let at = 0;
+    while (at < one.length && one[at] === other[at]) at++;
+    return `; the ${what} copies differ at "${one.slice(Math.max(0, at - 20), at + 60)}" / "${other.slice(Math.max(0, at - 20), at + 60)}"`;
+  };
   const endedEmails = async (membershipId: string) => {
     const found = await db.select().from(schema.emailOutbox).where(like(schema.emailOutbox.dedupeKey, `membership-ended:${membershipId}:%`));
     return { member: found.find((mail) => mail.dedupeKey?.endsWith(":member")) ?? null, host: found.find((mail) => mail.dedupeKey?.endsWith(":host")) ?? null };
@@ -724,11 +733,12 @@ async function main() {
       const again = [await step(maya, id, "end", { sure: true }), await step(maya, id, "end"), await step(maya, id, "pause", { month: bens.monthId, effect: "after_month" }), await step(maya, id, "undo-pause")].map(refusal);
       check("pressed again, and every other step for him: \"not found\", also before the question", again.every((code) => code === "not_found"), again.join(","));
 
+      // (One email is written by the running app and one by this tool, which may know the website under another port: the address in a link is not compared.)
       // The same emails as when the website's own function ends a twin: Hal was ended from the app (part 6), Tom by the function the website's button calls.
       await E.endByHost({ membershipId: toms.membershipId, hostId: maya.id, now: new Date() });
       const [fromApp, fromSite] = [await endedEmails(hals.membershipId), await endedEmails(toms.membershipId)];
-      const alike = (mail: { subject: string; body: string } | null, person: Person, membershipId: string) => (mail ? `${mail.subject}\n${mail.body}`.replaceAll(person.name, "NAME").replaceAll(membershipId, "ID") : null);
-      check("ending from the app queues the same two emails, word for word, as the website's own function does for a twin", fromApp.member !== null && fromApp.host !== null && alike(fromApp.member, hal, hals.membershipId) === alike(fromSite.member, tom, toms.membershipId) && alike(fromApp.host, hal, hals.membershipId) === alike(fromSite.host, tom, toms.membershipId) && fromApp.host.body.includes("has ended: the host ended it."), `${fromApp.member ? "member" : "no member"} ${fromApp.host ? "host" : "no host"} / ${fromSite.member ? "member" : "no member"} ${fromSite.host ? "host" : "no host"}`);
+      const alike = (mail: { subject: string; body: string } | null, person: Person, membershipId: string) => (mail ? `${mail.subject}\n${mail.body}`.replaceAll(person.name, "NAME").replaceAll(membershipId, "ID").replace(/https?:\/\/localhost:\d+/g, "SITE") : null);
+      check("ending from the app queues the same two emails, word for word, as the website's own function does for a twin", fromApp.member !== null && fromApp.host !== null && alike(fromApp.member, hal, hals.membershipId) === alike(fromSite.member, tom, toms.membershipId) && alike(fromApp.host, hal, hals.membershipId) === alike(fromSite.host, tom, toms.membershipId) && fromApp.host.body.includes("has ended: the host ended it."), `${fromApp.member ? "member" : "no member"} ${fromApp.host ? "host" : "no host"} / ${fromSite.member ? "member" : "no member"} ${fromSite.host ? "host" : "no host"}${firstDifference(alike(fromApp.member, hal, hals.membershipId), alike(fromSite.member, tom, toms.membershipId), "member's")}${firstDifference(alike(fromApp.host, hal, hals.membershipId), alike(fromSite.host, tom, toms.membershipId), "host's")}`);
 
       // A first joining that never got its payment: she can end it, and nobody is written to about an ending.
       const faysEnded = pageOf(await step(maya, fays.membershipId, "end", { sure: true }));
