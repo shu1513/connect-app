@@ -1,0 +1,121 @@
+/**
+ * The page after a call, for the phone app (plans/45-phone-apps/10-after-a-call.md): what the
+ * website's page /calls/[id]/results shows one of the call's two people, from the very same
+ * reading (src/lib/call-page/results.ts) and with the very same sentences
+ * (src/lib/call-page/results-words.ts).
+ *
+ * The answer is built field by field. No account id travels. Connect's fee, the host's share and
+ * its payout are in the host's answer only. Nothing about a host's project or a tip is read for
+ * it, nothing about asking for a refund, no message that went with a refund, and no "Write to".
+ */
+import "server-only";
+import { WAITING_WORDS } from "@/lib/booking/waiting-words";
+import { END_WORDS } from "@/lib/call-page/end-words";
+import { hasEndedScreen } from "@/lib/call-page/ended";
+import { gatherResults } from "@/lib/call-page/results";
+import { receiptWords, RESULTS_WORDS } from "@/lib/call-page/results-words";
+import { CALL_WORDS } from "@/lib/call-page/words";
+import { currentSplit } from "@/lib/payments/actions";
+import { NOTE_MAX } from "@/lib/people/contacts";
+import { BLOCK_WORDS } from "@/lib/safety/block-words";
+import { REPORT_WORDS } from "@/lib/safety/report-words";
+import type { AppReceipt, AppResults, AppSwitches } from "./types";
+
+/**
+ * The results of one call, for one of its two people; null for anyone else, whether or not the
+ * call exists. It only reads. `switches`: what is on for the apps, for the one sentence that
+ * names a membership only while memberships are (what blocking ends).
+ */
+export async function resultsFor(person: { id: string }, callId: string, now: Date, switches: AppSwitches): Promise<AppResults | null> {
+  // Never as the founder: the founder's view of a call that is not her own stays on the website.
+  const results = await gatherResults(person.id, callId, now, { founder: false });
+  if (!results || results.role === "admin") return null;
+  const { call, role, otherName, rating, follow, hostProfile } = results;
+  const { result } = results.attendance;
+
+  const receipts: AppReceipt[] = results.receipts.map((receipt) => {
+    // Connect's fee and the host's share are worked out for the host alone: a customer's receipt is written without them.
+    const words = receiptWords({ ...receipt, role, memberCall: results.payment?.kind === "member_call", billing: call.billing, split: role === "host" ? currentSplit(receipt.payment) : { feeCents: 0, hostShareCents: 0 } });
+    return {
+      title: words.title,
+      headline: words.headline,
+      toBe: words.toBe ? [`${words.toBe.label}: `, { bold: words.toBe.amount }, ...words.toBe.after] : null,
+      small: [words.amountLater, words.closedNote].flatMap((line) => (line ? [line] : [])),
+      rows: words.rows,
+      warnings: words.warnings,
+      givenBack: words.refunds.map((line) => line.words),
+    };
+  });
+  // "Report" and "Block" are the screen of three choices for a call that has it. A cancelled call has none (nor has
+  // one that is not over yet): for it the report form and the block step are offered here, as on the website's page.
+  const choices = hasEndedScreen(call, now);
+
+  return {
+    id: call.id,
+    role,
+    title: RESULTS_WORDS.title,
+    who: CALL_WORDS.title(otherName),
+    roleWords: CALL_WORDS.role(role),
+    booked: RESULTS_WORDS.booked(call, results.addedMinutes),
+    rating:
+      !rating
+        ? null
+        : rating.mine !== null
+          ? { state: "given", words: RESULTS_WORDS.rated(otherName, rating.mine) }
+          : rating.state === "open"
+            ? {
+                state: "open",
+                title: RESULTS_WORDS.rateTitle(otherName),
+                hint: RESULTS_WORDS.rateHint(otherName),
+                // A rating is final: each choice comes with the question the app asks once more before it is sent.
+                choices: [1, 2, 3, 4, 5].map((stars) => ({ stars, label: RESULTS_WORDS.stars(stars), sure: RESULTS_WORDS.rateSure(otherName, stars) })),
+                send: RESULTS_WORDS.rateSend,
+                no: RESULTS_WORDS.rateNo,
+              }
+            : rating.state === "not_yet"
+              ? { state: "not_yet", words: RESULTS_WORDS.rateNotYet }
+              : null,
+    note: results.note?.allowed ? { title: WAITING_WORDS.noteTitle(otherName), hint: WAITING_WORDS.noteHint, text: results.note.text, max: NOTE_MAX, save: WAITING_WORDS.noteSave, notSaved: WAITING_WORDS.noteNotSaved } : null,
+    follow:
+      follow && hostProfile
+        ? {
+            handle: hostProfile.handle,
+            box: follow.box,
+            words: follow.box === "following" ? RESULTS_WORDS.following(otherName) : follow.box === "to-come" ? RESULTS_WORDS.followToCome : null,
+            standing: follow.box === "following" ? RESULTS_WORDS.followingNow : null,
+            button: follow.box === "following" ? RESULTS_WORDS.unfollow : follow.box === "to-come" ? RESULTS_WORDS.dontFollow(otherName) : RESULTS_WORDS.follow,
+            online: follow.askEmail ? { label: RESULTS_WORDS.emailWhenOnline(otherName), small: RESULTS_WORDS.emailWhenOnlineSmall } : null,
+          }
+        : null,
+    // By role: a host's sentence never says that she was reported (`END_WORDS.money`).
+    ended: call.safetyEndedAt && results.endedBy ? RESULTS_WORDS.endedNow(results.endedBy, call.safetyEndedAt, results.endMoney) : results.oldStop && call.safetyEndedAt ? RESULTS_WORDS.endedOld(call.safetyEndedAt) : null,
+    cancelled: call.cancelledAt ? RESULTS_WORDS.cancelled({ cancelledAt: call.cancelledAt, cancelledBy: call.cancelledBy, cancelledLate: call.cancelledLate }) : null,
+    bookAgain: results.bookAgain && hostProfile ? { label: RESULTS_WORDS.bookAgain(hostProfile.displayName), handle: results.bookAgain } : null,
+    afterEnd: choices ? { label: END_WORDS.reportOrBlock(otherName) } : null,
+    report: choices ? null : { label: REPORT_WORDS.reportPerson(otherName) },
+    // The question before blocking is the app's own sentence about what blocking ends (plans/45-phone-apps/09a, decision 2).
+    block: choices ? null : { label: BLOCK_WORDS.label(otherName), sure: END_WORDS.blockWhat(otherName, { memberships: switches.memberships !== "off" }), yes: BLOCK_WORDS.yes, no: BLOCK_WORDS.no },
+    receipts,
+    free: receipts.length === 0 ? RESULTS_WORDS.free : null,
+    record: {
+      ...RESULTS_WORDS.record(result),
+      // Why a record needs review is the founder's to read; the two people are told that somebody looks at it.
+      byHand: result.reasons.length > 0 ? RESULTS_WORDS.byHand : null,
+      totals: [
+        { label: RESULTS_WORDS.hostTime, value: RESULTS_WORDS.total(result.totals?.hostSeconds) },
+        { label: RESULTS_WORDS.customerTime, value: RESULTS_WORDS.total(result.totals?.customerSeconds) },
+        { label: RESULTS_WORDS.timeTogether, value: RESULTS_WORDS.total(result.totals?.togetherSeconds) },
+      ],
+      small: RESULTS_WORDS.counted(call.billing),
+    },
+    periods: {
+      title: RESULTS_WORDS.periodsTitle,
+      none: RESULTS_WORDS.noPeriods,
+      groups: [
+        { title: RESULTS_WORDS.periodsHost, stretches: result.hostIntervals.map(RESULTS_WORDS.period) },
+        { title: RESULTS_WORDS.periodsCustomer, stretches: result.customerIntervals.map(RESULTS_WORDS.period) },
+        { title: RESULTS_WORDS.periodsTogether, stretches: result.togetherIntervals.map(RESULTS_WORDS.period) },
+      ],
+    },
+  };
+}

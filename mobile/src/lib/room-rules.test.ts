@@ -95,6 +95,8 @@ describe("where a call stands, and the end of a call", () => {
       report: { label: "Report Maya", what: "Tell us what happened.", money: null },
       block: { label: "Block Maya", what: "Maya can no longer ask you for calls.", done: false, doneWords: "You have blocked Maya.", sure: "Maya can no longer ask you for calls.", yes: "Block", no: "Not now" },
       neither: { label: "Neither", what: "Nothing else happens." },
+      rate: null,
+      results: "See the call's page",
     };
     expect(isEndedScreen(screen)).toBe(true);
     expect(isEndedScreen({ ...screen, report: { ...screen.report, money: "A report does not change what this call is charged." } })).toBe(true);
@@ -104,6 +106,11 @@ describe("where a call stands, and the end of a call", () => {
     expect(isEndedScreen({ ...screen, block: { ...screen.block, done: "no" } })).toBe(false);
     expect(isEndedScreen({ ...screen, block: { ...screen.block, sure: " " } })).toBe(false);
     expect(isEndedScreen({ ...screen, neither: undefined })).toBe(false);
+    // The line about rating is there or is not; the way to the results always is.
+    expect(isEndedScreen({ ...screen, rate: "You can also rate Maya on the call's page. Maya never sees what you gave." })).toBe(true);
+    expect(isEndedScreen({ ...screen, rate: "" })).toBe(false);
+    expect(isEndedScreen({ ...screen, rate: undefined })).toBe(false);
+    expect(isEndedScreen({ ...screen, results: "" })).toBe(false);
     expect(isEndedScreen(null)).toBe(false);
     expect(isBlocked({ notice: "Blocked." })).toBe(true);
     expect(isBlocked({ notice: " " })).toBe(false);

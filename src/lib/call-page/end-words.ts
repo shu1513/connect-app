@@ -170,9 +170,8 @@ export const END_WORDS = {
   },
   /** Under the money line, while the money is still to be taken: nothing is taken yet, and where the amount will be. (The call's record is final a few minutes after its BOOKED end, also when it was ended early.) */
   moneyWhen: "The money is taken about a day after the call. The amount is on the call's page a few minutes after the booked end of the call.",
-  /** The same place, once the call's money is settled. (The phone app's page of a call has no receipt yet: it says where the receipt is.) */
+  /** The same place, once the call's money is settled. (In the phone app too: its screen after a call has the receipts, plans/45-phone-apps/10-after-a-call.md, decision 8.) */
   moneyDone: "What was charged is on the call's page.",
-  moneyDoneApp: "The call's money is settled. The receipt is on the call's page on the website.",
 
   /**
    * Added to the thank-you after a report by the customer of a call that is charged: the same sentence, and where a

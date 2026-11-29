@@ -126,9 +126,9 @@ export function phoneZone(): string {
   }
 }
 
-/** A moment as the website writes one: "Nov 20, 5:00 PM PST", in the phone's own zone and language. */
-export function localTime(iso: string): string {
-  return new Date(iso).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZoneName: "short" });
+/** A moment as the website writes one: "Nov 20, 5:00 PM PST", in the phone's own zone and language. With `seconds`, to the second, for a call's record. */
+export function localTime(iso: string, options: { seconds?: boolean } = {}): string {
+  return new Date(iso).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit", ...(options.seconds ? { second: "2-digit" as const } : {}), timeZoneName: "short" });
 }
 /** Only the time of day: "5:00 PM PST". */
 export function timeOnly(iso: string): string {

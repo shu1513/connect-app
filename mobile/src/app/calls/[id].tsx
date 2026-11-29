@@ -344,6 +344,8 @@ function OneCall({ id }: { id: string }) {
         </Card>
       ) : null}
 
+      {/* A call that is over, or was cancelled: on to its results (the times, the receipts, the rating). */}
+      {page.details ? <TextLink label={page.details.label} onPress={() => router.push({ pathname: "/results", params: { call: page.id } })} /> : null}
       {page.afterEnd ? <TextLink label={page.afterEnd.label} onPress={() => router.push({ pathname: "/ended", params: { call: page.id } })} /> : null}
 
       {cancelSaid && !cancelling ? <Notice>{cancelSaid}</Notice> : null}

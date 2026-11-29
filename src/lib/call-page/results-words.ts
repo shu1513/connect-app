@@ -1,0 +1,276 @@
+/**
+ * The sentences of the page after a call, its results (plans/45-phone-apps/10-after-a-call.md):
+ * the rating, the follow box, how the call ended, the receipts and the record of who was
+ * connected when. One set for the website's page and for the phone app, which is sent them.
+ * Plain words and plain logic: nothing here reads anything.
+ *
+ * A sentence that names an exact moment is given in parts: the website writes a moment in the
+ * browser's time zone, the phone in its own.
+ *
+ * Not here, because the phone app does not get them: the project's box, the tip, the refund
+ * request, a refund's message, "Write to", and the founder's own view.
+ */
+import type { Payment } from "@/db/schema";
+import type { Interval } from "@/lib/attendance/calc";
+import type { Part } from "@/lib/booking/book-words";
+import { EMAILS } from "@/lib/follows/rules";
+import { formatDuration } from "@/lib/format";
+import { formatMoney } from "@/lib/payments/access";
+import { RATING } from "@/lib/ratings/rules";
+import { END_WORDS } from "./end-words";
+
+const fromSeconds = (seconds: number) => new Date(seconds * 1000).toISOString();
+
+export const RESULTS_WORDS = {
+  title: "Call results",
+  /** After the two names: the booked times and the booked length, and what of it was added during the call. */
+  booked: (call: { startsAt: Date; endsAt: Date }, addedMinutes: number): Part[] => [
+    "Booked ",
+    { time: call.startsAt.toISOString() },
+    " to ",
+    { time: call.endsAt.toISOString() },
+    ` (${formatDuration(Math.round((call.endsAt.getTime() - call.startsAt.getTime()) / 1000))}).`,
+    ...(addedMinutes > 0 ? [` That includes ${addedMinutes} minutes added during the call.`] : []),
+  ],
+
+  /** The rating. */
+  rated: (name: string, stars: number) => `You gave ${name} ${stars} ${stars === 1 ? "star" : "stars"}. They never see what you gave. Ratings start to count a week after the call, and each person counts once in an average.`,
+  rateTitle: (name: string) => `How was your call with ${name}?`,
+  rateHint: (name: string) => `${name} never sees what you gave, and you never see what they gave. A rating cannot be changed afterwards. You have ${RATING.windowDays} days from the call.`,
+  stars: (stars: number) => `${stars} ${stars === 1 ? "star" : "stars"}`,
+  rateSend: "Send rating",
+  rateNotYet: "You can rate this call a few minutes after its booked end, once its record is final. Refresh this page then.",
+  /** The phone app asks once more before it sends a rating, because a rating is final. */
+  rateSure: (name: string, stars: number) => `Give ${name} ${stars} ${stars === 1 ? "star" : "stars"}? A rating cannot be changed afterwards.`,
+  rateNo: "Not yet",
+  rateSaved: "Thank you. Your rating was saved. The other person never sees what you gave.",
+  rateNotSaved: "Something went wrong. Your rating was not saved. Please try again.",
+
+  /** The follow box, for the customer of the call. */
+  following: (name: string) => `You follow ${name}. When they are available now, you see it on your home page.`,
+  emailWhenOnline: (name: string) => `Email me when ${name} is available now`,
+  emailWhenOnlineSmall: `At most one in ${EMAILS.perHostHours} hours. You can choose hours later.`,
+  followToCome: "After a call you follow the host, so you see on your home page when they are available now. Only you see who you follow.",
+  dontFollow: (name: string) => `Don't follow ${name}`,
+  /** The Follow button's own words, for the phone app (the website's button is one piece for every page that has it). */
+  followingNow: "Following",
+  unfollow: "Unfollow",
+  follow: "Follow",
+
+  /** A call ended with "End call now": who ended it and when, and then the rule its charge follows (`END_WORDS.money`). */
+  endedNow: (endedBy: string, at: Date, money: string | null): Part[] => [`${endedBy} ended this call on `, { time: at.toISOString() }, `, with "End call now".${money ? ` ${money}` : ""}`],
+  /** A call ended with the earlier button: its charge was the founder's to decide. */
+  endedOld: (at: Date): Part[] => ['This call was ended with "End call and report" on ', { time: at.toISOString() }, ". Time after that is not counted, and the charge is decided by a person."],
+  bookAgain: (hostName: string) => `Book another call with ${hostName}`,
+  cancelled: (call: { cancelledAt: Date; cancelledBy: string | null; cancelledLate: boolean }): Part[] => [
+    `This call was cancelled by ${call.cancelledBy === "admin" ? "Connect" : `the ${call.cancelledBy}`} on `,
+    { time: call.cancelledAt.toISOString() },
+    call.cancelledLate ? ", after the free cancelling period." : ".",
+  ],
+  free: "This was a free call. Nothing is charged.",
+
+  /** Where the call's record stands. */
+  record: (result: { status: "complete" | "in_progress" | "needs_review"; stillConnected: boolean }): { label: string; note: string } =>
+    result.status === "complete"
+      ? { label: "Complete", note: "The call is over and the record is consistent." }
+      : result.status === "in_progress"
+        ? {
+            label: "Not final yet",
+            note: result.stillConnected
+              ? "Someone is still connected. Totals appear once they disconnect. Refresh this page to update."
+              : "The call is still running or has only just ended. Refresh this page to update.",
+          }
+        : { label: "Needs review", note: "The record is incomplete or contradicts itself, so no totals are shown." },
+  byHand: "A person at Connect looks at records like this one by hand.",
+  hostTime: "Host time",
+  customerTime: "Customer time",
+  timeTogether: "Time together",
+  total: (seconds: number | undefined) => (seconds === undefined ? "Not known yet" : formatDuration(seconds)),
+  counted: (billing: string) => `Connected time as reported by the video service, counted only inside the booked window.${billing === "together" ? " This call charges the time together." : " This call charges the host's time."}`,
+  periodsTitle: "When each of you was connected, inside the booked time",
+  periodsHost: "Host",
+  periodsCustomer: "Customer",
+  periodsTogether: "Together",
+  noPeriods: "None",
+  /** One stretch somebody was connected: from when to when, and how long that is. */
+  period: (interval: Interval): Part[] => [{ time: fromSeconds(interval.start) }, " → ", { time: fromSeconds(interval.end) }, ` (${formatDuration(interval.end - interval.start)})`],
+} as const;
+
+/** What was paid in the end for one payment: what was charged, less what was given back. */
+export const paidCents = (payment: Pick<Payment, "chargedCents" | "refundedCents">) => (payment.chargedCents ?? 0) - payment.refundedCents;
+
+/** Where time given back after a member's call went: into the membership again, or (as money) to the member's card. */
+function givenBackWhere(toCard: Array<{ sourceKey: string; status: string }>, refundId: string, whose: string): string {
+  const line = toCard.find((entry) => entry.sourceKey === `giveback:${refundId}`);
+  if (!line) return "returned to the membership as time";
+  return line.status === "done" ? `paid back to ${whose} card` : `being paid back to ${whose} card`;
+}
+
+export type ReceiptInput = {
+  payment: Payment;
+  role: "host" | "customer" | "admin";
+  /** What is given back of this payment, each with who decided it and where it stands. */
+  refunds: Array<{ id: string; amountCents: number; status: string; decidedAs: string }>;
+  /** For a payment from a membership: what of it is owed back to the member's card. */
+  toCard: Array<{ sourceKey: string; amountCents: number; status: string }>;
+  /** The payment's month is frozen by a bank dispute: nothing of it moves, so nothing is promised here. */
+  monthFrozen: boolean;
+  /** The call was booked with a membership. Time added to it is then paid from the membership or by card, and the heading says which. */
+  memberCall: boolean;
+  billing: string;
+  /** Null for the call's own payment. Otherwise the minutes this payment was asked for. */
+  addedMinutes: number | null;
+  /**
+   * For an ordinary charge that is still on hold after the call: what the record gives now (null until the
+   * record is final), when the money is taken, and whether a refund request was made and decided.
+   */
+  waiting: { cents: number | null; takeAt: Date | null; decided: boolean; askedFor: boolean } | null;
+  /** Connect's fee and the host's share of what was charged, as they stand now (`currentSplit`). Shown to the host and the founder, never to the customer. */
+  split: { feeCents: number; hostShareCents: number };
+};
+
+export type ReceiptWords = {
+  title: string;
+  /** What was held, charged or used, in one sentence. */
+  headline: string;
+  /** While the money is still to be taken: what the record gives now, and (in `after`) when it is taken. */
+  toBe: { label: string; amount: string; after: Part[] } | null;
+  /** In its place while the record is not final. */
+  amountLater: string | null;
+  /** Why nothing was charged, as the step that closed the payment wrote it down. */
+  closedNote: string | null;
+  /** The figures of a payment that was charged. For the host (and the founder) also Connect's fee, the host's share and its payout: never for the customer. */
+  rows: Array<{ label: string; value: Part[] }>;
+  /** A changed record, a bank dispute, a frozen month. */
+  warnings: string[];
+  /** What was given back, one line for each time: the figure, by whom, and where it stands. */
+  refunds: Array<{ id: string; words: string }>;
+};
+
+/**
+ * What was paid and why, for one payment: the call's own, or the one for more time added during
+ * the call. The customer sees the charge; the host also sees the split and her payout.
+ */
+export function receiptWords(input: ReceiptInput): ReceiptWords {
+  const { payment, role, split } = input;
+  const paid = paidCents(payment);
+  const frozenHost = payment.frozenHostSeconds;
+  const frozenTogether = payment.frozenTogetherSeconds;
+  const extra = input.addedMinutes !== null;
+  // Paid from a membership: money set aside in the member's month, never a hold or a charge on a card.
+  const fromMembership = payment.kind === "member_call";
+  // What was set aside and not used came back: as membership time, or (once the member could no longer book from that month) to their card.
+  const cameBack = payment.status === "held" ? 0 : payment.bookedCents - (payment.chargedCents ?? 0);
+  const returned = input.toCard.find((line) => line.sourceKey.startsWith("callreturn:"));
+  const whose = role === "customer" ? "your" : "the member's";
+  // Said as what happened then: time that went back into the membership may since have been booked again, or paid back at the month's end.
+  const whereBack = returned ? (returned.status === "done" ? `was paid back to ${whose} card` : `is being paid back to ${whose} card`) : "was returned to the membership as time";
+  const headline = fromMembership
+    ? payment.status === "held"
+      ? payment.needsReview
+        ? `${formatMoney(payment.bookedCents)} of membership time is set aside. This call's record needs review, so nothing is used until the review is decided.`
+        : `${formatMoney(payment.bookedCents)} of membership time is set aside for ${extra ? "this extra time" : "this call"}. What is used is worked out after the call.`
+      : payment.status === "closed_uncharged"
+        ? `Nothing was used from the membership for ${extra ? "this extra time" : "this call"}. The ${formatMoney(payment.bookedCents)} set aside ${whereBack}.`
+        : payment.loweredBy && payment.recordCents !== null
+          ? `Used ${formatMoney(payment.chargedCents ?? 0)} of ${formatMoney(payment.recordCents)} from the membership, lowered by ${payment.loweredBy === "admin" ? "Connect" : "the host"}.`
+          : `Used ${formatMoney(payment.chargedCents ?? 0)} of the ${formatMoney(payment.bookedCents)} set aside from the membership.`
+    : payment.status === "awaiting_payment"
+      ? extra
+        ? "The customer's card is being checked."
+        : "Waiting for the customer to confirm and pay."
+      : payment.status === "held"
+        ? payment.needsReview
+          ? `${formatMoney(payment.bookedCents)} is held. This call's record needs review, so nothing is charged until the review is decided.`
+          : `${formatMoney(payment.bookedCents)} is held on the customer's card. The charge is worked out after the call.`
+        : payment.status === "closed_uncharged"
+          ? `Nothing was charged for ${extra ? "this extra time" : "this call"}.`
+          : payment.loweredBy && payment.recordCents !== null
+            ? // Never mistaken for what the call's record gave: it says who lowered it.
+              `Charged ${formatMoney(payment.chargedCents ?? 0)} of ${formatMoney(payment.recordCents)}, lowered by ${payment.loweredBy === "admin" ? "Connect" : "the host"}.`
+            : `Charged ${formatMoney(payment.chargedCents ?? 0)} of the ${formatMoney(payment.bookedCents)} ${extra ? "held" : "booked"}.`;
+  const waiting = payment.status === "held" && !payment.needsReview && !input.monthFrozen ? input.waiting : null;
+
+  const rows: ReceiptWords["rows"] = [];
+  const row = (label: string, ...value: Part[]) => rows.push({ label, value });
+  if (payment.status === "charged") {
+    row("Price", `${formatMoney(payment.pricePer15Cents)} per 15 minutes`);
+    row(
+      "Why this amount",
+      payment.chargeReason === "late_cancel"
+        ? fromMembership
+          ? "Cancelled after the free period: all the time booked"
+          : "Cancelled after the free period: the booked price"
+        : payment.chargeReason === "admin"
+          ? "Decided after a review"
+          : payment.chargeReason === "customer_ended"
+            ? `${END_WORDS.whyWhole(role)}${extra ? ", for these extra minutes" : ""}`
+            : `${input.billing === "together" ? "The time both people were in the call" : "The time the host was in the call"}${extra ? ", during these extra minutes" : ""}`,
+    );
+    if (frozenHost !== null && frozenTogether !== null) {
+      row("Time together", formatDuration(frozenTogether));
+      row("Time the host waited", formatDuration(Math.max(0, frozenHost - frozenTogether)));
+    }
+    if (fromMembership && cameBack > 0) row("Not used", `${formatMoney(cameBack)}: it ${whereBack}`);
+    if (payment.refundedCents > 0) row(fromMembership ? "Given back afterwards" : "Refunded", formatMoney(payment.refundedCents));
+    row(fromMembership ? "Paid from the membership" : "Paid by the customer", formatMoney(paid));
+    // Connect's fee, the host's share and whether it has been paid out: the host's (and the founder's) to see, never the customer's.
+    if (role !== "customer") {
+      row(`Our fee${payment.cardCountry && payment.cardCountry !== "US" ? ` (includes ${payment.feeForeignCardBps / 100}% for a card from outside the US)` : ""}`, formatMoney(split.feeCents));
+      row(role === "host" ? "Your share" : "Host's share", formatMoney(split.hostShareCents));
+      row(
+        "Payout",
+        ...(input.monthFrozen && payment.transferStatus !== "sent"
+          ? ["Held back while the month's payment is disputed"]
+          : payment.transferStatus === "sent"
+            ? [`Sent ${formatMoney(payment.transferCents ?? 0)}${payment.payoutFeeCents ? ` after a ${formatMoney(payment.payoutFeeCents)} collection charge` : ""}`]
+            : payment.transferStatus === "not_owed"
+              ? ["Nothing to pay out"]
+              : payment.transferDueAt
+                ? ["Not collected yet. Ready to collect from ", { time: payment.transferDueAt.toISOString() }]
+                : ["Not scheduled yet"]),
+      );
+    }
+  }
+
+  return {
+    title: extra ? `Payment for ${input.addedMinutes} more minutes${input.memberCall ? (fromMembership ? ", from the membership" : ", by card") : ""}` : fromMembership ? "Paid from the membership" : "Payment",
+    headline,
+    toBe:
+      waiting && waiting.cents !== null
+        ? {
+            label: fromMembership ? "To be used from the membership" : "To be charged",
+            amount: waiting.cents === 0 ? "nothing" : formatMoney(waiting.cents),
+            after: waiting.decided
+              ? [". The answer to the refund request is being applied."]
+              : waiting.takeAt
+                ? [
+                    waiting.askedFor ? ", at the latest on " : ", on ",
+                    { time: waiting.takeAt.toISOString() },
+                    waiting.askedFor
+                      ? ", or sooner when the host answers the refund request (the amount can then be lower)."
+                      : fromMembership
+                        ? ". Nothing is used before then, and what is not used comes back."
+                        : ". Nothing is taken from the card before then.",
+                  ]
+                : ["."],
+          }
+        : null,
+    amountLater: waiting && waiting.cents === null ? "The amount is shown here a few minutes after the call, once its record is final." : null,
+    closedNote: payment.status === "closed_uncharged" && payment.reviewReason ? payment.reviewReason : null,
+    rows,
+    warnings: [
+      ...(payment.flaggedAfterCharge ? ["The call's record changed after it was charged. The charge was not changed; it has been flagged for a check."] : []),
+      ...(payment.disputeOpen ? ["The customer's bank is disputing this charge."] : []),
+      ...(input.monthFrozen
+        ? ["The membership payment of this month is frozen because of a dispute at the member's bank. While it is frozen, nothing of that month moves: nothing is used, given back, paid back or collected."]
+        : []),
+    ],
+    refunds: input.refunds.map((refund) => ({
+      id: refund.id,
+      words: fromMembership
+        ? `${formatMoney(refund.amountCents)} given back by ${refund.decidedAs === "admin" ? "Connect" : "the host"}: ${givenBackWhere(input.toCard, refund.id, whose)}`
+        : `Refund of ${formatMoney(refund.amountCents)} by ${refund.decidedAs === "admin" ? "Connect" : "the host"}: ${refund.status === "done" ? "sent" : refund.status === "failed" ? "did not go through" : "in progress"}`,
+    })),
+  };
+}
