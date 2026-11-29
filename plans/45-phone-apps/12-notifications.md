@@ -493,3 +493,54 @@ alert; part 13b's line about a host being alerted when a member joins or cancels
 2. *The other kinds,* each with its writer and its look before sending.
 3. *The app:* the package, the channels and the sound, asking for permission, registering,
    touching an alert, signing out, and the walk with notifications the phone makes itself.
+
+## As built, first piece: the base, and "someone is asking for a call now" (29 November 2026)
+
+Built by the plan's builder in the desktop session (the API credits were used up).
+
+- **Two tables** (migration 0075): `app_phones` (a registration, with the sign-in it was made
+  in, unique by address among the open ones) and `phone_notices` (one row for each event,
+  phone and alert; no words are kept).
+- **The signed-in person carries the sign-in's id** on the server (`src/lib/session.ts`); it is
+  never sent to a browser or a phone.
+- **`src/lib/notifications/phone-notices.ts`:** registering and ending a phone; `queueNotice`,
+  the one writer; the look before sending (`phoneStands`: the phone is still that person's
+  and the very sign-in still stands; `stillSo`: the thing is still so); `deliverPhoneNotices`
+  and `checkPhoneReceipts`, the two halves of the loop; `noticeFor`, the lookup of a touched
+  notification.
+- **`src/lib/notifications/phone-words.ts`:** the fixed words of each kind (one kind so far),
+  the two Android channels' names and the sound's name, pinned by a test.
+- **`src/lib/notifications/expo.ts`:** the outside service behind one small interface, written
+  from Expo's documentation as read on 29 November 2026. Nothing is sent unless
+  `PHONE_NOTICES` is "on" (and Expo's access token is set where the project asks for one).
+- **Three addresses** under `/api/app/phones`: register (for a signed-in person, a paused one
+  too), `end` (for the phone itself, signed in or not: it names its registration's id and its
+  address, and can only ever stop notifications), and `notice` (a touched notification: a
+  screen's name, or "not found").
+- **The one kind:** an instant request writes two rows for each of the host's open phones, in
+  the step that sends the request (`src/lib/booking/bookings.ts`): one due at once, one a
+  minute on, both ending with the time to answer. Before each is sent: the request still
+  waits for her, its time is not up, the period it was asked in is hers and alive, the two
+  may still act, and "available now" is on for the apps.
+- **The helper** (`worker/closer.ts`) sends and asks for receipts beside the emails.
+
+**Chosen while building (the builder's):**
+
+- A row a helper left half-sent is taken again: a notification may arrive twice, and must not
+  be lost for that. After the service has taken one, it is never handed over again.
+- A whole request the service refuses outright is tried again a few times, more slowly, then
+  given up; a busy service is tried again without that limit (the row ends with its own time).
+- Ending a registration needs no sign-in, only the registration's id and address together.
+
+**Checked:** `scripts/app-notices-check.ts` (new, 33 checks, with a stand-in for the outside
+service): who may register; the same phone twice; another person on the same phone; the two
+alerts and when each is due; what is handed over (the fixed words, only the notice's own id);
+each look before sending (answered, switched off, no sign of life, the apps' switch, past its
+time, the sign-in gone); ending a registration with the right and the wrong id and address;
+busy, refused, accepted, never heard of again, a dead address at both moments; a touched
+notification for her, for others, and after the request is over; and that nothing is sent
+without the setting. `app-now-check`, `now-check`, `app-door-check` and `app-booking-check`
+unchanged and green; lint, the type check and the unit tests.
+
+**Not in this piece:** every other kind (second piece), and everything on the phone (third
+piece): no package is installed yet, so nothing registers a phone but the check script.

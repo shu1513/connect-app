@@ -1,0 +1,25 @@
+import { answer, appRequest, refuse } from "@/lib/app-door/gate";
+import type { AppNoticeOpened } from "@/lib/app-door/types";
+import { noticeFor } from "@/lib/notifications/phone-notices";
+
+/**
+ * A notification was touched: where does it lead? (plans/45-phone-apps/12-notifications.md)
+ *
+ *   POST /api/app/phones/notice   { notice }
+ *
+ * A notification carries only an id of its own. The server answers with a screen of the app, for
+ * the signed-in person, on the phone and in the sign-in it was sent to, and only while what it
+ * was about is still so. Somebody else's, one from an earlier sign-in on this phone, one that is
+ * over and one that never existed are all "not found": the app then opens its home and says
+ * nothing of what the notification was.
+ */
+export async function POST(request: Request) {
+  const asked = await appRequest(request, "member");
+  if (asked instanceof Response) return asked;
+  const me = asked.person!;
+  const sent = ((await request.json().catch(() => null)) ?? {}) as Record<string, unknown>;
+  const target = typeof sent.notice === "string" ? await noticeFor({ id: me.id, sessionId: me.sessionId }, sent.notice, new Date()) : null;
+  if (!target) return refuse("not_found");
+  const body: AppNoticeOpened = target;
+  return answer(body);
+}

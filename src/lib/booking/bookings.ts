@@ -7,6 +7,7 @@
  * person in two overlapping calls: the database refuses that itself (the
  * "busy entries" rule), whatever this code does.
  */
+import { queueNotice } from "@/lib/notifications/phone-notices";
 import { randomUUID } from "node:crypto";
 import { whyNoNewPayment } from "@/lib/disputes/paying";
 import { and, asc, desc, eq, gt, inArray, isNull, lt, lte, ne, or, sql } from "drizzle-orm";
@@ -531,6 +532,14 @@ async function sendToHost(tx: Tx, booking: Booking, now: Date, paymentMethodId: 
   // A request for a kept time is fixed in this same step (plans/56, decision 9): the "sent" email, which says that
   // others can still ask for the time and that an answer will come, would be untrue for it.
   if (!sent.keptTimeId) await queueBookingEmails(tx, sent, "sent");
+  // An instant request also rings on the host's phones: once now, and once more a minute on if it still waits
+  // (plans/45-phone-apps/12-notifications.md, decision 5). Both end with the request's own time to answer, and each
+  // is looked at again before it is sent.
+  if (instant) {
+    for (const alert of [1, 2] as const) {
+      await queueNotice(tx, { to: sent.hostId, kind: "now_request", key: `sent:${sent.id}:host`, aboutId: sent.id, alert, notBefore: alert === 1 ? now : new Date(now.getTime() + 60_000), expiresAt: sent.respondBy });
+    }
+  }
   return sent;
 }
 

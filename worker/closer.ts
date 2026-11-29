@@ -35,6 +35,7 @@ async function main() {
   const { writeCallReminders, writeRequestReminders } = await import("../src/lib/notifications/reminders");
   const { writeMembershipReminders } = await import("../src/lib/notifications/membership-reminders");
   const { deliverEmails } = await import("../src/lib/notifications/delivery");
+  const { deliverPhoneNotices, checkPhoneReceipts } = await import("../src/lib/notifications/phone-notices");
   const { recordBeat } = await import("../src/lib/health");
   const { removeOldNotes } = await import("../src/lib/quality/notes");
   const { removeOldSuggestions } = await import("../src/lib/suggestions/suggestions");
@@ -266,6 +267,9 @@ async function main() {
   /** Sending emails runs beside the main pass, so a slow sending service never delays closing a room or the money work. */
   async function sendPass() {
     await deliverEmails(new Date()).catch((error) => console.error("[email] delivery failed; will retry", error));
+    // Notifications for phones go the same way: handed to the outside service, and its word on each asked for later.
+    await deliverPhoneNotices(new Date()).catch((error) => console.error("[phone notices] sending failed; will retry", error));
+    await checkPhoneReceipts(new Date()).catch((error) => console.error("[phone notices] asking for receipts failed; will retry", error));
   }
 
   /**
