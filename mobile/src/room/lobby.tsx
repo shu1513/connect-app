@@ -4,6 +4,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 import { AppState, Linking, PermissionsAndroid, Platform, StyleSheet, View } from "react-native";
 import type { AppRoom } from "../../../src/lib/app-door/types";
 import { asksForNotices } from "@/lib/during-rules";
+import { ConnectionCheck } from "@/room/connection-check";
 import { Button, Loading, Notice, Tick, Words } from "@/ui/pieces";
 import { useColors } from "@/ui/theme";
 
@@ -36,12 +37,15 @@ let askedForNoticesSinceOpened = false;
  * itself asks, with the same sentences, the first time the camera is used.
  */
 export function Lobby({
+  callId,
   words,
   joining,
   onChoice,
   onLeft,
   onJoin,
 }: {
+  /** The call: the connection check notes that "Join" was pressed on it, and then does not start by itself on it again. */
+  callId: string;
   words: AppRoom["words"];
   joining: boolean;
   /** Told what is chosen whenever it changes, also while "Joining…" is shown: the person enters with what is chosen at that moment. */
@@ -102,6 +106,8 @@ export function Lobby({
   const [looked, setLooked] = useState(0);
   /** Android: whether the phone would be asked to allow notices at "Join" (then the sentence on why is shown first). */
   const [noticesToAsk, setNoticesToAsk] = useState(false);
+  /** "Join" was pressed on this camera check: the connection check is over (plans/45-phone-apps/09c-the-connection-check.md, decision 3). */
+  const [pressedJoin, setPressedJoin] = useState(false);
 
   /** Looks at what the phone allows, without asking for anything. */
   const look = useCallback(async () => {
@@ -148,6 +154,8 @@ export function Lobby({
 
   /** "Join": the phone is first asked to allow notices, where that is still to be asked. Whatever the answer, the person enters. */
   async function join() {
+    // Joining never waits for the connection check: it stops at the press.
+    setPressedJoin(true);
     if (noticesToAsk) {
       askedForNoticesSinceOpened = true;
       setNoticesToAsk(false);
@@ -212,6 +220,9 @@ export function Lobby({
       {may.camera ? <Tick label={words.cameraOn} checked={camera} onChange={changeCamera} /> : <Notice>{words.cameraRefused}</Notice>}
       {may.microphone ? <Tick label={words.microphoneOn} checked={microphone} onChange={changeMicrophone} /> : <Notice>{words.microphoneRefused}</Notice>}
       {!may.camera || !may.microphone ? <Button label={words.openSettings} kind="plain" onPress={() => void Linking.openSettings().catch(() => {})} /> : null}
+      {/* The connection check sends the one picture this camera check holds: the phone is never asked for the camera twice.
+          It only warns: "Join" below is there whatever it finds. */}
+      <ConnectionCheck callId={callId} shared={preview && showing ? preview : null} joined={pressedJoin} />
       {noticesToAsk ? <Words soft>{words.noticeWhy}</Words> : null}
       <Button label={joining ? words.joining : words.join} busy={joining} onPress={() => void join()} />
     </View>

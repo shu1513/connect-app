@@ -1,7 +1,8 @@
 /**
  * The connection check: turning what the browser measured into one plain answer.
  *
- * This file has no browser or server code in it, so the rule can be read and tested on its own.
+ * This file has no browser or server code in it, so the rule can be read and tested on its own,
+ * and the phone app reads it as it is (it imports nothing).
  * The test itself (src/lib/connection/run-test.ts) sends a made-up picture to a private test room
  * for a few seconds and takes a reading every second. Here those readings become figures, and the
  * figures an answer.
@@ -43,6 +44,38 @@ export type Figures = {
   /** The average share lost over every report that gave one, from 0 to 1, or null when none did. */
   lossShare: number | null;
 };
+
+/** One entry of a device's own report on what it is sending, as the browser or the phone's video kit hands it over. */
+type ReportEntry = Record<string, unknown>;
+
+/**
+ * One reading, from the device's own report on the picture it is sending: the newest report the
+ * far side has sent back about that picture. The website's test reads the browser's report and
+ * the phone app's check reads its video kit's (plans/45-phone-apps/09c-the-connection-check.md).
+ * Both hand over the same entries, so both are read here, by one rule.
+ */
+export function readingFrom(entries: { forEach(read: (entry: ReportEntry) => void): void }): Reading {
+  // The entry about the picture going out says which report from the far side belongs to it.
+  let remoteId: unknown;
+  let stream: unknown;
+  entries.forEach((entry) => {
+    if (entry.type === "outbound-rtp" && (entry.kind === "video" || entry.mediaType === "video")) {
+      remoteId = entry.remoteId;
+      stream = entry.ssrc;
+    }
+  });
+  let report: Reading["report"] = null;
+  entries.forEach((entry) => {
+    if (entry.type !== "remote-inbound-rtp" || !(entry.id === remoteId || (stream !== undefined && entry.ssrc === stream))) return;
+    report = {
+      // When the report arrived: this is what tells one report from the next. (Anything that is not a number is dropped by `figuresFrom`.)
+      madeAt: typeof entry.timestamp === "number" ? entry.timestamp : Number.NaN,
+      lossShare: typeof entry.fractionLost === "number" ? entry.fractionLost : null,
+      roundTripSeconds: typeof entry.roundTripTime === "number" ? entry.roundTripTime : null,
+    };
+  });
+  return { report };
+}
 
 /** The limits. Starting values, to be adjusted after real calls on real bad connections. */
 export const LIMITS = {

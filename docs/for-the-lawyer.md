@@ -1027,3 +1027,34 @@ Questions:
   A member must say yes again after such a pause; a contributor need not: is that difference
   a problem?
 
+
+## 28. The connection check in the phone apps sends the camera's picture (new, plan 45 part 09c, 28 November 2026)
+
+What the app does (`plans/45-phone-apps/09c-the-connection-check.md`): before a call, and at any
+time from the Account screen, a person can check their connection. On the website that check
+sends a made-up moving picture and does not touch the camera. A phone cannot send a made-up
+picture, so in the apps the check sends **the camera's own picture** for about 8 seconds to the
+video service (LiveKit), into a private test room that takes one participant and whose pass
+cannot receive: nobody can see it, and Connect records and keeps nothing of it. The microphone
+is not used. The screen says all of this before the check starts and while it runs. On a call's
+screen, where the person already sees their own camera before "Join", the check starts by
+itself once, on Wi-Fi. From the Account screen it starts only when pressed. Nothing about the
+answer is sent to Connect or kept.
+
+Questions:
+
+- **The sentences that say what the camera is for.** On an iPhone the phone's own question says
+  "Connect uses the camera during a one-to-one video call, so the person you are talking to can
+  see you." On Android the app says, before the phone asks, "Connect uses the camera only
+  during the call". With this check the camera's picture is also sent shortly before a call,
+  and from the Account screen outside any call. Neither sentence was changed in this part (the
+  iPhone's is built into the app). Must both name the check? Apple asks that this sentence say
+  what the camera is used for.
+- **The privacy text** (`docs/legal/astra-drafts.md`, the row "Live video and connection
+  information") says: "The separate connection test sends a generated test picture." That is
+  true of the website and not of the apps, whose check sends the camera's picture. The text
+  must say so before the apps reach anyone. Is "Connect does not keep it" the right promise
+  when the picture passes through another company's video service?
+- **Starting by itself.** On a call's screen the check sends the camera's picture without a
+  press of its own (the person has the camera switched on there, and the screen says what is
+  happening). Is a press needed first, as on the Account screen?

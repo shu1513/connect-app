@@ -679,6 +679,13 @@ export type AppRoom = {
 export type AppPass = { token: string; serverUrl: string; endsAt: string; serverNow: string };
 
 /**
+ * The pass for one connection check (plans/45-phone-apps/09c-the-connection-check.md): a private
+ * test room of its own, never a call's room. The pass can send into that room and cannot receive.
+ * What the check finds is worked out on the phone and never sent back.
+ */
+export type AppConnectionPass = { token: string; serverUrl: string };
+
+/**
  * What goes back with a press on a choice for more time, exactly as it was given: how the server said that
  * choice would be paid on a call booked with a membership. Null for any other call.
  */
