@@ -8,6 +8,9 @@ import { useOpening } from "@/lib/opening";
 import { openWebsite } from "@/lib/website";
 import { BackLink, Button, Card, Heading, Loading, Notice, Page, Problem, TextLink, Tick, Title, Words } from "@/ui/pieces";
 
+/** Said when a step's answer cannot be read: it may have been done or not. */
+const NOT_KNOWN = "We could not tell whether that was saved. Look at what the screen shows now.";
+
 /**
  * "Hosting" (plans/45-phone-apps/14-becoming-a-host.md): what a person still needs before anyone
  * can ask them for a call, where their profile stands, and the two rules a host sets. Someone who
@@ -30,10 +33,11 @@ export default function HostingScreen() {
   const [verified, setVerified] = useState<boolean | null>(null);
   const newest = useRef(0);
 
-  const read = useCallback(async () => {
+  /** Reads how things stand. Gives back whether a whole answer came. */
+  const read = useCallback(async (): Promise<boolean> => {
     const mine = ++newest.current;
     const answer = await ask<AppHosting>("/api/app/hosting");
-    if (mine !== newest.current) return;
+    if (mine !== newest.current) return true;
     if (answer.ok && isHosting(answer.data)) {
       setPage(answer.data);
       setProblem(null);
@@ -42,11 +46,12 @@ export default function HostingScreen() {
       setAgreed(false);
       setMinutes(null);
       setVerified(null);
-    } else {
-      setProblem(answer.ok ? UNREACHABLE : answer.message);
-      // Not for this person as things stand (signed out, this copy too old): the opening question says where they are.
-      if (!answer.ok && answer.code !== "unreachable") void askOpening();
+      return true;
     }
+    setProblem(answer.ok ? UNREACHABLE : answer.message);
+    // Not for this person as things stand (signed out, this copy too old): the opening question says where they are.
+    if (!answer.ok && answer.code !== "unreachable") void askOpening();
+    return false;
   }, [askOpening]);
 
   useFocusEffect(
@@ -61,8 +66,15 @@ export default function HostingScreen() {
     setBusy(name);
     setSaid(null);
     const answer = await ask<AppHostingDone>(`/api/app/hosting/${name}`, { body });
-    setSaid(answer.ok ? (typeof answer.data?.said === "string" ? answer.data.said : null) : answer.message);
-    await read();
+    // The tick never outlives a press: whatever came back, the documents are read again before it can be set anew.
+    setAgreed(false);
+    // An answer that says neither is "not known": said as that, never as done.
+    setSaid(answer.ok ? (typeof answer.data?.said === "string" ? answer.data.said : NOT_KNOWN) : answer.message);
+    // What was on the screen may no longer be so. If it cannot be read again, it is taken away: the screen then says
+    // what the step answered, and offers to read again, and shows nothing from before as standing.
+    if (!(await read())) setPage(null);
+    // A profile's state decides what the rest of the app offers (a renamed profile waits for approval again).
+    void askOpening();
     setBusy(null);
   }
 
@@ -72,6 +84,7 @@ export default function HostingScreen() {
       <Page>
         <BackLink onBack={back} />
         <Title>Hosting</Title>
+        {said ? <Notice>{said}</Notice> : null}
         {problem ? <Problem words={problem} onRetry={() => void read()} /> : <Loading />}
       </Page>
     );

@@ -9,15 +9,16 @@ import { getHostSettings } from "@/lib/payments/hosts";
 import { FREE_CANCEL_CHOICES_MINUTES } from "@/lib/payments/rules";
 
 /**
- * A typed price in dollars, as cents. -1 for what is no price: not a number, or an amount with a
- * fraction of a cent (which is refused, never rounded into a price the person did not type).
- * Nothing typed counts as zero, which the profile's own rule then refuses.
+ * A typed price in dollars, as cents. -1 for what is no price: anything but plain digits with at
+ * most two after the point. So an amount with a fraction of a cent is refused, never rounded into
+ * a price the person did not type, and neither "0x20" nor "2e1" is read as a number. Nothing
+ * typed counts as zero, which the profile's own rule then refuses.
  */
 export function priceCents(typed: unknown): number {
-  const dollars = Number(typed || 0);
-  if (!Number.isFinite(dollars)) return -1;
-  const cents = Math.round(dollars * 100);
-  return Math.abs(dollars * 100 - cents) > 1e-6 ? -1 : cents;
+  const text = typeof typed === "number" ? String(typed) : typeof typed === "string" ? typed.trim() : "";
+  if (text === "") return 0;
+  if (!/^\d{1,7}(\.\d{1,2})?$/.test(text)) return -1;
+  return Math.round(Number(text) * 100);
 }
 
 /** Whether this is one of the cancelling rules a host can choose. */

@@ -378,3 +378,49 @@ waiting; hidden and shown again; a cancelling rule saved; the change form saved.
 was removed again afterwards. iPhone simulator: the Hosting screen.
 
 **Not in this piece:** social accounts (second piece) and the photo (third piece).
+
+## Astra's look at the first piece (29 November 2026): "not ready", five points and seven smaller
+
+Astra found the server's side sound: the website's Hosting page reads and links as before,
+a stale or missing version of the Host Agreement is refused on every path, and nothing that
+must not reach the app does. The points were about the phone's screens when an answer is
+slow or lost, and about the check script.
+
+**Taken:**
+
+- *After a step, the screen could show what was no longer so* (point 1): a host hides her
+  page, the server says "hidden", and the reading that follows fails, so the screen still
+  said "Your page is public". **Changed:** when what follows a step cannot be read, the old
+  state is taken off the screen; the step's own sentence stays, with "Try again". An answer
+  that cannot be read is said as "We could not tell whether that was saved".
+- *The tick for the Host Agreement could outlive a refusal* (point 2). **Changed:** the tick
+  is cleared the moment a press comes back, before anything is read again; nothing can be
+  sent until the documents have been read anew; and "Send for approval" sends what is on the
+  screen at that moment, not what was there when its question was put.
+- *Text typed while a save was on its way was lost without a word* (point 3). **Changed:**
+  nothing can be typed or ticked while a sending is under way.
+- *The rest of the app kept an old picture of the host* (point 4): after a new display name
+  an approved host waits for approval again, and the home page still offered "available
+  now". **Changed:** the app asks its opening question again after every step that went
+  through, and when it finds an application whose answer was lost (the person is then told
+  where the profile stands, and the form becomes the one for changing it).
+- *The check script* (point 5) now makes sure, before it signs anyone up, that the website it
+  talks to writes to the very database it cleans, and removes everyone it signed up by this
+  run's own email addresses.
+- *Smaller:* a typed price is only plain digits with at most two after the point ("0x20" and
+  "20.000000001" are refused); a value of the wrong kind is refused, never read as empty; the
+  payout step says that it shows what Connect last knew; five checks were made to test what
+  they say, and the scan for forbidden words reads refusals too.
+
+**Left as it is, with the reason:**
+
+- *Leaving the form with something typed and not sent gives no warning.* The website's form
+  gives none either.
+- *The price's lowest and highest are not in the answer as numbers.* The app shows the
+  server's sentences and sends what was typed; it has no use for the numbers.
+- *No check through the app's address for "below a member's price".* The refusal is the
+  shared function's own, and `membership-check` plays it; setting up a membership here only
+  to see the same sentence pass through is more than this piece needs.
+
+**Checked again after these:** `app-hosting-check` (46 checks), lint, the type check and the
+unit tests, website and app; on the Android test phone a rule saved and the form opened.

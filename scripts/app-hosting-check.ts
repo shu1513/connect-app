@@ -80,7 +80,7 @@ function plain(path: string, options: { body?: unknown; headers?: Record<string,
   });
 }
 const asCookie = (jar: Jar) => [...jar].map(([name, value]) => `${name}=${value}`).join("; ");
-/** Everything the door answered with a yes in this run, to be read at the end for words the apps must not have. */
+/** Everything the Hosting addresses answered in this run, a refusal too, to be read at the end for words the apps must not have. */
 const answered: Array<{ path: string; text: string }> = [];
 /** A request the way the phone app sends it: to the door with its sign-in in the app's own header, to the login tool as the kit does. */
 async function asApp(path: string, options: { body?: unknown; jar?: Jar } = {}): Promise<Reply> {
@@ -93,7 +93,7 @@ async function asApp(path: string, options: { body?: unknown; jar?: Jar } = {}):
     if (kept) headers.cookie = kept;
   }
   const reply = await plain(path, { ...options, headers });
-  if (path.startsWith("/api/app/") && reply.status === 200) answered.push({ path, text: reply.text });
+  if (path.startsWith("/api/app/hosting")) answered.push({ path, text: reply.text });
   return reply;
 }
 /** A request the way a browser on our own site sends it. */
@@ -119,7 +119,24 @@ async function main() {
   if (!up || up.status !== 200) throw new Error(`The app is not running at ${BASE}. Start it first.`);
   await db.delete(schema.rateLimit);
   const { HOSTING_WORDS } = await import("../src/lib/profiles/hosting-words");
-  const { currentVersion } = await import("../src/legal/versions");
+  const { currentVersion, versionHref } = await import("../src/legal/versions");
+  const { STALE_AGREEMENTS } = await import("../src/legal/accept");
+
+  // Is the app that is running at BASE really working on this same database? A wrong port would otherwise let this
+  // script make accounts in one database and clean up in another. A row only this run knows is written here, and
+  // the app is asked to sign in as it: it can only say "wrong password" (and not "no such account" in other words)
+  // by reading this database. Nobody is signed up before this has passed.
+  {
+    const probe = `apphosting-${RUN}-probe@example.test`;
+    await db.insert(schema.user).values({ id: `ah-${RUN}-probe`, name: "Probe", email: probe, emailVerified: true });
+    const { rateLimit } = schema;
+    const before = (await db.select({ key: rateLimit.key }).from(rateLimit)).length;
+    await asApp("/api/auth/sign-in/email", { body: { email: probe, password: randomBytes(12).toString("base64url") } });
+    const counted = (await db.select({ key: rateLimit.key }).from(rateLimit)).length > before;
+    await db.delete(schema.user).where(eq(schema.user.id, `ah-${RUN}-probe`));
+    await db.delete(rateLimit);
+    if (!counted) throw new Error(`The app at ${BASE} does not write to the database "${database}". It is running against another database; nothing was changed there.`);
+  }
 
   const now = new Date();
   const made: string[] = [];
@@ -162,7 +179,7 @@ async function main() {
     check("someone who is not signed in is refused", (await asApp("/api/app/hosting")).status !== 200);
     check("no profile, and \"Getting started\" with five steps, none done", empty.profile === null && empty.start?.steps.map((one) => one.key).join(",") === "profile,identity,account,approval,calendar" && empty.start.steps.every((one) => !one.done));
     check("the profile and the ID check are done in the app; the account and the calendar on the website for now; approval is Connect's own", empty.start?.steps.map((one) => one.where).join(",") === "profile,identity,website,,website" && empty.start.onWebsite === HOSTING_WORDS.onWebsite);
-    check("the Host Agreement to accept: its name, today's version and the link to exactly that version", empty.agreements.length === 1 && empty.agreements[0].name === "host-agreement" && empty.agreements[0].version === today && empty.agreements[0].href.includes(today) && empty.box === null);
+    check("the Host Agreement to accept: its name, today's version and the link to exactly that version", empty.agreements.length === 1 && empty.agreements[0].name === "host-agreement" && empty.agreements[0].version === today && empty.agreements[0].href === versionHref("host-agreement", today) && empty.box === null);
     check("the form's limits and sentences are the server's: the name starts as the person's own, the price at $20", empty.form.name.start === hana.name && empty.form.price.start === "20.00" && empty.form.price.label === HOSTING_WORDS.priceLabel && empty.form.handle.min === 3 && empty.form.handle.max === 30 && empty.form.countries.length > 20 && empty.form.languages.length > 40 && empty.form.languagesMost === 5);
     check("the two rules as they stand for someone new: free cancelling any time, anyone may ask", empty.rules.cancel.chosen === 0 && empty.rules.cancel.choices.length === 4 && empty.rules.verified.on === false);
     check("reading wrote nothing: no settings row was made", (await settingsOf(hana)) === undefined);
@@ -173,7 +190,7 @@ async function main() {
     const form = { displayName: `Hana Hosting ${RUN}`, handle, about: "I talk about gardens.", price: "20", country: "US", languages: ["en"], sellerKind: "private", agreed: true, agreements: empty.agreements.map(({ name, version }) => ({ name, version })) };
     check("without the tick: refused, also when a version was sent along", said(await step(hana, "apply", { ...form, agreed: false })) === "refused: Please tick the box to accept the Host Agreement.");
     const stale = said(await step(hana, "apply", { ...form, agreements: [{ name: "host-agreement", version: "2001-01-01" }] }));
-    check("with a version that is not today's: refused, and told that the documents have changed", stale.startsWith("refused: ") && /changed|again/i.test(stale), stale);
+    check("with a version that is not today's: refused, and told that the documents have changed", stale === `refused: ${STALE_AGREEMENTS}`, stale);
     check("a tick with no version at all: refused", said(await step(hana, "apply", { ...form, agreements: [] })).startsWith("refused: "));
     check("without \"business or private\": refused", said(await step(hana, "apply", { ...form, sellerKind: undefined })) === "refused: Please say whether you offer calls as a business or as a private person.");
     check("a handle with a leading @ or a space, as the website's form would not send it: refused as typed", said(await step(hana, "apply", { ...form, handle: `@${handle}` })) === `refused: ${HOSTING_WORDS.handleAsTyped}` && said(await step(hana, "apply", { ...form, handle: ` ${handle}` })) === `refused: ${HOSTING_WORDS.handleAsTyped}`);
@@ -205,8 +222,9 @@ async function main() {
     await db.update(schema.hostProfiles).set({ status: "approved" }).where(eq(schema.hostProfiles.userId, hana.id));
     const approved = await read(hana);
     check("approved: her page is named, and the button offers to hide it", approved.profile?.page === `/h/${handle.toLowerCase()}` && approved.profile.words === HOSTING_WORDS.approvedPublic && approved.profile.hide === HOSTING_WORDS.hide);
-    await step(hana, "profile", { ...change, about: "Only the text changed." });
-    check("a change that keeps the name leaves an approved profile approved", (await profileOf(hana)).status === "approved");
+    check("a change that keeps the name is saved and leaves an approved profile approved", said(await step(hana, "profile", { ...change, about: "Only the text changed." })) === HOSTING_WORDS.saved && (await profileOf(hana)).about === "Only the text changed." && (await profileOf(hana)).status === "approved");
+    check("a change with a value of the wrong kind is refused, and wipes nothing", said(await step(hana, "profile", { ...change, about: 7 })) === `refused: ${HOSTING_WORDS.needsYesOrNo}` && said(await step(hana, "profile", { ...change, languages: "en" })) === `refused: ${HOSTING_WORDS.needsYesOrNo}` && (await profileOf(hana)).about === "Only the text changed." && (await profileOf(hana)).languages.join(",") === "en,fr");
+    check("a price that is no plain amount is refused, never read as another number", said(await step(hana, "profile", { ...change, price: "0x20" })) === "refused: The price must be a whole number of cents." && said(await step(hana, "profile", { ...change, price: "20.000000001" })) === "refused: The price must be a whole number of cents." && (await profileOf(hana)).pricePer15Cents === 2550);
     await step(hana, "profile", { ...change, displayName: `Hana Renamed ${RUN}` });
     check("a new display name sends an approved profile for approval again", (await profileOf(hana)).status === "pending");
     const TYPED = `typed-by-the-team-${RUN}`;
@@ -233,16 +251,19 @@ async function main() {
     check("a cancelling rule that is not on the list, or none: refused", said(await step(hana, "cancel-rule", { minutes: 45 })) === `refused: ${HOSTING_WORDS.cancelRuleChoose}` && said(await step(hana, "cancel-rule", {})) === `refused: ${HOSTING_WORDS.cancelRuleChoose}` && said(await step(hana, "cancel-rule", { minutes: "60" })) === `refused: ${HOSTING_WORDS.cancelRuleChoose}`);
     check("a listed one is saved, and shown as chosen", said(await step(hana, "cancel-rule", { minutes: 60 })) === HOSTING_WORDS.cancelRuleSaved && (await settingsOf(hana)).freeCancelMinutes === 60 && (await read(hana)).rules.cancel.chosen === 60);
     check("\"verified customers only\" without a plain yes or no: refused; with one: saved both ways", said(await step(hana, "verified-only", {})) === `refused: ${HOSTING_WORDS.needsYesOrNo}` && said(await step(hana, "verified-only", { on: true })) === HOSTING_WORDS.verifiedOn && (await read(hana)).rules.verified.on === true && said(await step(hana, "verified-only", { on: false })) === HOSTING_WORDS.verifiedOff && (await settingsOf(hana)).verifiedOnly === false);
-    check("the two rules can be set before applying, as on the website", said(await step(other, "cancel-rule", { minutes: 720 })) === HOSTING_WORDS.cancelRuleSaved && (await read(other)).rules.cancel.chosen === 720);
+    check("the two rules can be set before applying, as on the website", said(await step(other, "cancel-rule", { minutes: 720 })) === HOSTING_WORDS.cancelRuleSaved && said(await step(other, "verified-only", { on: true })) === HOSTING_WORDS.verifiedOn && (await read(other)).rules.cancel.chosen === 720 && (await read(other)).rules.verified.on === true);
     check("a step that does not exist, and a step by nobody: refused", refusal(await step(hana, "project", {})) === "not_found" && (await step(null, "hidden", { hidden: true })).status !== 200);
 
     // ----------------------------------------------------------------------
     console.log("\n6. What no answer holds");
     const all = answered.map((one) => one.text).join("\n");
-    check("no answer of this run says anything about a project, a contribution, a diary or a tip", answered.length > 10 && !/project|contribut|diary|\btips?\b/i.test(all));
+    check("no answer of this run, a refusal included, says anything about a project, a contribution, a diary or a tip", answered.length > 40 && !/project|contribut|diary|\btips?\b/i.test(all));
+    check("and none has a field for earnings or for a membership", !/"(earnings|membership|memberships|collect[a-zA-Z]*|payout[a-zA-Z]*)"\s*:/.test(all));
     check("and none holds what a person at Connect typed", !all.includes(TYPED));
   } finally {
-    const ids = made.length ? made : ["-"];
+    // Everyone this run signed up, also one whose sign-up stopped half-way: found by this run's own email addresses.
+    const mine = await db.select({ id: schema.user.id }).from(schema.user).where(like(schema.user.email, `apphosting-${RUN}-%`));
+    const ids = [...new Set([...made, ...mine.map((one) => one.id), "-"])];
     await db.delete(schema.agreementAcceptances).where(inArray(schema.agreementAcceptances.userId, ids));
     await db.delete(schema.hostSettings).where(inArray(schema.hostSettings.userId, ids));
     await db.delete(schema.hostProfiles).where(inArray(schema.hostProfiles.userId, ids));

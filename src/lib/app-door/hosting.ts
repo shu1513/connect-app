@@ -60,7 +60,8 @@ export async function hostingFor(person: { id: string; name: string; paused: boo
       : {
           title: HOSTING_WORDS.startTitle,
           intro: HOSTING_WORDS.startIntro,
-          steps: steps.map((step) => ({ key: step.key, done: step.done, words: step.text, note: step.note ?? null, where: step.done ? null : (WHERE[step.key] ?? null) })),
+          // (The payout account's state is what Connect last knew: this reading does not ask Stripe afresh.)
+          steps: steps.map((step) => ({ key: step.key, done: step.done, words: step.text, note: step.key === "payouts" ? HOSTING_WORDS.payoutsLastKnown : (step.note ?? null), where: step.done ? null : (WHERE[step.key] ?? null) })),
           onWebsite: HOSTING_WORDS.onWebsite,
         },
     agreements: agreementsToAccept("hosting", now).map(({ name, title, version, href }) => ({ name, title, version, href })),
@@ -156,12 +157,14 @@ const text = (value: unknown): string | null => (typeof value === "string" ? val
  */
 export function profileFieldsFrom(sent: Record<string, unknown>, applying: boolean): { problem: string } | { displayName: string; about: string; price: unknown; languages: string[]; sellerKind: string; handle: string; country: string; agreements: Shown | null } {
   const displayName = text(sent.displayName);
+  // A value of the wrong kind is refused, never read as empty: a malformed change must not wipe what is saved.
+  if ((sent.about !== undefined && typeof sent.about !== "string") || !Array.isArray(sent.languages) || !sent.languages.every((one) => typeof one === "string")) return { problem: HOSTING_WORDS.needsYesOrNo };
   const about = text(sent.about) ?? "";
   if (displayName === null || displayName.length < NAME_MIN || displayName.length > NAME_MAX) return { problem: `Your display name must be ${NAME_MIN} to ${NAME_MAX} characters long.` };
   if (about.length > ABOUT_MAX) return { problem: `The "about" text can be at most ${ABOUT_MAX} characters.` };
   const handle = text(sent.handle) ?? "";
   if (applying && !new RegExp(`^[A-Za-z0-9_]{${HANDLE_MIN},${HANDLE_MAX}}$`).test(handle)) return { problem: HOSTING_WORDS.handleAsTyped };
-  const languages = Array.isArray(sent.languages) ? sent.languages.filter((one): one is string => typeof one === "string") : [];
+  const languages = sent.languages as string[];
   return {
     displayName,
     about,

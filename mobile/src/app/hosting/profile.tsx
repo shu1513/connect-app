@@ -1,5 +1,5 @@
 import { router, useFocusEffect } from "expo-router";
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Alert } from "react-native";
 import type { AppChoice, AppHosting, AppHostingDone } from "../../../../src/lib/app-door/types";
 import { ask } from "@/lib/api";
@@ -28,22 +28,37 @@ export default function HostProfileScreen() {
   const [sending, setSending] = useState(false);
   const [open, setOpen] = useState<"countries" | "languages" | null>(null);
   const newest = useRef(0);
+  /** The form and the documents as they are at this moment: what a press sends, however long ago its question was put. */
+  const latest = useRef<{ form: ProfileForm | null; page: AppHosting | null }>({ form: null, page: null });
+  /** The form that was last on the screen was the one for applying. */
+  const wasApplying = useRef(false);
+  useEffect(() => {
+    latest.current = { form, page };
+    if (page) wasApplying.current = page.profile === null;
+  }, [form, page]);
 
   /** Reads what the form says and allows. `keep`: what was typed stays (after a refusal), only the tick is cleared. */
   const read = useCallback(
-    async (keep = false) => {
+    async (keep = false): Promise<boolean> => {
       const mine = ++newest.current;
       const answer = await ask<AppHosting>("/api/app/hosting");
-      if (mine !== newest.current) return;
+      if (mine !== newest.current) return true;
       if (answer.ok && isHosting(answer.data)) {
         const fresh = answer.data;
+        // An application whose answer was lost is found here: the person is told that it is on file, the form becomes
+        // the one for changing it, and the rest of the app learns that they are a host now.
+        if (wasApplying.current && fresh.profile !== null) {
+          setSaid(fresh.profile.words);
+          setForm(startOf(fresh));
+          void askOpening();
+        } else setForm((now) => (keep && now ? { ...now, agreed: false } : startOf(fresh)));
         setPage(fresh);
         setProblem(null);
-        setForm((now) => (keep && now ? { ...now, agreed: false } : startOf(fresh)));
-      } else {
-        setProblem(answer.ok ? UNREACHABLE : answer.message);
-        if (!answer.ok && answer.code !== "unreachable") void askOpening();
+        return true;
       }
+      setProblem(answer.ok ? UNREACHABLE : answer.message);
+      if (!answer.ok && answer.code !== "unreachable") void askOpening();
+      return false;
     },
     [askOpening],
   );
@@ -70,29 +85,36 @@ export default function HostProfileScreen() {
       <Page>
         <BackLink onBack={back} />
         <Title>Your host profile</Title>
-        {problem ? <Problem words={problem} onRetry={() => void read()} /> : <Loading />}
+        {said ? <Notice>{said}</Notice> : null}
+        {problem ? <Problem words={problem} onRetry={() => void read(true)} /> : <Loading />}
       </Page>
     );
   }
 
   const applying = page.profile === null;
   const { form: rules, agreements, seller } = page;
-  const change = (part: Partial<ProfileForm>) => setForm((now) => (now ? { ...now, ...part } : now));
+  // Nothing is typed or ticked while a sending is under way: what goes to the server is what is on the screen.
+  const change = (part: Partial<ProfileForm>) => (sending ? undefined : setForm((now) => (now ? { ...now, ...part } : now)));
   const labelOf = (choices: AppChoice[], value: string) => choices.find((one) => one.value === value)?.label ?? "";
 
   async function send() {
-    if (sending || !form) return;
+    // What is on the screen at this moment, not what was there when the question was put.
+    const { form: typed, page: shown } = latest.current;
+    if (sending || !typed || !shown) return;
     setSending(true);
     setSaid(null);
-    const answer = await ask<AppHostingDone>(`/api/app/hosting/${applying ? "apply" : "profile"}`, { body: applying ? applyBody(form, agreements) : changeBody(form) });
+    const answer = await ask<AppHostingDone>(`/api/app/hosting/${applying ? "apply" : "profile"}`, { body: applying ? applyBody(typed, shown.agreements) : changeBody(typed) });
     if (answer.ok && typeof answer.data?.said === "string") {
-      // Someone who has just applied is a host for the rest of the app from now on.
-      if (applying) void askOpening();
+      // A profile's state decides what the rest of the app offers: someone who has just applied is a host from now
+      // on, and an approved host who changed her name waits for approval again.
+      void askOpening();
       setDone(answer.data.said);
     } else {
       setSaid(answer.ok ? UNREACHABLE : answer.message);
-      // What is allowed and which documents are current is read again; what was typed stays, the tick does not.
-      await read(true);
+      // The tick is cleared at once: it was for the documents as they were shown. What is allowed and which
+      // documents are current is read again (what was typed stays); until that has worked, nothing can be sent.
+      setForm((now) => (now ? { ...now, agreed: false } : now));
+      if (!(await read(true))) setPage(null);
     }
     setSending(false);
   }
@@ -113,12 +135,12 @@ export default function HostProfileScreen() {
       {said ? <Notice>{said}</Notice> : null}
       {applying ? <Words soft>{rules.intro}</Words> : null}
 
-      <Field label="Display name (what people see)" value={form.displayName} onChangeText={(displayName) => change({ displayName })} maxLength={rules.name.max} />
+      <Field label="Display name (what people see)" value={form.displayName} onChangeText={(displayName) => change({ displayName })} editable={!sending} maxLength={rules.name.max} />
       {applying ? null : <Words soft>{rules.name.hint}</Words>}
 
       {applying ? (
         <>
-          <Field label="Handle (the address of your page: /h/your_handle)" value={form.handle} onChangeText={(handle) => change({ handle })} maxLength={rules.handle.max} autoCapitalize="none" autoCorrect={false} />
+          <Field label="Handle (the address of your page: /h/your_handle)" value={form.handle} onChangeText={(handle) => change({ handle })} editable={!sending} maxLength={rules.handle.max} autoCapitalize="none" autoCorrect={false} />
           <Words soft>{rules.handle.hint}</Words>
         </>
       ) : (
@@ -127,7 +149,7 @@ export default function HostProfileScreen() {
         </Words>
       )}
 
-      <Field label={`About you (up to ${rules.about.max} characters)`} value={form.about} onChangeText={(about) => change({ about })} maxLength={rules.about.max} multiline />
+      <Field label={`About you (up to ${rules.about.max} characters)`} value={form.about} onChangeText={(about) => change({ about })} editable={!sending} maxLength={rules.about.max} multiline />
 
       <Card>
         <Heading>Languages you can hold a call in</Heading>
@@ -136,7 +158,7 @@ export default function HostProfileScreen() {
         {open === "languages" ? rules.languages.map((one) => <Tick key={one.value} label={one.label} checked={form.languages.includes(one.value)} onChange={() => change({ languages: tickLanguage(form.languages, one.value, rules.languagesMost) })} />) : null}
       </Card>
 
-      <Field label={rules.price.label} value={form.price} onChangeText={(price) => change({ price })} keyboardType="decimal-pad" />
+      <Field label={rules.price.label} value={form.price} onChangeText={(price) => change({ price })} editable={!sending} keyboardType="decimal-pad" />
       {rules.price.notes.map((note) => (
         <Words key={note}>{note}</Words>
       ))}
