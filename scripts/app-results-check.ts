@@ -475,6 +475,9 @@ async function main() {
       check("the website's page says the same sentence to him", words(await page(hostEnds.id, cust.jar)).includes(`${hostName} ended this call on`) && words(await page(hostEnds.id, cust.jar)).includes(END_WORDS.money("customer", "minutes", names)!));
 
       // The customer ended it 10 minutes in: his whole booked time, and the receipt says why.
+      // Whether an answer says that somebody was reported. (Every answer's record says its times are "as reported by the
+      // video service": that sentence is about no person, and is set aside first.)
+      const saysReported = (text: string) => /reported/i.test(text.replaceAll("as reported by the video service", ""));
       const custEnds = await pastCall(host, cust, { price: 2000, endedNow: "customer" });
       await charged(custEnds, 4000, "customer_ended", 600);
       const mine = await results(custEnds.id, cust.jar);
@@ -490,14 +493,14 @@ async function main() {
       const told = await results(lowered.id, cust.jar);
       const untold = await results(lowered.id, host.jar);
       check("his report lowered the charge: his answer says so", said(told.body?.ended).endsWith(END_WORDS.money("customer", "lowered", names)!) && said(told.body?.ended).includes(`You reported ${hostName}`), said(told.body?.ended));
-      check("her answer reads like any charge by the minutes, and nowhere says that she was reported", said(untold.body?.ended).endsWith("It is charged for your time in the call up to that moment.") && !/reported/i.test(untold.reply.text) && keys(untold.body) === PARTS && rowOf(untold.body, "Why this amount") === "The time the host was in the call", said(untold.body?.ended));
+      check("her answer reads like any charge by the minutes, and nowhere says that she was reported", said(untold.body?.ended).endsWith("It is charged for your time in the call up to that moment.") && !saysReported(untold.reply.text) && keys(untold.body) === PARTS && rowOf(untold.body, "Why this amount") === "The time the host was in the call", said(untold.body?.ended));
       // He ended it and reported her, and the guard did not lower it.
       const kept = await pastCall(host, cust, { price: 2000, endedNow: "customer" });
       await db.update(schema.calls).set({ endReportEffect: "whole", endReportAt: new Date(kept.safetyEndedAt!.getTime() + MINUTE) }).where(eq(schema.calls.id, kept.id));
       await charged(kept, 4000, "customer_ended", 600);
       const keptHis = await results(kept.id, cust.jar);
       const keptHers = await results(kept.id, host.jar);
-      check("a report that did not lower it: said to him, and her answer is exactly as for a call he simply ended", said(keptHis.body?.ended).includes("Your report was saved. It does not change what this call is charged") && said(keptHers.body?.ended) === said(RESULTS_WORDS.endedNow(cust.name, kept.safetyEndedAt!, END_WORDS.money("host", "whole", names))) && !/reported/i.test(keptHers.reply.text), said(keptHis.body?.ended));
+      check("a report that did not lower it: said to him, and her answer is exactly as for a call he simply ended", said(keptHis.body?.ended).includes("Your report was saved. It does not change what this call is charged") && said(keptHers.body?.ended) === said(RESULTS_WORDS.endedNow(cust.name, kept.safetyEndedAt!, END_WORDS.money("host", "whole", names))) && !saysReported(keptHers.reply.text), said(keptHis.body?.ended));
 
       // The screen of three choices now points to this screen with both of its lines about the money.
       const settled = (await asApp(`/api/app/calls/${custEnds.id}/ended`, { jar: cust.jar })).json as AppEndedScreen | null;
