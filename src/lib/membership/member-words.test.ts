@@ -1,0 +1,186 @@
+import { describe, expect, it, vi } from "vitest";
+
+// The money formatter lives beside code that reads the database; nothing here reads anything.
+vi.mock("@/db", () => ({ db: {}, schema: {} }));
+
+import type { MembershipMonth } from "@/db/schema";
+import type { Part } from "@/lib/booking/book-words";
+import { MEMBER_BOOK_WORDS, MEMBER_WORDS, PAUSED_WHY, payBackState, standingWords } from "./member-words";
+
+/** A sentence in parts as plain words: a moment as <its ISO time>, stressed words between stars. */
+const plain = (parts: Part[]) => parts.map((part) => (typeof part === "string" ? part : "bold" in part ? `*${part.bold}*` : `<${part.time}>`)).join("");
+const at = new Date("2026-12-01T10:00:00.000Z");
+const later = new Date("2026-12-31T10:00:00.000Z");
+const T = "<2026-12-01T10:00:00.000Z>";
+const L = "<2026-12-31T10:00:00.000Z>";
+
+const month = (over: Partial<MembershipMonth>): MembershipMonth =>
+  ({ id: "m", number: 2, status: "running", endedHow: null, problem: null, pricePer15Cents: 750, includedMinutes: 120, totalCents: 6000, takenCents: 6000, takenAt: at, startsAt: at, endsAt: later, usedCents: 1500, setAsideCents: 750, freeCents: 3000, expiredCents: 0, paidBackCents: 500, toPayBackCents: 250, dispute: "none", ...over }) as MembershipMonth;
+
+/**
+ * The website's membership pages say these sentences exactly. They were written inside the pages
+ * until plans/45-phone-apps/13-memberships.md moved them here for the phone app to be sent the
+ * same ones: each is pinned as the page had it, so that the move changed no word and no figure.
+ */
+describe("the sentences of a member's own membership, word for word as the website's pages had them", () => {
+  it("names it for the website, and for the app as what it is", () => {
+    expect(MEMBER_WORDS.title("Maya")).toBe("Your membership with Maya");
+    expect(MEMBER_WORDS.appName("Maya")).toBe("Membership: monthly talk time with Maya");
+  });
+
+  it("an invitation, the card step and the end", () => {
+    expect(plain(MEMBER_WORDS.invitedOpen("Maya", at))).toBe(`Maya has invited you. The invitation is open until ${T}.`);
+    expect(MEMBER_WORDS.invitationOver).toBe("The invitation has run out. You are not a member, and nothing was charged.");
+    expect(MEMBER_WORDS.joining).toBe("You are at the card step: you are not a member until your card is entered and the first month is held on it.");
+    expect(plain(MEMBER_WORDS.ended("the host ended it", "Maya"))).toBe("*Ended: the host ended it.* You are not charged for it again. It cannot be resumed or switched back on; coming back needs a new invitation from Maya. Your receipts, and anything paid back, are below.");
+    expect(plain(MEMBER_WORDS.ended(null, "Maya"))).toContain("*Ended.* You are not charged");
+  });
+
+  it("a month that has started: the time left, a hold and its deadline", () => {
+    expect(plain(MEMBER_WORDS.timeLeft(120, later, 750))).toBe(`*2 hours left this month*, until ${L}. Your price is $7.50 per 15 minutes.`);
+    expect(plain(MEMBER_WORDS.held(6000, at))).toBe(`This month's $60.00 is *held on your card, not yet taken*. It is taken when you make your first booking of the month, or on ${T}, whichever comes first.`);
+    expect(plain(MEMBER_WORDS.held(6000, null))).toBe("This month's $60.00 is *held on your card, not yet taken*. It is taken when you make your first booking of the month.");
+    expect(plain(MEMBER_WORDS.troubled(later))).toBe(`There is a problem with this month's payment, and we are looking into it. Until it is settled, this month's time cannot be booked. You do not need to do anything; we will write to you. The month runs until ${L}.`);
+    expect(MEMBER_WORDS.frozen).toBe("This month is frozen, because its payment is disputed with your bank. Until that is settled its time cannot be booked, used or paid back.");
+    expect(MEMBER_WORDS.cannotBook("Maya")).toBe("No new bookings can be made at the moment, because Maya's page is being checked. Your membership, your time and your receipts stay as they are.");
+  });
+
+  it("whether it renews, and what stops it", () => {
+    expect(MEMBER_WORDS.nextTitle(false)).toBe("Your next payment");
+    expect(MEMBER_WORDS.nextTitle(true)).toBe("It does not renew");
+    expect(MEMBER_WORDS.nextPayment(6000, "2 hours", "$7.50")).toBe("$60.00 for 2 hours, at $7.50 per 15 minutes, is held on your card when this month ends.");
+    expect(MEMBER_WORDS.renewsIfAccepted("Maya")).toBe("Your membership renews on that day only if you accept the smaller time Maya offered (below). Otherwise it is paused then.");
+    const { before, stress, after } = MEMBER_WORDS.youCancelled;
+    expect(`${before}${stress}X${after}`).toBe("You cancelled. Your membership ends on X and is then paused. Until then nothing changes: your bookings stay, and the time you have left can still be booked and used. No new month is charged.");
+    expect(MEMBER_WORDS.hostPaused("Maya")).toBe("Maya has paused your membership after this month. Only Maya can take that back. You can resume by yourself afterwards, when there is room.");
+    expect(MEMBER_WORDS.keepClosed("Maya", false)).toBe("\"Keep my membership\" is not open at the moment, because Maya is not offering a membership right now. If that changes before this month ends, the button is here again. Otherwise your membership is paused then, and you can resume it later.");
+    expect(MEMBER_WORDS.keepClosed("Maya", true)).toContain("because memberships are not being renewed at the moment.");
+    expect(plain(MEMBER_WORDS.keepNext(6000, "2 hours", later, "Maya"))).toBe(`Your next payment would be $60.00 for 2 hours, on ${L}. It needs room in Maya's hours for your next month.`);
+  });
+
+  it("cancelling, both ways, with what each does", () => {
+    expect(MEMBER_WORDS.cancelIntro("$7.50", "2 hours", "Maya")).toBe("Your price of $7.50 per 15 minutes and your 2 hours a month are yours while your membership goes on. If you cancel and come back later, you get Maya's membership as it is then.");
+    expect(plain(MEMBER_WORDS.cancelAtEndWhat(later, true))).toBe(`"Cancel at the end of the month" stops the renewal. Until ${L} nothing changes; that day your membership is paused. The amount held for this month is still taken: the month is yours.`);
+    expect(plain(MEMBER_WORDS.cancelAtEndWhat(later, false))).toBe(`"Cancel at the end of the month" stops the renewal. Until ${L} nothing changes; that day your membership is paused.`);
+    expect(plain(MEMBER_WORDS.cancelNowWhat(at))).toBe(`"Cancel now" lets the hold on your card go and pauses your membership today. Nothing is charged for this month. It is offered until ${T}, and only while nothing has been booked from this month.`);
+    expect(MEMBER_WORDS.cancelAtEnd).toBe("Cancel at the end of the month");
+    expect(MEMBER_WORDS.cancelNow).toBe("Cancel now, nothing is charged");
+  });
+
+  it("a payment that did not go through, and a pause with its reason", () => {
+    expect(plain(MEMBER_WORDS.unpaid(true))).toBe("*Your monthly payment did not go through.* Your bank wants you to approve it yourself. Until it does you have no member time and cannot book as a member.");
+    expect(plain(MEMBER_WORDS.unpaid(false))).toBe("*Your monthly payment did not go through.* Until it does you have no member time and cannot book as a member.");
+    expect(MEMBER_WORDS.payNow(6000)).toBe("Pay now: $60.00");
+    expect(plain(MEMBER_WORDS.unpaidUntil(at, later))).toBe(`We also try your card again on ${T}. If no payment has gone through by ${L}, your membership is paused. Nothing is charged while it is paused.`);
+    expect(plain(MEMBER_WORDS.unpaidUntil(null, later))).toBe(`If no payment has gone through by ${L}, your membership is paused. Nothing is charged while it is paused.`);
+    expect(plain(MEMBER_WORDS.paused("payment", "Maya"))).toBe("*Paused, because the monthly payment did not go through.* It costs nothing and gives no member time. You can still book Maya like any customer.");
+    expect(plain(MEMBER_WORDS.paused(null, "Maya"))).toBe("*Paused.* It costs nothing and gives no member time. You can still book Maya like any customer.");
+  });
+
+  it("paused with an account: the same sentence whichever of the two accounts it was, and what resuming brings back", () => {
+    expect(plain(MEMBER_WORDS.paused("account", "Maya"))).toBe("*Paused, because one of the two accounts was paused.* It costs nothing and gives no member time. You can resume once that pause is over; we write to you then.");
+    expect(MEMBER_WORDS.pausedResuming("account", "Maya")).toBe("When you resume you come back with the time you had, at the price you had (or at Maya's member price of that day, if that is lower): you tick the box, enter a card, and a new month starts.");
+    expect(MEMBER_WORDS.pausedResuming("payment", "Maya")).toBe("Resuming is like joining again: you get Maya's membership as it is then, tick the box, enter a card, and a new month starts.");
+    expect(MEMBER_WORDS.resumeKept("Maya")).toBe("Your membership was paused because one of the two accounts was paused, so you come back as you were: with the time you had, at the price you had (or at Maya's member price of today, if that is lower). A new month starts today.");
+    expect(PAUSED_WHY.account).not.toMatch(/your|the host's|member's/);
+  });
+
+  it("an offer of less time", () => {
+    expect(plain(MEMBER_WORDS.offer("Maya", 60, 120, 3000, 6000, later))).toBe(`Maya is cutting their hours. They offer you 1 hour a month instead of 2 hours, at your same price. You would pay $30.00 a month instead of $60.00, from your next month on ${L}. Answer before then. The month you paid for does not change either way.`);
+    expect(MEMBER_WORDS.offerAccept(60)).toBe("Accept 1 hour a month");
+    expect(MEMBER_WORDS.offerDecline).toBe("No thanks");
+  });
+
+  it("a month's receipt in each state", () => {
+    expect(plain(MEMBER_WORDS.receiptHead(month({})))).toBe(`Month 2: ${T} to ${L}`);
+    expect(plain(MEMBER_WORDS.receipt(month({}), null))).toBe(`2 hours at $7.50 per 15 minutes: $60.00. $60.00 paid on ${T}.`);
+    expect(plain(MEMBER_WORDS.receipt(month({ status: "held", takenCents: null, takenAt: null }), at))).toBe(`2 hours at $7.50 per 15 minutes: $60.00. Held on your card, not yet taken (taken at your first booking, or on ${T}).`);
+    expect(plain(MEMBER_WORDS.receipt(month({ status: "to_pay", takenCents: null }), null))).toBe("2 hours at $7.50 per 15 minutes: $60.00. Not paid yet.");
+    expect(plain(MEMBER_WORDS.receipt(month({ status: "given_up", endedHow: "cancel_now", takenCents: null }), null))).toBe("2 hours at $7.50 per 15 minutes: $60.00. Nothing was charged, because you chose \"Cancel now\".");
+    expect(plain(MEMBER_WORDS.receipt(month({ status: "given_up", endedHow: "account_paused", takenCents: null }), null))).toContain("because the membership was paused with one of the two accounts.");
+    expect(plain(MEMBER_WORDS.receipt(month({ status: "given_up", endedHow: "something new", takenCents: null }), null))).toBe("2 hours at $7.50 per 15 minutes: $60.00. Nothing was charged.");
+    expect(plain(MEMBER_WORDS.receipt(month({ problem: "x", takenCents: 100 }), null))).toBe("2 hours at $7.50 per 15 minutes: $60.00. This month's payment has a problem that we are looking into; $1.00 was taken so far.");
+    expect(MEMBER_WORDS.receiptPlaces(month({}))).toBe("Used on calls: $15.00. Set aside for booked calls: $7.50. Not used yet: $30.00. Expired: $0.00. Paid back: $5.00, and $2.50 is on its way back to your card.");
+    expect(MEMBER_WORDS.receiptPlaces(month({ toPayBackCents: 0 }))).toBe("Used on calls: $15.00. Set aside for booked calls: $7.50. Not used yet: $30.00. Expired: $0.00. Paid back: $5.00.");
+  });
+
+  it("the invitation, the card step, resuming and paying", () => {
+    expect(plain(MEMBER_WORDS.inviteWhat("Maya", at))).toBe(`A membership is a fixed amount each month, and that money is your talk time with Maya at a lower price. Calls you book with it are booked at once. This invitation is open until ${T}. Nothing is charged unless you join.`);
+    expect(MEMBER_WORDS.terms(6000, 120)).toBe("$60.00 a month for 2 hours of calls");
+    expect(MEMBER_WORDS.termsPrices(750, "Maya", 1000, 8000)).toBe("Your member price is $7.50 per 15 minutes. Maya's regular price is $10.00 per 15 minutes, so the same time would cost $80.00 the ordinary way.");
+    expect(plain(MEMBER_WORDS.cardWhat(6000, 120, "Maya", false))).toBe("*$60.00 a month for 2 hours* of calls with Maya. Enter your card: the first month's amount is then held on it, and your membership starts at that moment.");
+    expect(plain(MEMBER_WORDS.cardWhat(6000, 120, "Maya", true))).toBe("*$60.00 a month for 2 hours* of calls with Maya.");
+    expect(MEMBER_WORDS.cardOver.startsWith("The time for the card step is over. We are checking with the bank")).toBe(true);
+    expect(MEMBER_WORDS.cardButton(6000)).toBe("Hold $60.00 and start my membership");
+    expect(plain(MEMBER_WORDS.payWhat(6000, 120, "Maya", false))).toBe("*$60.00 for 2 hours* of calls with Maya: your next month. The payment did not go through. Until it does you have no member time.");
+    expect(MEMBER_WORDS.nothingToPay("paused")).toBe("There is nothing to pay here at the moment. Your membership is paused; nothing is charged while it is paused, and you can resume it from its page.");
+    expect(MEMBER_WORDS.payButton(6000)).toBe("Hold $60.00 for this month");
+  });
+});
+
+describe("money on its way back to a member's card, line by line", () => {
+  const line = { amountCents: 500, reason: "Your membership ended, so the time you had not used is paid back.", finishedAt: at };
+
+  it("is 'paid' only once the bank has called it paid", () => {
+    expect(payBackState({ status: "done", lastFailedAt: null }, { dispute: "none" })).toBe("paid");
+    expect(payBackState({ status: "at_stripe", lastFailedAt: null }, { dispute: "none" })).toBe("on_its_way");
+    expect(payBackState({ status: "owed", lastFailedAt: null }, { dispute: "none" })).toBe("owed");
+  });
+
+  it("waits for a person when a try failed, or while the month's payment is disputed", () => {
+    expect(payBackState({ status: "owed", lastFailedAt: at }, { dispute: "none" })).toBe("waiting");
+    expect(payBackState({ status: "owed", lastFailedAt: null }, { dispute: "open" })).toBe("waiting");
+    expect(payBackState({ status: "owed", lastFailedAt: null }, { dispute: "lost" })).toBe("waiting");
+    expect(payBackState({ status: "owed", lastFailedAt: null }, { dispute: "won" })).toBe("owed");
+    // A line that is paid stays paid, whatever happens to the month afterwards.
+    expect(payBackState({ status: "done", lastFailedAt: at }, { dispute: "open" })).toBe("paid");
+  });
+
+  it("says each state in its own sentence, and never 'paid back' for one that is not", () => {
+    expect(plain(MEMBER_WORDS.payBack(line, "paid"))).toBe(`$5.00 paid back to your card on ${T}. Your membership ended, so the time you had not used is paid back.`);
+    for (const state of ["owed", "on_its_way"] as const) {
+      expect(plain(MEMBER_WORDS.payBack(line, state))).toBe("$5.00 is being paid back to your card. Your membership ended, so the time you had not used is paid back.");
+    }
+    const waiting = plain(MEMBER_WORDS.payBack(line, "waiting"));
+    expect(waiting.startsWith("$5.00 is to be paid back to your card, and could not be sent yet.")).toBe(true);
+    for (const state of ["owed", "on_its_way", "waiting"] as const) expect(plain(MEMBER_WORDS.payBack(line, state)).startsWith("$5.00 paid back")).toBe(false);
+  });
+});
+
+describe("what a member reads before booking from their membership's time", () => {
+  const points = (heldCents: number | null, hostToo: boolean) => MEMBER_BOOK_WORDS.points({ hostName: "Maya", minutes: 30, heldCents, freeCancelMinutes: 60, monthEndsAt: later, hostToo }).map(plain);
+
+  it("says the points as the website's page had them", () => {
+    expect(points(null, false)).toEqual([
+      "*The call is booked at once.* Maya does not need to accept it.",
+      "After the call, your membership time is used for the time Maya was in the call during the booked time, never more than these 30 minutes. *That includes time they spend waiting if you are late or do not join.* If they are late, leave early or do not show up, that time comes back to you.",
+      expect.stringContaining("End call now"),
+      "You can cancel for free until 1 hour before the call starts, and the time goes back to your membership. After that, cancelling uses all the time you booked.",
+      `The call must end before your month ends, on ${L}.`,
+    ]);
+    expect(MEMBER_BOOK_WORDS.paid(30, 1500, 6000)).toBe("Uses 30 minutes of your membership ($15.00 of the $60.00 you have left)");
+  });
+
+  it("says that a first booking takes a month's held money, and only then", () => {
+    expect(points(6000, false)[1]).toBe("This is your first booking of this month, so the $60.00 that is held on your card is *taken now*, before the call is booked. After that, \"Cancel now\" is no longer possible for this month.");
+    expect(points(null, false).some((point) => point.includes("taken now"))).toBe(false);
+    expect(points(null, true).at(-1)).toBe("*You are a host too:* nobody can book you during this call, and requests to you for that time end.");
+  });
+});
+
+describe("the rule above all others", () => {
+  it("nothing a member is told about a membership is about a project, a contribution, a diary or a tip", () => {
+    const said: string[] = [];
+    const collect = (value: unknown): void => {
+      if (typeof value === "string") said.push(value);
+      else if (Array.isArray(value)) value.forEach(collect);
+      else if (value && typeof value === "object") Object.values(value).forEach(collect);
+    };
+    collect(Object.values(MEMBER_WORDS).filter((entry) => typeof entry !== "function"));
+    collect(Object.values(MEMBER_BOOK_WORDS).filter((entry) => typeof entry !== "function"));
+    collect(Object.values(PAUSED_WHY));
+    collect(["invited", "joining", "active", "unpaid", "paused", "ended"].map((status) => standingWords({ status, memberStoppedAt: null })));
+    expect(said.length).toBeGreaterThan(40);
+    for (const sentence of said) expect(sentence).not.toMatch(/project|contribut|diary|\btips?\b|gift/i);
+  });
+});

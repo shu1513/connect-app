@@ -49,6 +49,10 @@ function Opened() {
           <Stack.Screen name="(tabs)" />
           <Stack.Screen name="book/[handle]" />
           <Stack.Screen name="bookings/[id]" />
+          {/* Memberships, the member's side: the list, one membership, and booking from its time. */}
+          <Stack.Screen name="memberships/index" />
+          <Stack.Screen name="memberships/[id]" />
+          <Stack.Screen name="member-book/[handle]" />
           <Stack.Screen name="requests" />
           <Stack.Screen name="calls/[id]" />
           {/* The call itself: no swiping back out of it by accident (the buttons on the screen leave it). */}

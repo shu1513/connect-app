@@ -16,7 +16,7 @@ import { formatMoney } from "@/lib/payments/access";
 import { HostPhoto } from "@/components/host-photo";
 import { Rating } from "@/components/rating";
 import { gatherHostPage, hostProfileFor } from "@/lib/profiles/host-page";
-import { ASK_WORDS, askTitle, callWords, lengthChoice, membershipStateWords, notTakingWords, priceWords } from "@/lib/profiles/host-page-words";
+import { ASK_WORDS, askTitle, callWords, lengthChoice, membershipLinkWords, membershipStateWords, notTakingWords, priceWords } from "@/lib/profiles/host-page-words";
 import { sellerLine } from "@/lib/profiles/profiles";
 import { firstLines } from "@/lib/projects/rules";
 import { getUser } from "@/lib/session";
@@ -204,7 +204,7 @@ export default async function HostPublicPage(props: PageProps<"/h/[handle]">) {
           </p>
           <p className="mt-3">
             <Link href={own.status === "unpaid" ? `/memberships/${own.id}/pay` : own.status === "paused" ? `/memberships/${own.id}` : `/h/${profile.handle}/membership`} className={warm.secondary}>
-              {own.status === "joining" ? "Go to the card step" : own.status === "unpaid" ? "Pay now" : "See your membership, or resume it"}
+              {membershipLinkWords(own.status)}
             </Link>
           </p>
         </section>
@@ -220,7 +220,7 @@ export default async function HostPublicPage(props: PageProps<"/h/[handle]">) {
           {own && (
             <p className="mt-1 text-sm">
               <Link href={`/memberships/${own.id}`} className="underline underline-offset-2">
-                Your receipts, your next payment, and cancelling
+                {membershipLinkWords("active")}
               </Link>
             </p>
           )}

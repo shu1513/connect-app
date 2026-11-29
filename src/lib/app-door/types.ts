@@ -341,6 +341,12 @@ export type AppHostPage = {
    * when memberships are switched off for the apps (the page then reads as to someone who is no member).
    */
   membership: {
+    /** The viewer's own membership with her: what the app asks its screen by (GET /api/app/memberships/[id]). */
+    id: string;
+    /** What the app calls it: "Membership: monthly talk time with Maya". */
+    title: string;
+    /** The words of the way to the membership's own screen. */
+    open: string;
     /** She has invited this viewer: until when the invitation is open. */
     invitedUntil: string | null;
     /** A membership that is not (or not yet) running, in words. */
@@ -479,6 +485,13 @@ export type AppBooking = {
   /** The link to the report form ("Report Maya"), once the request was sent or became a call; null for one that never reached the host. */
   report: string | null;
   block: { label: string; sure: string; yes: string; no: string } | null;
+  /**
+   * For the member whose booking waits for its month's payment (the first booking of a month takes the month's
+   * money first): what that means, and the button that carries on from wherever it stopped
+   * (POST /api/app/bookings/[id]/finish). Null at every other stage, for the host, and where the apps may not
+   * take a month's money.
+   */
+  finish: { words: string; button: string } | null;
   /** While the request can still change by itself: how often the app asks again. */
   refreshSeconds: number | null;
   /** What was just done, in the answer to a step ("Your request was taken back…"); null otherwise. */
@@ -977,3 +990,152 @@ export type AppRefundAsked = { state: "sent" | "changed"; notice: string };
  * `sure: true`, it is carried out, and `notice` says what the record says.
  */
 export type AppRefundStep = { ask: { title: string; words: string; yes: string; no: string }; notice: null } | { ask: null; notice: string };
+
+/**
+ * A question the app asks once more before it sends a step that cannot be taken back
+ * (plans/45-phone-apps/13-memberships.md): its heading, what the step does in the server's own
+ * sentence, and the two answers.
+ */
+export type AppSure = { title: string; words: AppPart[]; yes: string; no: string };
+
+/** The answer of GET /api/app/memberships: a person's own memberships as a member, the newest first. */
+export type AppMembershipList = {
+  title: string;
+  /** What to say when there is none; null when there is one. */
+  empty: string | null;
+  memberships: Array<{ id: string; /** "Membership: monthly talk time with Maya" */ title: string; /** Where it stands, in a few words. */ standing: string }>;
+};
+
+/**
+ * What a person agrees to before joining or resuming, every word of it the server's
+ * (plans/45-phone-apps/13-memberships.md, decision 3): what the membership is, the sentences of
+ * the agreement, the box to tick, and the version of that wording, which goes back with the
+ * press. The app holds no copy: a press with an older version is refused, and the screen is read
+ * again with the new words, to be ticked again.
+ */
+export type AppMembershipAgree = {
+  title: string;
+  lines: AppPart[][];
+  /** "$60.00 a month for 2 hours of calls", and the member price beside the regular one. */
+  terms: { headline: string; prices: string };
+  /** The sentences of the agreement, in order. */
+  sentences: string[];
+  /** The words beside the box. */
+  box: string;
+  /** Which wording that is; handed back with the press. */
+  wording: string;
+  /** Makes a press sent twice count once. The app keeps the first one it was given for as long as the screen stands. */
+  requestId: string;
+  button: string;
+  small: string;
+};
+
+/**
+ * One amount that goes back to a member's card, with where it stands
+ * (plans/45-phone-apps/13-memberships.md, decision 11). "paid": the bank has called it paid, and
+ * nothing else is ever shown as paid. "waiting": it could not be sent yet, and a person at Connect
+ * is shown it.
+ */
+export type AppPayBack = { state: "owed" | "on_its_way" | "paid" | "waiting"; words: AppPart[] };
+
+/**
+ * The answer of GET /api/app/memberships/[id]: one membership for its member, as the website's
+ * pages show it (the membership's page, the invitation, the card step, resuming, paying a month
+ * that did not go through). Every sentence and figure is the server's; the app adds nothing up.
+ *
+ * A step that the apps' switch does not allow is not in the answer, and is refused by the server
+ * all the same. Seeing the membership and cancelling it are there in every position of the switch.
+ */
+export type AppMembership = {
+  id: string;
+  /** "Membership: monthly talk time with Maya" */
+  title: string;
+  /** Where it stands, for the app's own checks. Never shown. */
+  status: "invited" | "joining" | "active" | "unpaid" | "paused" | "ended";
+  /** The state's own sentences, in order. `alert`: something is wrong and is being looked into. `soft`: smaller. */
+  lines: Array<{ words: AppPart[]; alert?: true; soft?: true }>;
+  /** Booking a call with the membership: the way to the host's page, where its times are. */
+  book: { label: string; handle: string } | null;
+  /** For a month that has started: whether it renews, and the next payment. */
+  renewal: { title: string; lines: AppPart[][] } | null;
+  /** "Keep my membership", with what it does. */
+  keep: { button: string; words: AppPart[] } | null;
+  /**
+   * Cancelling: at the end of the month (`atEnd`), and, while a month's money is only held, at once
+   * (`now`). Each with what it does. `sure`: the question to ask first; null where the step can be taken back.
+   * `month` goes back with "Cancel now": it is for the month the screen showed.
+   */
+  cancel: {
+    title: string;
+    intro: string | null;
+    atEnd: { button: string; words: AppPart[]; sure: AppSure | null } | null;
+    now: { button: string; words: AppPart[]; month: string; sure: AppSure } | null;
+  } | null;
+  /** A host's offer of less time. `offerId` goes back with the answer. A button the switch does not allow is null. */
+  offer: { title: string; words: AppPart[]; small: string; offerId: string; accept: { button: string; sure: AppSure } | null; decline: { button: string; sure: AppSure } | null } | null;
+  /**
+   * A month that can be paid from the app: the first month's card step, or a month that did not go through.
+   * `month` goes back with the press (POST …/pay). The four sentences are for after Stripe's sheet has closed.
+   */
+  pay: { title: string | null; lines: AppPart[][]; small: string; button: string; month: string; givenUp: string; failed: string; notConfirmed: string; checkAgain: string } | null;
+  /** A payment whose time is over, while the bank is being asked what became of it: the button that asks again (POST …/pay-check). */
+  check: { button: string; month: string } | null;
+  /** An open invitation: what the person agrees to, and the host's next open times. `invite` goes back with "Join". */
+  join: (AppMembershipAgree & { invite: string; times: { title: string; none: string | null; starts: string[] } }) | null;
+  /** A paused membership that can be resumed. The offer's version and the terms shown go back with "Resume", exactly as given. */
+  resume: (AppMembershipAgree & { offerVersion: number; shown: { price: number; minutes: number } }) | null;
+  /** The monthly receipts, the newest first, each with what goes back to the card. */
+  receipts: { title: string; none: string | null; months: Array<{ head: AppPart[]; lines: AppPart[][]; payBacks: AppPayBack[] }> };
+  /** Said when it cannot be told what became of a step: never as a refusal, never as done. `lookAgain` reads everything again. */
+  notKnown: string;
+  lookAgain: string;
+  /** While the screen can change by itself: how often the app asks again. */
+  refreshSeconds: number | null;
+  /** What was just done, in the answer to a step; null otherwise. */
+  notice: string | null;
+};
+
+/**
+ * The answer of a membership step that needs the question asked first (POST …/cancel, cancel-now,
+ * accept-offer, decline-offer sent without `sure`): nothing was done.
+ */
+export type AppMembershipAsk = { ask: AppSure };
+
+/** The answer of POST …/join, resume and pay: what Stripe's sheet needs to hold the month's amount, and the month it is for. */
+export type AppMembershipPay = { membershipId: string; month: string; clientSecret: string; publishableKey: string; merchant: string };
+
+/**
+ * The answer of GET /api/app/hosts/[handle]/member-book: what a member reads before booking a
+ * call from their membership's time (plans/45-phone-apps/13-memberships.md, decision 9). The
+ * words about the call's charge come with their version, which goes back with the booking: a
+ * booking that comes without the version in force is refused, and the screen is read again.
+ */
+export type AppMemberBook =
+  /** The time cannot be booked (any more), or this person has no membership time to book from. */
+  | { kind: "gone"; title: string; button: string }
+  /** The identity check comes first. */
+  | { kind: "confirm_id"; title: string; words: string; small: string; button: string }
+  | {
+      kind: "ok";
+      title: string;
+      startsAt: string;
+      minutes: number;
+      /** "a time for members only", or null. */
+      membersOnly: string | null;
+      /** The start in the host's own time zone, in words. */
+      hostTime: string;
+      paid: { label: string; words: string };
+      pointsTitle: string;
+      seller: string | null;
+      points: AppPart[][];
+      button: string;
+      /** The version of the words above about the call's charge. */
+      wordsVersion: string;
+      /** Makes a booking sent twice count once. */
+      requestKey: string;
+      /** The price and the cancelling rule this summary showed, handed back as they are. */
+      seen: { price: number; freeCancel: number };
+    };
+
+/** The answer of POST /api/app/hosts/[handle]/member-book: the booking, to open its screen, and what to say there. */
+export type AppMemberBooked = { id: string; outcome: "booked" | "paying" | "not_booked"; notice: string | null };

@@ -10,6 +10,7 @@ import { db, schema } from "@/db";
 import type { Membership, MembershipMonth } from "@/db/schema";
 import { whenFor } from "@/lib/booking/emails";
 import { queueEmail } from "@/lib/email";
+import { PAUSED_WHY } from "./member-words";
 import { ACCOUNT_PAUSE, timeWords } from "./rules";
 
 export { timeWords };
@@ -75,22 +76,9 @@ export async function queuePaymentFailedEmail(tx: Writer, membership: Membership
 // The reason a membership carries when it was paused because one of its two accounts was paused (plans/53).
 export { ACCOUNT_PAUSE };
 
-/** Why a membership is paused, in the words said to its member (the email, and the member's page). */
-export const PAUSED_WHY: Record<string, string> = {
-  // Never which of the two, and never why that account was paused.
-  [ACCOUNT_PAUSE]: "one of the two accounts was paused",
-  payment: "the monthly payment did not go through",
-  cancel_now: "you cancelled it",
-  member: "you cancelled it, and the month you paid for has ended",
-  host: "the host paused it",
-  // Said as what happened, not as how things stand now: the membership may be on again by the time this is read.
-  offer_off: "the host switched the membership off",
-  switch: "memberships are not being renewed at the moment",
-  no_room: "the host's hours no longer have room for it",
-  offer: "the offer of less time was not accepted",
-  hold_lost: "your bank released the hold on your card before the payment was taken",
-  card_step: "the card step was not finished in time",
-};
+// Why a membership is paused, in the words said to its member: one table for the email here and for the
+// member's page and the phone app (member-words.ts).
+export { PAUSED_WHY };
 
 /** The membership is paused: why, and that it can be resumed. To the member, and to the host. */
 export async function queuePausedEmail(tx: Writer, membership: Membership, reason: string): Promise<void> {

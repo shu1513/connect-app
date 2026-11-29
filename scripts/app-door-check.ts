@@ -509,11 +509,11 @@ async function main() {
       // Before the founder has saved anything there is no row at all.
       await db.delete(schema.siteSwitches).where(eq(schema.siteSwitches.id, 1));
       const none = (await start()).body!;
-      check("with no switch ever saved: memberships on, tips off, available now on, nobody too old", none.switches.memberships === "on" && none.switches.tips === false && none.switches.availableNow === true && none.updateNeeded === false, JSON.stringify(none));
+      check("with no switch ever saved: memberships off (nobody joins in an app before part 13c), tips off, available now on, nobody too old", none.switches.memberships === "off" && none.switches.tips === false && none.switches.availableNow === true && none.updateNeeded === false, JSON.stringify(none));
       // A row made by something else, with the apps' fields left to the database's own starting values.
       await db.insert(schema.siteSwitches).values({ id: 1 });
       const [bornRow] = await db.select().from(schema.siteSwitches).where(eq(schema.siteSwitches.id, 1));
-      check("the database starts the apps' switches as: memberships on, tips off, available now on, no oldest version", bornRow.appMemberships === "on" && bornRow.appTips === false && bornRow.appAvailableNow === true && bornRow.appOldestVersion === "", JSON.stringify([bornRow.appMemberships, bornRow.appTips, bornRow.appAvailableNow, bornRow.appOldestVersion]));
+      check("the database starts the apps' switches as: memberships off, tips off, available now on, no oldest version", bornRow.appMemberships === "off" && bornRow.appTips === false && bornRow.appAvailableNow === true && bornRow.appOldestVersion === "", JSON.stringify([bornRow.appMemberships, bornRow.appTips, bornRow.appAvailableNow, bornRow.appOldestVersion]));
       const born = (await start()).body!;
       check("the database's own starting values say the same", JSON.stringify(born.switches) === JSON.stringify(none.switches) && born.updateNeeded === false, JSON.stringify(born.switches));
 

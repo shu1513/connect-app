@@ -173,7 +173,10 @@ function OneHostPage({ handle }: { handle: string }) {
     );
   }
   if (!page) return problem ? <Problem words={problem} onRetry={() => void load()} /> : <Loading />;
-  const member = page.membership?.member ?? null;
+  const membership = page.membership;
+  const member = membership?.member ?? null;
+  /** The viewer's own membership with this host, on its own screen: the invitation, the card step, paying, cancelling, the receipts. */
+  const openMembership = () => (membership ? router.push({ pathname: "/memberships/[id]", params: { id: membership.id } }) : undefined);
   const availableNow = page.now !== null && clock < nowUntil ? page.now : null;
   // The heading over the ordinary way of asking goes with what is shown above it.
   const askHeading = page.now !== null && !availableNow ? page.ask.titleNotNow : page.ask.title;
@@ -232,26 +235,30 @@ function OneHostPage({ handle }: { handle: string }) {
           {page.confirmId && signedIn ? <Button label="Confirm who I am" kind="plain" onPress={() => router.push("/identity")} /> : null}
         </Card>
 
-        {page.membership?.invitedUntil ? (
+        {membership?.invitedUntil ? (
           <Card>
             <Heading>{page.name} invites you to a membership</Heading>
             <Words>
-              A fixed amount each month, as talk time with {page.name} at a lower price. The invitation is open until {localTime(page.membership.invitedUntil)}. Nothing is charged unless you join.
+              A fixed amount each month, as talk time with {page.name} at a lower price. The invitation is open until {localTime(membership.invitedUntil)}. Nothing is charged unless you join.
             </Words>
+            <Button label={membership.open} onPress={openMembership} />
           </Card>
         ) : null}
-        {page.membership?.state ? (
+        {membership?.state ? (
           <Card>
-            <Heading>Your membership</Heading>
-            <Words>{page.membership.state.words}</Words>
+            {/* What a membership is called in the app is the server's to say (plans/45-phone-apps/13-memberships.md, decision 5). */}
+            <Heading>{membership.title}</Heading>
+            <Words>{membership.state.words}</Words>
+            <Button label={membership.open} kind="plain" onPress={openMembership} />
           </Card>
         ) : null}
-        {member ? (
+        {member && membership ? (
           <Card>
-            <Heading>Your membership</Heading>
+            <Heading>{membership.title}</Heading>
             <Words>
               <Text style={styles.bold}>{member.left}</Text>, until {localTime(member.until)}. Your price is {member.price}.
             </Words>
+            <TextLink label={membership.open} onPress={openMembership} />
             {member.held ? <Words soft>{member.held}</Words> : null}
             {!member.canBook ? null : member.tooLittle ? (
               <Words>The time you have left does not cover a call with {page.name}. You can still ask for one the ordinary way below, at the regular price.</Words>
@@ -262,7 +269,12 @@ function OneHostPage({ handle }: { handle: string }) {
                 {member.times.length === 0 ? (
                   <Words soft>There are no open times for this length before your month ends. Please look again later.</Words>
                 ) : (
-                  <Slots starts={member.times.map((time) => time.startsAt)} marked={member.times.filter((time) => time.membersOnly).map((time) => time.startsAt)} markedLabel="A time for members only" />
+                  <Slots
+                    starts={member.times.map((time) => time.startsAt)}
+                    marked={member.times.filter((time) => time.membersOnly).map((time) => time.startsAt)}
+                    markedLabel="A time for members only"
+                    onChoose={(start) => (member.chosen ? router.push({ pathname: "/member-book/[handle]", params: { handle, start, length: String(member.chosen) } }) : undefined)}
+                  />
                 )}
               </>
             )}

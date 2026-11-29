@@ -2,8 +2,9 @@
 
 import { redirect } from "next/navigation";
 import { askForCall, BookingError, requestWithKey } from "@/lib/booking/bookings";
-import { hostForMemberByHandle } from "@/lib/membership/access";
 import { bookAsMember } from "@/lib/membership/book";
+import { hostToBookAsMember } from "@/lib/membership/member-steps";
+import { MEMBER_BOOK_WORDS } from "@/lib/membership/member-words";
 import { isUuid } from "@/lib/booking/rules";
 import { withNotice } from "@/lib/notice";
 import { publicProfile } from "@/lib/profiles/profiles";
@@ -65,7 +66,7 @@ export async function bookMember(formData: FormData) {
   const start = String(formData.get("start") ?? "");
   const length = Number(formData.get("length"));
   // A member reaches a host whose page is hidden, through the membership's own access rules.
-  const host = (await publicProfile(handle)) ?? (await hostForMemberByHandle(user.id, handle));
+  const host = await hostToBookAsMember(user.id, handle);
   if (!host) redirect("/");
 
   let to: string;
@@ -80,9 +81,9 @@ export async function bookMember(formData: FormData) {
       now: new Date(),
     });
     const page = `/bookings/${result.booking.id}`;
-    to = result.outcome === "booked" ? withNotice(page, "Your call is booked.") : result.message ? withNotice(page, result.message) : page;
+    to = result.outcome === "booked" ? withNotice(page, MEMBER_BOOK_WORDS.booked) : result.message ? withNotice(page, result.message) : page;
   } catch (error) {
-    const message = error instanceof BookingError ? error.message : "Something went wrong. Nothing was booked. Please try again.";
+    const message = error instanceof BookingError ? error.message : MEMBER_BOOK_WORDS.wrong;
     if (!(error instanceof BookingError)) console.error("[membership] a member's booking failed", error);
     to = withNotice(`/h/${host.handle}/book?as=member&length=${length}&start=${encodeURIComponent(start)}`, message);
   }

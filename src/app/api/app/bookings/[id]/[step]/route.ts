@@ -1,5 +1,6 @@
 import { answer, appRequest, refuse } from "@/lib/app-door/gate";
 import { bookingPageFor, detailsWithheld, mayBlockThrough, mayEnterCard } from "@/lib/app-door/booking";
+import { mayInApp } from "@/lib/app-door/rules";
 import { switchesForApps } from "@/lib/app-door/start";
 import type { AppCardStep, AppNoteSaved } from "@/lib/app-door/types";
 import { accept, BookingError, cardStepOf, decline, finishCardStep, takeBack } from "@/lib/booking/bookings";
@@ -7,6 +8,8 @@ import { gatherRequest } from "@/lib/booking/request-page";
 import { REQUEST_WORDS } from "@/lib/booking/request-words";
 import { cardStepOpen } from "@/lib/booking/rules";
 import { WAITING_WORDS } from "@/lib/booking/waiting-words";
+import { continueMemberBooking } from "@/lib/membership/member-steps";
+import { MEMBER_BOOK_WORDS } from "@/lib/membership/member-words";
 import { NoteError, saveHostNote } from "@/lib/people/contacts";
 import { stripePublishableKey } from "@/lib/payments/stripe";
 import { BLOCK_WORDS } from "@/lib/safety/block-words";
@@ -15,7 +18,7 @@ import { block, BlockError } from "@/lib/safety/blocks";
 const WRONG = "Something went wrong. Nothing was changed. Please try again.";
 
 /** What the customer of a request does, what its host does, and what either of them can do. */
-const FOR_CUSTOMER = ["card", "card-saved", "take-back"];
+const FOR_CUSTOMER = ["card", "card-saved", "take-back", "finish"];
 const FOR_HOST = ["accept", "decline", "note"];
 const FOR_EITHER = ["block"];
 
@@ -29,6 +32,8 @@ const FOR_EITHER = ["block"];
  *   POST /api/app/bookings/[id]/card-saved   "the sheet is closed": the server asks Stripe whether the card
  *                                            really was saved, checks everything again, and only then sends the request
  *   POST /api/app/bookings/[id]/take-back    take a waiting request back
+ *   POST /api/app/bookings/[id]/finish       a member's booking that waits for its month's payment: carry on
+ *                                            from wherever it stopped (plans/45-phone-apps/13-memberships.md)
  * The host it was sent to:
  *   POST /api/app/bookings/[id]/accept       accept it: the call is booked (not for a call asked for "now")
  *   POST /api/app/bookings/[id]/decline      decline it
@@ -52,7 +57,7 @@ export async function POST(request: Request, ctx: RouteContext<"/api/app/booking
   }
   // Entering a card and accepting a request are for someone who may act. Finishing what is under way, taking a
   // request back, declining, the note and blocking are also for a paused person, as on the website.
-  const asked = await appRequest(request, step === "card" || step === "accept" ? "active" : "member");
+  const asked = await appRequest(request, step === "card" || step === "accept" || step === "finish" ? "active" : "member");
   if (asked instanceof Response) return asked;
   const me = asked.person!;
   const now = new Date();
@@ -66,6 +71,24 @@ export async function POST(request: Request, ctx: RouteContext<"/api/app/booking
     const body = await bookingPageFor(me, id, switches, new Date(), notice, options);
     return body ? answer(body) : refuse("not_found");
   };
+
+  if (step === "finish") {
+    // Carrying on a member's first booking of a month takes the month's money: only where the apps may take a
+    // monthly payment (the one rule, src/lib/app-door/rules.ts). The request's page offers the button by the same rule.
+    if (booking.source !== "member") return refuse("not_found");
+    if (!mayInApp(switches.memberships, "book_held")) return refuse("switched_off");
+    try {
+      // The booking's own key and terms, on the function the website's "Finish booking" calls.
+      const result = await continueMemberBooking({ customer: me, bookingId: id, now });
+      if (!result) return refuse("not_found");
+      return page(result.outcome === "booked" ? MEMBER_BOOK_WORDS.booked : (result.message ?? MEMBER_BOOK_WORDS.notMade));
+    } catch (error) {
+      if (error instanceof BookingError) return refuse("not_valid", error.message);
+      console.error(`[membership] could not continue a member's booking for the app (${error instanceof Error ? error.message : "unknown error"})`);
+      // What became of it cannot be told: said as the server not being reached, and the app reads the request again.
+      return new Response(null, { status: 503, headers: { "cache-control": "private, no-store" } });
+    }
+  }
 
   if (step === "card" || step === "card-saved") {
     // A call asked for "now" (begun on the website) is not sent on from the app while "available now" is switched

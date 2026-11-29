@@ -1,10 +1,11 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { accept, bookingFor, BookingError, decline, takeBack } from "@/lib/booking/bookings";
+import { accept, BookingError, decline, takeBack } from "@/lib/booking/bookings";
 import { REQUEST_WORDS } from "@/lib/booking/request-words";
 import { WAITING_WORDS } from "@/lib/booking/waiting-words";
-import { bookAsMember } from "@/lib/membership/book";
+import { continueMemberBooking } from "@/lib/membership/member-steps";
+import { MEMBER_BOOK_WORDS } from "@/lib/membership/member-words";
 import { withNotice } from "@/lib/notice";
 import { requireUser } from "@/lib/session";
 import { backTo } from "./back-to";
@@ -66,24 +67,18 @@ export async function declineAction(formData: FormData) {
 export async function continueMemberAction(formData: FormData) {
   const user = await requireUser();
   const id = String(formData.get("id") ?? "");
-  const found = await bookingFor(id, user.id);
-  if (!found || found.role !== "customer" || found.booking.source !== "member") redirect("/");
-  const { booking } = found;
   let notice: string;
+  let mine = true;
   try {
-    const result = await bookAsMember({
-      customer: user,
-      hostId: booking.hostId,
-      startsAt: booking.startsAt,
-      lengthMinutes: booking.lengthMinutes,
-      requestKey: booking.requestKey,
-      seen: { pricePer15Cents: booking.pricePer15Cents, freeCancelMinutes: booking.freeCancelMinutes },
-      now: new Date(),
-    });
-    notice = result.outcome === "booked" ? "Your call is booked." : (result.message ?? "This booking could not be made.");
+    // The booking's own key and terms, for its customer only (src/lib/membership/member-steps.ts, which the phone
+    // app's address calls too). Somebody else's booking, and one that is no member's booking, is nothing here.
+    const result = await continueMemberBooking({ customer: user, bookingId: id, now: new Date() });
+    mine = result !== null;
+    notice = !result ? "" : result.outcome === "booked" ? MEMBER_BOOK_WORDS.booked : (result.message ?? MEMBER_BOOK_WORDS.notMade);
   } catch (error) {
-    notice = error instanceof BookingError ? error.message : "Something went wrong. Please try again in a moment.";
+    notice = error instanceof BookingError ? error.message : MEMBER_BOOK_WORDS.finishWrong;
     if (!(error instanceof BookingError)) console.error("[membership] could not continue a member's booking", error);
   }
+  if (!mine) redirect("/");
   redirect(withNotice(`/bookings/${id}`, notice));
 }

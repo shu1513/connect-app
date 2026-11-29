@@ -11,15 +11,17 @@ import "server-only";
 import { NOW } from "@/lib/booking/now-rules";
 import { REPORT_WORDS } from "@/lib/safety/report-words";
 import { lengthWords } from "@/lib/booking/rules";
+import { MEMBER_WORDS } from "@/lib/membership/member-words";
 import { timeWords } from "@/lib/membership/rules";
 import { formatMoney } from "@/lib/payments/access";
 
 import { gatherHostPage, hostProfileFor } from "@/lib/profiles/host-page";
-import { ASK_WORDS, askTitle, callWords, lengthChoice, membershipStateWords, notTakingWords, priceWords } from "@/lib/profiles/host-page-words";
+import { ASK_WORDS, askTitle, callWords, lengthChoice, membershipLinkWords, membershipStateWords, notTakingWords, priceWords } from "@/lib/profiles/host-page-words";
 import { languageNames } from "@/lib/profiles/languages";
 import { sellerLine } from "@/lib/profiles/profiles";
 import { searchHosts } from "@/lib/profiles/search";
 import { SEARCH, searchTerms } from "@/lib/profiles/search-rules";
+import { mayInApp } from "./rules";
 import type { AppHostPage, AppSearch, AppSwitches } from "./types";
 
 /**
@@ -74,12 +76,17 @@ export async function hostPageFor(viewer: { id: string } | null, handle: string,
   const memberships = switches.memberships !== "off";
   const member = memberships ? memberView : null;
   // Where the apps may not take a monthly payment ("use only"), a month whose money is only held cannot be booked
-  // from: the first booking of such a month takes the payment. Its times are then not offered here.
-  const memberCanBook = Boolean(member) && (switches.memberships === "on" || member!.month.status !== "held");
+  // from: the first booking of such a month takes the payment. Its times are then not offered here. Asked of the
+  // one rule (rules.ts, mayInApp), which the booking's own address asks too.
+  const memberCanBook = Boolean(member) && mayInApp(switches.memberships, member!.month.status === "held" ? "book_held" : "book_paid");
   const closed = notTakingWords(profile.displayName, offer, page.chosen);
-  const state = memberships && page.own && (page.own.status === "joining" || page.own.status === "unpaid" || page.own.status === "paused") ? page.own.status : null;
+  // A first joining at its card step is nobody's membership yet: shown only where the apps may take that payment.
+  const ownState = memberships && page.own && (page.own.status === "joining" || page.own.status === "unpaid" || page.own.status === "paused") ? page.own.status : null;
+  const state = ownState === "joining" && !page.own?.since && !mayInApp(switches.memberships, "pay") ? null : ownState;
   // An invitation leads to joining, which takes a monthly payment: only where the apps may take one.
-  const invitedUntil = switches.memberships === "on" && page.invitedUntil ? page.invitedUntil.toISOString() : null;
+  const invitedUntil = mayInApp(switches.memberships, "invitation") && page.invitedUntil ? page.invitedUntil.toISOString() : null;
+  // The way to the membership's own screen says what waits there only where the apps may do it (the card step, paying, resuming).
+  const leadsOn = state === "paused" ? mayInApp(switches.memberships, "resume") : state ? mayInApp(switches.memberships, "pay") : true;
   return {
     handle: profile.handle,
     name: profile.displayName,
@@ -112,8 +119,12 @@ export async function hostPageFor(viewer: { id: string } | null, handle: string,
       noTimes: !closed && page.starts.length === 0 ? ASK_WORDS.noTimes : null,
     },
     membership:
-      invitedUntil || state || member
+      page.own && (invitedUntil || state || member)
         ? {
+            id: page.own.id,
+            // What a membership is called in the app (plans/45-phone-apps/13-memberships.md, decision 5).
+            title: MEMBER_WORDS.appName(profile.displayName),
+            open: invitedUntil ? MEMBER_WORDS.seeInvitation : leadsOn ? membershipLinkWords(state ?? "active") : membershipLinkWords("see"),
             invitedUntil,
             state: state ? { status: state, words: membershipStateWords(state) } : null,
             member: member

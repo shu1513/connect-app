@@ -1,0 +1,200 @@
+/**
+ * Everything a member's own pages about a membership are made of
+ * (plans/45-phone-apps/13-memberships.md), put together in one place for the two that show it:
+ * the website's pages (src/app/memberships/[id]/, src/app/h/[handle]/membership/) and the phone
+ * app's addresses (src/app/api/app/memberships/). Which buttons a state offers, and every figure
+ * beside them, is worked out here, once; the sentences are in member-words.ts.
+ *
+ * It only reads. Whose membership it is, is asked of access.ts first, as everywhere: someone
+ * else's membership and one that does not exist are both "nothing".
+ */
+import "server-only";
+import { eq, inArray } from "drizzle-orm";
+import { db, schema } from "@/db";
+import type { Membership, MembershipMonth, MembershipOffer, MembershipRefund } from "@/db/schema";
+import { isHostToo } from "@/lib/booking/bookings";
+import { formatMoney } from "@/lib/payments/access";
+import { isBlockedEitherWay } from "@/lib/safety/block-check";
+import { identityState } from "@/lib/safety/identity";
+import { membershipsOnFor } from "@/lib/safety/switches";
+import { hostForMember, membershipFor, type HostForMember } from "./access";
+import { memberBookingView, memberCallCents, memberOpenTimes, type MemberBookingView } from "./book";
+import { offerOfHost } from "./offers";
+import { holdTiming, isFrozen, minutesCovered, monthTotalCents, resumeTerms, timeWords } from "./rules";
+
+/** The one moment a held month's page and receipt name: until then "Cancel now" is offered, and the money is taken right after it. */
+export const lastFreeMoment = (month: Pick<MembershipMonth, "authorisedAt" | "holdExpiresAt" | "takeAt">): Date | null =>
+  month.authorisedAt && month.holdExpiresAt ? holdTiming({ authorisedAt: month.authorisedAt, holdExpiresAt: month.holdExpiresAt }).offeredUntil : month.takeAt;
+
+/** Whether the card step of a first month is over: nothing more can be paid on it, also in the moments before the helper has closed it. */
+export const cardStepOver = (month: Pick<MembershipMonth, "status" | "endedHow" | "cardStepExpiresAt">, now: Date): boolean =>
+  month.status !== "to_pay" || Boolean(month.endedHow) || Boolean(month.cardStepExpiresAt && month.cardStepExpiresAt <= now);
+
+/** The month a member can pay by hand after a monthly payment did not go through, or null: the current one, still open, inside its 7 days. */
+export function monthToPay(membership: Pick<Membership, "status">, month: MembershipMonth | null, now: Date): MembershipMonth | null {
+  return membership.status === "unpaid" && month && month.status === "to_pay" && !month.endedHow && !(month.giveUpAt && month.giveUpAt <= now) ? month : null;
+}
+
+/** The same month once its 7 days are over and the helper has not yet closed it: the bank is being asked what became of the payment. */
+export function payingIsOver(membership: Pick<Membership, "status">, month: MembershipMonth | null, now: Date): boolean {
+  return !monthToPay(membership, month, now) && membership.status === "unpaid" && Boolean(month && month.status === "to_pay" && !month.endedHow);
+}
+
+/**
+ * A month that has started, with everything its part of the page says and offers: the time left,
+ * whether the money is only held and until when it can be let go, whether and why the renewal is
+ * stopped, and which of "Keep my membership", "Cancel at the end of the month" and "Cancel now"
+ * are there.
+ */
+export type RunningFacts = {
+  month: MembershipMonth;
+  endsAt: Date;
+  /** A problem with the payment that the founder must look at: its time is not there to book. */
+  troubled: boolean;
+  frozen: boolean;
+  held: boolean;
+  minutesLeft: number;
+  /** The last moment "Cancel now" is offered; null for a month whose money was taken. */
+  cancelNowUntil: Date | null;
+  canCancelNow: boolean;
+  /** The member's own "No thanks" to an offer of less time. */
+  saidNo: boolean;
+  stopped: boolean;
+  /** A stop the member can take back: their own cancelling, or the one that came when the host switched her membership off. */
+  ownStop: boolean;
+  /** "Keep my membership" can be pressed: there is a stop of the member's own, and memberships are on for this host. */
+  keepOpen: boolean;
+  /** The member's price and time for the months to come, in words. */
+  price: string;
+  time: string;
+  /** A member's booking can be made from this month, as far as the month goes. */
+  canBook: boolean;
+};
+
+export function runningFacts(input: { membership: Membership; month: MembershipMonth; hostCanBook: boolean; hostHandle: string | null; open: boolean; offerOn: boolean; now: Date }): RunningFacts {
+  const { membership, month, now } = input;
+  const troubled = Boolean(month.problem);
+  const frozen = isFrozen(month);
+  const held = month.status === "held";
+  const freeCents = held ? month.totalCents : month.freeCents;
+  // The last moment "Cancel now" is offered: 72 hours after the bank's own time for the hold, or sooner if the card's hold ends sooner.
+  const cancelNowUntil = held ? lastFreeMoment(month) : null;
+  const ownStop = Boolean(membership.memberStoppedAt || membership.offerStoppedAt);
+  return {
+    month,
+    endsAt: month.endsAt!,
+    troubled,
+    frozen,
+    held,
+    minutesLeft: minutesCovered(freeCents, month.pricePer15Cents),
+    cancelNowUntil,
+    canCancelNow: Boolean(cancelNowUntil && cancelNowUntil > now),
+    saidNo: Boolean(membership.hostStoppedAt) && membership.pausedReason === "offer",
+    stopped: Boolean(membership.memberStoppedAt || membership.hostStoppedAt || membership.offerStoppedAt),
+    ownStop,
+    keepOpen: ownStop && input.open && input.offerOn,
+    price: formatMoney(membership.ownPricePer15Cents ?? month.pricePer15Cents),
+    time: timeWords(membership.ownMinutes ?? month.includedMinutes),
+    canBook: input.hostCanBook && Boolean(input.hostHandle) && !frozen && !troubled,
+  };
+}
+
+export type MembershipPage = {
+  membership: Membership;
+  /** The newest first. */
+  months: MembershipMonth[];
+  /** The host as this member may see her (also when her page is hidden); null when she cannot be reached now. */
+  host: HostForMember | null;
+  hostName: string;
+  /** Her page's handle, also where `host` is null: an ended membership still names her. */
+  handle: string | null;
+  /** Memberships are on for this host (the founder's switch), and her own offer is switched on. */
+  open: boolean;
+  offerOn: boolean;
+  payBacks: MembershipRefund[];
+  current: MembershipMonth | null;
+  /** The current month, when it has started and is not over. */
+  started: MembershipMonth | null;
+  /** What the member's next month would cost, at their own price and time. */
+  nextCents: number;
+  ownMinutes: number;
+  ownPricePer15Cents: number;
+  running: RunningFacts | null;
+};
+
+/** One membership as its member's page shows it; null for someone else's and for one that does not exist. */
+export async function gatherMembership(viewerId: string, membershipId: string, now: Date): Promise<MembershipPage | null> {
+  const found = await membershipFor(viewerId, membershipId);
+  if (!found) return null;
+  const { membership, months } = found;
+  // The host as this member may see her (also when her page is hidden). An ended membership still names her.
+  const [host, [profile], open, [hostOffer], payBacks] = await Promise.all([
+    hostForMember(viewerId, membership.hostId, now),
+    db.select({ displayName: schema.hostProfiles.displayName, handle: schema.hostProfiles.handle }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, membership.hostId)),
+    membershipsOnFor(membership.hostId),
+    db.select({ on: schema.membershipOffers.on }).from(schema.membershipOffers).where(eq(schema.membershipOffers.hostId, membership.hostId)),
+    months.length > 0 ? db.select().from(schema.membershipRefunds).where(inArray(schema.membershipRefunds.monthId, months.map((month) => month.id))) : Promise.resolve([] as MembershipRefund[]),
+  ]);
+  const current = months.find((month) => month.id === membership.currentMonthId) ?? null;
+  const started = current && (current.status === "running" || current.status === "held") && current.endsAt && current.endsAt > now ? current : null;
+  const ownPricePer15Cents = membership.ownPricePer15Cents ?? 0;
+  const ownMinutes = membership.ownMinutes ?? 0;
+  const offerOn = Boolean(hostOffer?.on);
+  return {
+    membership,
+    months,
+    host,
+    hostName: host?.displayName ?? profile?.displayName ?? "your host",
+    handle: host?.handle ?? profile?.handle ?? null,
+    open,
+    offerOn,
+    payBacks,
+    current,
+    started,
+    nextCents: monthTotalCents(ownPricePer15Cents, ownMinutes),
+    ownMinutes,
+    ownPricePer15Cents,
+    running: membership.status === "active" && started ? runningFacts({ membership, month: started, hostCanBook: host?.canBook ?? false, hostHandle: host?.handle ?? null, open, offerOn, now }) : null,
+  };
+}
+
+/** While there is no month that has started: whether the membership is on its way to a pause (and not to a new month). */
+export const pausingAfterMonth = (membership: Membership, open: boolean): boolean => Boolean(membership.memberStoppedAt || membership.hostStoppedAt || membership.offerStoppedAt || membership.offerId || !open);
+
+/**
+ * What a paused member would come back with, and whether resuming is open at all: the host's
+ * membership as it is now, or, after a pause with an account, the member's own time and the lower
+ * of two prices (rules.ts, resumeTerms; plans/55). The page shows these, and the resuming checks
+ * that they are still what the member would get.
+ */
+export async function resumeView(host: HostForMember, membership: Membership): Promise<{ offer: MembershipOffer | null; open: boolean; terms: { pricePer15Cents: number; includedMinutes: number; kept: boolean } }> {
+  const offer = await offerOfHost(db, host.userId);
+  const open = Boolean(offer?.on) && (await membershipsOnFor(host.userId));
+  // What they come back with: the same rule the resuming itself uses (plans/55).
+  const terms = offer ? resumeTerms(membership, offer) : { pricePer15Cents: 0, includedMinutes: 0, kept: false };
+  return { offer, open, terms };
+}
+
+/**
+ * What a member's booking summary shows for one time and length, before anything is booked:
+ * - "gone": this person has no membership time with this host to book from, or the time is not
+ *   open for a member (a block either way, a membership that cannot be booked from, and a time
+ *   that is gone all look the same from here);
+ * - "confirm_id": the host only takes calls from people who have confirmed their ID;
+ * - "ok": the time, what the call sets aside from the month, and whether this booking would take
+ *   the money of a month that is only held so far.
+ * It only reads; the booking itself checks everything again under its locks (book.ts).
+ */
+export type MemberBookPage =
+  | { kind: "gone" }
+  | { kind: "confirm_id" }
+  | { kind: "ok"; view: MemberBookingView; membersOnly: boolean; cents: number; /** The member is a host too: nobody can book them during this call. */ hostToo: boolean };
+
+export async function gatherMemberBook(person: { id: string }, host: { userId: string }, minutes: number, startsAt: Date, now: Date): Promise<MemberBookPage> {
+  const view = person.id !== host.userId && !(await isBlockedEitherWay(person.id, host.userId)) ? await memberBookingView(person.id, host.userId, now) : null;
+  const open = view && !Number.isNaN(startsAt.getTime()) ? await memberOpenTimes(view, minutes, now) : [];
+  const time = open.find((o) => o.startsAt.getTime() === startsAt.getTime());
+  if (!view || !time) return { kind: "gone" };
+  if (view.offer.verifiedOnly && !(await identityState(person.id)).passed) return { kind: "confirm_id" };
+  return { kind: "ok", view, membersOnly: time.membersOnly, cents: memberCallCents(view.month.pricePer15Cents, minutes), hostToo: await isHostToo(person.id) };
+}

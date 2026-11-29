@@ -16,12 +16,14 @@ import { gatherRequest, type RequestPage } from "@/lib/booking/request-page";
 import { cardDeadlineWords, endedWords, REQUEST_WORDS, requestPrice, requestTitle, stageWords } from "@/lib/booking/request-words";
 import { CARD_CONSENT_VERSION, cardStepOpen, LIMITS, newRequestKey } from "@/lib/booking/rules";
 import { WAITING_WORDS } from "@/lib/booking/waiting-words";
+import { MEMBER_BOOK_WORDS } from "@/lib/membership/member-words";
 import { NOTE_MAX, openAndUnblocked } from "@/lib/people/contacts";
 import { BLOCK_WORDS } from "@/lib/safety/block-words";
 import { mayActWith } from "@/lib/safety/may-act";
 import { REPORT_WORDS } from "@/lib/safety/report-words";
 import { publicProfile, sellerLine } from "@/lib/profiles/profiles";
 import { answerFor } from "./requests";
+import { mayInApp } from "./rules";
 import type { AppBooking, AppBookSummary, AppSwitches } from "./types";
 
 /** How often the app asks again about a request that waits for the host's answer, or for a month's payment. */
@@ -220,6 +222,9 @@ export async function bookingPageFor(person: { id: string; paused: boolean }, bo
         : null,
     // What else the call's own page is for is said once the app has that page (part 08).
     call: booking.callId ? { id: booking.callId } : null,
+    // A member's booking that waits for its month's payment: carrying it on takes the month's money, so it is offered
+    // only where the apps may take one (plans/45-phone-apps/13-memberships.md, decision 1), and never to a paused person.
+    finish: !withheld && mine && booking.source === "member" && booking.stage === "paying" && !person.paused && mayInApp(switches.memberships, "book_held") ? { words: MEMBER_BOOK_WORDS.paying, button: MEMBER_BOOK_WORDS.finish } : null,
     // (Past the card step's time the helper ends the request within moments: the page asks again until it has.)
     refreshSeconds: withheld ? null : waiting || (mine && booking.stage === "paying") || tooLate ? WAITING_REFRESH_SECONDS : atCard ? CARD_REFRESH_SECONDS : null,
     notice,

@@ -35,6 +35,8 @@ export default function AccountPlace() {
         </Words>
         <Button label="Ask again" kind="plain" onPress={askAgain} />
       </Card>
+      {/* A person's own memberships: always here, whatever is switched on for the apps (plans/45-phone-apps/13-memberships.md, decision 2). */}
+      <Button label="Your memberships" kind="plain" onPress={() => router.push("/memberships")} />
       <Button label="Confirm who you are" kind="plain" onPress={() => router.push("/identity")} />
       {/* The connection check on a screen of its own, for any time (plans/45-phone-apps/09c-the-connection-check.md, decision 3). */}
       <Button label={checkWords("app").start} kind="plain" onPress={() => router.push("/connection-check")} />

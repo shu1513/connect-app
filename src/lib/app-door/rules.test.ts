@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { APP_HEADER, comesTheAppsWay, isTooOld, readAppHeader, whyNot, type Standing, type Who } from "./rules";
+import { APP_HEADER, comesTheAppsWay, isStricter, isTooOld, mayInApp, readAppHeader, whyNot, type MembershipStep, type Standing, type Who } from "./rules";
 
 const headers = (values: Record<string, string>) => new Headers(values);
 
@@ -81,4 +81,46 @@ describe("who may ask an address", () => {
       for (const who of ["anyone", "confirmed", "member", "active"] as const) expect(whyNot(who, person), who).toBe(expected[who]);
     });
   }
+});
+
+describe("what an app may do with a membership, in each position of the apps' switch", () => {
+  const every: MembershipStep[] = ["see", "cancel", "book_paid", "decline_offer", "book_held", "invitation", "join", "resume", "pay", "keep", "accept_offer"];
+  const allowed = (position: "on" | "use_only" | "off") => every.filter((step) => mayInApp(position, step));
+
+  it("on: everything", () => {
+    expect(allowed("on")).toEqual(every);
+  });
+
+  it("on, but nothing is bought: seeing, cancelling, booking from paid time and 'No thanks', and nothing that leads to a payment", () => {
+    expect(allowed("use_only")).toEqual(["see", "cancel", "book_paid", "decline_offer"]);
+  });
+
+  it("off: seeing one's own membership and cancelling it, and nothing else", () => {
+    expect(allowed("off")).toEqual(["see", "cancel"]);
+  });
+
+  it("a member can see and cancel in every position, also one this code does not know", () => {
+    for (const position of ["on", "use_only", "off", "a_later_kind"]) {
+      expect(mayInApp(position as never, "see"), position).toBe(true);
+      expect(mayInApp(position as never, "cancel"), position).toBe(true);
+    }
+    expect(every.filter((step) => mayInApp("a_later_kind" as never, step))).toEqual(["see", "cancel"]);
+  });
+
+  it("no step that takes, starts or brings back a monthly payment is open outside 'on'", () => {
+    for (const step of ["book_held", "invitation", "join", "resume", "pay", "keep", "accept_offer"] as const) {
+      expect(mayInApp("use_only", step), step).toBe(false);
+      expect(mayInApp("off", step), step).toBe(false);
+    }
+  });
+
+  it("knows a turn to a stricter position from any other turn", () => {
+    expect(isStricter("on", "use_only")).toBe(true);
+    expect(isStricter("on", "off")).toBe(true);
+    expect(isStricter("use_only", "off")).toBe(true);
+    expect(isStricter("off", "on")).toBe(false);
+    expect(isStricter("use_only", "on")).toBe(false);
+    expect(isStricter("off", "use_only")).toBe(false);
+    for (const same of ["on", "use_only", "off"] as const) expect(isStricter(same, same)).toBe(false);
+  });
 });

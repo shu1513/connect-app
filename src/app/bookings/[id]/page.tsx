@@ -9,6 +9,7 @@ import { REPORT_WORDS } from "@/lib/safety/report-words";
 import { readNotice } from "@/lib/notice";
 import { stripePublishableKey } from "@/lib/payments/stripe";
 import { requireUser } from "@/lib/session";
+import { MEMBER_BOOK_WORDS } from "@/lib/membership/member-words";
 import { acceptAction, continueMemberAction, declineAction, takeBackAction } from "./actions";
 import { CardStep } from "./card-step";
 import { NowWaiting } from "./now-waiting";
@@ -72,12 +73,9 @@ export default async function BookingPage(props: PageProps<"/bookings/[id]">) {
       {role === "customer" && byMember && booking.stage === "paying" && (
         <form action={continueMemberAction} className="mt-4 text-sm">
           <input type="hidden" name="id" value={booking.id} />
-          <p className="opacity-70">
-            This is your first booking of the month, so the month&apos;s amount is taken from your card first. Nothing is kept for you until that is done. If
-            this page still says so after a moment, press the button.
-          </p>
+          <p className="opacity-70">{MEMBER_BOOK_WORDS.paying}</p>
           <button type="submit" className="mt-3 rounded bg-blue-600 px-4 py-2 font-medium text-white">
-            Finish booking
+            {MEMBER_BOOK_WORDS.finish}
           </button>
         </form>
       )}

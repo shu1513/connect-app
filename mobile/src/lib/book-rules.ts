@@ -111,6 +111,10 @@ export function isBooking(data: unknown): data is AppBooking {
   // The host's part comes for the host, and only for her.
   if (data.role === "host" ? !isHostPart(data.host) : data.host !== null) return false;
   if (!(data.report === null || isText(data.report))) return false;
+  // "Finish booking" is the member's own step, at the stage at which a booking waits for its month's payment.
+  const finish = data.finish;
+  if (finish !== null && !(isThing(finish) && isText(finish.words) && isText(finish.button) && finish.button !== "")) return false;
+  if (finish !== null && (data.role !== "customer" || data.stage !== "paying")) return false;
   const block = data.block;
   if (block !== null && !(isThing(block) && isText(block.label) && isText(block.sure) && isText(block.yes) && isText(block.no))) return false;
   const card = data.card;

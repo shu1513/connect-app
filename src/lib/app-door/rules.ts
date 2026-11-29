@@ -3,7 +3,7 @@
  * request the app's, is this copy of the app too old, and may this person ask this address.
  * Plain logic with no database and no framework, so it can be tested on its own.
  */
-import type { RefusalCode } from "./types";
+import type { AppMemberships, RefusalCode } from "./types";
 
 /** Every request of the app carries this header: the kind of phone and the app's version. */
 export const APP_HEADER = "x-connect-app";
@@ -114,3 +114,53 @@ export function whyNot(who: Who, person: Standing | null): RefusalCode | null {
 export const KEEP_HEADER = "x-connect-keep";
 /** How long the app may keep a photo anyone may see: five minutes. */
 export const OPEN_PHOTO_SECONDS = 300;
+
+/**
+ * What an app can ask to do with a membership (plans/45-phone-apps/13-memberships.md, decision 1):
+ * - "see": a person's own memberships, and one of them with its months and receipts;
+ * - "cancel": cancelling it, in each way that applies ("at the end of the month", "now");
+ * - "book_paid": booking a call from a month whose money has been taken;
+ * - "decline_offer": "No thanks" to a host's offer of other terms (nothing is paid, the membership stops at the month's end);
+ * - "book_held": a booking that would take the money of a month that is only held so far;
+ * - "invitation": being shown a host's invitation;
+ * - "join", "resume": agreeing to pay monthly, for the first time or again after a pause;
+ * - "pay": handing a month's payment to the card sheet (the first month's card step, paying a month that
+ *   did not go through), and asking afterwards what became of it;
+ * - "keep": switching the renewal back on;
+ * - "accept_offer": accepting a host's offer of other terms that are paid for, cheaper ones included.
+ */
+export type MembershipStep = "see" | "cancel" | "book_paid" | "decline_offer" | "book_held" | "invitation" | "join" | "resume" | "pay" | "keep" | "accept_offer";
+
+/** What never leads to a payment, and what an app may do in the middle position on top of seeing and cancelling. */
+const ALWAYS: readonly MembershipStep[] = ["see", "cancel"];
+const WITHOUT_BUYING: readonly MembershipStep[] = ["book_paid", "decline_offer"];
+
+/**
+ * THE one rule for "may a phone app do this membership step, as the apps' switch stands?"
+ * (plans/45-phone-apps/13-memberships.md, decisions 1 and 2). Every membership address of the app
+ * asks it before it does anything, and what the app is shown is filtered by it too; but hiding is
+ * never the protection: the refusal here is.
+ *
+ * - "on": everything.
+ * - "use_only" (on, but nothing is bought in the app): seeing, cancelling, booking from time that
+ *   is already paid, and "No thanks" to an offer. Nothing that takes, starts or brings back a
+ *   monthly payment: not joining, paying, resuming, switching the renewal back on, accepting new
+ *   terms, nor a booking that would take a held month's money. No invitation is shown.
+ * - "off": seeing one's own membership and cancelling it, and nothing else. A person whose
+ *   membership renews must never be left without the way to stop it because a switch was turned.
+ *
+ * `position` is the apps' switch with the website's own memberships switch already ruled in
+ * (start.ts, switchesForApps). A position this code does not know counts as "off".
+ */
+export function mayInApp(position: AppMemberships, step: MembershipStep): boolean {
+  if (ALWAYS.includes(step)) return true;
+  if (position === "on") return true;
+  if (position === "use_only") return WITHOUT_BUYING.includes(step);
+  return false;
+}
+
+/** How strict a position is: a higher number allows less. For "is this turn of the switch a turn to a stricter position?" */
+const STRICTNESS: Record<AppMemberships, number> = { on: 0, use_only: 1, off: 2 };
+export function isStricter(from: AppMemberships, to: AppMemberships): boolean {
+  return (STRICTNESS[to] ?? 2) > (STRICTNESS[from] ?? 2);
+}

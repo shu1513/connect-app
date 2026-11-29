@@ -60,8 +60,9 @@ export async function switches(reader: Pick<typeof db, "select"> = db): Promise<
     projectsHosts: (row?.projectsHosts ?? "").split(",").filter(Boolean),
     // Tips are on unless the founder switched them off (plans/44, decision 12): no row yet means on.
     tipsOff: row?.tipsOff ?? false,
-    // The apps: before the founder has saved any switch, each is where its column starts.
-    appMemberships: row ? asAppPosition(row.appMemberships) : "on",
+    // The apps: before the founder has saved any switch, each is where its column starts. Memberships in the apps
+    // start "off" (plans/45-phone-apps/13-memberships.md, decision 7).
+    appMemberships: row ? asAppPosition(row.appMemberships) : "off",
     appTips: row?.appTips ?? false,
     appAvailableNow: row?.appAvailableNow ?? true,
     appOldestVersion: row?.appOldestVersion ?? "",
