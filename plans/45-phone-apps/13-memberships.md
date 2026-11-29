@@ -332,3 +332,55 @@ With the switch turned in the test database for the walk and put back to "off" a
   sheet waiting for a key, and then the phone's own system; the Mac was heavily loaded). The
   same sheet took the card on the iPhone, and on Android in parts 06 and 10b.
 
+
+## Astra's look at the code (29 November 2026): "not ready", ten points and six smaller
+
+**Taken (the corrections were made by a second Claude on the API credits, and checked here):**
+
+1. *Turning the switch could give up a month whose hold had just been accepted* (a hold
+   recorded between the look at Stripe and the ending). The ending now happens only if, under
+   the month's own lock, the month is still to be paid; otherwise it is left alone and counted
+   as already sent. (Astra's point 2.)
+2. *"Join", then "Cancel now", then "Resume" on one open screen could not resume:* the screen
+   sent the old press's key again. The key now belongs to one agreement being on the screen,
+   and to joining or resuming, never both. (Point 5.)
+3. *After Stripe's sheet finished and the server could not be asked, "Look again" only read
+   the membership,* which can still say "card step" without Stripe being asked. It now asks
+   Stripe again for that month. (Part of point 4.)
+4. *"Cancel now" sent to the app's address where it does not apply* (no held month) would
+   have paused a membership with an unpaid month without the question. The address now
+   refuses it. (Part of point 6.)
+5. *"Join" could name an invitation of another of the person's own memberships* than the one
+   in the address. They must match. (A smaller point.)
+6. *The check script* puts the row of switches back exactly as it was, and three labels now
+   say what is tested. (Point 10 and smaller points.)
+
+**Left as it is, with the reason:**
+
+- *The founder's counts when Stripe cannot be reached during a turn, and the limit of 500*
+  (point 1). A card step that is ended is ended in our record first; if Stripe cannot be told
+  at that moment, the helper lets the hold go, as for every ended month. So "nothing is
+  charged" stays true. More than 500 card steps open in the apps at one moment is not a case
+  to build for.
+- *A booking, "Keep my membership" or an accepted offer that was let in a moment before the
+  founder saved a stricter position* (point 3). It needs the two to meet within moments, once,
+  on the day the founder turns the switch; what goes through is something the member asked
+  for while it was allowed.
+- *"Your card could not be held" after a sheet that reported a failure* (part of point 4). It
+  is said only after the server asked Stripe and the month is still to be paid.
+- *"Cancel now" compares the month before it takes the lock* (part of point 6). The website
+  has done the same since plan 21; not changed here.
+- *A member's booking whose month was taken while the call could not be written* (point 7):
+  the app opens the booking, which says the payment is being taken and has "Finish booking".
+  The exact sentence the website shows once is not carried over. Rare, and one press ends it.
+- *Sentences in "use only" and "off" that say how things stand* (point 8): that an offer of
+  less time is open, that "Keep my membership" brings the renewal back once the host's offer
+  is on again, that coming back needs a new invitation. They are the website's sentences
+  about the member's own membership; none names a place to buy. If a store reads the middle
+  position more strictly, they are left out then, with the store's own words in hand.
+- *The receipt's total "is on its way back to your card", and one sentence for "owed" and "on
+  its way"* (point 9). Both are the website's words from before this part. A pay-back that
+  could not be sent has its own line, which says so.
+- *Smaller:* the identity check comes before the held-month check in the booking summary;
+  the script's clean-up at Stripe ignores a payment that is already cancelled; its failure
+  lines print an error's own words.
