@@ -53,3 +53,20 @@ export function membershipStateWords(status: "joining" | "unpaid" | "paused"): s
       ? "Your monthly payment did not go through. Until it does you have no member time."
       : "Your membership is paused. It costs nothing and gives no member time.";
 }
+
+/**
+ * The words of the way from a host's page to the viewer's own membership with her: what waits
+ * there, by where the membership stands. "see": only that it can be looked at (the phone app,
+ * where the apps' switch does not allow the step the other words name).
+ */
+export function membershipLinkWords(status: "joining" | "unpaid" | "paused" | "active" | "see"): string {
+  return status === "joining"
+    ? "Go to the card step"
+    : status === "unpaid"
+      ? "Pay now"
+      : status === "paused"
+        ? "See your membership, or resume it"
+        : status === "active"
+          ? "Your receipts, your next payment, and cancelling"
+          : "See your membership";
+}

@@ -1,6 +1,8 @@
 # Phone apps, part 13: memberships, the member's side
 
-**Status:** a plan only. Written 20 November 2026 by the builder alone. Part of plan 45. Astra
+**Status:** built on 28 and 29 November 2026 (decisions 1 to 11; "As built" and "On the
+phones" are at the end). The apps' switch for memberships is born "off" and stays off: part 13c
+is the next pull request. Written 20 November 2026 by the builder alone. Part of plan 45. Astra
 checked the first draft ("not ready"); it was split in two (this part and 13b, the host's
 side) and every point is worked in (the list is at the end). Brought up to date on 27 November
 2026, after the website changed (that list is at the end too).
@@ -216,3 +218,204 @@ This plan is read against the code once more on the day it is built.
 
 1. *A member in the middle position could lose his only way to book from a conversation.*
    Decision 12 now uses this part's own rule from either way in.
+
+## As built (28 and 29 November 2026)
+
+The first version was written by a second Claude from a brief, on the founder's API credits; the
+plan's builder read it, ran the check scripts and walked it on both phones.
+
+**Changed from the plan, on purpose:**
+
+- **Part 13c is the next pull request,** not this one. So the apps' switch is born "off" (the
+  column's default, the answer when no row exists, and migration 0074, which also sets an
+  existing row to "off" once). Nothing in the code turns it on; the founder does, after 13c.
+- **Decision 12** ("Book a time" from a conversation) waits for part 17b. **Part 13b** is the
+  host's side.
+
+**Decision by decision:**
+
+1. **The switch.** One rule, `mayInApp(position, step)` in `src/lib/app-door/rules.ts`, is
+   asked by every membership address before anything is read or done, and by what the app is
+   shown. On: everything. "Use only": seeing, cancelling, booking from time that is paid,
+   "No thanks" to an offer. Off: seeing and cancelling. A turn to a stricter position is
+   `turnAppMemberships` (`src/lib/membership/app-switch.ts`), called by the founder's form:
+   the new position is saved first, so every address refuses from that moment; then each
+   payment an app had begun is looked at (a month handed to a phone's card sheet is marked,
+   `membership_months.app_started_at`, in one step with a look at the switch under its row's
+   lock): Stripe is asked, what was already sent is recorded, and a first month's card step
+   that is still open is ended with nothing charged. The founder is told the counts.
+   **Not ended, on purpose:** a member paying again for a month that did not go through. A
+   month has one payment at Stripe for good, so cancelling it would pause that member's
+   membership for no fault of theirs. It is counted and said to the founder.
+2. **Seeing and cancelling in every position:** the list (`GET /api/app/memberships`, with a
+   button "Your memberships" on the Account tab), one membership, and the steps `cancel` and
+   `cancel-now`.
+3. **The agreement** comes with the screen each time (sentences, box, wording version, the
+   press's key) and goes back with "Join" or "Resume". A tick counts only for exactly the
+   words on the screen; when they change, the box is empty again.
+4. **Paying** is `holdMonth` in `mobile/src/lib/card.ts`: part 06's sheet with the same
+   settings, on the payment the server made. Whatever the sheet says, the app then asks
+   `pay-check`, and the server asks Stripe.
+5. **The name** in the app: "Membership: monthly talk time with *Name*".
+6. **Every state** is built from one words file, `src/lib/membership/member-words.ts`, for the
+   website's three membership pages, the member's booking summary and the app
+   (`src/lib/app-door/membership.ts`). The website's pages were moved onto it and read word
+   for word as before (`member-words.test.ts` pins the sentences;
+   `membership-journey-check` reads the real pages).
+7. **Born off:** see above.
+8. **Paused with an account:** the same sentence for both accounts. "Resume" shows the terms
+   the server gives and sends back the price and the minutes; the server refuses if they are
+   no longer true.
+9. **A member's booking** (`/api/app/hosts/[handle]/member-book`) sends the version of the
+   words its summary showed; without it, or with an old one, the booking itself refuses. A
+   booking that waits for its month's payment has "Finish booking" on its screen.
+10. **A bank dispute** refuses joining, resuming, "Keep my membership" and accepting an offer
+    in the apps' sentence.
+11. **Money on its way back** is shown line by line with one of four states. Changed for the
+    website too, as the plan asked: a pay-back that could not be sent now reads "…is to be
+    paid back to your card, and could not be sent yet. We keep trying and are looking into
+    it; you do not need to do anything." (it used to read "is being paid back").
+
+**The app's addresses call the website's own functions.** The checks that sat in the website's
+form functions moved into `src/lib/membership/member-steps.ts`, which both call. A step that
+cannot be taken back, sent without "sure", does nothing and answers with the question to ask.
+An outcome that is not known is a bare 503: the app says "could not confirm" with "Look again",
+never done and never refused.
+
+**Smaller things to know:**
+
+- `pay-check` and "Finish booking" follow the paying rule, so both are refused outside "on".
+- In "use only" a member who cancels sees no "Keep my membership" and no sentence about it in
+  the app (nothing there may say where to buy). The website has the button.
+- Some sentences in the app say "this page": they are the website's, word for word.
+- The app's page of a host still holds part 05's own short sentences about an invitation.
+
+**Checks.** New: `scripts/app-membership-check.ts`, 74 checks (75 after the corrections) against Stripe's test mode
+(born off; joining with the agreement; the booking that takes a held month; cancelling, keep,
+an offer; "Cancel now"; paused with each account and resuming; a bank dispute; every address
+in the three positions with the founder's switch and the host's offer on and off; a turn of
+the switch). Four older scripts were brought up to date (the source checks of
+`membership-check`, the new part of a request's screen in `app-booking-check`, the switch's
+new starting position in `app-hosts-check`, a file that moved in `photo-check`). All 24
+scripts that touch this are green. One check of `member-calls-check` ("the same time is still
+open one hour before the notice begins") failed once at about 11:20 pm and passed half an
+hour later: it depends on the time of day, and was not changed by this part.
+
+## On the phones (29 November 2026)
+
+With the switch turned in the test database for the walk and put back to "off" afterwards.
+
+- **Off (how it is born):** an invited person finds no membership in "Your memberships", the
+  invitation's own address says "not found", and the host's page shows no invitation. A
+  member still opens their membership, sees the month and the receipts and can cancel; the
+  way to book is gone.
+- **On, Android:** the invitation with the agreement word for word, the host's next times and
+  the box. "Join" without the tick: "Please tick the box to agree before you join." Ticked:
+  Stripe's sheet in test mode. Closed without paying: "You closed the card form before the
+  payment was made. Nothing was held or charged.", and the screen stays at the card step.
+  "Cancel at the end of the month", then "Keep my membership": each said at the top. An
+  ended membership with its receipts and two lines of money on its way back.
+- **On, iPhone:** paid with Stripe's test card in the sheet: at once "1 hour left this month"
+  and "held on your card, not yet taken". Booked 30 minutes as a member: the summary says the
+  held $20.00 "is taken now", the call is booked at once, and the membership then shows 30
+  minutes left and the month paid. "Cancel now" asks once more in the server's words, then:
+  paused, with the way to resume and its agreement.
+- **The app closed right after the card was accepted** (played by paying at Stripe in place of
+  the sheet): the screen still offers the card step; pressing it pays nothing twice, says
+  "There is nothing to pay at the moment", and shows the membership running.
+- **"Use only", iPhone:** the member's paid time and open times are there; cancelling works;
+  no "Keep my membership".
+- **Found on the phones and fixed:** what a step says appeared at the top of a long screen,
+  out of sight (the screen now goes to its top); the list had "Back" under its title.
+- **Not done on Android:** typing the card into Stripe's sheet. The test phone stopped
+  responding twice while keys were typed into the sheet (Android's own log names Stripe's
+  sheet waiting for a key, and then the phone's own system; the Mac was heavily loaded). The
+  same sheet took the card on the iPhone, and on Android in parts 06 and 10b.
+
+
+## Astra's look at the code (29 November 2026): "not ready", ten points and six smaller
+
+**Taken (the corrections were made by a second Claude on the API credits, and checked here):**
+
+1. *Turning the switch could give up a month whose hold had just been accepted* (a hold
+   recorded between the look at Stripe and the ending). The ending now happens only if, under
+   the month's own lock, the month is still to be paid; otherwise it is left alone and counted
+   as already sent. (Astra's point 2.)
+2. *"Join", then "Cancel now", then "Resume" on one open screen could not resume:* the screen
+   sent the old press's key again. The key now belongs to one agreement being on the screen,
+   and to joining or resuming, never both. (Point 5.)
+3. *After Stripe's sheet finished and the server could not be asked, "Look again" only read
+   the membership,* which can still say "card step" without Stripe being asked. It now asks
+   Stripe again for that month. (Part of point 4.)
+4. *"Cancel now" sent to the app's address where it does not apply* (no held month) would
+   have paused a membership with an unpaid month without the question. The address now
+   refuses it. (Part of point 6.)
+5. *"Join" could name an invitation of another of the person's own memberships* than the one
+   in the address. They must match. (A smaller point.)
+6. *The check script* puts the row of switches back exactly as it was, and three labels now
+   say what is tested. (Point 10 and smaller points.)
+
+**Left as it is, with the reason:**
+
+- *The founder's counts when Stripe cannot be reached during a turn, and the limit of 500*
+  (point 1). A card step that is ended is ended in our record first; if Stripe cannot be told
+  at that moment, the helper lets the hold go, as for every ended month. So "nothing is
+  charged" stays true. More than 500 card steps open in the apps at one moment is not a case
+  to build for.
+- *A booking, "Keep my membership" or an accepted offer that was let in a moment before the
+  founder saved a stricter position* (point 3). It needs the two to meet within moments, once,
+  on the day the founder turns the switch; what goes through is something the member asked
+  for while it was allowed.
+- *"Your card could not be held" after a sheet that reported a failure* (part of point 4). It
+  is said only after the server asked Stripe and the month is still to be paid.
+- *"Cancel now" compares the month before it takes the lock* (part of point 6). The website
+  has done the same since plan 21; not changed here.
+- *A member's booking whose month was taken while the call could not be written* (point 7):
+  the app opens the booking, which says the payment is being taken and has "Finish booking".
+  The exact sentence the website shows once is not carried over. Rare, and one press ends it.
+- *Sentences in "use only" and "off" that say how things stand* (point 8): that an offer of
+  less time is open, that "Keep my membership" brings the renewal back once the host's offer
+  is on again, that coming back needs a new invitation. They are the website's sentences
+  about the member's own membership; none names a place to buy. If a store reads the middle
+  position more strictly, they are left out then, with the store's own words in hand.
+- *The receipt's total "is on its way back to your card", and one sentence for "owed" and "on
+  its way"* (point 9). Both are the website's words from before this part. A pay-back that
+  could not be sent has its own line, which says so.
+- *Smaller:* the identity check comes before the held-month check in the booking summary;
+  the script's clean-up at Stripe ignores a payment that is already cancelled; its failure
+  lines print an error's own words.
+
+**Checked again after the corrections (29 November 2026):** `app-membership-check` (now 75
+checks), `app-door-check` and `membership-journey-check` green, with lint, the type check and
+the unit tests. On the iPhone: resumed a paused membership (the card step paid at Stripe in
+the sheet's place), "Cancel now" with its question, then "Resume" once more on the same open
+screen: a new month was made and Stripe's sheet opened, where it could not before. Then the
+switch was turned to "off" in the test database with that card step open: it was ended
+("app_switch"), nothing charged.
+
+## CodeRabbit's review (29 November 2026): seven remarks, all minor
+
+**Taken (made by a second Claude on the API credits, checked here):**
+
+1. *"Cancel now" compared the shown month before the lock* (Astra had said so too): the month
+   the member was shown is now compared once the membership's lock is held, on the website
+   and in the app.
+2. *The founder's counts after a turn of the switch:* a month that was given up or cancelled
+   is no longer counted as "already sent", and card steps beyond the batch of 500 are counted
+   as left.
+3. *The screen forgot the month of a finished card sheet when "Pay" was pressed again:* it is
+   kept until the server has answered.
+4. *The check script* makes sure the server uses its own database before it makes an account.
+5. *The receipt's total said "is on its way back to your card"* for everything still to be
+   paid back, also what is only owed or could not be sent yet (Astra had said so too). It now
+   reads "is still to be paid back to your card", on the website and in the app; the lines
+   under it say how each amount stands.
+
+**Left as it is:** a card step ended by a turn of the switch counts as ended before Stripe has
+confirmed the cancellation. It is ended in our record first, and the helper lets the hold go
+if Stripe cannot be told at that moment, as for every ended month.
+
+**Checked again after these (29 November 2026):** lint, the type check and the unit tests;
+`app-membership-check` (75), `membership-journey-check` (125) and the whole of
+`membership-check` (552) green; on the iPhone, joined, paid and pressed "Cancel now" with its
+question: paused, nothing charged.

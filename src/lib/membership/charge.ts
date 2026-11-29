@@ -662,6 +662,22 @@ export async function abandonMonth(monthId: string, how: string, now: Date = new
 }
 
 /**
+ * Gives a month up as `abandonMonth` does, but only one that is still waiting for its payment:
+ * looked at under the month's own lock, so a hold that was recorded a moment before (by a message
+ * from Stripe, or by its member asking) is never given up. Returns whether the month was given up;
+ * false, and nothing done, when it was no longer "to pay" or already had its reason for ending.
+ */
+export async function abandonIfStillToPay(monthId: string, how: string, now: Date = new Date()): Promise<boolean> {
+  const givenUp = await db.transaction(async (tx) => {
+    const locked = await lockForMonth(tx, monthId);
+    if (locked.month.status !== "to_pay" || locked.month.endedHow) return false;
+    return giveUpInStep(tx, locked, how, now);
+  });
+  if (givenUp) await letHoldGo(monthId, now).catch((error) => log(`could not let go of month ${monthId} yet; the helper will retry`, error));
+  return givenUp;
+}
+
+/**
  * The first half of giving a month up, inside a database step the caller owns (with the month
  * locked): the reason is saved and the membership settled. The caller lets the hold go after its
  * step is saved (letHoldGo); if it does not get that far, the helper does. Returns whether this

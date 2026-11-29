@@ -1,0 +1,116 @@
+/**
+ * A member's steps on their own membership, each with the checks that used to sit in the
+ * website's form functions (plans/45-phone-apps/13-memberships.md): the website's buttons
+ * (src/app/memberships/[id]/actions.ts, src/app/h/[handle]/membership/actions.ts,
+ * src/app/h/[handle]/book/actions.ts, src/app/bookings/[id]/actions.ts) and the phone app's
+ * addresses (src/app/api/app/memberships/) both call these, so that a check is written once.
+ *
+ * Nothing here decides anything about money by itself: each step calls the one function that
+ * does (ending.ts, charge.ts, book.ts), which checks again who is asking under its own locks. A
+ * refusal comes as a MembershipError or a BookingError with a sentence for the person; anything
+ * else that is thrown means the outcome is not known.
+ */
+import "server-only";
+import { bookingFor } from "@/lib/booking/bookings";
+import { publicProfile } from "@/lib/profiles/profiles";
+import { hostForMemberByHandle, membershipFor } from "./access";
+import { bookAsMember, type MemberBookingResult } from "./book";
+import { payNow } from "./charge";
+import { acceptLessTime, cancelNow, declineLessTime, stopRenewal, undoStop } from "./ending";
+import { MEMBER_WORDS } from "./member-words";
+import { MembershipError } from "./rules";
+
+/** The membership a step is about, as its member's own (access.ts, membershipFor). */
+type Mine = { id: string; currentMonthId: string | null };
+
+/**
+ * "Pay now" and "Continue to the card step": makes the current month's payment ready to be paid
+ * by hand, for its member only. `shownMonthId` is the month the page showed: the payment the page
+ * showed is the one that is made ready, never a later month's the member has not seen. Null when
+ * there is nothing to pay at the moment.
+ */
+export async function payCurrentMonth(input: { membership: Mine; memberId: string; shownMonthId: string }): Promise<{ monthId: string; clientSecret: string } | null> {
+  const { membership } = input;
+  if (input.shownMonthId && input.shownMonthId !== membership.currentMonthId) throw new MembershipError(MEMBER_WORDS.movedOnPay);
+  const ready = membership.currentMonthId ? await payNow({ monthId: membership.currentMonthId, memberId: input.memberId }) : null;
+  return ready && membership.currentMonthId ? { monthId: membership.currentMonthId, clientSecret: ready.clientSecret } : null;
+}
+
+/**
+ * "Cancel membership", the normal way: the renewal is stopped. (With a payment still open there
+ * is no month to run out: it is paused at once.) Returns what to tell the member.
+ */
+export async function cancelAtMonthEnd(input: { membership: Mine; memberId: string; now: Date }): Promise<string> {
+  await stopRenewal({ membershipId: input.membership.id, by: "member", actorId: input.memberId, now: input.now });
+  // (Read apart from the save: a failed read never turns a saved cancellation into "nothing was changed".)
+  const after = await membershipFor(input.memberId, input.membership.id).catch(() => null);
+  // Said only as far as it is certain. Whether "Keep my membership" is still open (it needs the founder's switch, room,
+  // and a month that has not ended) is for the page to show.
+  return after?.membership.status === "paused" ? MEMBER_WORDS.nowPaused : MEMBER_WORDS.cancelled;
+}
+
+/**
+ * "Cancel now, nothing is charged": while the month's amount is only held. It is for the month
+ * the page showed (`shownMonthId`): if another month is the current one by now (the page was left
+ * open across a renewal), nothing is cancelled. Looked at here, with the membership as it was read
+ * for the page, and once more by `cancelNow` itself when it holds the lock: the membership can
+ * move on to another month between the two.
+ */
+export async function cancelNowShown(input: { membership: Mine; memberId: string; shownMonthId: string; now: Date }): Promise<string> {
+  if (input.shownMonthId && input.shownMonthId !== input.membership.currentMonthId) throw new MembershipError(MEMBER_WORDS.movedOnCancel);
+  await cancelNow({ membershipId: input.membership.id, memberId: input.memberId, shownMonthId: input.shownMonthId, now: input.now });
+  // (The hold is let go right after the pause is saved; if Stripe cannot be reached at that moment, the helper does it. So: "is being let go".)
+  return MEMBER_WORDS.cancelledNow;
+}
+
+/**
+ * "Keep my membership": takes back the member's own cancelling (and the stop from the host's
+ * switch). It never takes back the host's pause, and its sentence never promises a renewal by itself.
+ */
+export async function keepMembership(input: { membership: Mine; memberId: string; fromApp?: boolean; now: Date }): Promise<string> {
+  await undoStop({ membershipId: input.membership.id, by: "member", actorId: input.memberId, fromApp: input.fromApp, now: input.now });
+  const after = await membershipFor(input.memberId, input.membership.id).catch(() => null);
+  // What was done is said; a renewal is not promised here. The page knows every condition for one (the host's pause, an
+  // offer to answer, the founder's switch), also when this form was an old one from another tab.
+  return after?.membership.status === "active" && after.membership.hostStoppedAt ? MEMBER_WORDS.keptStillPausing : MEMBER_WORDS.kept;
+}
+
+/** The member accepts the smaller time the host offered. The button carries the offer's own id, so an old button answers nothing. */
+export async function acceptOffer(input: { membership: Mine; memberId: string; offerId: string; fromApp?: boolean; now: Date }): Promise<string> {
+  await acceptLessTime({ membershipId: input.membership.id, memberId: input.memberId, offerId: input.offerId, fromApp: input.fromApp, now: input.now });
+  return MEMBER_WORDS.accepted;
+}
+
+/** "No thanks": the member keeps the month they paid for and is paused when it ends. */
+export async function declineOffer(input: { membership: Mine; memberId: string; offerId: string; now: Date }): Promise<string> {
+  await declineLessTime({ membershipId: input.membership.id, memberId: input.memberId, offerId: input.offerId, now: input.now });
+  return MEMBER_WORDS.declined;
+}
+
+/**
+ * The host a member's booking names by her handle: her page as anyone may open it, or, when it is
+ * hidden, as a member reaches it through the membership's own access rules. Null for everyone else.
+ */
+export async function hostToBookAsMember(memberId: string, handle: string): Promise<{ userId: string; handle: string; displayName: string } | null> {
+  return (await publicProfile(handle)) ?? (await hostForMemberByHandle(memberId, handle));
+}
+
+/**
+ * A member's booking that is waiting for its month's payment: the same press again, with the
+ * booking's own key and terms, continues from wherever it stopped. Null for a booking that is
+ * not this person's own member's booking.
+ */
+export async function continueMemberBooking(input: { customer: { id: string; name: string; email: string }; bookingId: string; now: Date }): Promise<MemberBookingResult | null> {
+  const found = await bookingFor(input.bookingId, input.customer.id);
+  if (!found || found.role !== "customer" || found.booking.source !== "member") return null;
+  const { booking } = found;
+  return bookAsMember({
+    customer: input.customer,
+    hostId: booking.hostId,
+    startsAt: booking.startsAt,
+    lengthMinutes: booking.lengthMinutes,
+    requestKey: booking.requestKey,
+    seen: { pricePer15Cents: booking.pricePer15Cents, freeCancelMinutes: booking.freeCancelMinutes },
+    now: input.now,
+  });
+}

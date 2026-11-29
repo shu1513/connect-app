@@ -3,21 +3,18 @@ import { randomUUID } from "node:crypto";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { LocalTime } from "@/components/local-time";
-import { isHostToo } from "@/lib/booking/bookings";
 import { gatherBookPage } from "@/lib/booking/book-page";
 import { BOOK_WORDS, bookPoints, cardTermsWords, type Part } from "@/lib/booking/book-words";
-import { isUuid, MEMBER_END_NOW_RULE } from "@/lib/booking/rules";
+import { isUuid } from "@/lib/booking/rules";
 import { whenFor } from "@/lib/booking/emails";
 import { CARD_CONSENT_VERSION, LIMITS } from "@/lib/booking/rules";
 import { readNotice } from "@/lib/notice";
 import { hostForMemberByHandle } from "@/lib/membership/access";
-import { memberBookingView, memberCallCents, memberOpenTimes } from "@/lib/membership/book";
-import { formatMoney } from "@/lib/payments/access";
+import { gatherMemberBook } from "@/lib/membership/member-page";
+import { MEMBER_BOOK_WORDS } from "@/lib/membership/member-words";
 import { publicProfile } from "@/lib/profiles/profiles";
 import { SellerLine } from "@/components/seller-line";
 import { ConfirmIdFirst } from "@/components/confirm-id-first";
-import { isBlockedEitherWay } from "@/lib/safety/block-check";
-import { identityState } from "@/lib/safety/identity";
 import { getSignedIn } from "@/lib/session";
 import { bookMember, sendRequest } from "./actions";
 import { SitePage } from "@/components/site-page";
@@ -182,25 +179,15 @@ export default async function BookPage(props: PageProps<"/h/[handle]/book">) {
   );
 }
 
-const MEMBER_CANCEL_RULE: Record<number, string> = {
-  0: "You can cancel for free any time before the call starts. The time then goes back to your membership.",
-  60: "You can cancel for free until 1 hour before the call starts, and the time goes back to your membership. After that, cancelling uses all the time you booked.",
-  720: "You can cancel for free until 12 hours before the call starts, and the time goes back to your membership. After that, cancelling uses all the time you booked.",
-  1440: "You can cancel for free until 24 hours before the call starts, and the time goes back to your membership. After that, cancelling uses all the time you booked.",
-};
-
-/** The summary a member sees before booking with their membership time. The call is booked at once. */
+/** The summary a member sees before booking with their membership time. The call is booked at once. What it shows is gathered and worded where the phone app's address gets it too (src/lib/membership/member-page.ts, member-words.ts). */
 async function MemberBook(props: { profile: { userId: string; handle: string; displayName: string }; person: { id: string }; minutes: number; startsAt: Date; now: Date; problem: string | null; here: string }) {
   const { profile, person, minutes, startsAt, now, problem } = props;
   const back = `/h/${profile.handle}?mlength=${minutes || ""}#member`;
-  // A block either way, a membership that cannot be booked from, and a time that is gone all look the same from here.
-  const view = person.id !== profile.userId && !(await isBlockedEitherWay(person.id, profile.userId)) ? await memberBookingView(person.id, profile.userId, now) : null;
-  const open = view && !Number.isNaN(startsAt.getTime()) ? await memberOpenTimes(view, minutes, now) : [];
-  const time = open.find((o) => o.startsAt.getTime() === startsAt.getTime());
-  if (!view || !time) {
+  const page = await gatherMemberBook(person, profile, minutes, startsAt, now);
+  if (page.kind === "gone") {
     return (
       <SitePage className="mx-auto w-full max-w-xl px-4 py-12">
-        <h1 className="text-2xl font-semibold">That time is no longer open</h1>
+        <h1 className="text-2xl font-semibold">{BOOK_WORDS.gone}</h1>
         {problem && (
           <p role="alert" className="mt-4 rounded border border-red-600 p-3 text-sm">
             {problem}
@@ -208,16 +195,15 @@ async function MemberBook(props: { profile: { userId: string; handle: string; di
         )}
         <p className="mt-4 text-sm">
           <Link href={`/h/${profile.handle}`} className="inline-flex min-h-11 items-center underline underline-offset-2">
-            Choose another time
+            {BOOK_WORDS.chooseAnother}
           </Link>
         </p>
       </SitePage>
     );
   }
-  if (view.offer.verifiedOnly && !(await identityState(person.id)).passed) return <ConfirmIdFirst reason="host" hostName={profile.displayName} next={props.here} />;
+  if (page.kind === "confirm_id") return <ConfirmIdFirst reason="host" hostName={profile.displayName} next={props.here} />;
+  const { view, cents } = page;
   const { month, offer } = view;
-  const cents = memberCallCents(month.pricePer15Cents, minutes);
-  const hostToo = await isHostToo(person.id);
 
   return (
     <SitePage className="mx-auto w-full max-w-xl px-4 py-12">
@@ -226,7 +212,7 @@ async function MemberBook(props: { profile: { userId: string; handle: string; di
           ← Other times
         </Link>
       </p>
-      <h1 className="mt-4 text-2xl font-semibold">Book a call with {profile.displayName}</h1>
+      <h1 className="mt-4 text-2xl font-semibold">{MEMBER_BOOK_WORDS.title(profile.displayName)}</h1>
 
       {problem && (
         <p role="alert" className="mt-4 rounded border border-red-600 p-3 text-sm">
@@ -238,44 +224,25 @@ async function MemberBook(props: { profile: { userId: string; handle: string; di
         <div>
           <dt className="opacity-70">When</dt>
           <dd className="font-medium">
-            <LocalTime iso={startsAt.toISOString()} /> ({minutes} minutes){time.membersOnly ? " · a time for members only" : ""}
+            <LocalTime iso={startsAt.toISOString()} /> ({minutes} minutes){page.membersOnly ? ` · ${MEMBER_BOOK_WORDS.membersOnly}` : ""}
           </dd>
-          <dd className="opacity-70">For {profile.displayName}: {whenFor({ timeZone: offer.timeZone }, startsAt)}</dd>
+          <dd className="opacity-70">{BOOK_WORDS.hostTime(profile.displayName, whenFor({ timeZone: offer.timeZone }, startsAt))}</dd>
         </div>
         <div>
-          <dt className="opacity-70">Paid from your membership</dt>
-          <dd className="font-medium">
-            Uses {minutes} minutes of your membership ({formatMoney(cents)} of the {formatMoney(view.freeCents)} you have left)
-          </dd>
+          <dt className="opacity-70">{MEMBER_BOOK_WORDS.paidLabel}</dt>
+          <dd className="font-medium">{MEMBER_BOOK_WORDS.paid(minutes, cents, view.freeCents)}</dd>
         </div>
       </dl>
 
       <section className="mt-6 rounded border border-neutral-400 p-4 text-sm">
-        <h2 className="font-semibold">What happens when you press &quot;Book&quot;</h2>
+        <h2 className="font-semibold">{MEMBER_BOOK_WORDS.pointsTitle}</h2>
         <SellerLine hostId={profile.userId} name={profile.displayName} />
         <ul className="mt-2 list-disc space-y-1 pl-5">
-          <li>
-            <strong>The call is booked at once.</strong> {profile.displayName} does not need to accept it.
-          </li>
-          {month.status === "held" && (
-            <li>
-              This is your first booking of this month, so the {formatMoney(month.totalCents)} that is held on your card is <strong>taken now</strong>,
-              before the call is booked. After that, &quot;Cancel now&quot; is no longer possible for this month.
+          {MEMBER_BOOK_WORDS.points({ hostName: profile.displayName, minutes, heldCents: month.status === "held" ? month.totalCents : null, freeCancelMinutes: offer.freeCancelMinutes, monthEndsAt: view.monthEndsAt, hostToo: page.hostToo }).map((point, at) => (
+            <li key={at}>
+              <Sentence parts={point} />
             </li>
-          )}
-          <li>
-            After the call, your membership time is used for the time {profile.displayName} was in the call during the booked time, never more than these{" "}
-            {minutes} minutes. <strong>That includes time they spend waiting if you are late or do not join.</strong> If they are late, leave early or
-            do not show up, that time comes back to you.
-          </li>
-          <li>{MEMBER_END_NOW_RULE}</li>
-          <li>{MEMBER_CANCEL_RULE[offer.freeCancelMinutes]}</li>
-          <li>The call must end before your month ends, on <LocalTime iso={view.monthEndsAt.toISOString()} />.</li>
-          {hostToo && (
-            <li>
-              <strong>You are a host too:</strong> nobody can book you during this call, and requests to you for that time end.
-            </li>
-          )}
+          ))}
         </ul>
       </section>
 
@@ -290,7 +257,7 @@ async function MemberBook(props: { profile: { userId: string; handle: string; di
         {/* The version of the words above about the call's charge: the booking records it, and is only ever held to these words. */}
         <input type="hidden" name="wordsVersion" value={CARD_CONSENT_VERSION} />
         <button type="submit" className="w-full rounded bg-blue-600 px-4 py-2 font-medium text-white">
-          Book
+          {MEMBER_BOOK_WORDS.button}
         </button>
       </form>
     </SitePage>

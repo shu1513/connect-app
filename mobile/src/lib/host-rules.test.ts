@@ -31,16 +31,21 @@ const page: AppHostPage = {
   membership: null,
 };
 
+/** The viewer's own membership with the host, as the page carries it: the way to its screen, and nothing running. */
+const ownMembership = { id: "0b9c5a52-5a0e-4c0e-9d5e-3f1d2c4b6a70", title: "Membership: monthly talk time with Maya", open: "See your membership", invitedUntil: null, state: null, member: null };
+
 describe("the server's answers for search and a host's page", () => {
   it("are taken when they have what the screens read", () => {
     expect(isSearch(found)).toBe(true);
     expect(isSearch({ ...found, hosts: [], hint: "Nobody found." })).toBe(true);
     expect(isHostPage(page)).toBe(true);
+    expect(isHostPage({ ...page, membership: ownMembership })).toBe(true);
+    expect(isHostPage({ ...page, membership: { ...ownMembership, state: { status: "paused", words: "Your membership is paused." } } })).toBe(true);
     expect(isHostPage({ ...page, follow: null, now: { lengths: [{ minutes: 15, words: "15 minutes" }], answerMinutes: 2, paid: false, freshSeconds: 90 } })).toBe(true);
     expect(
       isHostPage({
         ...page,
-        membership: { invitedUntil: "2026-12-01T00:00:00.000Z", state: { status: "paused", words: "Your membership is paused." }, member: { left: "1 hour left", until: "2026-12-01T00:00:00.000Z", price: "$15.00 per 15 minutes", held: null, tooLittle: false, canBook: true, lengths: [{ minutes: 30, words: "30 minutes" }], chosen: 30, times: [{ startsAt: "2026-11-21T20:00:00.000Z", membersOnly: true }] } },
+        membership: { ...ownMembership, invitedUntil: "2026-12-01T00:00:00.000Z", state: { status: "paused", words: "Your membership is paused." }, member: { left: "1 hour left", until: "2026-12-01T00:00:00.000Z", price: "$15.00 per 15 minutes", held: null, tooLittle: false, canBook: true, lengths: [{ minutes: 30, words: "30 minutes" }], chosen: 30, times: [{ startsAt: "2026-11-21T20:00:00.000Z", membersOnly: true }] } },
       }),
     ).toBe(true);
   });
@@ -56,7 +61,10 @@ describe("the server's answers for search and a host's page", () => {
       { ...page, follow: "maybe" },
       { ...page, socials: [{ label: "Instagram" }] },
       { ...page, now: { lengths: [] } },
-      { ...page, membership: { invitedUntil: null, state: null, member: { left: "1 hour left" } } },
+      { ...page, membership: { ...ownMembership, member: { left: "1 hour left" } } },
+      { ...page, membership: { ...ownMembership, id: "nine" } },
+      { ...page, membership: { ...ownMembership, open: "" } },
+      { ...page, membership: { invitedUntil: null, state: null, member: null } },
       { ...page, price: 25 },
     ]) {
       expect(isHostPage(bad)).toBe(false);

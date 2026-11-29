@@ -11,6 +11,7 @@ import { keptMessagesFor } from "@/lib/safety/kept-messages";
 import type { KeptState } from "./kept-state";
 import { closeReport, liftPause, pauseAccount, ReportError, warn } from "@/lib/safety/reports";
 import { stopSwitchesFrom } from "@/lib/safety/switch-form";
+import { turnAppMemberships } from "@/lib/membership/app-switch";
 import { setSwitches } from "@/lib/safety/switches";
 import { requireAdmin } from "@/lib/session";
 
@@ -104,8 +105,11 @@ export async function keptMessagesAction(_state: KeptState, formData: FormData):
 /**
  * The switches for the phone apps (plans/45-phone-apps/01-the-door.md). The server reads them for
  * every request of an app, so a thing switched off here is refused to the apps, not only hidden.
- * (No app can pay for a membership yet. When one can, turning memberships to a stricter position
- * must first end the payments an app has begun: plans/45-phone-apps/13-memberships.md.)
+ *
+ * Memberships are saved by a step of their own (src/lib/membership/app-switch.ts): a turn to a
+ * stricter position refuses new membership payments from the apps at once, then ends the card
+ * steps an app had begun and records what was already sent, and only then counts as in force
+ * (plans/45-phone-apps/13-memberships.md, decision 1). What it found is said back here.
  */
 export async function appSwitchesAction(formData: FormData) {
   const admin = await requireAdmin();
@@ -116,15 +120,26 @@ export async function appSwitchesAction(formData: FormData) {
   if (appOldestVersion !== "" && !/^\d{1,4}\.\d{1,4}\.\d{1,4}$/.test(appOldestVersion)) {
     back("The oldest allowed version must look like 1.2.0, or be left empty. Nothing was changed.");
   }
-  const values = { appMemberships, appTips: formData.get("appTips") === "on", appAvailableNow: formData.get("appAvailableNow") === "on", appOldestVersion } as const;
+  const values = { appTips: formData.get("appTips") === "on", appAvailableNow: formData.get("appAvailableNow") === "on", appOldestVersion } as const;
+  // Memberships first: the stricter position must be refusing before anything else is looked at.
+  const turn = await turnAppMemberships(appMemberships);
   await setSwitches(values);
   const membershipWords = { on: "on", use_only: "on, but nothing is bought in the app", off: "off" }[appMemberships];
+  const found = turn.ended + turn.settled + turn.left > 0 ? ` (payments begun in an app: ${turn.ended} card steps ended, ${turn.settled} already sent and recorded, ${turn.left} left open)` : "";
   await recordAdminAction({
     adminId: admin.id,
     action: "phone app switches set",
-    detail: `memberships ${membershipWords}; tips ${values.appTips ? "on" : "off"}; available now ${values.appAvailableNow ? "on" : "off"}; oldest version ${appOldestVersion || "none"}`,
+    detail: `memberships ${membershipWords}${found}; tips ${values.appTips ? "on" : "off"}; available now ${values.appAvailableNow ? "on" : "off"}; oldest version ${appOldestVersion || "none"}`,
   });
-  back("The switches for the phone apps were saved.");
+  const said = [
+    "The switches for the phone apps were saved.",
+    turn.ended > 0 ? `${turn.ended} card ${turn.ended === 1 ? "step" : "steps"} that had been begun in an app ${turn.ended === 1 ? "was" : "were"} ended; nothing was charged for ${turn.ended === 1 ? "it" : "them"}.` : "",
+    turn.settled > 0 ? `${turn.settled} ${turn.settled === 1 ? "payment" : "payments"} begun in an app had already been sent, and ${turn.settled === 1 ? "is" : "are"} recorded as the bank shows ${turn.settled === 1 ? "it" : "them"}.` : "",
+    turn.left > 0
+      ? `Memberships in the apps refuse every new payment from now on, but the new position is not fully in force yet: ${turn.left} ${turn.left === 1 ? "payment" : "payments"} begun in an app ${turn.left === 1 ? "is" : "are"} still open (a member paying again for a month that did not go through, which is not cancelled because that would pause their membership, or one that could not be looked at just now). Save these switches again later to look once more.`
+      : "",
+  ];
+  back(said.filter(Boolean).join(" "));
 }
 
 export async function membershipsSwitchAction(formData: FormData) {

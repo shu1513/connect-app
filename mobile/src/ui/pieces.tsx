@@ -6,7 +6,7 @@
  * Each button and field has a name a screen reader can say, is at least 44 points tall, and its
  * text grows with the phone's text size.
  */
-import { createContext, useContext, useRef, useState, type ComponentRef, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useRef, useState, type ComponentRef, type ReactNode } from "react";
 import { ActivityIndicator, KeyboardAvoidingView, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View, type TextInputProps } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { shape, type, useColors } from "./theme";
@@ -16,8 +16,13 @@ import { shape, type, useColors } from "./theme";
  * is long. When the keyboard is up the page ends above it, so the field being typed in, and what
  * is under it, can be scrolled into sight. With `onRefresh`, pulling the page down asks again.
  */
-export function Page({ title, children, refreshing, onRefresh }: { title?: string; children: ReactNode; refreshing?: boolean; onRefresh?: () => void }) {
+export function Page({ title, children, refreshing, onRefresh, said }: { title?: string; children: ReactNode; refreshing?: boolean; onRefresh?: () => void; /** What the page has to say at its top about a step just taken: when it changes to something, the page goes to its top, where that is. */ said?: string | null }) {
   const colors = useColors();
+  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
+  // A long page whose button is far down: what became of the press is said at the top, so the page goes there.
+  useEffect(() => {
+    if (said) scroll.current?.scrollTo({ y: 0, animated: true });
+  }, [said]);
   // Counts up whenever the page has stopped moving, so a piece that needs to know whether it is on the screen can look.
   const [settled, setSettled] = useState(0);
   // Where the page's own window is on the screen: from under the title bar down to the bar of places at the bottom.
@@ -41,6 +46,7 @@ export function Page({ title, children, refreshing, onRefresh }: { title?: strin
       <KeyboardAvoidingView style={styles.fill} behavior="padding">
         <View ref={frame} style={styles.fill} collapsable={false} onLayout={moved}>
         <ScrollView
+          ref={scroll}
           contentContainerStyle={styles.page}
           keyboardShouldPersistTaps="handled"
           onScrollEndDrag={moved}

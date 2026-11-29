@@ -64,7 +64,7 @@ function OneRequest({ id }: { id: string }) {
    * confirmed yet" never stands under a request that has since been sent.
    */
   const [said, setSaid] = useState<{ words: string; stage: string | null } | null>(null);
-  const [busy, setBusy] = useState<"card" | "check" | "back" | "accept" | "decline" | "block" | null>(null);
+  const [busy, setBusy] = useState<"card" | "check" | "back" | "accept" | "decline" | "block" | "finish" | null>(null);
   /**
    * Stripe's sheet finished, and the server has not yet said that the card is saved (it could not be asked, or
    * could not tell yet). The card may well be saved: the screen then offers to ask the server again, without the
@@ -159,7 +159,7 @@ function OneRequest({ id }: { id: string }) {
 
   /** One question that is answered with the request's page. The number is taken before it is sent. */
   const asked = useCallback(
-    async (step: "" | "/card-saved" | "/take-back" | "/accept" | "/decline" | "/block"): Promise<AppBooking | null | undefined> => {
+    async (step: "" | "/card-saved" | "/take-back" | "/accept" | "/decline" | "/block" | "/finish"): Promise<AppBooking | null | undefined> => {
       const mine = ++newest.current;
       const answer = await ask<AppBooking>(`${path}${step}`, step === "" ? {} : { body: {} });
       return settle(answer, mine, step === "");
@@ -298,7 +298,7 @@ function OneRequest({ id }: { id: string }) {
   }
 
   /** A step that is answered with the page as it stands afterwards: taking back, accepting, declining, blocking. */
-  async function act(step: "back" | "accept" | "decline" | "block") {
+  async function act(step: "back" | "accept" | "decline" | "block" | "finish") {
     if (acting.current) return;
     acting.current = true;
     newest.current++;
@@ -422,6 +422,13 @@ function OneRequest({ id }: { id: string }) {
         <Notice>{saying}</Notice>
       ) : null}
 
+      {/* A member's booking that waits for its month's payment: the server's sentence, and the button that carries on (plans/45-phone-apps/13-memberships.md). */}
+      {page.finish ? (
+        <Card>
+          <Words soft>{page.finish.words}</Words>
+          <Button label={page.finish.button} busy={busy === "finish"} disabled={busy !== null} onPress={() => void act("finish")} />
+        </Card>
+      ) : null}
       {page.countdown ? (
         <View style={[styles.asking, { backgroundColor: colors.notice, borderColor: colors.noticeLine }]}>
           <Heading>{page.countdown.title}</Heading>

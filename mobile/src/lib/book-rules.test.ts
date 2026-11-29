@@ -40,6 +40,7 @@ const booking = {
   waitingWords: null,
   takeBack: null,
   takeBackSure: null,
+  finish: null,
   call: null,
   refreshSeconds: null,
   notice: null,

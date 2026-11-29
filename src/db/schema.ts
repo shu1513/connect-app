@@ -441,8 +441,11 @@ export const siteSwitches = pgTable("site_switches", {
    * Memberships in the apps: "on"; "use_only" (members may spend time already paid for, and nothing in the
    * app can take a monthly payment); or "off" (only seeing and cancelling one's own). The website's own
    * memberships switch still rules first.
+   *
+   * Born "off" (plans/45-phone-apps/13-memberships.md, decision 7): nobody joins in an app before the
+   * button "Cancel within 14 days" is in the apps too (part 13c). Only the founder moves it from there.
    */
-  appMemberships: text("app_memberships").notNull().default("on"),
+  appMemberships: text("app_memberships").notNull().default("off"),
   /** Tips in the apps. Off until the stores' rules about a tip after a call are clear. The website's own tip switch must allow them too. */
   appTips: boolean("app_tips").notNull().default(false),
   /** "Available now" in the apps: the host's switch and the customer's button together. */
@@ -1868,12 +1871,18 @@ export const membershipMonths = pgTable(
     feeFixedCents: integer("fee_fixed_cents").notNull(),
     feeForeignCardBps: integer("fee_foreign_card_bps").notNull(),
     status: text("status").notNull().default("to_pay"),
-    /** Written before a PaymentIntent is cancelled: cancel_now, given_up, ending, card_step, no_room, hold_lost or cancelled_at_stripe. */
+    /** Written before a PaymentIntent is cancelled: cancel_now, given_up, ending, card_step, no_room, hold_lost, cancelled_at_stripe or app_switch. */
     endedHow: text("ended_how"),
     /** Set when Stripe reports something that needs the founder. Such a month gives no time and nothing is tried on it. */
     problem: text("problem"),
     /** For a month started by a person at a card form: the hold must be in place by then. */
     cardStepExpiresAt: timestamp("card_step_expires_at", { withTimezone: true }),
+    /**
+     * Set when this month's payment was handed to a phone app's card sheet (plans/45-phone-apps/13-memberships.md,
+     * decision 1): a sheet that is open on a phone can still pay after the apps' switch was turned, so the step
+     * that turns the switch to a stricter position finds the payments an app has begun by this mark.
+     */
+    appStartedAt: timestamp("app_started_at", { withTimezone: true }),
     /** The one claim to create this month's PaymentIntent: written once, never changed. */
     intentRequestedAt: timestamp("intent_requested_at", { withTimezone: true }),
     intentRequest: text("intent_request"),

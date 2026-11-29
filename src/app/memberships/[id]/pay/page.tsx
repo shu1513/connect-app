@@ -5,11 +5,12 @@ import { notFound, redirect } from "next/navigation";
 import { LocalTime } from "@/components/local-time";
 import { SitePage } from "@/components/site-page";
 import { db, schema } from "@/db";
+import type { Part } from "@/lib/booking/book-words";
 import { membershipFor } from "@/lib/membership/access";
 import { secretToPay } from "@/lib/membership/charge";
-import { timeWords } from "@/lib/membership/rules";
+import { monthToPay, payingIsOver } from "@/lib/membership/member-page";
+import { MEMBER_WORDS } from "@/lib/membership/member-words";
 import { readNotice, withNotice } from "@/lib/notice";
-import { formatMoney } from "@/lib/payments/access";
 import { stripePublishableKey } from "@/lib/payments/stripe";
 import { requireUser } from "@/lib/session";
 import { payNowAction } from "@/app/h/[handle]/membership/actions";
@@ -18,6 +19,11 @@ import { MembershipCardForm, PaymentCheck } from "@/app/h/[handle]/membership/ca
 export const metadata: Metadata = { title: "Pay for your membership" };
 
 export const dynamic = "force-dynamic";
+
+/** A sentence given in parts, as the browser draws it: a moment is written in the viewer's own time zone. (The words are the ones the phone app is sent: src/lib/membership/member-words.ts.) */
+function Parts({ parts }: { parts: Part[] }) {
+  return <>{parts.map((part, at) => (typeof part === "string" ? part : "time" in part ? <LocalTime key={at} iso={part.time} /> : <strong key={at}>{part.bold}</strong>))}</>;
+}
 
 /**
  * "Pay now" after a monthly payment that did not go through, reached from the email and from the
@@ -38,12 +44,13 @@ export default async function PayPage(props: PageProps<"/memberships/[id]/pay">)
 
   // Paid meanwhile (by this form, by the saved card, or in another tab): the member's page says how it stands.
   if (membership.status === "active" && month && (month.status === "held" || month.status === "running")) {
-    redirect(withNotice(`/memberships/${membership.id}`, "Your payment went through. Your membership time is there to book."));
+    redirect(withNotice(`/memberships/${membership.id}`, MEMBER_WORDS.paid));
   }
 
   const [profile] = await db.select({ displayName: schema.hostProfiles.displayName }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, membership.hostId));
-  const hostName = profile?.displayName ?? "your host";
-  const toPay = membership.status === "unpaid" && month && month.status === "to_pay" && !month.endedHow && !(month.giveUpAt && month.giveUpAt <= now) ? month : null;
+  const hostName = profile?.displayName ?? MEMBER_WORDS.yourHost;
+  // Which month can be paid by hand, and whether its time is over: the one rule the phone app's address uses too (src/lib/membership/member-page.ts).
+  const toPay = monthToPay(membership, month, now);
   // Read only: the secret of the payment this month already has, when it is ready to be paid by hand.
   // If the payment service cannot be reached, the page still opens and says so, with the way back to the membership.
   const read = toPay ? await secretToPay({ monthId: toPay.id, memberId: user.id, now }).then((secret) => ({ secret, reached: true }), () => ({ secret: null, reached: false })) : { secret: null, reached: true };
@@ -56,7 +63,7 @@ export default async function PayPage(props: PageProps<"/memberships/[id]/pay">)
           ← Your membership with {hostName}
         </Link>
       </p>
-      <h1 className="mt-2 text-2xl font-semibold">Pay for your membership</h1>
+      <h1 className="mt-2 text-2xl font-semibold">{MEMBER_WORDS.payTitle}</h1>
 
       {notice && (
         <p role="status" className="mt-4 rounded border border-neutral-400 p-3 text-sm">
@@ -64,43 +71,32 @@ export default async function PayPage(props: PageProps<"/memberships/[id]/pay">)
         </p>
       )}
 
-      {!toPay && membership.status === "unpaid" && month && month.status === "to_pay" && !month.endedHow ? (
+      {month && payingIsOver(membership, month, now) ? (
         <div className="mt-4 text-sm">
           {/* A hold placed in time, whose way back arrived late, still counts: nothing is claimed before the bank was asked. */}
-          <p>
-            The time to pay for this month is over. We are checking with the bank what became of your payment. If your card was held in time, your membership goes on and this page shows it in a moment. If not, your membership is paused and nothing is
-            charged; you can resume it from its page.
-          </p>
+          <p>{MEMBER_WORDS.payOver}</p>
           <PaymentCheck membershipId={membership.id} monthId={month.id} />
         </div>
       ) : !toPay ? (
-        <p className="mt-4 text-sm">
-          There is nothing to pay here at the moment.{" "}
-          {membership.status === "paused" ? "Your membership is paused; nothing is charged while it is paused, and you can resume it from its page." : membership.status === "ended" ? "This membership has ended." : "Your membership's page shows how it stands."}
-        </p>
+        <p className="mt-4 text-sm">{MEMBER_WORDS.nothingToPay(membership.status)}</p>
       ) : (
         <div className="mt-4 text-sm">
           <p>
-            <strong>
-              {formatMoney(toPay.totalCents)} for {timeWords(toPay.includedMinutes)}
-            </strong>{" "}
-            of calls with {hostName}: your next month. {toPay.needsAction ? "Your bank wants you to approve this payment yourself." : "The payment did not go through."} Until it does you have no member time.
+            <Parts parts={MEMBER_WORDS.payWhat(toPay.totalCents, toPay.includedMinutes, hostName, toPay.needsAction)} />
           </p>
           {toPay.giveUpAt && (
             <p className="mt-2 opacity-80">
-              You can pay until <LocalTime iso={toPay.giveUpAt.toISOString()} />. After that your membership is paused, and nothing is charged.
+              <Parts parts={MEMBER_WORDS.payUntil(toPay.giveUpAt)} />
             </p>
           )}
           {secret ? (
             <>
-              <MembershipCardForm membershipId={membership.id} monthId={toPay.id} clientSecret={secret.clientSecret} publishableKey={stripePublishableKey()} button={`Hold ${formatMoney(toPay.totalCents)} for this month`} />
-              <p className="mt-3 opacity-70">
-                The amount is only held at first. It is taken when you make your first booking of the month, or after 72 hours, whichever comes first. The card you use here is kept for the monthly payment from now on.
-              </p>
+              <MembershipCardForm membershipId={membership.id} monthId={toPay.id} clientSecret={secret.clientSecret} publishableKey={stripePublishableKey()} button={MEMBER_WORDS.payButton(toPay.totalCents)} />
+              <p className="mt-3 opacity-70">{MEMBER_WORDS.paySmall}</p>
             </>
           ) : !read.reached ? (
             <p role="alert" className="mt-4 rounded border border-red-600 p-3">
-              We could not reach the payment service just now, so the card form cannot be shown. Nothing was charged. Please reload this page in a moment.
+              {MEMBER_WORDS.cardNotReached}
             </p>
           ) : (
             <>
@@ -109,9 +105,9 @@ export default async function PayPage(props: PageProps<"/memberships/[id]/pay">)
                 {/* The month this page shows: if another month is the one to pay by the time the button is pressed, nothing is started. */}
                 <input type="hidden" name="month" value={toPay.id} />
                 <button type="submit" className="rounded bg-blue-600 px-4 py-2 font-medium text-white">
-                  Pay now
+                  {MEMBER_WORDS.payNowButton}
                 </button>
-                <span className="ml-2 opacity-70">The next step asks for your card.</span>
+                <span className="ml-2 opacity-70">{MEMBER_WORDS.payNowSmall}</span>
               </form>
               <PaymentCheck membershipId={membership.id} monthId={toPay.id} />
             </>

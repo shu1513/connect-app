@@ -38,6 +38,8 @@ export function isHostPage(data: unknown): data is AppHostPage {
   const membership = data.membership;
   if (membership === null) return true;
   if (!isThing(membership) || !(membership.invitedUntil === null || isMoment(membership.invitedUntil))) return false;
+  // The way to the membership's own screen: its id as the server writes ids, what the app calls it, and the words of the way.
+  if (!isText(membership.id) || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(membership.id) || !isText(membership.title) || !isText(membership.open) || membership.open === "") return false;
   if (membership.state !== null && !(isThing(membership.state) && isText(membership.state.status) && isText(membership.state.words))) return false;
   const member = membership.member;
   if (member === null) return true;

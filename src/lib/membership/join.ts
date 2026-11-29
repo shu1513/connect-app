@@ -54,8 +54,8 @@ export async function lockPeople(tx: Tx, ids: string[]): Promise<Map<string, { p
  * the steps that write one: joining, resuming, switching renewals back on. Not part of `mustBeOpen`, which steps
  * that carry an existing agreement on also go through (a host who withdraws an offer of less time).
  */
-export async function mustBeFreeToAgree(tx: Tx, customerId: string, opts: { forTheHost?: boolean } = {}): Promise<void> {
-  const stopped = await whyNoNewPayment(tx, customerId);
+export async function mustBeFreeToAgree(tx: Tx, customerId: string, opts: { forTheHost?: boolean; /** The refusal in the phone app's sentence (plans/45-phone-apps/09a, decision 5). The stop itself is the same. */ forApp?: boolean } = {}): Promise<void> {
+  const stopped = await whyNoNewPayment(tx, customerId, { forApp: opts.forApp === true });
   // The host is told no more than for anything else that stands in the way.
   if (stopped) throw new MembershipError(opts.forTheHost ? "This person's renewal cannot be switched back on at the moment." : stopped);
 }
@@ -229,7 +229,7 @@ async function agreeAndStart(
  * the first one made. `wordingVersion` is the version of the sentences the page showed. Returns
  * the month to pay (charge.ts, `payNow`).
  */
-export async function join(input: { customerId: string; inviteId: string; requestId: string; agreed: boolean; wordingVersion: string; now: Date }): Promise<{ membershipId: string; monthId: string }> {
+export async function join(input: { customerId: string; inviteId: string; requestId: string; agreed: boolean; wordingVersion: string; /** Asked from the phone app: only the words of a refusal for a bank dispute differ. */ fromApp?: boolean; now: Date }): Promise<{ membershipId: string; monthId: string }> {
   const { customerId } = input;
   if (!IS_ID.test(input.inviteId) || !IS_ID.test(input.requestId)) throw new MembershipError(NOT_OPEN);
   // Ids are compared as the database stores them.
@@ -248,7 +248,7 @@ export async function join(input: { customerId: string; inviteId: string; reques
     if (before) return before;
     if (input.wordingVersion !== MEMBERSHIP_WORDING_VERSION) throw new MembershipError(STALE_WORDING);
     const offer = await mustBeOpen(tx, found.hostId, customerId);
-    await mustBeFreeToAgree(tx, customerId);
+    await mustBeFreeToAgree(tx, customerId, { forApp: input.fromApp });
     const membership = await lockMembership(tx, found.id);
     const now = afterTheWait(input.now);
     if (membership.status !== "invited" || membership.inviteId !== inviteId) throw new MembershipError(NOT_OPEN);
@@ -276,6 +276,8 @@ export async function resume(input: {
   wordingVersion: string;
   /** The price and the time the page showed beside the box. They no longer follow from the host's offer alone (plans/55), so they are checked for themselves. */
   shown?: { pricePer15Cents: number; includedMinutes: number };
+  /** Asked from the phone app: only the words of a refusal for a bank dispute differ. */
+  fromApp?: boolean;
   now: Date;
 }): Promise<{ membershipId: string; monthId: string }> {
   const { customerId } = input;
@@ -291,7 +293,7 @@ export async function resume(input: {
     if (before) return before;
     if (input.wordingVersion !== MEMBERSHIP_WORDING_VERSION) throw new MembershipError(STALE_WORDING);
     const offer = await mustBeOpen(tx, found.hostId, customerId);
-    await mustBeFreeToAgree(tx, customerId);
+    await mustBeFreeToAgree(tx, customerId, { forApp: input.fromApp });
     const membership = await lockMembership(tx, membershipId);
     const now = afterTheWait(input.now);
     if (membership.status !== "paused") throw new MembershipError(membership.status === "ended" ? "This membership has ended. Coming back needs a new invitation from the host." : "This membership is not paused.");

@@ -20,6 +20,7 @@ import { abandonMonth, giveUpInStep, letHoldGo } from "./charge";
 import { ACCOUNT_PAUSE, queueLessTimeOutcomeEmail, queueRenewalBackEmail, queueRenewalStoppedEmail } from "./emails";
 import { endInvitation, lockPeople, mustBeFreeToAgree, mustBeOpen } from "./join";
 import { lockCalendar, lockForMonth, lockMembership, lockMonth, type LockedMonth } from "./locks";
+import { MEMBER_WORDS } from "./member-words";
 import { finishIfSettled, owePayBack, setDispute } from "./months";
 import { wouldKeepPlace } from "./room";
 import { afterTheWait, isFrozen, MembershipError } from "./rules";
@@ -292,7 +293,7 @@ export async function stopRenewal(input: { membershipId: string; by: "member" | 
  * the stop that came when the host switched her membership off; "Keep my membership" clears both,
  * and the host can clear neither. Nothing is charged.
  */
-export async function undoStop(input: { membershipId: string; by: "member" | "host"; actorId: string; now: Date }): Promise<void> {
+export async function undoStop(input: { membershipId: string; by: "member" | "host"; actorId: string; /** Asked from the phone app: only the words of a refusal for a bank dispute differ. */ fromApp?: boolean; now: Date }): Promise<void> {
   const { membershipId, by, now } = input;
   await db.transaction(async (tx) => {
     const membership = await lockedFor(tx, membershipId, { as: by, id: input.actorId });
@@ -307,7 +308,7 @@ export async function undoStop(input: { membershipId: string; by: "member" | "ho
     if (!month?.endsAt || afterTheWait(now) >= month.endsAt) throw new MembershipError("The month has ended. A paused membership can be resumed.");
     await mustBeOpen(tx, membership.hostId, membership.customerId, { forTheHost: by === "host" });
     // Renewals back on is a new promise to pay: it is the member who is looked at, also when the host presses.
-    await mustBeFreeToAgree(tx, membership.customerId, { forTheHost: by === "host" });
+    await mustBeFreeToAgree(tx, membership.customerId, { forTheHost: by === "host", forApp: input.fromApp });
     // What still stops the renewal afterwards, if anything. Room is needed only if nothing does.
     const left = by === "member" ? (membership.hostStoppedAt ? (membership.pausedReason === "offer" ? ("declined" as const) : ("host" as const)) : null) : membership.memberStoppedAt ? ("member" as const) : membership.offerStoppedAt ? ("offer_off" as const) : null;
     if (!left && !(await wouldKeepPlace(tx, membership, membership.ownMinutes ?? 0))) {
@@ -327,11 +328,17 @@ export async function undoStop(input: { membershipId: string; by: "member" | "ho
  * the month given up and the membership paused today. It, the taking and a first booking all take
  * the membership's lock, so exactly one of them wins; the server accepts it until the money has
  * really been taken.
+ *
+ * `shownMonthId` is the month the member's page showed, when the press came from a page: it is
+ * compared with the current month once the lock is held, so a renewal that was written down
+ * while the press was on its way is never the month that is given up.
  */
-export async function cancelNow(input: { membershipId: string; memberId: string; now: Date }): Promise<void> {
+export async function cancelNow(input: { membershipId: string; memberId: string; shownMonthId?: string; now: Date }): Promise<void> {
   const { membershipId, now } = input;
   const monthId = await db.transaction(async (tx) => {
     const membership = await lockedFor(tx, membershipId, { as: "member", id: input.memberId });
+    // Asked under the lock: no other month can become the current one between this look and the giving up below.
+    if (input.shownMonthId && input.shownMonthId !== membership.currentMonthId) throw new MembershipError(MEMBER_WORDS.movedOnCancel);
     if (!membership.currentMonthId || !["active", "unpaid"].includes(membership.status)) throw new MembershipError(membership.status === "paused" ? "This membership is already paused." : "This membership cannot be cancelled at the moment.");
     const month = await lockMonth(tx, membership.currentMonthId);
     if (month.status !== "held" && month.status !== "to_pay") {
@@ -380,7 +387,7 @@ async function openOffer(tx: Tx, membership: Membership, offerId: string, now: D
  * The member accepts less time: recorded as a new agreement, charges nothing, and takes effect
  * with the next month that is written down. It never clears the member's own cancellation.
  */
-export async function acceptLessTime(input: { membershipId: string; memberId: string; offerId: string; now: Date }): Promise<void> {
+export async function acceptLessTime(input: { membershipId: string; memberId: string; offerId: string; /** Asked from the phone app: only the words of a refusal for a bank dispute differ. */ fromApp?: boolean; now: Date }): Promise<void> {
   const { membershipId, offerId, now } = input;
   await db.transaction(async (tx) => {
     const membership = await lockedFor(tx, membershipId, { as: "member", id: input.memberId });
@@ -392,7 +399,7 @@ export async function acceptLessTime(input: { membershipId: string; memberId: st
     if (before) return;
     // Taking the host's offer writes a new agreement to pay: a member with a chargeback cannot (plans/47, decision 9).
     // Asked after the look above, so a press repeated after it went through is still answered "done".
-    const stopped = await whyNoNewPayment(tx, input.memberId);
+    const stopped = await whyNoNewPayment(tx, input.memberId, { forApp: input.fromApp === true });
     if (stopped) throw new MembershipError(stopped);
     const { offeredMinutes } = await openOffer(tx, membership, offerId, now);
     const [last] = await tx.select({ number: sql<number>`coalesce(max(${months.number}), 0)::int` }).from(months).where(eq(months.membershipId, membershipId));

@@ -2066,19 +2066,21 @@ async function main() {
     // membership or pays for one; every action asks who is signed in; and no page that is only being opened can start a payment.
     const { readdirSync, readFileSync, statSync } = await import("node:fs");
     const uses: { path: string; text: string }[] = [];
+    const MEMBER_STEPS = /import \{[^}]*\b(payCurrentMonth|cancelAtMonthEnd|cancelNowShown|keepMembership|acceptOffer|declineOffer)\b[^}]*\} from "@\/lib\/membership\/member-steps"/;
     const walk = (dir: string) => {
       for (const name of readdirSync(dir)) {
         const path = `${dir}/${name}`;
         if (statSync(path).isDirectory()) walk(path);
         else if (/\.(ts|tsx)$/.test(name)) {
           const text = readFileSync(path, "utf8");
-          if (/membership\/(join|offers|ending|charge)["']/.test(text)) uses.push({ path, text });
+          // (A member's steps are also reached through member-steps.ts, which the website's buttons and the phone app's address share.)
+          if (/membership\/(join|offers|ending|charge)["']/.test(text) || MEMBER_STEPS.test(text)) uses.push({ path, text });
         }
       }
     };
     walk("src/app");
     const hostsOwn = ["src/app/contacts/actions.ts", "src/app/host/membership-actions.ts", "src/app/host/membership.tsx", "src/app/host/membership/page.tsx"];
-    const membersOwn = ["src/app/h/[handle]/membership/actions.ts", "src/app/h/[handle]/membership/page.tsx", "src/app/memberships/[id]/actions.ts", "src/app/memberships/[id]/pay/page.tsx", "src/app/api/memberships/[id]/sync/route.ts"];
+    const membersOwn = ["src/app/h/[handle]/membership/actions.ts", "src/app/h/[handle]/membership/page.tsx", "src/app/memberships/[id]/actions.ts", "src/app/memberships/[id]/pay/page.tsx", "src/app/api/memberships/[id]/sync/route.ts", "src/app/api/app/memberships/[id]/[step]/route.ts"];
     const elsewhere = uses.filter((file) => !hostsOwn.includes(file.path) && !membersOwn.includes(file.path)).map((file) => file.path);
     check("only the host's and the member's own pages reach the code that changes a membership or pays for one", elsewhere.length === 0 && uses.length === hostsOwn.length + membersOwn.length, { elsewhere, found: uses.map((file) => file.path) });
     const actionsOf = (file: { text: string }) => file.text.split(/^export async function /m).slice(1);
@@ -2092,7 +2094,7 @@ async function main() {
     // A member's actions: joining, resuming and paying ask who is signed in; the buttons of a membership go through one
     // gate that also checks the membership is this person's own.
     const memberActions = actions.filter((file) => membersOwn.includes(file.path));
-    const memberChanges = /\b(join|resume|payNow|stopRenewal|undoStop|cancelNow|acceptLessTime|declineLessTime)\(/;
+    const memberChanges = /\b(join|resume|payNow|payCurrentMonth|cancelAtMonthEnd|cancelNowShown|keepMembership|acceptOffer|declineOffer)\(/;
     const loose = memberActions.flatMap((file) => actionsOf(file).filter((action) => memberChanges.test(action) && !action.includes("const user = await requireActiveUser();") && !action.includes("await mine(formData);")).map((action) => `${file.path}: ${action.split("(")[0]}`));
     const gate = memberActions.find((file) => file.path.endsWith("memberships/[id]/actions.ts"))?.text.match(/async function mine\([\s\S]*?\n}/)?.[0] ?? "";
     check("each of the member's actions asks who is signed in, and the membership's buttons check it is that person's own", memberActions.length === 2 && memberActions.flatMap((file) => actionsOf(file).filter((action) => memberChanges.test(action))).length === 8 && loose.length === 0 && gate.includes("await requireUser()") && gate.includes("membershipFor(user.id") && memberActions.every((file) => !/formData\.get\("(customerId|memberId|userId)"\)/.test(file.text)), { loose, gate: gate.slice(0, 120) });
@@ -2101,7 +2103,7 @@ async function main() {
     const isRoute = (file: { path: string }) => file.path.endsWith("/route.ts");
     const starting = uses.filter((file) => !file.text.startsWith("\"use server\"") && !isRoute(file) && /import \{[^}]*\b(join|resume|payNow|intentFor|syncMonth|tryHold|takeMonth|takeNow|cancelNow|stopRenewal|undoStop|saveOffer|invite)\b[^}]*\} from "@\/lib\/membership\//.test(file.text)).map((file) => file.path);
     const routes = uses.filter(isRoute);
-    check("no page that is only being opened can start a joining, a payment or a change, and the one address that asks Stripe only answers a post", starting.length === 0 && routes.length === 1 && routes.every((file) => /export async function POST\(/.test(file.text) && !/export async function (GET|PUT|PATCH|DELETE)\(/.test(file.text)), { starting, routes: routes.map((file) => file.path) });
+    check("no page that is only being opened can start a joining, a payment or a change, and the two addresses that ask Stripe (the website's and the phone app's) only answer a post", starting.length === 0 && routes.length === 2 && routes.every((file) => /export async function POST\(/.test(file.text) && !/export async function (GET|PUT|PATCH|DELETE)\(/.test(file.text)), { starting, routes: routes.map((file) => file.path) });
   });
 
   // ========================================================================

@@ -767,7 +767,8 @@ async function main() {
     check("an address that is not an id, and one that belongs to nothing, give nothing", !(await sees(founder, "not-an-id")) && !(await sees(founder, "-".repeat(36))) && !(await sees(founder, "00000000-0000-4000-8000-000000000000")));
     check("the lists never carry the bytes", !JSON.stringify([await Photo.ownPhotoState(host.id), await Photo.photosForAdmin([host.id]), [...(await Photo.photosOf([host.id]))]]).includes("bytes"));
     const route = readFileSync("src/app/host-photos/[id]/route.ts", "utf8");
-    const hostPage = readFileSync("src/app/h/[handle]/page.tsx", "utf8");
+    // (The reading of a host's page is shared by the website's page and the phone app's address: src/lib/profiles/host-page.ts.)
+    const hostPage = readFileSync("src/lib/profiles/host-page.ts", "utf8");
     check("the photo's address counts a founder only with the second login step, as the diary's does, and asks photoFor and nothing else", route.includes("admin = Boolean(row) && (await isAdminSession(await getSignedIn()));") && route.includes("const found = await photoFor(user ? { id: user.id, admin } : null, id);") && !route.includes("hostPhotos"));
     check("the host's page hands a member's view of a hidden page no photo", hostPage.includes('return forMember ? { ...forMember, socials: [] as PublicProfile["socials"], photoId: null, openToAll: false } : null;'));
 

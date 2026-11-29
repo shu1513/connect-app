@@ -14,10 +14,11 @@
 import { handleURLCallback, initPaymentSheet, initStripe, PaymentSheet, PaymentSheetError, presentPaymentSheet } from "@stripe/stripe-react-native";
 import { useEffect } from "react";
 import { AppState, Linking } from "react-native";
-import type { AppCardStep, AppPayStep } from "../../../src/lib/app-door/types";
+import type { AppCardStep, AppMembershipPay, AppPayStep } from "../../../src/lib/app-door/types";
 import { requestScreen } from "./book-rules";
 import { callScreen } from "./call-rules";
 import { APP_SCHEME } from "./config";
+import { membershipScreen } from "./membership-rules";
 
 /** How the sheet ended: it finished, the person closed it, it could not be shown or went wrong, or it was not shown because the person had left. */
 export type CardOutcome = "finished" | "given_up" | "failed" | "not_shown";
@@ -43,6 +44,18 @@ export async function enterCard(step: AppCardStep, bookingId: string, button: st
  */
 export async function placeHold(step: AppPayStep, callId: string, button: string, still: () => boolean): Promise<CardOutcome> {
   return sheet({ paymentIntentClientSecret: step.clientSecret }, step, callScreen(APP_SCHEME, callId), button, still);
+}
+
+/**
+ * Shows the card sheet that holds a membership month's amount, and waits until it is gone
+ * (plans/45-phone-apps/13-memberships.md, decision 4). The payment is the one the server made
+ * for that month, with every setting of it the server's (that the amount is only held at first,
+ * and that the card is kept for the monthly payment); the sheet has the very settings a call's
+ * hold has. `membershipId` names the membership's own screen, where a bank's approval page hands
+ * the person back.
+ */
+export async function holdMonth(step: AppMembershipPay, button: string, still: () => boolean): Promise<CardOutcome> {
+  return sheet({ paymentIntentClientSecret: step.clientSecret }, step, membershipScreen(APP_SCHEME, step.membershipId), button, still);
 }
 
 /** The screen that asked is still the one in front, and the app itself is on the phone's screen (not behind another app, not locked). */
@@ -83,12 +96,12 @@ async function sheet(secret: { setupIntentClientSecret: string } | { paymentInte
  * Hands a link that brings the person back from a bank's approval page to Stripe's kit, which
  * closes its own page over the app. (An iPhone needs this; on Android the kit sees it by itself
  * and this does nothing.) Only ever a link to a request's own screen in this app. The screen it
- * leads to asks the server where the request (or the call's hold) stands, whether the app was still open or not.
+ * leads to asks the server where the request (or the call's hold, or a membership month's) stands, whether the app was still open or not.
  */
 export function useCardReturns(): void {
   useEffect(() => {
     const hand = (url: string | null | undefined) => {
-      if (url?.startsWith(`${APP_SCHEME}://bookings/`) || url?.startsWith(`${APP_SCHEME}://calls/`)) void handleURLCallback(url).catch(() => {});
+      if (url?.startsWith(`${APP_SCHEME}://bookings/`) || url?.startsWith(`${APP_SCHEME}://calls/`) || url?.startsWith(`${APP_SCHEME}://memberships/`)) void handleURLCallback(url).catch(() => {});
     };
     void Linking.getInitialURL()
       .then(hand)

@@ -1,0 +1,422 @@
+import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
+import { useCallback, useRef, useState } from "react";
+import { Alert, AppState, StyleSheet, Text } from "react-native";
+import type { AppMembership, AppMembershipAgree, AppMembershipAsk, AppMembershipPay, AppSure } from "../../../../src/lib/app-door/types";
+import { ask } from "@/lib/api";
+import { UNREACHABLE, type Answer } from "@/lib/api-rules";
+import { plainWords, sameId } from "@/lib/book-rules";
+import { holdMonth, type CardOutcome } from "@/lib/card";
+import { useWatch } from "@/lib/here";
+import { localTime } from "@/lib/home-rules";
+import { agreedFor, isMembership, isMembershipAsk, isMembershipPay, keyAfter, keyToSend, type PressKey } from "@/lib/membership-rules";
+import { useOpening } from "@/lib/opening";
+import { Slots } from "@/hosts/slots";
+import { BackLink, Button, Card, Heading, Loading, Notice, Page, Problem, Tick, Words } from "@/ui/pieces";
+import { Sentence } from "@/ui/sentence";
+import { type, useColors } from "@/ui/theme";
+
+/** The steps that are answered with the membership as it stands afterwards. */
+type Step = "cancel" | "cancel-now" | "keep" | "accept-offer" | "decline-offer" | "pay-check";
+/** The steps that are answered with what Stripe's card sheet needs. */
+type CardStep = "join" | "resume" | "pay";
+
+/**
+ * One membership, for its member (plans/45-phone-apps/13-memberships.md): where it stands, the
+ * time left, a month that is only held and until when, whether it renews, cancelling, an offer
+ * of less time, an invitation or resuming with the agreement to tick, a month to pay, and the
+ * monthly receipts with what goes back to the card. Every sentence, figure and button is the
+ * server's, the same as on the website's pages; the app adds nothing up, holds no rule about
+ * money or time, and no copy of the agreement.
+ *
+ * A step that cannot be taken back is asked about once more, in the server's sentence. After any
+ * step the screen shows what the server says happened: done, refused in the server's own words,
+ * or "not known yet", which is said as exactly that with a way to look again.
+ *
+ * The card goes into Stripe's own sheet, on the payment the server made for the month. Whatever
+ * the sheet reports, the app then asks the server, which asks Stripe.
+ */
+export default function MembershipScreen() {
+  const { id: given } = useLocalSearchParams<{ id?: string | string[] }>();
+  const id = sameId(given);
+  // A screen of its own for each membership: nothing ticked for one is left standing for another.
+  return <OneMembership key={id} id={id} />;
+}
+
+function OneMembership({ id }: { id: string }) {
+  const colors = useColors();
+  const { refresh: askOpening } = useOpening();
+  const watch = useWatch();
+  const [page, setPage] = useState<AppMembership | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
+  const [gone, setGone] = useState(false);
+  /** What there is to say about what was just tried. */
+  const [said, setSaid] = useState<string | null>(null);
+  /** What became of the last step is not known: said as that, with "Look again". */
+  const [unsure, setUnsure] = useState(false);
+  const [busy, setBusy] = useState<Step | CardStep | null>(null);
+  /** Stripe's sheet finished and the server has not yet said that the month is held: the screen offers to ask again, without the card being entered a second time. */
+  const [unchecked, setUnchecked] = useState<string | null>(null);
+  const [pulling, setPulling] = useState(false);
+  // What the agreement's box was ticked for (membership-rules.ts): the tick holds only while exactly that is on the screen.
+  const [agreedTo, setAgreedTo] = useState<string | null>(null);
+  /** Only the answer to the newest question is used; a step takes a number as it begins. */
+  const newest = useRef(0);
+  const acting = useRef(false);
+  /**
+   * The key that makes "Join" or "Resume" sent twice count once: the first one this screen was given for an
+   * agreement, kept for as long as that agreement is on the screen, and for that one step only (membership-rules.ts,
+   * keyAfter). An answer without an agreement forgets it. After a refusal the next reading brings a new one.
+   */
+  const key = useRef<PressKey | null>(null);
+  /**
+   * The month Stripe's sheet finished for, while the server could not be asked what became of it. While it is
+   * kept, "Look again" has the server ask Stripe about that month, and a plain reading of the membership does not
+   * take the "could not confirm" sentence away: only the server's word after asking Stripe does.
+   */
+  const sheetMonth = useRef<string | null>(null);
+  const path = `/api/app/memberships/${id}`;
+  const refreshSeconds = page?.refreshSeconds ?? null;
+
+  /** Takes an answer that should be the membership's screen. The page when it was one; null when not; undefined when a newer question has overtaken it. */
+  const settle = useCallback(
+    (answer: Answer<AppMembership>, mine: number): AppMembership | null | undefined => {
+      if (mine !== newest.current) return undefined;
+      if (answer.ok && isMembership(answer.data) && answer.data.id === id) {
+        const agree = answer.data.join ?? answer.data.resume;
+        const now = agreedFor(agree);
+        // A tick is for what was on the screen when it was given: other words, and the tick is gone for good.
+        setAgreedTo((was) => (was !== null && was === now ? was : null));
+        key.current = keyAfter(key.current, answer.data);
+        setPage(answer.data);
+        setProblem(null);
+        setGone(false);
+        // (Not while a card sheet's month waits for the server's word: this reading did not ask Stripe.)
+        if (sheetMonth.current === null) setUnsure(false);
+        if (answer.data.notice) setSaid(answer.data.notice);
+        return answer.data;
+      }
+      if (!answer.ok && answer.code === "not_found") {
+        setPage(null);
+        setGone(true);
+      } else if (!answer.ok && (answer.code === "not_valid" || answer.code === "paused" || answer.code === "switched_off")) {
+        // A step that was refused, in the server's own sentence. The page stays as it is, and is read again.
+        setSaid(answer.message);
+      } else if (!answer.ok && answer.code !== "unreachable") {
+        setPage(null);
+        setGone(false);
+        setProblem(answer.message);
+        void askOpening();
+      } else {
+        setGone(false);
+        setProblem(answer.ok ? UNREACHABLE : answer.message);
+      }
+      return null;
+    },
+    [id, askOpening],
+  );
+
+  const read = useCallback(async () => {
+    if (acting.current) return;
+    if (!id) {
+      setGone(true);
+      return;
+    }
+    const mine = ++newest.current;
+    settle(await ask<AppMembership>(path), mine);
+  }, [id, path, settle]);
+
+  // While the screen is in front: now, and on coming back to the app (from a bank's approval page, say).
+  useFocusEffect(
+    useCallback(() => {
+      void read();
+      const listener = AppState.addEventListener("change", (state) => {
+        if (state === "active") void read();
+      });
+      return () => listener.remove();
+    }, [read]),
+  );
+  // And, while the membership moves on by itself, as often as the server says.
+  useFocusEffect(
+    useCallback(() => {
+      if (!refreshSeconds) return undefined;
+      const timer = setInterval(() => (AppState.currentState === "active" ? void read() : undefined), refreshSeconds * 1000);
+      return () => clearInterval(timer);
+    }, [read, refreshSeconds]),
+  );
+
+  async function pull() {
+    setPulling(true);
+    await read();
+    setPulling(false);
+  }
+
+  /** Asks once more, in the server's words. A "yes" only counts while this membership is still the screen in front. */
+  function confirm(sure: AppSure, yes: () => void) {
+    const still = watch();
+    Alert.alert(sure.title, plainWords(sure.words, (iso) => localTime(iso)), [
+      { text: sure.no, style: "cancel" },
+      { text: sure.yes, style: "destructive", onPress: () => (still() ? yes() : undefined) },
+    ]);
+  }
+
+  /**
+   * A step that is answered with the membership as it stands afterwards. `sure`: the person has answered the
+   * question. If the server finds that the step needs a question first (things have changed since the screen was
+   * read), nothing is done: the question is asked, and the step sent again with the answer.
+   */
+  async function act(step: Step, body: Record<string, unknown>, sure: boolean) {
+    if (acting.current) return;
+    acting.current = true;
+    const mine = ++newest.current;
+    setBusy(step);
+    setSaid(null);
+    setUnsure(false);
+    const answer = await ask<AppMembership | AppMembershipAsk>(`${path}/${step}`, { body: { ...body, ...(sure ? { sure: true } : {}) } });
+    acting.current = false;
+    setBusy(null);
+    if (answer.ok && isMembershipAsk(answer.data)) {
+      confirm(answer.data.ask, () => void act(step, body, true));
+      return;
+    }
+    const done = settle(answer as Answer<AppMembership>, mine);
+    if (step === "pay-check" && sheetMonth.current !== null) {
+      if (done) {
+        // The server asked Stripe, and says where the membership stands: the card sheet's month has its answer.
+        sheetMonth.current = null;
+        setUnsure(false);
+      } else if (!answer.ok && answer.code !== "unreachable") {
+        // Refused (the apps may no longer ask about a payment, say): "Look again" is a plain reading again.
+        sheetMonth.current = null;
+      }
+    }
+    if (done && step === "pay-check") {
+      // Still to be paid, as far as the server knows: said, and the way to ask again stays.
+      if (done.pay) setSaid(done.pay.notConfirmed);
+      else setUnchecked(null);
+    }
+    if (done === null) {
+      // Not reached, or an answer that could not be read: what became of the step is not known. Never said as done.
+      if (!answer.ok && answer.code === "unreachable") setUnsure(true);
+      // Refused, or not known: the screen is read again, so it shows where the membership really stands.
+      void read();
+    }
+  }
+
+  /** "Join", "Resume" or paying a month: the server's step, then Stripe's sheet on the payment it made, then the server's word on what became of it. */
+  async function card(step: CardStep, body: Record<string, unknown>, button: string) {
+    if (acting.current) return;
+    acting.current = true;
+    // The sheet is shown only on the screen it was asked for, to the person who asked.
+    const still = watch();
+    newest.current++;
+    setBusy(step);
+    setSaid(null);
+    setUnsure(false);
+    setUnchecked(null);
+    const made = await ask<AppMembershipPay>(`${path}/${step}`, { body });
+    // The month an earlier sheet finished for is forgotten only now that the server has answered this press: with a
+    // card step, or by refusing it. A press that did not reach the server asked Stripe nothing, so the kept month
+    // stays, and with it the "could not confirm" sentence and what "Look again" asks.
+    if (made.ok ? isMembershipPay(made.data) : made.code !== "unreachable") sheetMonth.current = null;
+    let outcome: CardOutcome | null = null;
+    let month: string | null = null;
+    if (made.ok && isMembershipPay(made.data)) {
+      month = made.data.month;
+      outcome = await holdMonth(made.data, button, still);
+      if (outcome === "not_shown") outcome = null;
+    }
+    // Whatever the sheet said: the server is asked where the payment stands, and answers with the membership.
+    const mine = ++newest.current;
+    const after = month ? settle(await ask<AppMembership>(`${path}/pay-check`, { body: { month } }), mine) : null;
+    acting.current = false;
+    setBusy(null);
+    if (!made.ok) {
+      // Refused in the server's sentence ("the words changed", a bank dispute, no room), or not known.
+      if (made.code === "unreachable") setUnsure(true);
+      else setSaid(made.message);
+      // After a refusal the next press is a new one, with the key the next reading brings.
+      if (made.code === "not_valid") key.current = null;
+      if (made.code !== "not_valid" && made.code !== "unreachable" && made.code !== "paused" && made.code !== "switched_off") void askOpening();
+    } else if (month === null) {
+      setUnsure(true);
+    } else if (after?.pay) {
+      // The month is still to be paid: said by how the sheet ended.
+      if (outcome !== null) setSaid(outcome === "given_up" ? after.pay.givenUp : outcome === "failed" ? after.pay.failed : after.pay.notConfirmed);
+      if (outcome === "finished") setUnchecked(after.pay.notConfirmed);
+    } else if (!after && outcome === "finished") {
+      // The sheet finished and the server could not be asked: the month may well be held. The month is kept, so
+      // that "Look again" has the server ask Stripe about it, and the reading below does not pass for an answer.
+      sheetMonth.current = month;
+      setUnsure(true);
+    }
+    if (!after) void read();
+  }
+
+  /** "Look again": after a card sheet that finished without the server's word, the server is asked to ask Stripe about that month; otherwise the membership is read. */
+  function lookAgain() {
+    if (sheetMonth.current) void act("pay-check", { month: sheetMonth.current }, false);
+    else void read();
+  }
+
+  /** What goes to the server with "Join" or "Resume": the tick as the box stands for exactly these words, their version, and the key. */
+  function agreement(step: PressKey["step"], agree: AppMembershipAgree): Record<string, unknown> {
+    return { requestId: keyToSend(key.current, step, agree), agreed: agreedTo !== null && agreedTo === agreedFor(agree), wording: agree.wording };
+  }
+
+  const back = () => (router.canGoBack() ? router.back() : router.replace("/"));
+  if (gone) {
+    return (
+      <Page title="Not found">
+        <Words soft>There is no membership here, or it is not yours.</Words>
+        <Button label="Back" kind="plain" onPress={back} />
+      </Page>
+    );
+  }
+  if (!page) return problem ? <Problem words={problem} onRetry={() => void read()} /> : <Loading />;
+  const { cancel, offer, pay, check, join, resume, keep, book, renewal } = page;
+  const agree = join ?? resume;
+  const ticked = agree !== null && agreedTo !== null && agreedTo === agreedFor(agree);
+  const idle = busy === null;
+
+  return (
+    <Page refreshing={pulling} onRefresh={() => void pull()} said={unsure ? page.notKnown : said}>
+      <BackLink onBack={back} />
+      <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>
+        {page.title}
+      </Text>
+      {problem ? <Notice>{problem}</Notice> : null}
+      {unsure ? (
+        <Notice>{page.notKnown}</Notice>
+      ) : said ? (
+        <Notice>{said}</Notice>
+      ) : null}
+      {unsure ? <Button label={page.lookAgain} kind="plain" onPress={lookAgain} /> : null}
+
+      {page.lines.map((line, index) => (line.alert ? <Notice key={index}>{plainWords(line.words, (iso) => localTime(iso))}</Notice> : <Sentence key={index} parts={line.words} soft={line.soft === true} />))}
+      {book ? <Button label={book.label} kind="plain" onPress={() => router.push(`/h/${book.handle}`)} /> : null}
+
+      {pay ? (
+        <Card>
+          {pay.title ? <Heading>{pay.title}</Heading> : null}
+          {pay.lines.map((line, index) => (
+            <Sentence key={index} parts={line} />
+          ))}
+          {unchecked ? <Button label={pay.checkAgain} busy={busy === "pay-check"} disabled={!idle} onPress={() => void act("pay-check", { month: pay.month }, false)} /> : null}
+          <Button label={pay.button} kind={unchecked ? "plain" : "main"} busy={busy === "pay"} disabled={!idle} onPress={() => void card("pay", { month: pay.month }, pay.button)} />
+          <Words soft>{pay.small}</Words>
+        </Card>
+      ) : check ? (
+        <Button label={check.button} kind="plain" busy={busy === "pay-check"} disabled={!idle} onPress={() => void act("pay-check", { month: check.month }, false)} />
+      ) : null}
+
+      {agree ? (
+        <Card>
+          <Heading>{agree.title}</Heading>
+          {agree.lines.map((line, index) => (
+            <Sentence key={index} parts={line} />
+          ))}
+          <Words>
+            <Text style={styles.bold}>{agree.terms.headline}</Text>
+          </Words>
+          <Words>{agree.terms.prices}</Words>
+          {/* The agreement, word for word as the server sent it this time. Nothing of it is kept in the app. */}
+          {agree.sentences.map((sentence, index) => (
+            <Words key={index}>• {sentence}</Words>
+          ))}
+          {join ? (
+            <>
+              <Heading>{join.times.title}</Heading>
+              {join.times.none ? <Words soft>{join.times.none}</Words> : <Slots starts={join.times.starts} />}
+            </>
+          ) : null}
+          <Tick
+            label={agree.box}
+            checked={ticked}
+            onChange={(now) => {
+              setAgreedTo(now ? agreedFor(agree) : null);
+              setSaid(null);
+            }}
+          />
+          {join ? (
+            <Button label={join.button} busy={busy === "join"} disabled={!idle} onPress={() => void card("join", { ...agreement("join", join), invite: join.invite }, join.button)} />
+          ) : resume ? (
+            <Button label={resume.button} busy={busy === "resume"} disabled={!idle} onPress={() => void card("resume", { ...agreement("resume", resume), offerVersion: resume.offerVersion, shown: resume.shown }, resume.button)} />
+          ) : null}
+          <Words soft>{agree.small}</Words>
+        </Card>
+      ) : null}
+
+      {offer ? (
+        <Card>
+          <Heading>{offer.title}</Heading>
+          <Sentence parts={offer.words} />
+          <Words soft>{offer.small}</Words>
+          {offer.accept ? <Button label={offer.accept.button} busy={busy === "accept-offer"} disabled={!idle} onPress={() => confirm(offer.accept!.sure, () => void act("accept-offer", { offer: offer.offerId }, true))} /> : null}
+          {offer.decline ? <Button label={offer.decline.button} kind="plain" busy={busy === "decline-offer"} disabled={!idle} onPress={() => confirm(offer.decline!.sure, () => void act("decline-offer", { offer: offer.offerId }, true))} /> : null}
+        </Card>
+      ) : null}
+
+      {renewal ? (
+        <Card>
+          <Heading>{renewal.title}</Heading>
+          {renewal.lines.map((line, index) => (
+            <Sentence key={index} parts={line} />
+          ))}
+          {keep ? (
+            <>
+              <Button label={keep.button} busy={busy === "keep"} disabled={!idle} onPress={() => void act("keep", {}, false)} />
+              <Sentence parts={keep.words} soft />
+            </>
+          ) : null}
+        </Card>
+      ) : null}
+
+      {cancel ? (
+        <Card>
+          <Heading>{cancel.title}</Heading>
+          {cancel.intro ? <Words>{cancel.intro}</Words> : null}
+          {cancel.atEnd ? (
+            <>
+              <Sentence parts={cancel.atEnd.words} soft />
+              <Button
+                label={cancel.atEnd.button}
+                kind="plain"
+                busy={busy === "cancel"}
+                disabled={!idle}
+                onPress={() => (cancel.atEnd!.sure ? confirm(cancel.atEnd!.sure, () => void act("cancel", {}, true)) : void act("cancel", {}, false))}
+              />
+            </>
+          ) : null}
+          {cancel.now ? (
+            <>
+              <Sentence parts={cancel.now.words} soft />
+              <Button label={cancel.now.button} kind="plain" busy={busy === "cancel-now"} disabled={!idle} onPress={() => confirm(cancel.now!.sure, () => void act("cancel-now", { month: cancel.now!.month }, true))} />
+            </>
+          ) : null}
+        </Card>
+      ) : null}
+
+      <Card>
+        <Heading>{page.receipts.title}</Heading>
+        {page.receipts.none ? <Words soft>{page.receipts.none}</Words> : null}
+        {page.receipts.months.map((month, index) => (
+          <Card key={index}>
+            <Sentence parts={[{ bold: plainWords(month.head, (iso) => localTime(iso)) }]} />
+            {month.lines.map((line, at) => (
+              <Sentence key={at} parts={line} />
+            ))}
+            {/* Money on its way back to the card, line by line, each as the server says it stands. Nothing is added up here. */}
+            {month.payBacks.map((line, at) => (
+              <Sentence key={at} parts={line.words} soft lead="• " />
+            ))}
+          </Card>
+        ))}
+      </Card>
+    </Page>
+  );
+}
+
+const styles = StyleSheet.create({
+  title: { fontSize: type.title, fontWeight: "800", lineHeight: 36, letterSpacing: -0.6 },
+  bold: { fontWeight: "700" },
+});
