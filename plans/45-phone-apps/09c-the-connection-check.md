@@ -170,3 +170,14 @@ Not taken, with the reason:
 - *The mobile-data sentence is missing for the instant before the phone has said what it is
   connected by;* a credential inside a pass's hidden part; the secret test running after the
   lines are printed. Small, and the same in the sibling scripts.
+
+## CodeRabbit (28 November 2026): two remarks, both taken
+
+- *The sending ended only when a reading came back.* If the phone's reports had hung, the
+  camera's picture would have gone on being sent until the 25-second limit. The sending now
+  ends by a clock of its own after 8 seconds, whatever the readings do. Timed on the Android
+  phone: 8.4 seconds from connected to disconnected.
+- *The sentence about mobile data could be missed in the instant before the phone has said what
+  it is connected by* (Astra had the same point). The way to start a check is now shown only
+  once the phone has said, so that sentence is always there first; nothing flashes on a phone
+  that is on Wi-Fi.

@@ -149,16 +149,15 @@ export function runConnectionCheck(picture: LocalVideoTrack): RunningCheck {
       });
       if (over) return;
 
-      // 4. A reading every second while the picture is sent.
-      const sendingSince = Date.now();
+      // 4. A reading every second while the picture is sent. The sending ends by a clock of its own: a reading that
+      // never comes back must not keep the camera's picture going out for longer than the screen says.
+      timers.push(setTimeout(() => end(measured()), SEND_MS));
       timers.push(
         setInterval(() => {
           void readOnce(publication.track)
             .catch((): Reading => ({ report: null }))
             .then((reading) => {
-              if (over) return;
-              readings.push(reading);
-              if (Date.now() - sendingSince >= SEND_MS) end(measured());
+              if (!over) readings.push(reading);
             });
         }, 1000),
       );

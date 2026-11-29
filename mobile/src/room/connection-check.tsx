@@ -140,7 +140,8 @@ export function ConnectionCheck({
           {state === "idle" ? <Words soft>{SAID.startSmall}</Words> : null}
           {/* Said before a check starts on a connection that is not Wi-Fi. */}
           {network !== null && !onWifi(network) ? <Words soft>{APP_CHECK_WORDS.mobileData}</Words> : null}
-          <TextLink label={state === "idle" ? SAID.start : SAID.again} onPress={() => void start()} />
+          {/* The way to start is there once the phone has said what it is connected by (an instant), so the sentence about mobile data is always read first. */}
+          {network !== null ? <TextLink label={state === "idle" ? SAID.start : SAID.again} onPress={() => void start()} /> : null}
         </>
       ) : null}
     </View>
