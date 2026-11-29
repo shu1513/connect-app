@@ -399,3 +399,97 @@ It cannot cover: a notification that really arrives, a locked screen, the sound.
 2. The second alert as a second row with "not before": is anything simpler safe?
 3. Is anything in sections 2 to 6 more than decisions 1 to 8 need?
 
+
+## Astra's check of the code-level plan (29 November 2026): "not ready", worked in
+
+Where this section and the code-level plan above disagree, this section wins.
+
+1. *A phone's row was not tied to the sign-in it was made in.* A password reset on the
+   website, a password change on another device, a closed account or a sign-in that simply
+   ran out (30 days) would all have left the phone getting alerts. **Changed:** `app_phones`
+   also holds the id of the sign-in (the server's own session) it was registered in. Before
+   every sending, that very sign-in must still exist, be that person's and not have run out.
+   An address is unique among the rows that are open, so the same phone can register again.
+   Ending a row, and a late "this address is dead", are for that one row.
+2. *Signing out while offline.* The app signs out on the phone at once, also when the server
+   cannot be reached, and tidies an unfinished sign-out at its next start. **Changed:** ending
+   the phone's row is part of that shared sign-out path, not of the button; an end that could
+   not be sent is kept on the phone and sent when the server is reached again; and when the
+   app's opening question answers "nobody" or "another person", the row is ended. **The
+   limit that stays** (part 17b says the same): until the server hears of an offline
+   sign-out, it can still hand over one more alert, which names nothing.
+3. *Touching an old alert could open it for the wrong person.* Maya gets "your refund request
+   was answered", signs out, and Hana, the host of that same call, signs in on the phone:
+   the call's screen is rightly open to both. **Changed:** an alert carries only an id of its
+   own that says nothing. One small address, `POST /api/app/phones/notice`, looks it up: for
+   the signed-in person, on this phone's own row, if the thing is still theirs and still of
+   an allowed kind, it answers with where to go (or with the one sentence for a message from
+   Connect); otherwise "not found", and the app opens its home. The exact debt, dispute or
+   collection stays on the server.
+4. *"A refund request was answered" has more than one way of happening:* answered before the
+   charge, refused or closed after it, and a refund or time given back that answers a
+   request still marked "asked". **Changed:** one `refund_answered` per request and phone, at
+   the first of these, by the rule the code already has for "is it answered"
+   (`src/lib/refunds/requests.ts`). A refund nobody asked for writes none.
+5. *An offer of less membership time needs the member's answer* (without one the membership
+   pauses when the month ends). **Added** to `membership_needs_you`: once per offer, where
+   the offer's email is written (`src/lib/booking/calendar.ts`), only while memberships are
+   fully on for the apps, and looked at again before sending (the same offer, still
+   unanswered, its time not over). An invitation is not this kind: its receiver was never a
+   member.
+6. *The booking emails serve more cases than the table named.* **Changed:** a kept time's
+   automatic "accepted" writes no `request_answered` (there was no request to answer);
+   `card_failed` is only for a booked call, not an instant one; an instant request that
+   another one overtook ("passed over") writes its `request_answered` where that happens
+   (`endWaiting` in `src/lib/booking/bookings.ts`), with no new email. A member's own booking
+   emails write none (they are not on decision 2's list).
+7. *One cause no longer exists:* plan 57 removed the message about a report after ending a
+   call. **Removed** from the causes. And the host's notices of money owed back and the
+   answer to her objection ARE built here, as the one sentence; only their own screens wait
+   for parts 16b and 16c (section 8 above said otherwise).
+8. *Which callers of `tell` give a cause* (seven calls in four files today): the host's
+   message about a bank dispute, only when it asks her to choose, for a call's payment or a
+   membership month while memberships are on for the apps; the host's notice of money owed
+   back (also the older-agreement letter that says she owes it, and a notice sent afresh) and
+   the answer to her objection, for a call or a member call; and the result of an automatic
+   collection for an open host. The customer's dispute message, the kept-time messages (part
+   15b brings its own), a late failed refund, and every other follow-up write none.
+9. *The look before sending, kind by kind,* is taken as Astra's table gives it, at the moment
+   of the handing over: the gathered requests alert only while one of ITS requests still
+   waits; the instant alert only in the same period that is still alive, with the pair still
+   allowed to act; a reminder keeps its kind (a day, an hour, "it's time") and the end the
+   email has, and is not sent after a call was cancelled or ended early; `card_failed` only
+   while that booking's own payment still waits and its time is not up; the refund prompt
+   only while unanswered; an "accepted" not for a call that was cancelled since; a dispute
+   by the server's own `canChoose` and stored time.
+10. *The phone's side.* Android's two channels are made by the app when it starts, before any
+    address is asked for (a notification that names a channel the phone does not have is not
+    shown). The app already asks for Android's notification permission at "Join": the two
+    places share one memory of having asked. "Never twice" means: one row per event, phone
+    and alert, and no second handing over after a ticket was received; Expo itself may
+    deliver twice or never. **The app has no Expo project id yet,** so a real address cannot
+    be fetched: registration is tried with a stand-in address, the look and the sound with
+    notifications the phone makes itself, and fetching a real address stays switched off
+    until the project and the founder's accounts exist.
+
+**Left as the plan has it:** *a collection that held a call's money and other earnings makes
+its notification.* Astra read the brief's phrase "none that exists only because of one" as
+stricter than that; the phrase was the builder's own and looser than the rule, which was
+settled on 27 November after four checks ("a collection of nothing but other earnings makes
+no notification").
+
+**Smaller, taken:** `queueNotice` gets the alert's number and a reminder's kind; urgency and
+words follow from the kind; a row is written only when its email (or message) was written
+now, so an event is never told again to a phone registered later; a request that arrives
+while the app is at the front sounds once, not once for the app's own look and once for the
+alert; part 13b's line about a host being alerted when a member joins or cancels is wrong
+(decision 2 has no such kind) and is not built.
+
+**The order of the build, as Astra proposes, in three pieces:**
+
+1. *The base:* the two tables, registering and ending a phone with its sign-in, the lookup of
+   a touched alert, the writer, the loop with the stand-in for Expo, and ONE kind end to end:
+   the instant request with its second alert.
+2. *The other kinds,* each with its writer and its look before sending.
+3. *The app:* the package, the channels and the sound, asking for permission, registering,
+   touching an alert, signing out, and the walk with notifications the phone makes itself.
