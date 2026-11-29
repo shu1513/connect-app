@@ -344,3 +344,12 @@ this call."). On the iPhone simulator: the choices at 1:54, "12" typed gave "+12
 gave "Asked for 12 more minutes. Waiting for Hana Host." and the keyboard went away. Not tried
 on a phone: a typed number paid by card or from a membership's month (the check script plays
 the card), and the number pad on a real iPhone.
+
+**Astra's look at this change (28 November 2026): "ready with changes".** One point taken in
+the code: a member with a bank dispute whose month covers the quick choices but not everything
+that fits read "A longer request is paid by card" under numbers that stop at what the month
+covers; the line under the choices is now the sentence for the dispute whenever any number was
+left out because of it (with a test). Three check-script lines taken (the typed 7 must really
+be among the numbers sent; asking is tried at exactly 2:01 and 2:00 left; a missing field is
+reported, not thrown). Not taken: a membership in the check script with only 30 minutes left,
+to play a typed number by card on a member's call (the unit tests play it).
