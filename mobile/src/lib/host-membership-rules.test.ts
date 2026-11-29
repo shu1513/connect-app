@@ -14,8 +14,8 @@ const row: AppHostMember = {
   paused: null,
   terms: ["Member since ", { time: "2026-10-01T10:00:00.000Z" }, ". 2 hours a month at $7.50 per 15 minutes."],
   lines: [["1 hour 30 minutes left this month. The month ends on ", { time: "2026-12-31T10:00:00.000Z" }, ", and renews then."], ['You chose "Pause after this month".']],
-  pause: { month: MONTH, effect: "after_month", button: "Pause after this month", sure: null },
-  undo: { button: "Undo", small: null },
+  pause: { month: MONTH, effect: "after_month", offer: OFFER, button: "Pause after this month", sure: null },
+  undo: { button: "Undo", small: null, stopped: "2026-12-01T10:00:00.000Z" },
   offer: { offerId: OFFER, keep: "Take the offer back and keep them at their time", pause: "Take it back and pause them after this month" },
   end: { button: "End membership", sure: endSure },
 };
@@ -61,7 +61,7 @@ describe("the server's answers about a host's membership", () => {
     expect(isHostMembership({ ...page, members: { title: "Your members", none: "No members yet.", rows: [], small: null }, notice: "The membership has ended." })).toBe(true);
     // A paused member, and a host whose own account is paused: no button at all.
     expect(isHostMembership({ ...page, change: null, members: { ...page.members!, small: null, rows: [{ ...row, paused: "Paused", terms: null, pause: null, undo: null, offer: null, end: null }] } })).toBe(true);
-    expect(isHostMembership({ ...page, members: { ...page.members!, rows: [{ ...row, pause: { month: MONTH, effect: "now", button: "Pause now", sure: pauseNowSure } }] } })).toBe(true);
+    expect(isHostMembership({ ...page, members: { ...page.members!, rows: [{ ...row, pause: { month: MONTH, effect: "now", offer: null, button: "Pause now", sure: pauseNowSure } }] } })).toBe(true);
   });
 
   it("are not taken when a part the screen reads is missing or of the wrong kind", () => {
@@ -99,7 +99,7 @@ describe("the server's answers about a host's membership", () => {
   });
 
   it("a question is taken with what it is about, and nothing else passes for one", () => {
-    const pauseAsk: AppHostAsk = { ask: pauseNowSure, pause: { month: MONTH, effect: "now" } };
+    const pauseAsk: AppHostAsk = { ask: pauseNowSure, pause: { month: MONTH, effect: "now", offer: null } };
     expect(isHostAsk(pauseAsk)).toBe(true);
     expect(isHostAsk({ ask: endSure, pause: null })).toBe(true);
     expect(isHostAsk({ ask: endSure })).toBe(false);

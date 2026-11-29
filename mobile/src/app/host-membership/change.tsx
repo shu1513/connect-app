@@ -1,5 +1,6 @@
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useRef, useState } from "react";
+import { AppState } from "react-native";
 import type { AppHostOfferChange } from "../../../../src/lib/app-door/types";
 import { ask } from "@/lib/api";
 import { UNREACHABLE } from "@/lib/api-rules";
@@ -72,9 +73,14 @@ export default function HostMembershipChangeScreen() {
     [askOpening, path],
   );
 
+  // While the screen is in front: now, and on coming back to the app (what the apps may do can have changed meanwhile).
   useFocusEffect(
     useCallback(() => {
       void read();
+      const listener = AppState.addEventListener("change", (state) => {
+        if (state === "active") void read();
+      });
+      return () => listener.remove();
     }, [read]),
   );
 

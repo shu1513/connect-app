@@ -690,8 +690,12 @@ async function main() {
       await setSwitches({ appMemberships: "off" });
       const old = [await post(maya, "/change", saving(open)), await step(maya, cleos.membershipId, "undo-pause"), await step(maya, guss.membershipId, "take-back-offer", { offer: offerId, keep: true }), await step(maya, guss.membershipId, "take-back-offer", { offer: offerId, keep: false })].map(refusal);
       check("the page's \"Save\" with its true mark, \"Undo\" and both ways of taking the offer back are refused as switched off, and nothing is changed", open !== null && old.every((code) => code === "switched_off") && (await offerOf(maya.id)).pricePer15Cents === MEMBER_PRICE && (await membershipOf(cleos.membershipId)).hostStoppedAt !== null && (await membershipOf(guss.membershipId)).offerId === offerId, old.join(","));
-      const gussPause = { month: guss.monthId, effect: "after_month" };
+      // A pause goes back with the offer of less time its row showed: pausing closes that offer for good.
+      const gussPause = { month: guss.monthId, effect: "after_month", offer: offerId };
       const asked = askOf(await step(maya, guss.membershipId, "pause", gussPause));
+      // A "yes" from a screen that showed no offer (read before the offer was made) is a yes to something else: asked again, nothing done.
+      const unseen = askOf(await step(maya, guss.membershipId, "pause", { month: guss.monthId, effect: "after_month", sure: true }));
+      check("a yes to \"Pause\" from a screen that showed no offer does not close the offer: the question comes again, with the offer it is about", unseen?.pause?.offer === offerId && (await membershipOf(guss.membershipId)).offerId === offerId && (await membershipOf(guss.membershipId)).hostStoppedAt === null);
       const notYet = await membershipOf(guss.membershipId);
       const paused = pageOf(await step(maya, guss.membershipId, "pause", { ...gussPause, sure: true }));
       const gussAfter = await membershipOf(guss.membershipId);
@@ -707,7 +711,11 @@ async function main() {
       check("ending a member whose month was only held lets the hold go: nothing was charged", halsMonth.endedHow === "ending" && halsIntent.status === "canceled" && halsIntent.amount_received === 0, `${halsMonth.endedHow} / ${halsIntent.status}`);
 
       await setSwitches({ appMemberships: "on" });
-      const undone = pageOf(await step(maya, guss.membershipId, "undo-pause"));
+      // "Undo" is for the pause its row showed: a screen left open since an older pause undoes nothing.
+      const shownStop = rowOf(pageOf(await get(maya)), guss.membershipId)?.undo?.stopped ?? "";
+      const stale = await step(maya, guss.membershipId, "undo-pause", { stopped: new Date(Date.parse(shownStop) - MINUTE).toISOString() });
+      check("\"Undo\" from a screen that showed an older pause is refused, and her pause stands", shownStop !== "" && refusal(stale) === "not_valid" && sentence(stale) === HOST_APP_WORDS.movedOn && (await membershipOf(guss.membershipId)).hostStoppedAt !== null, `${refusal(stale)}: ${sentence(stale)}`);
+      const undone = pageOf(await step(maya, guss.membershipId, "undo-pause", { stopped: shownStop }));
       const gussBack = await membershipOf(guss.membershipId);
       check("back in \"on\", \"Undo\" takes her pause back and does not bring the offer back", undone?.notice === "Your pause was undone." && gussBack.hostStoppedAt === null && gussBack.offerId === null && rowOf(undone, guss.membershipId)?.offer === null && !rowLines(rowOf(undone, guss.membershipId)).includes("You offered them"), undone?.notice ?? "no answer");
       await plainAgain(cleos.membershipId);
@@ -729,7 +737,7 @@ async function main() {
       const owedCents = owed.reduce((sum, line) => sum + line.amountCents, 0);
       check("with it: ended at once by the host, said in the short sentence, and he is gone from her list", ended?.notice === "The membership has ended." && after.status === "ended" && after.endedBy === "host" && rowOf(ended, id) === null && !JSON.stringify(ended).includes(id), ended?.notice ?? "no answer");
       const coming = await db.select().from(schema.calls).where(and(eq(schema.calls.hostId, maya.id), eq(schema.calls.customerId, ben.id), gt(schema.calls.startsAt, new Date())));
-      check("his coming member call is cancelled, and the paid time he had not used is owed back to his card", coming.length > 0 && coming.every((call) => call.cancelledAt !== null) && before7.status === "running" && owed.length > 0 && owedCents >= before7.freeCents && owedCents <= before7.totalCents, `${coming.length} call(s); ${owed.length} line(s), ${owedCents} of ${before7.totalCents} cents (${before7.freeCents} were free)`);
+      check("his coming member call is cancelled, and the paid time he had not used is owed back to his card", coming.length > 0 && coming.every((call) => call.cancelledAt !== null) && before7.status === "running" && owed.length > 0 && owedCents === before7.totalCents, `${coming.length} call(s); ${owed.length} line(s), ${owedCents} of ${before7.totalCents} cents (${before7.freeCents} were free)`);
       const again = [await step(maya, id, "end", { sure: true }), await step(maya, id, "end"), await step(maya, id, "pause", { month: bens.monthId, effect: "after_month" }), await step(maya, id, "undo-pause")].map(refusal);
       check("pressed again, and every other step for him: \"not found\", also before the question", again.every((code) => code === "not_found"), again.join(","));
 

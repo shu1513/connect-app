@@ -23,7 +23,7 @@ const isSentences = (value: unknown): value is AppPart[][] => Array.isArray(valu
 const isLabel = (value: unknown): value is string => isText(value) && value.trim() !== "";
 
 /** What goes back with "Pause": the month the screen showed, and which of the two things the press does. */
-const isPauseFor = (value: Record<string, unknown>): boolean => isId(value.month) && (value.effect === "now" || value.effect === "after_month");
+const isPauseFor = (value: Record<string, unknown>): boolean => isId(value.month) && (value.effect === "now" || value.effect === "after_month") && (value.offer === null || isId(value.offer));
 
 /** One member's row, with the parts the screen reads. */
 function isMemberRow(row: unknown): row is AppHostMember {
@@ -35,7 +35,7 @@ function isMemberRow(row: unknown): row is AppHostMember {
     // "Pause now" cancels a payment and cannot be undone: it never comes without its question.
     if (pause.effect === "now" && pause.sure === null) return false;
   }
-  if (undo !== null && !(isThing(undo) && isLabel(undo.button) && isTextOrNull(undo.small))) return false;
+  if (undo !== null && !(isThing(undo) && isLabel(undo.button) && isTextOrNull(undo.small) && typeof undo.stopped === "string" && !Number.isNaN(Date.parse(undo.stopped)))) return false;
   if (offer !== null && !(isThing(offer) && isLabel(offer.offerId) && isLabel(offer.keep) && isLabel(offer.pause))) return false;
   // "End membership" cannot be undone: it never comes without its question.
   return end === null || (isThing(end) && isLabel(end.button) && isSure(end.sure));

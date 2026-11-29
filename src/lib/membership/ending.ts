@@ -271,7 +271,7 @@ async function lockedFor(tx: Tx, membershipId: string, actor: { as: "member" | "
  * paused in another way than the one that was agreed to. Nothing is changed then. The website
  * passes none, and behaves as it always has.
  */
-export async function stopRenewal(input: { membershipId: string; by: "member" | "host"; actorId: string; expected?: { monthId: string; effect: "now" | "after_month" }; now: Date }): Promise<void> {
+export async function stopRenewal(input: { membershipId: string; by: "member" | "host"; actorId: string; expected?: { monthId: string; effect: "now" | "after_month"; /** The offer of less time the screen showed for this member (null: none). Left out: not compared. */ offerId?: string | null }; now: Date }): Promise<void> {
   const { membershipId, by, now } = input;
   const letGo = await db.transaction(async (tx) => {
     const membership = await lockedFor(tx, membershipId, { as: by, id: input.actorId });
@@ -279,6 +279,9 @@ export async function stopRenewal(input: { membershipId: string; by: "member" | 
     const month = await lockMonth(tx, membership.currentMonthId);
     // Asked under the locks: neither the month nor what pausing does to it can change between this look and the step below.
     if (input.expected && (input.expected.monthId !== month.id || input.expected.effect !== (month.status === "to_pay" ? "now" : "after_month"))) throw new MembershipError(HOST_APP_WORDS.movedOn);
+    // A pause closes an open offer of less time, and "Undo" does not bring it back: so the offer the screen showed
+    // (or that it showed none) is part of what was agreed to. One made or replaced since is never closed unseen.
+    if (input.expected && input.expected.offerId !== undefined && (membership.offerId ?? null) !== input.expected.offerId) throw new MembershipError(HOST_APP_WORDS.movedOn);
     if (month.status === "to_pay") {
       // No month that has started (a payment being tried again, or a renewal only just written down):
       // paused at once, and the open payment is cancelled. Judged by the month, not by the membership's word for it.
@@ -303,12 +306,15 @@ export async function stopRenewal(input: { membershipId: string; by: "member" | 
  * the stop that came when the host switched her membership off; "Keep my membership" clears both,
  * and the host can clear neither. Nothing is charged.
  */
-export async function undoStop(input: { membershipId: string; by: "member" | "host"; actorId: string; /** Asked from the phone app: only the words of a refusal for a bank dispute differ. */ fromApp?: boolean; now: Date }): Promise<void> {
+export async function undoStop(input: { membershipId: string; by: "member" | "host"; actorId: string; /** The moment of the host's pause that her screen in the phone app showed. Left out: not compared. */ shownStopAt?: Date; /** Asked from the phone app: only the words of a refusal for a bank dispute differ. */ fromApp?: boolean; now: Date }): Promise<void> {
   const { membershipId, by, now } = input;
   await db.transaction(async (tx) => {
     const membership = await lockedFor(tx, membershipId, { as: by, id: input.actorId });
     if (membership.status !== "active" || !membership.currentMonthId) throw new MembershipError("This membership can no longer be switched back on. If it is paused, it can be resumed.");
     if (!(by === "member" ? membership.memberStoppedAt || membership.offerStoppedAt : membership.hostStoppedAt)) return; // nothing of this side's to undo
+    // From the phone app's host screen: "Undo" is for the pause that screen showed. A newer pause of hers (made on
+    // the website since) is never undone by a screen that was left open.
+    if (by === "host" && input.shownStopAt !== undefined && membership.hostStoppedAt?.getTime() !== input.shownStopAt.getTime()) throw new MembershipError(HOST_APP_WORDS.movedOn);
     // A member's "No thanks" to an offer of less time always stands (the founder's decision): the host cannot undo that
     // pause. The member is paused when the month ends, and can resume later on her membership as it is then.
     if (by === "host" && membership.pausedReason === "offer") {

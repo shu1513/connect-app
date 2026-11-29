@@ -44,7 +44,7 @@ async function statusOf(hostId: string, membershipId: string): Promise<string | 
 }
 
 /** "Pause after this month" for one member (at once, if they have no month that has started). */
-export async function pauseMember(input: { membershipId: string; hostId: string; expected?: { monthId: string; effect: "now" | "after_month" }; forApp?: boolean; now: Date }): Promise<string> {
+export async function pauseMember(input: { membershipId: string; hostId: string; expected?: { monthId: string; effect: "now" | "after_month"; offerId?: string | null }; forApp?: boolean; now: Date }): Promise<string> {
   await stopRenewal({ membershipId: input.membershipId, by: "host", actorId: input.hostId, expected: input.expected, now: input.now });
   // The pause is saved. How it is worded is looked up after, and a failed look never turns it into "nothing was changed".
   // A member with no month that has started (their payment was still open) is paused at once: said as it happened.
@@ -55,8 +55,8 @@ export async function pauseMember(input: { membershipId: string; hostId: string;
 }
 
 /** The host undoes her own pause. It needs room; it never undoes a member's own cancelling or a "No thanks". */
-export async function undoPause(input: { membershipId: string; hostId: string; forApp?: boolean; now: Date }): Promise<string> {
-  await undoStop({ membershipId: input.membershipId, by: "host", actorId: input.hostId, now: input.now });
+export async function undoPause(input: { membershipId: string; hostId: string; shownStopAt?: Date; forApp?: boolean; now: Date }): Promise<string> {
+  await undoStop({ membershipId: input.membershipId, by: "host", actorId: input.hostId, shownStopAt: input.shownStopAt, now: input.now });
   return input.forApp ? HOST_APP_WORDS.undone : HOST_WORDS.undone;
 }
 

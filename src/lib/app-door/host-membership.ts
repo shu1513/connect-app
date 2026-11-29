@@ -45,7 +45,7 @@ const sure = (title: string, words: AppPart[], yes: string): AppSure => ({ title
  * "Pause".
  */
 export function pauseFor(member: HostMember): AppHostPauseFor | null {
-  return member.pause && member.membership.currentMonthId ? { month: member.membership.currentMonthId, effect: member.pause } : null;
+  return member.pause && member.membership.currentMonthId ? { month: member.membership.currentMonthId, effect: member.pause, offer: member.membership.offerId ?? null } : null;
 }
 
 /**
@@ -103,7 +103,7 @@ function rowFor(member: HostMember, may: { stop: boolean; sell: boolean }): AppH
     terms: terms.length > 0 ? terms : null,
     lines,
     pause: pausing ? { ...pausing, button: pausing.effect === "now" ? HOST_WORDS.pauseNow : HOST_WORDS.pauseAfterMonth, sure: pauseSureFor(member) } : null,
-    undo: may.sell && member.undo ? { button: HOST_WORDS.undo, small: member.undo.otherStop ? HOST_WORDS.undoOtherStop : null } : null,
+    undo: may.sell && member.undo && member.membership.hostStoppedAt ? { button: HOST_WORDS.undo, small: member.undo.otherStop ? HOST_WORDS.undoOtherStop : null, stopped: member.membership.hostStoppedAt.toISOString() } : null,
     offer: may.sell && member.offer ? { offerId: member.offer.id, keep: HOST_WORDS.takeBackKeep, pause: HOST_WORDS.takeBackPause } : null,
     end: may.stop ? { button: HOST_WORDS.end, sure: endSureFor(member) } : null,
   };

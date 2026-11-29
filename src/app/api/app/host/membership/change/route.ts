@@ -39,6 +39,8 @@ export async function GET(request: Request) {
   if (asked instanceof Response) return asked;
   // THE rule, before anything is read.
   if (!mayInApp(switchesForApps(asked.switches).memberships, "host_sell")) return refuse("switched_off");
+  // Someone who is no host has no such page, whatever they sent with the question.
+  if (!(await isHost(asked.person!.id))) return refuse("not_found");
   const query = new URL(request.url).searchParams;
   // The tick is said outright, on or off: a reading that names neither is not read as "switch it off".
   const on = query.get("on");

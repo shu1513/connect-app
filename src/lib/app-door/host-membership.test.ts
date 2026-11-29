@@ -39,7 +39,8 @@ const answerIn = (position: "on" | "use_only" | "off", from: HostMembershipPage,
 const linesOf = (answer: AppHostMembership) => answer.lines.map((line) => plain(line.words));
 
 // Ben with everything a row can carry at once: her own pause with "Undo", and an offer of less time he has not answered.
-const busy = member({ undo: { otherStop: true }, offer: { id: OFFER, minutes: 60 }, renewal: "offer" });
+const STOPPED = new Date("2026-12-01T10:00:00.000Z");
+const busy = member({ undo: { otherStop: true }, offer: { id: OFFER, minutes: 60 }, renewal: "offer" }, { hostStoppedAt: STOPPED, offerId: OFFER });
 
 describe("a host's membership for the phone app, in 'on'", () => {
   const answer = answerIn("on", page([busy]));
@@ -73,7 +74,9 @@ describe("a host's membership for the phone app, in 'on'", () => {
       "You offered them 1 hour a month instead. They have not answered yet.",
     ]);
     expect(row.pause?.button).toBe("Pause after this month");
-    expect(row.undo).toEqual({ button: "Undo", small: HOST_WORDS.undoOtherStop });
+    // The moment of her pause goes with "Undo", and the open offer with "Pause": each press is held to what the row showed.
+    expect(row.undo).toEqual({ button: "Undo", small: HOST_WORDS.undoOtherStop, stopped: STOPPED.toISOString() });
+    expect(row.pause?.offer).toBe(OFFER);
     expect(row.offer).toEqual({ offerId: OFFER, keep: HOST_WORDS.takeBackKeep, pause: HOST_WORDS.takeBackPause });
     expect(row.end?.button).toBe("End membership");
     expect(answer.members?.small).toBe(HOST_WORDS.whatTheButtonsDo);
@@ -191,15 +194,15 @@ describe("the questions a host is asked once more", () => {
   it("\"Pause now\" always asks, names the member, and carries the month and the effect that go back with the yes", () => {
     const unpaid = member({ started: null, openPayment: true, pause: "now" }, { status: "unpaid" });
     const beingTaken = member({ started: null, openPayment: true, pause: "now" });
-    expect(pauseFor(unpaid)).toEqual({ month: MONTH, effect: "now" });
+    expect(pauseFor(unpaid)).toEqual({ month: MONTH, effect: "now", offer: null });
     expect(pauseSureFor(unpaid)).toEqual({ title: "Pause now?", words: [{ bold: "Ben Carter" }, `. ${HOST_WORDS.unpaid} You cannot undo this. They can resume by themselves when there is room.`], yes: "Pause now", no: "Not yet" });
     expect(plain(pauseSureFor(beingTaken)!.words)).toBe(`Ben Carter. ${HOST_WORDS.beingTaken} You cannot undo this. They can resume by themselves when there is room.`);
     const [row] = answerIn("off", page([unpaid])).members!.rows;
-    expect(row.pause).toEqual({ month: MONTH, effect: "now", button: "Pause now", sure: pauseSureFor(unpaid) });
+    expect(row.pause).toEqual({ month: MONTH, effect: "now", offer: null, button: "Pause now", sure: pauseSureFor(unpaid) });
   });
 
   it("\"Pause after this month\" can be undone in full and asks nothing, unless an offer of less time is open: the pause closes it", () => {
-    expect(pauseFor(member())).toEqual({ month: MONTH, effect: "after_month" });
+    expect(pauseFor(member())).toEqual({ month: MONTH, effect: "after_month", offer: null });
     expect(pauseSureFor(member())).toBeNull();
     const withOffer = pauseSureFor(member({ offer: { id: OFFER, minutes: 60 } }));
     expect(withOffer?.title).toBe("Pause after this month?");

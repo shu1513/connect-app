@@ -1241,7 +1241,8 @@ export type AppMemberBooked = { id: string; outcome: "booked" | "paying" | "not_
  * "after_month": the renewal is stopped and the paid month goes on). The server compares both with
  * the membership as it stands once it holds its locks, and changes nothing if either differs.
  */
-export type AppHostPauseFor = { month: string; effect: "now" | "after_month" };
+/** What a pause is for, as the row showed it: the month, what pausing does to it, and the offer of less time that is open for this member (null: none). All three go back with the press. */
+export type AppHostPauseFor = { month: string; effect: "now" | "after_month"; offer: string | null };
 
 /**
  * One member in a host's list, as the website's Hosting page shows them and no more: the name, the
@@ -1265,7 +1266,8 @@ export type AppHostMember = {
   /** "Pause after this month" or "Pause now". `sure`: the question to ask first; null where the pause can be undone in full. `month` and `effect` go back with the press, as they came. */
   pause: (AppHostPauseFor & { button: string; sure: AppSure | null }) | null;
   /** "Undo" of her own pause; `small` is said beside it while another stop is there too. */
-  undo: { button: string; small: string | null } | null;
+  /** "Undo" of her own pause. `stopped`: the moment of that pause, which goes back with the press, so that a newer pause is never undone from a screen left open. */
+  undo: { button: string; small: string | null; stopped: string } | null;
   /** The two ways of taking back an offer of less time. `offerId` goes back with either. */
   offer: { offerId: string; keep: string; pause: string } | null;
   /** "End membership", always with its question, which names the member. */

@@ -787,7 +787,7 @@ restricted positions; anything about notifications (part 12).
 
 ## Checked, and on the phone (29 November 2026)
 
-- **Check scripts, all green:** the new `scripts/app-host-membership-check.ts` (116 checks in
+- **Check scripts, all green:** the new `scripts/app-host-membership-check.ts` (116 checks at first, 118 after the corrections; in
   eleven parts, against Stripe's test mode: who may ask; reading in "on"; the preview and the
   limits of an offer; pause, undo and "Pause now"; an offer of less time; every address in
   each position of the apps' switch with the founder's switch and her own offer on and off;
@@ -817,3 +817,42 @@ restricted positions; anything about notifications (part 12).
   at the top of the screen until the next step, also after the screen is read again. Part
   13's member screen does the same.
 
+
+## Astra's look at the code (29 November 2026): "not ready", six points and six smaller
+
+**Taken:**
+
+1. *A pause could close an offer of less time the host never saw* (one made, or replaced,
+   after her screen was read): pausing closes the open offer, and "Undo" does not bring it
+   back. The pause now goes back with the offer its row showed (or that it showed none),
+   and that is compared under the lock; if it differs, nothing is done and she is asked
+   again, with the offer it is about. (Astra's point 1.)
+2. *"Undo" on a screen left open could undo a newer pause* (she undid the first on the
+   website and paused him again). "Undo" now goes back with the moment of the pause its row
+   showed; another pause is not undone, and the screen is read again. (Point 3.)
+3. *The preview of a change is read again when the app comes back to the front,* so it does
+   not go on showing a price after the apps' switch was turned meanwhile. (Point 5.)
+4. *The check for what is owed back after "End membership" was too loose:* it now asks for
+   exactly the whole month. (Point 6; a defect of the check, not of the code.)
+5. *Smaller:* a question the server sends back is asked only on the screen the press was made
+   on; someone who is no host gets "not found" from the preview's address whatever they sent.
+
+**Left as it is, with the reason:**
+
+- *A press that was let in a moment before the founder turned the apps' switch* (point 2):
+  as in part 13, it needs the two to meet within moments, once, on the day the switch is
+  turned; what goes through was allowed when it was asked. The same for an "End" in the very
+  moment the host's own account is paused.
+- *A member who saved their email address as their name* is "A member" in the app, and still
+  named as they named themselves in the host's emails (point 4). The website's own list of
+  members shows that name too; it is the name the member chose to be seen under. Hiding it in
+  the app follows the rule that no email address reaches the phone.
+- *Smaller:* a completed step is not required to carry a sentence; three labels of the check
+  script say a little more than they test, and there is no host without any offer among its
+  fixtures; its clean-up at Stripe ignores a payment that is already cancelled; its failure
+  lines print an error's own words.
+
+**Checked again after these:** lint, the type check and the unit tests; `app-host-membership-check`
+(118 checks, with two new ones: a yes to "Pause" from a screen that showed no offer, and an
+"Undo" from a screen that showed an older pause); on the Android phone as the host, "Pause
+after this month" and "Undo" once more.

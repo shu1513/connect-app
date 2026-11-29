@@ -137,11 +137,14 @@ export default function HostMembershipScreen() {
     setBusy(`${button}:${row.id}`);
     setSaid(null);
     setUnsure(false);
+    // A question the server sends back is asked only on the screen the press was made on.
+    const still = watch();
     const outcome = afterStep(await ask<unknown>(`${PATH}/members/${row.id}/${step}`, { body }));
     acting.current = false;
     setBusy(null);
     if (outcome.kind === "ask") {
       const { ask: question, pause } = outcome.ask;
+      if (!still()) return;
       confirm(question, () => void act(step, row, { ...(pause ?? {}), sure: true }, button));
       return;
     }
@@ -171,9 +174,9 @@ export default function HostMembershipScreen() {
   /** "Pause after this month" or "Pause now": with its question first where the server sent one, and always with the month and the effect the row showed. */
   function pause(row: AppHostMember) {
     if (!row.pause) return;
-    const { month, effect, sure } = row.pause;
-    if (sure) confirm(sure, () => void act("pause", row, { month, effect, sure: true }));
-    else void act("pause", row, { month, effect });
+    const { month, effect, offer, sure } = row.pause;
+    if (sure) confirm(sure, () => void act("pause", row, { month, effect, offer, sure: true }));
+    else void act("pause", row, { month, effect, offer });
   }
 
   const back = () => (router.canGoBack() ? router.back() : router.replace("/"));
@@ -231,7 +234,7 @@ export default function HostMembershipScreen() {
               ))}
               {row.undo ? (
                 <>
-                  <Button label={row.undo.button} kind="plain" busy={at("undo-pause", row)} disabled={!idle} onPress={() => void act("undo-pause", row, {})} />
+                  <Button label={row.undo.button} kind="plain" busy={at("undo-pause", row)} disabled={!idle} onPress={() => void act("undo-pause", row, { stopped: row.undo!.stopped })} />
                   {row.undo.small ? <Words soft>{row.undo.small}</Words> : null}
                 </>
               ) : null}

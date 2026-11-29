@@ -83,12 +83,13 @@ export async function POST(request: Request, ctx: RouteContext<"/api/app/host/me
     if (step === "pause") {
       // What the press says the host was shown: the month, and which of the two things pausing does to it.
       const effect = sent.effect === "now" ? ("now" as const) : sent.effect === "after_month" ? ("after_month" as const) : null;
-      const shown = typeof sent.month === "string" && sent.month !== "" && effect ? { monthId: sent.month.toLowerCase(), effect } : null;
+      // The offer of less time the row showed goes back too (null, or left out: it showed none).
+      const shown = typeof sent.month === "string" && sent.month !== "" && effect ? { monthId: sent.month.toLowerCase(), effect, offerId: typeof sent.offer === "string" && sent.offer !== "" ? sent.offer.toLowerCase() : null } : null;
       const stands = pauseFor(member);
       const question = pauseSureFor(member);
       // A question is answered only by a real "yes" to exactly this month and this effect. Anything else (no answer
       // yet, an answer to a question about another month, a month that has moved on) asks afresh, and nothing is done.
-      if (question && stands && !(sent.sure === true && shown?.monthId === stands.month && shown.effect === stands.effect)) {
+      if (question && stands && !(sent.sure === true && shown?.monthId === stands.month && shown.effect === stands.effect && shown.offerId === stands.offer)) {
         const body: AppHostAsk = { ask: question, pause: stands };
         return answer(body);
       }
@@ -104,7 +105,11 @@ export async function POST(request: Request, ctx: RouteContext<"/api/app/host/me
       }
       notice = await endMember({ membershipId, hostId: me.id, sure: true, memberOnly: true, forApp: true, now });
     } else if (step === "undo-pause") {
-      notice = await undoPause({ membershipId, hostId: me.id, forApp: true, now });
+      // "Undo" is for the pause the row showed: its moment goes back with the press. (Left out, as by an older
+      // screen: not compared.) Something that is no moment is held to nothing, and refused.
+      const stopped = sent.stopped === undefined ? undefined : typeof sent.stopped === "string" && !Number.isNaN(Date.parse(sent.stopped)) ? new Date(sent.stopped) : null;
+      if (stopped === null) return refuse("not_valid", HOST_APP_WORDS.movedOn);
+      notice = await undoPause({ membershipId, hostId: me.id, shownStopAt: stopped, forApp: true, now });
     } else {
       // Which offer, and which of the two ways, said outright: a missing value is never read as "pause them".
       if (typeof sent.offer !== "string" || sent.offer.trim() === "" || typeof sent.keep !== "boolean") return refuse("not_valid", HOST_APP_WORDS.chooseHow);
