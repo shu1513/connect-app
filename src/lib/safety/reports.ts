@@ -123,7 +123,7 @@ export type ReportOutcome = {
  * Urgent reports email every admin at once.
  *
  * No report touches money, whoever made it and whoever ended the call: a report is about safety
- * (plans/56-a-report-is-not-about-money.md).
+ * (plans/57-a-report-is-not-about-money.md).
  */
 export async function createReport(input: { reporterId: string; context: string; contextId: string; reason: string; text: string; now: Date }): Promise<ReportOutcome> {
   const reason = REPORT_REASONS.find((r) => r.key === input.reason);

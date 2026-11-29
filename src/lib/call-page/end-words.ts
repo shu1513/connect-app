@@ -8,7 +8,7 @@
  * on something that is not known yet (was the host in the call at that moment?), the sentence
  * says so instead of promising one outcome.
  *
- * A report never changes what a call is charged (plans/56-a-report-is-not-about-money.md), and no
+ * A report never changes what a call is charged (plans/57-a-report-is-not-about-money.md), and no
  * sentence here promises that it does. The sentences for a call that an earlier report did lower
  * (`lowered`, `not_lowered`) stay: such a call keeps its amount, and its page still says why.
  */
@@ -61,7 +61,7 @@ export function endMoneyFor(call: { billing: string; pricePer15Cents: number; en
 }
 
 /**
- * Whether this person is told that a report does not change the charge (plans/56, decision 2): the customer of a
+ * Whether this person is told that a report does not change the charge (plans/57, decision 2): the customer of a
  * call that was ended with "End call now", whoever pressed, and for which something is or may be charged. (A call
  * ended with the earlier button has its charge decided by a person, so nothing is said about it.)
  */
@@ -75,7 +75,7 @@ export function reportIsNotMoneyFor(role: Role, call: Parameters<typeof endMoney
 const SURE = "End this call for both of you? Nobody will be able to come back in.";
 /** Why an earlier report did not lower a charge (only on a call that carries that mark): said as what happened, accusing nobody. */
 const SEVERAL = "reports made after ending a call have already changed your charge from the whole booking to the minutes several times lately";
-/** A report is about safety, not about money (plans/56-a-report-is-not-about-money.md). */
+/** A report is about safety, not about money (plans/57-a-report-is-not-about-money.md). */
 const NO_MONEY = "A report does not change what this call is charged.";
 
 export const END_WORDS = {
@@ -175,12 +175,13 @@ export const END_WORDS = {
 
   /**
    * Added to the thank-you after a report by the customer of a call that is charged: the same sentence, and where a
-   * refund is asked for. `refund`: the server would take a refund request for that call right now, and "no" when it
-   * would not, so that nothing is offered that is not there. The phone app has no refund request of its own
-   * ("app"): its sentence names the website.
+   * refund is asked for, so that nothing is offered that is not there. `refund`: "now" while the server would take a
+   * refund request for that call at this moment; "later" while the call's booked time is not over yet (a request is
+   * only taken from then on); "no" otherwise. One sentence for the website and the phone app: both ask on the call's
+   * results.
    */
-  thanksNoMoney: (refund: "no" | "website" | "app") =>
-    refund === "no" ? NO_MONEY : `${NO_MONEY} If something went wrong on this call, you can ask for a refund on the call's page${refund === "app" ? " on the website" : ""}.`,
+  thanksNoMoney: (refund: "no" | "now" | "later") =>
+    refund === "no" ? NO_MONEY : `${NO_MONEY} If something went wrong on this call, you can ask for a refund on its results page${refund === "later" ? ", once its booked time is over" : ""}.`,
 
   /** Why a charge that includes the rest of the booking is what it is, on the receipt. */
   whyWhole: (viewer: Role | "admin") => (viewer === "customer" ? "You ended the call: the time the host was in the call, and the rest of the booked time" : "The customer ended the call: the time the host was in the call, and the rest of the booked time"),

@@ -84,7 +84,7 @@ export async function endedScreenFor(userId: string, callId: string, now: Date, 
       const kind = endMoneyFor(call);
       // (Where nothing is charged there is nothing to wait for.)
       if (money) lines.push(...(kind === "free_early" ? [money] : [money, settled ? END_WORDS.moneyDone : END_WORDS.moneyWhen]));
-      // For the customer of a call that is charged: a report does not change the charge (plans/56-a-report-is-not-about-money.md).
+      // For the customer of a call that is charged: a report does not change the charge (plans/57-a-report-is-not-about-money.md).
       if (reportIsNotMoneyFor(role, call)) reportMoney = END_WORDS.reportNoMoney;
     }
   }

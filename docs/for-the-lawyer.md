@@ -827,15 +827,15 @@ top; she never owes that fee, only what she got.
   have preferred the time, all right? (It is so because time that is free again could be
   booked twice from one payment.)
 
-## 25. "End call now": who pays what when a call is ended (new, plan 51, 26 November 2026; changed by plan 56, 28 November 2026)
+## 25. "End call now": who pays what when a call is ended (new, plan 51, 26 November 2026; changed by plan 57, 28 November 2026)
 
-What was built is in `plans/51-end-call-now.md` and `plans/56-a-report-is-not-about-money.md`;
+What was built is in `plans/51-end-call-now.md` and `plans/57-a-report-is-not-about-money.md`;
 proposed sentences for the four documents are in `docs/legal/end-call-now-proposed-wording.md`.
 The founder's decisions: one button, "End call now"; then "Report", "Block" or "Neither"; the
 host ends a booked call and the customer pays for her minutes; the customer ends it and pays for
 his whole booked time; no person at Connect decides any of it.
 
-**The rule changed on 28 November 2026 (plan 56).** Until then a customer who ended a call and
+**The rule changed on 28 November 2026 (plan 57).** Until then a customer who ended a call and
 then reported the host paid only for the minutes, with a guard against doing that again and
 again. The founder took that back: one person's word, true or not, should not take most of a
 host's pay for time she had kept free. A report is now about safety only. It is saved, blocks and
@@ -864,7 +864,7 @@ the message to the founder) no longer apply and were taken out.
   charged as his cancelling at that moment would be (free, or the whole booking, by the host's
   cancelling rule). Is that the right reading, and do the documents need to say it?
 - **A customer who ended the call because of the host still pays for his whole booked time**
-  (added 28 November 2026, plan 56). A report does not lower it. The screen with "Report" says so
+  (added 28 November 2026, plan 57). A report does not lower it. The screen with "Report" says so
   to him: "A report does not change what this call is charged." What is left to him is the
   ordinary refund request, which the host herself answers (the person he may have just reported),
   and a refund by Connect. He can ask from the booked end of the call, not before, until 24 hours

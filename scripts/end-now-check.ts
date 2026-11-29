@@ -4,7 +4,7 @@
  *
  * What it proves: who pressed is what was written; how a call is charged in each case (with a real
  * hold and a real charge in Stripe's test area where money moves); that a report changes nothing
- * about the money, whoever made it and whoever pressed (plans/56-a-report-is-not-about-money.md),
+ * about the money, whoever made it and whoever pressed (plans/57-a-report-is-not-about-money.md),
  * is saved and blocks as before, and tells nobody anything about the reporter; that a call an
  * earlier report did lower keeps its amount; that a refund can still be asked for the ordinary
  * way; that nothing reaches the founder's review list; the three choices.
@@ -317,7 +317,7 @@ async function main() {
     }
 
     // ----------------------------------------------------------------------
-    console.log("\n4. A report changes nothing about the money (plans/56-a-report-is-not-about-money.md)");
+    console.log("\n4. A report changes nothing about the money (plans/57-a-report-is-not-about-money.md)");
     {
       const host = await hostPerson("h4");
       const other = await hostPerson("h4b");
@@ -522,7 +522,7 @@ async function main() {
         const screenHtml = (await send(`/calls/${paid.id}/ended`, { jar: coryJar })).text;
         check('"Neither" is a plain link to the call\'s page, and "Report" a link to the form for this call', new RegExp(`data-choice="neither"[^]*?href="/calls/${paid.id}/results"[^]*?</section>`).test(screenHtml) && new RegExp(`data-choice="report"[^]*?href="/report\\?call=${paid.id}"[^]*?</section>`).test(screenHtml));
         check('"Neither" changes nothing: no report, and the charge as it was', (await callOf(paid.id)).endReportEffect === null && (await db.select().from(schema.reports).where(and(eq(schema.reports.context, "call"), eq(schema.reports.contextId, paid.id)))).length === 0);
-        // A call that an earlier report did lower (plans/56, decision 4): its pages still say why. (The mark is written
+        // A call that an earlier report did lower (plans/57, decision 4): its pages still say why. (The mark is written
         // straight onto the call here: nothing writes it any more.)
         await db.update(schema.calls).set({ endReportAt: new Date(), endReportEffect: "minutes" }).where(eq(schema.calls.id, paid.id));
         const hostAfter = words((await send(`/calls/${paid.id}/results`, { jar: hanaJar })).text);

@@ -1,6 +1,6 @@
 # A report is about safety, not about money (a change to plan 51)
 
-**Status:** a plan, written 28 November 2026 by the builder from the founder's decision of that
+**Status:** built on 28 November 2026 (first numbered 56; another plan took that number the same day). A plan, written 28 November 2026 by the builder from the founder's decision of that
 day. It changes one rule of plan 51 ("End call now") and nothing else.
 
 ## For the founder: what this is
@@ -89,11 +89,12 @@ for a refund the ordinary way, and the host decides, as for every call.
 
    What follows from the first point: Cory, who ends a 30-minute call after 10 minutes, cannot
    ask during the 20 minutes that are left of his booking. The form appears on the call's page
-   at the booked end. So a report he makes straight after pressing gets a thank-you without the
-   sentence about a refund (it is only said while the server would take a request at that
-   moment), and one he makes after the booked end gets it. Where nothing is on hold or taken
-   (the host never came and the hold was let go), there is nothing to ask for. The phone app has
-   no refund request of its own; its thank-you names the website. The host's own refund and the
+   at the booked end. So the thank-you after a report says one of two things (the plan's
+   builder added the second on reading this): while a request would be taken at that moment,
+   "... you can ask for a refund on its results page."; while the booked time is still running,
+   "... you can ask for a refund on its results page, once its booked time is over."; and
+   nothing about a refund after that. One sentence for the website and the phone app: part 10b
+   of plan 45 brings the refund request to the app's results. The host's own refund and the
    founder's (`refundPayment` in `src/lib/payments/actions.ts`, `giveTimeBack` for a member's
    call) do not look at how a call ended either.
 7. **For the lawyer. (builder)** `docs/legal/end-call-now-proposed-wording.md` and the points
@@ -118,3 +119,28 @@ for a refund the ordinary way, and the host decides, as for every call.
 ## Keeping the 4.9%
 
 Nothing is sold here.
+
+## As built (28 November 2026)
+
+Built by a second Claude from a brief, on the founder's credits; the plan's builder read it,
+ran the check scripts and made the two changes named in decision 6.
+
+- **Removed:** the step that wrote the mark after a report, the question "would a report lower
+  it", the guard of "3 of the last 5" with its tests, and the messages and emails to the
+  customer and the founder that only the guard sent (`src/lib/safety/end-report.ts` and
+  `end-guard.ts` are gone).
+- **The money code changed by one moved line.** `lowers` (does the mark on a call mean "by the
+  minutes") moved into `src/lib/payments/ended.ts`; `owed.ts` reads it there. Nothing writes
+  the mark any more; a call that carries it keeps its amount and its sentences.
+- **Who is told "A report does not change what this call is charged.":** the customer of a call
+  ended with "End call now", whoever pressed, for which something is or may be charged; on the
+  screen of three choices, on the report form, and in the thank-you. Nobody else, and nothing
+  about money for any other report.
+- **The promise was in more places than this plan said:** also on the report form (website and
+  app) and in the customer's message when the guard said no. All are gone.
+- **Checks:** `end-now-check` (a real hold: $40.00 taken after a report, the report saved and
+  the block made; a call marked "minutes" by hand stays $13.33; four calls ended and reported
+  in a row are all the whole booking and nobody is told; no report writes a mark),
+  `safety-check` and `member-calls-check` (a member who ends and reports uses his whole booked
+  time) pass, with lint, the type check and the unit tests.
+

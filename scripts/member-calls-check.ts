@@ -954,7 +954,7 @@ async function main() {
     const afterEarly = await M(m.monthId);
     check("the member ended it before its start, while cancelling was free: nothing is used, and the time comes back as it was booked", (await pay(soon)).status === "closed_uncharged" && afterEarly.freeCents === beforeEarly.freeCents + 1500 && afterEarly.hostCausedCents === beforeEarly.hostCausedCents, `${(await pay(soon)).status} ${afterEarly.freeCents - beforeEarly.freeCents} ${afterEarly.hostCausedCents - beforeEarly.hostCausedCents}`);
     // Last, because a report blocks, and a block ends the membership: the member ends the third and then reports the
-    // host. A report is about safety, not about money (plans/56-a-report-is-not-about-money.md): his whole booked
+    // host. A report is about safety, not about money (plans/57-a-report-is-not-about-money.md): his whole booked
     // time is used, as without a report. (Until 28 November 2026 such a report lowered it to the 10 minutes.)
     const reportedCall = await end(c.call, m.member.id);
     const { createReport } = await import("../src/lib/safety/reports");

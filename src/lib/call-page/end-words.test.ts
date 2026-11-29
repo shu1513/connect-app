@@ -43,7 +43,7 @@ describe("how a call ended with the button is charged, from what is written on i
     expect(endMoneyFor(call({ endedNowBy: "host" }))).toBe("minutes");
     // The customer pressed without having been told that it costs the whole booking: by the host's time.
     expect(endMoneyFor(call({ endedNowBy: "customer_untold" }))).toBe("minutes");
-    // A call that carries the mark of an earlier report (plans/56, decision 4: nothing writes it any more) still reads as it was charged.
+    // A call that carries the mark of an earlier report (plans/57, decision 4: nothing writes it any more) still reads as it was charged.
     expect(endMoneyFor(call({ endReportEffect: "minutes" }))).toBe("lowered");
     expect(endMoneyFor(call({ endReportEffect: "minutes_uncounted" }))).toBe("lowered");
     expect(endMoneyFor(call({ endReportEffect: "whole" }))).toBe("not_lowered");
@@ -99,12 +99,12 @@ describe("what the call's page says about the money", () => {
     expect(END_WORDS.money("customer", "whole", names)).toContain("if Maya was not in the call when you ended it, neither is the rest");
     expect(END_WORDS.money("host", "whole", names)).toContain("if you were in the call at that moment");
     // A report that was not lowered says only that it changes nothing, never an amount.
-    expect(`${END_WORDS.reportNoMoney} ${END_WORDS.thanksNoMoney("website")} ${END_WORDS.money("customer", "not_lowered", names)}`).not.toMatch(/still charged for (the|your) whole booked time/);
+    expect(`${END_WORDS.reportNoMoney} ${END_WORDS.thanksNoMoney("now")} ${END_WORDS.money("customer", "not_lowered", names)}`).not.toMatch(/still charged for (the|your) whole booked time/);
     expect(END_WORDS.money("customer", "free_early", names)).toContain("nothing is charged");
   });
   it("no sentence accuses anybody", () => {
     for (const viewer of ["host", "customer", "admin"] as const) for (const money of all) expect(END_WORDS.money(viewer, money, names) ?? "").not.toMatch(/abus|fraud|cheat|false|lie/i);
-    expect(`${END_WORDS.reportNoMoney} ${END_WORDS.thanksNoMoney("website")} ${END_WORDS.thanksNoMoney("app")}`).not.toMatch(/abus|fraud|cheat|false|lie/i);
+    expect(`${END_WORDS.reportNoMoney} ${END_WORDS.thanksNoMoney("now")} ${END_WORDS.thanksNoMoney("later")}`).not.toMatch(/abus|fraud|cheat|false|lie/i);
   });
   it("a free call has no money line", () => {
     for (const viewer of ["host", "customer", "admin"] as const) expect(END_WORDS.money(viewer, "free", names)).toBeNull();
@@ -127,9 +127,9 @@ describe("what blocking ends, said before it is done", () => {
   });
 });
 
-describe("a report is about safety, not about money (plans/56)", () => {
+describe("a report is about safety, not about money (plans/57)", () => {
   it("no sentence promises a lower charge for a report", () => {
-    const said = [END_WORDS.reportWhat("Maya"), END_WORDS.reportNoMoney, END_WORDS.thanksNoMoney("no"), END_WORDS.thanksNoMoney("website"), END_WORDS.thanksNoMoney("app"), END_WORDS.neitherWhat("Maya")];
+    const said = [END_WORDS.reportWhat("Maya"), END_WORDS.reportNoMoney, END_WORDS.thanksNoMoney("no"), END_WORDS.thanksNoMoney("now"), END_WORDS.thanksNoMoney("later"), END_WORDS.neitherWhat("Maya")];
     for (const cost of ["free", "together", "host_minutes", "whole_booking", "before_start", "customer_minutes"] as const) said.push(END_WORDS.sure(cost));
     // (The money lines of a call that is charged today; "lowered" is only read from a call an earlier report did lower.)
     for (const viewer of ["host", "customer", "admin"] as const) for (const money of ["together", "minutes", "whole", "free_early", "whole_early"] as const) said.push(END_WORDS.money(viewer, money, names) ?? "");
@@ -145,9 +145,9 @@ describe("a report is about safety, not about money (plans/56)", () => {
     expect(reportNotice({ ...base, block: "not_done" }, END_WORDS.thanksNoMoney("no")).needsReceipt).toBe(true);
     expect(reportNotice(base, END_WORDS.thanksNoMoney("no")).needsReceipt).toBe(false);
   });
-  it("a refund is named only while one can be asked for, and the phone app, which has no refund request, is sent to the website", () => {
+  it("a refund is named only while one can be asked for, now or once the booked time is over, in one sentence for the website and the app", () => {
     expect(END_WORDS.thanksNoMoney("no")).not.toMatch(/refund/i);
-    expect(END_WORDS.thanksNoMoney("website")).toBe("A report does not change what this call is charged. If something went wrong on this call, you can ask for a refund on the call's page.");
-    expect(END_WORDS.thanksNoMoney("app")).toBe("A report does not change what this call is charged. If something went wrong on this call, you can ask for a refund on the call's page on the website.");
+    expect(END_WORDS.thanksNoMoney("now")).toBe("A report does not change what this call is charged. If something went wrong on this call, you can ask for a refund on its results page.");
+    expect(END_WORDS.thanksNoMoney("later")).toBe("A report does not change what this call is charged. If something went wrong on this call, you can ask for a refund on its results page, once its booked time is over.");
   });
 });

@@ -677,12 +677,12 @@ the phone app got the same step (it had it for the presser only); the mark on th
 list knows a request as well as a call and does not depend on how an id was spelt; the checks
 were sharpened. Left as it is: the call's own page, opened later, leads to its results.
 
-## Changed on 28 November 2026: a report is about safety, not about money (plan 56)
+## Changed on 28 November 2026: a report is about safety, not about money (plan 57)
 
 Decisions 14 (a customer's report lowers the charge), 16 (the guard) and 17 (who is told) are
-replaced by `plans/56-a-report-is-not-about-money.md`: a report never changes what a call is
+replaced by `plans/57-a-report-is-not-about-money.md`: a report never changes what a call is
 charged, and the guard and its messages are gone. Everything else in this plan stays as built.
 
 The text above is left as the record of what was built on 26 and 27 November 2026. Where it
-speaks of a report lowering a charge, or of the guard, plan 56 is what holds now. A call that
+speaks of a report lowering a charge, or of the guard, plan 57 is what holds now. A call that
 such a report did lower before the change keeps the amount it was given.

@@ -14,7 +14,7 @@ them: the button is "End call now" and the money settles by itself.
 
 The open questions behind this wording are in `docs/for-the-lawyer.md`, section 25.
 
-**Changed on 28 November 2026 (plan 56, `plans/56-a-report-is-not-about-money.md`).** Until then
+**Changed on 28 November 2026 (plan 57, `plans/57-a-report-is-not-about-money.md`).** Until then
 a customer who ended a call and then reported the host paid only for the minutes, and a guard
 watched for customers who did that again and again. The founder took that rule back: one person's
 word, true or not, should not take most of a host's pay for time she had kept free. A report is

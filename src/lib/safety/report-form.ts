@@ -31,16 +31,18 @@ export async function callStopState(userId: string, callId: string): Promise<"no
 
 /**
  * What the thank-you adds for the customer of a charged call that was ended with "End call now"
- * (plans/56-a-report-is-not-about-money.md, decision 2): that a report does not change the
- * charge, as the screen before the report said. Where a refund is asked for is added only while
- * the server would take a request for that call at this moment, by the test the call's page
- * offers its form with (`askBy`). Null for every other report.
+ * (plans/57-a-report-is-not-about-money.md, decision 2): that a report does not change the
+ * charge, as the screen before the report said. Where a refund is asked for is added while the
+ * server would take a request for that call at this moment, by the test the call's page offers
+ * its form with (`askBy`); and, with "once its booked time is over", while that time is still
+ * running (a request is only taken from the booked end on, and he has just ended the call
+ * early). Null for every other report.
  */
-async function moneyWordsFor(reporterId: string, callId: string, now: Date, forApp: boolean): Promise<string | null> {
+async function moneyWordsFor(reporterId: string, callId: string, now: Date): Promise<string | null> {
   const access = await callForParticipant(callId, reporterId);
   if (!access || access.call.cancelledAt || !reportIsNotMoneyFor(access.role, access.call)) return null;
   const until = await askBy(access.call, now);
-  return END_WORDS.thanksNoMoney(until !== null && now < until ? (forApp ? "app" : "website") : "no");
+  return END_WORDS.thanksNoMoney(until !== null && now < until ? "now" : now < access.call.endsAt ? "later" : "no");
 }
 
 /**
@@ -52,14 +54,13 @@ async function moneyWordsFor(reporterId: string, callId: string, now: Date, forA
  * then says what is true, always with the report's number (plans/49-messaging.md, part 2), and
  * `receipt` names the page that shows it with a "Block" button. `receipt` is null when all went
  * as it should; the website then shows the thank-you on the home page, as before. The phone app
- * shows the sentence it is given (`forApp`: it has no refund request of its own, so a sentence
- * about one names the website).
+ * shows the sentence it is given.
  */
-export async function sendReportFor(reporterId: string, input: { context: string; contextId: string; reason: string; text: string }, now: Date, forApp = false): Promise<{ notice: string; receipt: string | null }> {
+export async function sendReportFor(reporterId: string, input: { context: string; contextId: string; reason: string; text: string }, now: Date): Promise<{ notice: string; receipt: string | null }> {
   const outcome = await createReport({ reporterId, context: input.context, contextId: input.contextId, reason: input.reason, text: input.text, now });
   // The report is saved by now. If the extra sentence cannot be worked out, the thank-you goes without it: an
   // error here would read as "something went wrong", and people then report twice.
-  const money = input.context === "call" ? await moneyWordsFor(reporterId, input.contextId, now, forApp).catch(() => null) : null;
+  const money = input.context === "call" ? await moneyWordsFor(reporterId, input.contextId, now).catch(() => null) : null;
   const { notice, needsReceipt } = reportNotice(outcome, money);
   return { notice, receipt: needsReceipt ? `/report/saved/${outcome.reference}` : null };
 }

@@ -38,7 +38,7 @@ export type EndedNow = {
 /**
  * Whether the mark on a call (`calls.endReportEffect`) means "charged by the minutes". Until
  * 28 November 2026 a customer's report after his own press wrote that mark. Nothing writes it any
- * more: a report is about safety, not about money (plans/56-a-report-is-not-about-money.md). It
+ * more: a report is about safety, not about money (plans/57-a-report-is-not-about-money.md). It
  * is still read, so that a call that already carries it keeps the amount it was given.
  */
 export const lowers = (effect: string | null | undefined): boolean => effect === "minutes" || effect === "minutes_uncounted";

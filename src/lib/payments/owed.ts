@@ -7,7 +7,7 @@
  * rule, inside the stretch this payment pays for, at the call's price. The one addition is a
  * booked call the customer ended with "End call now": then "the rest of the booking" is charged
  * too (the rules are in ended.ts). A report changes nothing about that
- * (plans/56-a-report-is-not-about-money.md); only a call that an earlier report did lower, and
+ * (plans/57-a-report-is-not-about-money.md); only a call that an earlier report did lower, and
  * that carries the mark of it, keeps its lower amount.
  */
 import { db } from "@/db";

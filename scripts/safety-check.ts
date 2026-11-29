@@ -276,7 +276,7 @@ async function main() {
       check("the report is about the other person on the call, worked out by the server", report.reportedId === hana.id && report.urgent === true);
       check("the admin is emailed at once because it is urgent", (await emails("admin@test.local", `Urgent report R-${reference}`)) === 1);
       check("reporting also blocks", await isBlockedEitherWay(cust.id, hana.id));
-      // (plans/56-a-report-is-not-about-money.md: until 28 November 2026 such a report lowered the charge to the minutes.)
+      // (plans/57-a-report-is-not-about-money.md: until 28 November 2026 such a report lowered the charge to the minutes.)
       check("his report after ending the call himself writes nothing about the money on the call, and leaves nothing for the founder to decide", (await db.select().from(schema.calls).where(eq(schema.calls.id, callId)))[0].endReportEffect === null && (await payment()).needsReview === false && (await payment()).status === "held");
       await unblock(cust.id, hana.id);
 
