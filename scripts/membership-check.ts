@@ -2067,30 +2067,42 @@ async function main() {
     const { readdirSync, readFileSync, statSync } = await import("node:fs");
     const uses: { path: string; text: string }[] = [];
     const MEMBER_STEPS = /import \{[^}]*\b(payCurrentMonth|cancelAtMonthEnd|cancelNowShown|keepMembership|acceptOffer|declineOffer)\b[^}]*\} from "@\/lib\/membership\/member-steps"/;
+    const HOST_STEPS = /import \{[^}]*\b(saveMembership|pauseMember|undoPause|endMember|takeBackOffer)\b[^}]*\} from "@\/lib\/membership\/host-steps"/;
     const walk = (dir: string) => {
       for (const name of readdirSync(dir)) {
         const path = `${dir}/${name}`;
         if (statSync(path).isDirectory()) walk(path);
         else if (/\.(ts|tsx)$/.test(name)) {
           const text = readFileSync(path, "utf8");
-          // (A member's steps are also reached through member-steps.ts, which the website's buttons and the phone app's address share.)
-          if (/membership\/(join|offers|ending|charge)["']/.test(text) || MEMBER_STEPS.test(text)) uses.push({ path, text });
+          // (A member's steps are also reached through member-steps.ts, which the website's buttons and the phone app's address share;
+          // a host's through host-steps.ts, which the website's buttons call and the phone app's addresses are to call: plans/45-phone-apps/13b.)
+          if (/membership\/(join|offers|ending|charge)["']/.test(text) || MEMBER_STEPS.test(text) || HOST_STEPS.test(text)) uses.push({ path, text });
         }
       }
     };
     walk("src/app");
-    const hostsOwn = ["src/app/contacts/actions.ts", "src/app/host/membership-actions.ts", "src/app/host/membership.tsx", "src/app/host/membership/page.tsx"];
+    // Of the host's, only the two files of actions. Her two pages (src/app/host/membership.tsx, src/app/host/membership/page.tsx) used to
+    // read her offer straight from offers.ts; they now read through src/lib/membership/host-page.ts, which only reads, so they
+    // reach none of this code any more: a page that did again would be found here as "elsewhere".
+    const hostsOwn = ["src/app/contacts/actions.ts", "src/app/host/membership-actions.ts"];
     const membersOwn = ["src/app/h/[handle]/membership/actions.ts", "src/app/h/[handle]/membership/page.tsx", "src/app/memberships/[id]/actions.ts", "src/app/memberships/[id]/pay/page.tsx", "src/app/api/memberships/[id]/sync/route.ts", "src/app/api/app/memberships/[id]/[step]/route.ts"];
     const elsewhere = uses.filter((file) => !hostsOwn.includes(file.path) && !membersOwn.includes(file.path)).map((file) => file.path);
     check("only the host's and the member's own pages reach the code that changes a membership or pays for one", elsewhere.length === 0 && uses.length === hostsOwn.length + membersOwn.length, { elsewhere, found: uses.map((file) => file.path) });
     const actionsOf = (file: { text: string }) => file.text.split(/^export async function /m).slice(1);
     const actions = uses.filter((file) => file.text.startsWith("\"use server\""));
-    // Each action that calls the membership code (not the page's older actions, such as saving a private note).
-    const hostChanges = /\b(invite|takeBackInvitation|saveOffer|stopRenewal|undoStop|endByHost|takeBackLessTime)\(/;
+    // Each action that calls the membership code (not the page's older actions, such as saving a private note): a money function by
+    // its own name, as Contacts does, or one of the host's steps, each of which calls its one money function (checked below).
+    const hostChanges = /\b(invite|takeBackInvitation|saveOffer|stopRenewal|undoStop|endByHost|takeBackLessTime|saveMembership|pauseMember|undoPause|endMember|takeBackOffer)\(/;
     const hostActions = actions.filter((file) => hostsOwn.includes(file.path));
     const unasked = hostActions.flatMap((file) => actionsOf(file).filter((action) => hostChanges.test(action) && !action.includes("const user = await requireActiveUser();")).map((action) => `${file.path}: ${action.split("(")[0]}`));
     const guarded = hostActions.flatMap((file) => actionsOf(file).filter((action) => hostChanges.test(action))).length;
     check("each of the host's actions asks who is signed in, and uses that person as the host", hostActions.length === 2 && guarded === 7 && unasked.length === 0 && hostActions.every((file) => !/formData\.get\("hostId"\)/.test(file.text)), { actions: hostActions.map((file) => file.path), unasked });
+    // Five of those seven go through a step of her membership's own (host-steps.ts). The check above used to see the money function's
+    // name inside the action itself; it is one file further on now, so it is looked for there: each step calls its one money function.
+    const hostSteps = readFileSync("src/lib/membership/host-steps.ts", "utf8").split(/^export async function /m).slice(1);
+    const stepCalls: Record<string, RegExp> = { saveMembership: /\bsaveOffer\(/, pauseMember: /\bstopRenewal\(/, undoPause: /\bundoStop\(/, endMember: /\bendByHost\(/, takeBackOffer: /\btakeBackLessTime\(/ };
+    const stepsAstray = Object.entries(stepCalls).filter(([name, call]) => !hostSteps.some((step) => step.startsWith(`${name}(`) && call.test(step))).map(([name]) => name);
+    check("each of the host's five steps calls its one money function", hostSteps.length === 5 && stepsAstray.length === 0, { steps: hostSteps.map((step) => step.split("(")[0]), stepsAstray });
     // A member's actions: joining, resuming and paying ask who is signed in; the buttons of a membership go through one
     // gate that also checks the membership is this person's own.
     const memberActions = actions.filter((file) => membersOwn.includes(file.path));
@@ -2101,7 +2113,7 @@ async function main() {
     // "Starting is an action; loading is only reading": nothing that is drawn or fetched on opening a page may make or change a payment.
     // (Recording what Stripe shows, `syncMonth`, can start a membership too: it belongs to the one address the card form posts to, never to a page.)
     const isRoute = (file: { path: string }) => file.path.endsWith("/route.ts");
-    const starting = uses.filter((file) => !file.text.startsWith("\"use server\"") && !isRoute(file) && /import \{[^}]*\b(join|resume|payNow|intentFor|syncMonth|tryHold|takeMonth|takeNow|cancelNow|stopRenewal|undoStop|saveOffer|invite)\b[^}]*\} from "@\/lib\/membership\//.test(file.text)).map((file) => file.path);
+    const starting = uses.filter((file) => !file.text.startsWith("\"use server\"") && !isRoute(file) && /import \{[^}]*\b(join|resume|payNow|intentFor|syncMonth|tryHold|takeMonth|takeNow|cancelNow|stopRenewal|undoStop|saveOffer|invite|saveMembership|pauseMember|undoPause|endMember|takeBackOffer)\b[^}]*\} from "@\/lib\/membership\//.test(file.text)).map((file) => file.path);
     const routes = uses.filter(isRoute);
     check("no page that is only being opened can start a joining, a payment or a change, and the two addresses that ask Stripe (the website's and the phone app's) only answer a post", starting.length === 0 && routes.length === 2 && routes.every((file) => /export async function POST\(/.test(file.text) && !/export async function (GET|PUT|PATCH|DELETE)\(/.test(file.text)), { starting, routes: routes.map((file) => file.path) });
   });

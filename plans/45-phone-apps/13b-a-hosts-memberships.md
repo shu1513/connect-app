@@ -553,3 +553,171 @@ changes nothing a person can see.
    It is left out, because the plan does not name it and pausing each member already stops
    every payment; it would cost one more button and the preview in those positions. Say if it
    is wanted.
+
+## Astra's check of the code-level plan (29 November 2026): ready with changes, worked in
+
+Astra read the code-level plan against the code and answered "ready with changes". Every point
+below is taken. Most concern the app and are built with the second piece; where a point touches
+the first piece, it says so.
+
+**The checker's answers to the two questions of section 7.**
+
+1. *The changed decision 2 is the reading wanted.* In "use only" and in "off" a host sees how
+   her offer stands and her members, with "Pause" and "End membership", and nothing else.
+2. *Switching her whole membership off from the app in those two positions is not built.*
+
+**The eight points that must be put right.**
+
+1. *"Pause now" is bound to the payment Maya agreed to.* A month can move on between the
+   question and her "yes". So the question carries the month's id, and the step is told what
+   she agreed to; if either changed, nothing is done and she is asked afresh. The website,
+   which sends neither, behaves as before. Taken; second piece.
+2. *The app's "End membership" can never take back an invitation.* If Ben's card step lapses,
+   the very same membership is an invitation again, and the website's function would take it
+   back. The app's step is for a member only, checked under the lock, and answers "not found"
+   otherwise. The question names the member. The website keeps its behaviour. Taken; second
+   piece.
+3. *Taking back an offer of less time needs a clear choice.* The app must send the offer's id
+   and a real "true" or "false" for "keep"; a missing value is refused, never read as "pause".
+   The same strictness for "sure", and for "on" when saving. And before Maya pauses Ben while
+   he has an unanswered offer of less time, she is told that the pause closes that offer and
+   "Undo" does not bring it back. Taken; second piece.
+4. *The app says only what the server knows.* After "End membership" and "Pause now" the app
+   gets a short sentence ("The membership has ended.", "They are paused now."), because the
+   giving back and the emails follow afterwards and are not certain at that moment. The website
+   keeps its sentences. An answer that is lost or cannot be read is "not known": the app reads
+   again, and never sends the step a second time. Taken; second piece.
+5. *In "use only" and in "off" her offer's standing is a short sentence without a price:* "Your
+   membership is on", "Your membership is switched off", or "You do not offer a membership".
+   Each member's own terms stay on their row. This holds for every answer, also the list that
+   comes back after "Pause" or "End". The fact "You chose "Pause after this month"" is sent
+   apart from the "Undo" button, so it stays where the button does not. Taken; second piece.
+6. *Two gaps in what is kept from a host.* The email about a membership that a bank dispute
+   ended tells the host the reason today, on the website too: the host's copy gets neutral
+   words (a narrow exception to "the emails go as today"). And a member who saved an email
+   address as their name is "A member" in the app. Taken; second piece.
+7. *Someone who is no host, and the switch as it really stands.* Every address asks on the
+   server for a host profile, and answers "not found" without one. Every address reads the
+   apps' switch as the founder's switch leaves it: with memberships off for everyone, the app
+   is in "off". A host who is only left out of the founder's list is a different case, and is
+   tried on its own. Taken; second piece.
+8. *The whole source check of `membership-check` is brought up to date,* not only the count of
+   actions. Taken. In the first piece: the new steps are recognised, the two files of actions
+   and the seven guarded actions (Contacts' two among them) stay, and every "only answers a
+   post" stays. In the second piece: the app's `/change` address, whose reading only previews
+   and whose post saves.
+
+**The smaller points.**
+
+- *Whether her payout account is ready is what was last known.* The website's Hosting page
+  goes on asking Stripe afresh. The app reads what is stored, with a read that writes nothing,
+  and says it as last known. Taken; second piece.
+- *The website's preview keeps what it has:* anyone signed in may open it, a refused save comes
+  back to it with its signed sentence, and "End membership" needs its tick. Taken; kept in the
+  first piece. The app's preview is for an account that is not paused, on purpose.
+- *A price typed with more than two decimals* (a phone's text field can send "7.505"): what
+  the server makes of it is written down, and the price shown before saving is tried. Taken;
+  second piece. The website's handling does not change.
+- *Both of the app's screens are registered with the signed-in part of the app,* like part
+  13's. Taken; second piece.
+- *Taking an offer back and keeping the member* checks that memberships are open and that
+  there is room; it does not run the bank-dispute check of "Undo". It stays behind
+  `host_sell`. Taken; nothing changes.
+
+**The cases added to the check script** (all taken; second piece).
+
+1. *The limits of an offer.* A price under her regular one that makes a month cost more than
+   the highest a month may; more time than her hours hold; a lower price when there is no room
+   to spare. The first two are refused, at the preview and at saving. The lower price can be
+   saved. A mark made for other terms saves nothing.
+2. *Two members, one of whom cancelled or said "No thanks".* A step acts on the named row only.
+   "Undo" clears only Maya's own stop. A "No thanks" stands.
+3. *Ben's month held, paid, waiting for its payment, or at his first card step.* The time left
+   is right for a held month. "End membership" lets a hold go, or owes back the paid time he
+   has not used. Only an open renewal has "Pause now". Ending a first joining sends no email
+   about an ending.
+4. *A preview is open when the apps' switch is turned off, and Ben has an unanswered offer of
+   less time.* The old "Save", "Undo" and both take-backs are refused. "Pause" and "End
+   membership" work, and what they answer holds only the restricted sentences.
+5. *An invitation, an ended membership, another host's, and an id that does not exist,* sent
+   to a member's step: the same "not found", also before the question of "End membership". A
+   host who is not paused can end her member who is paused with an account. A paused host has
+   no button, and every step refuses her.
+6. *"Save" or "End membership" goes through and its answer is lost or cannot be read.* The
+   phone says "We could not confirm what happened", reads how things stand, and does not send
+   the step again.
+
+**Two pieces.** Astra asked for the build in two pieces that are checked one after the other:
+first the website's move onto shared code, then the app. Taken: the first piece is below.
+
+## As built, first piece (29 November 2026)
+
+The website's move onto shared code, and nothing else. Nothing for the phone app is built: no
+address under `src/app/api/app/`, nothing in `mobile/`, no change to `mayInApp`. No migration,
+and no change to any money function.
+
+**File by file.**
+
+- `src/lib/membership/host-words.ts` (new): `HOST_WORDS`, every sentence of the website's
+  three host files. A sentence with stressed words or a moment in it is given in parts. The
+  points of the preview are two lists (`offPoints`, `changePoints`), which also decide which
+  point is there.
+- `src/lib/membership/host-words.test.ts` (new): each sentence pinned as the pages had it, in
+  every variant, written from the pages before they were moved.
+- `src/lib/membership/host-page.ts` (new): `gatherHostMembership` (whether memberships are
+  open for her, her offer and what a month of it costs, the room line's figures, why she cannot
+  offer one, the form as it stands, the invitations' number, and each member's row with its
+  facts and its buttons) and `gatherOfferChange` (the typed price turned into cents, what the
+  change does, every figure of the preview, "about … less for you" among them, and what "Save
+  this change" hands back). The list of times a membership can include is here too. It only
+  reads.
+- `src/lib/membership/host-steps.ts` (new): `saveMembership`, `pauseMember`, `undoPause`,
+  `endMember`, `takeBackOffer`. Each calls its one money function and gives back the
+  website's sentence. The check of the tick "End it for good" is in `endMember`; the look
+  that chooses among the three sentences after a pause is in `pauseMember`.
+- `src/app/host/membership.tsx`, `src/app/host/membership/page.tsx`,
+  `src/app/host/membership-actions.ts`: they read from `gatherHostMembership` and
+  `gatherOfferChange`, write from `HOST_WORDS`, and call the steps. Forms, hidden fields,
+  redirects, signed sentences and return addresses, `requireUser` on the page and
+  `requireActiveUser` on each action, and the required tick are as they were.
+- `scripts/membership-check.ts`, its source checks: the scanner recognises an import of a
+  host's step. The host's files that may reach the changing code are now the two files of
+  actions (Contacts' and the membership's); her two pages no longer reach it at all, because
+  they read through `host-page.ts`, so they left the list, and one that reached it again would
+  fail the check. The seven guarded actions are counted by a money function's name or a
+  step's. One check is new: `host-steps.ts` has five steps, and each calls its one money
+  function (the old check saw that name inside the action). The check that no page can start
+  a change also names the five steps. Every "only answers a post" is as it was.
+
+**How it was made sure that the website is unchanged.** Besides the pinning test, the three
+files as they were in git and as they are now were drawn side by side by a throwaway
+comparison (deleted afterwards), with everything they read played the same for both: 1,728
+drawings of the "Membership" part (2,880 different member rows between them: every standing,
+every kind of month, every stop, with and without an offer), 908 drawings of the preview (every
+kind of change, and what an address can carry), and 98 presses of the five buttons. Compared
+were every element, attribute, word and form action, every read and every call of a money
+function in its order, and where each press sends the browser. The first run found one
+difference, since put right: with a time of 0 minutes, which no offer can have, the sentence
+"Your regular price for … is …" was missing. After that: none. One thing differs that nobody
+can see: a sentence that the page used to put together from several pieces of text is now one
+piece, so the invisible marks the server writes between such pieces are gone.
+
+**Not as written, and why.**
+
+- *Four of the website's own ways around stay on its pages,* not in `HOST_WORDS`: the two
+  links to Contacts (as the plan says), and also the link back "← Hosting, Membership" and the
+  browser tab's title. The app has no use for them.
+- *The look after a pause.* The pause is saved first, and how it stands is looked up after,
+  to choose the sentence. A look that fails answers "Done. Their renewal is stopped…", as
+  before. One case is new: if the look broke before it was even sent, the website used to
+  show an error page; it now gives that same sentence. It cannot happen in practice.
+- *The source check has a shorter list and one new check,* as said above. No check was
+  loosened to make it pass.
+
+**For the second piece.** Each step takes its values as one named set, so the app's needs
+(the month "Pause now" was agreed for, the member-only "End membership", the short sentences)
+can be added as values the website does not pass. None is there yet.
+
+**Checks.** `npm run lint`, `npm run typecheck` and `npm test` pass. The check scripts were
+not run by the builder: `membership-check` and `membership-journey-check` are the checker's
+to run, and are the proof on the real pages.
