@@ -1,0 +1,123 @@
+/**
+ * Notifications on this phone: the parts that can be decided without the phone itself
+ * (plans/45-phone-apps/12-notifications.md, decisions 6 and 8, and the third piece of "As built").
+ *
+ * The app holds no rule about what a notification is about: a notification carries only an id of
+ * its own, and the server says where a touched one leads. What is here is the phone's own
+ * housekeeping: which registration it keeps, when it may ask for permission, and how the server's
+ * answer becomes a screen.
+ */
+import type { AppNoticeOpened } from "../../../src/lib/app-door/types";
+
+/** Android's two channels. The names are the server's (src/lib/notifications/phone-words.ts): a notification that names a channel the phone does not have is not shown. */
+export const CHANNELS = { urgent: "calls-now", ordinary: "your-calls" } as const;
+
+/** Connect's own sound for someone asking for a call now, as the app carries it (mobile/assets/sounds). */
+export const NOW_SOUND = "call_now.wav";
+
+/** The one sentence before the phone itself asks (decision 6). */
+export const WHY = {
+  host: "Your phone will now ask whether Connect may send you notifications. They tell you when someone asks you for a call, and when a call is about to start.",
+  customer: "Your phone will now ask whether Connect may send you notifications. They tell you when your request is answered, and when your call is about to start.",
+} as const;
+
+/** Said when a touched notification leads nowhere any more. Nothing of what it was. */
+export const OVER = "That notification is no longer open.";
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+export const isUuid = (value: unknown): value is string => typeof value === "string" && UUID.test(value);
+
+/**
+ * This phone's registration, as the phone keeps it: its id, the address it was registered with,
+ * and whose it is. The phone makes the id up and writes this down BEFORE it asks the server, so
+ * that it can always name what it may have registered. `confirmed`: the server has answered.
+ * `ending`: that person has signed out here (or somebody else signed in) and the server has not
+ * been told yet.
+ */
+export type KeptPhone = { phone: string; address: string; userId: string; confirmed: boolean; ending: boolean };
+
+export function isKeptPhone(value: unknown): value is KeptPhone {
+  if (typeof value !== "object" || value === null) return false;
+  const kept = value as Record<string, unknown>;
+  return isUuid(kept.phone) && typeof kept.address === "string" && kept.address !== "" && typeof kept.userId === "string" && kept.userId !== "" && typeof kept.confirmed === "boolean" && typeof kept.ending === "boolean";
+}
+
+/** An id of the phone's own making: for a registration, and for a test build's made-up address (a real address is the outside service's own). */
+export function makeId(random: () => number = Math.random): string {
+  const hex = (length: number) => Array.from({ length }, () => "0123456789abcdef"[Math.floor(random() * 16) % 16]).join("");
+  return `${hex(8)}-${hex(4)}-${hex(4)}-${hex(4)}-${hex(12)}`;
+}
+
+/**
+ * What the phone does about its registration once the server has said who is signed in:
+ *   "end"       the kept one is someone else's, or nobody's any more: the server is told to stop sending to it;
+ *   "register"  somebody is signed in, the phone allows notifications, and nothing is registered for them, or
+ *               the server never answered the last try (it is asked again, under the same id);
+ *   "nothing"   all is as it should be (also: signed in, and the phone does not allow notifications).
+ * After an "end" that went through, the question is put again (the new person may need a "register").
+ */
+export function nextStep(kept: KeptPhone | null, me: string | null, allowed: boolean): "end" | "register" | "nothing" {
+  if (kept && (kept.ending || kept.userId !== me)) return "end";
+  if ((!kept || !kept.confirmed) && me !== null && allowed) return "register";
+  return "nothing";
+}
+
+/**
+ * May the app ask the phone for permission now? Once only: after that the answer is the
+ * person's, and the phone's own settings are where it is changed (decision 6). The camera
+ * check's "Join" and the two moments of decision 6 share this one memory.
+ */
+export function mayAsk(phone: { granted: boolean; canAskAgain: boolean; askedBefore: boolean }): boolean {
+  return !phone.granted && phone.canAskAgain && !phone.askedBefore;
+}
+
+/** The notice's own id that a notification carries, or null (a notification the app made itself for a test may carry none). */
+export function noticeIdOf(data: unknown): string | null {
+  const id = typeof data === "object" && data !== null ? (data as Record<string, unknown>).notice : null;
+  return isUuid(id) ? id.toLowerCase() : null;
+}
+
+const WITH_ID = ["booking", "call", "results", "membership"];
+
+/** Whether the server's answer about a touched notification is whole. Anything else is treated as "leads nowhere". */
+export function isNoticeOpened(value: unknown): value is AppNoticeOpened {
+  if (typeof value !== "object" || value === null) return false;
+  const opened = value as Record<string, unknown>;
+  if (opened.screen === "now" || opened.screen === "requests") return true;
+  if (opened.screen === "wrote") return typeof opened.words === "string" && opened.words !== "";
+  return typeof opened.screen === "string" && WITH_ID.includes(opened.screen) && isUuid(opened.id);
+}
+
+/** Where the server's answer leads in the app: a screen that asks the server itself, or one sentence to show. */
+export type Leads = { to: "/now" | "/requests" } | { to: "/bookings/[id]" | "/calls/[id]" | "/memberships/[id]"; id: string } | { to: "/results"; call: string } | { words: string };
+
+export function leadsTo(opened: AppNoticeOpened): Leads {
+  switch (opened.screen) {
+    case "now":
+      return { to: "/now" };
+    case "requests":
+      return { to: "/requests" };
+    case "booking":
+      return { to: "/bookings/[id]", id: opened.id };
+    case "call":
+      return { to: "/calls/[id]", id: opened.id };
+    case "results":
+      return { to: "/results", call: opened.id };
+    case "membership":
+      return { to: "/memberships/[id]", id: opened.id };
+    case "wrote":
+      return { words: opened.words };
+  }
+}
+
+/**
+ * Is this notification, as the phone shows it, the urgent kind (someone asking for a call now)?
+ * On an iPhone it is the one marked "time sensitive"; on Android the one in the urgent channel
+ * (named by the outside service's message, or by the app itself for one it made).
+ */
+export function isUrgent(notification: { request: { content: object; trigger: unknown } }): boolean {
+  const content = notification.request.content as { interruptionLevel?: unknown };
+  if (content.interruptionLevel === "timeSensitive") return true;
+  const trigger = (notification.request.trigger ?? {}) as { channelId?: unknown; remoteMessage?: { notification?: { channelId?: unknown } | null } | null };
+  return trigger.channelId === CHANNELS.urgent || trigger.remoteMessage?.notification?.channelId === CHANNELS.urgent;
+}

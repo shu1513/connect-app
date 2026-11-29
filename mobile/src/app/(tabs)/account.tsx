@@ -50,6 +50,7 @@ export default function AccountPlace() {
           <Words soft>Only in a test build.</Words>
           <Button label="Check the kits" kind="plain" onPress={() => router.push("/dev/kit-check")} />
           <Button label="The look" kind="plain" onPress={() => router.push("/dev/look")} />
+          <Button label="Notifications" kind="plain" onPress={() => router.push("/dev/notices")} />
         </Card>
       ) : null}
     </Page>

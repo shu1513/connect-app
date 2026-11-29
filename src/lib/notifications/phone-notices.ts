@@ -70,17 +70,25 @@ async function endInStep(tx: Tx, phoneId: string, how: string, now: Date): Promi
  * with. The same phone in the same sign-in is only marked as seen. If the address is open for
  * another sign-in (another person signed in on this phone, or the same person signed in afresh),
  * that row and what waited for it end first. Returns the row's id, which the phone keeps.
+ *
+ * `id`: the id the phone made up for this registration and wrote down BEFORE it asked. The row
+ * gets that id, so a phone whose answer was lost on the way can still end what it registered: it
+ * knows the id without the answer. (An id that is already taken by another row is not used.)
  */
-export async function registerPhone(input: { userId: string; sessionId: string; address: string; platform: "ios" | "android"; now: Date }): Promise<string> {
+export async function registerPhone(input: { userId: string; sessionId: string; address: string; platform: "ios" | "android"; now: Date; id?: string }): Promise<string> {
   const { userId, sessionId, address, platform, now } = input;
+  const id = input.id?.toLowerCase();
   return db.transaction(async (tx) => {
     const [open] = await tx.select().from(phones).where(and(eq(phones.address, address), isNull(phones.endedAt))).for("update");
-    if (open && open.userId === userId && open.sessionId === sessionId) {
+    if (open && open.userId === userId && open.sessionId === sessionId && (!id || open.id === id)) {
       await tx.update(phones).set({ seenAt: now }).where(eq(phones.id, open.id));
       return open.id;
     }
     if (open) await endInStep(tx, open.id, open.userId === userId ? "registered_again" : "another_person", now);
-    const [made] = await tx.insert(phones).values({ userId, sessionId, address, platform, createdAt: now, seenAt: now }).returning({ id: phones.id });
+    const row = { userId, sessionId, address, platform, createdAt: now, seenAt: now };
+    const [asNamed] = id ? await tx.insert(phones).values({ ...row, id }).onConflictDoNothing({ target: phones.id }).returning({ id: phones.id }) : [];
+    if (asNamed) return asNamed.id;
+    const [made] = await tx.insert(phones).values(row).returning({ id: phones.id });
     return made.id;
   });
 }

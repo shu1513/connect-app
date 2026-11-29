@@ -706,3 +706,115 @@ longer quite true.
 customer: a real late refund tells it once, a refund from before the request does not),
 `app-refunds-check`, `booking-check`, `app-requests-check`; lint, the type check, the unit
 tests.
+
+## As built, third piece: the phone (29 November 2026)
+
+Built by the plan's builder in the desktop session. One new package in the app,
+`expo-notifications` (58.1.10, pinned like the others), so both test apps were rebuilt.
+
+- **`mobile/src/lib/phone-notice-rules.ts`** (with tests): what can be decided without the
+  phone. Which step the phone's registration needs once the server has said who is signed in
+  (register, end, nothing); when the app may ask for permission; the id a notification carries;
+  how the server's answer about a touched one becomes a screen; which notifications are the
+  urgent kind.
+- **`mobile/src/lib/phone-notices.ts`:** the part that talks to the phone.
+  - *Android's two channels* ("Calls right now", with Connect's own sound and a vibration;
+    "Your calls") are made when the app starts.
+  - *Asking for permission:* once, with one sentence first, at the two moments of decision 6:
+    a host switching "available now" on (`lib/now.tsx`), a customer who has just sent a request
+    (`app/book/[handle].tsx`). Whatever the answer, the step goes on. The camera check's "Join",
+    which already asked on Android, shares the same memory of having asked.
+  - *The registration* follows the app's opening question: registered for whoever is signed
+    in and at home in the app, once the phone allows notifications; ended when that person
+    signs out or somebody else is signed in. An ending the server could not be told is kept on
+    the phone and sent the next time; ending needs no sign-in.
+  - *A touched notification:* the app asks the server where it leads (`/api/app/phones/notice`,
+    with this phone's own registration) and opens that screen, which asks the server itself.
+    "Connect has written to you" shows the server's sentence. Anything else shows "That
+    notification is no longer open." A touch made while nobody's screens are open is dropped.
+  - *Someone asking for a call now:* while the app is at the front the urgent alert is shown
+    without its sound (where the app's own look has put the request on the screen, the phone
+    vibrates and sounds once, plainly); it is taken off the phone when the app sees that
+    nobody is asking any more.
+- **`mobile/assets/sounds/call_now.wav`:** Connect's own sound, 29 seconds (an iPhone plays
+  its default sound for anything longer than 30). A soft two-note chime made by a small
+  script; the file can be swapped for any other of that length.
+- **The test screen "Notifications"** (test builds only): how things stand on this phone, and
+  buttons that make the phone show a notification by itself.
+
+**No real address yet.** Fetching the address notifications are sent to needs Connect's project
+at the outside service and the founder's Apple and Google accounts. Until then a test build
+registers a made-up address, every other copy registers nothing, and the iPhone app is built
+without the entitlement for real notifications. `mobile/README.md` says what is switched on
+when the accounts exist.
+
+**Chosen while building (the builder's):**
+
+- The two sentences before the phone's own question are the app's ("Your phone will now ask
+  whether Connect may send you notifications. They tell you when…").
+- The app asks once and never again, wherever it asked; before, the camera check could ask
+  once each time the app was opened.
+- Registering is for someone at home in the app; someone still at "18 and terms" is not
+  registered until they are through it.
+
+**On the phones (29 November 2026).** Android test phone: registered by itself on opening
+(notifications were already allowed there); a sample notification on its channel; a touch
+with a real row's id opens that call's screen; a row that leads nowhere says "That
+notification is no longer open."; the urgent sample is not shown at the front, is shown on
+the urgent channel with Connect's sound when away, and is taken off again; the plain sound
+plays with nothing shown; signing out ends the registration on the server and signing in makes
+a new one; as a host, switching "available now" on and off. iPhone simulator: the sentence,
+then the iPhone's own question, "Allow", and the registration; a sample notification on the
+lock-screen list and a touch that opens the call's screen; and, with pretend pushes handed to
+the simulator from outside the app (the nearest thing to a real delivery): an urgent one is
+not shown at the front, an ordinary one is, the urgent one is shown when away and taken off
+again while the ordinary ones stay.
+
+**Could not be tried here:** a notification that really arrives from the outside service, on
+either phone; Connect's sound heard by a person (the emulators' sound was not listened to);
+a locked real phone; signing out on the iPhone (it runs the same code as Android's).
+
+## Astra's look at the third piece (29 November 2026): "not ready", six points and three smaller
+
+**Taken:**
+
+- *A registration whose answer was lost could never be ended* (point 1). The server made the
+  row before the phone knew its id; if the answer was lost on the way and the person then
+  signed out with no connection, the phone had nothing to name, and the server would go on
+  sending to it. **Changed, on both sides:** the phone makes the registration's id up itself
+  and writes it down before it asks; the server gives the row that id (`POST /api/app/phones`
+  takes `phone`). A try the server never answered is made again under the same id, and is
+  ended like any other when its person leaves.
+- *A late answer could act on the next person's screens* (point 3). Maya touches a
+  notification, signs out, and Hana signs in before the server's answer is back: the answer
+  opened a screen on Hana's side. **Changed:** an answer is followed only while the screens
+  of the person who touched it are still the ones open, and only with that person's own
+  registration.
+- *The permission question at "switch on"* (point 5) stood between the press and the
+  switching, against that file's own order of steps. **Changed:** she is switched on first,
+  exactly as before this part, and asked right after.
+- *The permission question after a sent request* (point 4) could appear on another screen
+  when the answer came back late. **Changed:** it is asked only where the app also moves to
+  the sent request, for the person still on that screen.
+- *The urgent alert could vanish at the front with nothing shown* (point 6): a host who
+  switched on in a browser, with the phone open on another screen. **Changed, more simply
+  than proposed:** at the front the urgent alert is shown like any other, only without its
+  sound.
+- *Smaller:* one permission question at a time; an owed ending is only taken away on the
+  server's own "ended".
+
+**Left as it is, with the reason:**
+
+- *An owed ending is not sent the moment the connection comes back* (point 2), only when
+  the app next asks its opening question: when it is opened, comes back to the front (also
+  after the screen was locked), or somebody signs in. A phone left open, lit and untouched
+  on the sign-in screen while the connection returns is the case that waits.
+- *Smaller:* permission given at the camera check's "Join" registers the phone at the app's
+  next opening question, not at once.
+
+**Checked again after these:** `app-notices-check` (70 checks, with the phone's own id: used,
+kept when asked again, not used when another row has it, ended without an answer ever read)
+and `app-now-check`; the app's lint, type check and unit tests. On the phones again: both
+registered afresh under ids of their own making, which the server's rows carry; on the
+iPhone a pretend urgent push at the front shows as a banner, and a touched banner opens the
+call's screen.
