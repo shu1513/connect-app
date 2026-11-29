@@ -40,6 +40,12 @@ describe("the sentences of more time", () => {
     expect(MORE_TIME_WORDS.small(member)).toMatch(/^Up to 10 more minutes are taken from your membership time/);
     expect(MORE_TIME_WORDS.small({ ...member, membershipCovers: 0 })).toMatch(/^Your membership time does not cover more time on this call/);
   });
+  it("says which numbers can be typed in the phone app, in words that name no way of paying", () => {
+    expect(MORE_TIME_WORDS.otherRange(5, 40)).toBe("Enter a whole number of minutes from 5 to 40.");
+    expect(MORE_TIME_WORDS.otherRange(11, 60)).toBe("Enter a whole number of minutes from 11 to 60.");
+    expect(MORE_TIME_WORDS.otherRange(5, 5)).toBe("The only number of minutes you can enter is 5.");
+    expect(MORE_TIME_WORDS.otherRange(5, 40)).not.toMatch(/membership|card/i);
+  });
   it("says where a request stands and what became of it", () => {
     expect(MORE_TIME_WORDS.waiting(10, "Maya")).toBe("Asked for 10 more minutes. Waiting for Maya.");
     expect(MORE_TIME_WORDS.ended("declined", "Maya")).toBe("Maya cannot add time now. The call ends as booked.");

@@ -65,27 +65,38 @@ export function moreTimeFor(input: { role: "host" | "customer"; other: string; l
   return words || ask ? { words, ask, answer: null } : null;
 }
 
-/** The customer's choices, each with its price and how it would be paid, and the line under them. */
+/**
+ * The customer's choices, each with its price and how it would be paid, and the line under them.
+ *
+ * `other` is for a number the customer types himself: every whole number that can be asked for, each written
+ * exactly as a quick choice is. The app only looks the typed number up, so it needs no rule about a price.
+ */
 function askFor(choices: MoreTimeChoices, membershipsOff: boolean, stopped: string | null): NonNullable<AppMoreTime["ask"]> | null {
   const title = MORE_TIME_WORDS.title;
-  if (choices.fits < MIN_EXTENSION_MINUTES) return { title, choices: [], small: MORE_TIME_WORDS.noRoom };
-  const all = choicesThatFit(choices.fits).map((minutes) => ({ minutes, way: wayOf(choices, minutes) }));
-  const offered = all.filter(({ way }) => !(way === "membership" && membershipsOff) && !(way === "card" && stopped !== null));
+  if (choices.fits < MIN_EXTENSION_MINUTES) return { title, choices: [], small: MORE_TIME_WORDS.noRoom, other: null };
+  const withWay = (minutes: number) => ({ minutes, way: wayOf(choices, minutes) });
+  // One rule for the quick choices and for a typed number: nothing from a membership's month while memberships are
+  // off for the apps, and nothing by card for a customer who cannot start a card payment.
+  const isOffered = ({ way }: ReturnType<typeof withWay>) => !(way === "membership" && membershipsOff) && !(way === "card" && stopped !== null);
+  const written = ({ minutes, way }: ReturnType<typeof withWay>) => ({ minutes, label: MORE_TIME_WORDS.choice(choices, minutes), busy: way === "card" ? MORE_TIME_WORDS.checkingCard : MORE_TIME_WORDS.asking, shown: shownFor(choices, minutes) ?? null });
+  const all = choicesThatFit(choices.fits).map(withWay);
+  const offered = all.filter(isOffered);
+  // Every whole number from the least to what fits. What is left of them is always one unbroken run (a membership
+  // pays up to a number, the card pays above it), so the sentence for a number that is not there can name that run.
+  const typed = Array.from({ length: choices.fits - MIN_EXTENSION_MINUTES + 1 }, (_, index) => withWay(MIN_EXTENSION_MINUTES + index)).filter(isOffered).map(written);
+  const other = typed.length > 0 ? { label: MORE_TIME_WORDS.other, fieldLabel: MORE_TIME_WORDS.otherLabel, ask: MORE_TIME_WORDS.ask, range: MORE_TIME_WORDS.otherRange(typed[0].minutes, typed[typed.length - 1].minutes), choices: typed } : null;
   const member = choices.membershipCovers !== undefined;
   let small: string;
   if (stopped !== null && all.some(({ way }) => way === "card")) {
     // A choice by card was left out because it would be refused: the server's sentence says so, and nothing else.
     small = stopped;
   } else if (member && membershipsOff) {
-    // With memberships off for the apps, a member's call has nothing to show here unless the server offers a choice by card.
-    if (offered.length === 0) return null;
+    // With memberships off for the apps, a member's call has nothing to show here unless the server offers a number
+    // by card. (Every quick choice is also a number that can be typed: no typed number means no quick choice either.)
+    if (other === null) return null;
     small = `${choices.fits < MAX_EXTENSION_MINUTES ? `${MORE_TIME_WORDS.upTo(choices.fits)} ` : ""}${MORE_TIME_WORDS.byCard}`;
   } else {
     small = MORE_TIME_WORDS.small(choices);
   }
-  return {
-    title,
-    choices: offered.map(({ minutes, way }) => ({ minutes, label: MORE_TIME_WORDS.choice(choices, minutes), busy: way === "card" ? MORE_TIME_WORDS.checkingCard : MORE_TIME_WORDS.asking, shown: shownFor(choices, minutes) ?? null })),
-    small,
-  };
+  return { title, choices: offered.map(written), small, other };
 }

@@ -8,6 +8,20 @@
  * its answers).
  */
 
+// --- More time: a number the customer types (decision 4, "Other") ----------------------------------
+
+/**
+ * The server's entry for the number of minutes that was typed, or null when it sent none for it.
+ * The server sends every number that can be asked for, each with its words and its price; this
+ * only finds the one that was typed. What was typed counts only when it is digits and nothing
+ * else: "7.5", "07x" and an empty field find nothing.
+ */
+export function typedChoice<Choice extends { minutes: number }>(typed: string, choices: readonly Choice[]): Choice | null {
+  if (!/^[0-9]+$/.test(typed)) return null;
+  const minutes = Number(typed);
+  return choices.find((choice) => choice.minutes === minutes) ?? null;
+}
+
 // --- The app leaves the front, and comes back (decisions 1 and 2) ---------------------------------
 
 /**

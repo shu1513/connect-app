@@ -309,3 +309,17 @@ keyboard on a real iPhone over the chat.
 - *Not taken: reading the clock once more after the choices are worked out.* It needs the
   database to take long exactly across the last moment for asking, and nobody is harmed beyond a
   refused press with the server's own sentence.
+
+
+## After the merge: "Other" minutes in the app (28 November 2026)
+
+The founder asked for it: in the app too, a customer can type his own number of minutes, as
+under "Other" on the website, instead of only "+5 min", "+10 min" and "+15 min".
+
+The server now sends, beside the quick choices, every whole number of minutes that can be asked
+for right now, each with the same words, price and way of paying a quick choice has, and left
+out by the same rule (`askFor` in `src/lib/app-door/more-time.ts`). The app holds no price rule,
+as before: it looks the typed number up among these (`typedChoice`, with tests) and sends that
+entry exactly as it sends a quick choice, to the same address, where the server checks it as it
+always did. A number the server did not send cannot be asked: the app then shows the server's
+sentence that names the numbers that can ("Enter a whole number of minutes from 5 to 40.").

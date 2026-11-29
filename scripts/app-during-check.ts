@@ -34,7 +34,7 @@ import { APP_HEADER, SIGN_IN_HEADER } from "../src/lib/app-door/rules";
 import type { AppCallLive, AppMoreTime, Refusal } from "../src/lib/app-door/types";
 import { CARD_CONSENT_VERSION } from "../src/lib/booking/rules";
 import { extensionPriceCents } from "../src/lib/extend/rules";
-import { MORE_TIME_WORDS } from "../src/lib/extend/words";
+import { MORE_TIME_WORDS, shownFor, type MoreTimeChoices } from "../src/lib/extend/words";
 import { NOT_ASKED_IN_APP } from "../src/lib/app-door/more-time";
 import { TERMS_VERSION } from "../src/lib/terms";
 import { requireLocalDatabase } from "./local-only";
@@ -210,6 +210,25 @@ async function main() {
   const askAs = (id: string, jar: Jar | undefined, choice: { minutes: number; shown: unknown }) => step(id, "more-time", jar, { minutes: choice.minutes, shown: choice.shown });
   const choiceOf = (more: AppMoreTime | null, minutes: number) => more?.ask?.choices.find((choice) => choice.minutes === minutes);
   const labels = (more: AppMoreTime | null) => (more?.ask?.choices ?? []).map((choice) => choice.label).join(" | ");
+  /** "Other", a number the customer types: the entry the server sent for that number, which the app sends back as it came. */
+  const otherOf = (more: AppMoreTime | null, minutes: number) => more?.ask?.other?.choices.find((choice) => choice.minutes === minutes);
+  /** The numbers that can be typed, as "5-60" when they are one unbroken run of whole numbers (else listed, so a gap shows). */
+  const otherRun = (more: AppMoreTime | null) => {
+    const minutes = (more?.ask?.other?.choices ?? []).map((choice) => choice.minutes);
+    return minutes.length > 0 && minutes.every((one, index) => one === minutes[0] + index) ? `${minutes[0]}-${minutes[minutes.length - 1]}` : minutes.join(",");
+  };
+  /**
+   * Whether every number that can be typed is written as the website writes a choice of that many minutes on a call
+   * like this one (its words, and what goes back with the press), with the words for the field around them, and
+   * whether a quick choice's number says there exactly what its button says.
+   */
+  const otherAsWritten = (more: AppMoreTime | null, choices: MoreTimeChoices) => {
+    const same = (one: unknown, two: unknown) => JSON.stringify(one) === JSON.stringify(two);
+    const other = more?.ask?.other;
+    if (!other || other.label !== MORE_TIME_WORDS.other || other.fieldLabel !== MORE_TIME_WORDS.otherLabel || other.ask !== MORE_TIME_WORDS.ask) return false;
+    if (other.range !== MORE_TIME_WORDS.otherRange(other.choices[0]?.minutes, other.choices[other.choices.length - 1]?.minutes)) return false;
+    return other.choices.every((choice) => choice.label === MORE_TIME_WORDS.choice(choices, choice.minutes) && same(choice.shown, shownFor(choices, choice.minutes) ?? null)) && (more?.ask?.choices ?? []).every((quick) => same(otherOf(more, quick.minutes), quick));
+  };
   /** A batch of notes as a call screen sends it. */
   const batch = (connectionId: string, notes: Array<[about: "me" | "other", grade: string, seq: number, secondsAgo?: number]>) => ({ connectionId, notes: notes.map(([about, grade, seq, secondsAgo]) => ({ about, grade, seq, seenAt: Date.now() - (secondsAgo ?? 5) * 1000 })) });
   const notesOf = (callId: string) => db.select().from(schema.qualityNotes).where(eq(schema.qualityNotes.callId, callId));
@@ -301,6 +320,7 @@ async function main() {
       const { reply, body, more } = await live(id, cust.jar);
       check("where the call stands now also says what there is about more time, and nothing else new", reply.status === 200 && keys(body) === "cancelled,endsAt,moreTime,safetyEnded,serverNow" && keys(more) === "answer,ask,words", `${reply.status} ${keys(body)}`);
       check("the customer is offered the choices that fit, in the website's words, with nothing to pay", more?.ask?.title === MORE_TIME_WORDS.title && labels(more) === "+5 min | +10 min | +15 min" && more.ask.choices.every((choice) => choice.shown === null && choice.busy === MORE_TIME_WORDS.asking) && more.ask.small === MORE_TIME_WORDS.small({ fits: 60, pricePer15Cents: 0 }) && more.words === null && more.answer === null, `${labels(more)} / ${more?.ask?.small}`);
+      check("\"Other\": every whole number from 5 to 60 can be typed, each written as a quick choice of that number would be", otherRun(more) === "5-60" && otherAsWritten(more, { fits: 60, pricePer15Cents: 0 }) && more?.ask?.other?.choices.every((choice) => choice.busy === MORE_TIME_WORDS.asking) === true, `${otherRun(more)} / ${more?.ask?.other?.range}`);
       check("no account id travels, and it is not kept on the way", !reply.text.includes(host.id) && !reply.text.includes(cust.id) && String(reply.headers["cache-control"]).includes("no-store"));
       check("the host is told nothing yet", (await live(id, host.jar)).body?.moreTime === null);
       check("only the call's customer can ask: not the host, a stranger, nobody, or a browser", refusal(await askAs(id, host.jar, { minutes: 10, shown: null })) === "not_found" && refusal(await askAs(id, stranger.jar, { minutes: 10, shown: null })) === "not_found" && refusal(await askAs(id, undefined, { minutes: 10, shown: null })) === "not_signed_in" && refusal(await asBrowser(`/api/app/calls/${id}/more-time`, { jar: cust.jar, body: { minutes: 10, shown: null } })) === "not_the_app" && refusal(await askAs("nothing", cust.jar, { minutes: 10, shown: null })) === "not_found");
@@ -337,11 +357,15 @@ async function main() {
       const held = await placeHoldWithSavedCard({ payment: (await ownPaymentOf(id))!, call, customer: payer, paymentMethodId: card.id, now: new Date() });
       const { more } = await live(id, cust.jar);
       check("the call's own $20.00 is held on a saved card, and the customer is offered each choice with its price", held === "held" && labels(more) === "+5 min $6.67 | +10 min $13.33 | +15 min $20.00" && more?.ask?.choices.every((choice) => choice.shown === null && choice.busy === MORE_TIME_WORDS.checkingCard) === true && more.ask.small === MORE_TIME_WORDS.small({ fits: 60, pricePer15Cents: 2000 }), `${held} ${labels(more)}`);
+      // 7 minutes: a number no quick choice has, which a customer types under "Other". It is the one asked for below.
+      const seven = extensionPriceCents(2000, 7);
+      check("\"Other\": every whole number from 5 to 60 can be typed, each with its price: 7 minutes are $9.33", otherRun(more) === "5-60" && otherAsWritten(more, { fits: 60, pricePer15Cents: 2000 }) && more?.ask?.other?.choices.every((choice) => choice.busy === MORE_TIME_WORDS.checkingCard) === true && seven === 933 && otherOf(more, 7)?.label === "+7 min $9.33", `${otherRun(more)} / ${JSON.stringify(otherOf(more, 7))}`);
 
       // A customer whose bank has an open dispute cannot start a new card payment (plans/47, decision 9).
       await whileDisputed(cust.id, host.id, async () => {
         const stopped = await live(id, cust.jar);
         check("with an open bank dispute no choice by card is offered: the sentence written for the apps stands there, and nothing else", stopped.more?.ask?.choices.length === 0 && stopped.more.ask.small === STOPPED_IN_APP && stopped.more.words === null, JSON.stringify(stopped.more));
+        check("and no number can be typed either: every one of them would be by card", stopped.more?.ask?.other === null, JSON.stringify(stopped.more?.ask?.other).slice(0, 160));
         check("that sentence names no bank and no dispute", !/bank|dispute/i.test(stopped.reply.text), stopped.reply.text.slice(0, 200));
         const refused = await askAs(id, cust.jar, { minutes: 10, shown: null });
         check("asked all the same, it is refused in that same sentence, with nothing written and nothing held", refusal(refused) === "not_valid" && sentence(refused) === STOPPED_IN_APP && (await requestsOf(id)).length === 0, `${refused.status} ${refused.text.slice(0, 160)}`);
@@ -349,19 +373,20 @@ async function main() {
         check("the website's own address keeps its own sentence", onSite.status === 409 && (onSite.json as { error?: string } | null)?.error === STOPPED_WHILE_OPEN && (await requestsOf(id)).length === 0, `${onSite.status}`);
       });
 
-      const asked = await askAs(id, cust.jar, choiceOf(more, 10) ?? { minutes: 10, shown: null });
+      // Asked as the app asks a typed number: with the entry the server sent for it, the way a quick choice is sent.
+      const asked = await askAs(id, cust.jar, otherOf(more, 7) ?? { minutes: 7, shown: null });
       const [request] = await requestsOf(id);
       const extra = request ? await paymentOfRequest(request.id) : undefined;
-      check("the customer asks for 10 minutes: the server holds $13.33 on the saved card itself, and the host is asked", asked.status === 200 && (asked.json as { state?: string }).state === "waiting" && extra?.status === "held" && extra.bookedCents === 1333, `${asked.status} ${keys(asked.json)}`);
+      check("the customer types 7 minutes and asks: the server holds $9.33 on the saved card itself, and the host is asked", asked.status === 200 && (asked.json as { state?: string }).state === "waiting" && request?.minutes === 7 && extra?.status === "held" && extra.bookedCents === seven, `${asked.status} ${keys(asked.json)} ${request?.minutes} ${extra?.bookedCents}`);
       check("there is no card sheet: the answer carries no secret of Stripe's, only where the request stands", keys(asked.json) === "state" && !/secret|pi_|seti_/.test(asked.text));
       const intent = extra?.stripePaymentIntentId ? await stripe().paymentIntents.retrieve(extra.stripePaymentIntentId) : null;
-      check("Stripe holds it as a payment of its own, on the same card", intent?.status === "requires_capture" && intent.amount_capturable === 1333 && intent.payment_method === card.id, `${intent?.status}`);
-      check("the customer reads that the host was asked", (await live(id, cust.jar)).more?.words === MORE_TIME_WORDS.waiting(10, hostName));
+      check("Stripe holds it as a payment of its own, on the same card", intent?.status === "requires_capture" && intent.amount_capturable === seven && intent.payment_method === card.id, `${intent?.status}`);
+      check("the customer reads that the host was asked", (await live(id, cust.jar)).more?.words === MORE_TIME_WORDS.waiting(7, hostName));
       const forHost = (await live(id, host.jar)).more;
-      check("the host is asked once the money is ready, and reads what it adds", forHost?.answer?.words === MORE_TIME_WORDS.asks(cust.name, 10, 1333) && forHost.answer.accept === MORE_TIME_WORDS.accept, JSON.stringify(forHost?.answer));
+      check("the host is asked once the money is ready, and reads what it adds", forHost?.answer?.words === MORE_TIME_WORDS.asks(cust.name, 7, seven) && forHost.answer.accept === MORE_TIME_WORDS.accept, JSON.stringify(forHost?.answer));
       const accepted = await step(id, "more-time-answer", host.jar, { extensionId: request.id, accept: true });
       const booking = await bookingOf(id);
-      check("the host accepts: the call ends 10 minutes later and the booking's total is the two prices added up", (accepted.json as { answer?: string } | null)?.answer === "accepted" && (await callRow(id)).endsAt.getTime() === call.endsAt.getTime() + 10 * MINUTE && booking.totalCents === 3333, `${accepted.status} ${accepted.text.slice(0, 120)}`);
+      check("the host accepts: the call ends 7 minutes later and the booking's total is the two prices added up", (accepted.json as { answer?: string } | null)?.answer === "accepted" && (await callRow(id)).endsAt.getTime() === call.endsAt.getTime() + 7 * MINUTE && booking.totalCents === 2000 + seven, `${accepted.status} ${accepted.text.slice(0, 120)} ${booking.totalCents}`);
       await setFree(id);
 
       // A card the bank refuses when it is used (saving it works). The call's own money is written down as held on it:
@@ -416,6 +441,7 @@ async function main() {
 
       const { more } = await live(id, member.jar);
       check("the month covers every choice: each says so, and carries what the app sends back with the press", (choices.membershipCovers ?? 0) >= 15 && labels(more) === "+5 min · from your membership | +10 min · from your membership | +15 min · from your membership" && more?.ask?.choices.every((choice) => choice.shown?.paidFrom === "membership" && choice.busy === MORE_TIME_WORDS.asking) === true && more.ask.small === MORE_TIME_WORDS.small(choices), `${choices.membershipCovers} ${labels(more)}`);
+      check("\"Other\" on a member's call: every whole number that fits, from the month where the month covers it and by card with its price above that", otherRun(more) === `5-${choices.fits}` && otherAsWritten(more, choices), `${otherRun(more)} fits ${choices.fits} covers ${choices.membershipCovers}`);
 
       // Memberships off for the apps: time from the month is not offered in the app, and refused by the address.
       try {
@@ -440,6 +466,7 @@ async function main() {
         await setSwitches({ appMemberships: "off" });
         const offByCard = await live(id, member.jar);
         check("with memberships off for the apps it is still offered by card, since the server itself puts it on the card, and no word names a membership", (offByCard.more?.ask?.choices.length ?? 0) > 0 && offByCard.more?.ask?.choices.every((choice) => choice.shown?.paidFrom === "card") === true && !/membership/i.test(JSON.stringify(offByCard.more)), JSON.stringify(offByCard.more));
+        check("and the numbers that can be typed are those by card only, in a sentence that names no membership", otherRun(offByCard.more) === `5-${choices.fits}` && offByCard.more?.ask?.other?.choices.every((choice) => choice.shown?.paidFrom === "card") === true && offByCard.more.ask.other.range === MORE_TIME_WORDS.otherRange(5, choices.fits), `${otherRun(offByCard.more)} / ${offByCard.more?.ask?.other?.range}`);
         // A press that the shared code refuses in a sentence about a membership (here: the card price sent is not the price) is told otherwise.
         const wrongPrice = await askAs(id, member.jar, { minutes: 5, shown: { paidFrom: "card", priceCents: byCard + 1 } });
         check("and a press refused there is told so in words that name no membership, with nothing written", refusal(wrongPrice) === "not_valid" && sentence(wrongPrice) === NOT_ASKED_IN_APP && (await requestsOf(id)).length === 0, `${wrongPrice.status} ${refusal(wrongPrice)}`);
@@ -452,6 +479,7 @@ async function main() {
       await whileDisputed(member.id, host.id, async () => {
         const stillOffered = (await live(id, member.jar)).more;
         check("with an open bank dispute the same member is still offered time from the month", stillOffered?.ask?.choices.length === 3 && stillOffered.ask.choices.every((choice) => choice.shown?.paidFrom === "membership") && stillOffered.ask.small === MORE_TIME_WORDS.small(choices), JSON.stringify(stillOffered?.ask));
+        check("and can type only a number the month covers: none by card", otherRun(stillOffered) === `5-${Math.min(choices.fits, choices.membershipCovers ?? 0)}` && stillOffered?.ask?.other?.choices.every((choice) => choice.shown?.paidFrom === "membership") === true, `${otherRun(stillOffered)} fits ${choices.fits} covers ${choices.membershipCovers}`);
         const asked = await askAs(id, member.jar, choiceOf(stillOffered, 5) ?? { minutes: 5, shown: { paidFrom: "membership" } });
         check("and it goes through: the host is asked at once", asked.status === 200 && (asked.json as { state?: string }).state === "waiting", `${asked.status} ${asked.text.slice(0, 160)}`);
       });
