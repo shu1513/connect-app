@@ -542,3 +542,31 @@ Photos"), one of its sample pictures, passed and shown in its circle. Both pictu
 really checked (by the one checking service that is set up on this Mac) and removed again
 afterwards. Not tried: the camera (the test phones have none worth the name), and the
 Instagram photo (no confirmed Instagram account with a key here).
+
+## Astra's look at the third piece (29 November 2026): "ready with changes", three points and seven smaller
+
+The server keeps the website's limits, who owns what, and the protection of a locked photo;
+the picture's bytes arrive exactly as the phone handed them over. Taken:
+
+- *One person's yes could stand for another's* whose id only differs in a sign the phone's
+  store cannot keep. The yes now names the very person it was given by, and only counts for
+  them.
+- *A picture could leave the phone with no sign-in* (it went away while the chooser was
+  open); the server refused it unread, but the bytes had been sent. A file is no longer sent
+  at all without a sign-in.
+- *"Use my Instagram photo" was given 15 seconds,* though fetching and checking can take
+  longer; it now waits as long as an upload does.
+- *Smaller:* a chooser that is closed leaves what the last step said on the screen; four
+  checks were made to test what they say, and a form that says it is too large is played.
+
+**Left as it is, with the reason:**
+
+- *"Your page shows the first letter of your name"* where the website says "this letter"
+  beside its own preview: the app's circle shows initials everywhere, and the sentence is
+  true of her page.
+- *A file form with a malformed boundary* reaches the upload function and counts a try, as on
+  the website's own address; *a boundary that happens to appear inside the picture's bytes*
+  is as good as impossible (24 random letters).
+
+**Checked again after these:** `app-hosting-check` (70 checks), the app's unit tests, lint and
+the type check on both sides.

@@ -136,5 +136,10 @@ export function pictureForm(picture: Uint8Array, kind: string, random: () => num
   return { bytes, kind: `multipart/form-data; boundary=${boundary}` };
 }
 
-/** Where the phone keeps one person's yes to having their photo checked by the companies the server names. */
+/**
+ * Where the phone keeps one person's yes to having their photo checked by the companies the server
+ * names. The phone's store only takes plain names, so the person's own id is also what is kept
+ * there, whole: a yes counts only for the very person it names (`saidYes`).
+ */
 export const consentKey = (userId: string) => `connect.photo-yes.${userId.replace(/[^A-Za-z0-9._-]/g, "_")}`;
+export const saidYes = (kept: string | null, userId: string) => kept !== null && kept !== "" && kept === userId;

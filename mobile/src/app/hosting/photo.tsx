@@ -6,7 +6,7 @@ import { Alert } from "react-native";
 import type { AppHosting, AppHostingDone, AppHostingPhoto } from "../../../../src/lib/app-door/types";
 import { ask, askWithFile } from "@/lib/api";
 import { UNREACHABLE } from "@/lib/api-rules";
-import { bytesOf, consentKey, isHosting, pictureForm } from "@/lib/hosting-rules";
+import { bytesOf, consentKey, isHosting, pictureForm, saidYes } from "@/lib/hosting-rules";
 import { useOpening, useStart } from "@/lib/opening";
 import { forgetPhotos } from "@/lib/photos";
 import { Photo } from "@/ui/photo";
@@ -61,14 +61,14 @@ export default function HostPhotoScreen() {
   async function agreed(photo: AppHostingPhoto): Promise<boolean> {
     if (!me) return false;
     const key = consentKey(me.id);
-    if ((await SecureStore.getItemAsync(key).catch(() => null)) === "1") return true;
+    if (saidYes(await SecureStore.getItemAsync(key).catch(() => null), me.id)) return true;
     const yes = await new Promise<boolean>((resolve) =>
       Alert.alert(photo.consent.title, photo.consent.words, [
         { text: photo.consent.no, style: "cancel", onPress: () => resolve(false) },
         { text: photo.consent.agree, onPress: () => resolve(true) },
       ]),
     );
-    if (yes) await SecureStore.setItemAsync(key, "1").catch(() => {});
+    if (yes) await SecureStore.setItemAsync(key, me.id).catch(() => {});
     return yes;
   }
 
@@ -76,7 +76,7 @@ export default function HostPhotoScreen() {
   async function step(key: string, photo: AppHostingPhoto, needsYes: boolean, work: () => Promise<{ ok: true; said: string | null } | { ok: false; unreachable: boolean; message: string } | null>) {
     if (busy) return;
     setBusy(key);
-    setSaid(null);
+    // (What the last step said stays until this one has something to say: a chooser that is closed says nothing.)
     if (needsYes && !(await agreed(photo))) {
       setBusy(null);
       return;
@@ -166,7 +166,7 @@ export default function HostPhotoScreen() {
               <Button label={photo.upload.fromCamera} kind="plain" disabled={off} onPress={() => void upload(photo, "camera")} />
             </Card>
           ) : null}
-          {photo.instagram ? <Button label={photo.instagram} kind="plain" busy={busy === "instagram"} disabled={off} onPress={() => void step("instagram", photo, true, async () => sent(await ask<AppHostingDone>("/api/app/hosting/photo/instagram", { body: {} })))} /> : null}
+          {photo.instagram ? <Button label={photo.instagram} kind="plain" busy={busy === "instagram"} disabled={off} onPress={() => void step("instagram", photo, true, async () => sent(await ask<AppHostingDone>("/api/app/hosting/photo/instagram", { body: {}, slow: true })))} /> : null}
           {photo.elsewhere.map((line) => (
             <Words key={line}>{line}</Words>
           ))}

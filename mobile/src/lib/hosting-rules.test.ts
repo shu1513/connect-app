@@ -1,5 +1,5 @@
 import type { AppHosting } from "../../../src/lib/app-door/types";
-import { applyBody, bytesOf, changeBody, consentKey, isHosting, pictureForm, shownOf, startOf, tickLanguage, tickWords, type ProfileForm } from "./hosting-rules";
+import { applyBody, bytesOf, changeBody, consentKey, isHosting, pictureForm, saidYes, shownOf, startOf, tickLanguage, tickWords, type ProfileForm } from "./hosting-rules";
 
 const hosting = (over: Partial<AppHosting> = {}): AppHosting => ({
   paused: null,
@@ -132,6 +132,13 @@ describe("a host's photo", () => {
   it("the yes is kept for one person", () => {
     expect(consentKey("user_1")).toBe("connect.photo-yes.user_1");
     expect(consentKey("a/b c")).toBe("connect.photo-yes.a_b_c");
+    // Two ids that share a place in the store: the yes of one is not the other's, who is asked.
+    expect(consentKey("a/b")).toBe(consentKey("a_b"));
+    expect(saidYes("a/b", "a/b")).toBe(true);
+    expect(saidYes("a/b", "a_b")).toBe(false);
+    expect(saidYes("1", "a_b")).toBe(false);
+    expect(saidYes(null, "a_b")).toBe(false);
+    expect(saidYes("", "")).toBe(false);
   });
 });
 
