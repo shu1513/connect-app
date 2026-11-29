@@ -623,8 +623,9 @@ was taken", "called off", "taken" or "settled"); and what a collection the helpe
 her really sent (`src/lib/payments/uncollected.ts`).
 
 - **What it is about decides** (`mayWriteAbout`, `mayWriteAboutCollection` in
-  `phone-notices.ts`): a call paid by card, yes; money of a membership, only while
-  memberships are fully on for the apps; a contribution or a tip, never. A collection counts
+  `phone-notices.ts`): a call, paid by card or with a member's time, yes; a membership
+  month itself, only while memberships are fully on for the apps; a contribution or a tip,
+  never. A collection counts
   when it held at least one share that may be pointed to. Asked when the row is written,
   again before it is sent, and again when it is touched.
 - **Touched,** the app is handed the sentence to show: "Connect has written to you. The
@@ -643,8 +644,6 @@ her really sent (`src/lib/payments/uncollected.ts`).
 - A reminder to a host about a request, and the reminders of a call, follow the person's own
   "reminder emails" setting: there is no separate setting for phones yet (the third piece
   brings the phone's own permission).
-- A membership-paid call's money counts as "money of a membership" for "Connect has written
-  to you".
 
 **Checked:** `scripts/app-notices-check.ts` (66 checks): each kind is written once, for the
 right person's phone only, says its fixed words and nothing of the person, the amount or the

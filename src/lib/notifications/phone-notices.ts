@@ -235,16 +235,19 @@ async function stillSo(row: Pick<PhoneNotice, "kind" | "userId" | "aboutId" | "v
   }
 }
 
+/** The kinds of payment that are a call's own money ("member_expired" is a month's, "contribution" a contribution's or a tip's). */
+const IS_A_CALL = ["card", "member_call"];
+
 /**
  * May a message "From Connect" about this money also make a notification (decision 2a)? Yes for a
- * call paid by card. For money of a membership only while memberships are fully on for the apps.
- * Never for a contribution or a tip, whatever the sentence leaves unsaid.
+ * call, paid by card or with a member's time. For a membership month itself only while memberships
+ * are fully on for the apps. Never for a contribution or a tip, whatever the sentence leaves unsaid.
  */
 export async function mayWriteAbout(reader: Pick<typeof db, "select">, money: { paymentId?: string | null; monthId?: string | null }): Promise<boolean> {
   if (money.paymentId) {
     const [payment] = await reader.select({ kind: schema.payments.kind }).from(schema.payments).where(eq(schema.payments.id, money.paymentId));
     if (!payment || payment.kind === "contribution") return false;
-    return payment.kind === "card" || membershipsFullyOnForApps(reader);
+    return IS_A_CALL.includes(payment.kind) || membershipsFullyOnForApps(reader);
   }
   return money.monthId ? membershipsFullyOnForApps(reader) : false;
 }
@@ -256,7 +259,7 @@ export async function mayWriteAboutCollection(reader: Pick<typeof db, "select">,
     .from(schema.collectionItems)
     .innerJoin(schema.payments, eq(schema.payments.id, schema.collectionItems.paymentId))
     .where(eq(schema.collectionItems.collectionId, collectionId));
-  if (kinds.some((one) => one.kind === "card")) return true;
+  if (kinds.some((one) => IS_A_CALL.includes(one.kind))) return true;
   return kinds.some((one) => one.kind !== "contribution") && membershipsFullyOnForApps(reader);
 }
 
