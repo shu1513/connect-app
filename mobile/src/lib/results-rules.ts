@@ -1,0 +1,69 @@
+/**
+ * The plain logic of the screen after a call in the app
+ * (plans/45-phone-apps/10-after-a-call.md): checking the server's answers before the screen reads
+ * them. Every sentence, figure and label on that screen is the server's, so an answer is shown
+ * only when it is whole: a receipt with a figure missing is not drawn. Plain logic with no phone
+ * in it, so it can be tested on its own.
+ */
+import type { AppPart, AppRated, AppReceipt, AppResults } from "../../../src/lib/app-door/types";
+import { isId } from "./book-rules";
+
+const isThing = (value: unknown): value is Record<string, unknown> => value !== null && typeof value === "object" && !Array.isArray(value);
+const isText = (value: unknown): value is string => typeof value === "string";
+const said = (value: unknown): value is string => isText(value) && value.trim() !== "";
+const saidOrNull = (value: unknown): value is string | null => value === null || said(value);
+const isMoment = (value: unknown): value is string => isText(value) && !Number.isNaN(Date.parse(value));
+const isPart = (value: unknown): value is AppPart => isText(value) || (isThing(value) && (isText(value.bold) || isMoment(value.time)));
+const isSentence = (value: unknown): value is AppPart[] => Array.isArray(value) && value.length > 0 && value.every(isPart);
+const allSaid = (value: unknown): value is string[] => Array.isArray(value) && value.every(said);
+const labelled = (value: unknown): boolean => isThing(value) && said(value.label);
+/** A host's handle, as it stands in an address: short, and nothing but letters, digits, "-" and "_". */
+const isHandle = (value: unknown): value is string => isText(value) && /^[A-Za-z0-9_-]{1,80}$/.test(value);
+
+function isReceipt(value: unknown): value is AppReceipt {
+  if (!isThing(value) || !said(value.title) || !said(value.headline) || !(value.toBe === null || isSentence(value.toBe))) return false;
+  if (!allSaid(value.small) || !allSaid(value.warnings) || !allSaid(value.givenBack) || !Array.isArray(value.rows)) return false;
+  return value.rows.every((row) => isThing(row) && said(row.label) && isSentence(row.value));
+}
+
+function isRating(value: unknown): boolean {
+  if (value === null) return true;
+  if (!isThing(value)) return false;
+  if (value.state === "given" || value.state === "not_yet") return said(value.words);
+  if (value.state !== "open" || !said(value.title) || !said(value.hint) || !said(value.send) || !said(value.no) || !Array.isArray(value.choices) || value.choices.length === 0) return false;
+  // Each choice is a whole number of stars from 1 to 5, with its own words and its own question.
+  return value.choices.every((choice) => isThing(choice) && typeof choice.stars === "number" && Number.isInteger(choice.stars) && choice.stars >= 1 && choice.stars <= 5 && said(choice.label) && said(choice.sure));
+}
+
+function isFollow(value: unknown): boolean {
+  if (value === null) return true;
+  if (!isThing(value) || !isHandle(value.handle) || !(value.box === "following" || value.box === "to-come" || value.box === "offer")) return false;
+  if (!saidOrNull(value.words) || !saidOrNull(value.standing) || !said(value.button)) return false;
+  return value.online === null || (isThing(value.online) && said(value.online.label) && said(value.online.small));
+}
+
+/** Whether an answer really is the results of a call, with every part the screen reads. */
+export function isResults(data: unknown): data is AppResults {
+  if (!isThing(data) || !isId(data.id) || !(data.role === "customer" || data.role === "host") || !said(data.title) || !said(data.who) || !said(data.roleWords) || !isSentence(data.booked)) return false;
+  if (!isRating(data.rating) || !isFollow(data.follow)) return false;
+  const { note, bookAgain, afterEnd, report, block, record, periods } = data;
+  if (note !== null && !(isThing(note) && said(note.title) && said(note.hint) && (note.text === null || isText(note.text)) && typeof note.max === "number" && note.max > 0 && said(note.save) && said(note.notSaved))) return false;
+  // The host's note is the host's, and the follow box and "Book another call" the customer's: never the other way round.
+  if ((note !== null && data.role !== "host") || ((data.follow !== null || bookAgain !== null) && data.role !== "customer")) return false;
+  if (!(data.ended === null || isSentence(data.ended)) || !(data.cancelled === null || isSentence(data.cancelled))) return false;
+  if (bookAgain !== null && !(isThing(bookAgain) && said(bookAgain.label) && isHandle(bookAgain.handle))) return false;
+  if (!(afterEnd === null || labelled(afterEnd)) || !(report === null || labelled(report))) return false;
+  if (block !== null && !(isThing(block) && said(block.label) && said(block.sure) && said(block.yes) && said(block.no))) return false;
+  // "Report" and "Block" are either the screen of three choices, or the report form and the block step: one way, and only one.
+  if ((afterEnd !== null) === (report !== null) || (report !== null) !== (block !== null)) return false;
+  if (!Array.isArray(data.receipts) || !data.receipts.every(isReceipt) || !saidOrNull(data.free)) return false;
+  if (!isThing(record) || !said(record.label) || !said(record.note) || !saidOrNull(record.byHand) || !said(record.small)) return false;
+  if (!Array.isArray(record.totals) || !record.totals.every((total) => isThing(total) && said(total.label) && said(total.value))) return false;
+  if (!isThing(periods) || !said(periods.title) || !said(periods.none) || !Array.isArray(periods.groups)) return false;
+  return periods.groups.every((group) => isThing(group) && said(group.title) && Array.isArray(group.stretches) && group.stretches.every(isSentence));
+}
+
+/** Whether an answer really says that a rating was saved. */
+export function isRated(data: unknown): data is AppRated {
+  return isThing(data) && said(data.notice);
+}

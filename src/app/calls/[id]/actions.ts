@@ -7,6 +7,7 @@ import { callForParticipant, paymentToRefund } from "@/lib/payments/access";
 import { recordAdminAction } from "@/lib/safety/audit";
 import { refundPayment } from "@/lib/payments/actions";
 import { refundAnswer, refundOutcome } from "@/lib/payments/founder-refund";
+import { RESULTS_WORDS } from "@/lib/call-page/results-words";
 import { CALL_WORDS, cancelledWords } from "@/lib/call-page/words";
 import { cancelCallWith, CancelChangedError } from "@/lib/payments/cancel";
 import { MoneyError, OutcomeUnknownError } from "@/lib/payments/operations";
@@ -48,12 +49,12 @@ export async function cancelCallAction(formData: FormData) {
 export async function rateCallAction(formData: FormData) {
   const user = await requireUser();
   const callId = String(formData.get("callId") ?? "");
-  let notice = "Thank you. Your rating was saved. The other person never sees what you gave.";
+  let notice: string = RESULTS_WORDS.rateSaved;
   try {
     await rateCall({ callId, raterId: user.id, stars: Number(formData.get("stars")), now: new Date() });
   } catch (error) {
     if (!(error instanceof RatingError)) console.error("[ratings] could not save a rating", error);
-    notice = error instanceof RatingError ? error.message : "Something went wrong. Your rating was not saved. Please try again.";
+    notice = error instanceof RatingError ? error.message : RESULTS_WORDS.rateNotSaved;
   }
   redirect(withNotice(`/calls/${callId}/results`, notice));
 }

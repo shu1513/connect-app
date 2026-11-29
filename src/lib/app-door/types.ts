@@ -208,6 +208,8 @@ export type AppCallPage = {
    * "Block" and "Neither" (plans/51-end-call-now.md). Null for a call that is not over, and for a cancelled one.
    */
   afterEnd: { label: string } | null;
+  /** For a call that is over or was cancelled: the way to its results ("See the details"). Null for a call that is still to come or under way. */
+  details: { label: string } | null;
   /** While the page can change by itself: how often the app asks again. */
   refreshSeconds: number | null;
   /** What was just done, in the answer to a step; null otherwise. */
@@ -739,6 +741,10 @@ export type AppEndedScreen = {
    */
   block: { label: string; what: string; done: boolean; doneWords: string; sure: string; yes: string; no: string };
   neither: { label: string; what: string };
+  /** That this person can rate the call on its results screen, now or a few minutes after its booked end. Null when they cannot, or have rated it. */
+  rate: string | null;
+  /** The words of the way to the call's results, where "Neither" also leads. */
+  results: string;
 };
 
 /** "Block" from that screen went through: what to say. */
@@ -763,3 +769,82 @@ export type AppReportForm = {
 
 /** The thank-you, with the report's number. */
 export type AppReportSent = { notice: string };
+
+/**
+ * One payment of a call as its results show it: the call's own, or one for time added during the
+ * call. Every sentence and figure is the server's. What was given back is there as a figure, with
+ * who gave it back and where it stands; never a message that went with it.
+ */
+export type AppReceipt = {
+  title: string;
+  /** What was held, charged or used, in one sentence. */
+  headline: string;
+  /** While the money is still to be taken: what the record gives now, and when it is taken. */
+  toBe: AppPart[] | null;
+  /** Smaller lines under it: that the amount comes once the record is final, or why nothing was charged. */
+  small: string[];
+  /**
+   * The figures of a payment that was charged. For the host also Connect's fee, her share and whether
+   * it was paid out; for the customer those rows are not there.
+   */
+  rows: Array<{ label: string; value: AppPart[] }>;
+  /** A record that changed after the charge, a bank dispute, a frozen month. */
+  warnings: string[];
+  givenBack: string[];
+};
+
+/**
+ * The answer of GET /api/app/calls/[id]/results: what the page after a call shows one of its two
+ * people (plans/45-phone-apps/10-after-a-call.md). No account id travels. Nothing in it is about a
+ * project, a contribution, a diary or a tip, and nothing about asking for a refund.
+ */
+export type AppResults = {
+  id: string;
+  role: "customer" | "host";
+  title: string;
+  /** "Call with Maya", and "(you are the host)". */
+  who: string;
+  roleWords: string;
+  /** The booked times and the booked length, and what of it was added during the call. */
+  booked: AppPart[];
+  /**
+   * The rating, private and final. "given": this person has rated. "open": the stars to choose from, each with the
+   * question the app asks once more before it sends it (`send` is the yes, `no` the no). "not_yet": a few minutes
+   * after the booked end. Null when this call is not rated, or no longer.
+   */
+  rating:
+    | { state: "given"; words: string }
+    | { state: "open"; title: string; hint: string; choices: Array<{ stars: number; label: string; sure: string }>; send: string; no: string }
+    | { state: "not_yet"; words: string }
+    | null;
+  /** For the host: her private notepad about the customer; null when she may not keep one about them. Never in a customer's answer. */
+  note: { title: string; hint: string; text: string | null; max: number; save: string; notSaved: string } | null;
+  /**
+   * For the customer: the follow box. `handle` names the host at the addresses for following
+   * (/api/app/hosts/[handle]/follow, unfollow, choices). "following": `standing` says so and `button` unfollows;
+   * "to-come": the follow that comes by itself after a call is still to come, and `button` says "don't follow";
+   * "offer": `button` follows. `online`: the offer to be emailed when she is available now.
+   */
+  follow: { handle: string; box: "following" | "to-come" | "offer"; words: string | null; standing: string | null; button: string; online: { label: string; small: string } | null } | null;
+  /** A call ended with the call's red button: who ended it and when, and the rule the charge follows, as this person may read it. */
+  ended: AppPart[] | null;
+  /** A cancelled call: by whom and when. */
+  cancelled: AppPart[] | null;
+  /** For the customer, while the host's page can be opened and no block stands between the two. */
+  bookAgain: { label: string; handle: string } | null;
+  /** For a call that took place or was ended: the way to the screen with "Report", "Block" and "Neither". */
+  afterEnd: { label: string } | null;
+  /** For a call that has no such screen (a cancelled one): the report form, and blocking the other person, with the question to ask first. */
+  report: { label: string } | null;
+  block: { label: string; sure: string; yes: string; no: string } | null;
+  /** One for each payment of the call. Empty for a free call: then `free` says so. */
+  receipts: AppReceipt[];
+  free: string | null;
+  /** Where the call's record stands, and the three totals of connected time. */
+  record: { label: string; note: string; byHand: string | null; totals: Array<{ label: string; value: string }>; small: string };
+  /** When each was connected, inside the booked time. */
+  periods: { title: string; none: string; groups: Array<{ title: string; stretches: AppPart[][] }> };
+};
+
+/** The answer of POST /api/app/calls/[id]/rate: the rating was saved. */
+export type AppRated = { notice: string };

@@ -96,7 +96,9 @@ export function isEndedScreen(data: unknown): data is AppEndedScreen {
   const { report, block, neither } = data;
   if (!isThing(report) || !said(report.label) || !said(report.what) || !(report.money === null || said(report.money))) return false;
   if (!isThing(block) || !said(block.label) || !said(block.what) || typeof block.done !== "boolean" || !said(block.doneWords) || !said(block.sure) || !said(block.yes) || !said(block.no)) return false;
-  return isThing(neither) && said(neither.label) && said(neither.what);
+  if (!isThing(neither) || !said(neither.label) || !said(neither.what)) return false;
+  // That the call can still be rated, when it can; and the words of the way to its results, always.
+  return (data.rate === null || said(data.rate)) && said(data.results);
 }
 
 /** Whether an answer really says that "Block" went through. */

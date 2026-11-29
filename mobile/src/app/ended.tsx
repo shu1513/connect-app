@@ -7,7 +7,7 @@ import { UNREACHABLE } from "@/lib/api-rules";
 import { isId } from "@/lib/book-rules";
 import { useWatch } from "@/lib/here";
 import { isBlocked, isEndedScreen } from "@/lib/room-rules";
-import { Button, Card, Loading, Notice, Page, Problem, Words } from "@/ui/pieces";
+import { Button, Card, Loading, Notice, Page, Problem, TextLink, Words } from "@/ui/pieces";
 
 /**
  * The screen after "End call now" (plans/51-end-call-now.md, decision 19): who ended the call,
@@ -15,6 +15,9 @@ import { Button, Card, Loading, Notice, Page, Problem, Words } from "@/ui/pieces
  * report form), "Block" (asked once more, then done) and "Neither". The call is over whatever
  * is chosen here, or if this screen is simply left. Every sentence comes from the server, and
  * so does who "Block" blocks: the app names only the call.
+ *
+ * "Neither" and the link under the choices lead on to the call's results, where the money is and
+ * where the call can be rated (plans/45-phone-apps/10-after-a-call.md, decisions 3a and 8).
  */
 export default function EndedScreen() {
   const { call } = useLocalSearchParams<{ call?: string | string[] }>();
@@ -60,7 +63,7 @@ function Ended({ id }: { id: string | null }) {
     }, [load]),
   );
 
-  const toCall = () => (id ? router.replace({ pathname: "/calls/[id]", params: { id } }) : router.replace("/"));
+  const toResults = () => (id ? router.replace({ pathname: "/results", params: { call: id } }) : router.replace("/"));
 
   async function block() {
     if (busy.current || !id) return;
@@ -128,9 +131,12 @@ function Ended({ id }: { id: string | null }) {
       </Card>
 
       <Card>
-        <Button label={screen.neither.label} kind="plain" onPress={toCall} />
+        <Button label={screen.neither.label} kind="plain" onPress={toResults} />
         <Words soft>{screen.neither.what}</Words>
       </Card>
+
+      {screen.rate ? <Words>{screen.rate}</Words> : null}
+      <TextLink label={screen.results} onPress={toResults} />
     </Page>
   );
 }

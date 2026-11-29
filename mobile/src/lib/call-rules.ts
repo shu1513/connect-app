@@ -22,7 +22,10 @@ export function isCallPage(data: unknown): data is AppCallPage {
   if (!isMoment(data.startsAt) || !isMoment(data.endsAt) || !isText(data.paidHow) || !isMoment(data.serverNow) || !isText(data.state) || !STATES.includes(data.state)) return false;
   if (!(data.words === null || isSentence(data.words)) || !isTextOrNull(data.small) || !isTextOrNull(data.notice)) return false;
   if (!(data.refreshSeconds === null || (typeof data.refreshSeconds === "number" && data.refreshSeconds > 0))) return false;
-  const { pay, room, about, cancel, afterEnd } = data;
+  const { pay, room, about, cancel, afterEnd, details } = data;
+  // The way to the results comes with a call that is over or was cancelled, and with no other.
+  if (details !== null && !(isThing(details) && isText(details.label) && details.label !== "")) return false;
+  if (details !== null && data.state !== "ended" && data.state !== "cancelled") return false;
   // The way to "Report", "Block" and "Neither" comes with a call that is over, and with no other.
   if (afterEnd !== null && !(isThing(afterEnd) && isText(afterEnd.label) && afterEnd.label !== "")) return false;
   if (afterEnd !== null && data.state !== "ended") return false;

@@ -14,7 +14,9 @@ import { type, useColors } from "@/ui/theme";
  * The report form (plans/45-phone-apps/09-the-call.md, decision 9): the website's form, with its
  * reasons and its rules, as a screen of the app. It is opened from a call (the screen after
  * "End call now" leads here), a request or a host's page; who the report is about is worked out on the server
- * from that place. Reporting a person also blocks them, as the form says.
+ * from that place. Reporting a person also blocks them, as the form says. After a report about a
+ * call, "Done" leads to that call's results, where it can still be rated
+ * (plans/45-phone-apps/10-after-a-call.md, decision 3a).
  */
 export default function ReportScreen() {
   const params = useLocalSearchParams<{ call?: string; booking?: string; profile?: string }>();
@@ -99,7 +101,7 @@ function ReportForm({ from }: { from: ReturnType<typeof reportPlace> }) {
     return (
       <Page>
         <Notice>{done}</Notice>
-        <Button label="Done" onPress={() => router.replace("/")} />
+        <Button label="Done" onPress={() => (place === "call" && placeId ? router.replace({ pathname: "/results", params: { call: placeId } }) : router.replace("/"))} />
       </Page>
     );
   }
