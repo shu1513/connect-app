@@ -323,3 +323,13 @@ as before: it looks the typed number up among these (`typedChoice`, with tests) 
 entry exactly as it sends a quick choice, to the same address, where the server checks it as it
 always did. A number the server did not send cannot be asked: the app then shows the server's
 sentence that names the numbers that can ("Enter a whole number of minutes from 5 to 40.").
+
+**Asking opens 2 minutes before the end, not 1 minute 30 (the founder, 28 November 2026).** With
+a number to type on a phone, 75 seconds from the first sight of the buttons to the last moment
+for asking was tight. One number for the website and the app (`ASK_OPENS_SECONDS` in
+`src/lib/extend/rules.ts`); the screens start asking the server for news half a minute before
+that, as they did (`WATCH_SECONDS`, now 150). Asking still closes 15 seconds before the end and
+the host can accept until 5 seconds before it. The refusal for asking too early says "the last
+2 minutes", and the agreement draft says "normally from two minutes"
+(`docs/legal/astra-drafts.md`). This replaces the founder's own earlier choice (plan 09,
+decision 2).

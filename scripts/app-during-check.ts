@@ -9,7 +9,7 @@
  * for a customer with a bank dispute, and on a call that is ended with "End call now" while a
  * request waits.
  *
- * More time can only be asked in a call's last minute and a half, by the server's own clock. So
+ * More time can only be asked in a call's last 2 minutes, by the server's own clock. So
  * each of those calls is written to end about a minute and a half from the moment it is made, and
  * its checks run at once. A website that answers very slowly (its first answers after a start,
  * say) can make such a call run out under a check: run the script again then.
@@ -188,7 +188,7 @@ async function main() {
   }
   /**
    * A 15-minute call with its booking, made the way the admin test page makes one, that ends 88 seconds from now:
-   * asking for more time is open at once (it opens with a minute and a half left and closes with 15 seconds left).
+   * asking for more time is open at once (it opens with 2 minutes left and closes with 15 seconds left).
    */
   async function callNearItsEnd(hostId: string, customerId: string, pricePer15Cents: number) {
     const endsAt = new Date(Math.floor(Date.now() / 1000) * 1000 + 88_000);

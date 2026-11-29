@@ -154,7 +154,7 @@ async function main() {
       const stranger = await person("stranger");
       const callId = await freeCall(fred, cust, slot(1));
       const booked = await callOf(callId);
-      check("asking with more than 1 minute 30 left is refused", await refusedWith(ask(callId, cust, 10, 91), "last minute and a half"));
+      check("asking with more than 2 minutes left is refused", await refusedWith(ask(callId, cust, 10, 121), "last 2 minutes"));
       check("someone who is not on the call cannot ask", await refusedWith(ask(callId, stranger, 10, 80), "Call not found"));
       check("the host cannot ask (the customer asks, the host answers)", await refusedWith(ask(callId, fred, 10, 80), "Call not found"));
       check("fewer than 5 minutes is refused", await refusedWith(ask(callId, cust, 4, 80), "least you can add is 5"));
@@ -180,7 +180,7 @@ async function main() {
       check("the request is on record as accepted, and a free call has no payment", (await extensionOf(asked.extensionId)).status === "accepted" && (await paymentsOfCall(callId)).length === 0);
       check("at the old end, the helper does not close the room: the call was made longer", (await closeCallIfDue(callId, new Date(booked.endsAt.getTime() + 1000))) === "not over");
       check("answering again changes nothing", await refusedWith(X.answerExtension({ extensionId: asked.extensionId, hostId: fred.id, accept: false, now: new Date(booked.endsAt.getTime() - 20_000) }), "no longer waiting"));
-      check("the customer cannot ask again until the last minute and a half of the longer call", await refusedWith(ask(callId, cust, 5, 300), "last minute and a half"));
+      check("the customer cannot ask again until the last 2 minutes of the longer call", await refusedWith(ask(callId, cust, 5, 300), "last 2 minutes"));
 
       const again = await ask(callId, cust, 5, 60);
       await answer(again.extensionId, callId, fred, true, 20);
