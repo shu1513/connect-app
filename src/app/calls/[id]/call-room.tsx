@@ -443,7 +443,7 @@ export function CallRoom(props: Props) {
     </p>
   );
 
-  // Adding time. The customer may ask from 1 minute 30 before the end until 15 seconds before it;
+  // Adding time. The customer may ask from 2 minutes before the end until 15 seconds before it;
   // the host may accept until 5 seconds before it. The server checks all of this again.
   const request = live?.extension ?? null;
   const mine = live?.lastExtension && live.lastExtension.id === myRequest ? live.lastExtension : null;

@@ -457,7 +457,7 @@ export async function askForMoreTime(
 
 function windowProblem(call: Call, now: Date): string | null {
   const window = askWindow({ now, endsAt: call.endsAt });
-  if (window === "too_early") return "You can ask for more time in the last minute and a half of the call.";
+  if (window === "too_early") return "You can ask for more time in the last 2 minutes of the call.";
   if (window === "too_late") return "It is too late to add time. The call ends as booked.";
   return null;
 }

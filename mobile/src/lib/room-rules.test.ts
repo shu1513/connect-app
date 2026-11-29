@@ -123,6 +123,15 @@ describe("where a call stands, and the end of a call", () => {
     expect(isMoreTime({ ...more, ask: { ...ask, choices: [{ ...choice, shown: { paidFrom: "card" } }] } })).toBe(false);
     expect(isMoreTime({ ...more, ask: { ...ask, choices: [{ ...choice, shown: { paidFrom: "gift" } }] } })).toBe(false);
     expect(isMoreTime({ ...more, ask: { ...ask, small: "" } })).toBe(false);
+    // "Other": none, or every number as whole as a quick choice, with all its words.
+    const other = { label: "Other", fieldLabel: "Minutes to add", ask: "Ask", range: "Enter a whole number of minutes from 5 to 6.", choices: [choice, { ...choice, minutes: 6, label: "+6 min $8.00" }] };
+    expect(isMoreTime({ ...more, ask: { ...ask, other: null } })).toBe(true);
+    expect(isMoreTime({ ...more, ask: { ...ask, other } })).toBe(true);
+    expect(isMoreTime({ ...more, ask: { ...ask, other: { ...other, range: "" } } })).toBe(false);
+    expect(isMoreTime({ ...more, ask: { ...ask, other: { ...other, fieldLabel: undefined } } })).toBe(false);
+    expect(isMoreTime({ ...more, ask: { ...ask, other: { ...other, choices: [{ ...choice, shown: { paidFrom: "card" } }] } } })).toBe(false);
+    expect(isMoreTime({ ...more, ask: { ...ask, other: { ...other, choices: undefined } } })).toBe(false);
+    expect(isMoreTime({ ...more, ask: { ...ask, other: "Other" } })).toBe(false);
     // The host's question, with "Accept" only while there is time for it.
     const answer = { id: ID, words: "Sam asks for 10 more minutes ($13.33 more).", accept: "Accept", decline: "Decline" };
     expect(isMoreTime({ words: null, ask: null, answer })).toBe(true);

@@ -68,13 +68,19 @@ export function isMoreTime(data: unknown): data is AppMoreTime {
   const { ask, answer } = data;
   if (ask !== null) {
     if (!isThing(ask) || !said(ask.title) || !said(ask.small) || !Array.isArray(ask.choices)) return false;
-    const whole = ask.choices.every((choice) => {
+    const whole = (choice: unknown) => {
       if (!isThing(choice) || !isCount(choice.minutes) || !Number.isInteger(choice.minutes) || !said(choice.label) || !said(choice.busy)) return false;
       const shown = choice.shown;
       // How the server said it would be paid: handed back with the press exactly as it came.
       return shown === null || (isThing(shown) && (shown.paidFrom === "membership" || (shown.paidFrom === "card" && typeof shown.priceCents === "number" && Number.isFinite(shown.priceCents))));
-    });
-    if (!whole) return false;
+    };
+    if (!ask.choices.every(whole)) return false;
+    // "Other", a number the customer types: every number that can be asked for, each as whole as a quick choice.
+    // (An answer that does not speak of it at all offers none: the screen then shows the quick choices only.)
+    const other = ask.other;
+    if (other !== null && other !== undefined) {
+      if (!isThing(other) || !said(other.label) || !said(other.fieldLabel) || !said(other.ask) || !said(other.range) || !Array.isArray(other.choices) || !other.choices.every(whole)) return false;
+    }
   }
   if (answer !== null) {
     if (!isThing(answer) || !isId(answer.id) || !said(answer.words) || !(answer.accept === null || said(answer.accept)) || !said(answer.decline)) return false;

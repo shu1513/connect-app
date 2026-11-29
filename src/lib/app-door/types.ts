@@ -691,6 +691,9 @@ export type AppConnectionPass = { token: string; serverUrl: string };
  */
 export type AppMoreTimeShown = { paidFrom: "membership" } | { paidFrom: "card"; priceCents: number } | null;
 
+/** One number of minutes that can be asked for: the words on its button, the words while the press is on its way, and what goes back with the press. */
+export type AppMoreTimeChoice = { minutes: number; label: string; busy: string; shown: AppMoreTimeShown };
+
 /**
  * More time during a call, as the call's screen shows it (plans/45-phone-apps/09b-during-the-call.md,
  * decision 4). Every sentence, every price and how each choice is paid are the server's: the app
@@ -704,8 +707,18 @@ export type AppMoreTime = {
    * asked for, each with the words on its button, the words to show while the press is on its way, and what goes
    * back with the press. It can be empty: then `small` says why nothing can be added. Otherwise `small` says how
    * it is paid.
+   *
+   * `other`: a number of minutes the customer types himself ("Other" on the website). `choices` there holds every
+   * whole number that can be asked for right now, each exactly as a quick choice is: the app looks the typed number
+   * up, shows that entry's `label` and sends that entry. It works out no price. `range` is what it says when the
+   * typed number has no entry. Null when no number can be asked for.
    */
-  ask: { title: string; choices: Array<{ minutes: number; label: string; busy: string; shown: AppMoreTimeShown }>; small: string } | null;
+  ask: {
+    title: string;
+    choices: AppMoreTimeChoice[];
+    small: string;
+    other: { label: string; fieldLabel: string; ask: string; range: string; choices: AppMoreTimeChoice[] } | null;
+  } | null;
   /**
    * For the host, once the money for a request is ready: the request and its two buttons. `accept` is null
    * when it is too late to accept (declining still goes).

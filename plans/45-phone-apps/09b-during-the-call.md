@@ -309,3 +309,47 @@ keyboard on a real iPhone over the chat.
 - *Not taken: reading the clock once more after the choices are worked out.* It needs the
   database to take long exactly across the last moment for asking, and nobody is harmed beyond a
   refused press with the server's own sentence.
+
+
+## After the merge: "Other" minutes in the app (28 November 2026)
+
+The founder asked for it: in the app too, a customer can type his own number of minutes, as
+under "Other" on the website, instead of only "+5 min", "+10 min" and "+15 min".
+
+The server now sends, beside the quick choices, every whole number of minutes that can be asked
+for right now, each with the same words, price and way of paying a quick choice has, and left
+out by the same rule (`askFor` in `src/lib/app-door/more-time.ts`). The app holds no price rule,
+as before: it looks the typed number up among these (`typedChoice`, with tests) and sends that
+entry exactly as it sends a quick choice, to the same address, where the server checks it as it
+always did. A number the server did not send cannot be asked: the app then shows the server's
+sentence that names the numbers that can ("Enter a whole number of minutes from 5 to 40.").
+
+**Asking opens 2 minutes before the end, not 1 minute 30 (the founder, 28 November 2026).** With
+a number to type on a phone, 75 seconds from the first sight of the buttons to the last moment
+for asking was tight. One number for the website and the app (`ASK_OPENS_SECONDS` in
+`src/lib/extend/rules.ts`); the screens start asking the server for news half a minute before
+that, as they did (`WATCH_SECONDS`, now 150). Asking still closes 15 seconds before the end and
+the host can accept until 5 seconds before it. The refusal for asking too early says "the last
+2 minutes", and the agreement draft says "normally from two minutes"
+(`docs/legal/astra-drafts.md`). This replaces the founder's own earlier choice (plan 09,
+decision 2).
+
+**Tried (28 November 2026).** `app-during-check` (with a real ask of 7 typed minutes by card,
+$9.33 held at Stripe's test mode), `app-room-check` and `extend-check` pass, with lint, the type
+check and the unit tests. On the Android test phone, in a free call with the host on the
+website: the choices and "Other" appeared just after 2:00 was left and not before; "3" typed
+gave "Enter a whole number of minutes from 5 to 60." with "Ask" greyed out; "7" gave "+7 min";
+"Ask", the host accepted on the website, and the clock gained 7 minutes ("Time was added to
+this call."). On the iPhone simulator: the choices at 1:54, "12" typed gave "+12 min", "Ask"
+gave "Asked for 12 more minutes. Waiting for Hana Host." and the keyboard went away. Not tried
+on a phone: a typed number paid by card or from a membership's month (the check script plays
+the card), and the number pad on a real iPhone.
+
+**Astra's look at this change (28 November 2026): "ready with changes".** One point taken in
+the code: a member with a bank dispute whose month covers the quick choices but not everything
+that fits read "A longer request is paid by card" under numbers that stop at what the month
+covers; the line under the choices is now the sentence for the dispute whenever any number was
+left out because of it (with a test). Three check-script lines taken (the typed 7 must really
+be among the numbers sent; asking is tried at exactly 2:01 and 2:00 left; a missing field is
+reported, not thrown). Not taken: a membership in the check script with only 30 minutes left,
+to play a typed number by card on a member's call (the unit tests play it).
