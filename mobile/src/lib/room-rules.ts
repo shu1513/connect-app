@@ -3,7 +3,7 @@
  * (plans/45-phone-apps/09-the-call.md): checking the server's answers before a screen reads them,
  * and the clock line. Plain logic with no phone in it, so it can be tested on its own.
  */
-import type { AppBlocked, AppCallLive, AppEnded, AppEndedScreen, AppMoreTime, AppMoreTimeAnswered, AppMoreTimeAsked, AppPass, AppReportForm, AppReportSent, AppRoom } from "../../../src/lib/app-door/types";
+import type { AppBlocked, AppCallLive, AppConnectionPass, AppEnded, AppEndedScreen, AppMoreTime, AppMoreTimeAnswered, AppMoreTimeAsked, AppPass, AppReportForm, AppReportSent, AppRoom } from "../../../src/lib/app-door/types";
 import { isId } from "./book-rules";
 import { clockWords } from "./home-rules";
 
@@ -38,9 +38,17 @@ export function isRoom(data: unknown): data is AppRoom {
  * over a locked connection (`wss://`). The app hands its camera and microphone to nothing else.
  */
 export function isPass(data: unknown, options: { plain?: boolean } = {}): data is AppPass {
+  return isThing(data) && isMoment(data.endsAt) && isMoment(data.serverNow) && isCheckPass(data, options);
+}
+
+/**
+ * Whether an answer really is the pass for a connection check (plans/45-phone-apps/09c-the-connection-check.md):
+ * a pass, and the address of a video service, by the very rule of an entry pass. The check sends the camera's
+ * picture, and the app hands that to nothing else here either.
+ */
+export function isCheckPass(data: unknown, options: { plain?: boolean } = {}): data is AppConnectionPass {
   if (!isThing(data) || !isText(data.token) || !/^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(data.token)) return false;
-  if (!isText(data.serverUrl) || !(options.plain ? /^wss?:\/\/[A-Za-z0-9.-]+(?::\d{1,5})?\/?$/ : /^wss:\/\/[A-Za-z0-9.-]+(?::\d{1,5})?\/?$/).test(data.serverUrl)) return false;
-  return isMoment(data.endsAt) && isMoment(data.serverNow);
+  return isText(data.serverUrl) && (options.plain ? /^wss?:\/\/[A-Za-z0-9.-]+(?::\d{1,5})?\/?$/ : /^wss:\/\/[A-Za-z0-9.-]+(?::\d{1,5})?\/?$/).test(data.serverUrl);
 }
 
 /** Whether an answer really says where a call stands. What it says about more time is either nothing, or whole. */

@@ -1027,3 +1027,33 @@ Questions:
   A member must say yes again after such a pause; a contributor need not: is that difference
   a problem?
 
+
+## 28. The connection check in the phone apps sends the camera's picture (new, plan 45 part 09c, 28 November 2026)
+
+What the app does (`plans/45-phone-apps/09c-the-connection-check.md`): before a call, and at any
+time from the Account screen, a person can check their connection. On the website that check
+sends a made-up moving picture and does not touch the camera. A phone cannot send a made-up
+picture, so in the apps the check sends **the camera's own picture** for about 8 seconds to the
+video service (LiveKit), into a private test room that takes one participant and whose pass
+cannot receive: nobody can see it, and Connect records and keeps nothing of it. The microphone
+is not used. The screen says all of this before the check starts and while it runs. **It never
+starts by itself:** on the call's screen before "Join" and on the Account screen alike, the
+person reads what will be sent and presses "Test your connection". (The website's check, with
+its made-up picture, does start by itself.) Nothing about the answer is sent to Connect or kept.
+
+Questions:
+
+- **The sentences that say what the camera is for.** Both were changed in this part to name the
+  check. On an iPhone the phone's own question now says "Connect uses the camera during a
+  one-to-one video call, so the person you are talking to can see you, and for a connection
+  check that you start yourself." On Android the app says, before the phone asks, "Connect uses
+  the camera only during the call, so that [name] can see you, and for a connection check that
+  you start yourself." Is that wording enough? Apple asks that this sentence say what the
+  camera is used for.
+- **The privacy text** (`docs/legal/astra-drafts.md`, the row "Live video and connection
+  information") says: "The separate connection test sends a generated test picture." That is
+  true of the website and not of the apps, whose check sends the camera's picture. The draft
+  now says so in one added sentence (the builder's words, not Astra's): please check it. Is
+  "Connect does not keep it" the right promise when the picture passes through another
+  company's video service?
+

@@ -16,7 +16,7 @@
  * nothing can start up again late.
  */
 import { ConnectionError, ConnectionErrorReason, Room, RoomEvent, Track, type LocalTrack } from "livekit-client";
-import { answerFor, figuresFrom, type Answer, type Reading } from "./answer";
+import { answerFor, figuresFrom, readingFrom, type Answer, type Reading } from "./answer";
 
 /** How long the made-up picture is sent. */
 const SEND_MS = 8_000;
@@ -37,27 +37,8 @@ export type RunningTest = {
 /** One reading: the newest report from the far side about the picture this browser is sending. */
 async function readOnce(track: LocalTrack | undefined): Promise<Reading> {
   const stats = await track?.getRTCStatsReport();
-  if (!stats) return { report: null };
-  // The entry about the picture going out says which report from the far side belongs to it.
-  let remoteId: unknown;
-  let stream: unknown;
-  stats.forEach((entry) => {
-    if (entry.type === "outbound-rtp" && (entry.kind === "video" || entry.mediaType === "video")) {
-      remoteId = entry.remoteId;
-      stream = entry.ssrc;
-    }
-  });
-  let report: Reading["report"] = null;
-  stats.forEach((entry) => {
-    if (entry.type !== "remote-inbound-rtp" || !(entry.id === remoteId || (stream !== undefined && entry.ssrc === stream))) return;
-    report = {
-      // When the report arrived: this is what tells one report from the next.
-      madeAt: entry.timestamp,
-      lossShare: typeof entry.fractionLost === "number" ? entry.fractionLost : null,
-      roundTripSeconds: typeof entry.roundTripTime === "number" ? entry.roundTripTime : null,
-    };
-  });
-  return { report };
+  // (How the report is read is in answer.ts, where the phone app's check reads its own by the same rule.)
+  return stats ? readingFrom(stats) : { report: null };
 }
 
 /**

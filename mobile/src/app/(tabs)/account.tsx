@@ -1,6 +1,7 @@
 import { router } from "expo-router";
 import { useState } from "react";
 import { APP_VERSION, SERVER, TEST_SCREENS } from "@/lib/config";
+import { checkWords } from "@/lib/connection-rules";
 import { useOpening } from "@/lib/opening";
 import { Button, Card, Heading, Notice, Page, Words } from "@/ui/pieces";
 
@@ -35,6 +36,8 @@ export default function AccountPlace() {
         <Button label="Ask again" kind="plain" onPress={askAgain} />
       </Card>
       <Button label="Confirm who you are" kind="plain" onPress={() => router.push("/identity")} />
+      {/* The connection check on a screen of its own, for any time (plans/45-phone-apps/09c-the-connection-check.md, decision 3). */}
+      <Button label={checkWords("app").start} kind="plain" onPress={() => router.push("/connection-check")} />
       <Button label="Sign out" kind="plain" busy={leaving} onPress={() => void leave()} />
       {notOut ? <Notice>Signing out did not work on this phone. Please try again.</Notice> : null}
       {TEST_SCREENS ? (

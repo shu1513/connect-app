@@ -1,4 +1,4 @@
-import { clockLine, isBlocked, isEnded, isEndedScreen, isLive, isMoreTime, isMoreTimeAnswered, isMoreTimeAsked, isPass, isReportForm, isReportSent, isRoom, laterEnd, notTheMoment, readRoomAgainAfterLoss, readRoomAgainAfterRefusal, reportPlace, ROOM_WORD_NAMES } from "./room-rules";
+import { clockLine, isBlocked, isCheckPass, isEnded, isEndedScreen, isLive, isMoreTime, isMoreTimeAnswered, isMoreTimeAsked, isPass, isReportForm, isReportSent, isRoom, laterEnd, notTheMoment, readRoomAgainAfterLoss, readRoomAgainAfterRefusal, reportPlace, ROOM_WORD_NAMES } from "./room-rules";
 
 const ID = "3f2c1b7a-9d4e-4f6a-8b1c-2d3e4f5a6b7c";
 const words = Object.fromEntries(ROOM_WORD_NAMES.map((name) => [name, `${name} words`]));
@@ -55,6 +55,19 @@ describe("the entry pass", () => {
   });
   it("a plain address is only taken where a test build says so", () => {
     expect(isPass({ ...pass, serverUrl: "ws://localhost:7880" }, { plain: true })).toBe(true);
+  });
+  it("the pass for a connection check is held to the same rule, without the call's times", () => {
+    const check = { token: "aaa.bbb.ccc", serverUrl: "wss://connect.livekit.cloud" };
+    expect(isCheckPass(check)).toBe(true);
+    // An entry pass needs the call's end and the server's clock as well.
+    expect(isPass(check)).toBe(false);
+    expect(isCheckPass({ ...check, serverUrl: "ws://video.example.com" })).toBe(false);
+    expect(isCheckPass({ ...check, serverUrl: "https://video.example.com" })).toBe(false);
+    expect(isCheckPass({ ...check, serverUrl: "wss://video.example.com/room?x=1" })).toBe(false);
+    expect(isCheckPass({ ...check, token: "not a pass" })).toBe(false);
+    expect(isCheckPass({ serverUrl: check.serverUrl })).toBe(false);
+    expect(isCheckPass(null)).toBe(false);
+    expect(isCheckPass({ ...check, serverUrl: "ws://localhost:7880" }, { plain: true })).toBe(true);
   });
 });
 
