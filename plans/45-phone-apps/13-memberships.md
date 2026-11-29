@@ -414,3 +414,8 @@ switch was turned to "off" in the test database with that card step open: it was
 **Left as it is:** a card step ended by a turn of the switch counts as ended before Stripe has
 confirmed the cancellation. It is ended in our record first, and the helper lets the hold go
 if Stripe cannot be told at that moment, as for every ended month.
+
+**Checked again after these (29 November 2026):** lint, the type check and the unit tests;
+`app-membership-check` (75), `membership-journey-check` (125) and the whole of
+`membership-check` (552) green; on the iPhone, joined, paid and pressed "Cancel now" with its
+question: paused, nothing charged.
