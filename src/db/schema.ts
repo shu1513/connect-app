@@ -486,6 +486,15 @@ export const hostCalendars = pgTable("host_calendars", {
   availableUntil: timestamp("available_until", { withTimezone: true }),
   availableSeenAt: timestamp("available_seen_at", { withTimezone: true }),
   /**
+   * The period of "available now" that is running: a name of its own, made each time the host switches on, and
+   * the place that started it, one browser tab ("web:…") or one phone ("app:…") (plans/45-phone-apps/11-available-now.md,
+   * decision 2). Only that place keeps the period alive, or ends it by closing. Both empty while off. A row that
+   * was "on" before these columns existed has neither: it counts as a period of the website's, kept alive by a
+   * page that names no place (one loaded before the change).
+   */
+  availablePeriod: uuid("available_period"),
+  availablePlace: text("available_place"),
+  /**
    * When this "available now" is to be told to the followers who asked (plans/31): a minute after a host who
    * was off switches on. Empty while off, and once it has been told. Its value also names the announcement.
    */
@@ -583,6 +592,12 @@ export const bookings = pgTable(
      * request becomes a call in the step that sends it, so it never waits for an answer.
      */
     keptTimeId: uuid("kept_time_id").references((): AnyPgColumn => keptTimes.id),
+    /**
+     * For a call asked for "now": the period of the host's "available now" it was asked in (host_calendars.available_period).
+     * The request belongs to that period at every step: it is not sent on, or accepted, into a newer one. Empty for
+     * every other request, and for one asked before periods had names.
+     */
+    nowPeriod: uuid("now_period"),
     callId: uuid("call_id")
       .unique()
       .references(() => calls.id),

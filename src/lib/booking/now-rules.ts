@@ -41,6 +41,24 @@ export function isAvailableNow(state: Availability, now: Date): boolean {
   return true;
 }
 
+/**
+ * The place that switches "available now" on, as it is written on the host's row: one browser tab ("web:…") or
+ * one phone ("app:…") (plans/45-phone-apps/11-available-now.md, decision 2). The tab and the phone each make up a
+ * name for themselves and send it along; it only tells places apart and is no secret. Null for anything that is
+ * not such a name: a page loaded before places existed sends none, and counts as "the website, no place named".
+ */
+export function placeFrom(kind: "web" | "app", given: unknown): string | null {
+  return typeof given === "string" && /^[A-Za-z0-9-]{8,64}$/.test(given) ? `${kind}:${given}` : null;
+}
+
+/**
+ * Whether the period that is running was started in this place. Only that place keeps it alive, and only its
+ * closing ends it; any other place shows the period and can switch it off on purpose.
+ */
+export function startedHere(state: Availability & { availablePlace: string | null }, place: string | null, now: Date): boolean {
+  return isAvailableNow(state, now) && state.availablePlace === place;
+}
+
 /** The latest moment an instant call asked for now could start: after the host's full time to answer, plus the start delay. */
 export function latestInstantStart(now: Date): Date {
   return new Date(now.getTime() + NOW.answerMinutes * MINUTE + NOW.startAfterSeconds * 1000);

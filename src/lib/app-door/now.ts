@@ -1,0 +1,112 @@
+/**
+ * "Available now" for the phone app (plans/45-phone-apps/11-available-now.md): the host's switch
+ * with the requests waiting for her, and what a customer reads before asking for a call right
+ * now. What the website's pages show, from the very same gathering (src/lib/booking/now.ts,
+ * now-page.ts) and with the very same sentences (now-words.ts).
+ *
+ * The answers are built field by field: no account id travels. Every clock the screen counts
+ * down comes with the server's own "now".
+ */
+import "server-only";
+import { offerOf } from "@/lib/booking/bookings";
+import { BOOK_WORDS, CONFIRM_ID_FIRST, whatIsAskedFor } from "@/lib/booking/book-words";
+import { liveForHost } from "@/lib/booking/now";
+import { gatherNowPage } from "@/lib/booking/now-page";
+import { NOW } from "@/lib/booking/now-rules";
+import { NOW_WORDS, nowCardTermsWords, nowPoints } from "@/lib/booking/now-words";
+import { CARD_CONSENT_VERSION, newRequestKey } from "@/lib/booking/rules";
+import { WAITING_WORDS } from "@/lib/booking/waiting-words";
+import { formatMoney } from "@/lib/payments/access";
+import { publicProfile, sellerLine } from "@/lib/profiles/profiles";
+import type { AppBookSummary, AppNow } from "./types";
+
+/** How often the screen asks again while it is in front and this phone is not keeping a period alive (the website's page asks as often). */
+const NOW_REFRESH_SECONDS = 3;
+
+/**
+ * A host's "available now" as her phone shows it. `place`: this phone (`placeFrom`), so the answer can say
+ * whether the period that runs is its own. Reading it changes nothing.
+ */
+export async function nowFor(host: { id: string }, place: string | null, now: Date): Promise<AppNow> {
+  // As the website's page decides it: no switch for a host who cannot be booked at all yet, or cannot be paid yet.
+  const offer = await offerOf(host.id);
+  const live = await liveForHost(host.id, now, place);
+  return {
+    serverNow: now.toISOString(),
+    title: NOW_WORDS.title,
+    intro: NOW_WORDS.intro,
+    cannot: !offer ? NOW_WORDS.notApproved : !offer.canTakePaid ? NOW_WORDS.noPayout("app") : null,
+    on:
+      live.on && live.availableUntil
+        ? { until: live.availableUntil, period: live.period, mine: live.mine, heading: NOW_WORDS.onHeading, line: live.mine ? NOW_WORDS.keepOpen("app") : NOW_WORDS.elsewhere("app"), off: NOW_WORDS.off }
+        : null,
+    off: { heading: NOW_WORDS.offHeading, words: NOW_WORDS.offWords, choices: NOW.durations.map((minutes) => ({ minutes, label: NOW_WORDS.duration(minutes) })) },
+    lapsed: NOW_WORDS.lapsed,
+    requests: {
+      heading: NOW_WORDS.requestsHeading(live.requests.length),
+      empty: live.on ? NOW_WORDS.nobodyYet : NOW_WORDS.switchOnFirst,
+      // `liveForHost` has already left out every request whose two people may no longer act (decision 5a).
+      list: live.requests.map((request) => ({
+        id: request.id,
+        name: request.customerName,
+        photoId: request.photoId,
+        line: `${request.lengthMinutes} minutes, ${request.totalCents > 0 ? formatMoney(request.totalCents) : "free"}`,
+        rating: request.rating ? { average: request.rating.average, count: request.rating.count } : null,
+        ratingWords: request.rating ? null : WAITING_WORDS.newCustomer,
+        idConfirmed: request.idConfirmed,
+        note: request.about,
+        respondBy: request.respondBy,
+        blockSure: NOW_WORDS.blockSure(request.customerName, "app"),
+      })),
+    },
+    words: {
+      answerBefore: NOW_WORDS.answerWithinBefore,
+      answerAfter: NOW_WORDS.answerWithinAfter,
+      timeUp: NOW_WORDS.timeUp,
+      hint: NOW_WORDS.acceptHint,
+      accept: NOW_WORDS.accept,
+      decline: NOW_WORDS.decline,
+      block: NOW_WORDS.declineAndBlock,
+      blockYes: NOW_WORDS.blockYes,
+      blockNo: NOW_WORDS.blockNo,
+      blockAgain: NOW_WORDS.blockAgain,
+    },
+    arrived: { ...NOW_WORDS.arrived },
+    hereSeconds: NOW.heartbeatSeconds,
+    refreshSeconds: NOW_REFRESH_SECONDS,
+  };
+}
+
+/**
+ * What a customer reads before asking this host for a call right now, or null when there is no such page for
+ * anyone to open. The same four outcomes as the website's page, by the same function; as one more kind of the
+ * summary for a booked call, so the app's one screen shows both (a call now has no time yet, and no note).
+ */
+export async function nowSummaryFor(person: { id: string }, handle: string, length: string | null, now: Date): Promise<AppBookSummary | null> {
+  const profile = await publicProfile(handle);
+  if (!profile) return null;
+  const page = await gatherNowPage(person, profile, length ?? undefined, now);
+  const name = profile.displayName;
+  if (page.kind === "gone") return { kind: "gone", title: NOW_WORDS.goneTitle(name), button: NOW_WORDS.goneBack };
+  if (page.kind === "own") return { kind: "own", title: BOOK_WORDS.ownTitle, words: BOOK_WORDS.own };
+  if (page.kind === "confirm_id") return { kind: "confirm_id", title: CONFIRM_ID_FIRST.title, words: CONFIRM_ID_FIRST.words(page.reason, name), small: CONFIRM_ID_FIRST.small(name), button: CONFIRM_ID_FIRST.button };
+  const { offer, paid } = page;
+  return {
+    kind: "now",
+    title: NOW_WORDS.callTitle(name),
+    minutes: page.minutes,
+    price: BOOK_WORDS.price(page.totalCents, offer.pricePer15Cents),
+    // What is being asked for, in the words the app stores' rules turn on. A call now can be cancelled for free until it starts.
+    what: whatIsAskedFor(paid, 0),
+    pointsTitle: NOW_WORDS.pointsTitle,
+    seller: await sellerLine(profile.userId, name),
+    points: nowPoints({ hostName: name, total: paid ? formatMoney(page.totalCents) : null, hostToo: page.hostToo, where: "app" }),
+    cardTerms: paid ? nowCardTermsWords(formatMoney(page.totalCents)) : null,
+    cardTermsVersion: paid ? CARD_CONSENT_VERSION : null,
+    idLine: page.idConfirmed ? BOOK_WORDS.idLine(name) : null,
+    button: NOW_WORDS.button(paid),
+    // Made here, as for a booked call: sent twice with it, a request counts once.
+    requestKey: newRequestKey(now),
+    seen: { price: offer.pricePer15Cents },
+  };
+}

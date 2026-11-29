@@ -12,6 +12,7 @@ import { and, eq, gt, isNull, or } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { gatherBookPage } from "@/lib/booking/book-page";
 import { BOOK_WORDS, bookPoints, cardTermsWords, CONFIRM_ID_FIRST, whatIsAskedFor } from "@/lib/booking/book-words";
+import { NOW_WORDS } from "@/lib/booking/now-words";
 import { gatherRequest, type RequestPage } from "@/lib/booking/request-page";
 import { cardDeadlineWords, endedWords, REQUEST_WORDS, requestPrice, requestTitle, stageWords } from "@/lib/booking/request-words";
 import { CARD_CONSENT_VERSION, cardStepOpen, LIMITS, newRequestKey } from "@/lib/booking/rules";
@@ -30,6 +31,8 @@ import type { AppBooking, AppBookSummary, AppSwitches } from "./types";
 const WAITING_REFRESH_SECONDS = 20;
 /** How often it asks again while a request stands at its card step: so that a page left open says so when the time is up. */
 const CARD_REFRESH_SECONDS = 30;
+/** How often it asks again while a call asked for "now" waits for its answer (the website's waiting page asks as often). */
+const NOW_WAITING_REFRESH_SECONDS = 2;
 
 /**
  * What a customer reads before asking this host for this time, or null when there is no such page
@@ -129,7 +132,9 @@ async function hostPart(found: RequestPage, paused: boolean): Promise<NonNullabl
     photoId: known ? found.customerPhotoId : null,
     known,
     rating,
-    ratingWords: known && !rating ? WAITING_WORDS.newCustomer : null,
+    // ("New: not enough ratings yet" is said only where a rating would be shown: not while the two may no longer act,
+    // which here can only be this host's own pause. Then no rating, no ID mark and no photo are sent either.)
+    ratingWords: known && found.showRating && !rating ? WAITING_WORDS.newCustomer : null,
     idConfirmed: known && found.idConfirmed,
     words: known && booking.note ? { label: WAITING_WORDS.theirNote, text: booking.note } : null,
     // Whether she may keep a note about this person is decided where notes are kept; here it is only shown, and
@@ -157,6 +162,9 @@ export async function bookingPageFor(person: { id: string; paused: boolean }, bo
   // "Report" and "Block" (for a request that was sent) under labels that name nobody.
   const withheld = await detailsWithheld(person, booking);
   const waiting = !withheld && booking.stage === "waiting";
+  // A call asked for "now" that waits for its answer, read by its customer: the wait is counted down, from the
+  // server's own clock (plans/45-phone-apps/11-available-now.md, decision 7).
+  const asking = mine && waiting && booking.source === "now" && booking.respondBy !== null;
   // The card can be entered from the app while the card step is open, and, for a call asked for "now" (begun on the
   // website), only while "available now" is switched on for the apps. The request itself can always be read.
   // Past the card step's time the request is over, also in the moments before the helper has ended it.
@@ -207,7 +215,11 @@ export async function bookingPageFor(person: { id: string; paused: boolean }, bo
           checkAgain: REQUEST_WORDS.cardCheckAgain,
         }
       : null,
-    waitingWords: mine && waiting ? REQUEST_WORDS.waiting(paid) : null,
+    countdown: asking
+      ? { now: now.toISOString(), by: booking.respondBy!.toISOString(), title: NOW_WORDS.asking(found.otherName ?? "the host"), before: NOW_WORDS.theyHaveBefore, after: NOW_WORDS.theyHaveAfter, up: NOW_WORDS.theirTimeUp, words: NOW_WORDS.whileWaiting("app") }
+      : null,
+    // (A call asked for "now" is not one of several requests for a time: its wait says its own words, above.)
+    waitingWords: mine && waiting && !asking ? REQUEST_WORDS.waiting(paid) : null,
     takeBack: mine && waiting ? REQUEST_WORDS.takeBack : null,
     takeBackSure: mine && waiting ? { words: REQUEST_WORDS.takeBackSure, yes: REQUEST_WORDS.takeBackYes, no: REQUEST_WORDS.takeBackNo } : null,
     host: mine ? null : withheld ? NOBODY : await hostPart(found, person.paused),
@@ -226,7 +238,7 @@ export async function bookingPageFor(person: { id: string; paused: boolean }, bo
     // only where the apps may take one (plans/45-phone-apps/13-memberships.md, decision 1), and never to a paused person.
     finish: !withheld && mine && booking.source === "member" && booking.stage === "paying" && !person.paused && mayInApp(switches.memberships, "book_held") ? { words: MEMBER_BOOK_WORDS.paying, button: MEMBER_BOOK_WORDS.finish } : null,
     // (Past the card step's time the helper ends the request within moments: the page asks again until it has.)
-    refreshSeconds: withheld ? null : waiting || (mine && booking.stage === "paying") || tooLate ? WAITING_REFRESH_SECONDS : atCard ? CARD_REFRESH_SECONDS : null,
+    refreshSeconds: withheld ? null : asking ? NOW_WAITING_REFRESH_SECONDS : waiting || (mine && booking.stage === "paying") || tooLate ? WAITING_REFRESH_SECONDS : atCard ? CARD_REFRESH_SECONDS : null,
     notice,
   };
 }

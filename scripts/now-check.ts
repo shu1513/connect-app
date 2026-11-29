@@ -66,7 +66,7 @@ async function main() {
   async function makeHost(p: { id: string }, price: number, breakMinutes = 5) {
     await db.insert(schema.hostProfiles).values({ userId: p.id, handle: `nw${RUN}${p.id.slice(-4).replace(/[^a-z0-9]/g, "")}`.toLowerCase(), handleKey: `nw${RUN}${p.id.slice(-4)}`.toLowerCase(), displayName: `Host ${p.id.slice(-4)}`, pricePer15Cents: price, status: "approved", usConfirmedAt: new Date() }).onConflictDoNothing();
     await db.insert(schema.hostSettings).values({ userId: p.id }).onConflictDoNothing();
-    await db.insert(schema.hostCalendars).values({ userId: p.id, timeZone: "America/New_York", lengths: "15,30", noticeHours: 24, horizonWeeks: 2, breakMinutes }).onConflictDoUpdate({ target: schema.hostCalendars.userId, set: { timeZone: "America/New_York", lengths: "15,30", noticeHours: 24, horizonWeeks: 2, breakMinutes, availableUntil: null, availableSeenAt: null } });
+    await db.insert(schema.hostCalendars).values({ userId: p.id, timeZone: "America/New_York", lengths: "15,30", noticeHours: 24, horizonWeeks: 2, breakMinutes }).onConflictDoUpdate({ target: schema.hostCalendars.userId, set: { timeZone: "America/New_York", lengths: "15,30", noticeHours: 24, horizonWeeks: 2, breakMinutes, availableUntil: null, availableSeenAt: null, availablePeriod: null, availablePlace: null } });
     await db.delete(schema.weeklyHours).where(eq(schema.weeklyHours.hostId, p.id));
     await db.insert(schema.weeklyHours).values([1, 2, 3, 4, 5, 6, 7].map((weekday) => ({ hostId: p.id, weekday, startMinute: 0, endMinute: 1440 })));
   }
@@ -120,14 +120,15 @@ async function main() {
       await db.update(schema.hostCalendars).set({ availableSeenAt: new Date(now.getTime() - 10 * 1000) }).where(eq(schema.hostCalendars.userId, host.id));
       check("a sign of life in time keeps it on", (await N.stillHere(host.id, now)).on && (await B.instantOffer(host.id, now)) !== null);
       check("once the time is up it is over, and a sign of life does not revive it", !(await N.stillHere(host.id, new Date(now.getTime() + 61 * MINUTE))).on && (await B.instantOffer(host.id, new Date(now.getTime() + 61 * MINUTE))) === null);
-      // The page says "gone" as it closes, naming the period it was showing. After a reload and a fresh
-      // switch-on, a "gone" that arrives late must not end the new period.
-      const first = await N.setAvailableNow({ hostId: host.id, minutes: 60, now });
-      const second = await N.setAvailableNow({ hostId: host.id, minutes: 30, now: new Date(now.getTime() + 1000) });
-      const late = await N.setAvailableNow({ hostId: host.id, minutes: null, now: new Date(now.getTime() + 2000), onlyPeriodUntil: new Date(first.availableUntil!) });
-      check("a late \"gone\" from an earlier period does not end the new one", late.on && late.availableUntil === second.availableUntil && (await B.instantOffer(host.id, new Date(now.getTime() + 2000))) !== null);
-      const gone = await N.setAvailableNow({ hostId: host.id, minutes: null, now: new Date(now.getTime() + 3000), onlyPeriodUntil: new Date(second.availableUntil!) });
-      check("the \"gone\" of the current period ends it", !gone.on && (await B.instantOffer(host.id, new Date(now.getTime() + 3000))) === null);
+      // The page says "gone" as it closes, naming the period it was showing and its own tab. After a reload (a
+      // new page, so a new name for the tab) and a fresh switch-on, a "gone" that arrives late must not end the new period.
+      const first = await N.setAvailableNow({ hostId: host.id, minutes: 60, now, place: "web:tab-before-reload" });
+      const second = await N.setAvailableNow({ hostId: host.id, minutes: 30, now: new Date(now.getTime() + 1000), place: "web:tab-after-reload" });
+      check("each switch-on from another place starts a period with a name of its own", Boolean(first.period) && Boolean(second.period) && first.period !== second.period && first.mine && second.mine);
+      const late = await N.setAvailableNow({ hostId: host.id, minutes: null, now: new Date(now.getTime() + 2000), place: "web:tab-before-reload", closing: { period: first.period } });
+      check("a late \"gone\" from an earlier period does not end the new one", late.on && late.availableUntil === second.availableUntil && late.period === second.period && !late.mine && (await B.instantOffer(host.id, new Date(now.getTime() + 2000))) !== null);
+      const gone = await N.setAvailableNow({ hostId: host.id, minutes: null, now: new Date(now.getTime() + 3000), place: "web:tab-after-reload", closing: { period: second.period } });
+      check("the \"gone\" of the current period, from the place that started it, ends it", !gone.on && gone.period === null && (await B.instantOffer(host.id, new Date(now.getTime() + 3000))) === null);
       await N.setAvailableNow({ hostId: host.id, minutes: 60, now });
       // A sign of life that waited behind a newer one never moves the clock back.
       await keptOpen(host.id, new Date(now.getTime() + 8000));
@@ -380,6 +381,148 @@ async function main() {
       check("both are told", (await emailsTo(eve.email, "was cancelled")).length === 1 && (await emailsTo(hana.email, "was cancelled")).some((m) => m.body.includes("could not be held in time")));
       check("that counts as a card failure for the hour", ended.holdFailedAt !== null);
     }
+
+    // ----------------------------------------------------------------------
+    console.log("\n6. A period has a name and a place (plans/45-phone-apps/11-available-now.md, decision 2)");
+    {
+      const WEB = "web:tab-one-check";
+      const APP = "app:phone-one-check";
+      const APP2 = "app:phone-two-check";
+      const calendarOf = async (hostId: string) => (await db.select().from(schema.hostCalendars).where(eq(schema.hostCalendars.userId, hostId)))[0];
+      const secs = (n: number) => new Date(now.getTime() + n * 1000);
+      /** Whoever starts a period keeps it alive and ends it by closing; `stranger` is any other place. */
+      const onlyItsPlace = async (name: string, label: string, starter: string, stranger: string) => {
+        const host = await person(name);
+        await makeHost(host, 0);
+        const on = await N.setAvailableNow({ hostId: host.id, minutes: 60, now, place: starter });
+        const row = await calendarOf(host.id);
+        check(`${label}: the period is written down with its name and the place that started it`, on.on && on.mine && Boolean(on.period) && row.availablePeriod === on.period && row.availablePlace === starter);
+        const seenThere = await N.liveForHost(host.id, now, stranger);
+        check(`${label}: the other place shows the same period, and knows it is not its own`, seenThere.on && !seenThere.mine && seenThere.period === on.period && (await N.liveForHost(host.id, now, starter)).mine);
+        // The other place says "still here" 10 seconds on: nothing moves.
+        const foreign = await N.stillHere(host.id, secs(10), stranger);
+        check(`${label}: the other place's "still here" changes nothing`, foreign.on && !foreign.mine && (await calendarOf(host.id)).availableSeenAt?.getTime() === now.getTime());
+        check(`${label}: so without the starter's own sign of life the period lapses after 15 seconds, whoever else was open`, (await B.instantOffer(host.id, secs(NOW.presenceSeconds + 1))) === null);
+        // Started again, half a minute on; this time the starter keeps it alive, and the other place closes.
+        const again = await N.setAvailableNow({ hostId: host.id, minutes: 60, now: secs(30), place: starter });
+        check(`${label}: switched on again after a lapse it is a new period`, again.on && Boolean(again.period) && again.period !== on.period);
+        const own = await N.stillHere(host.id, secs(40), starter);
+        check(`${label}: the starter's own "still here" keeps it alive`, own.on && own.mine && (await calendarOf(host.id)).availableSeenAt?.getTime() === secs(40).getTime() && (await B.instantOffer(host.id, secs(50))) !== null);
+        const closedElsewhere = await N.setAvailableNow({ hostId: host.id, minutes: null, now: secs(41), place: stranger, closing: { period: again.period } });
+        check(`${label}: the other place closing does not end it, even naming the period`, closedElsewhere.on && closedElsewhere.period === again.period && (await B.instantOffer(host.id, secs(41))) !== null);
+        const extended = await N.setAvailableNow({ hostId: host.id, minutes: 120, now: secs(42), place: starter });
+        check(`${label}: the starter switching on again while it runs only makes the same period longer`, extended.period === again.period && extended.availableUntil === new Date(secs(42).getTime() + 120 * MINUTE).toISOString());
+        const closed = await N.setAvailableNow({ hostId: host.id, minutes: null, now: secs(43), place: starter, closing: { period: again.period } });
+        check(`${label}: the starter closing ends it`, !closed.on && (await B.instantOffer(host.id, secs(43))) === null && (await calendarOf(host.id)).availablePeriod === null && (await calendarOf(host.id)).availablePlace === null);
+        // Switched off on purpose from the other place.
+        await N.setAvailableNow({ hostId: host.id, minutes: 60, now: secs(44), place: starter });
+        const offOnPurpose = await N.setAvailableNow({ hostId: host.id, minutes: null, now: secs(45), place: stranger });
+        check(`${label}: the other place can switch it off on purpose`, !offOnPurpose.on && (await B.instantOffer(host.id, secs(45))) === null);
+      };
+      // (The last four letters of each name make the host's handle: they differ from every other host's in this script.)
+      await onlyItsPlace("plwa", "started on the website, the app looks on", WEB, APP);
+      await onlyItsPlace("plaw", "started in the app, the website looks on", APP, WEB);
+      await onlyItsPlace("plpp", "started on one phone, another phone looks on", APP, APP2);
+
+      console.log("   …a row from before periods had names counts as the website's");
+      {
+        const host = await person("legacy");
+        await makeHost(host, 0);
+        const cus = await person("legcus");
+        // As the row stood before the change: on, seen a moment ago, and no period and no place.
+        await db.update(schema.hostCalendars).set({ availableUntil: new Date(now.getTime() + 60 * MINUTE), availableSeenAt: now, availablePeriod: null, availablePlace: null }).where(eq(schema.hostCalendars.userId, host.id));
+        check("it is on, for everyone who asks", (await B.instantOffer(host.id, now)) !== null);
+        check("a phone's \"still here\" does not keep it alive", !(await N.stillHere(host.id, secs(5), APP)).mine && (await calendarOf(host.id)).availableSeenAt?.getTime() === now.getTime());
+        check("a page that names no place (one loaded before the change) does", (await N.stillHere(host.id, secs(5))).mine && (await calendarOf(host.id)).availableSeenAt?.getTime() === secs(5).getTime());
+        const { booking } = await askNow(cus, host.id, 15, secs(6));
+        check("a request asked in it carries no period, and can be accepted", booking.nowPeriod === null && Boolean((await B.accept({ bookingId: booking.id, hostId: host.id, now: secs(7) })).callId));
+      }
+
+      console.log("   …a request belongs to the period it was asked in");
+      {
+        const host = await person("hostper");
+        await makeHost(host, 0);
+        const ann = await person("perann");
+        const bea = await person("perbea");
+        const first = await N.setAvailableNow({ hostId: host.id, minutes: 60, now, place: WEB });
+        const { booking: leftover } = await askNow(ann, host.id, 15);
+        check("an instant request remembers the period it was asked in", leftover.stage === "waiting" && leftover.nowPeriod === first.period && Boolean(first.period));
+        // The host switches off and on again so quickly that the tidying-up after the switch-off never saw her gone:
+        // the row is written as that leaves it, with a newer period beside the request still waiting.
+        const newer = randomUUID();
+        await db.update(schema.hostCalendars).set({ availablePeriod: newer, availablePlace: APP, availableUntil: new Date(now.getTime() + 60 * MINUTE), availableSeenAt: secs(1) }).where(eq(schema.hostCalendars.userId, host.id));
+        const { booking: fresh } = await askNow(bea, host.id, 15, secs(1));
+        check("a request asked now is of the newer period", fresh.nowPeriod === newer);
+        check("the leftover request cannot be accepted into the newer period", await refusedWith(B.accept({ bookingId: leftover.id, hostId: host.id, now: secs(2) }), "no longer available"));
+        check("and trying did not end the newer period: she is still available, in it", (await B.instantOffer(host.id, secs(2)))?.period === newer && (await reload(leftover.id)).stage === "waiting");
+        await B.endInstantRequestsOfAbsentHosts(secs(3), host.id);
+        const ended = await reload(leftover.id);
+        check("the tidying-up ends the leftover request, tells its customer, and leaves the newer period and its own request alone", ended.stage === "ran_out" && ended.endedReason === "the host is no longer available" && (await busyOf(ann.id)).length === 0 && (await reload(fresh.id)).stage === "waiting" && (await B.instantOffer(host.id, secs(3)))?.period === newer);
+        // Running out (not answered in 2 minutes) stays as it was: the status is left on.
+        await keptOpen(host.id, new Date(secs(1).getTime() + 2 * MINUTE));
+        await B.endUnanswered(new Date(secs(1).getTime() + 2 * MINUTE + 1000));
+        check("a request of the period that runs out unanswered ends, and leaves the status on (as on the website today)", (await reload(fresh.id)).stage === "ran_out" && (await reload(fresh.id)).endedReason === "not answered in time" && (await B.instantOffer(host.id, new Date(secs(1).getTime() + 2 * MINUTE + 1000)))?.period === newer);
+        // Accepting is of the request's own period, and ends it.
+        const cal = await person("percal");
+        const at = new Date(secs(1).getTime() + 3 * MINUTE);
+        await keptOpen(host.id, at);
+        const { booking: mine } = await askNow(cal, host.id, 15, at);
+        await B.accept({ bookingId: mine.id, hostId: host.id, now: at });
+        check("accepting a request of the period that runs ends that period: no name and no place stay on the row", (await calendarOf(host.id)).availablePeriod === null && (await calendarOf(host.id)).availablePlace === null && (await B.instantOffer(host.id, at)) === null);
+      }
+
+      console.log("   …finishing the card: a request made in one period is not sent on into another");
+      {
+        const fay = await person("perfay");
+        const at = new Date(now.getTime() + 40 * MINUTE);
+        const first = await N.setAvailableNow({ hostId: hana.id, minutes: 60, now: at, place: WEB });
+        const { booking } = await askNow(fay, hana.id, 15, at, 2000);
+        check("a paid request at its card step already carries its period", booking.stage === "card" && booking.nowPeriod === first.period);
+        await cardFor(booking.id, "pm_card_visa");
+        // While the card was being entered the host switched off and on again.
+        await N.setAvailableNow({ hostId: hana.id, minutes: null, now: new Date(at.getTime() + 1000), place: WEB });
+        const second = await N.setAvailableNow({ hostId: hana.id, minutes: 60, now: new Date(at.getTime() + 2000), place: WEB });
+        const sent = await B.finishCardStep({ bookingId: booking.id, customerId: fay.id, now: new Date(at.getTime() + 3000) });
+        check("with the card saved it is not sent into the newer period: it ends, and nothing reaches the host", second.period !== first.period && sent.stage === "ran_out" && sent.endedReason === "This host is not available right now." && (await N.liveForHost(hana.id, new Date(at.getTime() + 3000), WEB)).requests.length === 0, `${sent.stage} ${sent.endedReason}`);
+        check("the card is kept on the row for the helper to remove", sent.stripePaymentMethodId !== null);
+        // In the same period it goes through as before.
+        const gil = await person("pergil");
+        const { booking: same } = await askNow(gil, hana.id, 15, new Date(at.getTime() + 4000), 2000);
+        await cardFor(same.id, "pm_card_visa");
+        await keptOpen(hana.id, new Date(at.getTime() + 9000));
+        check("a request whose card is saved within its own period is sent to the host", (await B.finishCardStep({ bookingId: same.id, customerId: gil.id, now: new Date(at.getTime() + 9000) })).stage === "waiting");
+        await B.takeBack({ bookingId: same.id, customerId: gil.id, now: new Date(at.getTime() + 10_000) });
+        await N.setAvailableNow({ hostId: hana.id, minutes: null, now: new Date(at.getTime() + 11_000) });
+      }
+
+      console.log("   …her page and the Following list agree on \"available\"");
+      {
+        const { followedHosts } = await import("../src/lib/follows/follows");
+        const host = await person("hostfol");
+        await makeHost(host, 0);
+        const fan = await person("folfan");
+        await db.insert(schema.follows).values({ followerId: fan.id, hostId: host.id, how: "self" });
+        const both = async (at: Date) => {
+          const page = (await B.instantOffer(host.id, at)) !== null;
+          const list = (await followedHosts(fan.id, at)).find((line) => line.hostId === host.id)?.available;
+          return { page, list };
+        };
+        const before = await both(now);
+        check("off: neither says available", before.page === false && before.list === false, JSON.stringify(before));
+        await N.setAvailableNow({ hostId: host.id, minutes: 60, now, place: APP });
+        const during = await both(now);
+        check("switched on from a phone: both say available", during.page === true && during.list === true, JSON.stringify(during));
+        await N.stillHere(host.id, secs(10), WEB);
+        const lapsed = await both(secs(NOW.presenceSeconds + 1));
+        check("lapsed (only another place was open): neither says available", lapsed.page === false && lapsed.list === false, JSON.stringify(lapsed));
+        await N.setAvailableNow({ hostId: host.id, minutes: 60, now, place: WEB });
+        // Five people waiting (each asked a second after the other): there is no room for another request, and both say so the same way.
+        const askers = await Promise.all([1, 2, 3, 4, 5].map((n) => person(`folask${n}`)));
+        for (const [n, asker] of askers.entries()) await askNow(asker, host.id, 15, secs(n + 1));
+        const full = await both(secs(6));
+        check("on, with no room for another request: neither says available", full.page === false && full.list === false, JSON.stringify(full));
+      }
+    }
   } finally {
     const people = made.length ? made : ["-"];
     const mine = await db.select({ id: schema.bookings.id, callId: schema.bookings.callId }).from(schema.bookings).where(or(inArray(schema.bookings.customerId, people), inArray(schema.bookings.hostId, people)));
@@ -392,8 +535,9 @@ async function main() {
     // Calls and payments are left as test data, like the other scripts do; the people are kept with them.
     await db.delete(schema.emailOutbox).where(like(schema.emailOutbox.to, `nowcheck-${RUN}-%`));
     await db.delete(schema.identityChecks).where(inArray(schema.identityChecks.userId, people));
+    await db.delete(schema.follows).where(or(inArray(schema.follows.followerId, people), inArray(schema.follows.hostId, people)));
     for (const id of made) await db.update(schema.hostProfiles).set({ status: "suspended", hidden: true }).where(eq(schema.hostProfiles.userId, id));
-    await db.update(schema.hostCalendars).set({ availableUntil: null, availableSeenAt: null }).where(inArray(schema.hostCalendars.userId, [...people, hana.id]));
+    await db.update(schema.hostCalendars).set({ availableUntil: null, availableSeenAt: null, availablePeriod: null, availablePlace: null }).where(inArray(schema.hostCalendars.userId, [...people, hana.id]));
     if (hanaProfileBefore) await db.update(schema.hostProfiles).set({ pricePer15Cents: hanaProfileBefore.pricePer15Cents, status: hanaProfileBefore.status, hidden: hanaProfileBefore.hidden }).where(eq(schema.hostProfiles.userId, hana.id));
     if (hanaCalendarBefore) await db.update(schema.hostCalendars).set({ lengths: hanaCalendarBefore.lengths, noticeHours: hanaCalendarBefore.noticeHours, horizonWeeks: hanaCalendarBefore.horizonWeeks, breakMinutes: hanaCalendarBefore.breakMinutes }).where(eq(schema.hostCalendars.userId, hana.id));
   }
@@ -403,6 +547,7 @@ async function main() {
 }
 
 main().catch((error) => {
-  console.error(error);
+  // The error's own words, never the whole error: it can carry what was sent, or a line of the database's.
+  console.error(error instanceof Error ? error.message : String(error));
   process.exit(1);
 });

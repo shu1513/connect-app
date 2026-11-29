@@ -36,6 +36,7 @@ const booking = {
   price: { label: "Price", words: "$40.00 at most" },
   hearBy: null,
   card: { title: "Your card", words: "Nothing is held or charged now.", button: "Save card and send request", deadline: ["Enter your card by ", { time: "2026-11-20T14:48:03.800Z" }, "."], givenUp: "a", notSaved: "b", notConfirmed: "c", checkAgain: "Check again" },
+  countdown: null,
   waitingWords: null,
   takeBack: null,
   takeBackSure: null,
@@ -44,6 +45,24 @@ const booking = {
   refreshSeconds: null,
   notice: null,
 };
+/** What a customer reads before asking for a call right now: no time, no note, no cancelling rule to hand back. */
+const nowSummary = {
+  kind: "now",
+  title: "Call Maya now",
+  minutes: 15,
+  price: "$20.00 at most ($20.00 per 15 minutes)",
+  what: "A live, private one-to-one video call.",
+  pointsTitle: "How a call now works",
+  seller: null,
+  points: [["Maya has ", { bold: "2 minutes" }, " to accept."]],
+  cardTerms: "I agree that Connect keeps my card for this call…",
+  cardTermsVersion: "2026-11-b",
+  idLine: null,
+  button: "Save my card and ask now",
+  requestKey: ID,
+  seen: { price: 2000 },
+};
+const countdown = { now: "2026-11-21T14:16:00.000Z", by: "2026-11-21T14:18:00.000Z", title: "Asking Maya…", before: "They have ", after: " to answer. ", up: "Their time to answer is up.", words: "Keep the app open." };
 
 describe("what a customer reads before asking", () => {
   it("takes each of the four answers", () => {
@@ -65,6 +84,39 @@ describe("what a customer reads before asking", () => {
     expect(isBookSummary({ ...summary, cardTerms: null })).toBe(false);
     expect(isBookSummary({ ...summary, cardTerms: null, cardTermsVersion: null })).toBe(true);
     expect(isBookSummary({ ...summary, startsAt: "soon" })).toBe(false);
+  });
+});
+
+describe("what a customer reads before asking for a call right now", () => {
+  it("is taken when whole, paid or free", () => {
+    expect(isBookSummary(nowSummary)).toBe(true);
+    expect(isBookSummary({ ...nowSummary, cardTerms: null, cardTermsVersion: null, button: "Ask now" })).toBe(true);
+  });
+  it("is not taken with a part missing, or with the box's words and their version apart", () => {
+    expect(isBookSummary({ ...nowSummary, minutes: "15" })).toBe(false);
+    expect(isBookSummary({ ...nowSummary, points: "none" })).toBe(false);
+    expect(isBookSummary({ ...nowSummary, requestKey: "7" })).toBe(false);
+    expect(isBookSummary({ ...nowSummary, seen: {} })).toBe(false);
+    expect(isBookSummary({ ...nowSummary, cardTermsVersion: null })).toBe(false);
+    // A summary for a time still needs its time, whatever else it has.
+    expect(isBookSummary({ ...nowSummary, kind: "ok" })).toBe(false);
+  });
+  it("a tick is for its words, its price and its length", () => {
+    const ticked = tickedFor(nowSummary as never);
+    expect(ticked).not.toBeNull();
+    expect(tickedFor({ ...nowSummary, seen: { price: 2500 } } as never)).not.toBe(ticked);
+    expect(tickedFor({ ...nowSummary, minutes: 30 } as never)).not.toBe(ticked);
+    expect(tickedFor({ ...nowSummary, cardTerms: null, cardTermsVersion: null } as never)).toBeNull();
+  });
+});
+
+describe("the wait for a call asked for now, on a request's page", () => {
+  it("is taken with its countdown whole, and not with a moment or a sentence missing", () => {
+    const waiting = { ...booking, stage: "waiting", card: null, takeBack: "Take this request back", takeBackSure: { words: "Sure?", yes: "Take it back", no: "Keep it" }, refreshSeconds: 2 };
+    expect(isBooking({ ...waiting, countdown })).toBe(true);
+    expect(isBooking({ ...waiting, countdown: { ...countdown, by: "soon" } })).toBe(false);
+    expect(isBooking({ ...waiting, countdown: { ...countdown, up: undefined } })).toBe(false);
+    expect(isBooking({ ...waiting, countdown: undefined })).toBe(false);
   });
 });
 

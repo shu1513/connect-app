@@ -3,6 +3,7 @@ import { StatusBar } from "expo-status-bar";
 import { useColorScheme } from "react-native";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import { useCardReturns } from "@/lib/card";
+import { NowProvider } from "@/lib/now";
 import { OpeningProvider, useOpening } from "@/lib/opening";
 import { whereFor } from "@/lib/where-rules";
 import { Loading, Problem } from "@/ui/pieces";
@@ -40,11 +41,17 @@ function Opened() {
   useCardReturns();
   if (opening.kind === "ready") {
     const where = whereFor(opening.start);
+    const me = opening.start.me;
+    // A host who may use "available now" in the app: only for her does the app ask about it by itself (lib/now.tsx).
+    const hosting = where === "home" && me?.host?.status === "approved" && !me.paused && opening.start.switches.availableNow;
     return (
-      // Every screen belongs to whoever is signed in. When that becomes someone else, every screen is made anew, so
-      // nothing one person was shown (calls, notes, photos) can still stand on the next person's screen.
-      <Stack key={opening.start.me?.id ?? "nobody"} screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.page } }}>
-        {/* The app itself, and the screens only someone signed in has: asking for a call, a request, a host's list of requests, a call's page, the call itself, what follows a call, the report form, the ID check, the connection check. */}
+      // "Available now" is kept above the screens: it is on while the app is at the front, whichever screen is
+      // shown (plans/45-phone-apps/11-available-now.md). Like the screens, it is made anew for each person.
+      <NowProvider key={me?.id ?? "nobody"} hosting={hosting}>
+      {/* Every screen belongs to whoever is signed in. When that becomes someone else, every screen is made anew, so
+          nothing one person was shown (calls, notes, photos) can still stand on the next person's screen. */}
+      <Stack key={me?.id ?? "nobody"} screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.page } }}>
+        {/* The app itself, and the screens only someone signed in has: asking for a call, a request, a host's list of requests, "available now", a call's page, the call itself, what follows a call, the report form, the ID check, the connection check. */}
         <Stack.Protected guard={where === "home"}>
           <Stack.Screen name="(tabs)" />
           <Stack.Screen name="book/[handle]" />
@@ -54,6 +61,7 @@ function Opened() {
           <Stack.Screen name="memberships/[id]" />
           <Stack.Screen name="member-book/[handle]" />
           <Stack.Screen name="requests" />
+          <Stack.Screen name="now" />
           <Stack.Screen name="calls/[id]" />
           {/* The call itself: no swiping back out of it by accident (the buttons on the screen leave it). */}
           <Stack.Screen name="room/[id]" options={{ gestureEnabled: false }} />
@@ -74,6 +82,7 @@ function Opened() {
         <Stack.Screen name="dev" />
         <Stack.Screen name="+not-found" />
       </Stack>
+      </NowProvider>
     );
   }
   return (

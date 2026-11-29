@@ -1,0 +1,42 @@
+/**
+ * What the page on which a customer asks a host for a call right now shows, gathered once for the
+ * website's page and for the phone app (plans/45-phone-apps/11-available-now.md, decision 7). It
+ * decides nothing that sending the request does not decide again (`askNow`): it only says, for the
+ * person looking, whether the host can be asked right now and on what terms.
+ */
+import "server-only";
+import { bookedTotalCents } from "@/lib/payments/pricing";
+import { isBlockedEitherWay } from "@/lib/safety/block-check";
+import { identityState } from "@/lib/safety/identity";
+import { instantOffer, isHostToo, type Offer } from "./bookings";
+
+export type NowPage =
+  /** The host cannot be asked for this length right now: not available, the length does not fit, or a block either way. They all look the same. */
+  | { kind: "gone" }
+  /** The person is looking at their own page. */
+  | { kind: "own" }
+  /** The identity check comes first: before a free call, or because this host asks it of everyone. */
+  | { kind: "confirm_id"; reason: "free" | "host" }
+  | {
+      kind: "ok";
+      offer: Offer;
+      minutes: number;
+      totalCents: number;
+      paid: boolean;
+      idConfirmed: boolean;
+      /** The person asking is a host too: the call takes time out of their own calendar. */
+      hostToo: boolean;
+    };
+
+export async function gatherNowPage(person: { id: string }, host: { userId: string }, length: unknown, now: Date): Promise<NowPage> {
+  const minutes = Number(length);
+  const open = await instantOffer(host.userId, now);
+  // A block either way looks, from here, exactly like a host who is not available.
+  if (!open || !open.lengths.includes(minutes) || (await isBlockedEitherWay(person.id, host.userId))) return { kind: "gone" };
+  if (person.id === host.userId) return { kind: "own" };
+  const totalCents = bookedTotalCents(open.offer.pricePer15Cents, minutes * 60);
+  const paid = totalCents > 0;
+  const idConfirmed = (await identityState(person.id)).passed;
+  if ((!paid || open.offer.verifiedOnly) && !idConfirmed) return { kind: "confirm_id", reason: paid ? "host" : "free" };
+  return { kind: "ok", offer: open.offer, minutes, totalCents, paid, idConfirmed, hostToo: await isHostToo(person.id) };
+}

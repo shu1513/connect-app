@@ -7,12 +7,14 @@ import { UNREACHABLE } from "@/lib/api-rules";
 import { chosenTime, isBookSummary, isId, tickedFor } from "@/lib/book-rules";
 import { useWatch } from "@/lib/here";
 import { localTime } from "@/lib/home-rules";
+import { chosenLength } from "@/lib/now-rules";
 import { useOpening } from "@/lib/opening";
 import { BackLink, Button, Card, Field, Heading, Loading, Notice, Page, Problem, Tick, Words } from "@/ui/pieces";
 import { Sentence } from "@/ui/sentence";
 import { type, useColors } from "@/ui/theme";
 
-type Ready = Extract<AppBookSummary, { kind: "ok" }>;
+/** A summary that can be sent: for a time ("ok"), or for a call right now ("now"), which has no time and takes no note. */
+type Ready = Extract<AppBookSummary, { kind: "ok" } | { kind: "now" }>;
 /** A request as it was sent: what the person saw, and exactly what went to the server. */
 type Sent = { shown: Ready; note: string; ticked: boolean; body: Record<string, unknown> };
 
@@ -24,17 +26,23 @@ type Sent = { shown: Ready; note: string; ticked: boolean; body: Record<string, 
  * For a paid call the box about the card must be ticked here, before anything is sent: the tick
  * travels with the request, with the version of the words it was given for. Nothing is held or
  * charged by sending.
+ *
+ * The same screen asks for a call right now, with a host who is available now
+ * (plans/45-phone-apps/11-available-now.md, decision 7): an instant request is a request with
+ * other clocks. It is opened with `now=1` and a length, reads and sends at the address for calls
+ * now, and shows the same things without a time and without a note.
  */
 export default function BookScreen() {
-  const params = useLocalSearchParams<{ handle?: string | string[]; start?: string | string[]; length?: string | string[] }>();
+  const params = useLocalSearchParams<{ handle?: string | string[]; start?: string | string[]; length?: string | string[]; now?: string | string[] }>();
   // Only a handle of plain letters is asked for; anything else leads to no page.
   const handle = typeof params.handle === "string" && /^[A-Za-z0-9_-]+$/.test(params.handle) ? params.handle : "";
-  const time = chosenTime(params.start, params.length);
+  const nowLength = params.now === "1" ? chosenLength(params.length) : null;
+  const time = params.now === "1" ? null : chosenTime(params.start, params.length);
   // A screen of its own for each host and each time: nothing typed or ticked for one is left standing for another.
-  return <OneSummary key={`${handle} ${time?.start} ${time?.length}`} handle={handle} time={time} />;
+  return <OneSummary key={`${handle} ${time?.start} ${time?.length} ${nowLength}`} handle={handle} time={time} nowLength={nowLength} />;
 }
 
-function OneSummary({ handle, time }: { handle: string; time: { start: string; length: number } | null }) {
+function OneSummary({ handle, time, nowLength }: { handle: string; time: { start: string; length: number } | null; nowLength: number | null }) {
   const colors = useColors();
   const { refresh: askOpening } = useOpening();
   const watch = useWatch();
@@ -68,20 +76,20 @@ function OneSummary({ handle, time }: { handle: string; time: { start: string; l
    * unsettled the summary is not read again, and what is sent again is exactly what was sent.
    */
   const key = useRef<string | null>(null);
-  const path = `/api/app/hosts/${handle}/book`;
+  const path = `/api/app/hosts/${handle}/${nowLength ? "now" : "book"}`;
 
   const load = useCallback(async () => {
     // While a sending is unsettled, or done, the summary is not read again: what was sent stays on the screen.
     if (frozen.current) return;
     const mine = ++newest.current;
-    if (!handle || !time) {
+    if (!handle || (!time && !nowLength)) {
       setGone(true);
       return;
     }
-    const answer = await ask<AppBookSummary>(`${path}?length=${time.length}&start=${encodeURIComponent(time.start)}`);
+    const answer = await ask<AppBookSummary>(time ? `${path}?length=${time.length}&start=${encodeURIComponent(time.start)}` : `${path}?length=${nowLength}`);
     if (mine !== newest.current || frozen.current) return;
     if (answer.ok && isBookSummary(answer.data)) {
-      if (answer.data.kind === "ok") key.current = answer.data.requestKey;
+      if (answer.data.kind === "ok" || answer.data.kind === "now") key.current = answer.data.requestKey;
       const now = tickedFor(answer.data);
       // A tick is for what was on the screen when it was given. If that is no longer what is shown, the tick is gone
       // for good: it does not come back when the same terms come back.
@@ -105,7 +113,7 @@ function OneSummary({ handle, time }: { handle: string; time: { start: string; l
       setGone(false);
       setProblem(answer.ok ? UNREACHABLE : answer.message);
     }
-  }, [handle, time, path, askOpening]);
+  }, [handle, time, nowLength, path, askOpening]);
 
   // When the screen comes to the front: a request this screen has made is opened (its answer may have come while
   // another screen was in front); otherwise the summary is read, also on coming back from the ID check.
@@ -186,8 +194,10 @@ function OneSummary({ handle, time }: { handle: string; time: { start: string; l
   /** The request as the form stands now. What the summary showed goes back as it is; the tick only as the box stands for exactly these terms. */
   function fromForm(ready: Ready): Sent | null {
     if (!key.current) return null;
-    const body = { start: ready.startsAt, length: ready.minutes, note, requestKey: key.current, ...(ready.cardTerms ? { cardTerms: ticked, cardTermsVersion: ready.cardTermsVersion } : {}), seen: ready.seen };
-    return { shown: ready, note, ticked, body };
+    const tick = ready.cardTerms ? { cardTerms: ticked, cardTermsVersion: ready.cardTermsVersion } : {};
+    // A call right now is sent with its length alone: it has no time yet, and takes no note.
+    const body = ready.kind === "now" ? { length: ready.minutes, requestKey: key.current, ...tick, seen: ready.seen } : { start: ready.startsAt, length: ready.minutes, note, requestKey: key.current, ...tick, seen: ready.seen };
+    return { shown: ready, note: ready.kind === "now" ? "" : note, ticked, body };
   }
 
   if (made) {
@@ -217,13 +227,7 @@ function OneSummary({ handle, time }: { handle: string; time: { start: string; l
           </Notice>
         ) : null}
         <Card>
-          <View>
-            <Text style={[styles.label, { color: colors.soft }]}>When</Text>
-            <Words>
-              <Text style={styles.bold}>{localTime(was.startsAt)}</Text> ({was.minutes} minutes)
-            </Words>
-            <Words soft>{was.hostTime}</Words>
-          </View>
+          <When summary={was} />
           <View>
             <Text style={[styles.label, { color: colors.soft }]}>Price</Text>
             <Words>
@@ -239,18 +243,22 @@ function OneSummary({ handle, time }: { handle: string; time: { start: string; l
             <Sentence key={index} parts={point} lead="• " />
           ))}
         </Card>
-        <Card>
-          <View>
-            <Text style={[styles.label, { color: colors.soft }]}>Your note</Text>
-            <Words>{sentView.note.trim() ? sentView.note : "None."}</Words>
-          </View>
-          {was.cardTerms ? (
-            <View>
-              <Text style={[styles.label, { color: colors.soft }]}>{sentView.ticked ? "You ticked" : "You did not tick"}</Text>
-              <Words soft>{was.cardTerms}</Words>
-            </View>
-          ) : null}
-        </Card>
+        {was.kind === "ok" || was.cardTerms ? (
+          <Card>
+            {was.kind === "ok" ? (
+              <View>
+                <Text style={[styles.label, { color: colors.soft }]}>Your note</Text>
+                <Words>{sentView.note.trim() ? sentView.note : "None."}</Words>
+              </View>
+            ) : null}
+            {was.cardTerms ? (
+              <View>
+                <Text style={[styles.label, { color: colors.soft }]}>{sentView.ticked ? "You ticked" : "You did not tick"}</Text>
+                <Words soft>{was.cardTerms}</Words>
+              </View>
+            ) : null}
+          </Card>
+        ) : null}
         {unsure ? <Button label="Try again" busy={sending} onPress={() => void send(unsure, true)} /> : <Button label={was.button} busy onPress={() => {}} />}
       </Page>
     );
@@ -267,7 +275,7 @@ function OneSummary({ handle, time }: { handle: string; time: { start: string; l
   }
   if (!summary) return problem ? <Problem words={problem} onRetry={() => void load()} /> : <Loading />;
 
-  if (summary.kind !== "ok") {
+  if (summary.kind !== "ok" && summary.kind !== "now") {
     return (
       <Page>
         <BackLink onBack={back} />
@@ -298,13 +306,7 @@ function OneSummary({ handle, time }: { handle: string; time: { start: string; l
       {problem ? <Notice>{problem}</Notice> : null}
 
       <Card>
-        <View>
-          <Text style={[styles.label, { color: colors.soft }]}>When</Text>
-          <Words>
-            <Text style={styles.bold}>{localTime(summary.startsAt)}</Text> ({summary.minutes} minutes)
-          </Words>
-          <Words soft>{summary.hostTime}</Words>
-        </View>
+        <When summary={summary} />
         <View>
           <Text style={[styles.label, { color: colors.soft }]}>Price</Text>
           <Words>
@@ -322,7 +324,7 @@ function OneSummary({ handle, time }: { handle: string; time: { start: string; l
         ))}
       </Card>
 
-      <Field label={summary.note.label} value={note} onChangeText={setNote} maxLength={summary.note.max} multiline numberOfLines={3} textAlignVertical="top" />
+      {summary.kind === "ok" ? <Field label={summary.note.label} value={note} onChangeText={setNote} maxLength={summary.note.max} multiline numberOfLines={3} textAlignVertical="top" /> : null}
       {summary.cardTerms ? (
         <Tick
           label={summary.cardTerms}
@@ -346,6 +348,30 @@ function OneSummary({ handle, time }: { handle: string; time: { start: string; l
         }}
       />
     </Page>
+  );
+}
+
+/** When the call is: the time asked for, with the host's own time beside it; or, for a call right now, its length alone. */
+function When({ summary }: { summary: Ready }) {
+  const colors = useColors();
+  if (summary.kind === "now") {
+    return (
+      <View>
+        <Text style={[styles.label, { color: colors.soft }]}>Length</Text>
+        <Words>
+          <Text style={styles.bold}>{summary.minutes} minutes</Text>
+        </Words>
+      </View>
+    );
+  }
+  return (
+    <View>
+      <Text style={[styles.label, { color: colors.soft }]}>When</Text>
+      <Words>
+        <Text style={styles.bold}>{localTime(summary.startsAt)}</Text> ({summary.minutes} minutes)
+      </Words>
+      <Words soft>{summary.hostTime}</Words>
+    </View>
   );
 }
 

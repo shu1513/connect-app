@@ -2,36 +2,52 @@
  * "Available now": a host says they can take a call right away, for a while,
  * and keeps their page open. Customers on their page see it and can ask for a
  * call that starts within minutes. Everything that creates or answers such a
- * request is in bookings.ts; this file is the switch, the sign of life, and
- * what the live pages read.
+ * request is in bookings.ts; this file is the switch, the sign of life, what
+ * the live pages read, and the host's answer as her page and the phone app send it.
  */
+import { randomUUID } from "node:crypto";
 import { and, asc, eq, gt, inArray, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
-import { BookingError, endInstantRequestsOfAbsentHosts, lockCalendars, offerOf } from "./bookings";
+import { accept, BookingError, bookingFor, decline, endInstantRequestsOfAbsentHosts, lockCalendars, offerOf } from "./bookings";
+import { tryHoldForAcceptedBooking } from "./jobs";
 import { hostNotesAbout } from "@/lib/people/contacts";
 import { photosForHost } from "@/lib/profiles/photo";
 import { averagesFor } from "@/lib/ratings/ratings";
 import { averageText } from "@/lib/ratings/rules";
 import { verifiedAmong } from "@/lib/safety/identity";
+import { block } from "@/lib/safety/blocks";
 import { mayActWith } from "@/lib/safety/may-act";
-import { isAvailableNow, NOW } from "./now-rules";
+import { isAvailableNow, NOW, startedHere } from "./now-rules";
 import { EMAILS, followEmailsOn } from "@/lib/follows/rules";
 
-export type AvailabilityState = { availableUntil: string | null; on: boolean };
+/**
+ * How a host's "available now" stands, for the place that asks. `period`: the name of the period that is running
+ * (null while off). `mine`: this place started it, so this place keeps it alive and its closing ends it; any other
+ * place only shows it, and can switch it off on purpose (plans/45-phone-apps/11-available-now.md, decision 2).
+ */
+export type AvailabilityState = { availableUntil: string | null; on: boolean; period: string | null; mine: boolean };
 
-function stateOf(calendar: { availableUntil: Date | null; availableSeenAt: Date | null } | undefined, now: Date): AvailabilityState {
+type Calendar = { availableUntil: Date | null; availableSeenAt: Date | null; availablePeriod: string | null; availablePlace: string | null };
+
+function stateOf(calendar: Calendar | undefined, now: Date, place: string | null): AvailabilityState {
   const on = Boolean(calendar && isAvailableNow(calendar, now));
-  return { availableUntil: on ? calendar!.availableUntil!.toISOString() : null, on };
+  return { availableUntil: on ? calendar!.availableUntil!.toISOString() : null, on, period: on ? calendar!.availablePeriod : null, mine: Boolean(calendar && startedHere(calendar, place, now)) };
 }
 
 /**
  * Switches "available now" on for a while, or off. Only a host who can be booked at all can switch it on.
- * `onlyPeriodUntil` is for the page saying "gone" as it closes: that message may arrive late, after the
- * host has reloaded and switched on again, so it ends only the availability period it came from
- * (a period is known by the moment it runs until).
+ *
+ * `place`: the browser tab or the phone that asks (`placeFrom`). Switching on starts a period with a name of its
+ * own, written down with that place. (The same place switching on again while its period runs only makes that
+ * period longer.) Switching off on purpose ends whatever period is running, from any place.
+ *
+ * `closing` is for the place saying "gone" as it closes (the page being left, the app leaving the front): that
+ * ends only the period it names, and only if this very place started it. The message may arrive late, after the
+ * host has switched on again, here or elsewhere, and must not end that newer period.
  */
-export async function setAvailableNow(input: { hostId: string; minutes: number | null; now: Date; onlyPeriodUntil?: Date }): Promise<AvailabilityState> {
+export async function setAvailableNow(input: { hostId: string; minutes: number | null; now: Date; place?: string | null; closing?: { period: string | null } }): Promise<AvailabilityState> {
   const { hostId, now } = input;
+  const place = input.place ?? null;
   if (input.minutes !== null) {
     if (!(NOW.durations as readonly number[]).includes(input.minutes)) throw new BookingError("Choose one of the offered durations.");
     const offer = await offerOf(hostId);
@@ -44,36 +60,48 @@ export async function setAvailableNow(input: { hostId: string; minutes: number |
   // Switching off empties it, and so does switching on while those emails are off.
   const announce = until && followEmailsOn() ? new Date(now.getTime() + EMAILS.announceAfterSeconds * 1000) : null;
   const seenSince = new Date(now.getTime() - NOW.presenceSeconds * 1000);
-  const announceAt = announce
-    ? sql`case when ${schema.hostCalendars.availableUntil} > ${now.toISOString()}::timestamptz and ${schema.hostCalendars.availableSeenAt} > ${seenSince.toISOString()}::timestamptz then ${schema.hostCalendars.announceAt} else ${announce.toISOString()}::timestamptz end`
+  const running = sql`${schema.hostCalendars.availableUntil} > ${now.toISOString()}::timestamptz and ${schema.hostCalendars.availableSeenAt} > ${seenSince.toISOString()}::timestamptz`;
+  const announceAt = announce ? sql`case when ${running} then ${schema.hostCalendars.announceAt} else ${announce.toISOString()}::timestamptz end` : null;
+  // The period's name: the one that runs, if this same place started it; a new one in every other case.
+  const period = until
+    ? sql<string | null>`case when ${running} and ${schema.hostCalendars.availablePlace} is not distinct from ${place}::text then ${schema.hostCalendars.availablePeriod} else ${randomUUID()}::uuid end`
     : null;
+  const closing = !until && input.closing ? input.closing : null;
   // Every change to a host's availability is made under their calendar lock, one after the other,
   // so a late sign of life can never undo a switch-on, and the clean-up below sees a settled state.
   const calendar = await db.transaction(async (tx) => {
     await lockCalendars(tx, [hostId]);
     const [row] = await tx
       .update(schema.hostCalendars)
-      .set({ availableUntil: until, availableSeenAt: until ? now : null, announceAt, updatedAt: now })
-      .where(and(eq(schema.hostCalendars.userId, hostId), !until && input.onlyPeriodUntil ? eq(schema.hostCalendars.availableUntil, input.onlyPeriodUntil) : undefined))
+      .set({ availableUntil: until, availableSeenAt: until ? now : null, availablePeriod: period, availablePlace: until ? place : null, announceAt, updatedAt: now })
+      .where(
+        and(
+          eq(schema.hostCalendars.userId, hostId),
+          closing ? sql`${schema.hostCalendars.availablePeriod} is not distinct from ${closing.period}::uuid and ${schema.hostCalendars.availablePlace} is not distinct from ${place}::text` : undefined,
+        ),
+      )
       .returning();
     return row;
   });
   if (!calendar) {
-    // A late "gone" from a period that is already over: nothing to end. Say how things stand now.
+    // A "gone" for a period that is already over, or that another place started: nothing to end. Say how things stand now.
     const [current] = await db.select().from(schema.hostCalendars).where(eq(schema.hostCalendars.userId, hostId));
-    return stateOf(current, now);
+    return stateOf(current, now, place);
   }
-  // Switched off (the button, or the page closing): anyone still waiting for an answer is told at once.
-  if (!until) await endInstantRequestsOfAbsentHosts(now, hostId);
-  return stateOf(calendar, now);
+  // Switched off (the button, or the place closing): anyone still waiting for an answer is told at once. Switched
+  // on: a request left over from an earlier period is not part of this one, and ends the same way.
+  // (The switch itself is done by now: if the tidying-up fails, the helper's next pass does it, and the switch is not
+  // answered as failed.)
+  await endInstantRequestsOfAbsentHosts(now, hostId).catch((error) => console.error(`[now] the requests left over for host ${hostId} could not be ended at the switch; the helper will`, error));
+  return stateOf(calendar, now, place);
 }
 
 /**
- * The host's page saying "still here". Counts only while availability is on
- * and the last sign of life is recent: after a lapse (the tab slept, the
- * connection dropped) availability is over, and the host switches it on again.
+ * A place saying "still here". Counts only from the place that started the period that is running, and only
+ * while the last sign of life is recent: after a lapse (the tab slept, the phone lost its connection)
+ * availability is over, and the host switches it on again. From any other place it changes nothing.
  */
-export async function stillHere(hostId: string, now: Date): Promise<AvailabilityState> {
+export async function stillHere(hostId: string, now: Date, place: string | null = null): Promise<AvailabilityState> {
   const recent = new Date(now.getTime() - NOW.presenceSeconds * 1000);
   // Renewing, or finding it lapsed and clearing it, is one step under the host's calendar lock:
   // a switch-on that lands in between is either seen (and renewed) or comes wholly after.
@@ -83,19 +111,32 @@ export async function stillHere(hostId: string, now: Date): Promise<Availability
       .update(schema.hostCalendars)
       // Never moved back: this sign of life may have waited for the lock behind a newer one (or a switch-on).
       .set({ availableSeenAt: sql`greatest(${schema.hostCalendars.availableSeenAt}, ${now.toISOString()}::timestamptz)` })
-      .where(and(eq(schema.hostCalendars.userId, hostId), gt(schema.hostCalendars.availableUntil, now), gt(schema.hostCalendars.availableSeenAt, recent)))
+      .where(
+        and(
+          eq(schema.hostCalendars.userId, hostId),
+          gt(schema.hostCalendars.availableUntil, now),
+          gt(schema.hostCalendars.availableSeenAt, recent),
+          sql`${schema.hostCalendars.availablePlace} is not distinct from ${place}::text`,
+        ),
+      )
       .returning();
     if (renewed) return { calendar: renewed, lapsed: false };
+    // A period that another place started is running: this place's sign of life neither keeps it alive nor ends it.
+    const [current] = await tx.select().from(schema.hostCalendars).where(eq(schema.hostCalendars.userId, hostId));
+    if (current && isAvailableNow(current, now) && current.availablePlace !== place) return { calendar: current, lapsed: false };
     // Lapsed or over: make the switch-off explicit, so nothing later can revive it.
-    const [cleared] = await tx.update(schema.hostCalendars).set({ availableUntil: null, availableSeenAt: null, announceAt: null }).where(eq(schema.hostCalendars.userId, hostId)).returning();
+    const [cleared] = await tx.update(schema.hostCalendars).set({ availableUntil: null, availableSeenAt: null, availablePeriod: null, availablePlace: null, announceAt: null }).where(eq(schema.hostCalendars.userId, hostId)).returning();
     return { calendar: cleared, lapsed: true };
   });
   if (lapsed) await endInstantRequestsOfAbsentHosts(now, hostId);
-  return stateOf(calendar, now);
+  return stateOf(calendar, now, place);
 }
 
-/** What the host's live page shows: their availability and the instant requests waiting for them. */
-export async function liveForHost(hostId: string, now: Date) {
+/**
+ * What the host's live page shows: their availability and the instant requests waiting for them. `place`: the
+ * tab or phone that asks, so the answer can say whether the period that runs is its own.
+ */
+export async function liveForHost(hostId: string, now: Date, place: string | null = null) {
   const [calendar] = await db.select().from(schema.hostCalendars).where(eq(schema.hostCalendars.userId, hostId));
   const rows = await db
     .select({ booking: schema.bookings, customerName: schema.user.name })
@@ -110,7 +151,9 @@ export async function liveForHost(hostId: string, now: Date) {
     hostId,
     rows.map(({ booking }) => booking.customerId),
   );
-  const waiting = rows.filter(({ booking }) => may.has(booking.customerId));
+  // And only the requests of the period that runs: one left over from an earlier period can no longer be accepted,
+  // and is ended by the tidying-up. (A request and a period from before periods had names both have none.)
+  const waiting = rows.filter(({ booking }) => may.has(booking.customerId) && (booking.nowPeriod ?? null) === (calendar?.availablePeriod ?? null));
   // How other hosts have rated these customers (at most a handful of requests wait at once): one indexed question.
   const customers = [...new Set(waiting.map(({ booking }) => booking.customerId))];
   const ratings = await averagesFor(customers, "customer", now);
@@ -120,12 +163,14 @@ export async function liveForHost(hostId: string, now: Date) {
   // Their photos (plans/35): the ids only, and only of those this host is handed a photo of. The lookup asks the rule for each of them.
   const photoIds = await photosForHost(hostId, customers);
   return {
-    ...stateOf(calendar, now),
+    ...stateOf(calendar, now, place),
     requests: waiting.map(({ booking, customerName }) => ({
       id: booking.id,
       customerName,
       /** "4.9 from 12 ratings", or "New". */
       customerRating: averageText(ratings.get(booking.customerId) ?? null),
+      /** The same as numbers, or null when there are too few ratings: the phone app writes it its own way. */
+      rating: ratings.get(booking.customerId) ?? null,
       /** Only a yes or no leaves the server: never the ID or the name on it. */
       idConfirmed: idConfirmed.has(booking.customerId),
       /** The host's private note about this customer, or null. This answer only ever goes to that host. */
@@ -147,4 +192,51 @@ export async function liveForCustomer(bookingId: string, customerId: string) {
     .where(and(eq(schema.bookings.id, bookingId), eq(schema.bookings.customerId, customerId), inArray(schema.bookings.source, ["now"])));
   if (!booking) return null;
   return { stage: booking.stage, callId: booking.callId, respondBy: booking.respondBy?.toISOString() ?? null, endedReason: booking.endedReason };
+}
+
+export type NowAnswer = "accept" | "decline" | "block";
+
+/**
+ * The host answers an instant request: the one step behind the website's live page and the phone app's screen
+ * (plans/45-phone-apps/11-available-now.md, decision 6). "block" declines and blocks the person in one go: they
+ * cannot ask this host for anything again. Accepting books the call and tries the customer's saved card at once.
+ *
+ * Only for a request for a call "now" that was sent to this host: anything else is "not_found" (booked requests
+ * are answered on the Requests page). A refusal the host can read is thrown as a BookingError. "block_failed":
+ * the decline went through and the block did not; asking for "block" again then only does the block.
+ */
+export async function answerNow(input: { hostId: string; bookingId: string; answer: NowAnswer; now: Date }): Promise<
+  { kind: "not_found" } | { kind: "declined" } | { kind: "block_failed" } | { kind: "accepted"; callId: string; hold: Awaited<ReturnType<typeof tryHoldForAcceptedBooking>> }
+> {
+  const { hostId, bookingId, now } = input;
+  const found = await bookingFor(bookingId, hostId);
+  if (!found || found.role !== "host" || found.booking.source !== "now") return { kind: "not_found" };
+  if (input.answer === "decline" || input.answer === "block") {
+    const blocking = input.answer === "block";
+    try {
+      await decline({ bookingId, hostId, now });
+    } catch (error) {
+      // "Decline and block" asked for again after the decline went through (or the request ended
+      // some other way): the block is what is left to do. A plain decline reports the problem.
+      if (!(blocking && error instanceof BookingError)) throw error;
+    }
+    // The decline is the answer the customer sees; the block itself is silent, as everywhere else.
+    if (blocking) {
+      try {
+        await block({ blockerId: hostId, blockedId: found.booking.customerId, now });
+      } catch (error) {
+        console.error(`[now] booking ${bookingId} was declined but the block did not go through`, error);
+        return { kind: "block_failed" };
+      }
+    }
+    return { kind: "declined" };
+  }
+  const { callId } = await accept({ bookingId, hostId, now, live: true });
+  // The customer is waiting: the saved card is tried right away, not at the helper's next pass.
+  // By the clock of this moment: accepting may have waited its turn, and the card is tried after the host accepted.
+  const hold = await tryHoldForAcceptedBooking(bookingId, new Date()).catch((error) => {
+    console.error(`[now] the hold for booking ${bookingId} could not be tried from the page; the helper will`, error);
+    return "unknown" as const;
+  });
+  return { kind: "accepted", callId, hold };
 }

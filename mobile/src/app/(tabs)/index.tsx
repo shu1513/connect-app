@@ -9,7 +9,7 @@ import { takeHostPage } from "@/lib/after-sign-in";
 import { phoneZone } from "@/lib/home-rules";
 import { useStart } from "@/lib/opening";
 import { pausedWords } from "@/lib/opening-rules";
-import { Card, Heading, Loading, Notice, Page, Problem, Words } from "@/ui/pieces";
+import { Button, Card, Heading, Loading, Notice, Page, Problem, Words } from "@/ui/pieces";
 
 /**
  * Home (plans/45-phone-apps/04-the-home-page.md): the website's home page on a phone. From top
@@ -48,6 +48,9 @@ export default function HomePlace() {
         <Notice>{pausedWords(start?.supportEmail ?? "").join("\n\n")}</Notice>
       ) : null}
       {home.hosting?.page ? <Words soft>You are a host. Your page: /h/{home.hosting.page}</Words> : null}
+      {/* The host's switch for calls right away (plans/45-phone-apps/11-available-now.md). Not shown while "available
+          now" is switched off for the apps, to a paused person, or to someone whose host profile is not approved. */}
+      {start?.switches.availableNow && me?.host?.status === "approved" && !me.paused ? <Button label="Available now" kind="plain" onPress={() => router.push("/now")} /> : null}
 
       {nextCall && home.next ? (
         <NextCall call={nextCall} next={home.next} serverNow={home.serverNow} onDue={() => void reload()} />
