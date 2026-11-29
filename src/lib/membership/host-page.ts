@@ -2,7 +2,7 @@
  * Everything a host's own pages about her membership are made of
  * (plans/45-phone-apps/13b-a-hosts-memberships.md), put together in one place for the two that
  * show it: the website's pages (src/app/host/membership.tsx, src/app/host/membership/page.tsx)
- * and the phone app's addresses, which come with that plan's second piece. How her offer stands,
+ * and the phone app's addresses (through src/lib/app-door/host-membership.ts). How her offer stands,
  * the room her hours have, which buttons each member's row has, and every figure of a change
  * before it is saved, is worked out here, once; the sentences are in host-words.ts.
  *

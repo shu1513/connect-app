@@ -3,7 +3,7 @@
  * (plans/45-phone-apps/13b-a-hosts-memberships.md): the "Membership" part of Hosting, the page
  * that shows a change before it is saved, and what she is told after each button. One set for the
  * website's three files (src/app/host/membership.tsx, src/app/host/membership/page.tsx,
- * src/app/host/membership-actions.ts) and for the phone app, which is to be sent the same ones.
+ * src/app/host/membership-actions.ts) and for the phone app, which is sent the same ones.
  * Plain words and plain logic: nothing here reads anything.
  *
  * A sentence that stresses some words, or names an exact moment, is given in parts: the website
@@ -13,6 +13,9 @@
  * host as they are; a member's own sentences (member-words.ts: its reasons for a pause say "you
  * cancelled it", and are never a host's); and the website's own ways around, which stay on its
  * pages (the two links to Contacts, the link back to Hosting, the browser tab's title).
+ *
+ * At the end, apart: the few sentences that are the phone app's alone (HOST_APP_WORDS). The
+ * website says none of them, and none of its own sentences was changed for them.
  */
 import type { Part } from "@/lib/booking/book-words";
 import { formatMoney } from "@/lib/payments/access";
@@ -180,4 +183,60 @@ export const HOST_WORDS = {
   tookBackKept: "The offer was taken back. They go on with the time they had. They were told by email.",
   tookBackPaused: "The offer was taken back. They are paused when this month ends. They were told by email.",
   wrong: "Something went wrong. Nothing was changed. Please try again.",
+} as const;
+
+/**
+ * The sentences that are the phone app's alone (plans/45-phone-apps/13b-a-hosts-memberships.md,
+ * second piece). Three kinds:
+ *
+ * - How her offer stands where the apps offer nothing ("on, but nothing is bought in the app" and
+ *   "off"): that it is on, off or not there, and no price and no time of it. A member's own terms
+ *   stay on their row.
+ * - The questions the app asks once more. The website asks with a tick, or not at all.
+ * - What is said after a step, kept to what the record says at that moment. The website's
+ *   sentences also say that calls were cancelled, time was paid back and an email was sent; all of
+ *   that follows the step and is not certain when the step answers.
+ */
+export const HOST_APP_WORDS = {
+  // ---- How her offer stands, where the apps offer nothing.
+  offerOn: "Your membership is on.",
+  offerOff: "Your membership is switched off.",
+  noOffer: "You do not offer a membership.",
+  /** The app reads what is stored about her payout account and asks Stripe nothing: said as what was last known. */
+  payoutsLastKnown: "Your payout account was not ready when it was last checked. It must be ready before you can offer a membership.",
+
+  // ---- The questions.
+  sureEndTitle: "End this membership?",
+  /** `name` is the member as the list names them; null where the list says "A member". */
+  sureEnd: (name: string | null) =>
+    `${name === null ? "This member's membership" : `${name}'s membership`} ends at once: their upcoming member calls are cancelled, the time they have not used is paid back to their card, and they can only come back with a new invitation. This cannot be undone.`,
+  surePauseNowTitle: "Pause now?",
+  /** After the website's own sentence about a payment that is still open ("Pausing them cancels that payment and pauses them at once."). */
+  pauseNowStands: "You cannot undo this. They can resume by themselves when there is room.",
+  surePauseTitle: "Pause after this month?",
+  pauseAfterMonth: "They keep the month they paid for and are paused when it ends.",
+  /** Where the member has an offer of less time they have not answered: the pause closes it for good. */
+  pauseClosesOffer: "This also takes back the smaller time you offered them, and \"Undo\" does not bring that offer back.",
+
+  // ---- What a host is told after a step.
+  pausedNow: "They are paused now.",
+  pausedAfterMonth: "Their renewal is stopped. They are paused when this month ends.",
+  /** The pause is saved, and how it stands could not be read afterwards. */
+  renewalStopped: "Their renewal is stopped.",
+  undone: "Your pause was undone.",
+  ended: "The membership has ended.",
+  tookBackKept: "The offer was taken back. They go on with the time they had.",
+  tookBackPaused: "The offer was taken back. They are paused when this month ends.",
+
+  // ---- Refusals of the app's own addresses. Nothing was changed.
+  /** The month, or what pausing would do to it, is no longer what the host was shown. */
+  movedOn: "This member's month has moved on since you looked. Nothing was changed. Please look again.",
+  /** Taking an offer back without saying which way, or without the offer it is about. */
+  chooseHow: "Choose whether to keep them at their time or to pause them after this month. Nothing was changed.",
+  /** "Save this change" without the values the page before it showed. */
+  lookAtChangeAgain: "This change could not be read. Nothing was saved. Please look at it again.",
+
+  // ---- The page that shows a change before it is saved.
+  /** What was typed is not a price in whole cents: what it was taken as, said before anything is saved. */
+  priceTakenAs: (pricePer15Cents: number) => `The price you typed is taken as ${formatMoney(pricePer15Cents)} per 15 minutes.`,
 } as const;

@@ -2085,9 +2085,13 @@ async function main() {
     // read her offer straight from offers.ts; they now read through src/lib/membership/host-page.ts, which only reads, so they
     // reach none of this code any more: a page that did again would be found here as "elsewhere".
     const hostsOwn = ["src/app/contacts/actions.ts", "src/app/host/membership-actions.ts"];
+    // The phone app's two addresses for a host that change something (plans/45-phone-apps/13b, second piece): saving a change to her
+    // membership, and her steps with one member. Both call the host's steps, as the website's actions do. (The app's third address
+    // for a host only reads her membership, through src/lib/app-door/host-membership.ts, and reaches none of this code: found here, it would be "elsewhere".)
+    const hostsAppOwn = ["src/app/api/app/host/membership/change/route.ts", "src/app/api/app/host/membership/members/[id]/[step]/route.ts"];
     const membersOwn = ["src/app/h/[handle]/membership/actions.ts", "src/app/h/[handle]/membership/page.tsx", "src/app/memberships/[id]/actions.ts", "src/app/memberships/[id]/pay/page.tsx", "src/app/api/memberships/[id]/sync/route.ts", "src/app/api/app/memberships/[id]/[step]/route.ts"];
-    const elsewhere = uses.filter((file) => !hostsOwn.includes(file.path) && !membersOwn.includes(file.path)).map((file) => file.path);
-    check("only the host's and the member's own pages reach the code that changes a membership or pays for one", elsewhere.length === 0 && uses.length === hostsOwn.length + membersOwn.length, { elsewhere, found: uses.map((file) => file.path) });
+    const elsewhere = uses.filter((file) => !hostsOwn.includes(file.path) && !hostsAppOwn.includes(file.path) && !membersOwn.includes(file.path)).map((file) => file.path);
+    check("only the host's and the member's own pages reach the code that changes a membership or pays for one", elsewhere.length === 0 && uses.length === hostsOwn.length + hostsAppOwn.length + membersOwn.length, { elsewhere, found: uses.map((file) => file.path) });
     const actionsOf = (file: { text: string }) => file.text.split(/^export async function /m).slice(1);
     const actions = uses.filter((file) => file.text.startsWith("\"use server\""));
     // Each action that calls the membership code (not the page's older actions, such as saving a private note): a money function by
@@ -2115,7 +2119,36 @@ async function main() {
     const isRoute = (file: { path: string }) => file.path.endsWith("/route.ts");
     const starting = uses.filter((file) => !file.text.startsWith("\"use server\"") && !isRoute(file) && /import \{[^}]*\b(join|resume|payNow|intentFor|syncMonth|tryHold|takeMonth|takeNow|cancelNow|stopRenewal|undoStop|saveOffer|invite|saveMembership|pauseMember|undoPause|endMember|takeBackOffer)\b[^}]*\} from "@\/lib\/membership\//.test(file.text)).map((file) => file.path);
     const routes = uses.filter(isRoute);
-    check("no page that is only being opened can start a joining, a payment or a change, and the two addresses that ask Stripe (the website's and the phone app's) only answer a post", starting.length === 0 && routes.length === 2 && routes.every((file) => /export async function POST\(/.test(file.text) && !/export async function (GET|PUT|PATCH|DELETE)\(/.test(file.text)), { starting, routes: routes.map((file) => file.path) });
+    // Every address found is one of four that are known by name: the two that ask Stripe, checked here as before, and the phone app's two for a host, checked next.
+    const hostRoutes = routes.filter((file) => hostsAppOwn.includes(file.path));
+    const askStripe = routes.filter((file) => !hostsAppOwn.includes(file.path));
+    check("no page that is only being opened can start a joining, a payment or a change, and the two addresses that ask Stripe (the website's and the phone app's) only answer a post", starting.length === 0 && askStripe.length === 2 && routes.length === askStripe.length + hostsAppOwn.length && askStripe.every((file) => /export async function POST\(/.test(file.text) && !/export async function (GET|PUT|PATCH|DELETE)\(/.test(file.text)), { starting, routes: routes.map((file) => file.path) });
+    // The phone app's two addresses for a host (plans/45-phone-apps/13b, second piece). Her steps with a member only answer a post. The address
+    // for a change answers both, on purpose, and each half is checked for exactly what it is: its reading shows what a change would do and can
+    // save nothing (it calls the reading alone, and no step and no money function); saving is its post, through the host's step. Every one of
+    // them asks the gate for an account that is not paused, asks the one rule of the apps' switch before it reads or does anything, and takes
+    // the host from the sign-in, never from what was sent.
+    const handlersOf = (file: { text: string } | undefined): Record<string, string> => Object.fromEntries((file?.text ?? "").split(/^export async function /m).slice(1).map((handler) => [handler.split("(")[0], handler]));
+    const memberSteps = handlersOf(hostRoutes.find((file) => file.path.endsWith("/members/[id]/[step]/route.ts")));
+    const change = handlersOf(hostRoutes.find((file) => file.path.endsWith("/change/route.ts")));
+    const changing = /\b(saveMembership|pauseMember|undoPause|endMember|takeBackOffer|saveOffer|stopRenewal|undoStop|endByHost|takeBackLessTime)\(/;
+    const readingOrDoing = /\b(saveMembership|pauseMember|undoPause|endMember|takeBackOffer|offerChangeFor|hostMemberFor|hostMembershipFor|isHost)\(/;
+    const ruleFirst = (handler: string) => handler.includes("await appRequest(request, \"active\")") && handler.indexOf("mayInApp(") !== -1 && handler.indexOf("mayInApp(") < handler.search(readingOrDoing);
+    const appHandlers = [...Object.values(memberSteps), ...Object.values(change)];
+    check(
+      "the phone app's address for a host's steps with a member only answers a post; its address for a change only shows on a reading and saves on a post alone; each asks the apps' rule first, and takes the host from the sign-in",
+      hostRoutes.length === 2 &&
+        Object.keys(memberSteps).join() === "POST" &&
+        ["pauseMember(", "undoPause(", "endMember(", "takeBackOffer("].every((step) => memberSteps.POST.includes(step)) &&
+        Object.keys(change).sort().join() === "GET,POST" &&
+        /\bofferChangeFor\(/.test(change.GET) &&
+        !changing.test(change.GET) &&
+        /\bsaveMembership\(/.test(change.POST) &&
+        appHandlers.length === 3 &&
+        appHandlers.every(ruleFirst) &&
+        hostRoutes.every((file) => !/sent\.hostId|get\("hostId"\)/.test(file.text) && !/export async function (PUT|PATCH|DELETE)\(/.test(file.text)),
+      { routes: hostRoutes.map((file) => file.path), memberSteps: Object.keys(memberSteps), change: Object.keys(change), ruleFirst: appHandlers.map(ruleFirst) },
+    );
   });
 
   // ========================================================================

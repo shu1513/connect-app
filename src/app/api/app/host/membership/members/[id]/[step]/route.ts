@@ -1,0 +1,126 @@
+import { answer, appRequest, refuse } from "@/lib/app-door/gate";
+import { endSureFor, hostMemberFor, hostMembershipFor, pauseFor, pauseSureFor } from "@/lib/app-door/host-membership";
+import { mayInApp, type MembershipStep } from "@/lib/app-door/rules";
+import { switchesForApps } from "@/lib/app-door/start";
+import type { AppHostAsk } from "@/lib/app-door/types";
+import { endMember, pauseMember, takeBackOffer, undoPause } from "@/lib/membership/host-steps";
+import { HOST_APP_WORDS } from "@/lib/membership/host-words";
+import { MembershipError, MembershipNotFound } from "@/lib/membership/rules";
+
+/**
+ * Each step of a host's with one of her members, with the one rule's name for it
+ * (src/lib/app-door/rules.ts, mayInApp). Pausing and ending can only ever stop a payment, and are
+ * there in every position of the apps' switch. "Undo" and taking back an offer of less time bring
+ * a renewal back, or keep one: only in "on".
+ */
+const STEPS: Record<string, MembershipStep> = {
+  pause: "host_stop",
+  end: "host_stop",
+  "undo-pause": "host_sell",
+  "take-back-offer": "host_sell",
+};
+
+/**
+ * "It cannot be told just now what became of this step": said as the server not being reached (no answer of the
+ * door's at all), never as a refusal and never as done. The app then says so, and reads again.
+ */
+function notKnown(): Response {
+  return new Response(null, { status: 503, headers: { "cache-control": "private, no-store" } });
+}
+
+/**
+ * What a host does with one of her members, from the phone app
+ * (plans/45-phone-apps/13b-a-hosts-memberships.md), on the very steps the website's buttons call
+ * (src/lib/membership/host-steps.ts). `[id]` is the membership's own id.
+ *
+ *   POST …/[id]/pause            { month, effect, sure? }: "Pause after this month" or "Pause now", for the month
+ *                                and with the effect the screen showed
+ *   POST …/[id]/undo-pause       "Undo" of her own pause
+ *   POST …/[id]/end              { sure? }: "End membership"
+ *   POST …/[id]/take-back-offer  { offer, keep }: take back an offer of less time, keeping the member at their
+ *                                time (keep: true) or pausing them after this month (keep: false)
+ *
+ * All are for an account that is not paused. Before anything is read each asks the one rule
+ * whether the apps may do this step as the switch stands, and is refused with "switched_off" if
+ * not. Then the membership is looked for among the rows her list shows: someone else's, one that
+ * does not exist, an ended one, an invitation, and any membership for someone who is no host, are
+ * the same "not found", also before a question is asked.
+ *
+ * A step that cannot be undone does nothing until the host has said yes to its question, and the
+ * question is worked out here from the member as they stand. "Pause" is held to what she was
+ * shown: the month and the effect go to the money function, which compares them once it holds its
+ * locks and changes nothing if either differs. "End membership" never takes back an invitation,
+ * also when a first joining fell back to one while the question was open: looked at on the locked
+ * row, and "not found" then.
+ *
+ * Every step answers with her membership and her members as they stand afterwards, and a short
+ * sentence that says only what the record says. An outcome that is not known is said as exactly
+ * that. Who is asking comes from the sign-in.
+ */
+export async function POST(request: Request, ctx: RouteContext<"/api/app/host/membership/members/[id]/[step]">) {
+  const { id, step } = await ctx.params;
+  const rule = Object.hasOwn(STEPS, step) ? STEPS[step] : null;
+  if (!rule) {
+    const anyone = await appRequest(request, "anyone");
+    return anyone instanceof Response ? anyone : refuse("not_found");
+  }
+  const asked = await appRequest(request, "active");
+  if (asked instanceof Response) return asked;
+  const me = asked.person!;
+  // The apps' switch as the founder's own memberships switch leaves it: off for everyone is "off" here.
+  const position = switchesForApps(asked.switches).memberships;
+  // THE rule, before anything is read or done.
+  if (!mayInApp(position, rule)) return refuse("switched_off");
+
+  const now = new Date();
+  const member = await hostMemberFor(me.id, id, now);
+  if (!member) return refuse("not_found");
+  const membershipId = member.membership.id;
+  const sent = ((await request.json().catch(() => null)) ?? {}) as Record<string, unknown>;
+
+  let notice: string;
+  try {
+    if (step === "pause") {
+      // What the press says the host was shown: the month, and which of the two things pausing does to it.
+      const effect = sent.effect === "now" ? ("now" as const) : sent.effect === "after_month" ? ("after_month" as const) : null;
+      const shown = typeof sent.month === "string" && sent.month !== "" && effect ? { monthId: sent.month.toLowerCase(), effect } : null;
+      const stands = pauseFor(member);
+      const question = pauseSureFor(member);
+      // A question is answered only by a real "yes" to exactly this month and this effect. Anything else (no answer
+      // yet, an answer to a question about another month, a month that has moved on) asks afresh, and nothing is done.
+      if (question && stands && !(sent.sure === true && shown?.monthId === stands.month && shown.effect === stands.effect)) {
+        const body: AppHostAsk = { ask: question, pause: stands };
+        return answer(body);
+      }
+      // A press that does not say what it was shown is held to nothing, and is refused.
+      if (!shown) return refuse("not_valid", HOST_APP_WORDS.movedOn);
+      // The money function compares both once more under its locks, and changes nothing if either differs by then.
+      notice = await pauseMember({ membershipId, hostId: me.id, expected: shown, forApp: true, now });
+    } else if (step === "end") {
+      // Only a real "yes" counts. Without one, the question, which names the member; nothing is done.
+      if (sent.sure !== true) {
+        const body: AppHostAsk = { ask: endSureFor(member), pause: null };
+        return answer(body);
+      }
+      notice = await endMember({ membershipId, hostId: me.id, sure: true, memberOnly: true, forApp: true, now });
+    } else if (step === "undo-pause") {
+      notice = await undoPause({ membershipId, hostId: me.id, forApp: true, now });
+    } else {
+      // Which offer, and which of the two ways, said outright: a missing value is never read as "pause them".
+      if (typeof sent.offer !== "string" || sent.offer.trim() === "" || typeof sent.keep !== "boolean") return refuse("not_valid", HOST_APP_WORDS.chooseHow);
+      notice = await takeBackOffer({ membershipId, hostId: me.id, offerId: sent.offer, keep: sent.keep, forApp: true, now });
+    }
+  } catch (error) {
+    // No longer a member's row once the locks were held (an invitation again, or ended meanwhile): as any membership that is not hers to act on.
+    if (error instanceof MembershipNotFound) return refuse("not_found");
+    // A refusal in the money function's own sentence; anything else means the outcome is not known.
+    if (error instanceof MembershipError) return refuse("not_valid", error.message);
+    console.error(`[membership] a host's step "${step}" failed for the app (${error instanceof Error ? error.message : "unknown error"})`);
+    return notKnown();
+  }
+  // Done. The answer is her membership as it stands now, in the position the switch has; if it cannot be read at
+  // this moment, that is "not known", never "not done".
+  const page = await hostMembershipFor(me, position, new Date(), notice).catch(() => undefined);
+  if (page === undefined) return notKnown();
+  return page ? answer(page) : refuse("not_found");
+}

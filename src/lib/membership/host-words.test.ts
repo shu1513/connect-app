@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("@/db", () => ({ db: {}, schema: {} }));
 
 import type { Part } from "@/lib/booking/book-words";
-import { HOST_WORDS } from "./host-words";
+import { HOST_APP_WORDS, HOST_WORDS } from "./host-words";
 
 /** A sentence in parts as plain words: a moment as <its ISO time>, stressed words between stars. */
 const plain = (parts: Part[]) => parts.map((part) => (typeof part === "string" ? part : "bold" in part ? `*${part.bold}*` : `<${part.time}>`)).join("");
@@ -214,6 +214,57 @@ describe("what a host is told after each button, word for word as the website's 
     expect(HOST_WORDS.tookBackKept).toBe("The offer was taken back. They go on with the time they had. They were told by email.");
     expect(HOST_WORDS.tookBackPaused).toBe("The offer was taken back. They are paused when this month ends. They were told by email.");
     expect(HOST_WORDS.wrong).toBe("Something went wrong. Nothing was changed. Please try again.");
+  });
+});
+
+/**
+ * The sentences that are the phone app's alone (plans/45-phone-apps/13b-a-hosts-memberships.md,
+ * second piece). The website says none of them: everything pinned above is as it was.
+ */
+describe("the phone app's own sentences for a host", () => {
+  it("how her offer stands where the apps offer nothing: no price, no time, nothing about inviting or filling it", () => {
+    expect(HOST_APP_WORDS.offerOn).toBe("Your membership is on.");
+    expect(HOST_APP_WORDS.offerOff).toBe("Your membership is switched off.");
+    expect(HOST_APP_WORDS.noOffer).toBe("You do not offer a membership.");
+    for (const standing of [HOST_APP_WORDS.offerOn, HOST_APP_WORDS.offerOff, HOST_APP_WORDS.noOffer]) expect(standing).not.toMatch(/\$|\d|invit|join|resume|room|price|month/i);
+    expect(HOST_APP_WORDS.payoutsLastKnown).toBe("Your payout account was not ready when it was last checked. It must be ready before you can offer a membership.");
+  });
+
+  it("the questions: ending names the member, and pausing says what cannot be undone", () => {
+    expect(HOST_APP_WORDS.sureEndTitle).toBe("End this membership?");
+    expect(HOST_APP_WORDS.sureEnd("Ben Carter")).toBe("Ben Carter's membership ends at once: their upcoming member calls are cancelled, the time they have not used is paid back to their card, and they can only come back with a new invitation. This cannot be undone.");
+    expect(HOST_APP_WORDS.sureEnd(null)).toBe("This member's membership ends at once: their upcoming member calls are cancelled, the time they have not used is paid back to their card, and they can only come back with a new invitation. This cannot be undone.");
+    expect(HOST_APP_WORDS.surePauseNowTitle).toBe("Pause now?");
+    expect(HOST_APP_WORDS.pauseNowStands).toBe("You cannot undo this. They can resume by themselves when there is room.");
+    expect(HOST_APP_WORDS.surePauseTitle).toBe("Pause after this month?");
+    expect(HOST_APP_WORDS.pauseAfterMonth).toBe("They keep the month they paid for and are paused when it ends.");
+    expect(HOST_APP_WORDS.pauseClosesOffer).toBe("This also takes back the smaller time you offered them, and \"Undo\" does not bring that offer back.");
+  });
+
+  it("after a step: only what the record says at that moment, with no word of calls cancelled, money paid back or an email sent", () => {
+    expect(HOST_APP_WORDS.pausedNow).toBe("They are paused now.");
+    expect(HOST_APP_WORDS.pausedAfterMonth).toBe("Their renewal is stopped. They are paused when this month ends.");
+    expect(HOST_APP_WORDS.renewalStopped).toBe("Their renewal is stopped.");
+    expect(HOST_APP_WORDS.undone).toBe("Your pause was undone.");
+    expect(HOST_APP_WORDS.ended).toBe("The membership has ended.");
+    expect(HOST_APP_WORDS.tookBackKept).toBe("The offer was taken back. They go on with the time they had.");
+    expect(HOST_APP_WORDS.tookBackPaused).toBe("The offer was taken back. They are paused when this month ends.");
+    for (const after of [HOST_APP_WORDS.pausedNow, HOST_APP_WORDS.pausedAfterMonth, HOST_APP_WORDS.renewalStopped, HOST_APP_WORDS.undone, HOST_APP_WORDS.ended, HOST_APP_WORDS.tookBackKept, HOST_APP_WORDS.tookBackPaused]) {
+      expect(after).not.toMatch(/email|paid back|cancelled|told/i);
+    }
+  });
+
+  it("the refusals of the app's own addresses each say that nothing was changed, and a typed price says what it was taken as", () => {
+    expect(HOST_APP_WORDS.movedOn).toBe("This member's month has moved on since you looked. Nothing was changed. Please look again.");
+    expect(HOST_APP_WORDS.chooseHow).toBe("Choose whether to keep them at their time or to pause them after this month. Nothing was changed.");
+    expect(HOST_APP_WORDS.lookAtChangeAgain).toBe("This change could not be read. Nothing was saved. Please look at it again.");
+    expect(HOST_APP_WORDS.priceTakenAs(750)).toBe("The price you typed is taken as $7.50 per 15 minutes.");
+  });
+
+  it("none of them says what a host is never told: a bank, a dispute, which account, an address", () => {
+    const said: string[] = [...Object.values(HOST_APP_WORDS).flatMap((entry) => (typeof entry === "string" ? [entry] : [])), HOST_APP_WORDS.sureEnd("Ben"), HOST_APP_WORDS.sureEnd(null), HOST_APP_WORDS.priceTakenAs(750)];
+    expect(said.length).toBeGreaterThan(18);
+    for (const sentence of said) expect(sentence).not.toMatch(/bank|dispute|your account|their account|@|project|contribut|diary|\btips?\b|gift|website/i);
   });
 });
 

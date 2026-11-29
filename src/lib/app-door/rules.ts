@@ -128,11 +128,19 @@ export const OPEN_PHOTO_SECONDS = 300;
  *   did not go through), and asking afterwards what became of it;
  * - "keep": switching the renewal back on;
  * - "accept_offer": accepting a host's offer of other terms that are paid for, cheaper ones included.
+ *
+ * And for a host, with her own membership and her members (plans/45-phone-apps/13b-a-hosts-memberships.md,
+ * decision 2 as changed):
+ * - "host_see": seeing how her offer stands, and her members;
+ * - "host_stop": pausing a member ("Pause after this month", "Pause now") and "End membership":
+ *   each can only ever stop a payment;
+ * - "host_sell": everything that sets or brings back what members pay: seeing what a change to her
+ *   offer does and saving it, "Undo" of her own pause, and taking back an offer of less time.
  */
-export type MembershipStep = "see" | "cancel" | "book_paid" | "decline_offer" | "book_held" | "invitation" | "join" | "resume" | "pay" | "keep" | "accept_offer";
+export type MembershipStep = "see" | "cancel" | "book_paid" | "decline_offer" | "book_held" | "invitation" | "join" | "resume" | "pay" | "keep" | "accept_offer" | "host_see" | "host_stop" | "host_sell";
 
 /** What never leads to a payment, and what an app may do in the middle position on top of seeing and cancelling. */
-const ALWAYS: readonly MembershipStep[] = ["see", "cancel"];
+const ALWAYS: readonly MembershipStep[] = ["see", "cancel", "host_see", "host_stop"];
 const WITHOUT_BUYING: readonly MembershipStep[] = ["book_paid", "decline_offer"];
 
 /**
@@ -148,6 +156,10 @@ const WITHOUT_BUYING: readonly MembershipStep[] = ["book_paid", "decline_offer"]
  *   terms, nor a booking that would take a held month's money. No invitation is shown.
  * - "off": seeing one's own membership and cancelling it, and nothing else. A person whose
  *   membership renews must never be left without the way to stop it because a switch was turned.
+ *
+ * A host is on the other side of the same promise: in every position she sees her members and can
+ * stop taking payments from each of them (pause, end). What sets or brings back what members pay
+ * ("host_sell") is for "on" alone.
  *
  * `position` is the apps' switch with the website's own memberships switch already ruled in
  * (start.ts, switchesForApps). A position this code does not know counts as "off".

@@ -1233,3 +1233,93 @@ export type AppMemberBook =
 
 /** The answer of POST /api/app/hosts/[handle]/member-book: the booking, to open its screen, and what to say there. */
 export type AppMemberBooked = { id: string; outcome: "booked" | "paying" | "not_booked"; notice: string | null };
+
+/**
+ * What goes back with "Pause" for one member (plans/45-phone-apps/13b-a-hosts-memberships.md): the
+ * month the screen showed, and which of the two things the press does ("now": a payment that is
+ * still open is cancelled and the member is paused at once, which the host cannot undo;
+ * "after_month": the renewal is stopped and the paid month goes on). The server compares both with
+ * the membership as it stands once it holds its locks, and changes nothing if either differs.
+ */
+export type AppHostPauseFor = { month: string; effect: "now" | "after_month" };
+
+/**
+ * One member in a host's list, as the website's Hosting page shows them and no more: the name, the
+ * member's own time and price, and where they stand, in the server's sentences. The row's own id
+ * is the membership's; no account id and no email address is here.
+ *
+ * What is so is in `terms` and `lines`. What can be done is in `pause`, `undo`, `offer` and `end`,
+ * each null where the row does not have that button, where the apps' switch does not allow it, and
+ * for a host whose own account is paused. A fact never goes with its button: "You chose "Pause
+ * after this month"." stays in `lines` where "Undo" is not offered.
+ */
+export type AppHostMember = {
+  id: string;
+  /** The member's name, or "A member" where the account gives none that can be shown. */
+  name: string;
+  /** The mark "Paused", or null. */
+  paused: string | null;
+  /** "Member since …", and the member's own time and price; null where there is neither. */
+  terms: AppPart[] | null;
+  lines: AppPart[][];
+  /** "Pause after this month" or "Pause now". `sure`: the question to ask first; null where the pause can be undone in full. `month` and `effect` go back with the press, as they came. */
+  pause: (AppHostPauseFor & { button: string; sure: AppSure | null }) | null;
+  /** "Undo" of her own pause; `small` is said beside it while another stop is there too. */
+  undo: { button: string; small: string | null } | null;
+  /** The two ways of taking back an offer of less time. `offerId` goes back with either. */
+  offer: { offerId: string; keep: string; pause: string } | null;
+  /** "End membership", always with its question, which names the member. */
+  end: { button: string; sure: AppSure } | null;
+};
+
+/**
+ * The answer of GET /api/app/host/membership, and of every step of a host's
+ * (plans/45-phone-apps/13b-a-hosts-memberships.md): how her offer stands, and her members.
+ *
+ * In "on" it is the website's "Membership" part of Hosting. Where the apps offer nothing ("on, but
+ * nothing is bought in the app" and "off"), `lines` holds only the founder's-switch sentence, if it
+ * applies, and a short sentence about how her offer stands, with no price and no time in it;
+ * `change` is null; and no row has "Undo" or a way to take an offer back. That holds for every
+ * answer, also the one that comes back after "Pause" or "End membership".
+ */
+export type AppHostMembership = {
+  title: string;
+  /** Memberships were never opened for this host: this sentence, and nothing else. Null otherwise. */
+  closed: string | null;
+  lines: Array<{ words: AppPart[]; alert?: true; soft?: true }>;
+  /**
+   * The form that asks what a change would do: the tick, the price as it stands (as a person types
+   * it, in dollars), the time as it stands and the times to choose from. What the host typed goes
+   * to GET /api/app/host/membership/change as it is; the app holds no lowest price, no highest and
+   * no step. Null where the website shows no form, outside "on", and for a paused host.
+   */
+  change: { on: { label: string; value: boolean }; price: { label: string; value: string }; time: { label: string; value: number; choices: Array<{ minutes: number; words: string }> }; button: string; small: string } | null;
+  /** Her members. `none`: "No members yet." `small`: what the two buttons do. Null where the website shows no list. */
+  members: { title: string; none: string | null; rows: AppHostMember[]; small: string | null } | null;
+  /** Said when it cannot be told what became of a step: never as a refusal, never as done. `lookAgain` reads everything again. */
+  notKnown: string;
+  lookAgain: string;
+  /** What was just done, in the answer to a step; null otherwise. */
+  notice: string | null;
+};
+
+/**
+ * The answer of a host's step that needs the question asked first (POST …/members/[id]/pause and
+ * …/end, sent without a "yes" to exactly this question): nothing was done. For "Pause", `pause` is
+ * what the question is about, and goes back with the "yes"; for "End membership" it is null.
+ */
+export type AppHostAsk = { ask: AppSure; pause: AppHostPauseFor | null };
+
+/**
+ * The answer of GET /api/app/host/membership/change: what a change to her membership would do,
+ * before it is saved (the website's page of the same name). Asking saves nothing.
+ *
+ * "ok" carries what "Save this change" hands back exactly as it came (POST to the same address):
+ * the values and the mark of what was shown. If anything changed since, nothing is saved.
+ * `takenAs`: what the typed price was taken as, where it was not typed in whole cents.
+ */
+export type AppHostOfferChange = { notKnown: string; lookAgain: string } & (
+  | { kind: "cannot_save"; title: string; problem: string; small: string }
+  | { kind: "nothing"; title: string; words: string }
+  | { kind: "ok"; title: string; takenAs: string | null; points: AppPart[][]; save: { on: boolean; priceCents: number; minutes: number; mark: string; button: string }; back: string }
+);

@@ -11,7 +11,7 @@ import type { Membership, MembershipMonth } from "@/db/schema";
 import { whenFor } from "@/lib/booking/emails";
 import { queueEmail } from "@/lib/email";
 import { PAUSED_WHY } from "./member-words";
-import { ACCOUNT_PAUSE, timeWords } from "./rules";
+import { ACCOUNT_PAUSE, ENDED_BY_DISPUTE, timeWords } from "./rules";
 
 export { timeWords };
 
@@ -134,12 +134,21 @@ export async function queueCanResumeEmail(tx: Writer, membership: Membership, at
   });
 }
 
-/** The membership has ended for good. To both. `memberNote` is more for the member alone (a cancellation within 14 days says what goes back and what stays paid for). */
+/** What a host reads in place of the reason, when the reason is a member's bank dispute. */
+const ENDED_FOR_THE_HOST = "it could not go on";
+
+/**
+ * The membership has ended for good. To both. `memberNote` is more for the member alone (a cancellation within 14 days says what goes back and what stays paid for).
+ *
+ * A host is never told that a member has a bank dispute (plans/45-phone-apps/13b-a-hosts-memberships.md):
+ * when that is the reason, her copy says neutral words in its place. The member's copy keeps the reason.
+ */
 export async function queueEndedEmail(tx: Writer, membership: Membership, reason: string, memberNote?: string): Promise<void> {
   const found = await peopleOf(tx, membership);
   if (!found) return;
   const { member, host, hostName } = found;
   const key = `membership-ended:${membership.id}`;
+  const reasonForHost = reason === ENDED_BY_DISPUTE ? ENDED_FOR_THE_HOST : reason;
   await queueEmail(tx, {
     to: member.email,
     key: `${key}:member`,
@@ -150,7 +159,7 @@ export async function queueEndedEmail(tx: Writer, membership: Membership, reason
     to: host.email,
     key: `${key}:host`,
     subject: `${member.name}'s membership has ended`,
-    text: `Hi ${host.name},\n\n${member.name}'s membership with you has ended: ${reason}.\n\nMember calls with them that were still to come are cancelled, and membership time they had not used is paid back to them.\n\n${appUrl()}/host#membership\n`,
+    text: `Hi ${host.name},\n\n${member.name}'s membership with you has ended: ${reasonForHost}.\n\nMember calls with them that were still to come are cancelled, and membership time they had not used is paid back to them.\n\n${appUrl()}/host#membership\n`,
   });
 }
 

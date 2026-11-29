@@ -20,10 +20,11 @@ import { abandonMonth, giveUpInStep, letHoldGo } from "./charge";
 import { ACCOUNT_PAUSE, queueLessTimeOutcomeEmail, queueRenewalBackEmail, queueRenewalStoppedEmail } from "./emails";
 import { endInvitation, lockPeople, mustBeFreeToAgree, mustBeOpen } from "./join";
 import { lockCalendar, lockForMonth, lockMembership, lockMonth, type LockedMonth } from "./locks";
+import { HOST_APP_WORDS } from "./host-words";
 import { MEMBER_WORDS } from "./member-words";
 import { finishIfSettled, owePayBack, setDispute } from "./months";
 import { wouldKeepPlace } from "./room";
-import { afterTheWait, isFrozen, MembershipError } from "./rules";
+import { afterTheWait, ENDED_BY_DISPUTE, isFrozen, MembershipError, MembershipNotFound } from "./rules";
 import { endMembership } from "./state";
 
 // Ending at once and pausing (the rulebook's "How the parts connect" hands them over with the clean-up).
@@ -185,7 +186,7 @@ export async function recordMonthDispute(monthId: string, state: "open" | "won" 
     // Also a NEW dispute on a charge whose earlier dispute was won (a bank can dispute one payment more
     // than once): it ends the membership the two have by then, like the first one did.
     const again = month.dispute === "won" && state !== "won";
-    if ((first || again) && live) await endMembership(tx, locked.get(live.id)!, { by: "connect", reason: "the member's bank disputed a membership payment" }, now);
+    if ((first || again) && live) await endMembership(tx, locked.get(live.id)!, { by: "connect", reason: ENDED_BY_DISPUTE }, now);
     if (state === "won") {
       if (marked.freeCents > 0 && (marked.status === "running" || marked.status === "closed")) {
         await owePayBack(tx, marked, { amountCents: marked.freeCents, sourceKey: `won:${marked.id}`, reason: "Your membership ended, so the time you had not used is paid back." });
@@ -262,13 +263,22 @@ async function lockedFor(tx: Tx, membershipId: string, actor: { as: "member" | "
  *
  * A member who has no running month because a payment failed is paused at once instead, and the
  * open payment is cancelled.
+ *
+ * `expected` is what the person was shown and said yes to, when the press came from the phone
+ * app's host screen (plans/45-phone-apps/13b-a-hosts-memberships.md): the month, and which of the
+ * two things the press would do. It is compared once the locks are held: a month that moved on
+ * while the question was open (a renewal written down, a payment that went through) is never
+ * paused in another way than the one that was agreed to. Nothing is changed then. The website
+ * passes none, and behaves as it always has.
  */
-export async function stopRenewal(input: { membershipId: string; by: "member" | "host"; actorId: string; now: Date }): Promise<void> {
+export async function stopRenewal(input: { membershipId: string; by: "member" | "host"; actorId: string; expected?: { monthId: string; effect: "now" | "after_month" }; now: Date }): Promise<void> {
   const { membershipId, by, now } = input;
   const letGo = await db.transaction(async (tx) => {
     const membership = await lockedFor(tx, membershipId, { as: by, id: input.actorId });
     if (!membership.currentMonthId || !["active", "unpaid"].includes(membership.status)) throw new MembershipError(membership.status === "paused" ? "This membership is already paused." : "This membership cannot be cancelled at the moment.");
     const month = await lockMonth(tx, membership.currentMonthId);
+    // Asked under the locks: neither the month nor what pausing does to it can change between this look and the step below.
+    if (input.expected && (input.expected.monthId !== month.id || input.expected.effect !== (month.status === "to_pay" ? "now" : "after_month"))) throw new MembershipError(HOST_APP_WORDS.movedOn);
     if (month.status === "to_pay") {
       // No month that has started (a payment being tried again, or a renewal only just written down):
       // paused at once, and the open payment is cancelled. Judged by the month, not by the membership's word for it.
@@ -353,10 +363,20 @@ export async function cancelNow(input: { membershipId: string; memberId: string;
   await letHoldGo(monthId, now).catch((error) => console.error(`[membership] could not let go of month ${monthId} yet; the helper will retry`, error));
 }
 
-/** The host's own "End membership": at once and for good. An invitation that is still open is taken back instead. */
-export async function endByHost(input: { membershipId: string; hostId: string; now: Date }): Promise<void> {
+/**
+ * The host's own "End membership": at once and for good. An invitation that is still open is taken back instead.
+ *
+ * `memberOnly` is for the phone app's host screen (plans/45-phone-apps/13b-a-hosts-memberships.md),
+ * which shows no invitation and must never take one back: a first joining whose card step ran out
+ * is an invitation again, under the very same id, and that can happen while the question "End this
+ * membership?" is open. Looked at on the locked row: an invitation, and a membership that has
+ * ended already, are "not found" there, and nothing is changed. The website passes nothing, and
+ * behaves as it always has.
+ */
+export async function endByHost(input: { membershipId: string; hostId: string; memberOnly?: boolean; now: Date }): Promise<void> {
   const ended = await db.transaction(async (tx) => {
     const membership = await lockedFor(tx, input.membershipId, { as: "host", id: input.hostId });
+    if (input.memberOnly && (membership.status === "invited" || membership.status === "ended")) throw new MembershipNotFound(NOT_FOUND);
     if (membership.status === "invited") {
       await endInvitation(tx, membership, "taken_back", input.now);
       return false;
