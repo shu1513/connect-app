@@ -51,8 +51,11 @@ export const REFUND_WORDS = {
   recordGone: "The connection record saved with this request is no longer kept.",
 
   // ---- Only the phone app says these.
-  /** In the place of words a person at Connect typed (the reason of a refund, a message with a decision): those are not sent to the apps. */
-  reasonElsewhere: "The reason is in the email we sent you, and on the website.",
+  /**
+   * In the place of words a person at Connect typed (the reason of a refund, a message with a decision): those are
+   * not sent to the apps. (No email is named: only the customer is sent one, and a host reads this sentence too.)
+   */
+  reasonElsewhere: "The reason is on the Connect website, on this call's results page.",
   lookAgain: "Look again",
   /** The screen is no longer what the server would show: nothing was done. */
   noLongerSo: "This is no longer as the screen showed it. Nothing was changed. Look again.",
