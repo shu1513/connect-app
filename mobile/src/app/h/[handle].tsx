@@ -20,9 +20,9 @@ import { type, useColors } from "@/ui/theme";
  *
  * The server decides what is on the page for whoever is looking; this shows it. Choosing a time
  * leads on to asking for it, and "confirm who you are" to the ID check
- * (plans/45-phone-apps/06-asking-for-a-call.md). The other ways on arrive with their own parts:
- * "available now" to calling at once (part 11), a membership and its times to its screens
- * (part 13), "report" to its own.
+ * (plans/45-phone-apps/06-asking-for-a-call.md), and "available now" to asking for a call right
+ * away (11-available-now.md). The other ways on arrive with their own parts: a membership and
+ * its times to its screens (part 13), "report" to its own.
  */
 export default function HostPage() {
   const { handle: given } = useLocalSearchParams<{ handle?: string | string[] }>();
@@ -152,6 +152,16 @@ function OneHostPage({ handle }: { handle: string }) {
     setFollowing(false);
   }
 
+  /** "Call now" with a length: on to what is read before asking for it (the same screen as for a time). Someone only looking signs in first. */
+  function callNow(minutes: number) {
+    if (!signedIn) {
+      rememberHostPage(handle);
+      router.push("/sign-in");
+      return;
+    }
+    router.push({ pathname: "/book/[handle]", params: { handle, now: "1", length: String(minutes) } });
+  }
+
   /** A time was chosen: on to what is read before asking for it. Someone only looking signs in first, and comes back to this page. */
   function choose(start: string, minutes: number | null) {
     if (!minutes) return;
@@ -279,6 +289,8 @@ function OneHostPage({ handle }: { handle: string }) {
               {page.name} can take a call right away. They answer within {availableNow.answerMinutes} minutes and the call starts a minute after they accept.
               {availableNow.paid ? " You pay for the time you are both in the call." : ""}
             </Words>
+            {/* One button for each length that fits right now, with its price, as the server wrote it. Not on her own page. */}
+            {page.own ? null : availableNow.lengths.map((one) => <Button key={one.minutes} label={`Call now: ${one.words}`} onPress={() => callNow(one.minutes)} />)}
           </View>
         ) : null}
 

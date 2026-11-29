@@ -1,5 +1,5 @@
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Alert, AppState, StyleSheet, Text, View } from "react-native";
 import type { AppBooking, AppCardStep } from "../../../../src/lib/app-door/types";
 import { ask } from "@/lib/api";
@@ -7,7 +7,8 @@ import { UNREACHABLE, type Answer } from "@/lib/api-rules";
 import { isBooking, isCardStep, sameId } from "@/lib/book-rules";
 import { enterCard, type CardOutcome } from "@/lib/card";
 import { useWatch } from "@/lib/here";
-import { localTime } from "@/lib/home-rules";
+import { clockWords, localTime } from "@/lib/home-rules";
+import { movesToCall, secondsLeft } from "@/lib/now-rules";
 import { useOpening } from "@/lib/opening";
 import { blockSent } from "@/lib/requests-fresh";
 import { Asker, askBeforeAccepting } from "@/requests/asker";
@@ -29,6 +30,11 @@ import { type, useColors } from "@/ui/theme";
  * server, which asks Stripe; only the server's answer moves the request on. The same question is
  * asked whenever this screen comes to the front at the card step, so a card saved while the app
  * was away (a bank's approval, the app closed meanwhile) is noticed.
+ *
+ * A call asked for "now" (plans/45-phone-apps/11-available-now.md, decision 7) is the same request
+ * with other clocks: its wait is counted down from the server's own "now", the page asks again
+ * every couple of seconds, and when the host accepts while the customer is watching, the call's
+ * page opens by itself (that page holds the money and leads into the room).
  */
 export default function RequestScreen() {
   const { id: given } = useLocalSearchParams<{ id?: string | string[] }>();
@@ -40,9 +46,16 @@ export default function RequestScreen() {
 
 function OneRequest({ id }: { id: string }) {
   const colors = useColors();
-  const { refresh: askOpening } = useOpening();
+  const { opening, refresh: askOpening } = useOpening();
+  const availableNowOn = opening.kind === "ready" && opening.start.switches.availableNow;
   const watch = useWatch();
   const [page, setPage] = useState<AppBooking | null>(null);
+  /** The page as it was last shown, and when the phone heard it: for the countdown of a call asked for "now", and for noticing that it was accepted. */
+  const shown = useRef<AppBooking | null>(null);
+  const [readAt, setReadAt] = useState(0);
+  const [tick, setTick] = useState(0);
+  /** Whether this screen is the one in front, without a break, since it was last opened: only then does it lead on to the call by itself. */
+  const inFront = useRef<() => boolean>(() => false);
   const [problem, setProblem] = useState<string | null>(null);
   const [gone, setGone] = useState(false);
   /**
@@ -86,6 +99,8 @@ function OneRequest({ id }: { id: string }) {
   const hasNote = useRef(false);
   /** How many readings that also ask about the card are under way: the timer's plain reading does not cut in on them. */
   const checking = useRef(0);
+  /** A plain reading by the timer is on its way. */
+  const plain = useRef(false);
   /** The stage the screen shows, for words that belong to it. */
   const stage = useRef<string | null>(null);
   const path = `/api/app/bookings/${id}`;
@@ -101,7 +116,13 @@ function OneRequest({ id }: { id: string }) {
       if (mine !== newest.current) return undefined;
       if (answer.ok && isBooking(answer.data) && answer.data.id === id) {
         stage.current = answer.data.stage;
+        // A call asked for "now" was accepted while its wait stood on this screen: on to the call's page, which
+        // holds the money and opens the room. (Only while this screen is still the one in front.)
+        const callId = movesToCall(shown.current, answer.data);
+        shown.current = answer.data;
+        setReadAt(Date.now());
         setPage(answer.data);
+        if (callId && inFront.current()) router.push({ pathname: "/calls/[id]", params: { id: callId } });
         const stored = answer.data.host?.note ?? null;
         if (stored && (plain || !hasNote.current)) setNoteRead((was) => ({ count: was.count + 1, text: stored.text }));
         // A plain reading has come in: what the note box asked for is done.
@@ -177,11 +198,16 @@ function OneRequest({ id }: { id: string }) {
       // The timer's plain reading stands back while a fuller one is under way: overtaking it would drop the question
       // about the card that follows it (a card saved while the app was away would then go unnoticed).
       if (!andCard && !now && checking.current > 0) return;
+      // Nor does the timer ask again while its own last question has no answer yet: on a slow connection every
+      // answer would otherwise be dropped for a newer question, and an accepted call "now" would never be seen.
+      if (!andCard && !now && plain.current) return;
       if (andCard) checking.current++;
+      else plain.current = true;
       try {
         await read(andCard);
       } finally {
         if (andCard) checking.current--;
+        else plain.current = false;
       }
     },
     [id, read],
@@ -190,13 +216,21 @@ function OneRequest({ id }: { id: string }) {
   // While the screen is in front: now, and on coming back to the app.
   useFocusEffect(
     useCallback(() => {
+      inFront.current = watch();
       void look(true);
       const listener = AppState.addEventListener("change", (state) => {
         if (state === "active") void look(true);
       });
       return () => listener.remove();
-    }, [look]),
+    }, [look, watch]),
   );
+  // The countdown of a call asked for "now" moves once a second. (The phone only counts how long ago the server answered.)
+  const counting = page?.countdown != null;
+  useEffect(() => {
+    if (!counting) return undefined;
+    const timer = setInterval(() => setTick(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, [counting]);
   // And, while the request can still change by itself, as often as the server says. (Apart from the reading above,
   // so that learning how often to ask does not ask everything a second time.)
   useFocusEffect(
@@ -305,6 +339,8 @@ function OneRequest({ id }: { id: string }) {
   const block = page.block;
   // Only what belongs to the stage on the screen is said.
   const saying = said && said.stage === page.stage ? said.words : null;
+  // How long the host of a call asked for "now" still has, counted from the server's clock by how long ago the phone heard it.
+  const left = page.countdown ? secondsLeft(page.countdown.by, page.countdown.now, Math.max(tick, readAt) - readAt) : 0;
   return (
     <Page refreshing={pulling} onRefresh={() => void pull()}>
       <BackLink onBack={back} />
@@ -360,7 +396,10 @@ function OneRequest({ id }: { id: string }) {
               <Button label={answer.decline} kind="plain" busy={busy === "decline"} disabled={busy !== null} onPress={() => void act("decline")} />
             </>
           ) : answer?.elsewhere ? (
-            <Words>{answer.elsewhere}</Words>
+            <>
+              <Words>{answer.elsewhere}</Words>
+              {availableNowOn ? <Button label="Available now" kind="plain" onPress={() => router.push("/now")} /> : null}
+            </>
           ) : null}
         </Card>
       ) : null}
@@ -383,6 +422,15 @@ function OneRequest({ id }: { id: string }) {
         <Notice>{saying}</Notice>
       ) : null}
 
+      {page.countdown ? (
+        <View style={[styles.asking, { backgroundColor: colors.notice, borderColor: colors.noticeLine }]}>
+          <Heading>{page.countdown.title}</Heading>
+          <Words>
+            {left > 0 ? `${page.countdown.before}${clockWords(left)}${page.countdown.after}` : page.countdown.up}
+            {page.countdown.words}
+          </Words>
+        </View>
+      ) : null}
       {page.waitingWords ? <Words soft>{page.waitingWords}</Words> : null}
       {takeBackLabel && sure ? (
         <Button
@@ -446,4 +494,5 @@ const styles = StyleSheet.create({
   title: { fontSize: type.title, fontWeight: "800", lineHeight: 36, letterSpacing: -0.6 },
   label: { fontSize: type.small, lineHeight: 20 },
   bold: { fontWeight: "700" },
+  asking: { borderWidth: 1, borderRadius: 24, padding: 20, gap: 8 },
 });

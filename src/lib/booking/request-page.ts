@@ -11,6 +11,7 @@ import { stripe } from "@/lib/payments/stripe";
 import { photosForHost } from "@/lib/profiles/photo";
 import { averageFor } from "@/lib/ratings/ratings";
 import { identityState } from "@/lib/safety/identity";
+import { mayStillAct } from "@/lib/safety/may-act";
 import { bookingFor, cardStepOf } from "./bookings";
 import { keptTimeOver } from "./kept-times";
 
@@ -26,7 +27,12 @@ export type RequestPage = Found & {
   otherName: string | undefined;
   /** The host's page, if they have one. */
   hostHandle: string | null;
-  /** For the host deciding: how other hosts have rated this customer; null for the customer, and for a test call. */
+  /**
+   * For the host deciding: how other hosts have rated this customer; null for the customer, and for a test call.
+   * `showRating`, the ID mark and the photo below are for two people who may still act, and for nobody else
+   * (plans/45-phone-apps/11-available-now.md, decision 5a): with an account paused or closed, or a block between
+   * the two, the host is shown none of the three, also in the moments before such a request is tidied away.
+   */
   customerRating: Awaited<ReturnType<typeof averageFor>> | null;
   showRating: boolean;
   /** For the host: the customer has passed the identity check. Only a yes or no. */
@@ -60,7 +66,9 @@ export async function gatherRequest(userId: string, bookingId: string, now: Date
     .where(eq(schema.user.id, role === "host" ? booking.customerId : booking.hostId));
   const [profile] = await db.select({ handle: schema.hostProfiles.handle, displayName: schema.hostProfiles.displayName }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, booking.hostId));
   // For the host deciding: how other hosts have rated this customer, and the host's own private note about them.
-  const showRating = role === "host" && !testCall;
+  // The rating, the ID mark and the photo only while the two may still act: the one rule of may-act.ts, as on the lists.
+  const mayAct = role === "host" && (await mayStillAct(booking.hostId, booking.customerId));
+  const showRating = mayAct && !testCall;
   return {
     booking,
     role,
@@ -75,7 +83,7 @@ export async function gatherRequest(userId: string, bookingId: string, now: Date
     note: role === "host" ? await hostNoteAbout(booking.hostId, booking.customerId) : null,
     // The id only, and only if this host is handed that photo: a host who was blocked, or a founder's test call,
     // learns nothing about it here.
-    customerPhotoId: role === "host" ? ((await photosForHost(booking.hostId, [booking.customerId])).get(booking.customerId) ?? null) : null,
+    customerPhotoId: mayAct ? ((await photosForHost(booking.hostId, [booking.customerId])).get(booking.customerId) ?? null) : null,
     keptOver: role === "customer" && booking.stage === "card" && booking.keptTimeId !== null && (await keptTimeOver(booking.keptTimeId, now)),
   };
 }

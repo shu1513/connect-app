@@ -1,33 +1,50 @@
 import { BookingError } from "@/lib/booking/bookings";
 import { liveForHost, setAvailableNow, stillHere } from "@/lib/booking/now";
+import { placeFrom } from "@/lib/booking/now-rules";
+import { isUuid } from "@/lib/booking/rules";
 import { getUser } from "@/lib/session";
 
-/** What the host's "Available now" page shows; it asks every few seconds. */
-export async function GET() {
+/**
+ * What the host's "Available now" page shows; it asks every few seconds. `?place=`: the name the
+ * page made up for its tab, so the answer can say whether the period that runs is this tab's own.
+ */
+export async function GET(request: Request) {
   const user = await getUser();
   if (!user) return Response.json({ error: "Please log in." }, { status: 401 });
-  return Response.json(await liveForHost(user.id, new Date()), { headers: { "cache-control": "no-store" } });
+  const place = placeFrom("web", new URL(request.url).searchParams.get("place"));
+  return Response.json(await liveForHost(user.id, new Date(), place), { headers: { "cache-control": "no-store" } });
 }
 
 /**
  * Switching "available now" on (`{ minutes }`) or off (`{ minutes: null }`),
  * or the page saying it is still open (`{ heartbeat: true }`). A page that is
- * closing says `{ minutes: null, until }`: off, but only for the availability
- * period it was showing.
+ * closing says `{ minutes: null, period }`: off, but only for the period it
+ * was showing, and only if this tab started it.
+ *
+ * Every one of them carries `place`, the name the page made up for its tab
+ * (plans/45-phone-apps/11-available-now.md, decision 2): only the place that
+ * started a period keeps it alive, or ends it by closing. Switching off on
+ * purpose works from any tab.
  */
 export async function POST(request: Request) {
   const user = await getUser();
   if (!user) return Response.json({ error: "Please log in." }, { status: 401 });
   if (user.paused) return Response.json({ error: "Your account is paused." }, { status: 403 });
-  const body = (await request.json().catch(() => ({}))) as { minutes?: number | null; heartbeat?: boolean; until?: string };
+  const body = (await request.json().catch(() => ({}))) as { minutes?: number | null; heartbeat?: boolean; place?: unknown; period?: unknown; until?: unknown };
   const now = new Date();
+  const place = placeFrom("web", body.place);
   try {
-    if (body.heartbeat) return Response.json(await stillHere(user.id, now));
+    if (body.heartbeat) return Response.json(await stillHere(user.id, now, place));
     const minutes = body.minutes === null ? null : Number(body.minutes);
     if (minutes !== null && !Number.isInteger(minutes)) return Response.json({ error: "Choose one of the offered durations." }, { status: 400 });
-    const period = minutes === null && typeof body.until === "string" ? new Date(body.until) : undefined;
-    const onlyPeriodUntil = period && !Number.isNaN(period.getTime()) ? period : undefined;
-    return Response.json(await setAvailableNow({ hostId: user.id, minutes, now, onlyPeriodUntil }));
+    // A page loaded before periods had names cannot name its tab, and a period it started could not be ended by its
+    // closing. It may still keep alive and end a period that was running when the update came; it starts no new one.
+    if (minutes !== null && !place) return Response.json({ error: "This page is out of date. Reload it, then switch on again." }, { status: 409 });
+    // (A page loaded before periods had names says `until` as it closes, and names no period and no place: it then
+    // ends only a period without a name, which is one from its own time.)
+    const named = typeof body.period === "string" && isUuid(body.period) ? body.period : null;
+    const closing = minutes === null && (body.period !== undefined || body.until !== undefined) ? { period: named } : undefined;
+    return Response.json(await setAvailableNow({ hostId: user.id, minutes, now, place, closing }));
   } catch (error) {
     if (error instanceof BookingError) return Response.json({ error: error.message }, { status: 409 });
     console.error("[now] could not change availability", error);

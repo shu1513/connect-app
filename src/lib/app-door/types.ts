@@ -379,6 +379,10 @@ export type AppAnswer = { kind: "booked" | "now"; accept: string | null; decline
 /**
  * The answer of GET /api/app/hosts/[handle]/book: what a customer reads before asking a host for
  * a call at a time. Every word and number is the server's; the app adds nothing up.
+ *
+ * GET /api/app/hosts/[handle]/now answers with the same four outcomes for a call right now
+ * (plans/45-phone-apps/11-available-now.md, decision 7), the last of them as kind "now": such a
+ * call has no time yet, no note, and no cancelling rule of the host's.
  */
 export type AppBookSummary =
   /** The time cannot be asked for (any more). */
@@ -414,6 +418,24 @@ export type AppBookSummary =
       requestKey: string;
       /** The price and the cancelling rule this summary showed, handed back as they are when the request is sent. */
       seen: { price: number; freeCancel: number };
+    }
+  /** A call right now, with a host who is available now: what the "ok" summary has, without a time, a note or a cancelling rule. */
+  | {
+      kind: "now";
+      title: string;
+      minutes: number;
+      price: string;
+      what: string;
+      pointsTitle: string;
+      seller: string | null;
+      points: AppPart[][];
+      cardTerms: string | null;
+      cardTermsVersion: string | null;
+      idLine: string | null;
+      button: string;
+      requestKey: string;
+      /** The price this summary showed, handed back as it is when the request is sent. */
+      seen: { price: number };
     };
 
 /** The answer of POST /api/app/hosts/[handle]/book: the request that was made, to open its screen. */
@@ -445,6 +467,14 @@ export type AppBooking = {
    * saved, a card not confirmed yet). Null at every other stage.
    */
   card: { title: string; words: string; button: string; deadline: AppPart[]; givenUp: string; notSaved: string; notConfirmed: string; checkAgain: string } | null;
+  /**
+   * For the customer of a call asked for "now" that waits for its answer: the countdown. `now` is the server's own
+   * clock at the moment of answering and `by` the moment the host's time is up: the app counts from the one to the
+   * other, and never asks the phone's clock what time it is. The clock ("1:05") stands between `before` and
+   * `after`; `up` is said once the time is over. When the request is accepted while this stands, the app opens
+   * the call's page by itself. Null for every other request.
+   */
+  countdown: { now: string; by: string; title: string; before: string; after: string; up: string; words: string } | null;
   /** Under a request that waits for the host's answer. */
   waitingWords: string | null;
   /** The label of the button that takes the request back; null when it cannot be taken back. */
@@ -569,6 +599,66 @@ export type AppWaitingOne = {
   /** How she answers it. */
   answer: AppAnswer;
 };
+
+/** One request for a call right now, as the host's "Available now" screen shows it (plans/45-phone-apps/11-available-now.md, decision 6). */
+export type AppNowRequest = {
+  id: string;
+  name: string;
+  photoId: string | null;
+  /** "30 minutes, $40.00", or "30 minutes, free". */
+  line: string;
+  /** How other hosts have rated them; null when there are too few ratings. */
+  rating: { average: number; count: number } | null;
+  /** What to say when there is no rating to show. */
+  ratingWords: string | null;
+  /** Only a yes or no. */
+  idConfirmed: boolean;
+  /** The host's own private note about them, or null. */
+  note: string | null;
+  /** The moment her time to answer is up; counted down from the answer's `serverNow`. */
+  respondBy: string;
+  /** What the app asks before it declines and blocks. */
+  blockSure: string;
+};
+
+/**
+ * The answer of GET /api/app/now, and of switching on, switching off and "still here": a host's
+ * "available now" as her phone shows it. Every word is the server's, and so is every clock: the
+ * screen counts down from `serverNow`, never from the phone's own time.
+ */
+export type AppNow = {
+  /** The server's own clock at the moment of answering. */
+  serverNow: string;
+  title: string;
+  intro: string;
+  /** Why she cannot switch on at all (her profile, her payout account); null when she can. The switch is then not shown. */
+  cannot: string | null;
+  /**
+   * While a period runs: until when, its name, and whether this phone started it (`mine`). Only the place that
+   * started a period keeps it alive and ends it by leaving; any other place shows it and can switch it off on
+   * purpose. `line` is what stands under the switch, for the one case or the other. Null while off.
+   */
+  on: { until: string; period: string | null; mine: boolean; heading: string; line: string; off: string } | null;
+  /** For while it is off: the heading, the words, and for how long she can switch on. */
+  off: { heading: string; words: string; choices: Array<{ minutes: number; label: string }> };
+  /** Said when this phone's own period has ended without her switching it off. */
+  lapsed: string;
+  requests: { heading: string; empty: string; list: AppNowRequest[] };
+  /** The words of a waiting request: its countdown (the clock stands between the first two), and its buttons. */
+  words: { answerBefore: string; answerAfter: string; timeUp: string; hint: string; accept: string; decline: string; block: string; blockYes: string; blockNo: string; blockAgain: string };
+  /** What the app says when a request arrives while another screen is in front. It names nobody. */
+  arrived: { title: string; words: string; open: string; later: string };
+  /** How often this phone says "still here" while its own period runs, and how often the screen asks again otherwise. */
+  hereSeconds: number;
+  refreshSeconds: number;
+};
+
+/**
+ * The answer of POST /api/app/now/accept, decline and block. `callId`: the call that accepting made, to open its
+ * page. `blockAgain`: the request whose decline went through while the block did not, so the block can be tried
+ * again. `now`: the screen as it stands afterwards.
+ */
+export type AppNowAnswered = { callId: string | null; notice: string | null; blockAgain: string | null; now: AppNow };
 
 /** The answer of GET /api/app/requests: the requests a host has to answer, grouped by the time asked for, the soonest first. */
 export type AppRequests = {

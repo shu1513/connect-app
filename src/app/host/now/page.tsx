@@ -3,6 +3,7 @@ import Link from "next/link";
 import { offerOf } from "@/lib/booking/bookings";
 import { liveForHost } from "@/lib/booking/now";
 import { NOW } from "@/lib/booking/now-rules";
+import { NOW_WORDS } from "@/lib/booking/now-words";
 import { requireActiveUser } from "@/lib/session";
 import { NowPanel } from "./now-panel";
 import { SitePage } from "@/components/site-page";
@@ -24,12 +25,8 @@ export default async function HostNowPage() {
           ← Hosting
         </Link>
       </p>
-      <h1 className="mt-4 text-2xl font-semibold">Available now</h1>
-      <p className="mt-2 text-sm opacity-80">
-        For calls right away, outside your calendar. People on your page see &quot;Available now&quot; and can ask for a call that starts a
-        minute after you accept. You have {NOW.answerMinutes} minutes to answer each request. You are charged nothing; the customer pays for
-        the time you are both in the call.
-      </p>
+      <h1 className="mt-4 text-2xl font-semibold">{NOW_WORDS.title}</h1>
+      <p className="mt-2 text-sm opacity-80">{NOW_WORDS.intro}</p>
       <p className="mt-2 text-sm">
         <Link href="/connection-test" className="underline underline-offset-2">
           Test your connection
@@ -37,11 +34,9 @@ export default async function HostNowPage() {
         <span className="opacity-70">before you switch it on.</span>
       </p>
       {!offer ? (
-        <p className="mt-6 rounded border border-neutral-400 p-3 text-sm">
-          To be available now, your profile must be approved and your calendar set up (at least one call length and some hours).
-        </p>
+        <p className="mt-6 rounded border border-neutral-400 p-3 text-sm">{NOW_WORDS.notApproved}</p>
       ) : !offer.canTakePaid ? (
-        <p className="mt-6 rounded border border-neutral-400 p-3 text-sm">Finish your payout setup on the Hosting page first.</p>
+        <p className="mt-6 rounded border border-neutral-400 p-3 text-sm">{NOW_WORDS.noPayout("website")}</p>
       ) : (
         <NowPanel initial={initial} durations={NOW.durations} />
       )}

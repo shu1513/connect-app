@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fittingLengths, instantAnswerBy, instantPayBy, instantStart, isAvailableNow, latestInstantStart, NOW } from "./now-rules";
+import { fittingLengths, instantAnswerBy, instantPayBy, instantStart, isAvailableNow, latestInstantStart, NOW, placeFrom, startedHere } from "./now-rules";
 
 const MINUTE = 60_000;
 const now = new Date("2026-11-06T20:00:00Z");
@@ -12,6 +12,27 @@ describe("isAvailableNow", () => {
     expect(isAvailableNow({ availableUntil: now, availableSeenAt: now }, now)).toBe(false);
     expect(isAvailableNow({ availableUntil: at(30), availableSeenAt: null }, now)).toBe(false);
     expect(isAvailableNow({ availableUntil: null, availableSeenAt: now }, now)).toBe(false);
+  });
+});
+
+describe("the place that starts a period", () => {
+  it("is a browser tab or a phone, by the name it made up for itself", () => {
+    expect(placeFrom("web", "3f2c1b7a-9d4e-4f6a-8b1c-2d3e4f5a6b7c")).toBe("web:3f2c1b7a-9d4e-4f6a-8b1c-2d3e4f5a6b7c");
+    expect(placeFrom("app", "k3j9x0aa11")).toBe("app:k3j9x0aa11");
+  });
+  it("is none for anything that is not such a name", () => {
+    for (const given of [undefined, null, "", "short", 12345678, "with space 123", "app:already-named", "x".repeat(65)]) expect(placeFrom("web", given)).toBeNull();
+  });
+  it("a period was started here only while it runs and its place is this one", () => {
+    const running = { availableUntil: at(30), availableSeenAt: now, availablePlace: "app:phone-one" };
+    expect(startedHere(running, "app:phone-one", now)).toBe(true);
+    expect(startedHere(running, "app:phone-two", now)).toBe(false);
+    expect(startedHere(running, "web:phone-one", now)).toBe(false);
+    expect(startedHere(running, null, now)).toBe(false);
+    // Lapsed: nobody's any more.
+    expect(startedHere({ ...running, availableSeenAt: new Date(now.getTime() - (NOW.presenceSeconds + 1) * 1000) }, "app:phone-one", now)).toBe(false);
+    // A row from before places existed is the website's, for a page that names no place.
+    expect(startedHere({ availableUntil: at(30), availableSeenAt: now, availablePlace: null }, null, now)).toBe(true);
   });
 });
 

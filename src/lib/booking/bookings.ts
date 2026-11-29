@@ -127,6 +127,8 @@ export type Offer = {
   /** "Available now", as the host set it. Whether it counts right now is isAvailableNow()'s call. */
   availableUntil: Date | null;
   availableSeenAt: Date | null;
+  /** The name of the period of "available now" her row carries (plans/45-phone-apps/11-available-now.md, decision 2); null while off, and for a period from before periods had names. */
+  availablePeriod: string | null;
 };
 
 /**
@@ -172,6 +174,7 @@ export async function offerOf(hostId: string, reader: Pick<typeof db, "select"> 
     timeOff: timeOff.map((t) => ({ start: t.startsAt, end: t.endsAt })),
     availableUntil: row.calendar.availableUntil,
     availableSeenAt: row.calendar.availableSeenAt,
+    availablePeriod: row.calendar.availablePeriod,
   };
 }
 
@@ -241,7 +244,7 @@ export async function setVerifiedOnly(hostId: string, on: boolean): Promise<void
  * more instant requests, and have a length that fits before whatever they are
  * taken for next (as host or as customer).
  */
-export async function instantOffer(hostId: string, now: Date, reader: Pick<typeof db, "select"> = db): Promise<{ offer: Offer; lengths: number[]; availableUntil: Date } | null> {
+export async function instantOffer(hostId: string, now: Date, reader: Pick<typeof db, "select"> = db): Promise<{ offer: Offer; lengths: number[]; availableUntil: Date; period: string | null } | null> {
   const offer = await offerOf(hostId, reader);
   if (!offer || !offer.canTakePaid || !isAvailableNow(offer, now)) return null;
   const [{ waiting }] = await reader
@@ -251,7 +254,8 @@ export async function instantOffer(hostId: string, now: Date, reader: Pick<typeo
   if (waiting >= NOW.waitingPerHost) return null;
   const lengths = fittingLengths({ lengths: offer.lengths, breakMinutes: offer.breakMinutes, busy: await takenAsHost(reader, hostId, now), now, availableUntil: offer.availableUntil! });
   if (lengths.length === 0) return null;
-  return { offer, lengths, availableUntil: offer.availableUntil! };
+  // `period`: the period she is available in right now. A request asked now belongs to it.
+  return { offer, lengths, availableUntil: offer.availableUntil!, period: offer.availablePeriod };
 }
 
 /**
@@ -391,7 +395,7 @@ export async function openTimes(offer: Offer, lengthMinutes: number, now: Date):
 type Person = { id: string; name: string; email: string };
 
 /** Checks, with both calendars locked, that this request may be sent right now. Throws BookingError if not. */
-async function checkMayAsk(tx: Tx, offer: Offer, booking: { id?: string; customerId: string; startsAt: Date; lengthMinutes: number; totalCents: number; source?: string; keptTimeId?: string | null }, now: Date) {
+async function checkMayAsk(tx: Tx, offer: Offer, booking: { id?: string; customerId: string; startsAt: Date; lengthMinutes: number; totalCents: number; source?: string; keptTimeId?: string | null; nowPeriod?: string | null }, now: Date) {
   const instant = booking.source === "now";
   const [me] = await tx.select({ pausedAt: schema.user.pausedAt, closedAt: schema.user.closedAt }).from(schema.user).where(eq(schema.user.id, booking.customerId));
   if (!me || me.closedAt || me.pausedAt) throw new BookingError("Your account cannot make requests at the moment.");
@@ -456,9 +460,13 @@ async function checkMayAsk(tx: Tx, offer: Offer, booking: { id?: string; custome
 }
 
 /** The extra rules for an instant request: the host is really available, the length still fits, and the instant limits. */
-async function checkMayAskNow(tx: Tx, offer: Offer, booking: { id?: string; customerId: string; lengthMinutes: number }, now: Date) {
+async function checkMayAskNow(tx: Tx, offer: Offer, booking: { id?: string; customerId: string; lengthMinutes: number; nowPeriod?: string | null }, now: Date) {
   const open = await instantOffer(offer.hostId, now, tx);
   if (!open || !open.lengths.includes(booking.lengthMinutes)) throw new BookingError("This host is not available right now.");
+  // A request that was made a while ago and is only now sent on (its card was being entered) belongs to the period
+  // it was asked in. If the host has switched off and on again since, that is another period: to this request she
+  // is no longer available (plans/45-phone-apps/11-available-now.md, decision 2).
+  if (booking.id !== undefined && (booking.nowPeriod ?? null) !== open.period) throw new BookingError("This host is not available right now.");
   const count = async (...conditions: Parameters<typeof and>) =>
     (await tx.select({ n: sql<number>`count(*)::int` }).from(schema.bookings).where(and(...conditions)))[0].n;
   const mine = eq(schema.bookings.customerId, booking.customerId);
@@ -692,8 +700,17 @@ export async function askNow(input: {
   lengthMinutes: number;
   requestKey: string;
   agreedToCardTerms: boolean;
-  /** The price the customer was shown and agreed to. */
-  seen: { pricePer15Cents: number };
+  /**
+   * The price the customer was shown and agreed to. `cardTermsVersion`: which words stood beside the card box that
+   * was ticked, as for a booked request (`askForCall`); only the phone app hands it in.
+   */
+  seen: { pricePer15Cents: number; cardTermsVersion?: string | null };
+  /**
+   * A sending from the phone app, as for a booked request (`askForCall`): the wait for another sending with the
+   * same key has a limit, a key that was answered "no request was made" makes nothing, the key must be one the
+   * server made for the app not too long ago, and a refusal for a bank dispute is said in the app's words.
+   */
+  fromApp?: boolean;
   now: Date;
 }): Promise<{ booking: Booking; clientSecret: string | null }> {
   const { customer, now } = input;
@@ -705,15 +722,29 @@ export async function askNow(input: {
   const paid = totalCents > 0;
   if (paid && totalCents < MIN_CHARGE_CENTS) throw new BookingError("This call is too short to be charged for.");
   if (paid && !input.agreedToCardTerms) throw new BookingError("Please tick the box about your card to continue.");
+  // A tick given for other words is not one for these (as for a booked request).
+  if (paid && input.seen.cardTermsVersion !== undefined && input.seen.cardTermsVersion !== CARD_CONSENT_VERSION) {
+    throw new BookingError("The words about your card have changed since you opened this page. Please read them again.");
+  }
 
   let booking: Booking;
   try {
     booking = await db.transaction(async (tx) => {
+      // From the phone app: one sending at a time for one key, taken before the calendars (the order `askForCall` takes them in).
+      if (input.fromApp) await queueForKey(tx, customer.id, input.requestKey, { bounded: true });
       await lockCalendars(tx, [input.hostId, customer.id]);
       const [again] = await tx.select().from(schema.bookings).where(eq(schema.bookings.requestKey, input.requestKey));
       if (again) {
         if (again.customerId !== customer.id) throw new BookingError("This form is out of date. Please reload the page.");
         return again;
+      }
+      if (input.fromApp) {
+        // A key the app was already told "no request was made" for makes nothing now (see `askForCall`).
+        const [spent] = await tx
+          .select({ at: schema.spentRequestKeys.at })
+          .from(schema.spentRequestKeys)
+          .where(and(eq(schema.spentRequestKeys.customerId, customer.id), eq(schema.spentRequestKeys.requestKey, input.requestKey)));
+        if (spent) throw new BookingError(KEY_SPENT);
       }
       // Asking again replaces an instant request of theirs that never got past the card step (the form
       // was abandoned, or could not be shown): it never reached a host, and without this the person
@@ -732,11 +763,13 @@ export async function askNow(input: {
       const startsAt = latestInstantStart(now);
       const endsAt = new Date(startsAt.getTime() + input.lengthMinutes * 60_000);
       await checkMayAsk(tx, current, { customerId: customer.id, startsAt, lengthMinutes: input.lengthMinutes, totalCents, source: "now" }, now);
-      // (As for a booked request: plans/47, decision 9.)
-      const stopped = totalCents > 0 ? await whyNoNewPayment(tx, customer.id) : null;
+      // (As for a booked request: plans/47, decision 9; and in the phone app the sentence names no bank and no dispute.)
+      const stopped = totalCents > 0 ? await whyNoNewPayment(tx, customer.id, { forApp: input.fromApp === true }) : null;
       if (stopped) throw new BookingError(stopped);
       const taken = (await busyOf(tx, customer.id, now)).some((b) => b.start < takenUntil(endsAt) && b.end > now);
       if (taken) throw new BookingError(TAKEN_NOW);
+      // The last thing before a request is made: the app's key must still be alive (see `askForCall`).
+      if (input.fromApp && !requestKeyLives(input.requestKey, new Date())) throw new BookingError(KEY_TOO_OLD);
       const [draft] = await tx
         .insert(schema.bookings)
         .values({
@@ -753,6 +786,8 @@ export async function askNow(input: {
           note: "",
           stage: "card",
           source: "now",
+          // The period it is asked in, read with the host's calendar locked: the request belongs to it from here on.
+          nowPeriod: current.availablePeriod,
           requestKey: input.requestKey,
           cardConsentVersion: paid ? CARD_CONSENT_VERSION : null,
           cardConsentAt: paid ? now : null,
@@ -1030,14 +1065,15 @@ async function acceptInStep(tx: Tx, booking: Booking, at: Date): Promise<{ callI
   const instant = booking.source === "now";
   let { startsAt, endsAt } = booking;
   if (instant) {
-    // The host must still be available (on their page), and the call is timed from this moment.
+    // The host must still be available, in the very period this request was asked in, and the call is timed from
+    // this moment. A request left over from an earlier period is not accepted into a newer one (and so cannot end it).
     const offer = await offerOf(booking.hostId, tx);
-    if (!offer || !isAvailableNow(offer, at)) throw new BookingError("You are no longer available, so this request cannot be accepted.");
+    if (!offer || !isAvailableNow(offer, at) || offer.availablePeriod !== booking.nowPeriod) throw new BookingError("You are no longer available, so this request cannot be accepted.");
     startsAt = instantStart(at);
     endsAt = new Date(startsAt.getTime() + booking.lengthMinutes * 60_000);
     await tx.update(schema.busyEntries).set({ startsAt, endsAt: takenUntil(endsAt) }).where(and(eq(schema.busyEntries.bookingId, booking.id), eq(schema.busyEntries.userId, booking.customerId)));
     // One instant call at a time: being available ends with accepting. (And with it an announcement to followers that was still waiting, plans/31.)
-    await tx.update(schema.hostCalendars).set({ availableUntil: null, availableSeenAt: null, announceAt: null, updatedAt: at }).where(eq(schema.hostCalendars.userId, booking.hostId));
+    await tx.update(schema.hostCalendars).set({ availableUntil: null, availableSeenAt: null, availablePeriod: null, availablePlace: null, announceAt: null, updatedAt: at }).where(eq(schema.hostCalendars.userId, booking.hostId));
   }
 
   // The host is now taken for the call and the break after it. If they already are, the database refuses.
@@ -1195,25 +1231,37 @@ export async function endUnanswered(now: Date): Promise<number> {
  * Instant requests still waiting for a host who is no longer available (they
  * closed their page, switched off, accepted another call, or their connection
  * dropped) end at once, so no customer waits out the clock for someone who
- * has gone. Pass a host to do it for that host only.
+ * has gone. So does a request left over from an earlier period of a host who
+ * has switched on again since: it is not part of the period that runs now
+ * (plans/45-phone-apps/11-available-now.md, decision 2). Pass a host to do it
+ * for that host only.
  */
 export async function endInstantRequestsOfAbsentHosts(now: Date, onlyHostId?: string): Promise<number> {
   const waitingNow = and(eq(schema.bookings.stage, "waiting"), eq(schema.bookings.source, "now"));
-  const hosts = await db
-    .selectDistinct({ hostId: schema.bookings.hostId, availableUntil: schema.hostCalendars.availableUntil, availableSeenAt: schema.hostCalendars.availableSeenAt })
+  const rows = await db
+    .selectDistinct({
+      hostId: schema.bookings.hostId,
+      nowPeriod: schema.bookings.nowPeriod,
+      availableUntil: schema.hostCalendars.availableUntil,
+      availableSeenAt: schema.hostCalendars.availableSeenAt,
+      availablePeriod: schema.hostCalendars.availablePeriod,
+    })
     .from(schema.bookings)
     .leftJoin(schema.hostCalendars, eq(schema.hostCalendars.userId, schema.bookings.hostId))
     .where(and(waitingNow, onlyHostId ? eq(schema.bookings.hostId, onlyHostId) : undefined));
+  // The hosts with a request that is not part of a period that is running.
+  const hosts = [...new Set(rows.filter((row) => !(isAvailableNow(row, now) && row.nowPeriod === row.availablePeriod)).map((row) => row.hostId))];
   let ended = 0;
-  for (const host of hosts) {
-    if (isAvailableNow(host, now)) continue;
+  for (const hostId of hosts) {
     ended += await db.transaction(async (tx) => {
       // Under the host's calendar lock, like every other answer, and looked at again there:
       // the host may have come back, or accepted, a moment ago.
-      await lockCalendars(tx, [host.hostId]);
-      const [calendar] = await tx.select().from(schema.hostCalendars).where(eq(schema.hostCalendars.userId, host.hostId));
-      if (calendar && isAvailableNow(calendar, now)) return 0;
-      return (await endWaiting(tx, and(eq(schema.bookings.hostId, host.hostId), eq(schema.bookings.source, "now")), "ran_out", "the host is no longer available", now)).length;
+      await lockCalendars(tx, [hostId]);
+      const [calendar] = await tx.select().from(schema.hostCalendars).where(eq(schema.hostCalendars.userId, hostId));
+      const running = calendar && isAvailableNow(calendar, now) ? calendar : null;
+      // While a period runs, its own requests go on waiting; only what is left over from another period ends.
+      const leftOver = running ? sql`${schema.bookings.nowPeriod} is distinct from ${running.availablePeriod}::uuid` : undefined;
+      return (await endWaiting(tx, and(eq(schema.bookings.hostId, hostId), eq(schema.bookings.source, "now"), leftOver), "ran_out", "the host is no longer available", now)).length;
     });
   }
   return ended;

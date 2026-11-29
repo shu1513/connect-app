@@ -37,7 +37,9 @@ export function sameId(value: unknown): string {
  * of them changes on the screen (the host changed her price, say), the box is empty again.
  */
 export function tickedFor(summary: AppBookSummary | null): string | null {
-  if (!summary || summary.kind !== "ok" || summary.cardTerms === null) return null;
+  if (!summary || (summary.kind !== "ok" && summary.kind !== "now") || summary.cardTerms === null) return null;
+  // (A call right now has no time and no cancelling rule of the host's: the tick is for its words, its price and its length.)
+  if (summary.kind === "now") return JSON.stringify([summary.cardTerms, summary.cardTermsVersion, summary.seen.price, "now", summary.minutes, summary.price]);
   return JSON.stringify([summary.cardTerms, summary.cardTermsVersion, summary.seen.price, summary.seen.freeCancel, summary.startsAt, summary.minutes, summary.price]);
 }
 
@@ -47,14 +49,17 @@ export function isBookSummary(data: unknown): data is AppBookSummary {
   if (data.kind === "gone") return isText(data.button);
   if (data.kind === "own") return isText(data.words);
   if (data.kind === "confirm_id") return isText(data.words) && isText(data.small) && isText(data.button);
-  if (data.kind !== "ok") return false;
-  if (!isMoment(data.startsAt) || !isWhole(data.minutes) || !isText(data.hostTime) || !isText(data.price) || !isText(data.what) || !isText(data.pointsTitle) || !isTextOrNull(data.seller)) return false;
+  if (data.kind !== "ok" && data.kind !== "now") return false;
+  // A call right now (plans/45-phone-apps/11-available-now.md): no time, no note, and no cancelling rule to hand back.
+  const now = data.kind === "now";
+  if (!isWhole(data.minutes) || !isText(data.price) || !isText(data.what) || !isText(data.pointsTitle) || !isTextOrNull(data.seller)) return false;
+  if (!now && (!isMoment(data.startsAt) || !isText(data.hostTime))) return false;
   if (!Array.isArray(data.points) || !data.points.every(isSentence)) return false;
-  if (!isThing(data.note) || !isText(data.note.label) || !isWhole(data.note.max)) return false;
+  if (!now && (!isThing(data.note) || !isText(data.note.label) || !isWhole(data.note.max))) return false;
   if (!isTextOrNull(data.cardTerms) || !isTextOrNull(data.cardTermsVersion) || !isTextOrNull(data.idLine) || !isText(data.button) || !isId(data.requestKey)) return false;
   // The words beside the box and the version of those words come together, or not at all.
   if ((data.cardTerms === null) !== (data.cardTermsVersion === null)) return false;
-  return isThing(data.seen) && isWhole(data.seen.price) && isWhole(data.seen.freeCancel);
+  return isThing(data.seen) && isWhole(data.seen.price) && (now || isWhole(data.seen.freeCancel));
 }
 
 const isRating = (value: unknown): boolean => value === null || (isThing(value) && typeof value.average === "number" && typeof value.count === "number");
@@ -102,6 +107,9 @@ export function isBooking(data: unknown): data is AppBooking {
   if (!isThing(data) || !isId(data.id) || !(data.role === "customer" || data.role === "host") || !isText(data.title) || !isTextOrNull(data.hostHandle) || !isText(data.stage) || !isText(data.stageWords) || !isTextOrNull(data.reason)) return false;
   if (!isMoment(data.startsAt) || !isWhole(data.minutes) || !isThing(data.price) || !isText(data.price.label) || !isText(data.price.words)) return false;
   if (!(data.hearBy === null || (isThing(data.hearBy) && isText(data.hearBy.label) && isMoment(data.hearBy.at))) || !isTextOrNull(data.waitingWords) || !isTextOrNull(data.takeBack) || !isTextOrNull(data.notice)) return false;
+  // The countdown of a call asked for "now": both of its moments, and every one of its sentences.
+  const countdown = data.countdown;
+  if (countdown !== null && !(isThing(countdown) && isMoment(countdown.now) && isMoment(countdown.by) && isText(countdown.title) && isText(countdown.before) && isText(countdown.after) && isText(countdown.up) && isText(countdown.words))) return false;
   const sure = data.takeBackSure;
   if (sure !== null && !(isThing(sure) && isText(sure.words) && isText(sure.yes) && isText(sure.no))) return false;
   // A request that can be taken back always comes with the question to ask first.

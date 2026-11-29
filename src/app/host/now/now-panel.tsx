@@ -4,9 +4,12 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AboutCustomer } from "@/components/about-customer";
 import { HostPhoto } from "@/components/host-photo";
+import { clockOf, NOW_WORDS } from "@/lib/booking/now-words";
 
 type Request = { id: string; customerName: string; customerRating: string; idConfirmed: boolean; about: string | null; photoId: string | null; lengthMinutes: number; totalCents: number; respondBy: string };
-type Live = { on: boolean; availableUntil: string | null; requests: Request[] };
+/** `period`: the name of the period that runs. `mine`: this tab started it (only then does this page keep it alive, and end it by closing). */
+type State = { on: boolean; availableUntil: string | null; period: string | null; mine: boolean };
+type Live = State & { requests: Request[] };
 
 const POLL_MS = 3_000;
 const HEARTBEAT_MS = 5_000;
@@ -15,11 +18,19 @@ const STALE_MS = 15_000;
 
 /**
  * Says "I am gone" in a way the browser still delivers while the page is closing. It names the
- * availability period it is ending (by the moment that period runs until): the message can arrive
- * late, after a reload and a fresh switch-on, and must not end that new period.
+ * availability period it is ending, and this tab: the message can arrive late, after a reload and
+ * a fresh switch-on, and must not end that new period.
  */
-function sayGone(until: string) {
-  navigator.sendBeacon("/api/host/now", new Blob([JSON.stringify({ minutes: null, until })], { type: "application/json" }));
+function sayGone(period: string, place: string) {
+  navigator.sendBeacon("/api/host/now", new Blob([JSON.stringify({ minutes: null, period, place })], { type: "application/json" }));
+}
+
+/**
+ * A name this page makes up for its tab, new each time the page is opened. It is no secret: it only tells this
+ * tab from the host's other tabs and from her phone, so the server knows which place started a period.
+ */
+function newPlace(): string {
+  return typeof crypto !== "undefined" && typeof crypto.randomUUID === "function" ? crypto.randomUUID() : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`;
 }
 
 /** The device's clock, read when something happens (never while drawing). */
@@ -40,10 +51,18 @@ function secondsLeft(iso: string, now: number): number {
  * or leaving this page ends availability at once (the page says so as it
  * goes); if it cannot say so (a crash, a lost connection), the missing sign
  * of life ends it within 15 seconds.
+ *
+ * All of that only for a period this very tab switched on
+ * (plans/45-phone-apps/11-available-now.md, decision 2). A period that was
+ * started in another tab, or on the host's phone, is shown here with its
+ * requests and can be switched off here on purpose; this page's being open
+ * does not keep it alive, and its closing does not end it.
  */
 export function NowPanel(props: { initial: Live; durations: readonly number[] }) {
   const router = useRouter();
-  const [live, setLive] = useState<Live>(props.initial);
+  // A page that has only just been opened has started nothing: whatever runs was switched on somewhere else.
+  const [live, setLive] = useState<Live>({ ...props.initial, mine: false });
+  const [place] = useState(newPlace);
   const [problem, setProblem] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   // The clock for the countdowns. Empty until the page is running in the browser: a time worked out on the
@@ -62,14 +81,14 @@ export function NowPanel(props: { initial: Live; durations: readonly number[] })
     inFlight.current = true;
     const asked = switches.current;
     try {
-      const response = await fetch("/api/host/now", { cache: "no-store" });
+      const response = await fetch(`/api/host/now?place=${place}`, { cache: "no-store" });
       if (response.ok && asked === switches.current) setLive((await response.json()) as Live);
     } catch {
       // The next poll tries again.
     } finally {
       inFlight.current = false;
     }
-  }, []);
+  }, [place]);
 
   // The clock for the countdowns.
   useEffect(() => {
@@ -99,18 +118,22 @@ export function NowPanel(props: { initial: Live; durations: readonly number[] })
     };
   }, [refresh]);
 
-  // The sign of life, only while on.
+  // The sign of life, only while a period this tab started is on.
+  const keeping = live.on && live.mine;
   useEffect(() => {
-    if (!live.on) return;
+    if (!keeping) return;
     const asked = switches.current;
     const beat = async () => {
       try {
-        const response = await fetch("/api/host/now", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ heartbeat: true }) });
+        const response = await fetch("/api/host/now", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ heartbeat: true, place }) });
         if (!response.ok || asked !== switches.current) return;
-        const state = (await response.json()) as { on: boolean; availableUntil: string | null };
-        if (state.on) setConfirmedAt(clock());
-        // The server says it is over (the time ran out, or the signs of life stopped for too long).
-        else setLive((current) => ({ ...current, on: false, availableUntil: null }));
+        const state = (await response.json()) as State;
+        // (Reading the answer takes a moment too: a switch pressed meanwhile makes it an old answer.)
+        if (asked !== switches.current) return;
+        if (state.on && state.mine) setConfirmedAt(clock());
+        // The server says it is over (the time ran out, or the signs of life stopped for too long), or that the
+        // period that runs now is another place's.
+        else setLive((current) => ({ ...current, on: state.on, availableUntil: state.availableUntil, period: state.period, mine: state.mine }));
       } catch {
         // No connection: the warning below appears once the last confirmation is old.
       }
@@ -118,18 +141,18 @@ export function NowPanel(props: { initial: Live; durations: readonly number[] })
     void beat();
     const timer = setInterval(beat, HEARTBEAT_MS);
     return () => clearInterval(timer);
-  }, [live.on]);
+  }, [keeping, place]);
 
-  // Leaving ends availability at once. `pagehide` is the tab closing, reloading or going to another
-  // site; the cleanup is moving to another page inside Connect, where the browser fires nothing.
-  const on = useRef(live.on ? live.availableUntil : null);
+  // Leaving ends availability at once, if this tab started the period that runs. `pagehide` is the tab closing,
+  // reloading or going to another site; the cleanup is moving to another page inside Connect, where the browser fires nothing.
+  const on = useRef(keeping ? live.period : null);
   useEffect(() => {
-    on.current = live.on ? live.availableUntil : null;
-  }, [live.on, live.availableUntil]);
+    on.current = keeping ? live.period : null;
+  }, [keeping, live.period]);
   const shown = useRef(false);
   useEffect(() => {
     const leaving = () => {
-      if (on.current) sayGone(on.current);
+      if (on.current) sayGone(on.current, place);
     };
     shown.current = true;
     window.addEventListener("pagehide", leaving);
@@ -141,19 +164,19 @@ export function NowPanel(props: { initial: Live; durations: readonly number[] })
         if (!shown.current) leaving();
       }, 0);
     };
-  }, []);
+  }, [place]);
 
   async function setAvailability(minutes: number | null) {
     setBusy("availability");
     setProblem(null);
     try {
-      const response = await fetch("/api/host/now", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ minutes }) });
+      const response = await fetch("/api/host/now", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ minutes, place }) });
       const body = (await response.json()) as Partial<Live> & { error?: string };
       if (!response.ok) setProblem(body.error ?? "Something went wrong.");
       else {
         switches.current++;
         setConfirmedAt(clock());
-        setLive((current) => ({ ...current, on: Boolean(body.on), availableUntil: body.availableUntil ?? null }));
+        setLive((current) => ({ ...current, on: Boolean(body.on), availableUntil: body.availableUntil ?? null, period: body.period ?? null, mine: Boolean(body.mine) }));
       }
     } catch {
       setProblem("Could not reach Connect. Please try again.");
@@ -196,7 +219,7 @@ export function NowPanel(props: { initial: Live; durations: readonly number[] })
           {problem}
           {retryBlock && (
             <button type="button" onClick={() => answer(retryBlock, "block")} disabled={busy !== null} className="ml-3 rounded border border-red-600 px-3 py-1">
-              Try the block again
+              {NOW_WORDS.blockAgain}
             </button>
           )}
         </p>
@@ -207,29 +230,29 @@ export function NowPanel(props: { initial: Live; durations: readonly number[] })
           <>
             <p className="text-lg font-semibold">
               <span aria-hidden className="mr-2 inline-block h-3 w-3 rounded-full bg-green-600" />
-              You are available now
+              {NOW_WORDS.onHeading}
             </p>
             <p className="mt-1 text-sm opacity-80">
-              {left !== null && `For another ${Math.floor(left / 60)} min ${left % 60} s. `}Keep this page open and in view: closing or leaving it switches this off at
-              once, and so does leaving it hidden behind other tabs for a few minutes.
+              {left !== null && NOW_WORDS.forAnother(left)}
+              {live.mine ? NOW_WORDS.keepOpen("website") : NOW_WORDS.elsewhere("website")}
             </p>
-            {now !== null && now - confirmedAt > STALE_MS && (
+            {live.mine && now !== null && now - confirmedAt > STALE_MS && (
               <p role="alert" className="mt-2 text-sm text-red-600">
                 Connect has not heard from this page for a while. Check your internet connection: you may no longer be shown as available.
               </p>
             )}
             <button type="button" onClick={() => setAvailability(null)} disabled={busy === "availability"} className="mt-3 rounded border border-neutral-500 px-3 py-1.5 text-sm">
-              I am no longer available
+              {NOW_WORDS.off}
             </button>
           </>
         ) : (
           <>
-            <p className="text-lg font-semibold">You are not available right now</p>
-            <p className="mt-1 text-sm opacity-80">Say for how long. Your page then shows &quot;Available now&quot; and people can ask for a call right away.</p>
+            <p className="text-lg font-semibold">{NOW_WORDS.offHeading}</p>
+            <p className="mt-1 text-sm opacity-80">{NOW_WORDS.offWords}</p>
             <div className="mt-3 flex flex-wrap gap-2 text-sm">
               {props.durations.map((minutes) => (
                 <button key={minutes} type="button" onClick={() => setAvailability(minutes)} disabled={busy === "availability"} className="rounded bg-green-700 px-3 py-1.5 font-medium text-white">
-                  Available for {minutes >= 60 ? `${minutes / 60} hour${minutes > 60 ? "s" : ""}` : `${minutes} minutes`}
+                  {NOW_WORDS.duration(minutes)}
                 </button>
               ))}
             </div>
@@ -238,9 +261,9 @@ export function NowPanel(props: { initial: Live; durations: readonly number[] })
       </section>
 
       <section className="mt-6" aria-live="polite">
-        <h2 className="text-lg font-semibold">Asking for a call now ({live.requests.length})</h2>
+        <h2 className="text-lg font-semibold">{NOW_WORDS.requestsHeading(live.requests.length)}</h2>
         {live.requests.length === 0 ? (
-          <p className="mt-2 text-sm opacity-70">{live.on ? "Nobody yet. This page updates by itself." : "Switch on availability to receive requests."}</p>
+          <p className="mt-2 text-sm opacity-70">{live.on ? NOW_WORDS.nobodyYet : NOW_WORDS.switchOnFirst}</p>
         ) : (
           <ul className="mt-3 space-y-3">
             {live.requests.map((request) => {
@@ -259,30 +282,29 @@ export function NowPanel(props: { initial: Live; durations: readonly number[] })
                   </p>
                   {request.about && <AboutCustomer name={request.customerName} text={request.about} />}
                   <p className="mt-1 text-sm opacity-80">
-                    {seconds === null ? "" : seconds > 0 ? `Answer within ${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}. ` : "Time is up; this request is ending. "}
-                    Accepting starts the call in about a minute and takes you to it.
+                    {seconds === null ? "" : seconds > 0 ? `${NOW_WORDS.answerWithinBefore}${clockOf(seconds)}${NOW_WORDS.answerWithinAfter}` : NOW_WORDS.timeUp}
+                    {NOW_WORDS.acceptHint}
                   </p>
                   <div className="mt-3 flex gap-3 text-sm">
                     <button type="button" onClick={() => answer(request.id, "accept")} disabled={busy !== null} className="rounded bg-blue-600 px-4 py-2 font-medium text-white">
-                      Accept and start
+                      {NOW_WORDS.accept}
                     </button>
                     <button type="button" onClick={() => answer(request.id, "decline")} disabled={busy !== null} className="rounded border border-neutral-500 px-4 py-2">
-                      Decline
+                      {NOW_WORDS.decline}
                     </button>
                     <button type="button" onClick={() => setConfirmBlock(request.id)} disabled={busy !== null} className="rounded border border-red-600 px-4 py-2 text-red-600">
-                      Decline and block
+                      {NOW_WORDS.declineAndBlock}
                     </button>
                   </div>
                   {/* Asked on the page itself: a browser's own "are you sure" box would freeze this page, signs of life included. */}
                   {confirmBlock === request.id && (
                     <p className="mt-3 text-sm">
-                      Decline this call and block {request.customerName}? They will not be able to ask you for a call again. You can undo a block on your
-                      account page.{" "}
+                      {NOW_WORDS.blockSure(request.customerName, "website")}{" "}
                       <button type="button" onClick={() => answer(request.id, "block")} disabled={busy !== null} className="ml-2 rounded bg-red-600 px-3 py-1 font-medium text-white">
-                        Yes, decline and block
+                        {NOW_WORDS.blockYes}
                       </button>
                       <button type="button" onClick={() => setConfirmBlock(null)} className="ml-3 underline underline-offset-2">
-                        No
+                        {NOW_WORDS.blockNo}
                       </button>
                     </p>
                   )}
