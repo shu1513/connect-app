@@ -1,6 +1,6 @@
 # Phone apps, part 10b: refunds after a call
 
-**Status:** a plan only. Written 20 November 2026 by the builder alone. Part of plan 45. Made
+**Status:** built on 28 November 2026 (see "As built" at the end). Written 20 November 2026 by the builder alone. Part of plan 45. Made
 when Astra's check split the first draft of part 10. It moves money back and forth, so it is
 kept small and apart. Brought up to date on 27 November 2026, after the website changed (the
 list is at the end).
@@ -107,3 +107,92 @@ changed by one comment only. What changed in this plan:
    already shows an unknown outcome as unknown.
 
 This plan is read against the code once more on the day it is built.
+
+## As built (28 November 2026)
+
+**Who built it.** A second Claude, started from the terminal on the founder's credits with a
+written brief, wrote the first version in one run (31 minutes); the builder of this plan read
+its money code line by line against the website's code before it, ran the check scripts and
+walked the phones.
+
+**What was built,** decision by decision:
+
+- *1:* the app's reading (`src/lib/app-door/refund.ts`) always reads a call as "not the
+  founder", and every step decides `as: "host"`, never with an admin sign-in. No address closes
+  a request.
+- *2:* six addresses under `/api/app/calls/[id]/refund`: the box; the connection record for a
+  customer about to ask; ask (`askForRefund`); answer before the money is taken
+  (`answerRequest`); "no refund" after (`declineRequest`); and give back, with or without a
+  request. The last one calls `giveMoneyBack` (`src/lib/refunds/give-back.ts`), into which the
+  website's own refund step moved whole, with its checks in the same order; the website's
+  action now calls it too.
+- *3:* each payment in the host's answer says which moment it is in and carries only that
+  moment's form: what to CHARGE before the money is taken, what to GIVE BACK after. The app's
+  own check of the answer refuses one that carries both.
+- *3a:* after collection the payment carries the server's sentence and no form.
+- *4:* a money step sent without "sure" changes nothing and answers with the question to ask,
+  the amount in it as the server read it; sent again with "sure" it is carried out. The
+  number of a give-back's form comes from the server and is kept until there is a clear answer,
+  so that a second try is counted once.
+- *5:* the connection record is worded once for the website and the app, and comes to the
+  customer with the mark of exactly that record, which goes back with the request.
+- *6:* "this payment belongs to this call, and this person is its host" is asked inside the
+  one shared step.
+
+**The website's box** (`refund-request.tsx`), the give-back form on each receipt, a refund's
+message line and the notices of the three actions now draw from one reading
+(`src/lib/call-page/refund.ts`) and one words file (`refund-words.ts`). The founder's own
+lines and the close button stay on the page as they were.
+
+**Different from the plan, or the builder's own reading:**
+
+- *The questions before a money step are new sentences* ("Refund $4.00 to the customer? A
+  refund cannot be taken back afterwards."): the website asks nothing once more, so there was
+  no sentence of its to use.
+- *All three money steps ask the server for their question first,* because a typed amount
+  cannot be in a sentence that was sent beforehand.
+- *After collection the app shows the sentence the money step would refuse with;* the website
+  shows no sentence there, only no form.
+- *In place of words a person at Connect typed* the app says "The reason is on the Connect
+  website, on this call's results page." (Part 10 had planned "... in the email we sent you":
+  only a customer is sent one, and a host reads this sentence too.)
+- *The connection record says "browser"* ("as Cory's own browser reported it") in the app too:
+  it is the website's sentence, word for word. A person who was in the call on a phone reads
+  it as well; put right for both the day somebody minds.
+- *"Not known yet"* (the outcome cannot be read, or a refund is written down without Stripe's
+  number) is answered like a server that was not reached; the app shows the sentence it was
+  sent beforehand, with "Look again".
+
+**Checks.** `app-refunds-check` is new (about 45 checks, with real holds, a real charge and a
+real refund in Stripe's test mode) and passed on its first run; `refunds-check`,
+`app-results-check`, `payments-check` and `member-calls-check` pass. Lint, the type check and
+the unit tests pass for the website and the app.
+
+## On the phones (28 November 2026)
+
+Calls made for the walk between the two test people, each with a real hold in Stripe's test
+mode, ended and attended in full.
+
+**Android test phone, as the customer:** "Ask for a refund ... until Nov 29, 8:43 PM. Hana Host
+decides. One request per call."; "The connection was bad" showed the call's connection record
+first, then "Your request was sent. The host has been told and decides."; on a second call
+"Something else" without a sentence was refused with "Please write a sentence about what went
+wrong.", and with one it was sent and stood as "You asked for a refund on ...".
+
+**As the host** (two calls made with the two test people's roles swapped, so that the phone's
+person is their host): a waiting request with its three choices; "Charge less: at most" with 5
+typed; the question "Send this answer? The call itself: charge at most $5.00. An answer cannot
+be changed afterwards."; after "Send answer" the request stood as answered and the payment as
+"Charged $5.00 of $13.33, lowered by the host." (taken at Stripe's test mode). On a call whose
+money had been taken: "Refund to the customer (US dollars, up to $13.33)", 4 typed, "Refund
+$4.00 to the customer? A refund cannot be taken back afterwards.", then "The refund of $4.00
+was sent to the customer." and the form said "up to $9.33" (the refund is in Stripe's test
+mode with its number).
+
+**iPhone simulator, as the customer:** the request that was sent, with its connection record.
+
+Not seen on a phone: "no refund" after the money was taken; a member's call; a collected
+payment; "not known yet" (the check script plays the first three; the last needs Stripe to
+time out). One thing of the test phone, not of the app: Android's own "Try out your stylus"
+sheet opened over a text field once and took the typing; it is switched off on the test phone.
+
