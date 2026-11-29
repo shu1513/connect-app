@@ -753,6 +753,7 @@ export type AppEndedScreen = {
   title: string;
   lines: string[];
   what: string;
+  /** `money`: for the customer of a call that is charged, that a report does not change the charge. Null for everyone else. */
   report: { label: string; what: string; money: string | null };
   /**
    * `done`: this person has blocked the other one already; `doneWords` says so and nothing more, and the button (then

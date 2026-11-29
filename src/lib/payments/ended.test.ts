@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { chargedSeconds, customerLeftFree, hostThereAt, HOST_THERE_LEEWAY_SECONDS, restIsCharged, type EndedNow } from "./ended";
+import { chargedSeconds, customerLeftFree, hostThereAt, HOST_THERE_LEEWAY_SECONDS, lowers, restIsCharged, type EndedNow } from "./ended";
 import { attendanceChargeCents } from "./pricing";
 
 const pressed = (over: Partial<EndedNow>): EndedNow => ({ by: "customer", wholeSaid: true, loweredByReport: false, beforeStart: false, lateToCancel: false, hostThere: true, ...over });
@@ -12,9 +12,17 @@ describe("whether the rest of the booking is charged", () => {
     expect(restIsCharged("host", pressed({ by: "host" }))).toBe(false);
     expect(restIsCharged("host", pressed({ by: "host", beforeStart: true, lateToCancel: true }))).toBe(false);
   });
-  it("his report lowered it: no, whatever else is true", () => {
+  it("the call carries the mark of an earlier report that lowered it: no, whatever else is true", () => {
     expect(restIsCharged("host", pressed({ loweredByReport: true }))).toBe(false);
     expect(restIsCharged("host", pressed({ loweredByReport: true, beforeStart: true, lateToCancel: true }))).toBe(false);
+  });
+  it("which marks mean 'by the minutes': both lowered ones; not lowered, nothing and anything else do not", () => {
+    expect(lowers("minutes")).toBe(true);
+    expect(lowers("minutes_uncounted")).toBe(true);
+    expect(lowers("whole")).toBe(false);
+    expect(lowers(null)).toBe(false);
+    expect(lowers(undefined)).toBe(false);
+    expect(lowers("something else")).toBe(false);
   });
   it("he was never told that it costs his whole booked time (his booking was made under the earlier words): no", () => {
     expect(restIsCharged("host", pressed({ wholeSaid: false }))).toBe(false);

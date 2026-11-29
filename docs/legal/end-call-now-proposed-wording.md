@@ -14,6 +14,13 @@ them: the button is "End call now" and the money settles by itself.
 
 The open questions behind this wording are in `docs/for-the-lawyer.md`, section 25.
 
+**Changed on 28 November 2026 (plan 57, `plans/57-a-report-is-not-about-money.md`).** Until then
+a customer who ended a call and then reported the host paid only for the minutes, and a guard
+watched for customers who did that again and again. The founder took that rule back: one person's
+word, true or not, should not take most of a host's pay for time she had kept free. A report is
+about safety, not about money. The passages about a report lowering the charge and about the
+guard were taken out below.
+
 ## What the app does (so the wording can be checked against it)
 
 - In a call each person has one button, "End call now". It ends the call for both at once, and
@@ -34,13 +41,10 @@ The open questions behind this wording are in `docs/for-the-lawyer.md`, section 
     before that moment, plus the rest of the booking. Time he waited for the host is not charged.
     If the host was not in the call when he ended it, the rest of the booking is not charged.
     If he ended it before the booked start, it is charged as his cancelling at that moment would
-    have been;
-  - ended by the customer, who then reports the host from that call before the money is taken:
-    only the time the call lasted, as if the host had ended it.
-- A report by a host changes nothing about the money. No report can raise a charge.
-- A customer whose reports after ending a call have changed a call from "the whole booking" to
-  "the minutes" 3 times among his last 5 booked calls: a further report no longer lowers his charge. His report and the block still go
-  through. He is told at once. The founder is told once.
+    have been.
+- A report changes nothing about the money, whoever makes it and whoever ended the call. It is
+  saved, blocks, and reaches the team. The screen with "Report" tells a customer whose call is
+  charged: "A report does not change what this call is charged."
 - Nothing is charged under 50 cents. The refund request to the host, the host's refund and
   Connect's refund all remain.
 
@@ -54,8 +58,8 @@ The open questions behind this wording are in `docs/for-the-lawyer.md`, section 
 
 **A new rule, or a sentence in the rule about honesty:**
 
-> **Report only what happened.** A report must be true. Making a report you know to be untrue,
-> for example to pay less for a call, breaks these rules and can mean a paused or closed account.
+> **Report only what happened.** A report must be true. Making a report you know to be untrue
+> breaks these rules and can mean a paused or closed account.
 
 ## 2. Terms of Service
 
@@ -85,18 +89,11 @@ The open questions behind this wording are in `docs/for-the-lawyer.md`, section 
 >   the host was not in the call when you ended it you do not pay for the rest of the booking.
 >   If you end it before its booked start, it is charged as a cancellation at that moment would
 >   be (section 6).
-> - **If you end it because of something the host did, and you report the host from that call
->   before the money is taken** (about a day after the call), you pay only for the time the call
->   lasted, as if the host had ended it. A report made later does not change the charge by
->   itself; you can still ask for a refund (section 9).
 >
 > 8.4 Time you added during the call follows the same rule.
 >
-> 8.5 A report must be true (Community Rules). To protect hosts, we look at how often a
-> customer's reports after ending a call have lowered what they paid. If that has happened 3
-> times among your last 5 booked calls, a further report made after ending a call does not lower
-> the charge for that call. Your report is still read and the person is still blocked, and we
-> tell you at once. You can ask for a refund as always.
+> 8.5 Reporting a person is about safety. A report does not change what a call is charged. If
+> something went wrong on a call, you can ask for a refund (section 9).
 >
 > 8.6 We do not decide these charges one by one. Nothing here limits a refund we or the host
 > choose to give, or a right the law gives you.
@@ -109,13 +106,8 @@ either person") is taken out, and a new section says what happens instead:**
 > 8.x **A call that one of you ends.** If you end a booked call with "End call now", you are paid
 > for your time in the call up to that moment. If the customer ends it, they are charged their
 > whole booked time (your time in the call, and the rest of the booking), unless you were not in
-> the call at that moment. If the customer ends it and then reports you from that call before
-> the money is taken, they are charged only for your time in the call up to that moment, as if
-> you had ended it. This is applied automatically: we do not examine the report before the
-> charge is made, and you are not told who reported you. The most this can cost you is the
-> difference between the whole booking and the time you gave. A customer whose reports have
-> lowered their charge several times loses that for further calls (Payment Terms, section 8.5).
-> If you believe a report about you was untrue, write to us.
+> the call at that moment. A report about you does not change what you are paid for a call. The
+> customer can ask you for a refund, as for any call (Payment Terms, section 9).
 
 **Section 8.3 keeps its other grounds**, among them a charge "for a call that broke the Community
 Rules", which covers a refund we decide after reading a report.

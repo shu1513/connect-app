@@ -6,15 +6,16 @@
  * For almost every call it is the rule that always held: the seconds that count by the call's own
  * rule, inside the stretch this payment pays for, at the call's price. The one addition is a
  * booked call the customer ended with "End call now": then "the rest of the booking" is charged
- * too, unless a report of his lowered it (the rules are in ended.ts).
+ * too (the rules are in ended.ts). A report changes nothing about that
+ * (plans/57-a-report-is-not-about-money.md); only a call that an earlier report did lower, and
+ * that carries the mark of it, keeps its lower amount.
  */
 import { db } from "@/db";
 import type { Call, Payment } from "@/db/schema";
 import { countedWindow } from "@/lib/attendance/calc";
 import { loadAttendance } from "@/lib/attendance/load";
 import { roomOpensAt } from "@/lib/calls";
-import { lowers } from "@/lib/safety/end-guard";
-import { chargedSeconds, customerLeftFree, hostThereAt, restIsCharged, type EndedNow } from "./ended";
+import { chargedSeconds, customerLeftFree, hostThereAt, lowers, restIsCharged, type EndedNow } from "./ended";
 import { attendanceChargeCents, countedSeconds } from "./pricing";
 import { cancellationOutcome } from "./rules";
 

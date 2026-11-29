@@ -2,7 +2,6 @@
  * The sentences of the report form and of its thank-you: one set for the website's page
  * (src/app/report) and for the phone app's screen (plans/45-phone-apps/09-the-call.md).
  */
-import { END_WORDS } from "@/lib/call-page/end-words";
 
 export const REPORT_TEXT_MAX = 2000;
 
@@ -22,11 +21,13 @@ export type ReportBlock = "none" | "done" | "done_unsure" | "not_done" | "unknow
  * (which has a "Block" button) or, when all went as it should, on the home page as before. The
  * report's number is in every one of them. Each sentence stands by itself and names no button:
  * the phone app shows the same sentence, and has no such button on that screen.
+ *
+ * `money`: for the customer of a charged call that was ended with "End call now", the sentence that
+ * a report does not change the charge (`END_WORDS.thanksNoMoney`, worked out in report-form.ts).
+ * It is put after the thank-you; every other report says nothing about money.
  */
-export function reportNotice(outcome: { reference: number; block: ReportBlock; callsNotCancelled: number; endEffect?: string | null; endPartly?: boolean; endTooLate?: boolean }): { notice: string; needsReceipt: boolean } {
+export function reportNotice(outcome: { reference: number; block: ReportBlock; callsNotCancelled: number }, money: string | null = null): { notice: string; needsReceipt: boolean } {
   const said = reportSaid(outcome);
-  // A customer's report after his own "End call now" also says what it did to that call's charge (plans/51).
-  const money = outcome.endTooLate ? END_WORDS.thanksTooLate : outcome.endEffect === "whole" ? END_WORDS.thanksNotLowered : outcome.endEffect === "minutes" || outcome.endEffect === "minutes_uncounted" ? (outcome.endPartly ? END_WORDS.thanksLoweredPartly : END_WORDS.thanksLowered) : null;
   return money ? { notice: `${said.notice} ${money}`, needsReceipt: said.needsReceipt } : said;
 }
 
