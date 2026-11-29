@@ -392,3 +392,25 @@ the sheet's place), "Cancel now" with its question, then "Resume" once more on t
 screen: a new month was made and Stripe's sheet opened, where it could not before. Then the
 switch was turned to "off" in the test database with that card step open: it was ended
 ("app_switch"), nothing charged.
+
+## CodeRabbit's review (29 November 2026): seven remarks, all minor
+
+**Taken (made by a second Claude on the API credits, checked here):**
+
+1. *"Cancel now" compared the shown month before the lock* (Astra had said so too): the month
+   the member was shown is now compared once the membership's lock is held, on the website
+   and in the app.
+2. *The founder's counts after a turn of the switch:* a month that was given up or cancelled
+   is no longer counted as "already sent", and card steps beyond the batch of 500 are counted
+   as left.
+3. *The screen forgot the month of a finished card sheet when "Pay" was pressed again:* it is
+   kept until the server has answered.
+4. *The check script* makes sure the server uses its own database before it makes an account.
+5. *The receipt's total said "is on its way back to your card"* for everything still to be
+   paid back, also what is only owed or could not be sent yet (Astra had said so too). It now
+   reads "is still to be paid back to your card", on the website and in the app; the lines
+   under it say how each amount stands.
+
+**Left as it is:** a card step ended by a turn of the switch counts as ended before Stripe has
+confirmed the cancellation. It is ended in our record first, and the helper lets the hold go
+if Stripe cannot be told at that moment, as for every ended month.
