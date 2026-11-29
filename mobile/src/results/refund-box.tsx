@@ -55,6 +55,8 @@ export function RefundBox({ id, refund, onSettled }: { id: string; refund: AppRe
    * the question names the amount that is really at stake, whatever was typed into the field meanwhile.
    */
   const kept = useRef(new Map<string, { paymentId: string; amount: string; message: string; requestId: string }>());
+  /** The numbers of forms that got a clear answer: such a form is used up, and the next press needs the form of a fresh reading. */
+  const spent = useRef(new Set<string>());
 
   const { request } = refund;
   const toCharge = refund.payments.filter((payment) => payment.charge !== null);
@@ -127,7 +129,8 @@ export function RefundBox({ id, refund, onSettled }: { id: string; refund: AppRe
    * `settled` is told whether the server gave a clear answer (carried out, or refused).
    */
   async function money(about: string, step: "answer" | "decline" | "give-back", body: Record<string, unknown>, notKnown: string, settled?: (done: boolean) => void, sending?: () => void) {
-    setSaid(null);
+    // (What was said about a give-back that still has no clear answer stays while it is tried again: also if the question is then answered with "no".)
+    if (!(step === "give-back" && kept.current.has(about))) setSaid(null);
     const still = watch();
     const first = await ask<AppRefundStep>(`${path}/${step}`, { body });
     if (!first.ok || !isRefundStep(first.data) || first.data.ask === null) {
@@ -184,6 +187,8 @@ export function RefundBox({ id, refund, onSettled }: { id: string; refund: AppRe
     const { paymentId } = payment;
     // One that was sent and not clearly answered goes again as it was; otherwise what the form holds now.
     const body = kept.current.get(paymentId) ?? { paymentId, amount: amounts[paymentId] ?? "", message: messages[paymentId] ?? "", requestId: payment.giveBack.requestId };
+    // A form that was already answered, on a screen that could not be read again since: nothing more is sent with its number.
+    if (spent.current.has(body.requestId)) return setSaid({ about: paymentId, words: refund.notConfirmed, again: true });
     void alone(paymentId, () =>
       money(
         paymentId,
@@ -193,6 +198,7 @@ export function RefundBox({ id, refund, onSettled }: { id: string; refund: AppRe
         (done) => {
           // Answered: the next press is a new request, with the number the next reading brings.
           kept.current.delete(paymentId);
+          spent.current.add(body.requestId);
           if (done) {
             setAmounts((all) => ({ ...all, [paymentId]: "" }));
             setMessages((all) => ({ ...all, [paymentId]: "" }));

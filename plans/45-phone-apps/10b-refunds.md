@@ -227,3 +227,16 @@ Not taken, with the reason:
   reported as failed, until that is settled.* All three are the website's own behaviour,
   unchanged by this part and the same on its page.
 - *Seven smaller points,* most about the check script (stronger lines, cleaning up at Stripe).
+
+## CodeRabbit (29 November 2026): five remarks, three taken
+
+- *Taken, on the app's screen:* a form that got a clear answer is used up, so that a screen
+  that could not be read again afterwards cannot send a second amount under the same number;
+  and what was said about a give-back with no clear answer stays on the screen when the host
+  tries again and then answers the question with "no".
+- *Taken, in part 15b's plan:* a link opens "that very kept time" only for someone who is
+  signed in; someone who signs in first lands on the host's page (the two sentences disagreed).
+- *Not taken:* the founder's record noting the amount of a refund that was refused before it
+  began, and the sentence "The money has not been taken yet" over a request's open charges.
+  Both are the website's own step and sentence, moved as they were.
+

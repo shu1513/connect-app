@@ -85,7 +85,9 @@ sees and books it in the app.
    an email. Part 17b (messages between two people) does not carry "From Connect" notices, so
    this part does not wait for it: the email's link and the website work as today; in the app
    the person finds the kept time in the box on the host's page. If a link or a notification
-   leads into the app, it opens that very kept time (a host can keep two for one person).
+   leads into the app for someone who is signed in, it opens that very kept time (a host can
+   keep two for one person); someone who has to sign in first lands on the host's page, where
+   the box lists each of them (decision 3).
    Nothing else "From Connect" comes into the app with it.
 6. **The price is the host's usual one, free or paid. (founder, 29 November 2026: "No, usual
    price")** A kept time is booked on the ordinary path of a one-to-one call, also by a
