@@ -4,7 +4,7 @@ import { StyleSheet, Text, View } from "react-native";
 import type { AppBookSent, AppBookSummary } from "../../../../src/lib/app-door/types";
 import { ask } from "@/lib/api";
 import { UNREACHABLE } from "@/lib/api-rules";
-import { chosenTime, isBookSummary, isId, tickedFor } from "@/lib/book-rules";
+import { chosenKept, chosenTime, isBookSummary, isId, tickedFor } from "@/lib/book-rules";
 import { useWatch } from "@/lib/here";
 import { localTime } from "@/lib/home-rules";
 import { chosenLength } from "@/lib/now-rules";
@@ -34,16 +34,18 @@ type Sent = { shown: Ready; note: string; ticked: boolean; body: Record<string, 
  * now, and shows the same things without a time and without a note.
  */
 export default function BookScreen() {
-  const params = useLocalSearchParams<{ handle?: string | string[]; start?: string | string[]; length?: string | string[]; now?: string | string[] }>();
+  const params = useLocalSearchParams<{ handle?: string | string[]; start?: string | string[]; length?: string | string[]; now?: string | string[]; kept?: string | string[] }>();
   // Only a handle of plain letters is asked for; anything else leads to no page.
   const handle = typeof params.handle === "string" && /^[A-Za-z0-9_-]+$/.test(params.handle) ? params.handle : "";
   const nowLength = params.now === "1" ? chosenLength(params.length) : null;
-  const time = params.now === "1" ? null : chosenTime(params.start, params.length);
+  // A time the host keeps for this person (plans/45-phone-apps/15b): its id alone says when it is and how long.
+  const kept = params.now === "1" ? null : chosenKept(params.kept);
+  const time = params.now === "1" || kept ? null : chosenTime(params.start, params.length);
   // A screen of its own for each host and each time: nothing typed or ticked for one is left standing for another.
-  return <OneSummary key={`${handle} ${time?.start} ${time?.length} ${nowLength}`} handle={handle} time={time} nowLength={nowLength} />;
+  return <OneSummary key={`${handle} ${time?.start} ${time?.length} ${nowLength} ${kept}`} handle={handle} time={time} nowLength={nowLength} kept={kept} />;
 }
 
-function OneSummary({ handle, time, nowLength }: { handle: string; time: { start: string; length: number } | null; nowLength: number | null }) {
+function OneSummary({ handle, time, nowLength, kept }: { handle: string; time: { start: string; length: number } | null; nowLength: number | null; kept: string | null }) {
   const colors = useColors();
   const { refresh: askOpening, opening } = useOpening();
   const me = opening.kind === "ready" ? (opening.start.me?.id ?? null) : null;
@@ -84,11 +86,11 @@ function OneSummary({ handle, time, nowLength }: { handle: string; time: { start
     // While a sending is unsettled, or done, the summary is not read again: what was sent stays on the screen.
     if (frozen.current) return;
     const mine = ++newest.current;
-    if (!handle || (!time && !nowLength)) {
+    if (!handle || (!time && !nowLength && !kept)) {
       setGone(true);
       return;
     }
-    const answer = await ask<AppBookSummary>(time ? `${path}?length=${time.length}&start=${encodeURIComponent(time.start)}` : `${path}?length=${nowLength}`);
+    const answer = await ask<AppBookSummary>(kept ? `${path}?kept=${kept}` : time ? `${path}?length=${time.length}&start=${encodeURIComponent(time.start)}` : `${path}?length=${nowLength}`);
     if (mine !== newest.current || frozen.current) return;
     if (answer.ok && isBookSummary(answer.data)) {
       if (answer.data.kind === "ok" || answer.data.kind === "now") key.current = answer.data.requestKey;
@@ -115,7 +117,7 @@ function OneSummary({ handle, time, nowLength }: { handle: string; time: { start
       setGone(false);
       setProblem(answer.ok ? UNREACHABLE : answer.message);
     }
-  }, [handle, time, nowLength, path, askOpening]);
+  }, [handle, time, nowLength, kept, path, askOpening]);
 
   // When the screen comes to the front: a request this screen has made is opened (its answer may have come while
   // another screen was in front); otherwise the summary is read, also on coming back from the ID check.
@@ -203,7 +205,7 @@ function OneSummary({ handle, time, nowLength }: { handle: string; time: { start
     if (!key.current) return null;
     const tick = ready.cardTerms ? { cardTerms: ticked, cardTermsVersion: ready.cardTermsVersion } : {};
     // A call right now is sent with its length alone: it has no time yet, and takes no note.
-    const body = ready.kind === "now" ? { length: ready.minutes, requestKey: key.current, ...tick, seen: ready.seen } : { start: ready.startsAt, length: ready.minutes, note, requestKey: key.current, ...tick, seen: ready.seen };
+    const body = ready.kind === "now" ? { length: ready.minutes, requestKey: key.current, ...tick, seen: ready.seen } : { start: ready.startsAt, length: ready.minutes, note, requestKey: key.current, ...tick, seen: ready.seen, ...(ready.kept ? { kept: ready.kept } : {}) };
     return { shown: ready, note: ready.kind === "now" ? "" : note, ticked, body };
   }
 
@@ -293,6 +295,12 @@ function OneSummary({ handle, time, nowLength }: { handle: string; time: { start
         {said ? <Notice>{said}</Notice> : null}
         {summary.kind === "gone" ? <Button label={summary.button} onPress={back} /> : null}
         {summary.kind === "own" ? <Words>{summary.words}</Words> : null}
+        {summary.kind === "taken" ? (
+          <>
+            <Words>{summary.words}</Words>
+            <Button label={summary.button} kind="plain" onPress={() => router.replace("/")} />
+          </>
+        ) : null}
         {summary.kind === "confirm_id" ? (
           <>
             <Words>{summary.words}</Words>

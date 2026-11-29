@@ -18,8 +18,18 @@ const MEMBER_REQUEST_LABEL: Record<string, string> = {
   ran_out: "not booked",
 };
 
+/**
+ * A request for a time the host kept for this person (plans/56): she has said yes already, so a card books the
+ * call (nothing is sent for an answer), and one that did not go through was not booked (nobody left it unanswered).
+ */
+const KEPT_REQUEST_LABEL: Record<string, string> = {
+  card: "card details needed to book it",
+  ran_out: "not booked",
+};
+
 /** How one of a person's own requests stands, in words. */
-export function requestWords(booking: { source: string; stage: string; endedReason: string | null }): string {
+export function requestWords(booking: { source: string; stage: string; endedReason: string | null; keptTimeId?: string | null }): string {
+  if (booking.keptTimeId && booking.source !== "member" && KEPT_REQUEST_LABEL[booking.stage]) return KEPT_REQUEST_LABEL[booking.stage];
   return (booking.source === "member" ? MEMBER_REQUEST_LABEL[booking.stage] : booking.endedReason === PASSED_OVER.ownCall ? PASSED_OVER.ownCall : REQUEST_LABEL[booking.stage]) ?? booking.stage;
 }
 

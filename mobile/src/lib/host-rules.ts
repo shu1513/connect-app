@@ -35,6 +35,9 @@ export function isHostPage(data: unknown): data is AppHostPage {
   const ask = data.ask;
   if (!isThing(ask) || !isText(ask.title) || !isText(ask.titleNotNow) || !isTextOrNull(ask.closed) || !isTextOrNull(ask.words) || !isLengths(ask.lengths) || !isNumberOrNull(ask.chosen) || !isTextOrNull(ask.noTimes)) return false;
   if (!Array.isArray(ask.starts) || !ask.starts.every(isMoment)) return false;
+  // The times she keeps for the person looking (plans/45-phone-apps/15b): each with its id as the server writes ids.
+  const kept = data.kept;
+  if (kept !== null && !(isThing(kept) && isText(kept.title) && isText(kept.words) && isText(kept.book) && isListOf(kept.list, (one) => isText(one.id) && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(one.id) && isMoment(one.startsAt) && isText(one.length)) && (kept.list as unknown[]).length > 0)) return false;
   const membership = data.membership;
   if (membership === null) return true;
   if (!isThing(membership) || !(membership.invitedUntil === null || isMoment(membership.invitedUntil))) return false;

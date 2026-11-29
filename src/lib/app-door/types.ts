@@ -337,6 +337,12 @@ export type AppHostPage = {
    */
   ask: { title: string; titleNotNow: string; closed: string | null; words: string | null; lengths: AppLength[]; chosen: number | null; starts: string[]; noTimes: string | null };
   /**
+   * The times this host keeps for the person looking that can be booked right now
+   * (plans/45-phone-apps/15b-a-time-kept-for-one-person.md, decision 2). Null when there is none. Each is booked
+   * on the booking screen, opened with its id.
+   */
+  kept: { title: string; words: string; book: string; list: Array<{ id: string; startsAt: string; length: string }> } | null;
+  /**
    * Everything about a membership with her, for this viewer. Null when there is nothing to show, or
    * when memberships are switched off for the apps (the page then reads as to someone who is no member).
    */
@@ -397,8 +403,12 @@ export type AppBookSummary =
   | { kind: "own"; title: string; words: string }
   /** The identity check comes first. */
   | { kind: "confirm_id"; title: string; words: string; small: string; button: string }
+  /** A time the host keeps for this person, who is already taken then by a request or call of their own: said, with a way to those, and nothing to send. */
+  | { kind: "taken"; title: string; words: string; button: string }
   | {
       kind: "ok";
+      /** For a time the host keeps for this person: its id, which goes back with the request. Null for any other time. */
+      kept: string | null;
       title: string;
       startsAt: string;
       minutes: number;
