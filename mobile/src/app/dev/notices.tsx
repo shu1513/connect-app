@@ -26,7 +26,7 @@ export default function NoticesTest() {
     setLines([
       `The phone allows notifications: ${may ? (may.granted ? "yes" : may.canAskAgain ? "not yet" : "no") : "could not be read"}`,
       `The app has asked before: ${(await noticesAskedBefore()) ? "yes" : "no"}`,
-      kept ? `Registered: yes${kept.ending ? ", and its ending is still owed to the server" : ""}` : "Registered: no",
+      kept ? `Registered: ${kept.confirmed ? "yes" : "asked, and the server has not answered yet"}${kept.ending ? ", and its ending is still owed to the server" : ""}` : "Registered: no",
       kept ? `Registration: ${kept.phone}` : "",
     ]);
   }, []);

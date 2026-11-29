@@ -146,9 +146,12 @@ function OneSummary({ handle, time, nowLength }: { handle: string; time: { start
       frozen.current = true;
       setUnsure(null);
       setMade(answer.data.id);
-      if (still()) router.replace(`/bookings/${answer.data.id}`);
-      // A request was sent: one of the two moments the app asks whether it may send notifications (once).
-      if (me) void askForNotices("customer", me);
+      if (still()) {
+        router.replace(`/bookings/${answer.data.id}`);
+        // A request was sent: one of the two moments the app asks whether it may send notifications (once). Only
+        // for the person who is still on this screen; one who has left it is not asked on another.
+        if (me) void askForNotices("customer", me);
+      }
     } else if (!answer.ok && again && answer.code !== "not_valid" && answer.code !== "not_found") {
       // An unsettled request was sent again and turned away at the door (paused, signed out, this copy too old),
       // before the server looked whether the first sending had arrived. What became of it is still not known: what

@@ -321,6 +321,20 @@ async function main() {
       const answer = JSON.stringify((await register(hana.jar, { address: address("hana"), platform: "android" })).json);
       check("the answer is the registration's own id and nothing else: no account id, no sign-in", keys(JSON.parse(answer)) === "phone" && !answer.includes(hana.id) && !answer.includes(row.sessionId));
 
+      // The phone names its registration's id itself, and keeps it before it asks: if the answer never arrives,
+      // it can still end what it registered.
+      const named = randomUUID();
+      const asNamed = await register(hana.jar, { address: address("named"), platform: "ios", phone: named });
+      const asNamedAgain = await register(hana.jar, { address: address("named"), platform: "ios", phone: named });
+      check("a phone that names its registration's id gets that very id, also when it asks again", (asNamed.json as AppPhoneRegistered | null)?.phone === named && (asNamedAgain.json as AppPhoneRegistered | null)?.phone === named && (await db.select().from(phones).where(eq(phones.address, address("named")))).length === 1);
+      const taken = await register(hana.jar, { address: address("named-2"), platform: "ios", phone: named });
+      const notAnId = await register(hana.jar, { address: address("named-3"), platform: "ios", phone: "mine" });
+      check("an id another registration already has is not used, and one that is no id is refused", isUuid((taken.json as AppPhoneRegistered | null)?.phone) && (taken.json as AppPhoneRegistered).phone !== named && (await phoneOf(named)).address === address("named") && refusal(notAnId) === "not_valid");
+      await asApp("/api/app/phones/end", { body: { phone: named, address: address("named") } });
+      check("ended by the id the phone made up, without ever having read an answer", (await phoneOf(named)).endedHow === "signed_out");
+      // (The second one goes too, so that she has one phone again for what follows.)
+      await asApp("/api/app/phones/end", { body: { phone: (taken.json as AppPhoneRegistered).phone, address: address("named-2") } });
+
       // Another person signs in on the same phone: the address moves, and what waited for the first person is not sent.
       const shared = await registered(hana.jar, "shared");
       await on(hana, PLACE);

@@ -196,9 +196,6 @@ export function NowProvider({ hosting, children }: { hosting: boolean; children:
     async (minutes: number | null) => {
       if (!place || acting.current) return;
       acting.current = true;
-      // Switching on is one of the two moments the app asks whether it may send notifications (once, with one
-      // sentence on why). Whatever the answer, she is switched on.
-      if (minutes !== null && me) await askForNotices("host", me);
       const mine = ++newest.current;
       setSaid(null);
       if (minutes !== null) setLapsed(false);
@@ -208,6 +205,9 @@ export function NowProvider({ hosting, children }: { hosting: boolean; children:
         owed.current = false;
         void look();
       }
+      // Having switched on is one of the two moments the app asks whether it may send notifications (once, with
+      // one sentence on why). Asked after the switching, which it neither holds up nor undoes.
+      if (minutes !== null && me) void askForNotices("host", me);
     },
     [place, take, look, me],
   );

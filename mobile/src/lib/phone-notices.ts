@@ -22,7 +22,7 @@ import { Alert, Platform } from "react-native";
 import type { AppNoticeOpened, AppPhoneRegistered } from "../../../src/lib/app-door/types";
 import { ask } from "./api";
 import { PLATFORM, TEST_SCREENS } from "./config";
-import { CHANNELS, isKeptPhone, isNoticeOpened, isUrgent, isUuid, leadsTo, makeStandIn, mayAsk, nextStep, noticeIdOf, NOW_SOUND, OVER, WHY, type KeptPhone } from "./phone-notice-rules";
+import { CHANNELS, isKeptPhone, isNoticeOpened, isUrgent, isUuid, leadsTo, makeId, mayAsk, nextStep, noticeIdOf, NOW_SOUND, OVER, WHY, type KeptPhone } from "./phone-notice-rules";
 
 /** This phone's registration, as the phone keeps it. */
 const KEPT_KEY = "connect.phone";
@@ -34,15 +34,14 @@ const STAND_IN_KEY = "connect.phone-stand-in";
 /** Marks a notification the app makes for itself, only to sound once while it is at the front. */
 const OWN_SOUND = "sound";
 
-// While the app is at the front. Someone asking for a call now is already on the screen there (lib/now.tsx
-// shows it and makes the phone vibrate), so the urgent alert itself stays away: no banner, and no half a minute
-// of ringing over a screen the host is looking at. Every other notification is shown as usual.
+// While the app is at the front. Someone asking for a call now is shown like every other notification, but
+// without its sound: no half a minute of ringing over a screen the host is looking at. (Where the app's own look
+// has already put the request on the screen, lib/now.tsx, the phone has vibrated and sounded once, plainly.)
 Notifications.setNotificationHandler({
   handleNotification: async (notification) => {
     const own = (notification.request.content.data as { own?: unknown } | undefined)?.own === OWN_SOUND;
     if (own) return { shouldShowBanner: false, shouldShowList: false, shouldPlaySound: true, shouldSetBadge: false };
-    const urgent = isUrgent(notification);
-    return { shouldShowBanner: !urgent, shouldShowList: !urgent, shouldPlaySound: !urgent, shouldSetBadge: false };
+    return { shouldShowBanner: true, shouldShowList: true, shouldPlaySound: !isUrgent(notification), shouldSetBadge: false };
   },
 });
 
@@ -91,6 +90,9 @@ async function allowed(): Promise<boolean> {
  * wrong here, the step the person was taking goes on.
  */
 export async function askForNotices(who: keyof typeof WHY, me: string): Promise<void> {
+  // One question at a time, whoever asks: two moments at once must not both pass the look below.
+  if (asking) return;
+  asking = true;
   try {
     const now = await Notifications.getPermissionsAsync();
     if (!mayAsk({ granted: now.granted, canAskAgain: now.canAskAgain, askedBefore: await noticesAskedBefore() })) return;
@@ -100,8 +102,11 @@ export async function askForNotices(who: keyof typeof WHY, me: string): Promise<
     if (got.granted) void syncPhone(me);
   } catch {
     // The phone could not be asked: nothing was refused, and nothing is registered.
+  } finally {
+    asking = false;
   }
 }
+let asking = false;
 
 // ---------------------------------------------------------------------------
 // This phone's registration
@@ -116,9 +121,15 @@ async function readKept(): Promise<KeptPhone | null> {
   }
 }
 
-async function writeKept(kept: KeptPhone | null): Promise<void> {
-  if (kept) await SecureStore.setItemAsync(KEPT_KEY, JSON.stringify(kept)).catch(() => {});
-  else await SecureStore.deleteItemAsync(KEPT_KEY).catch(() => {});
+/** Gives back whether the phone really kept it. */
+async function writeKept(kept: KeptPhone | null): Promise<boolean> {
+  try {
+    if (kept) await SecureStore.setItemAsync(KEPT_KEY, JSON.stringify(kept));
+    else await SecureStore.deleteItemAsync(KEPT_KEY);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 /** The address notifications for this phone are sent to, or null: see the note at the top of this file. */
@@ -127,7 +138,7 @@ async function addressOfThisPhone(): Promise<string | null> {
   try {
     const kept = await SecureStore.getItemAsync(STAND_IN_KEY);
     if (isUuid(kept)) return kept;
-    const made = makeStandIn();
+    const made = makeId();
     await SecureStore.setItemAsync(STAND_IN_KEY, made);
     return made;
   } catch {
@@ -143,6 +154,10 @@ let turn: Promise<void> = Promise.resolve();
  * every answer to the app's opening question, when someone signs out, and after permission was
  * given. An ending that could not be sent is kept on the phone and sent the next time; ending
  * needs no sign-in. Never throws.
+ *
+ * The phone makes up its registration's id and writes it down BEFORE it asks the server, and the
+ * server gives the row that id. So whatever becomes of the answer (lost on the way, the app
+ * closed in that moment), the phone can still name the registration when it has to be ended.
  */
 export function syncPhone(me: string | null): Promise<void> {
   turn = turn.then(() => sync(me)).catch(() => {});
@@ -158,15 +173,19 @@ async function sync(me: string | null): Promise<void> {
     if (step === "end" && kept) {
       // Noted first: if the app is closed before the server has heard, the ending is still owed when it opens again.
       if (!kept.ending) await writeKept({ ...kept, ending: true });
-      const ended = await ask<unknown>("/api/app/phones/end", { body: { phone: kept.phone, address: kept.address } });
-      if (!ended.ok) return;
+      const ended = await ask<{ ended?: unknown }>("/api/app/phones/end", { body: { phone: kept.phone, address: kept.address } });
+      // Only the server's own "ended" takes the owed ending away.
+      if (!ended.ok || ended.data?.ended !== true) return;
       await writeKept(null);
       continue;
     }
-    const address = await addressOfThisPhone();
+    // A try the server never answered is made again as it was; otherwise a new one is written down first.
+    const address = kept?.address ?? (await addressOfThisPhone());
     if (!address || me === null) return;
-    const registered = await ask<AppPhoneRegistered>("/api/app/phones", { body: { address, platform: PLATFORM } });
-    if (registered.ok && isUuid(registered.data?.phone)) await writeKept({ phone: registered.data.phone, address, userId: me, ending: false });
+    const mine: KeptPhone = kept ?? { phone: makeId(), address, userId: me, confirmed: false, ending: false };
+    if (!kept && !(await writeKept(mine))) return;
+    const registered = await ask<AppPhoneRegistered>("/api/app/phones", { body: { address, platform: PLATFORM, phone: mine.phone } });
+    if (registered.ok && isUuid(registered.data?.phone)) await writeKept({ ...mine, phone: registered.data.phone, confirmed: true });
     return;
   }
 }
@@ -178,10 +197,17 @@ export const keptPhone = readKept;
 // A touched notification
 // ---------------------------------------------------------------------------
 
-/** Asks the server where a touched notification leads, and goes there. Anything but a whole answer leads to one sentence that says nothing of what it was. */
-async function follow(notice: string | null): Promise<void> {
+/**
+ * Asks the server where a touched notification leads, and goes there. Anything but a whole answer
+ * leads to one sentence that says nothing of what it was. `who` touched it, and `still`: their
+ * screens are still the ones that are open. An answer that comes back after they have gone is
+ * dropped: nothing of theirs is shown or opened on the next person's screens.
+ */
+async function follow(notice: string | null, who: string, still: () => boolean): Promise<void> {
   const kept = await readKept();
-  const answer = notice && kept && !kept.ending ? await ask<AppNoticeOpened>("/api/app/phones/notice", { body: { phone: kept.phone, notice } }) : null;
+  const mine = kept && kept.confirmed && !kept.ending && kept.userId === who ? kept : null;
+  const answer = notice && mine ? await ask<AppNoticeOpened>("/api/app/phones/notice", { body: { phone: mine.phone, notice } }) : null;
+  if (!still()) return;
   if (!answer || !answer.ok || !isNoticeOpened(answer.data)) {
     Alert.alert("Connect", answer && !answer.ok && answer.code === "unreachable" ? answer.message : OVER);
     return;
@@ -202,7 +228,9 @@ async function follow(notice: string | null): Promise<void> {
  */
 export function useTouchedNotices(who: string | null | undefined): void {
   const followed = useRef<string | null>(null);
+  const open = useRef(who);
   useEffect(() => {
+    open.current = who;
     if (who === undefined) return;
     const touched = (response: Notifications.NotificationResponse | null) => {
       if (!response) return;
@@ -212,7 +240,7 @@ export function useTouchedNotices(who: string | null | undefined): void {
       followed.current = key;
       // The app's own sound carries nothing and leads nowhere.
       if ((response.notification.request.content.data as { own?: unknown } | undefined)?.own === OWN_SOUND) return;
-      void follow(noticeIdOf(response.notification.request.content.data));
+      void follow(noticeIdOf(response.notification.request.content.data), who, () => open.current === who);
     };
     // The touch that opened the app, if one did.
     touched(Notifications.getLastNotificationResponse());

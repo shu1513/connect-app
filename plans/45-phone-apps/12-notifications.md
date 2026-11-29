@@ -732,9 +732,10 @@ Built by the plan's builder in the desktop session. One new package in the app,
     with this phone's own registration) and opens that screen, which asks the server itself.
     "Connect has written to you" shows the server's sentence. Anything else shows "That
     notification is no longer open." A touch made while nobody's screens are open is dropped.
-  - *Someone asking for a call now:* while the app is at the front the urgent alert stays
-    away (the request is on the screen, and the phone vibrates and sounds once, plainly); it
-    is taken off the phone when the app sees that nobody is asking any more.
+  - *Someone asking for a call now:* while the app is at the front the urgent alert is shown
+    without its sound (where the app's own look has put the request on the screen, the phone
+    vibrates and sounds once, plainly); it is taken off the phone when the app sees that
+    nobody is asking any more.
 - **`mobile/assets/sounds/call_now.wav`:** Connect's own sound, 29 seconds (an iPhone plays
   its default sound for anything longer than 30). A soft two-note chime made by a small
   script; the file can be swapped for any other of that length.
@@ -772,3 +773,48 @@ again while the ordinary ones stay.
 **Could not be tried here:** a notification that really arrives from the outside service, on
 either phone; Connect's sound heard by a person (the emulators' sound was not listened to);
 a locked real phone; signing out on the iPhone (it runs the same code as Android's).
+
+## Astra's look at the third piece (29 November 2026): "not ready", six points and three smaller
+
+**Taken:**
+
+- *A registration whose answer was lost could never be ended* (point 1). The server made the
+  row before the phone knew its id; if the answer was lost on the way and the person then
+  signed out with no connection, the phone had nothing to name, and the server would go on
+  sending to it. **Changed, on both sides:** the phone makes the registration's id up itself
+  and writes it down before it asks; the server gives the row that id (`POST /api/app/phones`
+  takes `phone`). A try the server never answered is made again under the same id, and is
+  ended like any other when its person leaves.
+- *A late answer could act on the next person's screens* (point 3). Maya touches a
+  notification, signs out, and Hana signs in before the server's answer is back: the answer
+  opened a screen on Hana's side. **Changed:** an answer is followed only while the screens
+  of the person who touched it are still the ones open, and only with that person's own
+  registration.
+- *The permission question at "switch on"* (point 5) stood between the press and the
+  switching, against that file's own order of steps. **Changed:** she is switched on first,
+  exactly as before this part, and asked right after.
+- *The permission question after a sent request* (point 4) could appear on another screen
+  when the answer came back late. **Changed:** it is asked only where the app also moves to
+  the sent request, for the person still on that screen.
+- *The urgent alert could vanish at the front with nothing shown* (point 6): a host who
+  switched on in a browser, with the phone open on another screen. **Changed, more simply
+  than proposed:** at the front the urgent alert is shown like any other, only without its
+  sound.
+- *Smaller:* one permission question at a time; an owed ending is only taken away on the
+  server's own "ended".
+
+**Left as it is, with the reason:**
+
+- *An owed ending is not sent the moment the connection comes back* (point 2), only when
+  the app next asks its opening question: when it is opened, comes back to the front (also
+  after the screen was locked), or somebody signs in. A phone left open, lit and untouched
+  on the sign-in screen while the connection returns is the case that waits.
+- *Smaller:* permission given at the camera check's "Join" registers the phone at the app's
+  next opening question, not at once.
+
+**Checked again after these:** `app-notices-check` (70 checks, with the phone's own id: used,
+kept when asked again, not used when another row has it, ended without an answer ever read)
+and `app-now-check`; the app's lint, type check and unit tests. On the phones again: both
+registered afresh under ids of their own making, which the server's rows carry; on the
+iPhone a pretend urgent push at the front shows as a banner, and a touched banner opens the
+call's screen.

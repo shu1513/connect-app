@@ -1,7 +1,7 @@
-import { CHANNELS, isKeptPhone, isUuid, makeStandIn, isNoticeOpened, isUrgent, leadsTo, mayAsk, nextStep, noticeIdOf, OVER, WHY, type KeptPhone } from "./phone-notice-rules";
+import { CHANNELS, isKeptPhone, isUuid, makeId, isNoticeOpened, isUrgent, leadsTo, mayAsk, nextStep, noticeIdOf, OVER, WHY, type KeptPhone } from "./phone-notice-rules";
 
 const ID = "0b6f7a52-1c3d-4e5f-8a9b-0c1d2e3f4a5b";
-const kept = (over: Partial<KeptPhone> = {}): KeptPhone => ({ phone: ID, address: "made-up-address", userId: "hana", ending: false, ...over });
+const kept = (over: Partial<KeptPhone> = {}): KeptPhone => ({ phone: ID, address: "made-up-address", userId: "hana", confirmed: true, ending: false, ...over });
 
 describe("this phone's registration", () => {
   it("is registered for whoever is signed in, once the phone allows notifications", () => {
@@ -9,6 +9,13 @@ describe("this phone's registration", () => {
     expect(nextStep(null, "hana", false)).toBe("nothing");
     expect(nextStep(null, null, true)).toBe("nothing");
     expect(nextStep(kept(), "hana", true)).toBe("nothing");
+  });
+
+  it("a try the server never answered is made again for the same person, and ended like any other when they leave", () => {
+    expect(nextStep(kept({ confirmed: false }), "hana", true)).toBe("register");
+    expect(nextStep(kept({ confirmed: false }), "hana", false)).toBe("nothing");
+    expect(nextStep(kept({ confirmed: false }), null, true)).toBe("end");
+    expect(nextStep(kept({ confirmed: false }), "maya", true)).toBe("end");
   });
 
   it("is ended when its person signed out, or somebody else is signed in, whatever the phone allows", () => {
@@ -19,15 +26,15 @@ describe("this phone's registration", () => {
     expect(nextStep(kept({ ending: true }), "hana", true)).toBe("end");
   });
 
-  it("a test build's made-up address has the shape the server takes for one", () => {
-    expect(isUuid(makeStandIn())).toBe(true);
-    expect(makeStandIn(() => 0)).toBe("00000000-0000-0000-0000-000000000000");
-    expect(makeStandIn()).not.toBe(makeStandIn());
+  it("an id of the phone's own making has the shape the server takes", () => {
+    expect(isUuid(makeId())).toBe(true);
+    expect(makeId(() => 0)).toBe("00000000-0000-0000-0000-000000000000");
+    expect(makeId()).not.toBe(makeId());
   });
 
   it("only a whole kept registration counts", () => {
     expect(isKeptPhone(kept())).toBe(true);
-    for (const broken of [null, "x", {}, { ...kept(), phone: "1" }, { ...kept(), address: "" }, { ...kept(), userId: 3 }, { ...kept(), ending: "no" }]) expect(isKeptPhone(broken)).toBe(false);
+    for (const broken of [null, "x", {}, { ...kept(), phone: "1" }, { ...kept(), address: "" }, { ...kept(), userId: 3 }, { ...kept(), ending: "no" }, { ...kept(), confirmed: undefined }]) expect(isKeptPhone(broken)).toBe(false);
   });
 });
 
