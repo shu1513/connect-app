@@ -147,6 +147,14 @@ describe("more time, as the phone app is told it: a number the customer types (\
     expect(minutesOf(other)).toEqual(run(5, 10));
     expect(other?.choices.every((choice) => choice.shown?.paidFrom === "membership")).toBe(true);
     expect(other?.range).toBe("Enter a whole number of minutes from 5 to 10.");
+    // A month that covers every quick choice but not everything that fits: the longer numbers are left out, and the
+    // line under the choices says why, not that "a longer request is paid by card".
+    const covered = asCustomer(standing(80, { addTime: { fits: 60, pricePer15Cents: 2000, membershipCovers: 30 } }), { stopped: STOPPED_IN_APP })?.ask;
+    expect(covered?.choices.map((choice) => choice.minutes)).toEqual([5, 10, 15]);
+    expect(minutesOf(covered?.other ?? null)).toEqual(run(5, 30));
+    expect(covered?.small).toBe(STOPPED_IN_APP);
+    // A month that covers everything that fits leaves nothing out: its own sentence stays.
+    expect(asCustomer(standing(80, { addTime: { fits: 20, pricePer15Cents: 2000, membershipCovers: 30 } }), { stopped: STOPPED_IN_APP })?.ask?.small).not.toBe(STOPPED_IN_APP);
     // Both at once leave nothing: not from the month (off for the apps), not by card.
     expect(otherOf(member, { stopped: STOPPED_IN_APP, membershipsOff: true })).toBeNull();
     // A free call asks for no money, so nothing is stopped.

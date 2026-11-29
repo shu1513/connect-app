@@ -180,9 +180,10 @@ async function main() {
       check("the request is on record as accepted, and a free call has no payment", (await extensionOf(asked.extensionId)).status === "accepted" && (await paymentsOfCall(callId)).length === 0);
       check("at the old end, the helper does not close the room: the call was made longer", (await closeCallIfDue(callId, new Date(booked.endsAt.getTime() + 1000))) === "not over");
       check("answering again changes nothing", await refusedWith(X.answerExtension({ extensionId: asked.extensionId, hostId: fred.id, accept: false, now: new Date(booked.endsAt.getTime() - 20_000) }), "no longer waiting"));
-      check("the customer cannot ask again until the last 2 minutes of the longer call", await refusedWith(ask(callId, cust, 5, 300), "last 2 minutes"));
+      check("the customer cannot ask again until the last 2 minutes of the longer call", await refusedWith(ask(callId, cust, 5, 121), "last 2 minutes"));
 
-      const again = await ask(callId, cust, 5, 60);
+      // (With exactly 2 minutes left asking is open: the new opening, end to end.)
+      const again = await ask(callId, cust, 5, 120);
       await answer(again.extensionId, callId, fred, true, 20);
       check("near the new end the call is made longer again, by 5 minutes", (await callOf(callId)).endsAt.getTime() === booked.endsAt.getTime() + 15 * MINUTE && (await bookingOf(callId)).lengthMinutes === 30);
     }

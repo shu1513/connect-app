@@ -365,7 +365,7 @@ async function main() {
       await whileDisputed(cust.id, host.id, async () => {
         const stopped = await live(id, cust.jar);
         check("with an open bank dispute no choice by card is offered: the sentence written for the apps stands there, and nothing else", stopped.more?.ask?.choices.length === 0 && stopped.more.ask.small === STOPPED_IN_APP && stopped.more.words === null, JSON.stringify(stopped.more));
-        check("and no number can be typed either: every one of them would be by card", stopped.more?.ask?.other === null, JSON.stringify(stopped.more?.ask?.other).slice(0, 160));
+        check("and no number can be typed either: every one of them would be by card", stopped.more?.ask?.other === null, String(JSON.stringify(stopped.more?.ask?.other)).slice(0, 160));
         check("that sentence names no bank and no dispute", !/bank|dispute/i.test(stopped.reply.text), stopped.reply.text.slice(0, 200));
         const refused = await askAs(id, cust.jar, { minutes: 10, shown: null });
         check("asked all the same, it is refused in that same sentence, with nothing written and nothing held", refusal(refused) === "not_valid" && sentence(refused) === STOPPED_IN_APP && (await requestsOf(id)).length === 0, `${refused.status} ${refused.text.slice(0, 160)}`);
@@ -374,6 +374,7 @@ async function main() {
       });
 
       // Asked as the app asks a typed number: with the entry the server sent for it, the way a quick choice is sent.
+      check("7 is among the numbers the server sent for typing", otherOf(more, 7) !== undefined);
       const asked = await askAs(id, cust.jar, otherOf(more, 7) ?? { minutes: 7, shown: null });
       const [request] = await requestsOf(id);
       const extra = request ? await paymentOfRequest(request.id) : undefined;

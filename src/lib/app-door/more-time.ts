@@ -87,8 +87,9 @@ function askFor(choices: MoreTimeChoices, membershipsOff: boolean, stopped: stri
   const other = typed.length > 0 ? { label: MORE_TIME_WORDS.other, fieldLabel: MORE_TIME_WORDS.otherLabel, ask: MORE_TIME_WORDS.ask, range: MORE_TIME_WORDS.otherRange(typed[0].minutes, typed[typed.length - 1].minutes), choices: typed } : null;
   const member = choices.membershipCovers !== undefined;
   let small: string;
-  if (stopped !== null && all.some(({ way }) => way === "card")) {
-    // A choice by card was left out because it would be refused: the server's sentence says so, and nothing else.
+  if (stopped !== null && wayOf(choices, choices.fits) === "card") {
+    // A number by card was left out because it would be refused: the server's sentence says so, and nothing else.
+    // (The longest number that fits is by card whenever any is: a membership's month pays up to a number, the card above it.)
     small = stopped;
   } else if (member && membershipsOff) {
     // With memberships off for the apps, a member's call has nothing to show here unless the server offers a number
