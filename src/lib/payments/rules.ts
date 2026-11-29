@@ -298,3 +298,17 @@ export function heldBack(input: {
   if (!input.readyAt || input.readyAt > input.now) return "not_yet";
   return null;
 }
+
+// ---------------------------------------------------------------------------
+// After the host has collected
+// ---------------------------------------------------------------------------
+
+/**
+ * What a host is told who tries to give money back after her share of the call was sent to her: only Connect can
+ * then (plans/46-part-3-money-owed.md). One sentence for a call paid by card and one for a member's call. Said by
+ * the step that refuses, and by the phone app in the place where the form to give back would otherwise be.
+ */
+export const COLLECTED_WORDS = {
+  card: "The host has already been paid for this call. A refund now has to go through support.",
+  member: "The host has already been paid for this call. Giving time back now has to go through support.",
+} as const;

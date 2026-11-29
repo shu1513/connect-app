@@ -7,8 +7,9 @@
  * A sentence that names an exact moment is given in parts: the website writes a moment in the
  * browser's time zone, the phone in its own.
  *
- * Not here, because the phone app does not get them: the project's box, the tip, the refund
- * request, a refund's message, "Write to", and the founder's own view.
+ * Not here, because the phone app does not get them: the project's box, the tip, "Write to", and
+ * the founder's own view. (A refund request and a refund's message have their own words, which
+ * the app is sent from an address of their own: refund-words.ts.)
  */
 import type { Payment } from "@/db/schema";
 import type { Interval } from "@/lib/attendance/calc";

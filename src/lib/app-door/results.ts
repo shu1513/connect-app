@@ -7,6 +7,7 @@
  * The answer is built field by field. No account id travels. Connect's fee, the host's share and
  * its payout are in the host's answer only. Nothing about a host's project or a tip is read for
  * it, nothing about asking for a refund, no message that went with a refund, and no "Write to".
+ * (A refund is its own answer, from its own address: refund.ts.)
  */
 import "server-only";
 import { WAITING_WORDS } from "@/lib/booking/waiting-words";

@@ -1,0 +1,373 @@
+import { useRef, useState } from "react";
+import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
+import type { AppRefund, AppRefundAsked, AppRefundLook, AppRefundPayment, AppRefundRecord, AppRefundStep } from "../../../src/lib/app-door/types";
+import { ask } from "@/lib/api";
+import { UNREACHABLE } from "@/lib/api-rules";
+import { useWatch } from "@/lib/here";
+import { isRefundAsked, isRefundLook, isRefundStep } from "@/lib/refund-rules";
+import { Button, Card, Field, Heading, Notice, TextLink, Words } from "@/ui/pieces";
+import { Sentence } from "@/ui/sentence";
+import { type, useColors } from "@/ui/theme";
+
+type Choice = "full" | "less" | "nothing";
+type Reason = NonNullable<AppRefund["ask"]>["reasons"][number];
+/** What the server said about the last step, shown in the part of the box it belongs to. `again`: it could not be told what became of it. */
+type Said = { about: string; words: string; again: boolean };
+
+/**
+ * A refund after a call (plans/45-phone-apps/10b-refunds.md), on the screen of the call's results:
+ * the customer's way to ask, where a request stands, the host's answer, and the host giving money
+ * back on her own. Which of these a person is shown, every sentence, every amount and every limit
+ * is the server's: the app holds no rule about money or time, and builds no sentence about them.
+ *
+ * The two moments are never mixed. Before the money is taken the host chooses what to CHARGE for
+ * each payment that has a `charge`; after, what to GIVE BACK of each payment that has a
+ * `giveBack`. A payment has one or the other, as the server sent it.
+ *
+ * Every answer about money is asked once more: the step is first sent without "sure", which
+ * changes nothing and brings back the server's question with the amounts as the server read them;
+ * only a "yes" sends it again to be carried out. When it cannot be told what became of a step,
+ * the box says exactly that, in the sentence the server sent beforehand, and offers to look
+ * again. It never says "refunded" by itself, and a second try of giving back goes out with the
+ * same request number as the first, so that it can only count once.
+ */
+export function RefundBox({ id, refund, onSettled }: { id: string; refund: AppRefund; onSettled: () => Promise<void> }) {
+  const colors = useColors();
+  const watch = useWatch();
+  const path = `/api/app/calls/${id}/refund`;
+  const [busy, setBusy] = useState<string | null>(null);
+  const [said, setSaid] = useState<Said | null>(null);
+  const acting = useRef(false);
+  // Asking: the reason chosen, the connection record that was shown for it, and the sentence typed.
+  const [reason, setReason] = useState<Reason | null>(null);
+  const [look, setLook] = useState<AppRefundLook | null>(null);
+  const [note, setNote] = useState("");
+  // Answering: what was chosen for each payment, the most to charge as it was typed, and the message.
+  const [choices, setChoices] = useState<Record<string, Choice>>({});
+  const [most, setMost] = useState<Record<string, string>>({});
+  const [message, setMessage] = useState("");
+  // Giving back: the amount as it was typed and the message, for each payment.
+  const [amounts, setAmounts] = useState<Record<string, string>>({});
+  const [messages, setMessages] = useState<Record<string, string>>({});
+  /** The request number each payment's form first went out with, kept until the server has given a clear answer to it. */
+  const kept = useRef(new Map<string, string>());
+
+  const { request } = refund;
+  const toCharge = refund.payments.filter((payment) => payment.charge !== null);
+  const toGiveBack = refund.payments.filter((payment) => payment.giveBack !== null || payment.collected !== null);
+
+  /** One thing at a time: a second press while something is on its way does nothing. */
+  async function alone(about: string, work: () => Promise<void>) {
+    if (acting.current) return;
+    acting.current = true;
+    setBusy(about);
+    try {
+      await work();
+    } finally {
+      acting.current = false;
+      setBusy(null);
+    }
+  }
+
+  /** The call's connection record as it stands now: shown before a request about the connection can be sent. */
+  async function showRecord(chosen: Reason) {
+    const answer = await ask<AppRefundLook>(`${path}/record`);
+    if (answer.ok && isRefundLook(answer.data)) {
+      setLook(answer.data);
+      setReason(chosen);
+      return;
+    }
+    setSaid({ about: "request", words: answer.ok ? UNREACHABLE : answer.message, again: false });
+    // No record for this person any more (the time to ask is over, or a request exists): the box is read again.
+    if (!answer.ok && answer.code !== "unreachable") await onSettled();
+  }
+
+  function choose(chosen: Reason) {
+    setSaid(null);
+    if (!chosen.record) {
+      setLook(null);
+      setReason(chosen);
+      return;
+    }
+    void alone("look", () => showRecord(chosen));
+  }
+
+  /** The customer sends the request. With the record, the mark of what was shown goes along: if the record has changed, nothing is sent and it is shown again. */
+  async function sendRequest(chosen: Reason) {
+    setSaid(null);
+    const answer = await ask<AppRefundAsked>(`${path}/ask`, { body: { reason: chosen.reason, note, seen: chosen.record ? (look?.seen ?? null) : null } });
+    if (answer.ok && isRefundAsked(answer.data)) {
+      const { state, notice } = answer.data;
+      if (state === "changed") {
+        await showRecord(chosen);
+        setSaid({ about: "request", words: notice, again: false });
+        return;
+      }
+      setReason(null);
+      setLook(null);
+      setNote("");
+      setSaid({ about: "request", words: notice, again: false });
+    } else if (!answer.ok && answer.code !== "unreachable") {
+      // Refused, in the server's sentence. What was typed stays.
+      setSaid({ about: "request", words: answer.message, again: false });
+    } else {
+      setSaid({ about: "request", words: refund.notConfirmed, again: true });
+    }
+    await onSettled();
+  }
+
+  /**
+   * One step about money. First the server is asked for its question, which changes nothing; the person is asked
+   * once more in exactly those words; and only a "yes", given while this screen is still the one in front, sends
+   * the step to be carried out. `notKnown` is the server's sentence for "it cannot be told what became of it";
+   * `settled` is told whether the server gave a clear answer (carried out, or refused).
+   */
+  async function money(about: string, step: "answer" | "decline" | "give-back", body: Record<string, unknown>, notKnown: string, settled?: (done: boolean) => void) {
+    setSaid(null);
+    const still = watch();
+    const first = await ask<AppRefundStep>(`${path}/${step}`, { body });
+    if (!first.ok || !isRefundStep(first.data) || first.data.ask === null) {
+      // Nothing was sent to be carried out: a refusal in the server's sentence, or the server could not be reached.
+      setSaid({ about, words: first.ok ? UNREACHABLE : first.message, again: false });
+      if (!first.ok && first.code !== "unreachable") await onSettled();
+      return;
+    }
+    if (!still()) return;
+    const question = first.data.ask;
+    const carryOut = () =>
+      alone(about, async () => {
+        const answer = await ask<AppRefundStep>(`${path}/${step}`, { body: { ...body, sure: true } });
+        if (answer.ok && isRefundStep(answer.data) && answer.data.notice !== null) {
+          setSaid({ about, words: answer.data.notice, again: false });
+          settled?.(true);
+        } else if (!answer.ok && answer.code !== "unreachable") {
+          setSaid({ about, words: answer.message, again: false });
+          settled?.(false);
+        } else {
+          // Neither carried out nor refused, as far as can be told from here.
+          setSaid({ about, words: notKnown, again: true });
+        }
+        await onSettled();
+      });
+    Alert.alert(question.title, question.words, [
+      { text: question.no, style: "cancel" },
+      {
+        text: question.yes,
+        onPress: () => {
+          if (still()) void carryOut();
+        },
+      },
+    ]);
+  }
+
+  const sendAnswer = () =>
+    alone("answer", () =>
+      money("request", "answer", { answers: toCharge.map((payment) => ({ paymentId: payment.paymentId, choice: choices[payment.paymentId] ?? "", max: most[payment.paymentId] ?? "" })), message }, refund.notConfirmed, (done) => {
+        if (done) setMessage("");
+      }),
+    );
+
+  const sendDecline = () =>
+    alone("decline", () =>
+      money("request", "decline", { message }, refund.notConfirmed, (done) => {
+        if (done) setMessage("");
+      }),
+    );
+
+  function giveBack(payment: AppRefundPayment) {
+    if (!payment.giveBack) return;
+    const { paymentId } = payment;
+    // The number this form first went out with is used again until the server has answered it clearly.
+    const requestId = kept.current.get(paymentId) ?? payment.giveBack.requestId;
+    kept.current.set(paymentId, requestId);
+    void alone(paymentId, () =>
+      money(paymentId, "give-back", { paymentId, amount: amounts[paymentId] ?? "", message: messages[paymentId] ?? "", requestId }, refund.refundNotKnown, (done) => {
+        // Answered: the next press is a new request, with the number the next reading brings.
+        kept.current.delete(paymentId);
+        if (done) {
+          setAmounts((all) => ({ ...all, [paymentId]: "" }));
+          setMessages((all) => ({ ...all, [paymentId]: "" }));
+        }
+      }),
+    );
+  }
+
+  const saying = (about: string) =>
+    said?.about === about ? (
+      <>
+        <Notice>{said.words}</Notice>
+        {said.again ? <Button label={refund.lookAgain} kind="plain" disabled={busy !== null} onPress={() => void alone("again", onSettled)} /> : null}
+      </>
+    ) : null;
+  const off = busy !== null;
+  const allChosen = toCharge.every((payment) => choices[payment.paymentId] !== undefined);
+
+  return (
+    <>
+      {refund.ask ? (
+        <Card>
+          <Heading>{refund.ask.title}</Heading>
+          <Sentence parts={refund.ask.intro} soft />
+          {saying("request")}
+          {reason === null ? (
+            refund.ask.reasons.map((one) => <Button key={one.reason} label={one.label} kind="plain" busy={busy === "look" && one.record} disabled={off} onPress={() => choose(one)} />)
+          ) : (
+            <>
+              {reason.record && look ? (
+                <>
+                  <Words>{look.intro}</Words>
+                  <Record record={look.record} />
+                </>
+              ) : null}
+              <Field label={reason.noteLabel} value={note} onChangeText={setNote} editable={!off} maxLength={refund.ask.noteMax} multiline numberOfLines={3} textAlignVertical="top" />
+              <Button label={refund.ask.send} busy={busy === "ask"} disabled={off} onPress={() => void alone("ask", () => sendRequest(reason))} />
+              <TextLink
+                label={refund.ask.no}
+                onPress={() => {
+                  setReason(null);
+                  setLook(null);
+                  setSaid(null);
+                }}
+              />
+            </>
+          )}
+        </Card>
+      ) : request ? (
+        <Card>
+          <Heading>{request.title}</Heading>
+          <Sentence parts={request.asked} />
+          {request.note ? <Words>{request.note}</Words> : null}
+          {request.decided ? (
+            <View>
+              <Sentence parts={request.decided.head} />
+              {request.decided.lines.map((line, index) => (
+                <Words key={index}>• {line}</Words>
+              ))}
+              {request.decided.small ? <Words soft>{request.decided.small}</Words> : null}
+            </View>
+          ) : null}
+          {request.message ? <Words>{request.message}</Words> : null}
+          {request.standing ? <Sentence parts={request.standing} soft /> : null}
+          {request.record ? <Record record={request.record} /> : null}
+          {request.recordGone ? <Words soft>{request.recordGone}</Words> : null}
+          {saying("request")}
+
+          {request.answer ? (
+            <>
+              <Sentence parts={request.answer.intro} />
+              {toCharge.map((payment) => {
+                const charge = payment.charge!;
+                const chosen = choices[payment.paymentId];
+                const row = (choice: Choice, label: string) => (
+                  <Pressable accessibilityRole="radio" accessibilityState={{ selected: chosen === choice, disabled: off }} accessibilityLabel={label} disabled={off} onPress={() => setChoices((all) => ({ ...all, [payment.paymentId]: choice }))} style={styles.row}>
+                    <View style={[styles.dot, { borderColor: chosen === choice ? colors.accent : colors.edge }]}>{chosen === choice ? <View style={[styles.dotIn, { backgroundColor: colors.accent }]} /> : null}</View>
+                    <Text style={[styles.words, { color: colors.text }]}>{label}</Text>
+                  </Pressable>
+                );
+                return (
+                  <View key={payment.paymentId} accessibilityRole="radiogroup" accessibilityLabel={charge.legend}>
+                    <Text style={[styles.strong, { color: colors.text }]}>{charge.legend}</Text>
+                    {row("full", charge.full)}
+                    {row("less", charge.less)}
+                    {chosen === "less" ? (
+                      <>
+                        <Field label={charge.lessField} value={most[payment.paymentId] ?? ""} onChangeText={(text) => setMost((all) => ({ ...all, [payment.paymentId]: text }))} editable={!off} keyboardType="decimal-pad" maxLength={12} />
+                        <Words soft>{charge.lessHint}</Words>
+                      </>
+                    ) : null}
+                    {row("nothing", charge.nothing)}
+                  </View>
+                );
+              })}
+              <Field label={request.answer.messageLabel} value={message} onChangeText={setMessage} editable={!off} maxLength={request.answer.messageMax} multiline numberOfLines={3} textAlignVertical="top" />
+              <Button label={request.answer.send} busy={busy === "answer" || busy === "request"} disabled={off || !allChosen} onPress={() => void sendAnswer()} />
+              <Words soft>{request.answer.small}</Words>
+            </>
+          ) : null}
+
+          {request.decline ? (
+            <>
+              <Words>{request.decline.intro}</Words>
+              <Field label={request.decline.messageLabel} value={message} onChangeText={setMessage} editable={!off} maxLength={request.decline.messageMax} multiline numberOfLines={3} textAlignVertical="top" />
+              <Button label={request.decline.button} kind="plain" busy={busy === "decline" || busy === "request"} disabled={off} onPress={() => void sendDecline()} />
+            </>
+          ) : null}
+        </Card>
+      ) : (
+        saying("request")
+      )}
+
+      {toGiveBack.map((payment) => (
+        <Card key={payment.paymentId}>
+          <Heading>{payment.title}</Heading>
+          {saying(payment.paymentId)}
+          {payment.giveBack ? (
+            <>
+              <Field label={payment.giveBack.label} value={amounts[payment.paymentId] ?? ""} onChangeText={(text) => setAmounts((all) => ({ ...all, [payment.paymentId]: text }))} editable={!off} keyboardType="decimal-pad" maxLength={12} />
+              <Field label={payment.giveBack.messageLabel} value={messages[payment.paymentId] ?? ""} onChangeText={(text) => setMessages((all) => ({ ...all, [payment.paymentId]: text }))} editable={!off} maxLength={payment.giveBack.messageMax} />
+              <Button label={payment.giveBack.button} kind="plain" busy={busy === payment.paymentId} disabled={off} onPress={() => giveBack(payment)} />
+              <Words soft>{payment.giveBack.hint}</Words>
+            </>
+          ) : payment.collected ? (
+            <Words>{payment.collected}</Words>
+          ) : null}
+        </Card>
+      ))}
+
+      {refund.givenBack.length > 0 ? (
+        <Card>
+          {refund.givenBack.map((line, index) => (
+            <Words key={index}>{line}</Words>
+          ))}
+        </Card>
+      ) : null}
+    </>
+  );
+}
+
+/** The call's connection record: for each of the two people, when they were connected, and about how long at each grade as each device reported it. */
+function Record({ record }: { record: AppRefundRecord }) {
+  const colors = useColors();
+  return (
+    <View style={[styles.record, { borderColor: colors.line }]}>
+      <Text style={[styles.strong, { color: colors.text }]}>{record.title}</Text>
+      <Words soft>{record.warning}</Words>
+      {record.unknown ? <Text style={[styles.strong, { color: colors.text }]}>{record.unknown}</Text> : null}
+      {record.people.map((person) => (
+        <View key={person.name} style={styles.person}>
+          <Text style={[styles.strong, { color: colors.text }]}>{person.name}</Text>
+          {person.none ? <Words soft>{person.none}</Words> : null}
+          {person.connections.map((connection, index) => (
+            <Sentence key={index} parts={connection} seconds />
+          ))}
+          <Text style={[styles.small, styles.bold, { color: colors.text }]}>{person.gradesTitle}</Text>
+          {person.rows.map((row) => (
+            <View key={row.label}>
+              <Text style={[styles.small, { color: colors.soft }]}>{row.label}</Text>
+              <View style={styles.cells}>
+                {row.cells.map((cell, index) => (
+                  <Text key={index} style={[styles.small, { color: colors.text }]}>
+                    {person.columns[index]}: {cell}
+                  </Text>
+                ))}
+              </View>
+            </View>
+          ))}
+        </View>
+      ))}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  small: { fontSize: type.small, lineHeight: 20 },
+  bold: { fontWeight: "700" },
+  row: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 44 },
+  dot: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, alignItems: "center", justifyContent: "center" },
+  dotIn: { width: 10, height: 10, borderRadius: 5 },
+  words: { flex: 1, fontSize: type.body, lineHeight: 22 },
+  strong: { fontSize: type.body, lineHeight: 22, fontWeight: "700" },
+  record: { borderWidth: 1, borderRadius: 12, padding: 12, gap: 8 },
+  person: { gap: 4 },
+  cells: { flexDirection: "row", flexWrap: "wrap", columnGap: 16 },
+});

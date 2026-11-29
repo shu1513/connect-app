@@ -15,7 +15,7 @@ import type { Payment } from "@/db/schema";
 import { addLedgerEntry, MoneyError, NotSentError, RECONCILE_AFTER_MS, runMoneyOperation, type OperationPlan, type Tx } from "./operations";
 import { cardPayment } from "./own";
 import { MIN_CHARGE_CENTS, splitAfterRefunds, splitCharge } from "./pricing";
-import { canMovePayment, decisionDeadline, readyToCollectAt } from "./rules";
+import { canMovePayment, COLLECTED_WORDS, decisionDeadline, readyToCollectAt } from "./rules";
 import { stripe } from "./stripe";
 
 export type FrozenTotals = { hostSeconds: number; customerSeconds: number; togetherSeconds: number };
@@ -430,7 +430,7 @@ export function refundPlan(input: RefundInput, refundId: string): OperationPlan<
       if (payment.status !== "charged" || payment.chargedCents === null) throw new MoneyError("Nothing has been charged for this call.");
       const collected = payment.transferStatus === "sent";
       if (collected) {
-        if (!(input.afterCollection && input.decidedAs === "admin")) throw new MoneyError("The host has already been paid for this call. A refund now has to go through support.");
+        if (!(input.afterCollection && input.decidedAs === "admin")) throw new MoneyError(COLLECTED_WORDS.card);
         if (!input.reason?.trim()) throw new MoneyError("Say why Connect refunds this in the host's place: the host is told the reason.");
       }
       // (Never while the share is on its way to the host: a payment has one money action in flight at a time, so a

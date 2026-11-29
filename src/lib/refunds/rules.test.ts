@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { recordVisibleTo } from "./rules";
+import { checkedAnswer, recordVisibleTo, RequestError, typedCents } from "./rules";
 
 const nobody = { founder: false, requestReason: null, canStillAsk: false };
 
@@ -23,5 +23,48 @@ describe("who may open a call's quality record", () => {
     expect(recordVisibleTo({ ...nobody, role: "admin", founder: true, requestReason: "other" })).toBe(true);
     expect(recordVisibleTo({ ...nobody, role: "admin", founder: true, requestReason: "connection" })).toBe(true);
     expect(recordVisibleTo({ ...nobody, role: "host", founder: true, requestReason: "other" })).toBe(true);
+  });
+});
+
+describe("an amount somebody typed, in dollars", () => {
+  it("is read as whole cents", () => {
+    expect(typedCents("12.50")).toBe(1250);
+    expect(typedCents("7")).toBe(700);
+    expect(typedCents("0.5")).toBe(50);
+  });
+  it("an empty field, or none, is nothing; something that is no number is not read at all", () => {
+    expect(typedCents("")).toBe(0);
+    expect(typedCents(null)).toBe(0);
+    expect(typedCents("12,50")).toBeNull();
+    expect(typedCents("a lot")).toBeNull();
+  });
+});
+
+describe("the answer given for one charge", () => {
+  const card = { id: "p1", kind: "card", bookedCents: 4000 };
+  const refusal = (answers: Parameters<typeof checkedAnswer>[1], payment = card) => {
+    try {
+      checkedAnswer(payment, answers);
+      return null;
+    } catch (error) {
+      return error instanceof RequestError ? error.message : "another error";
+    }
+  };
+  it("in full and nothing carry no amount", () => {
+    expect(checkedAnswer(card, [{ paymentId: "p1", choice: "full", maxCents: 0 }])).toEqual({ choice: "full", maxCents: null });
+    expect(checkedAnswer(card, [{ paymentId: "p1", choice: "nothing", maxCents: 900 }])).toEqual({ choice: "nothing", maxCents: null });
+  });
+  it("less: from 50 cents up to a cent under the price", () => {
+    expect(checkedAnswer(card, [{ paymentId: "p1", choice: "less", maxCents: 50 }])).toEqual({ choice: "less", maxCents: 50 });
+    expect(checkedAnswer(card, [{ paymentId: "p1", choice: "less", maxCents: 3999 }])).toEqual({ choice: "less", maxCents: 3999 });
+    expect(refusal([{ paymentId: "p1", choice: "less", maxCents: 49 }])).toMatch(/less than 50 cents/);
+    expect(refusal([{ paymentId: "p1", choice: "less", maxCents: null }])).toMatch(/less than 50 cents/);
+    expect(refusal([{ paymentId: "p1", choice: "less", maxCents: 4000 }])).toMatch(/not less than the price/);
+    expect(refusal([{ paymentId: "p1", choice: "less", maxCents: 10 }], { ...card, kind: "member_call" })).toMatch(/from a membership/);
+  });
+  it("a charge without an answer, or with one that is no choice, is refused", () => {
+    expect(refusal([])).toBe("Choose an answer for each charge.");
+    expect(refusal([{ paymentId: "another", choice: "full" }])).toBe("Choose an answer for each charge.");
+    expect(refusal([{ paymentId: "p1", choice: "refund" }])).toBe("Choose an answer for each charge.");
   });
 });

@@ -1,18 +1,17 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { giveTimeBack } from "@/lib/membership/give-back";
 import { withNotice } from "@/lib/notice";
-import { callForParticipant, paymentToRefund } from "@/lib/payments/access";
+import { callForParticipant } from "@/lib/payments/access";
 import { recordAdminAction } from "@/lib/safety/audit";
-import { refundPayment } from "@/lib/payments/actions";
-import { refundAnswer, refundOutcome } from "@/lib/payments/founder-refund";
+import { REFUND_WORDS } from "@/lib/call-page/refund-words";
 import { RESULTS_WORDS } from "@/lib/call-page/results-words";
 import { CALL_WORDS, cancelledWords } from "@/lib/call-page/words";
 import { cancelCallWith, CancelChangedError } from "@/lib/payments/cancel";
 import { MoneyError, OutcomeUnknownError } from "@/lib/payments/operations";
 import { rateCall, RatingError } from "@/lib/ratings/ratings";
-import { answerRequest, askForRefund, closeRequest, declineRequest, MESSAGE_MAX, RequestError } from "@/lib/refunds/requests";
+import { giveMoneyBack } from "@/lib/refunds/give-back";
+import { answerRequest, askForRefund, closeRequest, declineRequest, RequestError, typedCents } from "@/lib/refunds/requests";
 import { getSignedIn, isAdminSession, requireUser } from "@/lib/session";
 
 function message(error: unknown): string {
@@ -68,11 +67,6 @@ export async function refundAction(formData: FormData) {
   const user = await requireUser();
   const callId = String(formData.get("callId") ?? "");
   const paymentId = String(formData.get("paymentId") ?? "");
-  const dollars = Number(formData.get("amount"));
-  // The message to the customer that goes with the refund. They see it beside the refund and in the email about it.
-  const reason = String(formData.get("reason") ?? "").replace(/\s+/g, " ").trim().slice(0, MESSAGE_MAX) || null;
-  // Made when the form was shown. Sending the same form twice cannot refund twice.
-  const requestId = String(formData.get("requestId") ?? "");
 
   // A refund by the founder needs a full admin login (second step included).
   const admin = await isAdminSession(await getSignedIn());
@@ -80,55 +74,22 @@ export async function refundAction(formData: FormData) {
   const back = admin && !access ? "/admin" : `/calls/${callId}/results`;
 
   let notice: string;
-  // What the admin record says about it: the amount the form named, until the refund's own line says otherwise.
-  let recorded = `$${Number.isFinite(dollars) ? dollars.toFixed(2) : "?"}`;
   try {
-    // The host of this very call, or the founder, and only for a payment that belongs to this call.
-    const found = await paymentToRefund({ callId, paymentId, userId: user.id, adminLogin: admin });
-    if (found === "not_allowed") throw new MoneyError("Only the host of this call can refund it.");
-    if (found === "not_found") throw new MoneyError("Payment not found.");
-    const { decidedAs } = found;
-    if (!Number.isFinite(dollars) || dollars <= 0) throw new MoneyError("Enter an amount to refund.");
-    if (found.payment.kind === "member_call") {
-      // Paid from a membership: the time goes back into the membership, or its money to the member's card. Nothing is refunded at Stripe by this step.
-      const to = await giveTimeBack({ paymentId, amountCents: Math.round(dollars * 100), decidedBy: user.id, decidedAs, reason, requestId });
-      notice = to === "free" ? "The time was given back. It is in the member's membership again." : "The time was given back. Its money will be paid back to the member's card.";
-    } else {
-      // Whatever the call says or throws, the answer is read from what was written down: a refund that was begun has
-      // its line. "Nothing was changed, try again" is only ever said when there is no line at all.
-      let refused: string | null = null;
-      let unclear = false;
-      try {
-        await refundPayment({ paymentId, amountCents: Math.round(dollars * 100), decidedBy: user.id, decidedAs, reason, requestId });
-      } catch (error) {
-        if (error instanceof MoneyError) refused = error.message;
-        else {
-          unclear = true;
-          if (!(error instanceof OutcomeUnknownError)) console.error("[payments] a refund failed", error);
-        }
-      }
-      const read = await refundOutcome(requestId).then(
-        (found) => ({ outcome: found }),
-        (error) => {
-          console.error("[payments] what came of a refund could not be read", error);
-          return null;
-        },
-      );
-      const outcome = read?.outcome ?? null;
-      const notKnown = "The refund was asked for, and what came of it could not be confirmed just now. Look at the payment before you try again: it may have gone through.";
-      notice = !read
-        ? notKnown
-        : outcome && outcome.paymentId !== paymentId
-          ? "That form is no longer valid. Reload the page and try again."
-          : // No line, and the call ended in something that was not a plain refusal: then it is not known either.
-            !outcome && unclear
-            ? notKnown
-            : refundAnswer(outcome, decidedAs === "admin" ? "founder" : "host", refused);
-      // For the admin record: the amount that was written down, and where it stands.
-      if (outcome && outcome.paymentId === paymentId) recorded = `$${(outcome.amountCents / 100).toFixed(2)} (${outcome.status === "done" ? "given back" : outcome.status === "in_progress" ? "on its way" : "refused by Stripe"})`;
-    }
-    if (decidedAs === "admin") {
-      await recordAdminAction({ adminId: user.id, action: "refund", targetId: paymentId, detail: recorded }).catch((error) => {
+    // Who may, which payment, the amount and the money step itself: one function, which the phone app's address
+    // calls too (src/lib/refunds/give-back.ts). The form's own id is made when the form is shown: sending the same
+    // form twice cannot refund twice.
+    const done = await giveMoneyBack({
+      callId,
+      paymentId,
+      userId: user.id,
+      adminLogin: admin,
+      amount: formData.get("amount"),
+      reason: String(formData.get("reason") ?? ""),
+      requestId: String(formData.get("requestId") ?? ""),
+    });
+    notice = done.words;
+    if (done.decidedAs === "admin" && done.recorded !== null) {
+      await recordAdminAction({ adminId: user.id, action: "refund", targetId: paymentId, detail: done.recorded }).catch((error) => {
         console.error("[admin] a refund could not be written to the admin record", error);
         // What came of the refund stays as it was said; only this is added.
         notice = `${notice} It could not be written to the admin record: please note it by hand.`;
@@ -147,7 +108,7 @@ export async function refundAction(formData: FormData) {
 function requestProblem(error: unknown): string {
   if (error instanceof RequestError) return error.message;
   console.error("[refunds] action failed", error);
-  return "We could not confirm what happened. Reload this page to see where the request stands before trying again.";
+  return REFUND_WORDS.notConfirmed(false);
 }
 
 /** The customer asks for a refund. Who they are comes from the login; the call, the reason and their sentence from the form. */
@@ -168,8 +129,8 @@ export async function askRefundAction(formData: FormData) {
     if (outcome === "changed") {
       // What is sent is what was seen: the record is shown again as it now stands.
       to = `${page}?ask=connection`;
-      notice = "The connection record changed while you were looking at it (a late message from the video service). Nothing was sent. Here it is as it stands now: please look again and send your request if you still want to.";
-    } else notice = "Your request was sent. The host has been told and decides. You will get an email with the answer.";
+      notice = REFUND_WORDS.recordChanged;
+    } else notice = REFUND_WORDS.sent;
   } catch (error) {
     notice = requestProblem(error);
   }
@@ -195,12 +156,11 @@ export async function answerRequestAction(formData: FormData) {
       .filter((key) => key.startsWith("choice:"))
       .map((key) => {
         const paymentId = key.slice("choice:".length);
-        const dollars = Number(formData.get(`max:${paymentId}`));
-        return { paymentId, choice: String(formData.get(key)), maxCents: Number.isFinite(dollars) ? Math.round(dollars * 100) : null };
+        return { paymentId, choice: String(formData.get(key)), maxCents: typedCents(formData.get(`max:${paymentId}`)) };
       });
     if (who.as === "admin") await recordAdminAction({ adminId: who.userId, action: "refund request answered in the host's place", targetId: callId });
     await answerRequest({ callId, by: who.userId, as: who.as, answers, message: String(formData.get("message") ?? "") });
-    notice = "Your answer was saved and the customer has been told. The payment below shows the amount once it has been applied.";
+    notice = REFUND_WORDS.answerSaved;
   } catch (error) {
     notice = requestProblem(error);
   }
@@ -216,7 +176,7 @@ export async function declineRequestAction(formData: FormData) {
     if (!who) throw new RequestError("Only the host of this call can answer.");
     if (who.as === "admin") await recordAdminAction({ adminId: who.userId, action: "refund request declined in the host's place", targetId: callId });
     await declineRequest({ callId, by: who.userId, as: who.as, message: String(formData.get("message") ?? "") });
-    notice = "Your answer was saved and the customer has been told.";
+    notice = REFUND_WORDS.declineSaved;
   } catch (error) {
     notice = requestProblem(error);
   }

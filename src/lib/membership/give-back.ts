@@ -23,6 +23,7 @@ import { db, schema } from "@/db";
 import { currentSplit } from "@/lib/payments/actions";
 import { addLedgerEntry, lockPayment, MoneyError } from "@/lib/payments/operations";
 import { splitAfterRefunds } from "@/lib/payments/pricing";
+import { COLLECTED_WORDS } from "@/lib/payments/rules";
 import { queueTimeBackEmail } from "@/lib/refunds/emails";
 import { lockMonthsOfCall } from "./locks";
 import { finishIfSettled, giveUsedBack } from "./months";
@@ -73,7 +74,7 @@ export async function giveTimeBack(input: {
     // A form that explained another outcome than this press would have gives nothing back.
     if (input.shownCollected !== undefined && input.shownCollected !== collected) throw new MoneyError(collected ? "The host has collected her share of this call since this page was drawn. Nothing was given back. Look at the form again: giving time back now makes her owe her share of it back." : "This page is out of date. Nothing was given back. Look at the form again.");
     if (collected) {
-      if (!(input.afterCollection && input.decidedAs === "admin")) throw new MoneyError("The host has already been paid for this call. Giving time back now has to go through support.");
+      if (!(input.afterCollection && input.decidedAs === "admin")) throw new MoneyError(COLLECTED_WORDS.member);
       if (!input.reason?.trim()) throw new MoneyError("Say why Connect gives this time back in the host's place: the host is told the reason.");
     }
     const [row] = await tx
