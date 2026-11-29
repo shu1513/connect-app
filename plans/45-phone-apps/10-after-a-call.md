@@ -294,3 +294,16 @@ Not taken, with the reason:
   leads to the results of a call still to come.
 - *Three more lines of the check script* (the email offer, both tip figures in both answers,
   a Stripe cancellation that fails while cleaning up): small, and the same in its siblings.
+
+## CodeRabbit (28 November 2026): four remarks, one taken
+
+- *Taken:* two more lines of the check script could trip over a call's number that happens to
+  hold the letters "fee"; all three now set such numbers aside first.
+- *Not taken, three remarks about the shared reading* (`gatherResults`): reading the payments
+  and their refunds in one database snapshot, taking "a refund was asked for" from one of the
+  two readings of the request instead of the other, and handing the page's clock to the
+  attendance reading. All three describe the website's page exactly as it read before this
+  part: the reading was moved, not rewritten, so that what the website shows cannot change
+  with it. Each needs two things to happen in the same instant, and the next reading of the
+  page puts it right; nothing here takes or moves money.
+

@@ -115,6 +115,8 @@ function asBrowser(path: string, options: { body?: unknown; jar?: Jar } = {}): P
 const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 const refusal = (reply: Reply) => (reply.json as Refusal | null)?.error?.code ?? `no code, status ${reply.status}`;
 const sentence = (reply: Reply) => (reply.json as Refusal | null)?.error?.message ?? `no sentence, status ${reply.status}`;
+/** An answer's text without the numbers of calls and people in it: a number can hold "fee" by chance (its letters are a to f), and a test for a word must not trip over it. */
+const noIds = (text: string) => text.replace(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi, "");
 const keys = (value: unknown) => Object.keys((value ?? {}) as object).sort().join(",");
 /** A website page's words as a person reads them: no tags, the few marks React writes for quotes put back. */
 const words = (html: string) => html.replace(/<!--.*?-->/g, "").replace(/<[^>]+>/g, " ").replace(/&quot;/g, '"').replace(/&#x27;/g, "'").replace(/&amp;/g, "&").replace(/\s+/g, " ");
@@ -327,7 +329,7 @@ async function main() {
       check("it has exactly the parts the app knows, and is not kept on the way", keys(body) === PARTS && String(reply.headers["cache-control"]).includes("no-store"), keys(body));
       check("no account id and no email address travels", !reply.text.includes(host.id) && !reply.text.includes(cust.id) && !reply.text.includes("@example.test"));
       check("one receipt: what was charged, and the figures both people may read", body?.receipts.length === 1 && body.free === null && body.receipts[0].title === "Payment" && body.receipts[0].headline === "Charged $40.00 of the $40.00 booked." && rowsOf(body) === "Price | Why this amount | Time together | Time the host waited | Paid by the customer" && rowOf(body, "Paid by the customer") === "$40.00" && rowOf(body, "Price") === "$20.00 per 15 minutes", `${body?.receipts[0]?.headline} / ${rowsOf(body)}`);
-      check("Connect's fee, the host's share and its payout are nowhere in the customer's answer: no row, no figure, no word", !reply.text.includes("$4.96") && !reply.text.includes("$35.04") && !/fee|share|payout|collect/i.test(reply.text.replace(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi, "")));
+      check("Connect's fee, the host's share and its payout are nowhere in the customer's answer: no row, no figure, no word", !reply.text.includes("$4.96") && !reply.text.includes("$35.04") && !/fee|share|payout|collect/i.test(noIds(reply.text)));
       const hers = await results(fin.id, host.jar);
       check("the host's answer has them: the fee, her share, and that it is not collected yet", hers.body?.role === "host" && hers.body.who === CALL_WORDS.title(cust.name) && rowsOf(hers.body) === "Price | Why this amount | Time together | Time the host waited | Paid by the customer | Our fee | Your share | Payout" && rowOf(hers.body, "Our fee") === "$4.96" && rowOf(hers.body, "Your share") === "$35.04" && rowOf(hers.body, "Payout") === `Not collected yet. Ready to collect from ${new Date(fin.endsAt.getTime() + DAY).toISOString()}`, rowsOf(hers.body));
       check("her answer has the same parts, and no account id either", keys(hers.body) === PARTS && !hers.reply.text.includes(host.id) && !hers.reply.text.includes(cust.id) && !hers.reply.text.includes("@example.test"));
@@ -441,7 +443,7 @@ async function main() {
       const hers = await results(call.id, host.jar);
       check("two receipts, one for each payment: the call itself, then the added minutes", his.body?.receipts.length === 2 && his.body.receipts[0].title === "Payment" && his.body.receipts[0].headline === "Charged $13.33 of the $13.33 booked." && his.body.receipts[1].title === "Payment for 10 more minutes" && his.body.receipts[1].headline === "Charged $13.33 of the $13.33 held." && hers.body?.receipts.length === 2, JSON.stringify(his.body?.receipts.map((receipt) => receipt.title)));
       check("the booked time says what of it was added", said(his.body?.booked).endsWith("(20:00). That includes 10 minutes added during the call."), said(his.body?.booked));
-      check("the added time's receipt says so in its reason; and the host's share is on each of her receipts, on none of his", rowOf(his.body, "Why this amount", 1) === "The time the host was in the call, during these extra minutes" && rowsOf(hers.body, 1).includes("Your share") && !/fee|share|payout|collect/i.test(his.reply.text));
+      check("the added time's receipt says so in its reason; and the host's share is on each of her receipts, on none of his", rowOf(his.body, "Why this amount", 1) === "The time the host was in the call, during these extra minutes" && rowsOf(hers.body, 1).includes("Your share") && !/fee|share|payout|collect/i.test(noIds(his.reply.text)));
       // The host gives $5.00 back on the call's own payment, with a message.
       const message = `Sorry about the noise ${RUN}`;
       await db.insert(schema.refunds).values({ paymentId: charge.id, amountCents: 500, decidedBy: host.id, decidedAs: "host", reason: message, status: "done", finishedAt: new Date() });
@@ -591,7 +593,7 @@ async function main() {
       const his = await results(id, member.jar);
       const hers = await results(id, host.jar);
       check("a member's call: its receipt says that membership time is set aside, to both", payment?.kind === "member_call" && his.body?.receipts.length === 1 && his.body.receipts[0].title === "Paid from the membership" && his.body.receipts[0].headline === "$15.00 of membership time is set aside for this call. What is used is worked out after the call." && hers.body?.receipts[0].headline === his.body.receipts[0].headline, `${payment?.kind} / ${his.body?.receipts[0]?.title} / ${his.body?.receipts[0]?.headline}`);
-      check("nothing of the month's own payment, the fee or her share is in the member's answer", keys(his.body) === PARTS && !/fee|share|payout|collect/i.test(his.reply.text) && nothingForbidden(his.reply.text) && nothingForbidden(hers.reply.text));
+      check("nothing of the month's own payment, the fee or her share is in the member's answer", keys(his.body) === PARTS && !/fee|share|payout|collect/i.test(noIds(his.reply.text)) && nothingForbidden(his.reply.text) && nothingForbidden(hers.reply.text));
       check("the website's page says the same sentence", words(await page(id, member.jar)).includes(his.body?.receipts[0]?.headline ?? "no receipt"));
     }
   } finally {
