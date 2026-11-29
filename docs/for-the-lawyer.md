@@ -171,6 +171,15 @@ company yet.
   their terms"). Do the box's words and Connect's terms cover what that line says? The ID check
   opens Stripe's page in the phone's browser over the app; Stripe asks there for its own yes
   to the photo and the selfie. Is anything more needed from Connect before that page opens?
+- **Accepting the Host Agreement from the phone app** (new, plan 45, part 14; being built).
+  Someone who applies to host in the app is shown the Host Agreement's name as a link that
+  opens the agreement on the website in the phone's browser, ticks "I have read and accept",
+  and the app sends back the name and version it was shown, which the server records (and
+  refuses if that version is no longer the current one). No sentence of the agreement is shown
+  inside the app. The app's first step after signing up does the same with the general
+  documents. Is a link out of the app, a tick and the recorded version enough for the Host
+  Agreement to bind? (The open question above, how legal text may be shown inside the apps,
+  is not touched by this: nothing of it is shown there.)
 - **Photos sent to checking companies from an app** (new, plan 45, part 14; not built). Apple
   asks for a person's plain yes before personal data goes to another company, a company that
   checks pictures by machine included. The app would ask before the first photo is sent.
