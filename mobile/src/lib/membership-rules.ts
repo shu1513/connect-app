@@ -55,12 +55,14 @@ export function isMembership(data: unknown): data is AppMembership {
   if (keep !== null && !(isThing(keep) && isLabel(keep.button) && isSentence(keep.words))) return false;
   if (cancel !== null) {
     if (!isThing(cancel) || !isLabel(cancel.title) || !isTextOrNull(cancel.intro)) return false;
-    const { atEnd, now } = cancel;
+    const { atEnd, now, fourteen } = cancel;
     if (atEnd !== null && !(isThing(atEnd) && isLabel(atEnd.button) && isSentence(atEnd.words) && (atEnd.sure === null || isSure(atEnd.sure)))) return false;
     // "Cancel now" lets a hold go for good: it never comes without its question, nor without the month it is for.
     if (now !== null && !(isThing(now) && isLabel(now.button) && isSentence(now.words) && isId(now.month) && isSure(now.sure))) return false;
-    // A way to cancel that offers neither way is no way to cancel.
-    if (atEnd === null && now === null) return false;
+    // "Cancel within 14 days" ends a membership for good: it never comes without its question, nor without the month it is for.
+    if (fourteen !== null && !(isThing(fourteen) && isLabel(fourteen.button) && isSentence(fourteen.words) && isId(fourteen.month) && isSure(fourteen.sure))) return false;
+    // A way to cancel that offers none of the three ways is no way to cancel.
+    if (atEnd === null && now === null && fourteen === null) return false;
   }
   if (offer !== null) {
     if (!isThing(offer) || !isText(offer.title) || !isSentence(offer.words) || !isText(offer.small) || !isId(offer.offerId)) return false;
@@ -115,6 +117,30 @@ export function isMembershipPay(data: unknown): data is AppMembershipPay {
     isText(data.merchant) &&
     data.merchant.trim() !== ""
   );
+}
+
+/**
+ * What the screen says at its top about the step that was just tried: a refusal in the server's
+ * sentence, or what the server said was done. `untilRead`: the next reading of the membership
+ * that succeeds replaces it.
+ */
+export type Said = { words: string; untilRead: boolean };
+
+/**
+ * What is said about the last step once an answer with the membership's screen has been taken.
+ * `step` is the step this answer is the answer to; null for a plain reading of the membership.
+ *
+ * What an answer says was just done (its `notice`) is said. An answer without one leaves what was
+ * said standing until the next step: a refusal's sentence stays through the reading that follows
+ * it at once. The one exception is "Cancel within 14 days"
+ * (plans/45-phone-apps/13c-cancelling-within-14-days.md): its answer can say "not cancelled yet,
+ * the request is on record", and the server then finishes the request by itself. So what that
+ * step's answer said is replaced by the next reading that succeeds. Otherwise the screen would
+ * say "not cancelled yet" above a membership that has ended.
+ */
+export function saidAfter(was: Said | null, notice: string | null, step: string | null): Said | null {
+  if (notice) return { words: notice, untilRead: step === "cancel-14-days" };
+  return was?.untilRead ? null : was;
 }
 
 /**

@@ -442,7 +442,8 @@ Dana is a new member of Maya. The first list is what the screen shows when it is
   a call that was charged.
 - *The last day.* The same, through the whole of that day counted in UTC. From the first
   moment of the next UTC day the button and its sentences are gone, and nothing is said
-  about the 14 days. The two other ways of cancelling are still there.
+  about the 14 days. Whichever other ways of cancelling still apply are there, as the next
+  read says.
 - *A request on record, not finished.* The button stays, also after the last day. The
   explanation begins with the day she pressed (or the day her written request arrived) and
   that it is on record. The screen asks the server again every 20 seconds.
@@ -621,3 +622,88 @@ green, with the unit tests, lint and the type check of the website and of `mobil
 3. **"You would need a new invitation from (the host)" stays in every position of the
    switch** (section 4), as part 13 already says it on an ended membership. Or should both
    be left out in the middle and "off" positions?
+
+## Astra's check of the code-level plan (29 November 2026): ready with changes, worked in
+
+**Two points that had to be put right:**
+
+1. *A press that was not confirmed could reach the money function.* Where the button is not
+   open there is no question, and part 13's address would then have gone on without one. For
+   `cancel-14-days` the address now always stops before the function unless the press says
+   `sure: true`: with the question when there is one, and otherwise refused with `MOVED_ON`.
+2. *"Not cancelled yet" would have stayed on the screen above "Ended".* The app kept what a
+   step said until the next step. What this one step's answer says is now replaced by the
+   next read that succeeds. A refusal's sentence still stays through the read that follows it.
+
+**The check script,** as Astra's table says: the 14-day button as the only way left (Alice,
+after "Cancel at the end of the month", her month taken), and the app's own check of the
+answer takes it; Alice's confirmed press while her account is paused; the card step on a
+membership that really is at its card step (Alice's, not Eve's); Dan's second membership with
+its first month held, refused as not his first; "the money is being taken" begun with nothing
+on record, so that the press itself is what records it, then a confirmed press after day 14
+that counts from it; the payment problem once before any request exists; and for the real
+press the pay-back's key and full amount, one ending email to the member, and two presses at
+once that may both say done, or the later one "already ended".
+
+**Smaller:** section 3's "the two other ways of cancelling are still there" now reads
+"whichever other ways still apply". The app's address keeps its own check that a month is
+named, and the tests of a wrong month and of no month send `sure: true`. Both marks stay on
+the website's page. The test for forbidden words is fed the new sentences as they read. And
+decision 3's "within a minute or two" is to be read as "by itself, usually within a few
+minutes": the helper takes a request up after a minute and may need more than one try.
+
+**The checker's answers to the three questions:** 1. The last day as a moment in the reader's
+own time is not built; the sentences moved word for word, "(UTC)" and all, and nothing of
+section 5 is built. 2. The second answer of the question is "Not yet". 3. "You would need a
+new invitation from (the host)" stays in every position of the switch.
+
+## As built (29 November 2026)
+
+Written by a second Claude from a brief. It ran the unit tests, lint and the type checks, and
+no check script: `app-membership-check` and the website's checks are the checker's to run.
+
+**File by file:**
+
+- `src/lib/membership/member-words.ts`: the button's name, `fourteenFor`, `fourteenWhat`,
+  `fourteenBlocked`, `fourteenDone`, and the app's heading `sureFourteenTitle`. Its tests pin
+  every variant as the page had it, and feed them to the test for forbidden words.
+- `src/lib/membership/member-page.ts`: the reading both sides use has `fourteen`, asked only
+  with a month that has started.
+- `src/lib/membership/member-steps.ts`: `cancelWithin14DaysShown`, the one way a member's
+  press reaches `cancelWithin14Days`. The website's action and the app's address call it.
+- `src/app/memberships/[id]/page.tsx` and `actions.ts`: the page keeps its frame and both
+  marks and takes its words from the file above; the action calls the shared function.
+- `src/lib/app-door/types.ts`, `membership.ts`, `rules.ts`: the third way in the screen's
+  answer with its month and its question, the line for a request that a rule stops, and
+  asking again every 20 seconds while a request is on record and nothing stops it.
+- `src/app/api/app/memberships/[id]/[step]/route.ts`: the step `cancel-14-days`. "Not
+  finished yet" is answered with the screen and the function's sentence, not as a refusal.
+- `mobile/src/app/memberships/[id].tsx` and `mobile/src/lib/membership-rules.ts`: the third
+  button, the check of the answer, and the rule for what the screen says (`saidAfter`), with
+  the sequence "not cancelled yet, then a read that shows ended" in its tests.
+
+**Not as the code-level plan wrote it:**
+
+- *"Everything after the press is part 13's `act` and `settle`, unchanged"* did not hold
+  (Astra's point 2). `settle` is now told which step an answer belongs to. For part 13's
+  other steps nothing changes on the screen.
+- *The website's month.* A month that was made up is refused, as planned. A form with no
+  month at all still goes through unchecked on the website, as before; the app's address
+  refuses it.
+- *The check script* does not use Eve for the card step, and does not put everything back
+  before the real press: the request the app's press recorded is kept, and the real press is
+  made "on day 20". It reads the app's own check of an answer from `mobile/`, the first check
+  script to do so.
+- *Not touched:* `scripts/membership-check.ts` reads the website's action for the names of the
+  shared functions it knows. It still passes as it is; the new function's name is not in its
+  list.
+
+**What the check script covers:** the cases above, and section 6's: the button and its
+question for a new member, word for word as on the website's page; each position of the
+switch; a stranger; another month and none; the first month over; day 20; a request on
+record; one stopped by a payment problem and by a bank; "not finished yet"; the real press
+with the switch off; pressed again; a second membership; a resumed and two paused ones.
+
+**What it cannot,** beside what section 6 lists: an answer that is lost on its way back to
+the phone after the membership has ended. That is for the walk on the phones: a press that
+reaches the server and whose answer does not arrive, then the screen read again.

@@ -10,7 +10,6 @@ import { MEMBER_WORDS, payBackState } from "@/lib/membership/member-words";
 import { isFrozen, monthTotalCents } from "@/lib/membership/rules";
 import { readNotice } from "@/lib/notice";
 import { requireUser } from "@/lib/session";
-import { ownFourteenDays } from "@/lib/membership/fourteen-days";
 import { acceptOfferAction, cancelAction, cancelNowAction, cancelWithin14DaysAction, declineOfferAction, keepAction } from "./actions";
 
 // The same title whoever asks: nothing is given away before it is known who may see the page.
@@ -39,12 +38,11 @@ export default async function MembershipPage(props: PageProps<"/memberships/[id]
   // Everything the page is made of, from the one reading the phone app's address uses too (src/lib/membership/member-page.ts).
   const page = await gatherMembership(user.id, id, now);
   if (!page) notFound();
-  const { membership, months, host, hostName, handle, open, payBacks, current, started, nextCents, ownMinutes, ownPricePer15Cents, running } = page;
+  // (`fourteen`: a new membership in its first 14 days can be cancelled at once by its member; plans/46, part 3c.)
+  const { membership, months, host, hostName, handle, open, payBacks, current, started, nextCents, ownMinutes, ownPricePer15Cents, running, fourteen } = page;
   const query = await props.searchParams;
   const notice = readNotice(`/memberships/${membership.id}`, query) ?? readNotice(here, query);
   const askedOffer = typeof query.offer === "string" ? query.offer : "";
-  // A new membership in its first 14 days can be cancelled at once by its member (plans/46, part 3c).
-  const fourteen = await ownFourteenDays(membership, now);
 
   return (
     <SitePage className="mx-auto w-full max-w-2xl px-4 py-10">
@@ -270,8 +268,7 @@ function Running(props: { membershipId: string; facts: RunningFacts; memberStopp
 
       {fourteenAsked && fourteenBlockedBy && (
         <p className="mt-6 rounded border border-neutral-400 p-3" data-fourteen-on-record>
-          {fourteenAsked.inWriting ? `Your request to cancel within 14 days reached us on ${fourteenAsked.day} (UTC), in time, ` : `You pressed "Cancel within 14 days" on ${fourteenAsked.day} (UTC), in time, `}
-          and it could not be finished yet. It is on record, so the 14 days cannot run out on it. {fourteenBlockedBy}
+          {MEMBER_WORDS.fourteenBlocked(fourteenAsked, fourteenBlockedBy)}
         </p>
       )}
 
@@ -304,7 +301,7 @@ function Running(props: { membershipId: string; facts: RunningFacts; memberStopp
                 {/* The month this button is about: the first month of a new membership. */}
                 <input type="hidden" name="month" value={month.id} />
                 <button type="submit" className={button}>
-                  Cancel within 14 days
+                  {MEMBER_WORDS.fourteenButton}
                 </button>
               </form>
             )}
@@ -312,17 +309,9 @@ function Running(props: { membershipId: string; facts: RunningFacts; memberStopp
           <ul className="mt-3 list-disc space-y-1 pl-5 opacity-80">
             {fourteenUntil && (
               <li>
-                {fourteenAsked ? (
-                  <span data-fourteen-on-record>
-                    {fourteenAsked.inWriting ? `Your request to cancel within 14 days reached us on ${fourteenAsked.day} (UTC), in time, ` : `You pressed "Cancel within 14 days" on ${fourteenAsked.day} (UTC), in time, `}
-                    and it could not be finished yet. It is on record, so the 14 days cannot run out on it: we keep trying to finish it by ourselves, and you can press the button again here.{" "}
-                  </span>
-                ) : (
-                  <>&quot;Cancel within 14 days&quot; is for a new membership, until the end of {fourteenUntil} (UTC). </>
-                )}
-                It <strong>ends your membership at once, for good</strong>: to come back you would need a new invitation from{" "}
-                {hostName}. {held ? "If this month's amount is still only held on your card at that moment, it is let go and nothing is charged; if it has been taken by then, what you have not used goes back to your card." : "What you paid for this month goes back to your card, except for time you have used and for a call you cancelled late or missed that was already charged; those stay paid for at the member price."}{" "}
-                Calls you have booked from your membership that are still to come are cancelled; one that has already begun is worked out as usual.
+                {/* The words are the ones the phone app is sent. A request on record keeps its mark around how the explanation begins. */}
+                {fourteenAsked ? <span data-fourteen-on-record>{MEMBER_WORDS.fourteenFor(fourteenUntil, fourteenAsked)} </span> : <>{MEMBER_WORDS.fourteenFor(fourteenUntil, null)} </>}
+                <Parts parts={MEMBER_WORDS.fourteenWhat(hostName, held)} />
               </li>
             )}
             {!props.memberStopped && (

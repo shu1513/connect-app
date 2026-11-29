@@ -118,7 +118,7 @@ export const OPEN_PHOTO_SECONDS = 300;
 /**
  * What an app can ask to do with a membership (plans/45-phone-apps/13-memberships.md, decision 1):
  * - "see": a person's own memberships, and one of them with its months and receipts;
- * - "cancel": cancelling it, in each way that applies ("at the end of the month", "now");
+ * - "cancel": cancelling it, in each way that applies ("at the end of the month", "now", "within 14 days");
  * - "book_paid": booking a call from a month whose money has been taken;
  * - "decline_offer": "No thanks" to a host's offer of other terms (nothing is paid, the membership stops at the month's end);
  * - "book_held": a booking that would take the money of a month that is only held so far;

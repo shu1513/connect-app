@@ -9,13 +9,16 @@
  * writes a moment in the browser's time zone, the phone in its own.
  *
  * Not here: the sentences a person agrees to before joining (wording.ts, which has their
- * version), and "Cancel within 14 days", which is written on the website's page
- * (plans/45-phone-apps/13c-cancelling-within-14-days.md moves it when the apps get that button).
+ * version), and what "Cancel within 14 days" answers when it refuses or cannot be finished yet
+ * (fourteen-days.ts, beside the rules: the website and the phone app both get those from there).
+ * What that button is called and what it does is here since
+ * plans/45-phone-apps/13c-cancelling-within-14-days.md, moved from the website's page.
  */
 import type { Membership, MembershipMonth, MembershipRefund } from "@/db/schema";
 import type { Part } from "@/lib/booking/book-words";
 import { MEMBER_END_NOW_RULE } from "@/lib/booking/rules";
 import { formatMoney } from "@/lib/payments/access";
+import type { OwnFourteenDays } from "./fourteen-days";
 import { ACCOUNT_PAUSE, isFrozen, timeWords } from "./rules";
 
 const time = (at: Date): Part => ({ time: at.toISOString() });
@@ -70,6 +73,11 @@ export function payBackState(line: Pick<MembershipRefund, "status" | "lastFailed
   if (line.status === "at_stripe") return "on_its_way";
   return line.lastFailedAt || isFrozen(month) ? "waiting" : "owed";
 }
+
+/** A request to cancel within 14 days that is on record: the day it counts from, and whether it came in writing (fourteen-days.ts). */
+type FourteenAsked = NonNullable<OwnFourteenDays["asked"]>;
+/** How every sentence about such a request begins: the member's own press, or a request that reached Connect in writing. */
+const fourteenAsked = (asked: FourteenAsked) => (asked.inWriting ? `Your request to cancel within 14 days reached us on ${asked.day} (UTC), in time, ` : `You pressed "Cancel within 14 days" on ${asked.day} (UTC), in time, `);
 
 export const MEMBER_WORDS = {
   // ---- What it is called.
@@ -133,6 +141,29 @@ export const MEMBER_WORDS = {
   cancelNow: "Cancel now, nothing is charged",
   cancelAtEndWhat: (endsAt: Date, held: boolean): Part[] => ["\"Cancel at the end of the month\" stops the renewal. Until ", time(endsAt), ` nothing changes; that day your membership is paused.${held ? " The amount held for this month is still taken: the month is yours." : ""}`],
   cancelNowWhat: (until: Date): Part[] => ["\"Cancel now\" lets the hold on your card go and pauses your membership today. Nothing is charged for this month. It is offered until ", time(until), ", and only while nothing has been booked from this month."],
+
+  // ---- "Cancel within 14 days": a new membership, in its first 14 days (the rules are in fourteen-days.ts).
+  fourteenButton: "Cancel within 14 days",
+  /**
+   * How the explanation beside the button begins: until the end of which day it is open (days are counted in UTC),
+   * or, with a request on record that is not finished, the day that request counts from.
+   */
+  fourteenFor: (lastDay: string, asked: FourteenAsked | null) =>
+    asked
+      ? `${fourteenAsked(asked)}and it could not be finished yet. It is on record, so the 14 days cannot run out on it: we keep trying to finish it by ourselves, and you can press the button again here.`
+      : `"Cancel within 14 days" is for a new membership, until the end of ${lastDay} (UTC).`,
+  /** The rest of the explanation: what the button does. `held`: this month's amount is only held on the card so far. */
+  fourteenWhat: (hostName: string, held: boolean): Part[] => [
+    "It ",
+    bold("ends your membership at once, for good"),
+    `: to come back you would need a new invitation from ${hostName}. ${
+      held
+        ? "If this month's amount is still only held on your card at that moment, it is let go and nothing is charged; if it has been taken by then, what you have not used goes back to your card."
+        : "What you paid for this month goes back to your card, except for time you have used and for a call you cancelled late or missed that was already charged; those stay paid for at the member price."
+    } Calls you have booked from your membership that are still to come are cancelled; one that has already begun is worked out as usual.`,
+  ],
+  /** A request on record that a rule stops for now (`blockedBy`, the rule's own sentence from fourteen-days.ts). No button is shown with it. */
+  fourteenBlocked: (asked: FourteenAsked, blockedBy: string) => `${fourteenAsked(asked)}and it could not be finished yet. It is on record, so the 14 days cannot run out on it. ${blockedBy}`,
 
   // ---- Between two months.
   nextBeingStarted: (totalCents: number): Part[] => [bold("Your next month is being started."), ` ${formatMoney(totalCents)} is being held on your card right now. This page shows your time as soon as that is done; it usually takes less than a minute.`],
@@ -283,6 +314,7 @@ export const MEMBER_WORDS = {
   kept: "Your own cancelling is taken back, and nothing is charged today. This page shows your next payment, or what still stands in its way.",
   accepted: "You accepted. The smaller time starts with your next month; the month you paid for does not change, and nothing is charged today.",
   declined: "You said \"No thanks\". You keep the month you paid for, and your membership is paused when it ends. You can resume it later when there is room.",
+  fourteenDone: "Your membership is cancelled and has ended. You will not be charged for it again. What goes back to your card is on its way, and an email tells you each amount; an amount that was only held is let go.",
   nothingToPayNow: "There is nothing to pay at the moment. This page shows how your payment stands.",
   /** The page was drawn for another month than the one that is current now: nothing is done. */
   movedOnPay: "Your membership has moved on since this page was opened. Nothing was started. Please look at it again.",
@@ -297,6 +329,7 @@ export const MEMBER_WORDS = {
    */
   sureCancelNowTitle: "Cancel now?",
   sureCancelTitle: "Cancel your membership?",
+  sureFourteenTitle: "Cancel within 14 days?",
   sureAcceptTitle: "Accept the smaller time?",
   sureDeclineTitle: "Say \"No thanks\"?",
   sureNo: "Not yet",

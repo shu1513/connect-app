@@ -8,7 +8,7 @@ import { plainWords, sameId } from "@/lib/book-rules";
 import { holdMonth, type CardOutcome } from "@/lib/card";
 import { useWatch } from "@/lib/here";
 import { localTime } from "@/lib/home-rules";
-import { agreedFor, isMembership, isMembershipAsk, isMembershipPay, keyAfter, keyToSend, type PressKey } from "@/lib/membership-rules";
+import { agreedFor, isMembership, isMembershipAsk, isMembershipPay, keyAfter, keyToSend, saidAfter, type PressKey, type Said } from "@/lib/membership-rules";
 import { useOpening } from "@/lib/opening";
 import { Slots } from "@/hosts/slots";
 import { BackLink, Button, Card, Heading, Loading, Notice, Page, Problem, Tick, Words } from "@/ui/pieces";
@@ -16,7 +16,7 @@ import { Sentence } from "@/ui/sentence";
 import { type, useColors } from "@/ui/theme";
 
 /** The steps that are answered with the membership as it stands afterwards. */
-type Step = "cancel" | "cancel-now" | "keep" | "accept-offer" | "decline-offer" | "pay-check";
+type Step = "cancel" | "cancel-now" | "cancel-14-days" | "keep" | "accept-offer" | "decline-offer" | "pay-check";
 /** The steps that are answered with what Stripe's card sheet needs. */
 type CardStep = "join" | "resume" | "pay";
 
@@ -49,8 +49,10 @@ function OneMembership({ id }: { id: string }) {
   const [page, setPage] = useState<AppMembership | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [gone, setGone] = useState(false);
-  /** What there is to say about what was just tried. */
-  const [said, setSaid] = useState<string | null>(null);
+  /** What there is to say about what was just tried, and whether the next reading replaces it (membership-rules.ts, saidAfter). */
+  const [said, setSaid] = useState<Said | null>(null);
+  /** A sentence that stays until the next step. */
+  const say = (words: string) => setSaid({ words, untilRead: false });
   /** What became of the last step is not known: said as that, with "Look again". */
   const [unsure, setUnsure] = useState(false);
   const [busy, setBusy] = useState<Step | CardStep | null>(null);
@@ -77,9 +79,12 @@ function OneMembership({ id }: { id: string }) {
   const path = `/api/app/memberships/${id}`;
   const refreshSeconds = page?.refreshSeconds ?? null;
 
-  /** Takes an answer that should be the membership's screen. The page when it was one; null when not; undefined when a newer question has overtaken it. */
+  /**
+   * Takes an answer that should be the membership's screen. The page when it was one; null when not; undefined when
+   * a newer question has overtaken it. `step`: the step this is the answer to; none for a plain reading.
+   */
   const settle = useCallback(
-    (answer: Answer<AppMembership>, mine: number): AppMembership | null | undefined => {
+    (answer: Answer<AppMembership>, mine: number, step: Step | null = null): AppMembership | null | undefined => {
       if (mine !== newest.current) return undefined;
       if (answer.ok && isMembership(answer.data) && answer.data.id === id) {
         const agree = answer.data.join ?? answer.data.resume;
@@ -92,7 +97,8 @@ function OneMembership({ id }: { id: string }) {
         setGone(false);
         // (Not while a card sheet's month waits for the server's word: this reading did not ask Stripe.)
         if (sheetMonth.current === null) setUnsure(false);
-        if (answer.data.notice) setSaid(answer.data.notice);
+        const { notice } = answer.data;
+        setSaid((was) => saidAfter(was, notice, step));
         return answer.data;
       }
       if (!answer.ok && answer.code === "not_found") {
@@ -100,7 +106,7 @@ function OneMembership({ id }: { id: string }) {
         setGone(true);
       } else if (!answer.ok && (answer.code === "not_valid" || answer.code === "paused" || answer.code === "switched_off")) {
         // A step that was refused, in the server's own sentence. The page stays as it is, and is read again.
-        setSaid(answer.message);
+        setSaid({ words: answer.message, untilRead: false });
       } else if (!answer.ok && answer.code !== "unreachable") {
         setPage(null);
         setGone(false);
@@ -178,7 +184,7 @@ function OneMembership({ id }: { id: string }) {
       confirm(answer.data.ask, () => void act(step, body, true));
       return;
     }
-    const done = settle(answer as Answer<AppMembership>, mine);
+    const done = settle(answer as Answer<AppMembership>, mine, step);
     if (step === "pay-check" && sheetMonth.current !== null) {
       if (done) {
         // The server asked Stripe, and says where the membership stands: the card sheet's month has its answer.
@@ -191,7 +197,7 @@ function OneMembership({ id }: { id: string }) {
     }
     if (done && step === "pay-check") {
       // Still to be paid, as far as the server knows: said, and the way to ask again stays.
-      if (done.pay) setSaid(done.pay.notConfirmed);
+      if (done.pay) say(done.pay.notConfirmed);
       else setUnchecked(null);
     }
     if (done === null) {
@@ -233,7 +239,7 @@ function OneMembership({ id }: { id: string }) {
     if (!made.ok) {
       // Refused in the server's sentence ("the words changed", a bank dispute, no room), or not known.
       if (made.code === "unreachable") setUnsure(true);
-      else setSaid(made.message);
+      else say(made.message);
       // After a refusal the next press is a new one, with the key the next reading brings.
       if (made.code === "not_valid") key.current = null;
       if (made.code !== "not_valid" && made.code !== "unreachable" && made.code !== "paused" && made.code !== "switched_off") void askOpening();
@@ -241,7 +247,7 @@ function OneMembership({ id }: { id: string }) {
       setUnsure(true);
     } else if (after?.pay) {
       // The month is still to be paid: said by how the sheet ended.
-      if (outcome !== null) setSaid(outcome === "given_up" ? after.pay.givenUp : outcome === "failed" ? after.pay.failed : after.pay.notConfirmed);
+      if (outcome !== null) say(outcome === "given_up" ? after.pay.givenUp : outcome === "failed" ? after.pay.failed : after.pay.notConfirmed);
       if (outcome === "finished") setUnchecked(after.pay.notConfirmed);
     } else if (!after && outcome === "finished") {
       // The sheet finished and the server could not be asked: the month may well be held. The month is kept, so
@@ -279,7 +285,7 @@ function OneMembership({ id }: { id: string }) {
   const idle = busy === null;
 
   return (
-    <Page refreshing={pulling} onRefresh={() => void pull()} said={unsure ? page.notKnown : said}>
+    <Page refreshing={pulling} onRefresh={() => void pull()} said={unsure ? page.notKnown : (said?.words ?? null)}>
       <BackLink onBack={back} />
       <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>
         {page.title}
@@ -288,7 +294,7 @@ function OneMembership({ id }: { id: string }) {
       {unsure ? (
         <Notice>{page.notKnown}</Notice>
       ) : said ? (
-        <Notice>{said}</Notice>
+        <Notice>{said.words}</Notice>
       ) : null}
       {unsure ? <Button label={page.lookAgain} kind="plain" onPress={lookAgain} /> : null}
 
@@ -391,6 +397,13 @@ function OneMembership({ id }: { id: string }) {
             <>
               <Sentence parts={cancel.now.words} soft />
               <Button label={cancel.now.button} kind="plain" busy={busy === "cancel-now"} disabled={!idle} onPress={() => confirm(cancel.now!.sure, () => void act("cancel-now", { month: cancel.now!.month }, true))} />
+            </>
+          ) : null}
+          {/* "Cancel within 14 days": there whenever the server sends it, with the month it is for. The app counts no days. */}
+          {cancel.fourteen ? (
+            <>
+              <Sentence parts={cancel.fourteen.words} soft />
+              <Button label={cancel.fourteen.button} kind="plain" busy={busy === "cancel-14-days"} disabled={!idle} onPress={() => confirm(cancel.fourteen!.sure, () => void act("cancel-14-days", { month: cancel.fourteen!.month }, true))} />
             </>
           ) : null}
         </Card>

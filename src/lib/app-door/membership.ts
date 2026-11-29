@@ -75,13 +75,29 @@ function agreement(hostName: string, regularPer15Cents: number, pricePer15Cents:
 const SHEET = { givenUp: MEMBER_WORDS.sheetGivenUp, failed: MEMBER_WORDS.sheetFailed, notConfirmed: MEMBER_WORDS.sheetNotConfirmed, checkAgain: MEMBER_WORDS.sheetCheckAgain };
 
 /**
+ * What "Cancel within 14 days" does, whole, as the website's page says it beside its button
+ * (plans/45-phone-apps/13c-cancelling-within-14-days.md): how it begins (until which day, or that a request is on
+ * record), then what the button does. Null when the button is not open: whether it is, is the server's to say
+ * (src/lib/membership/fourteen-days.ts, ownFourteenDays), never the app's.
+ */
+function fourteenWords(page: MembershipPage): AppPart[] | null {
+  const { fourteen, running, hostName } = page;
+  return fourteen?.lastDay && running ? [`${MEMBER_WORDS.fourteenFor(fourteen.lastDay, fourteen.asked)} `, ...MEMBER_WORDS.fourteenWhat(hostName, running.held)] : null;
+}
+
+/**
  * The question to ask before a step of a membership that cannot be taken back, or null where the
  * step needs none. Worked out from the membership as it stands, by the page for what it shows and
  * by the address for what it asks: the two never differ.
  */
-export function sureFor(page: MembershipPage, step: "cancel" | "cancel-now" | "accept-offer" | "decline-offer"): AppSure | null {
+export function sureFor(page: MembershipPage, step: "cancel" | "cancel-now" | "cancel-14-days" | "accept-offer" | "decline-offer"): AppSure | null {
   const { membership, current, started, running, hostName } = page;
   if (step === "cancel-now") return running?.cancelNowUntil ? sure(MEMBER_WORDS.sureCancelNowTitle, MEMBER_WORDS.cancelNowWhat(running.cancelNowUntil), MEMBER_WORDS.cancelNow) : null;
+  if (step === "cancel-14-days") {
+    // The question says everything the explanation beside the button says: it ends the membership for good.
+    const words = fourteenWords(page);
+    return words ? sure(MEMBER_WORDS.sureFourteenTitle, words, MEMBER_WORDS.fourteenButton) : null;
+  }
   if (step === "cancel") {
     // Cancelling at the end of a month that has started can be taken back ("Keep my membership"): no question.
     // With a payment still open there is no such month: the membership is paused at once.
@@ -165,6 +181,9 @@ export async function membershipPageFor(person: { id: string; paused: boolean },
     if (running.troubled) lines.push({ words: MEMBER_WORDS.troubled(endsAt), alert: true });
     else lines.push({ words: MEMBER_WORDS.timeLeft(running.minutesLeft, endsAt, month.pricePer15Cents) });
     if (running.frozen) lines.push({ words: [MEMBER_WORDS.frozen], alert: true });
+    // A request to cancel within 14 days that is on record, and that a rule stops for now (the payment problem or
+    // the bank's question said just above): the screen says so, with no button. Pressing would only be refused.
+    if (page.fourteen?.asked && page.fourteen.blockedBy) lines.push({ words: [MEMBER_WORDS.fourteenBlocked(page.fourteen.asked, page.fourteen.blockedBy)] });
     if (running.held && !running.troubled) lines.push({ words: MEMBER_WORDS.held(month.totalCents, running.cancelNowUntil) });
     if (!(host?.canBook ?? false)) lines.push({ words: [MEMBER_WORDS.cannotBook(hostName)] });
     // The first booking of a month that is only held takes the month's money: only where the apps may take it.
@@ -183,15 +202,22 @@ export async function membershipPageFor(person: { id: string; paused: boolean },
       keep = { button: MEMBER_WORDS.keepButton, words: [`${MEMBER_WORDS.keepNothingCharged} `, ...(membership.hostStoppedAt ? [MEMBER_WORDS.keepOwnOnly] : MEMBER_WORDS.keepNext(nextCents, running.time, endsAt, hostName))] };
     }
 
-    // Both ways of cancelling that apply, in every position of the switch (decision 2). ("Cancel within 14 days" is part 13c.)
-    if (!membership.memberStoppedAt || running.canCancelNow) {
+    // Each way of cancelling that applies, in every position of the switch (decision 2): at the end of the month,
+    // "Cancel now", and, for a new membership in its first 14 days, "Cancel within 14 days" (part 13c).
+    const fourteen = fourteenWords(page);
+    if (!membership.memberStoppedAt || running.canCancelNow || fourteen) {
       cancel = {
         title: MEMBER_WORDS.cancelTitle,
         intro: MEMBER_WORDS.cancelIntro(running.price, running.time, hostName),
         atEnd: membership.memberStoppedAt ? null : { button: MEMBER_WORDS.cancelAtEnd, words: MEMBER_WORDS.cancelAtEndWhat(endsAt, running.held), sure: sureFor(page, "cancel") },
         now: running.canCancelNow && running.cancelNowUntil ? { button: MEMBER_WORDS.cancelNow, words: MEMBER_WORDS.cancelNowWhat(running.cancelNowUntil), month: month.id, sure: sureFor(page, "cancel-now")! } : null,
+        // For the month the screen shows, the first month of a new membership: its id goes back with the press.
+        fourteen: fourteen ? { button: MEMBER_WORDS.fourteenButton, words: fourteen, month: month.id, sure: sureFor(page, "cancel-14-days")! } : null,
       };
     }
+    // A request to cancel within 14 days that is on record and that nothing stops: the helper finishes it by itself,
+    // usually within a few minutes, and the screen follows.
+    if (page.fourteen?.asked && !page.fourteen.blockedBy) refreshSeconds = MOVING_REFRESH_SECONDS;
   }
 
   if (membership.status === "active" && !started) {
@@ -199,7 +225,7 @@ export async function membershipPageFor(person: { id: string; paused: boolean },
     lines.push({ words: openPayment ? MEMBER_WORDS.nextBeingStarted(current!.totalCents) : pausingAfterMonth(membership, open) ? MEMBER_WORDS.monthEndedPausing : MEMBER_WORDS.monthEndedRenewing });
     // Cancelling stays possible in this in-between moment too: a member must always be able to stop a payment.
     if (openPayment || !membership.memberStoppedAt) {
-      cancel = { title: MEMBER_WORDS.cancelTitle, intro: null, atEnd: { button: MEMBER_WORDS.cancelTitle, words: [openPayment ? MEMBER_WORDS.cancelBetweenOpenPayment : MEMBER_WORDS.cancelBetweenNotStarted], sure: sureFor(page, "cancel") }, now: null };
+      cancel = { title: MEMBER_WORDS.cancelTitle, intro: null, atEnd: { button: MEMBER_WORDS.cancelTitle, words: [openPayment ? MEMBER_WORDS.cancelBetweenOpenPayment : MEMBER_WORDS.cancelBetweenNotStarted], sure: sureFor(page, "cancel") }, now: null, fourteen: null };
     }
     refreshSeconds = MOVING_REFRESH_SECONDS;
   }
@@ -223,7 +249,7 @@ export async function membershipPageFor(person: { id: string; paused: boolean },
       if (may("pay")) check = { button: MEMBER_WORDS.sheetCheckAgain, month: current.id };
       refreshSeconds = MOVING_REFRESH_SECONDS;
     }
-    cancel = { title: MEMBER_WORDS.cancelTitle, intro: null, atEnd: { button: MEMBER_WORDS.cancelTitle, words: [MEMBER_WORDS.cancelUnpaid], sure: sureFor(page, "cancel") }, now: null };
+    cancel = { title: MEMBER_WORDS.cancelTitle, intro: null, atEnd: { button: MEMBER_WORDS.cancelTitle, words: [MEMBER_WORDS.cancelUnpaid], sure: sureFor(page, "cancel") }, now: null, fourteen: null };
   }
 
   if (membership.status === "paused") {

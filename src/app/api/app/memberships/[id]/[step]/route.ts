@@ -6,9 +6,10 @@ import type { AppMembershipAsk, AppMembershipPay } from "@/lib/app-door/types";
 import { maySeePayment } from "@/lib/membership/access";
 import { markBegunInApp } from "@/lib/membership/app-switch";
 import { syncMonth } from "@/lib/membership/charge";
+import { MOVED_ON, NotFinishedYet } from "@/lib/membership/fourteen-days";
 import { join, resume } from "@/lib/membership/join";
 import { gatherMembership } from "@/lib/membership/member-page";
-import { acceptOffer, cancelAtMonthEnd, cancelNowShown, declineOffer, keepMembership, payCurrentMonth } from "@/lib/membership/member-steps";
+import { acceptOffer, cancelAtMonthEnd, cancelNowShown, cancelWithin14DaysShown, declineOffer, keepMembership, payCurrentMonth } from "@/lib/membership/member-steps";
 import { MEMBER_WORDS } from "@/lib/membership/member-words";
 import { MembershipError } from "@/lib/membership/rules";
 import { stripePublishableKey } from "@/lib/payments/stripe";
@@ -26,6 +27,7 @@ const STEPS: Record<string, { rule: MembershipStep; active: boolean }> = {
   "pay-check": { rule: "pay", active: false },
   cancel: { rule: "cancel", active: false },
   "cancel-now": { rule: "cancel", active: false },
+  "cancel-14-days": { rule: "cancel", active: false },
   keep: { rule: "keep", active: true },
   "accept-offer": { rule: "accept_offer", active: true },
   "decline-offer": { rule: "decline_offer", active: false },
@@ -51,6 +53,8 @@ function notKnown(): Response {
  *   POST …/[id]/pay-check      { month }: the server asks Stripe where the payment stands
  *   POST …/[id]/cancel         { sure? }: cancel, the normal way
  *   POST …/[id]/cancel-now     { month, sure? }: "Cancel now", while the month's money is only held
+ *   POST …/[id]/cancel-14-days { month, sure? }: "Cancel within 14 days", a new membership in its first 14 days
+ *                              (plans/45-phone-apps/13c-cancelling-within-14-days.md). It ends for good
  *   POST …/[id]/keep           "Keep my membership"
  *   POST …/[id]/accept-offer   { offer, sure? }: accept a host's offer of less time
  *   POST …/[id]/decline-offer  { offer, sure? }: "No thanks"
@@ -61,7 +65,9 @@ function notKnown(): Response {
  *
  * A step that cannot be taken back, sent without `sure`, does nothing and answers with the
  * question to ask once more. Every step but the three that lead to the card sheet answers with
- * the membership as it stands afterwards. An outcome that is not known is said as exactly that.
+ * the membership as it stands afterwards. So does "Cancel within 14 days" when it could not be
+ * finished yet: its request is on record, which is not a refusal, and the answer's `notice` says
+ * so. An outcome that is not known is said as exactly that.
  * Who is asking comes from the sign-in; someone else's membership is "not found".
  */
 export async function POST(request: Request, ctx: RouteContext<"/api/app/memberships/[id]/[step]">) {
@@ -171,7 +177,7 @@ export async function POST(request: Request, ctx: RouteContext<"/api/app/members
   }
 
   // The steps that are asked about once more: sent without "sure", nothing is done.
-  if (step === "cancel" || step === "cancel-now" || step === "accept-offer" || step === "decline-offer") {
+  if (step === "cancel" || step === "cancel-now" || step === "cancel-14-days" || step === "accept-offer" || step === "decline-offer") {
     const question = sureFor(found, step);
     // "Cancel now" lets a hold go for good, so it is never carried out without its question. Where there is no
     // question for it (no month that is only held, with its time for "Cancel now" still open), it does not apply:
@@ -181,6 +187,13 @@ export async function POST(request: Request, ctx: RouteContext<"/api/app/members
       const body: AppMembershipAsk = { ask: question };
       return answer(body);
     }
+    // "Cancel within 14 days" ends a membership for good and gives money back, so a press that was not confirmed
+    // never reaches the money function. Where there is no question for it (the button is not open as the membership
+    // stands at this reading), such a press is refused, and nothing done: the screen it came from is an old one.
+    // (Without this, a press without "sure" could go through if the button opened again in the moment before the
+    // function takes its locks. A confirmed press from an old screen is still refused by the function, in its own
+    // sentence for the case.)
+    if (step === "cancel-14-days" && sent.sure !== true) return refuse("not_valid", MOVED_ON);
   }
 
   try {
@@ -189,6 +202,21 @@ export async function POST(request: Request, ctx: RouteContext<"/api/app/members
       // "Cancel now" is for the month the screen showed: a press that names none is held to nothing, and refused.
       if (!text(sent.month)) return refuse("not_valid", MEMBER_WORDS.movedOnCancel);
       return page(await cancelNowShown({ membership, memberId: me.id, shownMonthId: text(sent.month), now }));
+    }
+    if (step === "cancel-14-days") {
+      // It is for the month the screen showed, like "Cancel now": a press that names none is held to nothing, and
+      // refused here. (The function itself only compares a month that is handed in.)
+      if (!text(sent.month)) return refuse("not_valid", MOVED_ON);
+      let notice: string;
+      try {
+        notice = await cancelWithin14DaysShown({ membership, memberId: me.id, shownMonthId: text(sent.month) });
+      } catch (error) {
+        // "Not finished yet" is not a refusal: the request is on record, calls may already be cancelled, and the
+        // helper goes on with it. The app is answered with the membership as it stands and the function's sentence.
+        if (!(error instanceof NotFinishedYet)) throw error;
+        notice = error.message;
+      }
+      return page(notice);
     }
     if (step === "keep") return page(await keepMembership({ membership, memberId: me.id, fromApp: true, now }));
     if (step === "accept-offer") return page(await acceptOffer({ membership, memberId: me.id, offerId: text(sent.offer), fromApp: true, now }));

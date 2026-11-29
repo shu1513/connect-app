@@ -1,9 +1,16 @@
 import type { AppMemberBook, AppMembership, AppMembershipAgree } from "../../../src/lib/app-door/types";
-import { agreedFor, isMemberBook, isMemberBooked, isMembership, isMembershipAsk, isMembershipList, isMembershipPay, isSure, keyAfter, keyToSend, membershipScreen } from "./membership-rules";
+import { agreedFor, isMemberBook, isMemberBooked, isMembership, isMembershipAsk, isMembershipList, isMembershipPay, isSure, keyAfter, keyToSend, membershipScreen, saidAfter } from "./membership-rules";
 
 const ID = "0b9c5a52-5a0e-4c0e-9d5e-3f1d2c4b6a70";
 const MONTH = "1b9c5a52-5a0e-4c0e-9d5e-3f1d2c4b6a71";
 const sure = { title: "Cancel now?", words: ["It is offered until ", { time: "2026-12-01T10:00:00.000Z" }, "."], yes: "Cancel now, nothing is charged", no: "Not yet" };
+/** "Cancel within 14 days", as the server sends it while it is open. */
+const fourteen = {
+  button: "Cancel within 14 days",
+  words: ["\"Cancel within 14 days\" is for a new membership, until the end of 2026-12-09 (UTC). ", "It ", { bold: "ends your membership at once, for good" }, ": to come back you would need a new invitation from Maya."],
+  month: MONTH,
+  sure: { title: "Cancel within 14 days?", words: ["It ", { bold: "ends your membership at once, for good" }, "."], yes: "Cancel within 14 days", no: "Not yet" },
+};
 
 const page: AppMembership = {
   id: ID,
@@ -13,7 +20,7 @@ const page: AppMembership = {
   book: { label: "Book a call with your membership", handle: "maya" },
   renewal: { title: "Your next payment", lines: [["$60.00 for 2 hours is held on your card when this month ends."]] },
   keep: null,
-  cancel: { title: "Cancel membership", intro: "Your price is yours.", atEnd: { button: "Cancel at the end of the month", words: ["It stops the renewal."], sure: null }, now: { button: "Cancel now, nothing is charged", words: ["The hold is let go."], month: MONTH, sure } },
+  cancel: { title: "Cancel membership", intro: "Your price is yours.", atEnd: { button: "Cancel at the end of the month", words: ["It stops the renewal."], sure: null }, now: { button: "Cancel now, nothing is charged", words: ["The hold is let go."], month: MONTH, sure }, fourteen: null },
   offer: null,
   pay: null,
   check: null,
@@ -75,9 +82,24 @@ describe("the server's answers about a membership", () => {
     expect(isMembership({ ...page, cancel: { ...page.cancel, atEnd: null, now: null } })).toBe(false);
     expect(isMembership({ ...page, offer: { title: "t", words: ["w"], small: "s", offerId: MONTH, accept: { button: "Accept 1 hour a month" }, decline: null } })).toBe(false);
     expect(isSure({ ...sure, yes: "" })).toBe(false);
+    // "Cancel within 14 days" ends a membership for good: never without its question, nor without the month it is for.
+    expect(isMembership({ ...page, cancel: { ...page.cancel, fourteen: { ...fourteen, sure: null } } })).toBe(false);
+    expect(isMembership({ ...page, cancel: { ...page.cancel, fourteen: { ...fourteen, month: "" } } })).toBe(false);
+    expect(isMembership({ ...page, cancel: { ...page.cancel, fourteen: { ...fourteen, button: "" } } })).toBe(false);
+    expect(isMembership({ ...page, cancel: { ...page.cancel, fourteen: { ...fourteen, words: "It ends your membership." } } })).toBe(false);
+    expect(isMembershipAsk({ ask: fourteen.sure })).toBe(true);
     expect(isMembershipAsk({ ask: sure })).toBe(true);
     expect(isMembershipAsk({ ask: null })).toBe(false);
     expect(isMembershipAsk(page)).toBe(false);
+  });
+
+  it("takes \"Cancel within 14 days\" beside the other two ways, and as the only way left", () => {
+    expect(isMembership({ ...page, cancel: { ...page.cancel, fourteen } })).toBe(true);
+    // A member who cancelled at the end of the month, whose month's money was taken: only this way is left.
+    expect(isMembership({ ...page, cancel: { ...page.cancel, atEnd: null, now: null, fourteen } })).toBe(true);
+    // A card that offers none of the three ways is no card, and an answer that does not say whether the third is there is not taken.
+    expect(isMembership({ ...page, cancel: { ...page.cancel, atEnd: null, now: null, fourteen: null } })).toBe(false);
+    expect(isMembership({ ...page, cancel: { title: "Cancel membership", intro: null, atEnd: page.cancel!.atEnd, now: null } })).toBe(false);
   });
 
   it("takes what belongs to one state only with that state", () => {
@@ -94,6 +116,41 @@ describe("the server's answers about a membership", () => {
     expect(isMembership({ ...invited, join: { ...join, requestId: "again" } })).toBe(false);
     expect(isMembership({ ...invited, join: { ...join, invite: undefined } })).toBe(false);
     expect(isMembership({ ...page, status: "paused", cancel: null, book: null, renewal: null, resume: { ...resume, shown: { price: "7.50", minutes: 120 } } })).toBe(false);
+  });
+});
+
+describe("what the screen says about the step that was just tried", () => {
+  const PENDING = "This month's payment is being taken at this moment, so the membership was not cancelled yet. The request is on record.";
+  const REFUSED = { words: "The 14 days after joining are over.", untilRead: false };
+
+  it("\"Cancel within 14 days\" answered with \"not cancelled yet\", then a reading that shows the membership ended: the sentence is gone", () => {
+    const pending = saidAfter(null, PENDING, "cancel-14-days");
+    expect(pending).toEqual({ words: PENDING, untilRead: true });
+    // The server finished the request by itself; the next reading brings the ended membership, with nothing to say.
+    expect(saidAfter(pending, null, null)).toBeNull();
+  });
+
+  it("the same for what it said when it was done", () => {
+    const done = saidAfter(null, "Your membership is cancelled and has ended.", "cancel-14-days");
+    expect(done?.untilRead).toBe(true);
+    expect(saidAfter(done, null, null)).toBeNull();
+  });
+
+  it("a refusal's sentence stays through the reading that follows it at once", () => {
+    expect(saidAfter(REFUSED, null, null)).toBe(REFUSED);
+  });
+
+  it("what every other step said stays until the next step, as before", () => {
+    for (const step of ["cancel", "cancel-now", "keep", "accept-offer", "decline-offer", "pay-check"]) {
+      const said = saidAfter(null, "Your membership is cancelled: it will not renew.", step);
+      expect(said).toEqual({ words: "Your membership is cancelled: it will not renew.", untilRead: false });
+      expect(saidAfter(said, null, null)).toBe(said);
+    }
+  });
+
+  it("an answer that says something replaces what was said, whatever it was", () => {
+    expect(saidAfter(REFUSED, "Your own cancelling is taken back.", "keep")).toEqual({ words: "Your own cancelling is taken back.", untilRead: false });
+    expect(saidAfter(null, null, null)).toBeNull();
   });
 });
 

@@ -19,6 +19,7 @@ import { identityState } from "@/lib/safety/identity";
 import { membershipsOnFor } from "@/lib/safety/switches";
 import { hostForMember, membershipFor, type HostForMember } from "./access";
 import { memberBookingView, memberCallCents, memberOpenTimes, type MemberBookingView } from "./book";
+import { ownFourteenDays, type OwnFourteenDays } from "./fourteen-days";
 import { offerOfHost } from "./offers";
 import { holdTiming, isFrozen, minutesCovered, monthTotalCents, resumeTerms, timeWords } from "./rules";
 
@@ -120,6 +121,12 @@ export type MembershipPage = {
   ownMinutes: number;
   ownPricePer15Cents: number;
   running: RunningFacts | null;
+  /**
+   * "Cancel within 14 days" for a month that has started (fourteen-days.ts, ownFourteenDays): whether the member's
+   * own button is open and until which day, a request on record, and what stops such a request for now. Null when
+   * there is nothing to show about it. Asked only where the pages show it: with a month that has started.
+   */
+  fourteen: OwnFourteenDays | null;
 };
 
 /** One membership as its member's page shows it; null for someone else's and for one that does not exist. */
@@ -140,6 +147,7 @@ export async function gatherMembership(viewerId: string, membershipId: string, n
   const ownPricePer15Cents = membership.ownPricePer15Cents ?? 0;
   const ownMinutes = membership.ownMinutes ?? 0;
   const offerOn = Boolean(hostOffer?.on);
+  const running = membership.status === "active" && started ? runningFacts({ membership, month: started, hostCanBook: host?.canBook ?? false, hostHandle: host?.handle ?? null, open, offerOn, now }) : null;
   return {
     membership,
     months,
@@ -154,7 +162,9 @@ export async function gatherMembership(viewerId: string, membershipId: string, n
     nextCents: monthTotalCents(ownPricePer15Cents, ownMinutes),
     ownMinutes,
     ownPricePer15Cents,
-    running: membership.status === "active" && started ? runningFacts({ membership, month: started, hostCanBook: host?.canBook ?? false, hostHandle: host?.handle ?? null, open, offerOn, now }) : null,
+    running,
+    // A new membership in its first 14 days can be cancelled at once by its member (plans/46, part 3c).
+    fourteen: running ? await ownFourteenDays(membership, now) : null,
   };
 }
 

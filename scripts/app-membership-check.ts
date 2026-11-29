@@ -11,11 +11,18 @@
  * with terms that are no longer true; money on its way back to the card in each of its states;
  * joining and resuming refused for a customer with an open bank dispute, in the apps' sentence;
  * every address in each position of the apps' switch, with the founder's switch for the host and
- * the host's own offer on and off; and a turn of the switch to a stricter position, which ends a
- * card step an app had begun and records one that was already sent.
+ * the host's own offer on and off; a turn of the switch to a stricter position, which ends a
+ * card step an app had begun and records one that was already sent; and "Cancel within 14 days"
+ * (plans/45-phone-apps/13c-cancelling-within-14-days.md): the button with its month, its
+ * sentences and its question only while the server says it is open, the same words as the
+ * website's page, a press that was not confirmed never carried out, every case that has no
+ * button refused in the money function's own sentence, a press that cannot be finished yet
+ * answered as that and put on record, and the real press, which ends the membership once.
  *
- * Not here: "Cancel within 14 days" in the app (part 13c) and booking from a conversation
- * (decision 12); neither is built yet.
+ * Not here: booking from a conversation (decision 12), which is not built yet. And of "Cancel
+ * within 14 days": the helper finishing a request by itself, a call the database will not cancel,
+ * and what stays paid for after used time (scripts/member-calls-check.ts, journey 11, plays those
+ * against the same function).
  *
  * Money really moves, in Stripe's test mode only: months of test memberships are held with a
  * test card (and one is taken, by a first booking). Where the phone would show Stripe's card
@@ -127,6 +134,11 @@ const told = (reply: Reply) => (reply.status === 200 ? "an answer" : `${refusal(
 const words = (html: string) => html.replace(/<!--.*?-->/g, "").replace(/<[^>]+>/g, " ").replace(/&quot;/g, '"').replace(/&#x27;/g, "'").replace(/&amp;/g, "&").replace(/\s+/g, " ");
 /** A sentence the app is sent in parts, as plain words (a moment left out: the website writes it in the browser's zone). */
 const said = (parts: AppPart[] | null | undefined) => (parts ?? []).map((part) => (typeof part === "string" ? part : "bold" in part ? part.bold : "")).join("");
+/**
+ * A sentence the app is sent in parts, as the website's page reads once `words` has taken its tags out: a space
+ * stands where a tag was, so stressed words stand between spaces (and a colon after them has one before it).
+ */
+const asSite = (parts: AppPart[] | null | undefined) => (parts ?? []).map((part) => (typeof part === "string" ? part : "bold" in part ? ` ${part.bold} ` : "")).join("").replace(/\s+/g, " ");
 /** Nothing in an answer is about a project, a contribution, a diary or a tip. */
 const nothingForbidden = (text: string) => !/\btips?\b|tipped|project|contribut|diary/i.test(text);
 
@@ -151,7 +163,10 @@ async function main() {
   const S = await import("../src/lib/membership/state");
   const { turnAppMemberships } = await import("../src/lib/membership/app-switch");
   const { agreementBox, agreementSentences, MEMBERSHIP_WORDING_VERSION } = await import("../src/lib/membership/wording");
+  const F = await import("../src/lib/membership/fourteen-days");
   const { MEMBER_WORDS, MEMBER_BOOK_WORDS } = await import("../src/lib/membership/member-words");
+  // The phone app's own check of a membership's screen: an answer it would not take is no answer for the app.
+  const { isMembership } = await import("../mobile/src/lib/membership-rules");
   const { STOPPED_IN_APP } = await import("../src/lib/disputes/paying");
   const { setSwitches, switches } = await import("../src/lib/safety/switches");
   await db.delete(schema.rateLimit);
@@ -351,6 +366,8 @@ async function main() {
       check("the same press twice joins once: one agreement, one month, the same payment", twice?.month === aliceMonth && twice.clientSecret === pay?.clientSecret && (await agreementsOf(invitedAlice.membershipId)).length === 1);
       const atCard = (await screen(invitedAlice.membershipId, alice.jar)).body;
       check("at the card step the screen says so, and offers the card again", atCard?.status === "joining" && lines(atCard).includes(MEMBER_WORDS.joining) && atCard.pay?.button === "Hold $60.00 and start my membership" && atCard.pay.month === aliceMonth, lines(atCard));
+      const tooEarly = await to(invitedAlice.membershipId, "cancel-14-days", alice.jar, { month: aliceMonth, sure: true });
+      check("at the card step there is no \"Cancel within 14 days\": she is not a member yet, and a confirmed press is refused in the money function's sentence, with nothing changed", atCard !== null && atCard.cancel === null && refusal(tooEarly) === "not_valid" && sentence(tooEarly) === F.WHY_FOR_MEMBER.not_joined && (await membershipOf(invitedAlice.membershipId)).status === "joining" && (await monthOf(aliceMonth)).status === "to_pay", told(tooEarly));
       const early = pageOf(await to(invitedAlice.membershipId, "pay-check", alice.jar, { month: aliceMonth }));
       check("asked before the card was entered, the server says it is still to be paid (the app's word is never believed)", early?.status === "joining" && early.pay !== null);
       await sheet(aliceMonth);
@@ -393,7 +410,7 @@ async function main() {
       const gone = (await summary(handle, alice.jar, new Date(Date.now() - DAY).toISOString())).body;
       check("a time that is not open, and a person who is no member, get \"no longer open\"", gone?.kind === "gone" && (await summary(handle, stranger.jar, second.startsAt)).body?.kind === "gone");
       const mine = (await screen(invitedAlice.membershipId, alice.jar)).body;
-      check("the membership's screen now says 1 hour 30 minutes left, the month paid, and only cancelling at the month's end", lines(mine).includes("1 hour 30 minutes left this month") && said(mine?.receipts.months[0].lines[0]).includes("$60.00 paid") && mine?.cancel?.now === null && mine.cancel.atEnd !== null, lines(mine));
+      check("the membership's screen now says 1 hour 30 minutes left, the month paid, and no \"Cancel now\" any more (cancelling at the month's end is there)", lines(mine).includes("1 hour 30 minutes left this month") && said(mine?.receipts.months[0].lines[0]).includes("$60.00 paid") && mine?.cancel?.now === null && mine.cancel.atEnd !== null, lines(mine));
     }
 
     // ----------------------------------------------------------------------
@@ -402,6 +419,14 @@ async function main() {
       const id = invitedAlice.membershipId;
       const cancelled = pageOf(await to(id, "cancel", alice.jar));
       check("cancelling at the month's end needs no question (it can be taken back), and says what the record says", cancelled?.notice === MEMBER_WORDS.cancelled && (await membershipOf(id)).memberStoppedAt !== null && cancelled.renewal?.title === "It does not renew" && cancelled.keep?.button === MEMBER_WORDS.keepButton, cancelled?.notice ?? "");
+      // She is a new member, on her first day, and her month's money was taken by her booking: "Cancel at the end of
+      // the month" is used up, "Cancel now" is over, and "Cancel within 14 days" is the only way to cancel that is left.
+      const onlyWay = cancelled?.cancel ?? null;
+      check(
+        "\"Cancel within 14 days\" is then the only way left: the server still sends the card, with the sentence for a month that was taken, and the app's own check of the answer takes it",
+        onlyWay !== null && onlyWay.atEnd === null && onlyWay.now === null && onlyWay.fourteen?.month === aliceMonth && onlyWay.fourteen.button === MEMBER_WORDS.fourteenButton && said(onlyWay.fourteen.words).includes("What you paid for this month goes back to your card, except for time you have used") && isMembership(cancelled),
+        onlyWay === null ? "no way to cancel was sent" : `${onlyWay.atEnd ? "at the end" : "-"} / ${onlyWay.now ? "now" : "-"} / ${onlyWay.fourteen ? "within 14 days" : "-"}`,
+      );
       const kept = pageOf(await to(id, "keep", alice.jar));
       check("\"Keep my membership\" takes it back, and nothing is charged", kept?.notice === MEMBER_WORDS.kept && (await membershipOf(id)).memberStoppedAt === null && kept.renewal?.title === "Your next payment" && said(kept.renewal.lines[0]).startsWith("$60.00 for 2 hours, at $7.50 per 15 minutes"), kept?.notice ?? "");
 
@@ -465,6 +490,10 @@ async function main() {
       await pauseAccount(alice.id);
       const hers = (await screen(id, alice.jar)).body;
       const refusedPaused = await to(id, "resume", alice.jar, { requestId: randomUUID(), agreed: true, wording: MEMBERSHIP_WORDING_VERSION, offerVersion: 1, shown: { price: MEMBER_PRICE, minutes: MINUTES } });
+      // "Cancel within 14 days" pressed from a screen left open, while her account is paused: the door lets a paused
+      // person cancel, and the money function refuses, because the membership is paused with the account.
+      const pausedPress = await to(id, "cancel-14-days", alice.jar, { month: aliceMonth, sure: true });
+      check("while her account is paused there is no \"Cancel within 14 days\", and a confirmed press reaches the money function and is refused in its sentence for a paused membership", hers !== null && hers.cancel === null && refusal(pausedPress) === "not_valid" && sentence(pausedPress) === F.WHY_FOR_MEMBER.paused && (await membershipOf(id)).status === "paused" && (await membershipOf(id)).fourteenAskedAt === null, told(pausedPress));
       await pauseAccount(host.id);
       const carasPage = (await screen(caras.membershipId, cara.jar)).body;
       const sameSentence = "Paused, because one of the two accounts was paused.";
@@ -644,6 +673,218 @@ async function main() {
       await db.delete(months).where(eq(months.id, unpaid.id));
       const web = await site(`/memberships/${invitedDan.membershipId}`, dan.jar);
       check("on the website nothing has changed for either of them: his membership's page reads as any member's", web.includes("2 hours left this month") && web.includes("held on your card, not yet taken"));
+    }
+
+    // ----------------------------------------------------------------------
+    console.log("\n10. \"Cancel within 14 days\": the button only while the server says it is open, its question, and the press");
+    {
+      // Dan joined in the app in part 9: a new member on his first day, his first month only held. (Alice's
+      // membership was resumed, Bob's is paused by "Cancel now", Cara's is paused with an account.)
+      const id = invitedDan.membershipId;
+      const monthId = (await membershipOf(id)).currentMonthId ?? "";
+      const first = await monthOf(monthId);
+      if (!first?.authorisedAt) throw new Error("The test member's first month is not held, so \"Cancel within 14 days\" cannot be checked.");
+      const joinedAt = first.authorisedAt;
+      const press = (body: unknown, who: Person = dan, membershipId = id) => to(membershipId, "cancel-14-days", who.jar, body);
+      const confirmed = { month: monthId, sure: true };
+      /** What an answer said, for a failed check: a screen's notice, or a refusal's code and sentence. */
+      const outcome = (reply: Reply) => pageOf(reply)?.notice ?? told(reply);
+      const noButton = (page: AppMembership | null) => page !== null && (page.cancel?.fourteen ?? null) === null;
+      /** The membership runs as before, and no request is on record. */
+      const untouched = async () => {
+        const mine = await membershipOf(id);
+        return mine.status === "active" && mine.fourteenAskedAt === null && mine.fourteenMonthId === null;
+      };
+      /** Every answer of this part, for the last check: what the app was sent, as text. */
+      const sentToApp: string[] = [];
+      const kept = <T,>(answer: T): T => {
+        sentToApp.push(JSON.stringify(answer));
+        return answer;
+      };
+
+      const open = kept((await screen(id, dan.jar)).body);
+      const button = open?.cancel?.fourteen ?? null;
+      const explained = said(button?.words);
+      check(
+        "a new member's screen has the button beside the other two ways, with its month, the explanation that names the last day (UTC) and says a held amount is let go, and its question with \"Not yet\"",
+        button !== null && button.button === MEMBER_WORDS.fourteenButton && button.month === monthId && explained.startsWith(`"Cancel within 14 days" is for a new membership, until the end of ${F.lastDayFor(joinedAt)} (UTC). It ends your membership at once, for good: to come back you would need a new invitation from ${hostName}.`) && explained.includes("is still only held on your card at that moment, it is let go and nothing is charged") && button.sure.title === MEMBER_WORDS.sureFourteenTitle && said(button.sure.words) === explained && button.sure.yes === MEMBER_WORDS.fourteenButton && button.sure.no === "Not yet" && open?.cancel?.atEnd != null && open.cancel.now != null && open.refreshSeconds === null && isMembership(open),
+        explained.slice(0, 160),
+      );
+      const web = await site(`/memberships/${id}`, dan.jar);
+      check("the website's page says the same explanation for him, word for word, beside the same button", button !== null && web.includes(asSite(button.words)) && web.includes(MEMBER_WORDS.fourteenButton), asSite(button?.words).slice(0, 160));
+
+      const inEach: string[] = [];
+      for (const position of ["on", "use_only", "off"] as const) {
+        await setSwitches({ appMemberships: position });
+        const shown = (await screen(id, dan.jar)).body?.cancel?.fourteen ?? null;
+        const asked = await press({ month: monthId });
+        const question = kept(askOf(asked));
+        inEach.push(`${position}: ${shown?.month === monthId && question?.title === MEMBER_WORDS.sureFourteenTitle && said(question.words) === explained ? "as it should be" : `${shown ? "the button" : "no button"}, ${told(asked)}`}`);
+      }
+      check("in each position of the apps' switch the button is there, and the step sent without \"sure\" answers with the question, is never \"switched off\", and changes nothing", inEach.every((line) => line.endsWith(": as it should be")) && (await untouched()), inEach.join(" / "));
+
+      const byStranger = await press(confirmed, stranger);
+      const byAnotherMember = await press(confirmed, bob);
+      const otherMonth = await press({ month: randomUUID(), sure: true });
+      const noMonth = await press({ sure: true });
+      check(
+        "a stranger's press, and another member's, is \"not found\"; a confirmed press that names another month, or none, is refused; nothing changes and nothing is put on record",
+        refusal(byStranger) === "not_found" && refusal(byAnotherMember) === "not_found" && refusal(otherMonth) === "not_valid" && sentence(otherMonth) === F.MOVED_ON && refusal(noMonth) === "not_valid" && sentence(noMonth) === F.MOVED_ON && (await untouched()),
+        `${told(byStranger)} / ${told(byAnotherMember)} / ${told(otherMonth)} / ${told(noMonth)}`,
+      );
+
+      // A payment with a problem (played by the month's own mark), while no request exists.
+      await db.update(months).set({ problem: "Stripe took $20.00 of $60.00." }).where(eq(months.id, monthId));
+      const troubled = kept((await screen(id, dan.jar)).body);
+      const troubledUnasked = await press({ month: monthId });
+      const troubledPress = await press(confirmed);
+      await db.update(months).set({ problem: null }).where(eq(months.id, monthId));
+      check(
+        "a payment with a problem, before any request exists: no button and nothing about a request on record; a press that was not confirmed never reaches the money function, and a confirmed one is refused in its sentence (\"please write to us\")",
+        noButton(troubled) && !lines(troubled).includes("on record") && refusal(troubledUnasked) === "not_valid" && sentence(troubledUnasked) === F.MOVED_ON && refusal(troubledPress) === "not_valid" && sentence(troubledPress) === F.WHY_FOR_MEMBER.problem && (await untouched()),
+        `${told(troubledUnasked)} / ${told(troubledPress)}`,
+      );
+
+      // The first month over (its end moved into the past, then put back).
+      await db.update(months).set({ endsAt: new Date(Date.now() - MINUTE) }).where(eq(months.id, monthId));
+      const over = (await screen(id, dan.jar)).body;
+      const overPress = await press(confirmed);
+      await db.update(months).set({ endsAt: first.endsAt }).where(eq(months.id, monthId));
+      check("the first month over: no button, and a confirmed press is refused with the normal way of cancelling named", noButton(over) && refusal(overPress) === "not_valid" && sentence(overPress) === F.WHY_FOR_MEMBER.month_over && (await untouched()), told(overPress));
+
+      // Day 20: the moment the bank said yes is moved back 20 days, as the website's check does.
+      await db.update(months).set({ authorisedAt: new Date(joinedAt.getTime() - 20 * DAY) }).where(eq(months.id, monthId));
+      const late = (await screen(id, dan.jar)).body;
+      const latePress = await press(confirmed);
+      check("day 20: no button, a confirmed press is refused with \"the 14 days are over\", and nothing is on record", noButton(late) && refusal(latePress) === "not_valid" && sentence(latePress) === F.DAYS_OVER_FOR_MEMBER && (await untouched()), told(latePress));
+
+      // A request of day 10 on record, as the money function writes it down when a press passed every rule and could
+      // not be finished (written into the database here; a real press that is put on record follows below).
+      const day10 = new Date(Date.now() - 10 * DAY);
+      const asked = { day: F.dayOf(day10), inWriting: false };
+      await db.update(schema.memberships).set({ fourteenAskedAt: day10, fourteenMonthId: monthId }).where(eq(schema.memberships.id, id));
+      const waiting = kept((await screen(id, dan.jar)).body);
+      const waitingWeb = await site(`/memberships/${id}`, dan.jar);
+      const again = waiting?.cancel?.fourteen ?? null;
+      check(
+        "with a request of day 10 on record the button is back on day 20, the explanation begins with the day it counts from, the screen asks again every 20 seconds, and the website says the same",
+        again !== null && again.month === monthId && said(again.words).startsWith(`${MEMBER_WORDS.fourteenFor("", asked)} It ends your membership at once, for good`) && said(again.words).includes(`You pressed "Cancel within 14 days" on ${asked.day} (UTC), in time, and it could not be finished yet.`) && said(again.sure.words) === said(again.words) && waiting?.refreshSeconds === 20 && waitingWeb.includes(asSite(again.words)) && isMembership(waiting),
+        `${said(again?.words).slice(0, 120)} / asks again: ${waiting?.refreshSeconds}`,
+      );
+
+      // That request, stopped by a payment problem, then by a bank's question (each played by the month's own mark).
+      await db.update(months).set({ problem: "Stripe took $20.00 of $60.00." }).where(eq(months.id, monthId));
+      const byProblem = kept((await screen(id, dan.jar)).body);
+      const byProblemWeb = await site(`/memberships/${id}`, dan.jar);
+      await db.update(months).set({ problem: null, dispute: "open" }).where(eq(months.id, monthId));
+      const byBank = kept((await screen(id, dan.jar)).body);
+      const bankPress = await press(confirmed);
+      await db.update(months).set({ dispute: "none" }).where(eq(months.id, monthId));
+      const problemLine = MEMBER_WORDS.fourteenBlocked(asked, F.BLOCKED_FOR_MEMBER.problem);
+      const bankLine = MEMBER_WORDS.fourteenBlocked(asked, F.BLOCKED_FOR_MEMBER.bank);
+      check(
+        "stopped by a payment problem, then by a bank's question: no button, and a line that says the request is on record and what stops it (the website's paragraph, word for word); the screen does not ask again by itself, and a confirmed press is refused in the bank's sentence",
+        noButton(byProblem) && lines(byProblem).includes(problemLine) && byProblemWeb.includes(problemLine) && byProblem?.refreshSeconds === null && noButton(byBank) && lines(byBank).includes(bankLine) && refusal(bankPress) === "not_valid" && sentence(bankPress) === F.WHY_FOR_MEMBER.bank && (await membershipOf(id)).status === "active",
+        `${lines(byProblem).slice(0, 200)} // ${lines(byBank).slice(0, 200)} // ${told(bankPress)}`,
+      );
+
+      // Everything moved above is put back: day 1 again, and nothing on record.
+      await db.update(months).set({ authorisedAt: joinedAt }).where(eq(months.id, monthId));
+      await db.update(schema.memberships).set({ fourteenAskedAt: null, fourteenMonthId: null }).where(eq(schema.memberships.id, id));
+
+      // His first booking, in the app with the switch on, takes the month's money.
+      await setSwitches({ appMemberships: "on" });
+      const start = (await hostPage(handle, dan.jar))?.membership?.member?.times[0]?.startsAt ?? "";
+      const read = (await summary(handle, dan.jar, start)).body;
+      const summed = read?.kind === "ok" ? read : null;
+      const booking = await book(handle, dan.jar, { start, length: 30, requestKey: summed?.requestKey ?? randomUUID(), wordsVersion: summed?.wordsVersion, seen: summed?.seen });
+      const booked = booking.status === 200 ? (booking.json as AppMemberBooked) : null;
+      const paid = kept((await screen(id, dan.jar)).body);
+      check(
+        "once his first booking has taken the month's money, the explanation says what goes back to the card and what stays paid for",
+        booked?.outcome === "booked" && (await monthOf(monthId)).status === "running" && said(paid?.cancel?.fourteen?.words).includes("What you paid for this month goes back to your card, except for time you have used and for a call you cancelled late or missed that was already charged; those stay paid for at the member price.") && paid?.cancel?.now === null,
+        `${told(booking)} / ${said(paid?.cancel?.fourteen?.words).slice(0, 120)}`,
+      );
+
+      // "Not finished yet", with NO request on record: a mark that the month's money is being taken at this very
+      // moment, written into the database. (The taking is only played: the month's money was taken by the booking.)
+      const [taking] = await db.insert(schema.moneyOperations).values({ monthId, kind: "capture", label: `monthcapture:${monthId}:appmember-${RUN}`, params: JSON.stringify({ intentId: first.stripePaymentIntentId, amountCents: 6000 }) }).returning();
+      const whileTaking = await press(confirmed);
+      const pending = kept(pageOf(whileTaking));
+      const recorded = await membershipOf(id);
+      check(
+        "pressed while the month's money is being taken, with nothing on record before: answered with the screen and \"not cancelled yet\", not with a refusal; the membership runs on, and this press is on record with its month",
+        pending !== null && pending.notice === F.BEING_TAKEN && pending.status === "active" && pending.cancel?.fourteen?.month === monthId && recorded.fourteenAskedAt !== null && said(pending.cancel.fourteen.words).startsWith(`You pressed "Cancel within 14 days" on ${F.dayOf(recorded.fourteenAskedAt)} (UTC), in time,`) && pending.refreshSeconds === 20 && recorded.status === "active" && recorded.fourteenMonthId === monthId && isMembership(pending),
+        outcome(whileTaking),
+      );
+      if (!recorded.fourteenAskedAt) throw new Error("The press was not put on record, so a later press that counts from it cannot be checked.");
+
+      // Twenty days on: the day of joining and the moment on record are both moved back 20 days. The record is the
+      // one the app's press made; only its clock is moved.
+      await db.update(months).set({ authorisedAt: new Date(joinedAt.getTime() - 20 * DAY) }).where(eq(months.id, monthId));
+      await db.update(schema.memberships).set({ fourteenAskedAt: new Date(recorded.fourteenAskedAt.getTime() - 20 * DAY) }).where(eq(schema.memberships.id, id));
+      const retried = await press(confirmed);
+      const stillPending = kept(pageOf(retried));
+      check(
+        "a confirmed press after day 14 counts from that record: \"not cancelled yet\" again while the money is being taken, never \"the 14 days are over\", and the button stays",
+        stillPending !== null && stillPending.notice === F.BEING_TAKEN && stillPending.cancel?.fourteen?.month === monthId && (await membershipOf(id)).status === "active",
+        outcome(retried),
+      );
+      // (The taking that was only played is taken away again.)
+      await db.delete(schema.moneyOperations).where(eq(schema.moneyOperations.id, taking.id));
+
+      // The real press, on that day 20, with the apps' switch off, sent twice at the same moment.
+      await setSwitches({ appMemberships: "off" });
+      const both = await Promise.all([press(confirmed), press(confirmed)]);
+      const ended = await membershipOf(id);
+      const saidDone = both.filter((reply) => pageOf(reply)?.notice === MEMBER_WORDS.fourteenDone && pageOf(reply)?.status === "ended");
+      const saidEnded = both.filter((reply) => refusal(reply) === "not_valid" && sentence(reply) === F.WHY_FOR_MEMBER.ended);
+      for (const reply of saidDone) kept(pageOf(reply));
+      check(
+        "the real press, with the switch off, sent twice at the same moment: each says done, or the later one \"already ended\"; the membership has ended once, by the member, as a cancelling within 14 days that was asked in time",
+        saidDone.length >= 1 && saidDone.length + saidEnded.length === 2 && ended.status === "ended" && ended.endedReason === F.FOURTEEN_DAYS_REASON && ended.endedBy === dan.id,
+        `${both.map(outcome).join(" / ")} / ${ended.status}`,
+      );
+      const [hisBooking] = booked ? await db.select({ callId: schema.bookings.callId }).from(schema.bookings).where(eq(schema.bookings.id, booked.id)) : [];
+      const [hisCall] = hisBooking?.callId ? await db.select({ cancelledAt: schema.calls.cancelledAt }).from(schema.calls).where(eq(schema.calls.id, hisBooking.callId)) : [];
+      const backLines = await db.select().from(schema.membershipRefunds).where(eq(schema.membershipRefunds.monthId, monthId));
+      const endedEmails = await db.select({ body: schema.emailOutbox.body }).from(schema.emailOutbox).where(and(eq(schema.emailOutbox.to, dan.email), like(schema.emailOutbox.subject, "%has ended%")));
+      check(
+        "his coming call was cancelled first, so the whole month goes back to his card in one line, under the ending's own key; and he has one email that it ended, which says he cancelled within the 14 days",
+        Boolean(hisCall?.cancelledAt) && backLines.length === 1 && backLines[0].sourceKey === `ending:${monthId}` && backLines[0].amountCents === 6000 && endedEmails.length === 1 && endedEmails[0].body.includes("You cancelled your new membership within 14 days of joining."),
+        `the call ${hisCall?.cancelledAt ? "cancelled" : "not cancelled"} / ${backLines.map((line) => `${line.sourceKey === `ending:${monthId}` ? "the ending's key" : "another key"}: ${line.amountCents}`).join(", ") || "no line"} / ${endedEmails.length} email(s)`,
+      );
+      const after = kept((await screen(id, dan.jar)).body);
+      check(
+        "his screen shows it as ended, with the reason, no way to cancel any more, and the amount on its way back to his card",
+        after?.status === "ended" && lines(after).includes(`Ended: ${F.FOURTEEN_DAYS_REASON}.`) && after.cancel === null && after.receipts.months.flatMap((month) => month.payBacks).length === 1 && isMembership(after),
+        lines(after).slice(0, 200),
+      );
+      const pressedAgain = await press(confirmed);
+      check("pressed again: refused with \"already ended\", and nothing is paid back twice", refusal(pressedAgain) === "not_valid" && sentence(pressedAgain) === F.WHY_FOR_MEMBER.ended && (await db.select({ id: schema.membershipRefunds.id }).from(schema.membershipRefunds).where(eq(schema.membershipRefunds.monthId, monthId))).length === 1, told(pressedAgain));
+
+      // A second membership with the same host, really joined (its first month held): not "a new membership".
+      const second = await member(dan);
+      const secondPage = kept((await screen(second.membershipId, dan.jar)).body);
+      const secondPress = await press({ month: second.monthId, sure: true }, dan, second.membershipId);
+      const secondAfter = await membershipOf(second.membershipId);
+      check(
+        "a second membership with the same host, its first month held: the other two ways and no \"Cancel within 14 days\", and a confirmed press is refused as not his first membership with this host",
+        secondPage?.status === "active" && secondPage.cancel?.atEnd != null && secondPage.cancel.now != null && secondPage.cancel.fourteen === null && refusal(secondPress) === "not_valid" && sentence(secondPress) === F.WHY_FOR_MEMBER.earlier && secondAfter.status === "active" && secondAfter.fourteenAskedAt === null,
+        told(secondPress),
+      );
+
+      // The members of the earlier parts, as they stand now.
+      const resumedPage = kept((await screen(invitedAlice.membershipId, alice.jar)).body);
+      const resumedPress = await press({ month: aliceMonth, sure: true }, alice, invitedAlice.membershipId);
+      const cancelledNow = (await screen(bobs.membershipId, bob.jar)).body;
+      const withAccount = (await screen(caras.membershipId, cara.jar)).body;
+      check(
+        "no button for a membership that was resumed (a confirmed press is refused as resumed), for one paused by \"Cancel now\", or for one paused with an account",
+        resumedPage?.status === "active" && resumedPage.cancel !== null && resumedPage.cancel.fourteen === null && refusal(resumedPress) === "not_valid" && sentence(resumedPress) === F.WHY_FOR_MEMBER.resumed && (await membershipOf(invitedAlice.membershipId)).status === "active" && cancelledNow?.status === "paused" && cancelledNow.cancel === null && withAccount?.status === "paused" && withAccount.cancel === null,
+        `${told(resumedPress)} / ${cancelledNow?.status} / ${withAccount?.status}`,
+      );
+      check("none of these answers is about a project, a contribution, a diary or a tip, and no account id travels", sentToApp.length >= 10 && sentToApp.every((text) => nothingForbidden(text) && !text.includes(host.id) && !text.includes(dan.id) && !text.includes(alice.id)), `${sentToApp.length} answers`);
     }
   } finally {
     // The founder's switches go back first, whatever becomes of the rest.
