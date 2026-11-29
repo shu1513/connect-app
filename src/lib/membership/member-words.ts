@@ -193,10 +193,14 @@ export const MEMBER_WORDS = {
     if (month.status === "held") return [`${what}Held on your card, not yet taken`, ...(takenBy ? [" (taken at your first booking, or on ", time(takenBy), ")"] : []), "."];
     return [`${what}${formatMoney(paid)} paid`, ...(month.takenAt ? [" on ", time(month.takenAt)] : []), "."];
   },
-  /** Where a paid month's money is, place by place. Every figure is the month's own. */
+  /**
+   * Where a paid month's money is, place by place. Every figure is the month's own. The last one adds up everything
+   * that is still to be paid back, also what is only owed or could not be sent yet: so it is not said to be "on its
+   * way". How each amount stands is said line by line under it (`payBack`).
+   */
   receiptPlaces: (month: Pick<MembershipMonth, "usedCents" | "setAsideCents" | "freeCents" | "expiredCents" | "paidBackCents" | "toPayBackCents">) =>
     `Used on calls: ${formatMoney(month.usedCents)}. Set aside for booked calls: ${formatMoney(month.setAsideCents)}. Not used yet: ${formatMoney(month.freeCents)}. Expired: ${formatMoney(month.expiredCents)}. Paid back: ${formatMoney(month.paidBackCents)}${
-      month.toPayBackCents > 0 ? `, and ${formatMoney(month.toPayBackCents)} is on its way back to your card` : ""
+      month.toPayBackCents > 0 ? `, and ${formatMoney(month.toPayBackCents)} is still to be paid back to your card` : ""
     }.`,
   receiptFrozen: "This month's payment is disputed with your bank, so nothing of it moves until that is settled.",
   /**

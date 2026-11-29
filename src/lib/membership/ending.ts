@@ -20,6 +20,7 @@ import { abandonMonth, giveUpInStep, letHoldGo } from "./charge";
 import { ACCOUNT_PAUSE, queueLessTimeOutcomeEmail, queueRenewalBackEmail, queueRenewalStoppedEmail } from "./emails";
 import { endInvitation, lockPeople, mustBeFreeToAgree, mustBeOpen } from "./join";
 import { lockCalendar, lockForMonth, lockMembership, lockMonth, type LockedMonth } from "./locks";
+import { MEMBER_WORDS } from "./member-words";
 import { finishIfSettled, owePayBack, setDispute } from "./months";
 import { wouldKeepPlace } from "./room";
 import { afterTheWait, isFrozen, MembershipError } from "./rules";
@@ -327,11 +328,17 @@ export async function undoStop(input: { membershipId: string; by: "member" | "ho
  * the month given up and the membership paused today. It, the taking and a first booking all take
  * the membership's lock, so exactly one of them wins; the server accepts it until the money has
  * really been taken.
+ *
+ * `shownMonthId` is the month the member's page showed, when the press came from a page: it is
+ * compared with the current month once the lock is held, so a renewal that was written down
+ * while the press was on its way is never the month that is given up.
  */
-export async function cancelNow(input: { membershipId: string; memberId: string; now: Date }): Promise<void> {
+export async function cancelNow(input: { membershipId: string; memberId: string; shownMonthId?: string; now: Date }): Promise<void> {
   const { membershipId, now } = input;
   const monthId = await db.transaction(async (tx) => {
     const membership = await lockedFor(tx, membershipId, { as: "member", id: input.memberId });
+    // Asked under the lock: no other month can become the current one between this look and the giving up below.
+    if (input.shownMonthId && input.shownMonthId !== membership.currentMonthId) throw new MembershipError(MEMBER_WORDS.movedOnCancel);
     if (!membership.currentMonthId || !["active", "unpaid"].includes(membership.status)) throw new MembershipError(membership.status === "paused" ? "This membership is already paused." : "This membership cannot be cancelled at the moment.");
     const month = await lockMonth(tx, membership.currentMonthId);
     if (month.status !== "held" && month.status !== "to_pay") {

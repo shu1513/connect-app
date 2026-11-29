@@ -52,11 +52,13 @@ export async function cancelAtMonthEnd(input: { membership: Mine; memberId: stri
 /**
  * "Cancel now, nothing is charged": while the month's amount is only held. It is for the month
  * the page showed (`shownMonthId`): if another month is the current one by now (the page was left
- * open across a renewal), nothing is cancelled.
+ * open across a renewal), nothing is cancelled. Looked at here, with the membership as it was read
+ * for the page, and once more by `cancelNow` itself when it holds the lock: the membership can
+ * move on to another month between the two.
  */
 export async function cancelNowShown(input: { membership: Mine; memberId: string; shownMonthId: string; now: Date }): Promise<string> {
   if (input.shownMonthId && input.shownMonthId !== input.membership.currentMonthId) throw new MembershipError(MEMBER_WORDS.movedOnCancel);
-  await cancelNow({ membershipId: input.membership.id, memberId: input.memberId, now: input.now });
+  await cancelNow({ membershipId: input.membership.id, memberId: input.memberId, shownMonthId: input.shownMonthId, now: input.now });
   // (The hold is let go right after the pause is saved; if Stripe cannot be reached at that moment, the helper does it. So: "is being let go".)
   return MEMBER_WORDS.cancelledNow;
 }

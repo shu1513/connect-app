@@ -24,8 +24,9 @@
  * would come back at the host's terms of that day), for no fault of theirs. Such a payment is
  * counted and said to the founder; it ends by itself when it is paid or when its 7 days are over.
  */
-import { and, eq, isNotNull, isNull } from "drizzle-orm";
+import { and, eq, isNotNull, isNull, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
+import type { MembershipMonth } from "@/db/schema";
 import { isStricter, mayInApp } from "@/lib/app-door/rules";
 import { setSwitches, switches, type AppMembershipsSwitch, type Switches } from "@/lib/safety/switches";
 import { abandonIfStillToPay, syncMonth } from "./charge";
@@ -53,13 +54,25 @@ export async function markBegunInApp(monthId: string, now: Date = new Date()): P
 export type AppSwitchTurn = {
   /** The turn was to a stricter position: step 2 was run. */
   stricter: boolean;
-  /** Card steps an app had begun that were ended: nothing was charged. */
+  /** Card steps an app had begun that were ended: nothing was charged. Also a month that was found given up or cancelled (by the helper, a moment before or after the look at Stripe). */
   ended: number;
-  /** Payments an app had begun that turned out to be sent already: recorded as they stand at Stripe. */
+  /** Payments an app had begun that turned out to have gone through already (held, or taken): recorded as they stand at Stripe. */
   settled: number;
-  /** Payments an app had begun that are still open: a month of a running membership (not ended, see above), or one that could not be looked at just now. */
+  /** Payments an app had begun that are still open: a month of a running membership (not ended, see above), one that could not be looked at just now, or one beyond what a single turn looks at. */
   left: number;
 };
+
+/** How many payments an app had begun one turn of the switch looks at. What is beyond that is counted as left, and the next saving goes on. */
+const BATCH = 500;
+
+/**
+ * Whether a month's payment went through, for the founder's counts. Of a month's states (charge.ts,
+ * and the list above the table in db/schema.ts) those are "held" (the hold is in place) and the
+ * three that only money that was taken leads to: "running", "closed" and "finished". Never
+ * "to_pay", never "given_up", and never a month that has its reason for ending (`endedHow`): that
+ * one was given up or cancelled, whoever did it, and is counted with the ended.
+ */
+const wentThrough = (month: Pick<MembershipMonth, "status" | "endedHow">): boolean => !month.endedHow && ["held", "running", "closed", "finished"].includes(month.status);
 
 /**
  * Saves the apps' memberships switch, in the order above. `inForce` of the answer's reading:
@@ -76,19 +89,31 @@ export async function turnAppMemberships(position: AppMembershipsSwitch, now: Da
   // Step 2 also runs when the same strict position is saved again: that is how a turn that was left unfinished goes on.
   if (mayInApp(position, "pay")) return turn;
 
-  const begun = await db.select({ id: months.id }).from(months).where(and(isNotNull(months.appStartedAt), eq(months.status, "to_pay"), isNull(months.endedHow))).limit(500);
+  // A payment an app had begun and that is still open: marked, still to be paid, and not given up.
+  const stillOpen = and(isNotNull(months.appStartedAt), eq(months.status, "to_pay"), isNull(months.endedHow));
+  const begun = await db.select({ id: months.id }).from(months).where(stillOpen).limit(BATCH);
   for (const { id } of begun) {
     try {
       // What was already sent is recorded first, as Stripe shows it.
       const month = await syncMonth(id, now);
       if (month.status !== "to_pay" || month.endedHow) {
-        turn.settled++;
+        // No longer open. "Already sent" only if the payment went through; a month that was given up or cancelled
+        // (by the helper in the moment before Stripe was asked, or by what Stripe showed) is counted with the ended.
+        if (wentThrough(month)) turn.settled++;
+        else turn.ended++;
       } else if (month.cardStepExpiresAt) {
         // A first month's card step: ended, as when its time runs out. Nothing is charged. Only if it is still to
         // be paid when its own lock is held: a hold that was recorded since Stripe was asked just above (by a
         // message from Stripe, or by the member's own app asking) stands, and that person paid before the turn.
-        if (await abandonIfStillToPay(id, "app_switch", now)) turn.ended++;
-        else turn.settled++;
+        if (await abandonIfStillToPay(id, "app_switch", now)) {
+          turn.ended++;
+        } else {
+          // Left alone, so it was no longer to be paid: held by then, or given up by the helper in that moment.
+          // Read again, and counted as what it is.
+          const [after] = await db.select({ status: months.status, endedHow: months.endedHow }).from(months).where(eq(months.id, id));
+          if (after && wentThrough(after)) turn.settled++;
+          else turn.ended++;
+        }
       } else {
         turn.left++;
       }
@@ -96,6 +121,12 @@ export async function turnAppMemberships(position: AppMembershipsSwitch, now: Da
       console.error(`[membership] could not look at month ${id}, whose payment a phone app had begun, while the apps' switch was turned (${error instanceof Error ? error.message : "unknown error"})`);
       turn.left++;
     }
+  }
+  if (begun.length === BATCH) {
+    // The batch was full, so there may be more than it held. What is still open now is counted as our record has
+    // it: the batch's own that were left, and every one this turn did not get to. Saving the switch again goes on.
+    const [open] = await db.select({ n: sql<number>`count(*)::int` }).from(months).where(stillOpen);
+    turn.left = open.n;
   }
   return turn;
 }

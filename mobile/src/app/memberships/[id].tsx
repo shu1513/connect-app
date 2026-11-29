@@ -213,8 +213,11 @@ function OneMembership({ id }: { id: string }) {
     setSaid(null);
     setUnsure(false);
     setUnchecked(null);
-    sheetMonth.current = null;
     const made = await ask<AppMembershipPay>(`${path}/${step}`, { body });
+    // The month an earlier sheet finished for is forgotten only now that the server has answered this press: with a
+    // card step, or by refusing it. A press that did not reach the server asked Stripe nothing, so the kept month
+    // stays, and with it the "could not confirm" sentence and what "Look again" asks.
+    if (made.ok ? isMembershipPay(made.data) : made.code !== "unreachable") sheetMonth.current = null;
     let outcome: CardOutcome | null = null;
     let month: string | null = null;
     if (made.ok && isMembershipPay(made.data)) {

@@ -36,7 +36,7 @@ import http from "node:http";
 import { and, desc, eq, inArray, like, or, sql } from "drizzle-orm";
 import { APP_ORIGIN } from "../src/lib/auth-rules";
 import { APP_HEADER, SIGN_IN_HEADER } from "../src/lib/app-door/rules";
-import type { AppBooking, AppHostPage, AppMemberBook, AppMemberBooked, AppMembership, AppMembershipAsk, AppMembershipList, AppMembershipPay, AppPart, Refusal } from "../src/lib/app-door/types";
+import type { AppBooking, AppHostPage, AppMemberBook, AppMemberBooked, AppMembership, AppMembershipAsk, AppMembershipList, AppMembershipPay, AppPart, AppStart, Refusal } from "../src/lib/app-door/types";
 import { CARD_CONSENT_VERSION } from "../src/lib/booking/rules";
 import { TERMS_VERSION } from "../src/lib/terms";
 import { requireLocalDatabase } from "./local-only";
@@ -244,6 +244,26 @@ async function main() {
     if (!rowBefore) await db.delete(schema.siteSwitches).where(eq(schema.siteSwitches.id, 1));
     else await db.insert(schema.siteSwitches).values(rowBefore).onConflictDoUpdate({ target: schema.siteSwitches.id, set: rowBefore });
   };
+
+  // Is the app that is running at BASE really working on this same database? A wrong port would otherwise let this
+  // tool make accounts in one database and clean up in another. Before any account is made: a switch is turned
+  // here, the app is asked whether it sees it, and the switches' row is put back as it was found (the same look
+  // as in app-door-check.ts).
+  {
+    let sees = false;
+    try {
+      await setSwitches({ appOldestVersion: "9000.0.0" });
+      const high = await asApp("/api/app/start");
+      await setSwitches({ appOldestVersion: "" });
+      const none = await asApp("/api/app/start");
+      // Two plain answers, saying the opposite of each other, each as the switch stood. Nothing less counts.
+      sees = high.status === 200 && none.status === 200 && (high.json as AppStart | null)?.updateNeeded === true && (none.json as AppStart | null)?.updateNeeded === false;
+    } finally {
+      await switchesBack();
+    }
+    if (!sees) throw new Error(`The app at ${BASE} does not see changes made in the database "${database}". It is running against another database; nothing was changed there.`);
+  }
+
   try {
     const host = await newPerson("host");
     const alice = await newPerson("alice"); // joins in the app, books, cancels, answers an offer, is paused with her own account, resumes
