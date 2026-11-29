@@ -68,11 +68,14 @@ export default function HostingScreen() {
     const answer = await ask<AppHostingDone>(`/api/app/hosting/${name}`, { body });
     // The tick never outlives a press: whatever came back, the documents are read again before it can be set anew.
     setAgreed(false);
-    // An answer that says neither is "not known": said as that, never as done.
-    setSaid(answer.ok ? (typeof answer.data?.said === "string" ? answer.data.said : NOT_KNOWN) : answer.message);
+    // An answer that cannot be read, or that never came, is "not known": the step may have been done. Said as that,
+    // never as done and never as "try again". A refusal is the server's own sentence.
+    const words = answer.ok ? (typeof answer.data?.said === "string" ? answer.data.said : NOT_KNOWN) : answer.code === "unreachable" ? NOT_KNOWN : answer.message;
     // What was on the screen may no longer be so. If it cannot be read again, it is taken away: the screen then says
     // what the step answered, and offers to read again, and shows nothing from before as standing.
     if (!(await read())) setPage(null);
+    // Said once the screen shows how things stand now, so that the sentence and the screen agree.
+    setSaid(words);
     // A profile's state decides what the rest of the app offers (a renamed profile waits for approval again).
     void askOpening();
     setBusy(null);
@@ -98,6 +101,8 @@ export default function HostingScreen() {
       said={said}
       refreshing={pulling}
       onRefresh={() => {
+        // Not while a step is under way: its own reading must be the newest, so that it is the one that counts.
+        if (busy) return;
         setPulling(true);
         void read().finally(() => setPulling(false));
       }}
