@@ -16,21 +16,21 @@ import { and, asc, eq, gt, inArray, like, lt, ne, or, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
 import type { Call, Payment, RefundRequest } from "@/db/schema";
 import { lockPayment, type Tx } from "@/lib/payments/operations";
-import { MIN_CHARGE_CENTS } from "@/lib/payments/pricing";
 import { ASK_WINDOW_MS, COLLECT_AFTER_REQUEST_MS, DEADLINE_CUSHION_MS } from "@/lib/payments/rules";
 import { heldOrdinary, isDecided, settleOrdinaryCharges, timingOfCall } from "@/lib/payments/take";
 import { summarise, type QualitySummary } from "@/lib/quality/summary";
 import { queueAnswerEmail, queueClosedEmail, queueRequestEmail, queueRequestReminder, type AnswerLine } from "./emails";
+import { checkedAnswer, RequestError, typedCents, type Choice, type GivenAnswer } from "./rules";
 
 const REMOVED = "(Removed: the texts of a refund request are kept for one year.)";
 
-/** Refused for a reason a person can read. Nothing was changed. */
-export class RequestError extends Error {}
+// The error a step refuses with, and the check of one charge's answer, are plain rules (rules.ts): the phone app's
+// address asks them before anything is saved, and they are tested without a database.
+export { checkedAnswer, RequestError, typedCents, type Choice, type GivenAnswer };
 
 export const NOTE_MAX = 300;
 export const MESSAGE_MAX = 300;
 export type Reason = "connection" | "other";
-export type Choice = "full" | "less" | "nothing";
 
 type Reader = Pick<Tx, "select">;
 
@@ -233,8 +233,6 @@ export async function askForRefund(input: { callId: string; customerId: string; 
 // Answering
 // ---------------------------------------------------------------------------
 
-type GivenAnswer = { paymentId: string; choice: string; maxCents?: number | null };
-
 /** The call and its request, both locked, for someone allowed to decide: the call's host, or the founder. */
 async function lockedForDeciding(tx: Tx, input: { callId: string; by: string; as: "host" | "admin" }): Promise<{ call: Call; request: RefundRequest }> {
   // Always in this order: the call, then its payments, then the request.
@@ -271,18 +269,7 @@ export async function answerRequest(input: { callId: string; by: string; as: "ho
 
     const lines: AnswerLine[] = [];
     for (const [index, payment] of open.entries()) {
-      const given = input.answers.find((a) => a.paymentId === payment.id);
-      if (!given || !["full", "less", "nothing"].includes(given.choice)) throw new RequestError("Choose an answer for each charge.");
-      const choice = given.choice as Choice;
-      let maxCents: number | null = null;
-      if (choice === "less") {
-        maxCents = given.maxCents ?? NaN;
-        // A card cannot be charged under 50 cents, and an amount is never rounded up.
-        if (!Number.isInteger(maxCents) || maxCents < MIN_CHARGE_CENTS) {
-          throw new RequestError(payment.kind === "member_call" ? "Less than 50 cents cannot be used from a membership. Choose \"charge nothing\" instead." : "A card cannot be charged less than 50 cents. Choose \"charge nothing\" instead.");
-        }
-        if (maxCents >= payment.bookedCents) throw new RequestError("That is not less than the price of this charge. Choose \"charge in full\" instead.");
-      }
+      const { choice, maxCents } = checkedAnswer(payment, input.answers);
       await tx.insert(schema.refundRequestAnswers).values({ requestId: request.id, paymentId: payment.id, choice, maxCents });
       lines.push({ label: payment.extensionId ? `The time added during the call (${index + 1})` : "The call itself", choice, maxCents });
     }

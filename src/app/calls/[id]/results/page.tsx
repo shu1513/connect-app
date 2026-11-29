@@ -5,7 +5,6 @@ import { notFound } from "next/navigation";
 import { LocalTime } from "@/components/local-time";
 import type { Interval } from "@/lib/attendance/calc";
 import type { Part } from "@/lib/booking/book-words";
-import { formatMoney } from "@/lib/payments/access";
 import { currentSplit } from "@/lib/payments/actions";
 import { BlockButton } from "@/components/block-button";
 import { NoteForm } from "@/components/note-form";
@@ -20,8 +19,10 @@ import { tipAfterCall } from "@/lib/contributions/tips";
 import { firstLines } from "@/lib/projects/rules";
 import { conversationsOn } from "@/lib/safety/switches";
 import { WriteTo } from "@/components/write-to";
+import { gatherRefund } from "@/lib/call-page/refund";
+import { refundLineWords, type GiveBackWords } from "@/lib/call-page/refund-words";
 import { gatherResults, type ResultsReceipt } from "@/lib/call-page/results";
-import { paidCents, receiptWords, RESULTS_WORDS } from "@/lib/call-page/results-words";
+import { receiptWords, RESULTS_WORDS } from "@/lib/call-page/results-words";
 import { rateCallAction, refundAction } from "../actions";
 import { SitePage } from "@/components/site-page";
 import { RefundRequest } from "./refund-request";
@@ -54,7 +55,10 @@ export default async function ResultsPage(props: PageProps<"/calls/[id]/results"
   const now = new Date();
   const results = await gatherResults(user.id, id, now, { founder });
   if (!results) notFound();
-  const { call, payment, role, payments, receipts, attendance, extensionOf, addedMinutes, request, toBeCharged, frozenMonths, nameOf, otherName, hostProfile, openPage, bookAgain, follow, rating, note, oldStop, endedBy, endMoney } = results;
+  const { call, payment, role, receipts, attendance, addedMinutes, request, nameOf, otherName, hostProfile, openPage, bookAgain, follow, rating, note, oldStop, endedBy, endMoney } = results;
+  // The refund box, and what the host can still give back of each payment: one reading for this page and for the
+  // phone app (src/lib/call-page/refund.ts).
+  const refund = await gatherRefund(results, now, { founder, asking: typeof query.ask === "string" ? query.ask : null });
   const { result, events } = attendance;
   // The host's project, for a customer after a call that took place (plans/23, "After a call"). Asked of its own
   // function, which asks more than "Book another call" does. Only read: showing the box writes nothing.
@@ -218,27 +222,10 @@ export default async function ResultsPage(props: PageProps<"/calls/[id]/results"
         </p>
       )}
 
-      {payments.length > 0 && (
-        <RefundRequest
-          call={call}
-          role={role}
-          founder={founder}
-          view={request}
-          names={{ host: nameOf.get(call.hostId) ?? "the host", customer: nameOf.get(call.customerId) ?? "the customer" }}
-          asking={typeof query.ask === "string" ? query.ask : null}
-          fromMembership={payment?.kind === "member_call"}
-          monthFrozen={Boolean(payment?.monthId && frozenMonths.has(payment.monthId))}
-          charges={(request?.open ?? []).map((p) => ({
-            paymentId: p.id,
-            label: p.extensionId ? `The ${extensionOf.get(p.extensionId)?.minutes ?? ""} minutes added during the call` : "The call itself",
-            recordCents: toBeCharged.get(p.id) ?? null,
-            bookedCents: p.bookedCents,
-          }))}
-        />
-      )}
+      <RefundRequest call={call} role={role} founder={founder} refund={refund} view={request} asking={typeof query.ask === "string" ? query.ask : null} />
 
       {receipts.length > 0 ? (
-        receipts.map((receipt) => <Receipt key={receipt.payment.id} {...receipt} role={role} callId={call.id} billing={call.billing} memberCall={payment?.kind === "member_call"} />)
+        receipts.map((receipt) => <Receipt key={receipt.payment.id} {...receipt} role={role} callId={call.id} billing={call.billing} memberCall={payment?.kind === "member_call"} giveBack={refund.giveBack.get(receipt.payment.id)?.form ?? null} />)
       ) : (
         <p className="mt-4 text-sm opacity-70">{RESULTS_WORDS.free}</p>
       )}
@@ -309,16 +296,14 @@ export default async function ResultsPage(props: PageProps<"/calls/[id]/results"
 /**
  * What was paid and why, for one payment: the call's own, or the one for more time added during
  * the call. The customer sees the charge; the host also sees the split and their payout. Its
- * sentences and figures are the ones the phone app is sent (src/lib/call-page/results-words.ts);
- * the form that gives money back is the website's alone.
+ * sentences and figures are the ones the phone app is sent (src/lib/call-page/results-words.ts),
+ * and so are the words of the form that gives money back (`giveBack`, src/lib/call-page/refund-words.ts).
  */
-function Receipt(props: ResultsReceipt & { role: "host" | "customer" | "admin"; callId: string; /** The call was booked with a membership. */ memberCall: boolean; billing: string }) {
-  const { payment, role } = props;
+function Receipt(
+  props: ResultsReceipt & { role: "host" | "customer" | "admin"; callId: string; /** The call was booked with a membership. */ memberCall: boolean; billing: string; /** For the call's host, while she can still give back of this payment. */ giveBack: GiveBackWords["form"] },
+) {
+  const { payment, giveBack } = props;
   const words = receiptWords({ ...props, split: currentSplit(payment) });
-  const paid = paidCents(payment);
-  const canRefund = role === "host" && payment.status === "charged" && payment.transferStatus !== "sent" && paid > 0 && !payment.disputeOpen && !props.monthFrozen;
-  // Paid from a membership: money set aside in the member's month, never a hold or a charge on a card.
-  const fromMembership = payment.kind === "member_call";
 
   return (
     <section className="mt-6 rounded border border-neutral-400 p-4">
@@ -350,47 +335,38 @@ function Receipt(props: ResultsReceipt & { role: "host" | "customer" | "admin"; 
       {words.refunds.length > 0 && (
         <ul className="mt-3 text-sm">
           {words.refunds.map((line) => {
-            // The message that went with it (the host's, or Connect's): on the website only.
-            const reason = props.refunds.find((refund) => refund.id === line.id)?.reason;
-            return (
-              <li key={line.id}>
-                {line.words}
-                {reason ? `. Message: "${reason}"` : ""}
-              </li>
-            );
+            // With the message that went with it (the host's, or Connect's).
+            const refund = props.refunds.find((one) => one.id === line.id);
+            return <li key={line.id}>{refund ? refundLineWords(line.words, refund) : line.words}</li>;
           })}
         </ul>
       )}
 
-      {canRefund && (
+      {giveBack && (
         <form action={refundAction} className="mt-4 flex flex-wrap items-end gap-3 border-t border-neutral-400/40 pt-4 text-sm">
           <input type="hidden" name="callId" value={props.callId} />
           <input type="hidden" name="paymentId" value={payment.id} />
           <input type="hidden" name="requestId" value={randomUUID()} />
           <label>
-            {fromMembership ? "Give back to the member" : "Refund to the customer"} (US dollars, up to {formatMoney(paid)})
+            {giveBack.label}
             <input
               name="amount"
               type="number"
               min={0.01}
-              max={paid / 100}
+              max={giveBack.maxCents / 100}
               step="0.01"
               required
               className="mt-1 block w-40 rounded border border-neutral-400 bg-transparent px-3 py-1.5"
             />
           </label>
           <label>
-            Message to the customer (optional)
+            {giveBack.messageLabel}
             <input name="reason" type="text" maxLength={300} className="mt-1 block w-64 rounded border border-neutral-400 bg-transparent px-3 py-1.5" />
           </label>
           <button type="submit" className="rounded border border-neutral-500 px-3 py-1.5">
-            {fromMembership ? "Give back" : "Refund"}
+            {giveBack.button}
           </button>
-          <p className="basis-full opacity-70">
-            {fromMembership
-              ? "This call was paid from the member's membership. What you give back is membership time again while they can still book from that month; after that, its money is paid back to their card. You can give back until your share is sent to you, and our fee is returned in the same proportion."
-              : "You can refund until your share is sent to you. Our fee is returned in the same proportion, so a full refund gives the customer everything back."}
-          </p>
+          <p className="basis-full opacity-70">{giveBack.hint}</p>
         </form>
       )}
     </section>

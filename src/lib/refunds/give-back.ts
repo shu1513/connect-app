@@ -1,0 +1,118 @@
+/**
+ * Giving back all or part of one payment of a call: the one step behind the website's refund form
+ * (on a call's results page) and the phone app's address (plans/45-phone-apps/10b-refunds.md).
+ *
+ * In this order: the payment must be one of that very call's, and the person its host (or, on
+ * the website, the founder with a full admin login); an amount must have been typed; then the
+ * money function itself, which holds every limit: `giveTimeBack` for a call paid from a
+ * membership, `refundPayment` for one paid by card. After a card refund the answer is read from
+ * what was written down, never from what the call said or threw.
+ *
+ * Nothing here is given back "as Connect after collection": that is the founder's own refund
+ * page, and nothing else sets it.
+ */
+import { REFUND_WORDS } from "@/lib/call-page/refund-words";
+import { giveTimeBack } from "@/lib/membership/give-back";
+import { paymentToRefund } from "@/lib/payments/access";
+import { refundPayment } from "@/lib/payments/actions";
+import { refundAnswer, refundOutcome } from "@/lib/payments/founder-refund";
+import { MoneyError, OutcomeUnknownError } from "@/lib/payments/operations";
+import { MESSAGE_MAX } from "./requests";
+
+export type GaveBack = {
+  /**
+   * What came of it.
+   * "not_allowed": this person is not the one who decides for this call. "not_found": the payment is not one of
+   * this call's. "refused": nothing was given back, and `words` says why (a limit, or Stripe's own "no").
+   * "not_known": it was asked for, and what came of it cannot be told yet. "said": `words` says what the record
+   * says: given back, or on its way.
+   */
+  is: "not_allowed" | "not_found" | "refused" | "not_known" | "said";
+  words: string;
+  /** In which role it was decided, once that is known. */
+  decidedAs: "host" | "admin" | null;
+  /** For the founder's record of what an admin did: the amount, and where it stands. Null when nothing was begun. */
+  recorded: string | null;
+};
+
+/** The question to ask once more before anything is given back: the amount as it was read, and whether it is a member's time. */
+export type GiveBackQuestion = { is: "ask"; cents: number; member: boolean };
+
+type Input = {
+  callId: string;
+  paymentId: string;
+  userId: string;
+  /** A full admin login (second step included). The phone app never has one. */
+  adminLogin: boolean;
+  /** The amount as it was typed, in US dollars. */
+  amount: unknown;
+  /** The message to the customer that goes with it. They see it beside the refund and in the email about it. */
+  reason: string;
+  /** Made when the form was shown. Sending the same form twice cannot give back twice. */
+  requestId: string;
+};
+
+export async function giveMoneyBack(input: Input & { onlyAsk: true }): Promise<GaveBack | GiveBackQuestion>;
+export async function giveMoneyBack(input: Input): Promise<GaveBack>;
+export async function giveMoneyBack(input: Input & { onlyAsk?: boolean }): Promise<GaveBack | GiveBackQuestion> {
+  const { callId, paymentId, requestId } = input;
+  const dollars = Number(input.amount);
+  const reason = input.reason.replace(/\s+/g, " ").trim().slice(0, MESSAGE_MAX) || null;
+  // The host of this very call, or the founder, and only for a payment that belongs to this call.
+  const found = await paymentToRefund({ callId, paymentId, userId: input.userId, adminLogin: input.adminLogin });
+  if (found === "not_allowed") return { is: "not_allowed", words: "Only the host of this call can refund it.", decidedAs: null, recorded: null };
+  if (found === "not_found") return { is: "not_found", words: "Payment not found.", decidedAs: null, recorded: null };
+  const { decidedAs } = found;
+  if (!Number.isFinite(dollars) || dollars <= 0) return { is: "refused", words: "Enter an amount to refund.", decidedAs, recorded: null };
+  const amountCents = Math.round(dollars * 100);
+  const member = found.payment.kind === "member_call";
+  // The phone app asks once more first, with the amount as it was read here. Nothing is given back by that.
+  if (input.onlyAsk) return { is: "ask", cents: amountCents, member };
+  // What the admin record says about it: the amount the form named, until the refund's own line says otherwise.
+  const named = `$${dollars.toFixed(2)}`;
+
+  if (member) {
+    // Paid from a membership: the time goes back into the membership, or its money to the member's card. Nothing is refunded at Stripe by this step.
+    try {
+      const to = await giveTimeBack({ paymentId, amountCents, decidedBy: input.userId, decidedAs, reason, requestId });
+      return { is: "said", words: to === "free" ? "The time was given back. It is in the member's membership again." : "The time was given back. Its money will be paid back to the member's card.", decidedAs, recorded: named };
+    } catch (error) {
+      if (error instanceof MoneyError) return { is: "refused", words: error.message, decidedAs, recorded: null };
+      throw error;
+    }
+  }
+
+  // Whatever the call says or throws, the answer is read from what was written down: a refund that was begun has
+  // its line. "Nothing was changed, try again" is only ever said when there is no line at all.
+  let refused: string | null = null;
+  let unclear = false;
+  try {
+    await refundPayment({ paymentId, amountCents, decidedBy: input.userId, decidedAs, reason, requestId });
+  } catch (error) {
+    if (error instanceof MoneyError) refused = error.message;
+    else {
+      unclear = true;
+      if (!(error instanceof OutcomeUnknownError)) console.error("[payments] a refund failed", error);
+    }
+  }
+  const read = await refundOutcome(requestId).then(
+    (outcome) => ({ outcome }),
+    (error) => {
+      console.error("[payments] what came of a refund could not be read", error);
+      return null;
+    },
+  );
+  const outcome = read?.outcome ?? null;
+  if (!read) return { is: "not_known", words: REFUND_WORDS.refundNotKnown, decidedAs, recorded: named };
+  if (outcome && outcome.paymentId !== paymentId) return { is: "refused", words: "That form is no longer valid. Reload the page and try again.", decidedAs, recorded: named };
+  // No line, and the call ended in something that was not a plain refusal: then it is not known either.
+  if (!outcome && unclear) return { is: "not_known", words: REFUND_WORDS.refundNotKnown, decidedAs, recorded: named };
+  return {
+    // No line: nothing was begun. A line that failed: Stripe said no. A line without Stripe's number: the app asked and has no answer yet.
+    is: !outcome || outcome.status === "failed" ? "refused" : outcome.status === "in_progress" && !outcome.stripeRefundId ? "not_known" : "said",
+    words: refundAnswer(outcome, decidedAs === "admin" ? "founder" : "host", refused),
+    decidedAs,
+    // For the admin record: the amount that was written down, and where it stands.
+    recorded: outcome ? `$${(outcome.amountCents / 100).toFixed(2)} (${outcome.status === "done" ? "given back" : outcome.status === "in_progress" ? "on its way" : "refused by Stripe"})` : named,
+  };
+}

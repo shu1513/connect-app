@@ -1,15 +1,17 @@
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useRef, useState, type ReactNode } from "react";
 import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
-import type { AppBlocked, AppFollowDone, AppRated, AppReceipt, AppResults } from "../../../src/lib/app-door/types";
+import type { AppBlocked, AppFollowDone, AppRated, AppReceipt, AppRefund, AppResults } from "../../../src/lib/app-door/types";
 import { ask } from "@/lib/api";
 import { UNREACHABLE, type Answer } from "@/lib/api-rules";
 import { sameId } from "@/lib/book-rules";
 import { useWatch } from "@/lib/here";
 import { useOpening } from "@/lib/opening";
+import { isRefund } from "@/lib/refund-rules";
 import { isResults, isRated } from "@/lib/results-rules";
 import { isBlocked } from "@/lib/room-rules";
 import { NoteBox } from "@/requests/note-box";
+import { RefundBox } from "@/results/refund-box";
 import { BackLink, Button, Card, Heading, Loading, Notice, Page, Problem, TextLink, Words } from "@/ui/pieces";
 import { Sentence } from "@/ui/sentence";
 import { type, useColors } from "@/ui/theme";
@@ -18,8 +20,8 @@ type Open = Extract<NonNullable<AppResults["rating"]>, { state: "open" }>;
 
 /**
  * The screen after a call (plans/45-phone-apps/10-after-a-call.md): how long the two talked, a
- * receipt for each payment of the call, the rating, the follow box, the host's private note, and
- * the ways on. Which of the call's two people is reading, and everything they are shown, is
+ * receipt for each payment of the call, the rating, the follow box, the host's private note, the
+ * refund box (asked of its own address: plans/45-phone-apps/10b-refunds.md), and the ways on. Which of the call's two people is reading, and everything they are shown, is
  * decided on the server: every sentence, figure and label here is the server's, and the app works
  * nothing out about money or time.
  *
@@ -39,6 +41,8 @@ function Results({ id }: { id: string }) {
   const { refresh: askOpening } = useOpening();
   const watch = useWatch();
   const [page, setPage] = useState<AppResults | null>(null);
+  /** What the results say about a refund: asked of its own address, beside the page. */
+  const [refund, setRefund] = useState<AppRefund | null>(null);
   /** How many readings of the page have come in: what the note box goes by. */
   const [reads, setReads] = useState(0);
   const [problem, setProblem] = useState<string | null>(null);
@@ -57,13 +61,23 @@ function Results({ id }: { id: string }) {
   const load = useCallback(async () => {
     if (!id) return;
     const mine = ++newest.current;
-    const answer = await ask<AppResults>(`/api/app/calls/${id}/results`);
+    const [answer, about] = await Promise.all([ask<AppResults>(`/api/app/calls/${id}/results`), ask<AppRefund>(`/api/app/calls/${id}/refund`)]);
     if (mine !== newest.current) return;
     if (answer.ok && isResults(answer.data) && answer.data.id === id) {
       setPage(answer.data);
       setReads((count) => count + 1);
-      setProblem(null);
       setGone(false);
+      if (about.ok && isRefund(about.data) && about.data.id === id) {
+        setRefund(about.data);
+        setProblem(null);
+      } else if (!about.ok && about.code !== "unreachable") {
+        // Refused: there is nothing about a refund to show this person.
+        setRefund(null);
+        setProblem(null);
+      } else {
+        // The refund box could not be read just now. What was read before stays, and the screen says that it could not reach the server.
+        setProblem(about.ok ? UNREACHABLE : about.message);
+      }
     } else if (!answer.ok && answer.code === "not_found") {
       setPage(null);
       setGone(true);
@@ -235,6 +249,8 @@ function Results({ id }: { id: string }) {
       {block ? <Button label={block.label} kind="danger" busy={busy === "block"} disabled={busy !== null} onPress={() => askBlock(block)} /> : null}
 
       {page.cancelled ? <Sentence parts={page.cancelled} /> : null}
+
+      {refund ? <RefundBox id={page.id} refund={refund} onSettled={load} /> : null}
 
       {page.receipts.map((receipt, index) => (
         <Receipt key={index} receipt={receipt} />
