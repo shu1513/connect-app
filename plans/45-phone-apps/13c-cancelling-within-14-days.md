@@ -1,12 +1,13 @@
 # Phone apps, part 13c: cancelling a new membership within 14 days
 
-**Status:** a plan only; nothing is built from it yet. Written 26 November 2026 by the builder
-of plan 46 (the agreements), on the founder's word of that day. Part of plan 45. Read again on
-27 November 2026 against the code on `main` after pull request 123, and checked by Astra that
-day (both lists are near the end). **Read against the code of part 13 on 29 November 2026**
-(part 13 is built and in review, not merged yet): **the code-level plan is the last section of
-this file.** Where that section and the older text disagree, that section is the newer one. It
-is **to be checked before the build**: by the checker, and by a second reviewer.
+**Status:** built on 29 November 2026, on top of part 13 (merged that day). The apps' switch
+for memberships stays "off"; turning it on is the founder's step. What was built and how it
+was checked is at the end ("As built", "Checked, and on the phone", and the two reviews). The
+text before that is the plan as it was written: 26 November 2026 by the builder of plan 46
+(the agreements), on the founder's word of that day; read again on 27 November against the
+code and checked by Astra; and on 29 November the code-level plan (the section "Read against
+the code on the day it is built"), which Astra checked before the build. Where that section
+and the older text disagree, that section is the newer one.
 
 ## For the founder: what this is
 
@@ -743,3 +744,11 @@ reaches the server and whose answer does not arrive, then the screen read again.
   the receipt's displayed amount and state, two labels that say a little more than they
   test). The amounts, the pay-back's key and the ending email are asserted in the database by
   the same script, and journey 11 covers the money.
+
+## CodeRabbit's review (29 November 2026): two remarks, both minor
+
+- *Taken:* the Status at the top of this file said nothing was built.
+- *Left:* the sentence after a finished press says "What goes back to your card is on its way
+  …", also in the rare case that the tidying-up after the ending has to be tried again. It is
+  the website's own sentence since plan 46 and was moved here word for word; the receipts
+  under it say how each amount stands, and the helper finishes the tidying-up.
