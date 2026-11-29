@@ -48,6 +48,8 @@ export default function HostCalendarScreen() {
   const [adding, setAdding] = useState<HoursForm>(emptyHours);
   const [editing, setEditing] = useState<{ id: string; form: HoursForm } | null>(null);
   const [off, setOff] = useState({ from: "", to: "" });
+  /** A time kept for one person: who (the server's choice, as it came), when, and how long (null: the length the server starts with). */
+  const [keeping, setKeeping] = useState<{ person: string | null; start: string; length: number | null }>({ person: null, start: "", length: null });
   /** Only what she changed in "Your choices" and has not saved: everything else is always what the server last said. */
   const [changed, setChanged] = useState<Partial<ChoicesForm>>({});
   const [open, setOpen] = useState<string | null>(null);
@@ -296,6 +298,39 @@ export default function HostCalendarScreen() {
         <WhenField label={page.off.labels.from} kind="moment" value={off.from} onChange={(from) => setOff({ ...off, from })} disabled={off_} />
         <WhenField label={page.off.labels.to} kind="moment" value={off.to} onChange={(to) => setOff({ ...off, to })} disabled={off_} />
         <Button label={page.off.labels.add} busy={busy === "off"} disabled={off_} onPress={() => void step("off", "off", off, () => setOff({ from: "", to: "" }))} />
+      </Card>
+
+      <Card>
+        <Heading>{page.kept.title}</Heading>
+        <Words soft>{page.kept.words}</Words>
+        {page.kept.none ? (
+          <Words>{page.kept.none}</Words>
+        ) : (
+          <>
+            <Words>
+              {page.kept.labels.person}: {page.kept.people.find((one) => one.key === keeping.person)?.name ?? "not chosen yet"}
+            </Words>
+            {off_ ? null : <TextLink label={open === "kept:person" ? "Close the list" : `Choose (${page.kept.labels.person.toLowerCase()})`} onPress={() => toggle("kept:person")} />}
+            {open === "kept:person" ? page.kept.people.map((one) => <Tick key={one.key} label={one.name} checked={one.key === keeping.person} onChange={() => (setKeeping({ ...keeping, person: one.key }), setOpen(null))} />) : null}
+            <WhenField label={page.kept.labels.start} kind="moment" value={keeping.start} onChange={(start) => setKeeping({ ...keeping, start })} disabled={off_} />
+            {page.kept.lengthStart !== null ? (
+              <Chooser label={page.kept.labels.length} choices={page.kept.lengths} value={keeping.length ?? page.kept.lengthStart} open={open === "kept:length"} onToggle={() => toggle("kept:length")} onPick={(length) => (setKeeping({ ...keeping, length }), setOpen(null))} disabled={off_} />
+            ) : null}
+            <Button
+              label={page.kept.labels.keep}
+              busy={busy === "kept"}
+              disabled={off_}
+              onPress={() => void step("kept", "kept", { person: keeping.person ?? undefined, start: keeping.start, length: keeping.length ?? page.kept.lengthStart ?? undefined }, () => setKeeping({ person: null, start: "", length: null }))}
+            />
+          </>
+        )}
+        {page.kept.list.length > 0 ? <Heading>{page.kept.listTitle}</Heading> : null}
+        {page.kept.list.map((one) => (
+          <Card key={one.id}>
+            <Words>{one.words}</Words>
+            {off_ ? null : <TextLink label={`${page.kept.labels.remove} (${one.words})`} onPress={() => void step(`kept:${one.id}`, "kept-remove", { id: one.id })} />}
+          </Card>
+        ))}
       </Card>
 
       <Card>

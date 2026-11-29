@@ -8,7 +8,7 @@ import { switchesForApps } from "@/lib/app-door/start";
  *
  *   GET /api/app/hosting/calendar
  *
- * What the website's calendar page shows, without the times kept for one person (another part).
+ * What the website's calendar page shows, the times kept for one person included.
  * For someone with a host profile, a paused one too, who can read it and change none of it.
  * Reading it only reads.
  */

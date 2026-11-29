@@ -1481,6 +1481,23 @@ export type AppCalendar = {
   /** Her own bookings as a customer that take her time. */
   own: { title: string; words: string; list: Array<{ bookingId: string; words: string }> } | null;
   off: { title: string; words: string; list: Array<{ id: string; words: string }>; labels: { from: string; to: string; add: string; remove: string } };
+  /**
+   * A time kept for one person (plans/45-phone-apps/15b-a-time-kept-for-one-person.md): the people she can keep
+   * one for, each as a choice the server made (`key` goes back as it came; it is no account id), the lengths she
+   * offers, and the times she is keeping.
+   */
+  kept: {
+    title: string;
+    words: string;
+    /** Said in place of the form when there is nobody she can keep a time for. */
+    none: string | null;
+    people: Array<{ key: string; name: string }>;
+    labels: { person: string; start: string; length: string; keep: string; remove: string };
+    lengths: AppNumberChoice[];
+    lengthStart: number | null;
+    listTitle: string;
+    list: Array<{ id: string; words: string }>;
+  };
   choices: {
     title: string;
     zone: { label: string; hint: string; saved: string; zones: string[] };
