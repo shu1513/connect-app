@@ -49,8 +49,12 @@ export function RefundBox({ id, refund, onSettled }: { id: string; refund: AppRe
   // Giving back: the amount as it was typed and the message, for each payment.
   const [amounts, setAmounts] = useState<Record<string, string>>({});
   const [messages, setMessages] = useState<Record<string, string>>({});
-  /** The request number each payment's form first went out with, kept until the server has given a clear answer to it. */
-  const kept = useRef(new Map<string, string>());
+  /**
+   * A give-back that was sent to be carried out and has no clear answer yet: exactly what was sent (the form's
+   * number, the amount, the message). A next press sends that again, unchanged, so that it is counted once and
+   * the question names the amount that is really at stake, whatever was typed into the field meanwhile.
+   */
+  const kept = useRef(new Map<string, { paymentId: string; amount: string; message: string; requestId: string }>());
 
   const { request } = refund;
   const toCharge = refund.payments.filter((payment) => payment.charge !== null);
@@ -122,7 +126,7 @@ export function RefundBox({ id, refund, onSettled }: { id: string; refund: AppRe
    * the step to be carried out. `notKnown` is the server's sentence for "it cannot be told what became of it";
    * `settled` is told whether the server gave a clear answer (carried out, or refused).
    */
-  async function money(about: string, step: "answer" | "decline" | "give-back", body: Record<string, unknown>, notKnown: string, settled?: (done: boolean) => void) {
+  async function money(about: string, step: "answer" | "decline" | "give-back", body: Record<string, unknown>, notKnown: string, settled?: (done: boolean) => void, sending?: () => void) {
     setSaid(null);
     const still = watch();
     const first = await ask<AppRefundStep>(`${path}/${step}`, { body });
@@ -136,6 +140,7 @@ export function RefundBox({ id, refund, onSettled }: { id: string; refund: AppRe
     const question = first.data.ask;
     const carryOut = () =>
       alone(about, async () => {
+        sending?.();
         const answer = await ask<AppRefundStep>(`${path}/${step}`, { body: { ...body, sure: true } });
         if (answer.ok && isRefundStep(answer.data) && answer.data.notice !== null) {
           setSaid({ about, words: answer.data.notice, again: false });
@@ -177,18 +182,24 @@ export function RefundBox({ id, refund, onSettled }: { id: string; refund: AppRe
   function giveBack(payment: AppRefundPayment) {
     if (!payment.giveBack) return;
     const { paymentId } = payment;
-    // The number this form first went out with is used again until the server has answered it clearly.
-    const requestId = kept.current.get(paymentId) ?? payment.giveBack.requestId;
-    kept.current.set(paymentId, requestId);
+    // One that was sent and not clearly answered goes again as it was; otherwise what the form holds now.
+    const body = kept.current.get(paymentId) ?? { paymentId, amount: amounts[paymentId] ?? "", message: messages[paymentId] ?? "", requestId: payment.giveBack.requestId };
     void alone(paymentId, () =>
-      money(paymentId, "give-back", { paymentId, amount: amounts[paymentId] ?? "", message: messages[paymentId] ?? "", requestId }, refund.refundNotKnown, (done) => {
-        // Answered: the next press is a new request, with the number the next reading brings.
-        kept.current.delete(paymentId);
-        if (done) {
-          setAmounts((all) => ({ ...all, [paymentId]: "" }));
-          setMessages((all) => ({ ...all, [paymentId]: "" }));
-        }
-      }),
+      money(
+        paymentId,
+        "give-back",
+        body,
+        refund.refundNotKnown,
+        (done) => {
+          // Answered: the next press is a new request, with the number the next reading brings.
+          kept.current.delete(paymentId);
+          if (done) {
+            setAmounts((all) => ({ ...all, [paymentId]: "" }));
+            setMessages((all) => ({ ...all, [paymentId]: "" }));
+          }
+        },
+        () => kept.current.set(paymentId, body),
+      ),
     );
   }
 
@@ -200,6 +211,8 @@ export function RefundBox({ id, refund, onSettled }: { id: string; refund: AppRe
       </>
     ) : null;
   const off = busy !== null;
+  /** The payment the last notice is about, when it has no card below any more. */
+  const orphan = said && said.about !== "request" && !toGiveBack.some((payment) => payment.paymentId === said.about) ? said.about : null;
   const allChosen = toCharge.every((payment) => choices[payment.paymentId] !== undefined);
 
   return (
@@ -297,6 +310,13 @@ export function RefundBox({ id, refund, onSettled }: { id: string; refund: AppRe
         saying("request")
       )}
 
+      {/* What was said about a payment that has no card below any more (all of it was just given back): said here, so that it is not lost. */}
+      {orphan && said ? (
+        <>
+          <Notice>{said.words}</Notice>
+          {said.again ? <Button label={refund.lookAgain} kind="plain" disabled={off} onPress={() => void alone("again", onSettled)} /> : null}
+        </>
+      ) : null}
       {toGiveBack.map((payment) => (
         <Card key={payment.paymentId}>
           <Heading>{payment.title}</Heading>

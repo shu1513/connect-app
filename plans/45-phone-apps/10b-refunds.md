@@ -196,3 +196,34 @@ payment; "not known yet" (the check script plays the first three; the last needs
 time out). One thing of the test phone, not of the app: Android's own "Try out your stylus"
 sheet opened over a text field once and took the typing; it is switched off on the test phone.
 
+
+## Astra's look at the code (28 November 2026): "not ready", six and seven points
+
+Astra found the host's say over her own call intact through the app (only the call's customer
+can ask or read the record, only its host can decide, a founder who is not the host is a
+stranger, payment ownership, collection, disputes and frozen months all still decided by the
+money functions), and no change to the website's refund step or its box.
+
+Taken, both on the app's screen:
+
+- *After all of a payment was given back, its notice vanished with its form:* the host got no
+  "The refund of $9.33 was sent to the customer.", and an outcome that was not known could
+  lose its sentence the same way. What was last said about a payment now stays on the screen
+  when its card is gone. Tried on the Android phone with the rest of a payment.
+- *A second try after a lost answer could be sent with a changed amount under the first try's
+  number,* so the question named $6 and the answer was about the earlier $4. A give-back that
+  was sent and not clearly answered now goes again exactly as it was sent (number, amount,
+  message), whatever was typed meanwhile, and the question names that amount.
+
+Not taken, with the reason:
+
+- *Leaving the results after a lost answer and coming back gives a new form, so the same
+  amount could be given back twice.* The website does the same: a form's number is made when
+  the form is drawn. The sentence shown first says "Look at the payment before you try again:
+  it may have gone through", and the receipt on the same screen lists every refund.
+- *A charge taken while the host's question is open is left out of her answer;* *the form
+  offers the whole amount while an earlier refund is still on its way* (the money step then
+  refuses with its own sentence); *a receipt says "sent" for a refund that Stripe later
+  reported as failed, until that is settled.* All three are the website's own behaviour,
+  unchanged by this part and the same on its page.
+- *Seven smaller points,* most about the check script (stronger lines, cleaning up at Stripe).
