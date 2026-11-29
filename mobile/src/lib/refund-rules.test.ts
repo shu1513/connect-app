@@ -1,0 +1,130 @@
+import { isRefund, isRefundAsked, isRefundLook, isRefundStep } from "./refund-rules";
+
+const ID = "157202f9-5fd5-49e8-a4b7-e80af19ab4e8";
+const PAYMENT = "2c0b7a52-9a55-4c0e-8f1f-3a3d5f6b7c81";
+const FORM = "7f3d2a10-1b2c-4d3e-9f4a-5b6c7d8e9f01";
+
+const record = {
+  title: "The call's connection record",
+  warning: "These are approximate periods.",
+  unknown: null,
+  people: [
+    {
+      name: "Maya (host)",
+      none: null,
+      connections: [["Connected from ", { time: "2026-11-20T17:00:00.000Z" }, " until ", { time: "2026-11-20T17:30:00.000Z" }, "."]],
+      gradesTitle: "About how long at each grade",
+      columns: ["Excellent", "Good", "Poor", "Lost", "Unknown"],
+      rows: [{ label: "As Maya's own browser reported it", cells: ["29:00", "—", "1:00", "—", "—"] }],
+    },
+  ],
+};
+const charge = { legend: "The call itself: $20.00 by the call's record", full: "Charge in full", less: "Charge less: at most", lessField: "The most to charge, in US dollars", lessHint: "US dollars (50 cents or more)", nothing: "Charge nothing" };
+const giveBack = { label: "Refund to the customer (US dollars, up to $40.00)", messageLabel: "Message to the customer (optional)", messageMax: 300, button: "Refund", hint: "You can refund until your share is sent to you.", requestId: FORM };
+const payment = { paymentId: PAYMENT, title: "Payment", moment: "after", charge: null, giveBack, collected: null };
+const request = {
+  title: "Refund request",
+  asked: ["Dana asked for a refund on ", { time: "2026-11-20T18:00:00.000Z" }, ". Reason: The connection was bad."],
+  note: '"It froze."',
+  decided: null,
+  message: null,
+  standing: null,
+  record,
+  recordGone: null,
+  answer: null,
+  decline: { intro: "The money for this call has been taken.", messageLabel: "Message to the customer (optional)", messageMax: 300, button: "No refund" },
+};
+const host = { id: ID, role: "host", ask: null, request, payments: [payment], givenBack: [], notConfirmed: "We could not confirm what happened.", refundNotKnown: "The refund was asked for.", lookAgain: "Look again" };
+const customer = {
+  ...host,
+  role: "customer",
+  request: null,
+  payments: [],
+  ask: {
+    title: "Ask for a refund",
+    intro: ["You can ask Maya for a refund until ", { time: "2026-11-21T17:00:00.000Z" }, "."],
+    reasons: [
+      { reason: "connection", label: "The connection was bad", noteLabel: "What went wrong? (optional)", record: true },
+      { reason: "other", label: "Something else", noteLabel: "What went wrong?", record: false },
+    ],
+    noteMax: 300,
+    send: "Send request",
+    no: "Do not ask",
+  },
+};
+const before = { ...host, request: { ...request, decline: null, answer: { intro: ["The money has not been taken yet."], messageLabel: "Message to the customer (optional)", messageMax: 300, send: "Send answer", small: "An answer cannot be changed afterwards." } }, payments: [{ ...payment, moment: "before", charge, giveBack: null }] };
+
+describe("what a call's results say about a refund", () => {
+  it("a whole answer is taken: the host's after the money was taken, before it, and the customer's", () => {
+    expect(isRefund(host)).toBe(true);
+    expect(isRefund(before)).toBe(true);
+    expect(isRefund(customer)).toBe(true);
+    expect(isRefund({ ...host, request: null, payments: [{ ...payment, giveBack: null, collected: "The host has already been paid for this call." }] })).toBe(true);
+    expect(isRefund({ ...customer, ask: null })).toBe(true);
+  });
+
+  it("the two moments are never mixed: what to charge only before the money is taken, what to give back only after", () => {
+    expect(isRefund({ ...host, payments: [{ ...payment, moment: "before" }] })).toBe(false);
+    expect(isRefund({ ...host, payments: [{ ...payment, moment: null }] })).toBe(false);
+    expect(isRefund({ ...before, payments: [{ ...payment, moment: "after", charge, giveBack: null }] })).toBe(false);
+    expect(isRefund({ ...before, payments: [{ ...payment, moment: "before", charge }] })).toBe(false);
+    // What to charge without an answer to send it with, and an answer with nothing to charge.
+    expect(isRefund({ ...host, payments: [{ ...payment, moment: "before", charge, giveBack: null }] })).toBe(false);
+    expect(isRefund({ ...before, payments: [] })).toBe(false);
+    // Both ways to answer at once.
+    expect(isRefund({ ...before, request: { ...before.request, decline: request.decline } })).toBe(false);
+  });
+
+  it("after collection there is a sentence and no way to give back", () => {
+    expect(isRefund({ ...host, payments: [{ ...payment, collected: "The host has already been paid for this call." }] })).toBe(false);
+    expect(isRefund({ ...host, payments: [{ ...payment, moment: "before", giveBack: null, collected: "The host has already been paid for this call." }] })).toBe(false);
+  });
+
+  it("asking is the customer's and deciding the host's, never the other way round", () => {
+    expect(isRefund({ ...customer, role: "host" })).toBe(false);
+    expect(isRefund({ ...customer, request })).toBe(false);
+    expect(isRefund({ ...host, role: "customer" })).toBe(false);
+    expect(isRefund({ ...host, role: "customer", payments: [] })).toBe(false);
+    expect(isRefund({ ...host, role: "customer", payments: [], request: { ...request, decline: null } })).toBe(true);
+  });
+
+  it("an answer with a part missing is not shown", () => {
+    expect(isRefund(null)).toBe(false);
+    expect(isRefund({ ...host, id: "nothing" })).toBe(false);
+    expect(isRefund({ ...host, refundNotKnown: "" })).toBe(false);
+    expect(isRefund({ ...host, lookAgain: undefined })).toBe(false);
+    expect(isRefund({ ...host, payments: [{ ...payment, giveBack: { ...giveBack, requestId: "one" } }] })).toBe(false);
+    expect(isRefund({ ...host, payments: [{ ...payment, giveBack: { ...giveBack, label: "" } }] })).toBe(false);
+    expect(isRefund({ ...host, request: { ...request, asked: [] } })).toBe(false);
+    expect(isRefund({ ...host, request: { ...request, record: { ...record, people: [{ ...record.people[0], rows: [{ label: "As Maya's own browser reported it", cells: ["29:00"] }] }] } } })).toBe(false);
+    expect(isRefund({ ...customer, ask: { ...customer.ask, reasons: [{ reason: "price", label: "Too dear", noteLabel: "Why?", record: false }] } })).toBe(false);
+    expect(isRefund({ ...host, givenBack: [""] })).toBe(false);
+  });
+});
+
+describe("the connection record before asking", () => {
+  it("needs its sentence, the record and the mark of what was seen", () => {
+    expect(isRefundLook({ intro: "This is the record of the connection on this call.", record, seen: "0123456789abcdef01234567" })).toBe(true);
+    expect(isRefundLook({ intro: "This is the record of the connection on this call.", record, seen: "" })).toBe(false);
+    expect(isRefundLook({ intro: "This is the record of the connection on this call.", record: { ...record, people: [] }, seen: "0123456789abcdef01234567" })).toBe(false);
+  });
+});
+
+describe("what became of a step", () => {
+  it("asking: sent, or nothing sent because the record changed", () => {
+    expect(isRefundAsked({ state: "sent", notice: "Your request was sent." })).toBe(true);
+    expect(isRefundAsked({ state: "changed", notice: "The connection record changed." })).toBe(true);
+    expect(isRefundAsked({ state: "refunded", notice: "Done." })).toBe(false);
+    expect(isRefundAsked({ state: "sent", notice: "" })).toBe(false);
+  });
+
+  it("a step about money: the question to ask once more, or what the record says, never both and never neither", () => {
+    const ask = { title: "Refund?", words: "Refund $12.50 to the customer?", yes: "Refund", no: "Not yet" };
+    expect(isRefundStep({ ask, notice: null })).toBe(true);
+    expect(isRefundStep({ ask: null, notice: "The refund of $12.50 was sent to the customer." })).toBe(true);
+    expect(isRefundStep({ ask, notice: "The refund of $12.50 was sent to the customer." })).toBe(false);
+    expect(isRefundStep({ ask: null, notice: null })).toBe(false);
+    expect(isRefundStep({ ask: { ...ask, words: "" }, notice: null })).toBe(false);
+    expect(isRefundStep({})).toBe(false);
+  });
+});

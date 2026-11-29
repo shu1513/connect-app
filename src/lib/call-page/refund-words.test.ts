@@ -1,0 +1,179 @@
+import { describe, expect, it, vi } from "vitest";
+
+// The money formatter lives beside code that reads the database; nothing here reads anything.
+vi.mock("@/db", () => ({ db: {}, schema: {} }));
+
+import type { Payment } from "@/db/schema";
+import type { Part } from "@/lib/booking/book-words";
+import { COLLECTED_WORDS } from "@/lib/payments/rules";
+import type { QualitySummary } from "@/lib/quality/summary";
+import { askWords, giveBackWords, recordWords, REFUND_WORDS, refundLineWords, requestWords, type RequestInput } from "./refund-words";
+
+const names = { host: "Maya", customer: "Dana" };
+const said = (parts: Part[] | undefined | null) => (parts ?? []).map((part) => (typeof part === "string" ? part : "bold" in part ? part.bold : `<${part.time}>`)).join("");
+const ASKED = new Date("2026-11-20T18:00:00.000Z");
+const BY = new Date("2026-11-21T17:00:00.000Z");
+
+const input = (over: Partial<RequestInput> = {}, request: Partial<RequestInput["request"]> = {}): RequestInput => ({
+  role: "host",
+  names,
+  request: { status: "asked", reason: "connection", note: "It froze.", askedAt: ASKED, decidedAt: null, decidedAs: null, message: null, ...request },
+  answers: [],
+  answered: false,
+  nothingAtStake: false,
+  beingDecided: false,
+  answerBy: BY,
+  charges: [{ paymentId: "p1", label: "The call itself", recordCents: 2000 }],
+  fromMembership: false,
+  monthFrozen: false,
+  deciding: true,
+  ...over,
+});
+
+describe("asking for a refund", () => {
+  it("says until when, who decides, and offers the two reasons", () => {
+    const words = askWords(names, BY);
+    expect(said(words.intro)).toBe(`If something went wrong on this call, you can ask Maya for a refund until <${BY.toISOString()}>. Maya decides. One request per call.`);
+    expect(words.reasons.map((one) => `${one.reason}: ${one.label} / ${one.noteLabel}`)).toEqual(["connection: The connection was bad / What went wrong? (optional, one or two sentences)", "other: Something else / What went wrong? (one or two sentences)"]);
+  });
+});
+
+describe("a refund request", () => {
+  it("says who asked and why, to each in their own words", () => {
+    expect(said(requestWords(input()).asked)).toBe(`Dana asked for a refund on <${ASKED.toISOString()}>. Reason: The connection was bad.`);
+    expect(said(requestWords(input({ role: "customer", deciding: false })).asked)).toMatch(/^You asked for a refund on /);
+    expect(requestWords(input()).note).toBe('"It froze."');
+  });
+
+  it("BEFORE the money is taken the host is asked what to charge, and never offered a refund's words", () => {
+    const words = requestWords(input());
+    expect(said(words.answer?.intro)).toBe(`The money has not been taken yet. An answer before <${BY.toISOString()}> costs nothing: charging less or nothing loses no card fee. After that the full amount is taken, and a refund is still possible. You cannot collect the money for this call until you have answered.`);
+    expect(words.answer?.charges).toEqual([{ paymentId: "p1", label: "The call itself", legend: "The call itself: $20.00 by the call's record", full: "Charge in full", less: "Charge less: at most", lessField: "The most to charge, in US dollars", lessHint: "US dollars (50 cents or more)", nothing: "Charge nothing" }]);
+    expect(words.decline).toBeNull();
+    expect(requestWords(input({ charges: [{ paymentId: "p1", label: "The call itself", recordCents: null }] })).answer?.charges[0].legend).toBe("The call itself (the record is not final yet)");
+  });
+
+  it("AFTER the money was taken the host can say no here, and is never asked what to charge", () => {
+    const words = requestWords(input({ charges: [], answerBy: null }));
+    expect(words.answer).toBeNull();
+    expect(words.decline).toEqual({ intro: "The money for this call has been taken. To answer, give a refund with the form in the payment below (all or part), or say no here. You cannot collect the money for this call until you have answered.", messageLabel: "Message to the customer (optional)", button: "No refund" });
+    // On the phone the form to give back is a box of its own, under this one.
+    expect(requestWords(input({ charges: [], answerBy: null, app: true })).decline?.intro).toMatch(/^The money for this call has been taken\. To answer, give a refund with the form below \(all or part\), or say no here\./);
+  });
+
+  it("a member's call and a frozen month have their own sentences", () => {
+    expect(said(requestWords(input({ fromMembership: true })).answer?.intro)).toMatch(/^Nothing has been used from the member's membership for this call yet\. If you answer before /);
+    expect(said(requestWords(input({ fromMembership: true, monthFrozen: true })).answer?.intro)).toMatch(/^This month's membership payment is frozen because of a dispute at the member's bank\./);
+    expect(said(requestWords(input({ role: "customer", deciding: false, fromMembership: true })).standing?.words)).toMatch(/^Waiting for Maya's answer\. Nothing of your membership time is used for this call before /);
+  });
+
+  it("only whoever decides gets a form; the customer is told that it waits", () => {
+    const words = requestWords(input({ role: "customer", deciding: false }));
+    expect(words.answer).toBeNull();
+    expect(words.decline).toBeNull();
+    expect(said(words.standing?.words)).toBe(`Waiting for Maya's answer. Nothing is taken from your card before <${BY.toISOString()}> unless Maya answers sooner. If there is no answer by then, the charge is taken in full; Maya can still refund you afterwards.`);
+    expect(said(requestWords(input({ role: "customer", deciding: false, charges: [], answerBy: null })).standing?.words)).toBe("Waiting for Maya's answer. The money for this call has been taken; a refund is still possible.");
+  });
+
+  it("a charge that is being taken or looked at, and nothing charged, are said as that, with nothing to answer", () => {
+    const being = requestWords(input({ beingDecided: true, charges: [], answerBy: null }));
+    expect(said(being.standing?.words)).toMatch(/^The charge for this call is still being decided/);
+    expect(being.answer ?? being.decline).toBeNull();
+    const nothing = requestWords(input({ nothingAtStake: true, charges: [], answerBy: null }));
+    expect(said(nothing.standing?.words)).toBe("Nothing was charged for this call, so there is nothing to refund. The payment below says why.");
+    expect(nothing.answer ?? nothing.decline).toBeNull();
+    const refunded = requestWords(input({ answered: true, charges: [], answerBy: null }));
+    expect(said(refunded.standing?.words)).toBe("Answered with a refund. It is listed in the payment below.");
+    expect(refunded.answer ?? refunded.decline).toBeNull();
+  });
+
+  it("an answer is read back with who gave it, and each charge's line", () => {
+    const answeredAt = new Date("2026-11-20T20:00:00.000Z");
+    const words = requestWords(input({ answered: true, charges: [], answers: [{ choice: "full", maxCents: null }, { choice: "less", maxCents: 700 }] }, { status: "answered", decidedAt: answeredAt, decidedAs: "host", message: "Sorry." }));
+    expect(said(words.decided?.head)).toBe(`Maya answered on <${answeredAt.toISOString()}>:`);
+    expect(words.decided?.lines).toEqual(["Charge 1: the charge stays as the call's record gives it", "Charge 2: charge at most $7.00"]);
+    expect(words.message).toBe('Message from Maya: "Sorry."');
+    expect(words.standing).toBeNull();
+    expect(said(requestWords(input({ answered: true }, { status: "declined", decidedAt: answeredAt, decidedAs: "host" })).decided?.head)).toBe(`Maya answered on <${answeredAt.toISOString()}>: no refund.`);
+    expect(said(requestWords(input({ answered: true }, { status: "closed", decidedAt: answeredAt, decidedAs: "admin" })).decided?.head)).toBe(`Connect closed this request on <${answeredAt.toISOString()}>.`);
+  });
+
+  it("what a person at Connect typed is on the website, and never sent to the phone app; the host's own message is", () => {
+    const byConnect = { status: "declined", decidedAt: ASKED, decidedAs: "admin", message: "We looked at the record." };
+    expect(requestWords(input({ answered: true }, byConnect)).message).toBe('Message from Connect: "We looked at the record."');
+    expect(requestWords(input({ answered: true, app: true }, byConnect)).message).toBe(REFUND_WORDS.reasonElsewhere);
+    expect(requestWords(input({ answered: true, app: true }, { ...byConnect, decidedAs: "host" })).message).toBe('Message from Maya: "We looked at the record."');
+    expect(refundLineWords("Refund of $5.00 by Connect: sent", { reason: "A typed reason.", decidedAs: "admin" })).toBe('Refund of $5.00 by Connect: sent. Message: "A typed reason."');
+    expect(refundLineWords("Refund of $5.00 by Connect: sent", { reason: "A typed reason.", decidedAs: "admin" }, true)).toBe(`Refund of $5.00 by Connect: sent. ${REFUND_WORDS.reasonElsewhere}`);
+    expect(refundLineWords("Refund of $5.00 by the host: sent", { reason: "Sorry about the noise.", decidedAs: "host" }, true)).toBe('Refund of $5.00 by the host: sent. Message: "Sorry about the noise."');
+    expect(refundLineWords("Refund of $5.00 by the host: sent", { reason: null, decidedAs: "host" })).toBe("Refund of $5.00 by the host: sent");
+  });
+});
+
+describe("giving money back", () => {
+  const charged = { kind: "card", status: "charged", chargedCents: 4000, refundedCents: 500, transferStatus: "due", disputeOpen: false } as unknown as Payment;
+  const back = (payment: Partial<Payment> = {}, over: { role?: "host" | "customer" | "admin"; monthFrozen?: boolean } = {}) => giveBackWords({ payment: { ...charged, ...payment } as Payment, role: over.role ?? "host", monthFrozen: over.monthFrozen ?? false });
+
+  it("the host can give back what is left, until her share is sent", () => {
+    const { form, collected } = back();
+    expect(form?.label).toBe("Refund to the customer (US dollars, up to $35.00)");
+    expect(form?.button).toBe("Refund");
+    expect(form?.maxCents).toBe(3500);
+    expect(collected).toBeNull();
+    expect(back({ kind: "member_call" }).form?.label).toBe("Give back to the member (US dollars, up to $35.00)");
+    expect(back({ kind: "member_call" }).form?.button).toBe("Give back");
+  });
+
+  it("after she has collected: the sentence the step itself refuses with, and no form", () => {
+    expect(back({ transferStatus: "sent" })).toEqual({ form: null, collected: COLLECTED_WORDS.card });
+    expect(back({ transferStatus: "sent", kind: "member_call" })).toEqual({ form: null, collected: COLLECTED_WORDS.member });
+  });
+
+  it("nothing for anyone else, nor while the money is not taken, a bank disputes it, or nothing is left", () => {
+    const none = { form: null, collected: null };
+    expect(back({}, { role: "customer" })).toEqual(none);
+    expect(back({}, { role: "admin" })).toEqual(none);
+    expect(back({ transferStatus: "sent" }, { role: "customer" })).toEqual(none);
+    expect(back({ status: "held", chargedCents: null })).toEqual(none);
+    expect(back({ refundedCents: 4000 })).toEqual(none);
+    expect(back({ disputeOpen: true })).toEqual(none);
+    expect(back({}, { monthFrozen: true })).toEqual(none);
+  });
+
+  it("the question asked once more names the amount, in each moment's own words", () => {
+    expect(REFUND_WORDS.sureGiveBack(1250, false)).toBe("Refund $12.50 to the customer? A refund cannot be taken back afterwards.");
+    expect(REFUND_WORDS.sureGiveBack(1250, true)).toBe("Give $12.50 back to the member? It cannot be taken back afterwards.");
+    expect(REFUND_WORDS.sureAnswerLine("The call itself", "full", null, 2000)).toBe("The call itself: charge in full ($20.00 by the call's record now).");
+    expect(REFUND_WORDS.sureAnswerLine("The call itself", "full", null, null)).toBe("The call itself: charge in full.");
+    expect(REFUND_WORDS.sureAnswerLine("The call itself", "less", 700, 2000)).toBe("The call itself: charge at most $7.00.");
+    expect(REFUND_WORDS.sureAnswerLine("The call itself", "nothing", null, 2000)).toBe("The call itself: charge nothing.");
+  });
+});
+
+describe("the call's connection record", () => {
+  const times = { excellent: 80, good: 0, poor: 15, lost: 0, reported: 95, unknown: 1705 };
+  const summary: QualitySummary = {
+    callSeconds: 1800,
+    anyNotes: false,
+    host: { connections: [{ from: "2026-11-20T17:00:00.000Z", until: "2026-11-20T17:10:00.000Z", ended: "timed_out" }, { from: "2026-11-20T17:11:00.000Z", until: null, ended: null }], ownBrowser: times, otherBrowser: { ...times, excellent: 0 } },
+    customer: { connections: [], ownBrowser: times, otherBrowser: times },
+  };
+
+  it("is worded for both people, with the warning, and no figure but the lengths at each grade", () => {
+    const words = recordWords(summary, names);
+    expect(words.unknown).toBe("No connection reports; quality unknown.");
+    expect(words.people.map((person) => person.name)).toEqual(["Maya (host)", "Dana (customer)"]);
+    expect(words.people[0].connections.map(said)).toEqual([
+      "Connected from <2026-11-20T17:00:00.000Z> until <2026-11-20T17:10:00.000Z>. The video service reported that the connection timed out.",
+      "Connected from <2026-11-20T17:11:00.000Z>. The video service sent no message that this connection ended.",
+    ]);
+    expect(words.people[0].columns).toEqual(["Excellent", "Good", "Poor", "Lost", "Unknown"]);
+    expect(words.people[0].rows).toEqual([
+      { label: "As Maya's own browser reported it", cells: ["1:20", "—", "0:15", "—", "28:25"] },
+      { label: "As Dana's browser reported it", cells: ["—", "—", "0:15", "—", "28:25"] },
+    ]);
+    expect(words.people[1].none).toBe("The video service recorded no connection inside the call's time.");
+    expect(JSON.stringify(words)).not.toContain("1800");
+    expect(recordWords({ ...summary, anyNotes: true }, names).unknown).toBeNull();
+  });
+});

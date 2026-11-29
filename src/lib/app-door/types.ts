@@ -959,3 +959,111 @@ export type AppResults = {
 
 /** The answer of POST /api/app/calls/[id]/rate: the rating was saved. */
 export type AppRated = { notice: string };
+
+/**
+ * The record of a call's connection, as the website's results page shows it with a refund request
+ * (plans/45-phone-apps/10b-refunds.md, decision 5): for each of the two people, when they were
+ * connected and why each connection ended, and about how long at each grade, as each of the two
+ * devices reported it. Every sentence and every length is the server's.
+ */
+export type AppRefundRecord = {
+  title: string;
+  /** What the record is and is not: always shown with it. */
+  warning: string;
+  /** Said when no device sent any report. */
+  unknown: string | null;
+  people: Array<{
+    /** "Maya (host)" */
+    name: string;
+    /** Said when the video service recorded no connection for this person. */
+    none: string | null;
+    connections: AppPart[][];
+    gradesTitle: string;
+    columns: string[];
+    /** One cell for each column. */
+    rows: Array<{ label: string; cells: string[] }>;
+  }>;
+};
+
+/**
+ * One payment of a call, for its host, with what she can still do with it. A payment is in one of
+ * two moments, and each has its own words, which the app never mixes:
+ *
+ * "before": the money has not been taken. While a refund request waits for her answer she
+ * chooses what to CHARGE for it (`charge`: in full, less, or nothing).
+ *
+ * "after": the money was taken. She can GIVE BACK all or part of it (`giveBack`) until her share
+ * is sent to her; after that only `collected` is there, a sentence and no choice.
+ *
+ * Null: nothing is on hold and nothing was charged.
+ */
+export type AppRefundPayment = {
+  paymentId: string;
+  /** Which payment it is, as its receipt is headed. */
+  title: string;
+  moment: "before" | "after" | null;
+  charge: { legend: string; full: string; less: string; lessField: string; lessHint: string; nothing: string } | null;
+  /**
+   * `label` says up to how much. `requestId` was made for this showing of the form and goes back with it: a
+   * second try of the same press uses it again, so that it can only ever count once.
+   */
+  giveBack: { label: string; messageLabel: string; messageMax: number; button: string; hint: string; requestId: string } | null;
+  collected: string | null;
+};
+
+/**
+ * The answer of GET /api/app/calls/[id]/refund: what the website's results page says about a
+ * refund to one of the call's two people (plans/45-phone-apps/10b-refunds.md). No account id
+ * travels. Nothing a person at Connect typed is in it: in its place a sentence says where to
+ * read it.
+ */
+export type AppRefund = {
+  id: string;
+  role: "customer" | "host";
+  /**
+   * For the customer, while they can still ask and have not: until when, and the two reasons. A reason with
+   * `record` is sent only after the customer was shown the call's connection record
+   * (GET /api/app/calls/[id]/refund/record), with the mark that came with it.
+   */
+  ask: { title: string; intro: AppPart[]; reasons: Array<{ reason: "connection" | "other"; label: string; noteLabel: string; record: boolean }>; noteMax: number; send: string; no: string } | null;
+  /** A request exists: who asked and why, the answer once there is one, and where it stands. */
+  request: {
+    title: string;
+    asked: AppPart[];
+    /** What the customer wrote. */
+    note: string | null;
+    decided: { head: AppPart[]; lines: string[]; small: string | null } | null;
+    /** The host's message with her answer; for a decision by Connect, where to read the reason. */
+    message: string | null;
+    standing: AppPart[] | null;
+    /** The connection record saved with the request: only where the reason is the connection. */
+    record: AppRefundRecord | null;
+    recordGone: string | null;
+    /** For the host, BEFORE the money is taken: the answer for every payment that has a `charge`, sent together. */
+    answer: { intro: AppPart[]; messageLabel: string; messageMax: number; send: string; small: string } | null;
+    /** For the host, AFTER the money was taken: "no refund". (A refund is given with a payment's `giveBack`.) */
+    decline: { intro: string; messageLabel: string; messageMax: number; button: string } | null;
+  } | null;
+  /** For the host: every payment of the call. Empty for the customer. */
+  payments: AppRefundPayment[];
+  /** What was given back with a message: the line of the receipt, and the host's message to the customer. */
+  givenBack: string[];
+  /** Said when it cannot be told what became of a step: never as a refusal, never as done. `lookAgain` reads everything again. */
+  notConfirmed: string;
+  refundNotKnown: string;
+  lookAgain: string;
+};
+
+/** The answer of GET /api/app/calls/[id]/refund/record: the connection record as it stands now, for a customer about to ask, and the mark of exactly this record. */
+export type AppRefundLook = { intro: string; record: AppRefundRecord; seen: string };
+
+/** The answer of POST /api/app/calls/[id]/refund/ask. "changed": the record is no longer the one that was shown, and nothing was sent. */
+export type AppRefundAsked = { state: "sent" | "changed"; notice: string };
+
+/**
+ * The answer of the three steps about money (POST /api/app/calls/[id]/refund/answer, decline and
+ * give-back). Sent without `sure`, a step does nothing and answers with the question to ask once
+ * more, in which the server names the amounts as it read them (`ask`). Sent again with
+ * `sure: true`, it is carried out, and `notice` says what the record says.
+ */
+export type AppRefundStep = { ask: { title: string; words: string; yes: string; no: string }; notice: null } | { ask: null; notice: string };

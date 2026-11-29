@@ -7,7 +7,8 @@
  *
  * Not read here, because the phone app does not get them and the website's page asks their own
  * functions: the host's project, a tip, and "Write to". (The refund request is read here, because
- * what will be taken for a charge depends on its answer; the app's answer is built without it.)
+ * what will be taken for a charge depends on its answer. What the page and the app say about a
+ * refund is read from this reading in refund.ts; the app is sent it from an address of its own.)
  */
 import "server-only";
 import { asc, eq, inArray } from "drizzle-orm";
@@ -160,7 +161,7 @@ export async function gatherResults(userId: string, callId: string, now: Date, o
     attendance,
     extensionOf,
     addedMinutes,
-    /** The refund request and what would be taken for each charge still on hold: for the website's refund box. */
+    /** The refund request and what would be taken for each charge still on hold: for the refund box (refund.ts). */
     request,
     toBeCharged,
     frozenMonths,

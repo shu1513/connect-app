@@ -179,6 +179,7 @@ be tried. Each part's plan is `plans/45-phone-apps/NN-name.md`.
 | 14 | Becoming a host: the profile and the photo | A new host has applied, from the app |
 | 14b | The payout account, a host's ID check, proving a social account | A new host is ready |
 | 15 | A host's hours and rules | The calendar settings |
+| 15b | A time a host keeps for one person | New on the website on 28 November 2026 (plan 56). The host keeps a time from the app; the person sees it on the host's page and books it |
 | 16 | A host's earnings | "Collect earnings" |
 | 16b | Money a host owes back (added 26 November, after plan 46 part 3a) | The list, one amount's screen, "I think this is wrong" |
 | 16c | A bank dispute's own screen (decided by the founder on 27 November) | A host answers a bank dispute from the app |
