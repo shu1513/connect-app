@@ -1151,15 +1151,19 @@ export type AppMembership = {
   /** "Keep my membership", with what it does. */
   keep: { button: string; words: AppPart[] } | null;
   /**
-   * Cancelling: at the end of the month (`atEnd`), and, while a month's money is only held, at once
-   * (`now`). Each with what it does. `sure`: the question to ask first; null where the step can be taken back.
-   * `month` goes back with "Cancel now": it is for the month the screen showed.
+   * Cancelling: at the end of the month (`atEnd`); while a month's money is only held, at once (`now`); and, for a
+   * new membership in its first 14 days, at once and for good (`fourteen`,
+   * plans/45-phone-apps/13c-cancelling-within-14-days.md). Each with what it does. `sure`: the question to ask
+   * first; null where the step can be taken back. `month` goes back with "Cancel now" and with "Cancel within 14
+   * days": each is for the month the screen showed. Whether `fourteen` is there is the server's to say each time:
+   * the app counts no days.
    */
   cancel: {
     title: string;
     intro: string | null;
     atEnd: { button: string; words: AppPart[]; sure: AppSure | null } | null;
     now: { button: string; words: AppPart[]; month: string; sure: AppSure } | null;
+    fourteen: { button: string; words: AppPart[]; month: string; sure: AppSure } | null;
   } | null;
   /** A host's offer of less time. `offerId` goes back with the answer. A button the switch does not allow is null. */
   offer: { title: string; words: AppPart[]; small: string; offerId: string; accept: { button: string; sure: AppSure } | null; decline: { button: string; sure: AppSure } | null } | null;
@@ -1187,7 +1191,7 @@ export type AppMembership = {
 
 /**
  * The answer of a membership step that needs the question asked first (POST …/cancel, cancel-now,
- * accept-offer, decline-offer sent without `sure`): nothing was done.
+ * cancel-14-days, accept-offer, decline-offer sent without `sure`): nothing was done.
  */
 export type AppMembershipAsk = { ask: AppSure };
 

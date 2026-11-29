@@ -2,16 +2,15 @@
 
 import { redirect } from "next/navigation";
 import { membershipFor } from "@/lib/membership/access";
-import { cancelWithin14Days } from "@/lib/membership/fourteen-days";
-import { acceptOffer, cancelAtMonthEnd, cancelNowShown, declineOffer, keepMembership } from "@/lib/membership/member-steps";
+import { acceptOffer, cancelAtMonthEnd, cancelNowShown, cancelWithin14DaysShown, declineOffer, keepMembership } from "@/lib/membership/member-steps";
 import { MEMBER_WORDS } from "@/lib/membership/member-words";
 import { MembershipError } from "@/lib/membership/rules";
 import { withNotice } from "@/lib/notice";
 import { requireUser } from "@/lib/session";
 
 /**
- * A member's buttons for their own membership: cancelling (the normal way, and "Cancel now"),
- * "Keep my membership", and the answer to an offer of less time. Every action asks the library
+ * A member's buttons for their own membership: cancelling (the normal way, "Cancel now", and
+ * "Cancel within 14 days"), "Keep my membership", and the answer to an offer of less time. Every action asks the library
  * (src/lib/membership/member-steps.ts, which the phone app's addresses call too), which checks
  * again that the person asking is this membership's member. Cancelling is never refused for a
  * paused account: someone must always be able to stop a payment.
@@ -61,14 +60,11 @@ export async function cancelNowAction(formData: FormData) {
  */
 export async function cancelWithin14DaysAction(formData: FormData) {
   const { userId, membership, page } = await mine(formData);
-  const membershipId = membership.id;
   let notice: string;
   try {
-    // For the month the page showed, like "Cancel now": a page left open across a renewal cancels nothing. The
-    // library compares it with the membership locked, and says first if the membership has ended or is paused.
-    const shown = String(formData.get("month") ?? "");
-    await cancelWithin14Days({ membershipId, by: { as: "member", memberId: userId }, shownMonthId: /^[0-9a-f-]{36}$/i.test(shown) ? shown : undefined });
-    notice = "Your membership is cancelled and has ended. You will not be charged for it again. What goes back to your card is on its way, and an email tells you each amount; an amount that was only held is let go.";
+    // For the month the page showed, like "Cancel now": a page left open across a renewal cancels nothing. The month
+    // goes on as the form sent it (src/lib/membership/member-steps.ts, which the phone app's address calls too).
+    notice = await cancelWithin14DaysShown({ membership, memberId: userId, shownMonthId: String(formData.get("month") ?? "") });
   } catch (error) {
     // Only a refusal in words means nothing changed. Anything else may have happened after the ending was saved.
     if (error instanceof MembershipError) notice = error.message;

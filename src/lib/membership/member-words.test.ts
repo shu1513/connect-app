@@ -118,6 +118,56 @@ describe("the sentences of a member's own membership, word for word as the websi
   });
 });
 
+/**
+ * "Cancel within 14 days" was written inside the website's membership page until
+ * plans/45-phone-apps/13c-cancelling-within-14-days.md moved it here for the phone app to be sent
+ * the same sentences. Each is pinned as the page had it, in every variant the page could show.
+ * (The page puts one space between how the explanation begins and the rest; the app is sent the same.)
+ */
+describe("\"Cancel within 14 days\", word for word as the website's page had it", () => {
+  const WHAT_HELD =
+    "It *ends your membership at once, for good*: to come back you would need a new invitation from Maya. If this month's amount is still only held on your card at that moment, it is let go and nothing is charged; if it has been taken by then, what you have not used goes back to your card. Calls you have booked from your membership that are still to come are cancelled; one that has already begun is worked out as usual.";
+  const WHAT_TAKEN =
+    "It *ends your membership at once, for good*: to come back you would need a new invitation from Maya. What you paid for this month goes back to your card, except for time you have used and for a call you cancelled late or missed that was already charged; those stay paid for at the member price. Calls you have booked from your membership that are still to come are cancelled; one that has already begun is worked out as usual.";
+  const pressed = { day: "2026-12-05", inWriting: false };
+  const written = { day: "2026-12-05", inWriting: true };
+  /** The whole explanation as the page's list item reads, and as the app is sent it. */
+  const whole = (lastDay: string, asked: typeof pressed | null, held: boolean) => `${MEMBER_WORDS.fourteenFor(lastDay, asked)} ${plain(MEMBER_WORDS.fourteenWhat("Maya", held))}`;
+
+  it("the button, the app's question, and what is said when it is done", () => {
+    expect(MEMBER_WORDS.fourteenButton).toBe("Cancel within 14 days");
+    expect(MEMBER_WORDS.sureFourteenTitle).toBe("Cancel within 14 days?");
+    expect(MEMBER_WORDS.fourteenDone).toBe("Your membership is cancelled and has ended. You will not be charged for it again. What goes back to your card is on its way, and an email tells you each amount; an amount that was only held is let go.");
+  });
+
+  it("with no request on record: until the end of which day (UTC), for a month that is only held and for one that was taken", () => {
+    expect(whole("2026-12-09", null, true)).toBe(`"Cancel within 14 days" is for a new membership, until the end of 2026-12-09 (UTC). ${WHAT_HELD}`);
+    expect(whole("2026-12-09", null, false)).toBe(`"Cancel within 14 days" is for a new membership, until the end of 2026-12-09 (UTC). ${WHAT_TAKEN}`);
+  });
+
+  it("with the member's own press on record: the day it counts from, never the last day", () => {
+    const begins = "You pressed \"Cancel within 14 days\" on 2026-12-05 (UTC), in time, and it could not be finished yet. It is on record, so the 14 days cannot run out on it: we keep trying to finish it by ourselves, and you can press the button again here.";
+    expect(MEMBER_WORDS.fourteenFor("2026-12-09", pressed)).toBe(begins);
+    expect(whole("2026-12-09", pressed, true)).toBe(`${begins} ${WHAT_HELD}`);
+    expect(whole("2026-12-09", pressed, false)).toBe(`${begins} ${WHAT_TAKEN}`);
+  });
+
+  it("with a request in writing on record: the day it reached us", () => {
+    expect(MEMBER_WORDS.fourteenFor("2026-12-09", written)).toBe(
+      "Your request to cancel within 14 days reached us on 2026-12-05 (UTC), in time, and it could not be finished yet. It is on record, so the 14 days cannot run out on it: we keep trying to finish it by ourselves, and you can press the button again here.",
+    );
+  });
+
+  it("a request on record that a payment problem or a bank stops: on record, the rule's own sentence, and nothing about pressing", () => {
+    // (The two sentences are fourteen-days.ts's own, BLOCKED_FOR_MEMBER: its tests pin them.)
+    const problem = "It cannot be finished while there is a problem with this month's payment, which we are looking into. You do not need to do anything: your request stays on record, and we will write to you.";
+    const bank = "It cannot be finished while your bank is looking at this month's payment. Your request stays on record.";
+    expect(MEMBER_WORDS.fourteenBlocked(pressed, problem)).toBe(`You pressed "Cancel within 14 days" on 2026-12-05 (UTC), in time, and it could not be finished yet. It is on record, so the 14 days cannot run out on it. ${problem}`);
+    expect(MEMBER_WORDS.fourteenBlocked(written, bank)).toBe(`Your request to cancel within 14 days reached us on 2026-12-05 (UTC), in time, and it could not be finished yet. It is on record, so the 14 days cannot run out on it. ${bank}`);
+    expect(MEMBER_WORDS.fourteenBlocked(pressed, bank)).not.toMatch(/press the button/);
+  });
+});
+
 describe("money on its way back to a member's card, line by line", () => {
   const line = { amountCents: 500, reason: "Your membership ended, so the time you had not used is paid back.", finishedAt: at };
 
@@ -179,7 +229,14 @@ describe("the rule above all others", () => {
     collect(Object.values(MEMBER_WORDS).filter((entry) => typeof entry !== "function"));
     collect(Object.values(MEMBER_BOOK_WORDS).filter((entry) => typeof entry !== "function"));
     collect(Object.values(PAUSED_WHY));
+    // (Sentences that are functions are passed over above. Those of "Cancel within 14 days" are fed in as they read, in every variant.)
+    for (const asked of [null, { day: "2026-12-05", inWriting: false }, { day: "2026-12-05", inWriting: true }]) {
+      collect(MEMBER_WORDS.fourteenFor("2026-12-09", asked));
+      if (asked) collect(MEMBER_WORDS.fourteenBlocked(asked, "It cannot be finished while your bank is looking at this month's payment. Your request stays on record."));
+    }
+    for (const held of [true, false]) collect(plain(MEMBER_WORDS.fourteenWhat("Maya", held)));
     collect(["invited", "joining", "active", "unpaid", "paused", "ended"].map((status) => standingWords({ status, memberStoppedAt: null })));
+    expect(said.filter((sentence) => sentence.includes("14 days")).length).toBeGreaterThan(5);
     expect(said.length).toBeGreaterThan(40);
     for (const sentence of said) expect(sentence).not.toMatch(/project|contribut|diary|\btips?\b|gift/i);
   });

@@ -17,6 +17,7 @@ import { hostForMemberByHandle, membershipFor } from "./access";
 import { bookAsMember, type MemberBookingResult } from "./book";
 import { payNow } from "./charge";
 import { acceptLessTime, cancelNow, declineLessTime, stopRenewal, undoStop } from "./ending";
+import { cancelWithin14Days } from "./fourteen-days";
 import { MEMBER_WORDS } from "./member-words";
 import { MembershipError } from "./rules";
 
@@ -61,6 +62,25 @@ export async function cancelNowShown(input: { membership: Mine; memberId: string
   await cancelNow({ membershipId: input.membership.id, memberId: input.memberId, shownMonthId: input.shownMonthId, now: input.now });
   // (The hold is let go right after the pause is saved; if Stripe cannot be reached at that moment, the helper does it. So: "is being let go".)
   return MEMBER_WORDS.cancelledNow;
+}
+
+/**
+ * "Cancel within 14 days": a new membership, in its first 14 days (plans/46-part-3-money-owed.md, decision 13;
+ * plans/45-phone-apps/13c-cancelling-within-14-days.md). It ends at once and for good; what was not used goes back
+ * to the card. This is the one way a member's own press reaches `cancelWithin14Days`: the website's button and the
+ * phone app's address both call it, and nothing else does.
+ *
+ * It is for the month the page showed, like "Cancel now": a page left open across a renewal cancels nothing.
+ * `shownMonthId` is handed on as it was sent. The library compares it, as text, with the membership locked, and
+ * says first if the membership has ended or is paused.
+ *
+ * A refusal is a MembershipError in the library's own sentence. "Not finished yet" (`NotFinishedYet`) is one too,
+ * but is not a refusal: the request is on record. Anything else that is thrown may have happened after the ending
+ * was saved, so the outcome is not known.
+ */
+export async function cancelWithin14DaysShown(input: { membership: Mine; memberId: string; shownMonthId: string }): Promise<string> {
+  await cancelWithin14Days({ membershipId: input.membership.id, by: { as: "member", memberId: input.memberId }, shownMonthId: input.shownMonthId });
+  return MEMBER_WORDS.fourteenDone;
 }
 
 /**
