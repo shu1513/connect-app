@@ -180,10 +180,15 @@ company yet.
   documents. Is a link out of the app, a tick and the recorded version enough for the Host
   Agreement to bind? (The open question above, how legal text may be shown inside the apps,
   is not touched by this: nothing of it is shown there.)
-- **Photos sent to checking companies from an app** (new, plan 45, part 14; not built). Apple
-  asks for a person's plain yes before personal data goes to another company, a company that
-  checks pictures by machine included. The app would ask before the first photo is sent.
-  Does the website need the same, and what should the sentence say?
+- **Photos sent to checking companies from an app** (new, plan 45, part 14; built, not live).
+  Apple asks for a person's plain yes before personal data goes to another company, a company
+  that checks pictures by machine included. The app asks once, before the first photo is sent
+  or taken from an account: "Before anyone sees your photo, our copy of it is checked
+  automatically, to keep out pictures that break the rules. For that check our copy is sent,
+  without your name or anything else about you, to these companies: OpenAI, Microsoft (Azure
+  AI Content Safety) and Sightengine. Do you agree to that?" ("I agree" / "Not now"). The yes
+  is kept on the phone only; nothing of it is recorded on the server. Is the sentence right,
+  must the yes be recorded, and does the website need the same step?
 - **How long records are kept, in general.** (Plan 5.)
 
 ## 5. Emails
