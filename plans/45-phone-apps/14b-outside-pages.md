@@ -287,3 +287,55 @@ address; a test payout account that could not be removed at Stripe fails the run
 script stands at 81.
 
 **Not in this piece:** the server's half of proving an account by signing in (second piece).
+
+## As built, second piece: the server's half of proving an account by signing in (29 November 2026)
+
+**For the founder, in plain words.** Nothing changes for anyone yet: the app still says that
+"Connect your TikTok" and "Connect your Instagram" are done on the website. What was built is
+the lock that will make them safe in the app, so that it could be tried against each attack
+now, before any button exists.
+
+The attack it stops: Mallory starts proving an account in *her* app, sends the link to Star
+(a famous person) with some excuse, and Star signs in at TikTok. Without a lock, Star's
+famous account would land on Mallory's Connect page. With it:
+
+- When Mallory's app starts, it makes a secret and keeps it. The server writes the try down:
+  this person, this sign-in of the app, this company, this purpose, ten minutes, once.
+- When someone comes back from TikTok, the server only **notes** who signed in there. It
+  attaches nothing, and it does not care whose browser came back. It makes a ticket for the
+  phone that came back (Star's phone, in the attack).
+- To attach, an app needs **both** the ticket and the secret, must be the very sign-in that
+  started, and the person must say yes to the name shown ("Attach @name to your profile?").
+  Mallory has the secret and no ticket. Star's phone has the ticket, no secret, and is not
+  Mallory. Neither gets anything.
+
+**What was built**
+
+- `src/lib/app-door/sign-in-attempts.ts`: `beginAttempt`, `noteReturn`, `lookAtAttempt`,
+  `attachProof`. Attaching goes through the website's own functions
+  (`confirmSocialByLogin`, `confirmInstagramBySignIn`), so the website's refusals hold: a
+  paused or closed account, no host profile, an account confirmed for another host. Every
+  reason a try cannot be used is answered with one sentence, which tells nobody which reason
+  it was.
+- A table, `app_sign_in_attempts` (migration 0076). The value sent to the company, the app's
+  secret and the ticket are each kept only as a fingerprint.
+- **No address of the app's door, no page and no button calls it.** The page a person comes
+  back to must hand the ticket to the real Connect app and to no other; that needs Connect's
+  real address and the apps' identities at Apple and Google (part 20). The purpose "photo"
+  (a host's photo from TikTok) is recorded and kept apart from "proof"; its own last step is
+  built with that button.
+
+**Checked:** `scripts/app-sign-in-check.ts`, 26 checks, with a made-up answer in the outside
+company's place (nothing is asked of TikTok or Meta): the good way (the return attaches
+nothing; the name is told; no yes, nothing; with the yes, exactly that account); the attack
+above from each side (the starter without the ticket, the other person's app with ticket and
+secret, the ticket without or with a wrong secret, the same person on another phone); a
+changed value; a second return; too late at the return and at the yes; TikTok's value coming
+back as Instagram's; two yeses at once (one wins); a try for the photo used for the proof; a
+newer try ends the older; the company gave nothing; a paused account at the yes; an account
+taken by another host; Instagram with one account shared, with several, and with several of
+which one is already hers; only fingerprints are kept.
+
+**The builder's choices (small):** ten minutes for a whole try, as the website's sign-ins;
+one open try per person, company and purpose; a try whose attaching was refused is over (the
+person starts again).
