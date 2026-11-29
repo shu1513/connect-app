@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { isUuid, newRequestKey, REQUEST_KEY_LIFE_MS, requestKeyLives, requestKeyMadeAt, AFTER_CALL_MINUTES, BREAK_CHOICES_MINUTES, takenUntil, answerDeadline, canMoveBooking, cardReminderDue, DEFAULT_LENGTHS, earliestStartFor, firstLength, latestRequestAt, LENGTH_CHOICES_MINUTES, lengthRange, lengthWords, payCutoff, readLengths } from "./rules";
-import { KEPT, keptLeadHours, keptStartBookable, touches } from "./rules";
+import { KEPT, keptBookableUntil, keptLeadHours, keptStartBookable, touches } from "./rules";
 
 const S = new Date("2026-11-10T20:00:00Z");
 const hoursBefore = (date: Date, hours: number) => new Date(date.getTime() - hours * 3_600_000);
@@ -244,6 +244,22 @@ describe("a time a host keeps for one person (plans/56)", () => {
     expect(keptLeadHours(paid)).toBe(32);
     expect(keptLeadHours({ paid: true, freeCancelMinutes: 720 })).toBe(32);
     expect(keptLeadHours({ paid: true, freeCancelMinutes: 2880 })).toBe(56);
+  });
+
+  it("the last moment it can be booked is the start less that lead, and agrees with the rule itself on both sides", () => {
+    const start = after(100);
+    const minute = 60_000;
+    for (const terms of [free, paid, { paid: true, freeCancelMinutes: 2880 }]) {
+      const until = keptBookableUntil({ ...terms, startsAt: start });
+      expect(until).toEqual(new Date(start.getTime() - keptLeadHours(terms) * 3_600_000));
+      expect(keptStartBookable({ ...terms, startsAt: start, now: new Date(until.getTime() - minute) })).toBe(true);
+      expect(keptStartBookable({ ...terms, startsAt: start, now: new Date(until.getTime() + minute) })).toBe(false);
+    }
+    // At the moment itself: a paid time can still be booked, a free one no longer (its time to answer has just run out).
+    expect(keptStartBookable({ ...paid, startsAt: start, now: keptBookableUntil({ ...paid, startsAt: start }) })).toBe(true);
+    expect(keptStartBookable({ ...free, startsAt: start, now: keptBookableUntil({ ...free, startsAt: start }) })).toBe(false);
+    expect(keptBookableUntil({ ...free, startsAt: start })).toEqual(after(98));
+    expect(keptBookableUntil({ ...paid, startsAt: start })).toEqual(after(68));
   });
 
   it("the limits: 10 open kept times for a host, 2 for one person, at most 90 days ahead", () => {

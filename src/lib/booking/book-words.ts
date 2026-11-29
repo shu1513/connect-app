@@ -46,6 +46,9 @@ export const BOOK_WORDS = {
   keptTitle: (hostName: string) => `Book the time ${hostName} kept for you`,
   keptPointsTitle: "What happens when you book this time",
   keptButton: (paid: boolean) => (paid ? "Continue to card details" : "Book this call"),
+  /** In place of the promise and the button, when the person is already taken at the kept time by something of their own. */
+  keptOwnTaken: `You already have a request or a call at that time, or within ${AFTER_CALL_MINUTES} minutes of it. You can book this time once that one is taken back or cancelled.`,
+  keptOwnTakenLink: "See your calls and requests",
 } as const;
 
 /**

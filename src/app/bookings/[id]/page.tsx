@@ -31,7 +31,7 @@ export default async function BookingPage(props: PageProps<"/bookings/[id]">) {
   // What this page shows is gathered in one place, for this page and for the phone app (request-page.ts).
   const found = await gatherRequest(user.id, id, new Date());
   if (!found) notFound();
-  const { booking, role, byMember, paid, otherName, hostHandle, showRating, customerRating, idConfirmed, note, customerPhotoId } = found;
+  const { booking, role, byMember, paid, otherName, hostHandle, showRating, customerRating, idConfirmed, note, customerPhotoId, keptOver } = found;
   const notice = readNotice(`/bookings/${id}`, await props.searchParams);
   const price = requestPrice(booking);
   const ended = endedWords(booking, role);
@@ -41,7 +41,8 @@ export default async function BookingPage(props: PageProps<"/bookings/[id]">) {
   // The card form, for a paid request that has not been sent yet.
   // Past the card step's time the request is over, also in the moments before the helper has ended it: no card form then.
   const cardTooLate = role === "customer" && booking.stage === "card" && !cardStepOpen(booking.createdAt, new Date());
-  const clientSecret = role === "customer" && booking.stage === "card" && !cardTooLate ? await cardFormSecret(booking, user, new Date()) : null;
+  // Nor for a time the host kept and has since removed (or whose start has passed): saving a card would book nothing (plans/56).
+  const clientSecret = role === "customer" && booking.stage === "card" && !cardTooLate && !keptOver ? await cardFormSecret(booking, user, new Date()) : null;
 
   return (
     <SitePage className="mx-auto w-full max-w-xl px-4 py-12">
@@ -65,7 +66,7 @@ export default async function BookingPage(props: PageProps<"/bookings/[id]">) {
 
       {/* Past the card step's time, in the moments before the helper ends the request: said in place of "enter your card". */}
       <p className="mt-4 font-medium" role={cardTooLate ? "alert" : undefined}>
-        {cardTooLate ? REQUEST_WORDS.cardTooLate : stageWords(booking, role)}
+        {cardTooLate ? REQUEST_WORDS.cardTooLate : stageWords({ ...booking, keptOver }, role)}
       </p>
       {ended && <p className="mt-1 text-sm opacity-70">{ended}</p>}
       {role === "customer" && byMember && booking.stage === "paying" && (
@@ -141,7 +142,7 @@ export default async function BookingPage(props: PageProps<"/bookings/[id]">) {
         </section>
       )}
 
-      {role === "customer" && booking.stage === "card" && !cardTooLate && !clientSecret && (
+      {role === "customer" && booking.stage === "card" && !cardTooLate && !keptOver && !clientSecret && (
         <section className="mt-6 text-sm">
           <p role="alert">{REQUEST_WORDS.cardNotLoaded}</p>
           <p className="mt-2">

@@ -9,7 +9,7 @@ import { db } from "@/db";
 import { isBlockedEitherWay } from "@/lib/safety/block-check";
 import { identityState } from "@/lib/safety/identity";
 import { bookedTotalCents } from "@/lib/payments/pricing";
-import { isHostToo, keptTimeToBook, offerOf, openTimes, type Offer } from "./bookings";
+import { customerTakenThen, isHostToo, keptTimeToBook, offerOf, openTimes, type Offer } from "./bookings";
 import { whenFor } from "./emails";
 import { answerDeadline, payCutoff } from "./rules";
 
@@ -41,6 +41,12 @@ export type BookPage =
        * every other time. Such a call is booked as soon as the request is sent, so `answerBy` means nothing for it.
        */
       keptTimeId: string | null;
+      /**
+       * Only for a kept time: the person already has a request or a call of their own at that time (the look the
+       * sending takes, `customerTakenThen`). The page then says so in place of the promise and the button. For any
+       * other time it is false: there the sending says it, as it always did.
+       */
+      ownTaken: boolean;
     };
 
 /**
@@ -77,5 +83,6 @@ export async function gatherBookPage(person: { id: string }, host: { userId: str
     hostZoneTime: whenFor({ timeZone: offer.timeZone }, startsAt),
     hostToo: await isHostToo(person.id),
     keptTimeId: kept?.id ?? null,
+    ownTaken: kept ? await customerTakenThen(db, person.id, startsAt, new Date(startsAt.getTime() + minutes * 60_000)) : false,
   };
 }

@@ -16,7 +16,7 @@ config({ path: ".env.local", quiet: true });
 
 import { randomUUID } from "node:crypto";
 import { Temporal } from "@js-temporal/polyfill";
-import { and, eq, inArray, isNotNull, like, or } from "drizzle-orm";
+import { and, eq, inArray, isNotNull, like, or, sql } from "drizzle-orm";
 import { TERMS_VERSION } from "../src/lib/terms";
 import { requireLocalDatabase } from "./local-only";
 import { refusalWhileDisputed } from "./stopped-customer";
@@ -37,7 +37,7 @@ async function main() {
   const { KEPT_WORDS } = await import("../src/lib/booking/kept-words");
   const { CalendarError } = await import("../src/lib/booking/calendar");
   const { whenFor } = await import("../src/lib/booking/emails");
-  const { CARD_CONSENT_VERSION, KEPT, PASSED_OVER, payCutoff } = await import("../src/lib/booking/rules");
+  const { CARD_CONSENT_VERSION, KEPT, keptBookableUntil, PASSED_OVER, payCutoff } = await import("../src/lib/booking/rules");
   const { cancelCall } = await import("../src/lib/payments/cancel");
   const { block } = await import("../src/lib/safety/blocks");
   const { setSwitches, switches } = await import("../src/lib/safety/switches");
@@ -177,7 +177,7 @@ async function main() {
     const told = await message(`kept-time:${evening.id}:kept`);
     check("the person is told once, under Messages, with the day and time in their own time zone, the length, and the link that books it", told?.userId === anna.id && told.subject === `${offer.displayName} has kept a time for you` && told.body.includes(whenFor({ timeZone: ZONE }, outside)) && told.body.includes("30 minutes") && told.path === `/h/${offer.handle}/book?kept=${evening.id}`, told);
     const mailed = await email(`kept-time:${evening.id}:kept`);
-    check("and by an email with the same words, which is not sent once the start has passed", mailed?.to === anna.email && mailed.body.includes(told.body) && mailed.expiresAt?.getTime() === outside.getTime(), mailed?.expiresAt);
+    check("and by an email with the same words, which is not sent once the time can no longer be booked: for a free call, 2 hours before the start", mailed?.to === anna.email && mailed.body.includes(told.body) && mailed.expiresAt?.getTime() === plus(outside, -120).getTime() && mailed.expiresAt.getTime() === keptBookableUntil({ startsAt: outside, paid: false, freeCancelMinutes: 0 }).getTime(), mailed?.expiresAt);
 
     const morning = await keep(maria, anna, inside);
     check("a time inside her hours is kept too", morning.endedAt === null);
@@ -334,11 +334,18 @@ async function main() {
     const forFay = await keep(nina, fay, at(10, 9));
     check("the price the person was shown still counts: another price on the form sends nothing", (await refusal(ask(fay, nina.id, { kept: forFay.id, seenPrice: 500 }))) === "This host's price or cancelling rule changed while you were looking. Please check the details again.");
     // The person is already taken then: a request of their own with another host.
+    const ownTaken = () => B.customerTakenThen(db, fay.id, forFay.startsAt, plus(forFay.startsAt, forFay.lengthMinutes));
+    check("before: the look the booking page takes at the person's own times finds nothing in the way", !(await ownTaken()));
     const own = await ask(fay, elsewhere.id, { startsAt: at(10, 9) });
     const taken = await refusal(ask(fay, nina.id, { kept: forFay.id }));
     check("the person's own taken times still count, and the kept time stays open for later", taken === B.TAKEN_THEN && (await keptRow(forFay.id)).endedAt === null, taken);
+    check("the booking page's look says the same as the sending, so the page does not promise a call: taken; while the rule about the host still says the time can be booked", (await ownTaken()) && (await bookable(forFay.id, fay, nina.id)));
     await B.takeBack({ bookingId: own.booking.id, customerId: fay.id, now });
-    check("free again, they book it", (await ask(fay, nina.id, { kept: forFay.id })).booking.stage === "accepted");
+    // A request of their own that only touches the 2 minutes kept free after the kept call counts too, as in the sending.
+    const justAfter = await ask(fay, elsewhere.id, { startsAt: plus(at(10, 9), 35) });
+    check("a request of their own right after their break of 2 minutes does not count as in the way", justAfter.booking.stage === "waiting" && !(await ownTaken()));
+    await B.takeBack({ bookingId: justAfter.booking.id, customerId: fay.id, now });
+    check("free again, the page's look is clear and they book it", !(await ownTaken()) && (await ask(fay, nina.id, { kept: forFay.id })).booking.stage === "accepted");
 
     console.log("   …what the host does herself is not limited by her kept times");
     const gus = await customerOf(nina, "gus");
@@ -376,7 +383,10 @@ async function main() {
     const P2 = at(6, 9);
     const second = await keep(paula, zoe, P2);
     const atCard = await ask(zoe, paula.id, { kept: second.id });
+    check("someone who is not its host cannot remove an open kept time: it stays open", (await refusal(K.removeKeptTime({ hostId: zoe.id, keptTimeId: second.id, now }))) === KEPT_WORDS.notThere && (await keptRow(second.id)).endedAt === null);
+    check("while it is open, the request's page asks for the card (the kept time is not over)", !(await K.keptTimeOver(second.id, now)));
     await K.removeKeptTime({ hostId: paula.id, keptTimeId: second.id, now });
+    check("once she has removed it, the request's page is told the kept time is over: no card form, no promise of a booking", await K.keptTimeOver(second.id, now));
     const told = await message(`kept-time:${second.id}:removed`);
     check("removing ends it, and the person is told once with the day and time", (await keptRow(second.id)).endedHow === "removed" && told?.userId === zoe.id && told.subject === `${offer.displayName} is no longer keeping a time for you` && told.body.includes(whenFor({ timeZone: ZONE }, P2)) && Boolean(await email(`kept-time:${second.id}:removed`)), told);
     await saveCard(atCard.booking.id);
@@ -386,10 +396,9 @@ async function main() {
     const twice = [
       await refusal(K.removeKeptTime({ hostId: paula.id, keptTimeId: second.id, now })),
       await refusal(K.removeKeptTime({ hostId: paula.id, keptTimeId: kept.id, now })),
-      await refusal(K.removeKeptTime({ hostId: zoe.id, keptTimeId: kept.id, now })),
       await refusal(K.removeKeptTime({ hostId: paula.id, keptTimeId: "not-an-id", now })),
     ];
-    check("a kept time that was removed or booked cannot be removed, nor can anyone else's", twice.every((said) => said === KEPT_WORDS.notThere), twice);
+    check("a kept time that was removed or booked cannot be removed again, nor can an id that names nothing", twice.every((said) => said === KEPT_WORDS.notThere), twice);
 
     console.log("   …the person takes another call at that time while entering the card");
     const P3 = at(7, 9);
@@ -401,6 +410,60 @@ async function main() {
     const clashed = await B.finishCardStep({ bookingId: waiting.booking.id, customerId: zoe.id, now });
     check("the request ends at its card step, with a reason that is true whoever of the two was taken", clashed.stage === "ran_out" && clashed.endedReason === "you or the host already have a request or a call at that time, or right after it" && clashed.callId === null, `${clashed.stage} ${clashed.endedReason}`);
     check("and nothing half-written stays: no call, she is not taken then, no \"booked\" email, and the kept time is still open", (await db.select().from(schema.calls).where(and(eq(schema.calls.hostId, paula.id), eq(schema.calls.startsAt, P3)))).length === 0 && !(await busy(paula.id)).some((b) => b.startsAt.getTime() === P3.getTime()) && !(await email(`accepted:${clashed.id}:customer`)) && (await keptRow(third.id)).endedAt === null);
+    check("a kept time whose start has passed is over for the request's page too", (await K.keptTimeOver(third.id, plus(P3, 1))) && !(await K.keptTimeOver(third.id, now)));
+
+    console.log("   …the sending goes through and the fixing is then refused: the person's account is paused in between");
+    // No order of ordinary steps reaches this: everything the fixing looks at was looked at a moment before, in the
+    // same step. Only something that lands in between does, so the script makes that happen. It holds, unfinished, a
+    // taken time for the person at that very time: the sending waits behind it, with every look before it over. Then
+    // the person's account is paused, the held taken time is given up, and the step goes on: the sending now goes
+    // through, and the fixing finds the paused account and refuses.
+    const P4 = at(8, 9);
+    const fourth = await keep(paula, zoe, P4);
+    const held = await ask(zoe, paula.id, { kept: fourth.id });
+    await saveCard(held.booking.id);
+    class GivenUp extends Error {}
+    let isHeld = () => {};
+    let letGo = () => {};
+    const untilHeld = new Promise<void>((done) => (isHeld = done));
+    const untilLetGo = new Promise<void>((done) => (letGo = done));
+    let holder = 0;
+    const holding = db
+      .transaction(async (tx) => {
+        // (Hung on a request of the person's that has ended: a taken time needs a request to belong to.)
+        await tx.insert(schema.busyEntries).values({ bookingId: late.id, userId: zoe.id, startsAt: P4, endsAt: plus(P4, 32) });
+        holder = ((await tx.execute(sql`select pg_backend_pid() as pid`)) as unknown as { pid: number }[])[0].pid;
+        isHeld();
+        await untilLetGo;
+        throw new GivenUp();
+      })
+      .catch((error) => (error instanceof GivenUp ? undefined : Promise.reject(error)));
+    await untilHeld;
+    let seenWaiting = false;
+    let fixing: Promise<Awaited<ReturnType<typeof B.finishCardStep>>> | undefined;
+    let refused: Awaited<ReturnType<typeof B.finishCardStep>> | undefined;
+    try {
+      fixing = B.finishCardStep({ bookingId: held.booking.id, customerId: zoe.id, now });
+      for (let i = 0; i < 200 && !seenWaiting; i++) {
+        const [{ n }] = (await db.execute(sql`select count(*)::int as n from pg_stat_activity a where a.wait_event_type = 'Lock' and ${holder} = any(pg_blocking_pids(a.pid))`)) as unknown as { n: number }[];
+        seenWaiting = n > 0;
+        if (!seenWaiting) await new Promise((done) => setTimeout(done, 100));
+      }
+      await db.update(schema.user).set({ pausedAt: new Date() }).where(eq(schema.user.id, zoe.id));
+      letGo();
+      await holding;
+      refused = await fixing;
+    } finally {
+      letGo();
+      await holding.catch(() => undefined);
+      await fixing?.catch(() => undefined);
+      await db.update(schema.user).set({ pausedAt: null }).where(eq(schema.user.id, zoe.id));
+    }
+    check("(the step was seen waiting at its sending: every look before it was over when the pause landed)", seenWaiting);
+    check("the request ends at its card step, with a sentence for the customer", refused?.stage === "ran_out" && refused.endedReason === "This time can no longer be booked." && refused.callId === null, `${refused?.stage} ${refused?.endedReason}`);
+    check("the sending is undone with the fixing: it was never a waiting request", refused?.requestedAt === null && refused.respondBy === null && refused.decidedAt === null && !(await B.waitingForHost(paula.id)).some((row) => row.booking.id === held.booking.id));
+    check("neither person is taken for it, and there is no call and no payment record", (await db.select().from(schema.busyEntries).where(eq(schema.busyEntries.bookingId, held.booking.id))).length === 0 && !(await busy(paula.id)).some((b) => b.startsAt.getTime() === P4.getTime()) && !(await busy(zoe.id)).some((b) => b.startsAt.getTime() === P4.getTime()) && (await db.select().from(schema.calls).where(and(eq(schema.calls.hostId, paula.id), eq(schema.calls.startsAt, P4)))).length === 0 && (await db.select().from(schema.payments).innerJoin(schema.calls, eq(schema.calls.id, schema.payments.callId)).where(and(eq(schema.calls.hostId, paula.id), eq(schema.calls.startsAt, P4)))).length === 0);
+    check("no email was written for it, and the kept time is still open", !(await email(`accepted:${held.booking.id}:customer`)) && !(await email(`accepted:${held.booking.id}:host`)) && !(await email(`sent:${held.booking.id}:customer`)) && (await keptRow(fourth.id)).endedAt === null && (await keptRow(fourth.id)).endedHow === null);
   });
 
   journey("When a time can be kept: every refusal", async () => {
@@ -519,9 +582,11 @@ async function main() {
     console.log("   …a block, either way");
     const forXia = await keep(vera, xia, at(5, 15));
     const forYan = await keep(vera, yan, at(5, 16));
+    check("before the blocks, each person is shown their kept time", (await shownTo(xia, vera.id)).join() === forXia.id && (await shownTo(yan, vera.id)).join() === forYan.id);
     await block({ blockerId: xia.id, blockedId: vera.id, now });
     await block({ blockerId: vera.id, blockedId: yan.id, now });
-    check("after the person blocks her, or she blocks the person, the kept time cannot be booked and is not shown", !(await bookable(forXia.id, xia, vera.id)) && !(await bookable(forYan.id, yan, vera.id)) && (await refusal(ask(xia, vera.id, { kept: forXia.id }))) === NOT_OPEN && (await refusal(ask(yan, vera.id, { kept: forYan.id }))) === NOT_OPEN);
+    check("after the person blocks her, or she blocks the person, the kept time cannot be booked", !(await bookable(forXia.id, xia, vera.id)) && !(await bookable(forYan.id, yan, vera.id)) && (await refusal(ask(xia, vera.id, { kept: forXia.id }))) === NOT_OPEN && (await refusal(ask(yan, vera.id, { kept: forYan.id }))) === NOT_OPEN);
+    check("and neither person is shown it any more", (await shownTo(xia, vera.id)).length === 0 && (await shownTo(yan, vera.id)).length === 0);
     const list = await K.keptTimesOfHost(vera.id, now);
     check("both are left on her list, with the names she chose, for her to remove", list.length === 2 && list.some((k) => k.name === xia.name) && list.some((k) => k.name === yan.name));
     await K.removeKeptTime({ hostId: vera.id, keptTimeId: forXia.id, now });

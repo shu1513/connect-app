@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 // The sentences write money with a helper whose file also reads the database: these tests need no database.
 vi.mock("@/db", () => ({ db: {}, schema: {} }));
 
-import { bookPoints, type Part } from "./book-words";
+import { BOOK_WORDS, bookPoints, type Part } from "./book-words";
 import { KEPT_WORDS } from "./kept-words";
 import { REQUEST_WORDS, stageWords } from "./request-words";
 
@@ -57,6 +57,14 @@ describe("the request page's sentences for a time the host kept", () => {
     expect(REQUEST_WORDS.keptCardButton).toBe("Save card and book the call");
   });
 
+  it("once the kept time is over, the card step no longer asks for a card or promises a booking", () => {
+    const words = stageWords({ ...booking, stage: "card", keptTimeId: "k", keptOver: true }, "customer");
+    expect(words).toBe("The host is no longer keeping this time, so this request cannot be completed. Nothing was held or charged.");
+    expect(words).not.toContain("enter your card");
+    // An ordinary request is never touched by that mark.
+    expect(stageWords({ ...booking, stage: "card", keptOver: true }, "customer")).toBe("Almost there: enter your card to send the request.");
+  });
+
   it("the host is not told she accepted something: the person booked the time she kept", () => {
     expect(stageWords({ ...booking, stage: "accepted", keptTimeId: "k" }, "host")).toBe("They booked the time you kept for them. The call is booked.");
     expect(stageWords({ ...booking, stage: "accepted" }, "host")).toBe("You accepted. The call is booked.");
@@ -75,6 +83,16 @@ describe("the messages about a kept time", () => {
 
   it("tell a host how far ahead a kept time must start", () => {
     expect(KEPT_WORDS.tooSoon(2, false)).toBe("That is too soon for the time to be booked. A time you keep must start more than 2 hours from now.");
-    expect(KEPT_WORDS.tooSoon(32, true)).toContain("booked and paid for");
+    // A paid start exactly 32 hours ahead is taken, so the sentence says "at least"; a free one must be later than 2 hours.
+    expect(KEPT_WORDS.tooSoon(32, true)).toBe("That is too soon for the time to be booked and paid for. A time you keep must start at least 32 hours from now.");
+  });
+
+  it("the sentence for a host with nobody to choose is true whether she has had no customer yet or none can be booked with right now", () => {
+    expect(KEPT_WORDS.noPeople).toContain("There is nobody you can keep a time for right now.");
+    expect(KEPT_WORDS.noPeople).not.toContain("Nobody has been your customer");
+  });
+
+  it("a person who is taken at the kept time themselves is told so, and what frees it", () => {
+    expect(BOOK_WORDS.keptOwnTaken).toBe("You already have a request or a call at that time, or within 2 minutes of it. You can book this time once that one is taken back or cancelled.");
   });
 });

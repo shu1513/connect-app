@@ -232,6 +232,15 @@ export function keptStartBookable(input: Terms & { now: Date }): boolean {
   return input.startsAt >= earliest && answerDeadline({ ...input, requestedAt: input.now }) > input.now;
 }
 
+/**
+ * The last moment at which a kept time with this start can still be booked by the clock: the start less the lead
+ * that `keptStartBookable` asks for. (A paid time can be booked up to and at this moment, a free one until just
+ * before it.) After it, the email that tells the person about the kept time is not worth sending.
+ */
+export function keptBookableUntil(input: Terms): Date {
+  return new Date(input.startsAt.getTime() - keptLeadHours(input) * HOUR);
+}
+
 /** How many hours ahead that rule asks for, in round numbers, for the sentence that tells a host her start is too soon. */
 export function keptLeadHours(input: { paid: boolean; freeCancelMinutes: number }): number {
   return input.paid ? Math.max(input.freeCancelMinutes * MINUTE, PAY_LEAD_MS) / HOUR + 8 : 2;

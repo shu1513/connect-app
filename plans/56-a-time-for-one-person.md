@@ -232,3 +232,16 @@ Built as planned, with these differences and additions:
   to".
 - **Not built, as planned:** no helper job, nothing in `mobile/` or the app's addresses, no
   second look in `answerExtension`, no shortcut on "People you have talked to".
+
+After the first round of corrections (28 November 2026):
+
+- The booking page of a kept time also looks at the person's own taken times, with the look
+  the sending takes (`customerTakenThen`): if they are taken then, it says so in place of the
+  promise and the button. The request's page shows no card form, and says the host is no
+  longer keeping the time, for a request at its card step whose kept time is over (one read of
+  the kept time's row, `keptTimeOver`). The phone app's request screen was not changed.
+- Decision 6: the email about a kept time is not sent after the last moment it can still be
+  booked by the clock (`keptBookableUntil`: 2 hours before a free start, 32 or more before a
+  paid one), no longer only after the start. The email about a removal still runs to the start.
+- Two sentences were put right ("nobody you can keep a time for right now"; "at least" N hours
+  for a paid time).

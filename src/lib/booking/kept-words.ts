@@ -11,7 +11,7 @@ export const KEPT_WORDS = {
   title: "A time for one person",
   words:
     "Keep a time for someone who has been your customer in a call. Nobody else can ask you for that time, and they can book it without waiting for your answer: by keeping it you have already said yes. They pay your usual price. Your weekly hours and your time off do not limit a time you keep.",
-  noPeople: "Nobody has been your customer in a call yet. After a first call with someone, you can keep a time for them here.",
+  noPeople: "There is nobody you can keep a time for right now. You can keep one for someone who has been your customer in a call, while the two of you can still book with each other.",
   person: "For",
   start: (timeZone: string) => `Start (${timeZone.replace(/_/g, " ")})`,
   length: "Length",
@@ -30,7 +30,8 @@ export const KEPT_WORDS = {
   cannotBeBooked: "You cannot be booked right now, so a time cannot be kept. Check that your page is approved and not hidden, that you have weekly hours, and that your payout account is ready if you charge for calls.",
   notALength: "Choose one of the call lengths you offer.",
   tooSoon: (hours: number, paid: boolean) =>
-    `That is too soon for the time to be booked${paid ? " and paid for" : ""}. A time you keep must start more than ${hours} hours from now.`,
+    // (The rule takes a paid start exactly that many hours ahead, and a free one only later than that.)
+    `That is too soon for the time to be booked${paid ? " and paid for" : ""}. A time you keep must start ${paid ? "at least" : "more than"} ${hours} hours from now.`,
   tooFar: `A time can be kept at most ${KEPT.daysAhead} days ahead.`,
   taken: "You are already taken at that time: by a call, your break after one, a request of your own, or another time you are keeping.",
   tooMany: `You are already keeping ${KEPT.perHost} times. Remove one first.`,

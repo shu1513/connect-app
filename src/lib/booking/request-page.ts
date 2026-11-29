@@ -12,6 +12,7 @@ import { photosForHost } from "@/lib/profiles/photo";
 import { averageFor } from "@/lib/ratings/ratings";
 import { identityState } from "@/lib/safety/identity";
 import { bookingFor, cardStepOf } from "./bookings";
+import { keptTimeOver } from "./kept-times";
 
 type Found = NonNullable<Awaited<ReturnType<typeof bookingFor>>>;
 
@@ -34,6 +35,11 @@ export type RequestPage = Found & {
   note: Awaited<ReturnType<typeof hostNoteAbout>> | null;
   /** For the host: the customer's photo, only if this host is handed it. */
   customerPhotoId: string | null;
+  /**
+   * For the customer of a request at its card step for a time the host kept (plans/56): the kept time is over
+   * (she removed it, or its start has passed), so saving a card would book nothing.
+   */
+  keptOver: boolean;
 };
 
 /** The request, for one of its two people; null for anyone else, and for a host who was never sent it. */
@@ -70,6 +76,7 @@ export async function gatherRequest(userId: string, bookingId: string, now: Date
     // The id only, and only if this host is handed that photo: a host who was blocked, or a founder's test call,
     // learns nothing about it here.
     customerPhotoId: role === "host" ? ((await photosForHost(booking.hostId, [booking.customerId])).get(booking.customerId) ?? null) : null,
+    keptOver: role === "customer" && booking.stage === "card" && booking.keptTimeId !== null && (await keptTimeOver(booking.keptTimeId, now)),
   };
 }
 

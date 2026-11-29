@@ -6642,9 +6642,9 @@ It deletes what it made, also at Stripe. Lint, types and the automatic tests.
 
 **What was not tried.** The pages in a browser. The older check scripts (booking, member calls,
 "now", more time) were not run by the builder: the booking one needs the seeded test accounts,
-which the builder's own database does not have. One path cannot be reached from outside: a paid
-kept request that the fixing itself refuses after every check has passed (it then ends at its
-card step, with the sending undone).
+which the builder's own database does not have. (A paid kept request that the fixing itself
+refuses after every look has passed is played by the script since the first round of
+corrections: an account is paused in the middle of the step.)
 
 **For the lawyer** (`docs/for-the-lawyer.md`, section 29): a kept time is booked without a second
 yes from the host at that moment.

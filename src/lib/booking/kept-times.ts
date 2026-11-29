@@ -16,7 +16,7 @@ import { keptTimeToBook, lockCalendars, offerOf, openKeptTimesOf, takenAsHost, t
 import { CalendarError } from "./calendar";
 import { whenFor } from "./emails";
 import { KEPT_WORDS } from "./kept-words";
-import { isUuid, KEPT, keptLeadHours, keptStartBookable, touches } from "./rules";
+import { isUuid, KEPT, keptBookableUntil, keptLeadHours, keptStartBookable, touches } from "./rules";
 
 const DAY = 24 * 3_600_000;
 
@@ -76,8 +76,8 @@ export async function keepTime(input: { hostId: string; customerId: string; star
       subject: KEPT_WORDS.keptSubject(offer.displayName),
       text: KEPT_WORDS.keptText(offer.displayName, whenFor(to, startsAt), lengthMinutes),
       path: keptTimePath(offer.handle, kept.id),
-      // Once the start has passed there is nothing left to book.
-      emailExpiresAt: startsAt,
+      // Not sent once the time can no longer be booked by the clock: an email that arrived then would offer nothing.
+      emailExpiresAt: keptBookableUntil({ ...terms, startsAt }),
     });
     return kept;
   });
@@ -125,6 +125,16 @@ export async function removeKeptTime(input: { hostId: string; keptTimeId: string
       emailExpiresAt: removed.startsAt,
     });
   });
+}
+
+/**
+ * Whether a kept time is over: booked, removed, or its start has passed. One read of its own row, for the page
+ * of a request that still stands at its card step: such a request can no longer become a call, and the page must
+ * not ask for a card. (Whether an open kept time can be booked right now is another question: `keptTimeToBook`.)
+ */
+export async function keptTimeOver(keptTimeId: string, now: Date): Promise<boolean> {
+  const [kept] = await db.select({ endedAt: schema.keptTimes.endedAt, startsAt: schema.keptTimes.startsAt }).from(schema.keptTimes).where(eq(schema.keptTimes.id, keptTimeId));
+  return !kept || kept.endedAt !== null || kept.startsAt <= now;
 }
 
 /** The host's own list: her open kept times, soonest first, each with the name of the person it is for. */

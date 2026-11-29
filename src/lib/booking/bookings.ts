@@ -254,6 +254,15 @@ export async function instantOffer(hostId: string, now: Date, reader: Pick<typeo
   return { offer, lengths, availableUntil: offer.availableUntil! };
 }
 
+/**
+ * Whether a person is already taken, as a customer would be, for a call from `startsAt` to `endsAt`: by a request
+ * or a call of their own at that time or within the time kept free after every call. One look for the sending
+ * (`askForCall`) and for the booking page of a kept time, so the page never promises what the sending refuses.
+ */
+export async function customerTakenThen(reader: Pick<typeof db, "select">, customerId: string, startsAt: Date, endsAt: Date): Promise<boolean> {
+  return (await busyOf(reader, customerId, startsAt)).some((b) => b.start < takenUntil(endsAt) && b.end > startsAt);
+}
+
 export async function busyOf(reader: Pick<typeof db, "select">, userId: string, from: Date): Promise<Interval[]> {
   const rows = await reader
     .select({ start: schema.busyEntries.startsAt, end: schema.busyEntries.endsAt })
@@ -614,8 +623,7 @@ export async function askForCall(input: {
       // Say so now, before a card is entered, if the customer is already taken at that time.
       // (The database still has the last word when the request is finally sent.)
       const endsAt = new Date(startsAt.getTime() + lengthMinutes * 60_000);
-      const taken = (await busyOf(tx, customer.id, startsAt)).some((b) => b.start < takenUntil(endsAt) && b.end > startsAt);
-      if (taken) throw new BookingError(TAKEN_THEN);
+      if (await customerTakenThen(tx, customer.id, startsAt, endsAt)) throw new BookingError(TAKEN_THEN);
       if (paid) {
         // The tick is recorded with the version of the words in force. A tick given for other words is not one for these.
         if (input.seen.cardTermsVersion !== undefined && input.seen.cardTermsVersion !== CARD_CONSENT_VERSION) {

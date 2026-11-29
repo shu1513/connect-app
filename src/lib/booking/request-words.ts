@@ -48,8 +48,11 @@ const OWN_CALL_FOR_HOST = "A call you booked yourself took this time.";
  */
 const KEPT_CARD_FOR_CUSTOMER = "Almost there: enter your card to book the call.";
 const KEPT_BOOKED_FOR_HOST = "They booked the time you kept for them. The call is booked.";
+/** At the card step of such a request whose kept time is over (the host removed it, or its start has passed): no card is asked for. */
+const KEPT_OVER_FOR_CUSTOMER = "The host is no longer keeping this time, so this request cannot be completed. Nothing was held or charged.";
 
-type Told = { stage: string; source: string; endedReason: string | null; totalCents: number; lengthMinutes: number; keptTimeId?: string | null };
+/** `keptOver`: said by the request's page for a request at its card step whose kept time is over (request-page.ts). */
+type Told = { stage: string; source: string; endedReason: string | null; totalCents: number; lengthMinutes: number; keptTimeId?: string | null; keptOver?: boolean };
 
 /** The heading of the page. */
 export function requestTitle(booking: Told, role: "host" | "customer", otherName: string | undefined): string {
@@ -69,7 +72,7 @@ const ENDED_FOR_HOST = "This request has ended.";
 export function stageWords(booking: Told, role: "host" | "customer"): string {
   if (booking.stage === "passed_over" && booking.endedReason === PASSED_OVER.ownCall) return role === "host" ? OWN_CALL_FOR_HOST : OWN_CALL_FOR_CUSTOMER;
   if (role === "host" && booking.source !== "member" && booking.stage === "ran_out" && booking.endedReason === COULD_NOT_GO_AHEAD) return ENDED_FOR_HOST;
-  if (booking.keptTimeId && role === "customer" && booking.stage === "card") return KEPT_CARD_FOR_CUSTOMER;
+  if (booking.keptTimeId && role === "customer" && booking.stage === "card") return booking.keptOver ? KEPT_OVER_FOR_CUSTOMER : KEPT_CARD_FOR_CUSTOMER;
   if (booking.keptTimeId && role === "host" && booking.stage === "accepted") return KEPT_BOOKED_FOR_HOST;
   const byMember = booking.source === "member";
   return (byMember ? (role === "host" ? MEMBER_STAGE_FOR_HOST : MEMBER_STAGE_FOR_CUSTOMER) : role === "host" ? STAGE_FOR_HOST : STAGE_FOR_CUSTOMER)[booking.stage] ?? booking.stage;
