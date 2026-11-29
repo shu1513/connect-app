@@ -31,8 +31,8 @@ Maria can remove a kept time as long as it is not booked.
 ## Decisions
 
 1. **What a kept time is.** One host, one person, an exact start, a length. One row in a new
-   table `kept_times`. It is "open" while it has not ended (booked, removed or declined) and its
-   start is still in the future.
+   table `kept_times`. It is "open" while it has not ended (booked or removed) and its start is
+   still in the future.
 
 2. **Who a host can keep a time for.** Someone who was her customer in a call that happened:
    the people on her "People you have talked to" page with `wasMyCustomer` (`contactsOf` in
@@ -43,34 +43,38 @@ Maria can remove a kept time as long as it is not booked.
 3. **Where she does it.** On "Your calendar" (`/host/calendar`), a new section "A time for one
    person": a list of the people from decision 2, a date and time in her calendar's time zone
    (as "Time off" has it), and a length from the lengths she offers. Under it the list of her
-   open kept times, each with "Remove". On "People you have talked to" a past customer has a
-   link "Keep a time for NAME" that opens that section with the person chosen (only shown to a
-   person with an approved host page).
+   open kept times, each with "Remove".
 
 4. **When a time can be kept.** Checked under her calendar lock:
    - she can be booked at all (`offerOf` gives an offer, and she can take paid calls if she
      charges);
    - the length is one she offers;
-   - the start is far enough ahead that it can still be asked for and paid: the same rule as
-     for any request (`earliestStartFor`), but with her own notice counted as zero, because it
-     is her own choice. And at most 90 days ahead;
+   - the start is far enough ahead that it can still be asked for, answered and paid: the same
+     rules as for any request (`earliestStartFor`, and an answer deadline that has not passed,
+     `answerDeadline`), but with her own notice counted as zero, because it is her own choice.
+     And at most 90 days ahead;
    - she is not taken then: nothing on her list of taken times, her break included, and no
      other kept time, touches the call and the break after it;
    - at most 10 open kept times for a host, and 2 for one person.
    Her weekly hours and her time off do **not** limit a kept time: she chose it herself.
 
 5. **A kept time holds the time.** While it is open, the host counts as taken for the call and
-   her break after it, for everything other people ask of her: the open times on her page, a
-   member's booking, a call "now", and more time added to a call under way. One place does
-   this: `takenAsHost` in `src/lib/booking/bookings.ts` also returns her open kept times. The
-   person the time is kept for does not get it in the ordinary list either: they book it
-   through its own link (decision 7).
-   - Accepting another request that touches an open kept time is refused: "You are keeping
-     that time for NAME. Remove the kept time first, or decline this request." (This can only
-     be a request that was already waiting when she kept the time.)
-   - What the host does herself as a customer is not limited by her kept times (plans/42: her
-     own choices are limited by her taken times only). If she books herself elsewhere at that
-     time, the kept time can simply no longer be booked.
+   her break after it, for everything other people ask of her:
+   - the open times on her page, a member's booking and a call "now": `takenAsHost` in
+     `src/lib/booking/bookings.ts` also returns her open kept times. The person the time is
+     kept for does not get it in the ordinary list either: they book it through its own link
+     (decision 7);
+   - saying yes to a request (`accept`): with the calendars locked, the call's final start (a
+     call "now" gets its start only then) to the end of its break is looked at against her
+     open kept times, leaving out only the kept time this very booking is for. If one is
+     touched, the yes is refused: "You are keeping that time for NAME. Remove the kept time
+     first, or decline this request.";
+   - more time added to a call under way: the minutes that fit (`minutesFitting` in
+     `src/lib/extend/extend.ts`, which reads the taken times directly) end where a kept time
+     begins.
+   What the host does herself as a customer is not limited by her kept times (plans/42: her
+   own choices are limited by her taken times only). If she books herself elsewhere at that
+   time, the kept time can simply no longer be booked.
 
 6. **Telling the person.** When the time is kept, the person is told once, through `tell`
    (a message under "Messages" and an email with the same words): "Maria has kept a time for
@@ -80,51 +84,59 @@ Maria can remove a kept time as long as it is not booked.
 7. **What the person sees.**
    - On the host's page (`/h/<handle>`), signed in: a box at the top, "Maria has kept a time
      for you", with each open kept time that can still be booked and a link "Book this time".
-   - The link goes to the ordinary booking page with the kept time's id. The page shows what
-     it always shows (price, cancelling rule, the card box), and one sentence more: the call is
-     fixed as soon as the request is sent, without waiting for the host's answer.
+   - The link carries the kept time's id and nothing else that counts: the start and the
+     length are read from the kept time's row, never from the link or the form. The id is kept
+     through signing in, the identity check and an error shown on the page.
+   - The page is the ordinary booking page (price, cancelling rule, the card box), with its
+     sentences changed where they would be untrue: the call is fixed as soon as the request is
+     sent (for a paid call: as soon as the card is saved), there is no waiting for the host's
+     answer and nobody else can ask for this time.
    - One rule says whether a kept time can be booked right now, used by the box, the booking
      page and the sending itself: it is open, it is this person's and this host's, the start
-     is not too soon (decision 4's rule), the two may act with each other and neither has
-     blocked the other, and the host is not taken by something else at that time. A kept time
-     that fails it looks like any time that is no longer open.
+     is not too soon and an answer deadline counted from now has not passed (decision 4's
+     rule), the two may act with each other and neither has blocked the other, and the host is
+     not taken by something else at that time. A kept time that fails it looks like any time
+     that is no longer open.
 
 8. **Booking it is an ordinary request.** `askForCall` takes the kept time's id and the
    booking row carries it (`bookings.kept_time_id`). Everything an ordinary request goes
    through stays: the host's price and cancelling rule of that moment, the price the person
    was shown, the card step, the identity rule, the limits on requests, the stop for a person
    with a bank dispute, the person's own taken times. Two things differ: the time is checked
-   by decision 7's rule instead of the host's open times, and "this host declined you in the
-   last 7 days" does not stand in the way (keeping the time is her yes).
+   by decision 7's rule instead of the host's open times (again when the card is saved, so a
+   kept time removed meanwhile is gone), and "this host declined you in the last 7 days" does
+   not stand in the way (keeping the time is her yes).
 
-9. **It is accepted by itself.** As soon as such a request reaches the host (at once for a
-   free call; when the card is saved for a paid one), the ordinary `accept` step runs for it,
-   on the host's behalf. In that step the kept time ends as "booked". If `accept` refuses (her
-   payout account is not ready, say), the request stays waiting and she answers it like any
-   other. The host hears that the time was booked; nobody gets a "new request to answer" for
-   it.
+9. **It is fixed in the same step.** The step that sends such a request (at once for a free
+   call; when the card is saved for a paid one) also does what the host's yes does, in the
+   same database step: the call, its payment record, the host's taken time, the requests of
+   others that it gets in the way of, and the kept time ended as "booked". So the person either
+   has a booked call or is told plainly that it could not be booked (a free request is not
+   made at all; a paid one ends at its card step in the usual way). There is never a kept
+   request waiting for the host's answer. The paid path after that is the ordinary one: the
+   saved card is held by the existing job before the call.
+   - The "your request was sent, others can still ask" email is not written for it. The
+     ordinary "accepted" emails go to both people; the host's hourly "new requests" email only
+     picks up requests still waiting, so it never lists it.
 
 10. **Removing.** "Remove" ends an open kept time. The person is told once ("Maria is no
-    longer keeping ... for you") if it had not been booked. A request already made is left as
-    it is.
+    longer keeping ... for you"), unless the two may no longer act with each other (a block, a
+    pause, a closed account): then nothing is sent.
 
-11. **Declining.** If the host declines a waiting request that was made for a kept time, the
-    kept time ends too.
-
-12. **Nothing else ends a kept time.** When its start has passed it is simply no longer open:
+11. **Nothing else ends a kept time.** When its start has passed it is simply no longer open:
     no helper job. A booked call that is cancelled later does not bring the kept time back.
     A pause, a closed account or a block makes it unbookable through decision 7's rule; the
     row is left, and the host can remove it.
 
-13. **Members.** A kept time is booked as an ordinary paid request, also by a member; it does
+12. **Members.** A kept time is booked as an ordinary paid request, also by a member; it does
     not use membership time. (Left for later if wanted.)
 
-14. **Phone apps.** Not in this plan. The apps need no change to stay right: their lists come
+13. **Phone apps.** Not in this plan. The apps need no change to stay right: their lists come
     from the same `takenAsHost`, so they never offer a kept time to anyone. The person books
     on the website through the link. Showing and booking a kept time in the app can be a later
     part of plan 45; the phone-apps session is told.
 
-15. **For the lawyer.** One line in `docs/for-the-lawyer.md`: a kept time is booked without a
+14. **For the lawyer.** One line in `docs/for-the-lawyer.md`: a kept time is booked without a
     second yes from the host at that moment (as a member's booking already is).
 
 ## What gets built
@@ -134,12 +146,13 @@ Maria can remove a kept time as long as it is not booked.
 - `src/lib/booking/kept-times.ts` (new): keeping, removing, the lists for the host and for the
   person, and decision 7's rule. Sentences in a words file beside it.
 - `src/lib/booking/bookings.ts`: `takenAsHost`, `checkMayAsk`, `askForCall`,
-  `finishCardStep`, `accept`, `decline`.
-- `src/lib/booking/book-page.ts`, `src/app/h/[handle]/book/` (page and action),
+  `finishCardStep`, `accept` (its inner work also usable inside a step that is already
+  running).
+- `src/lib/extend/extend.ts`: `minutesFitting`.
+- `src/lib/booking/book-page.ts`, `book-words.ts`, `emails.ts`, `src/app/h/[handle]/book/`
+  (page and action), `src/app/bookings/[id]/card-step.tsx` (its sentence),
   `src/app/h/[handle]/page.tsx` with `src/lib/profiles/host-page.ts`,
-  `src/app/host/calendar/` (page and actions), `src/app/contacts/page.tsx`.
-- `src/lib/extend/extend.ts` only if it does not already read the host's room through
-  `takenAsHost`.
+  `src/app/host/calendar/` (page and actions).
 - `docs/for-the-lawyer.md`, `docs/module-record.md`.
 
 ## How it is checked
@@ -147,8 +160,40 @@ Maria can remove a kept time as long as it is not booked.
 - Unit tests for the plain rules.
 - A new check script, `scripts/kept-time-check.ts`, that plays it against the database (and
   Stripe's test area for the paid booking): keeping a time outside and inside her weekly
-  hours; what others, a member and the person each can ask for; a stranger with the link; the
-  booking fixed at once, free and paid; every refusal of decision 4; removing; declining;
-  accepting an older request in the way; a pause and a block.
+  hours; what others, a member and the person each can ask for; a stranger with the link; a
+  link with another start or length; the booking fixed at once, free and paid; every refusal
+  of decision 4; removing, also while the person is at the card step; accepting an older
+  request in the way; more time that would run into a kept time; a pause and a block.
 - The older check scripts for booking, member calls, "now" and more time still pass.
 - A look in the browser as the host and as the person.
+
+## Astra's check of the plan (28 November 2026): "ready with changes", 8 points and 2 smaller
+
+Taken:
+- The yes to a request looks at open kept times itself, for the call's final start and break,
+  because the database's own rule only knows taken times (decision 5).
+- More time must not run into a kept time (decision 5). Taken for the minutes that are offered
+  and asked for.
+- Fixing the call in the same database step as the request, instead of a second step that
+  could fail and leave the person waiting (decision 9). This removed the earlier decision
+  about declining a kept request: there is none to decline.
+- A free call one hour ahead could be kept but never accepted, because its answer deadline
+  had already passed: the deadline is now part of the rule (decisions 4 and 7).
+- The booking page's and the card step's sentences, and no "sent" email (decisions 7 and 9).
+- The start and length come from the kept time's row, and the id survives signing in, the
+  identity check and an error (decision 7).
+- No removal message when the two may no longer act (decision 10).
+- The shortcut on "People you have talked to" is left out of this first version.
+
+Not taken, with the reason:
+- "A kept time must not overlap hours for members only." A kept time is the host's own choice
+  for one moment, like time off, which is not limited to her general hours either. Nothing is
+  sold twice: the time is simply taken, as by any call.
+- "Check again for a kept time when the host answers a more-time request that is already
+  waiting." That needs a host to keep a time for someone else in the last two minutes of a
+  call she is in. Left out.
+- "Show a kept time without the person's name after a block." The host chose the person
+  herself; the name tells her nothing about a block. The list says nothing about why a kept
+  time can no longer be booked.
+- "Leave out the box on the host's page." Kept: a person who was told "a time is kept for you"
+  and opens the host's page should find it there.
