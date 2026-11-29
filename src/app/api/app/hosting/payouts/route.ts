@@ -9,10 +9,11 @@ import { payoutsFor } from "@/lib/app-door/payouts";
  *
  * The server asks Stripe; what happened in the phone's browser sheet is never part of the answer.
  * So the same question is right after the person came back through Connect's page, after they
- * closed the sheet by hand, and whenever the screen is opened. A paused account may look.
+ * closed the sheet by hand, and whenever the screen is opened. A paused account may look, and is
+ * offered no button.
  */
 export async function GET(request: Request) {
   const asked = await appRequest(request, "member");
   if (asked instanceof Response) return asked;
-  return answer(await payoutsFor(asked.person!.id));
+  return answer(await payoutsFor(asked.person!));
 }

@@ -29,12 +29,16 @@ export async function openWebsite(page: string): Promise<void> {
  * phone's browser sheet, and in the phone's ordinary browser if the sheet cannot be opened
  * (plans/45-phone-apps/14b-outside-pages.md, decision 1). The caller has already checked that the
  * address is that company's own. False when neither could be opened.
+ *
+ * `still` says whether the person is still on the screen they pressed on: if the sheet fails only
+ * after they have left, the ordinary browser is not opened behind their back.
  */
-export async function openOutside(address: string): Promise<boolean> {
+export async function openOutside(address: string, still: () => boolean = () => true): Promise<boolean> {
   try {
     await WebBrowser.openBrowserAsync(address);
     return true;
   } catch {
+    if (!still()) return true;
     return Linking.openURL(address).then(
       () => true,
       () => false,

@@ -5,6 +5,7 @@ import { AppState, Platform } from "react-native";
 import type { AppHostingPayouts, AppHostingPayoutsStart } from "../../../../src/lib/app-door/types";
 import { ask } from "@/lib/api";
 import { UNREACHABLE } from "@/lib/api-rules";
+import { useWatch } from "@/lib/here";
 import { isPayouts, isStripePayoutPage } from "@/lib/hosting-rules";
 import { useOpening } from "@/lib/opening";
 import { openOutside } from "@/lib/website";
@@ -27,11 +28,21 @@ export default function HostPayoutsScreen() {
   const [said, setSaid] = useState<string | null>(null);
   const [starting, setStarting] = useState(false);
   const [pulling, setPulling] = useState(false);
+  const watch = useWatch();
   const newest = useRef(0);
-  const here = useRef(false);
+  const busy = useRef(false);
 
-  const read = useCallback(async () => {
+  /**
+   * Asks where the account stands. `afresh` when something may have happened at Stripe meanwhile (the screen came
+   * to the front, the person came back to the app): what was shown before is taken down while the answer is on its
+   * way, so "not ready yet" does not stand there after a setup that was just finished.
+   */
+  const read = useCallback(async (afresh = false) => {
     const mine = ++newest.current;
+    if (afresh) {
+      setPage(null);
+      setProblem(null);
+    }
     const answer = await ask<AppHostingPayouts>("/api/app/hosting/payouts");
     if (mine !== newest.current) return;
     if (answer.ok && isPayouts(answer.data)) {
@@ -47,32 +58,33 @@ export default function HostPayoutsScreen() {
 
   useFocusEffect(
     useCallback(() => {
-      here.current = true;
-      void read();
+      void read(true);
       const listener = AppState.addEventListener("change", (now) => {
         if (now !== "active") return;
         // Back in the app: an iPhone's browser sheet is closed if it is still up (Android's closes with its own button).
         if (Platform.OS === "ios") void Promise.resolve(WebBrowser.dismissBrowser()).catch(() => {});
-        void read();
+        void read(true);
       });
-      return () => {
-        here.current = false;
-        listener.remove();
-      };
+      return () => listener.remove();
     }, [read]),
   );
 
   /** Asks the server for Stripe's page, and opens it. Only ever an address of Stripe's own, and only from this screen. */
   async function start() {
-    if (starting) return;
+    if (busy.current) return;
+    busy.current = true;
+    const still = watch();
     setStarting(true);
     setSaid(null);
     const answer = await ask<AppHostingPayoutsStart>("/api/app/hosting/payouts/start", { body: {} });
     if (answer.ok && isStripePayoutPage(answer.data?.url)) {
-      if (here.current && !(await openOutside(answer.data.url))) setSaid("Stripe's page could not be opened on this phone. Please try again.");
+      // Only on the screen it was asked from: an answer that comes after the person left this screen (and perhaps
+      // came back to it) opens nothing. The link is simply not used; the next press asks for a new one.
+      if (still() && !(await openOutside(answer.data.url, still))) setSaid("Stripe's page could not be opened on this phone. Please try again.");
     } else setSaid(answer.ok ? UNREACHABLE : answer.message);
     // Whatever happened on Stripe's page (an iPhone's sheet is closed by now), the server says where the account stands.
     await read();
+    busy.current = false;
     setStarting(false);
   }
 
@@ -91,6 +103,7 @@ export default function HostPayoutsScreen() {
       {said ? <Notice>{said}</Notice> : null}
       {page ? (
         <>
+          {page.paused ? <Notice>{page.paused}</Notice> : null}
           {page.lastKnown ? <Notice>{page.lastKnown}</Notice> : null}
           <Words>{page.words}</Words>
           {page.button ? <Button label={page.button} busy={starting} onPress={() => void start()} /> : null}

@@ -153,9 +153,9 @@ describe("a host's photo", () => {
 
 describe("the payout account at Stripe", () => {
   it("the answer is taken when it is whole, with or without a button and a second sentence", () => {
-    expect(isPayouts({ title: "Getting paid", words: "Your payout account is ready.", lastKnown: null, button: "Update your payout details at Stripe" })).toBe(true);
-    expect(isPayouts({ title: "Getting paid", words: "Paid calls are switched off.", lastKnown: "What is shown is what we last knew.", button: null })).toBe(true);
-    for (const broken of [null, {}, { title: "x", words: "", lastKnown: null, button: null }, { title: "x", words: "y", button: null }, { title: "x", words: "y", lastKnown: null, button: 3 }]) expect(isPayouts(broken)).toBe(false);
+    expect(isPayouts({ title: "Getting paid", words: "Your payout account is ready.", lastKnown: null, paused: null, button: "Update your payout details at Stripe" })).toBe(true);
+    expect(isPayouts({ title: "Getting paid", words: "Paid calls are switched off.", lastKnown: "What is shown is what we last knew.", paused: "Your account is paused.", button: null })).toBe(true);
+    for (const broken of [null, {}, { title: "x", words: "", lastKnown: null, paused: null, button: null }, { title: "x", words: "y", paused: null, button: null }, { title: "x", words: "y", lastKnown: null, button: null }, { title: "x", words: "y", lastKnown: null, paused: null, button: 3 }]) expect(isPayouts(broken)).toBe(false);
   });
   it("only Stripe's own page for it is ever opened", () => {
     expect(isStripePayoutPage("https://connect.stripe.com/setup/e/acct_1/abc")).toBe(true);

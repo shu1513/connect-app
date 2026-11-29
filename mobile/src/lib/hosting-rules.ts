@@ -163,7 +163,7 @@ export const saidYes = (kept: string | null, userId: string) => kept !== null &&
 
 /** Whether the server's answer about the payout account is whole. */
 export function isPayouts(value: unknown): value is AppHostingPayouts {
-  return isThing(value) && isText(value.title) && isText(value.words) && value.words !== "" && isTextOrNull(value.lastKnown) && isTextOrNull(value.button);
+  return isThing(value) && isText(value.title) && isText(value.words) && value.words !== "" && isTextOrNull(value.lastKnown) && isTextOrNull(value.paused) && isTextOrNull(value.button);
 }
 
 /**

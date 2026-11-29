@@ -1437,6 +1437,6 @@ export type AppHostingDone = { said: string };
  * in the server's sentence; a second sentence when Stripe could not be asked and what is shown is
  * only what was last known; and the one button there is, or none. Nothing about earnings.
  */
-export type AppHostingPayouts = { title: string; words: string; lastKnown: string | null; button: string | null };
+export type AppHostingPayouts = { title: string; words: string; lastKnown: string | null; paused: string | null; button: string | null };
 /** Stripe's own page for the payout setup, which the app opens in the phone's browser sheet. */
 export type AppHostingPayoutsStart = { url: string };

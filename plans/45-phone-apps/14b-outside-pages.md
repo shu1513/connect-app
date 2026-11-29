@@ -265,4 +265,25 @@ first-use screen (Google's terms, which the builder does not accept for the foun
 part 06; back in the app the screen asks afresh. **So on Android the inside of Stripe's page
 was not walked.** The test payout account and the walk's profile were removed afterwards.
 
+**Astra's look at the code (29 November 2026): "ready with changes", all taken.**
+
+1. *The old status stood while the app asked again.* Hana finishes at Stripe, comes back on a
+   slow connection, and still read "not ready yet" until the answer came. Now, when the screen
+   comes to the front or the person comes back to the app, what was shown is taken down and
+   the waiting sign stands until the server has answered.
+2. *A paused host was offered a button the server always refuses*, and a paused host with a
+   ready account read "You can host paid calls." Now the answer carries the pause in a
+   sentence of its own ("Your account is paused, so the payout setup cannot be opened at the
+   moment."), has no button, and a ready account reads only "Your payout account is ready."
+3. *A late answer could open Stripe after the host had left the screen and come back.* The
+   press now remembers the visit it was made in (as the ID check does); an answer that comes
+   after that visit ended opens nothing, and the ordinary browser is not opened either if the
+   sheet fails after she left.
+
+Smaller, also taken: two presses in the same instant start one request; the check of "a fresh
+link" needs two real Stripe addresses; the test account is looked up at Stripe and must carry
+her email address; the return page's visible part is compared with and without things in its
+address; a test payout account that could not be removed at Stripe fails the run. The check
+script stands at 81.
+
 **Not in this piece:** the server's half of proving an account by signing in (second piece).

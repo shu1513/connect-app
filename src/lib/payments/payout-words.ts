@@ -22,6 +22,7 @@ export const PAYOUT_WORDS = {
   notStartedNow: "Payout setup could not be started. Please try again.",
   // Said by the phone app only.
   needsProfile: "To host paid calls you set up a payout account at Stripe. First send your host profile: the account is opened for the country you are based in.",
+  paused: "Your account is paused, so the payout setup cannot be opened at the moment.",
   backTitle: "Thank you",
   back: "Return to the Connect app to see where your payout account stands. You can close this page.",
   backButton: "Return to the Connect app",

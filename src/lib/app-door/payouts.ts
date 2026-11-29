@@ -19,15 +19,18 @@ export const PAYOUTS_DONE_PATH = "/host/payouts-done";
  * Where the signed-in person's payout account stands. With an account begun, Stripe is asked
  * afresh and what it says is written down, as the website's Hosting page does; if Stripe cannot
  * be asked, what was last known is shown and said to be only that. With none begun, nothing is
- * asked and nothing is written.
+ * asked and nothing is written. A paused account is told so and gets no button.
  */
-export async function payoutsFor(userId: string): Promise<AppHostingPayouts> {
-  const none = { lastKnown: null, button: null } as const;
+export async function payoutsFor(person: { id: string; paused: boolean }): Promise<AppHostingPayouts> {
+  const userId = person.id;
+  // A paused account may look, and is offered nothing to press: the step itself would be refused.
+  const paused = person.paused ? PAYOUT_WORDS.paused : null;
+  const none = { lastKnown: null, paused, button: null } as const;
   const [profile] = await db.select({ userId: schema.hostProfiles.userId }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, userId));
   if (!profile) return { title: PAYOUT_WORDS.title, words: PAYOUT_WORDS.needsProfile, ...none };
   if (!stripeConfigured()) return { title: PAYOUT_WORDS.title, words: PAYOUT_WORDS.off, ...none };
   const [settings] = await db.select({ accountId: schema.hostSettings.stripeAccountId, payoutsReady: schema.hostSettings.payoutsReady }).from(schema.hostSettings).where(eq(schema.hostSettings.userId, userId));
-  if (!settings?.accountId) return { title: PAYOUT_WORDS.title, words: PAYOUT_WORDS.notStarted, lastKnown: null, button: PAYOUT_WORDS.setUp };
+  if (!settings?.accountId) return { title: PAYOUT_WORDS.title, words: PAYOUT_WORDS.notStarted, lastKnown: null, paused, button: paused ? null : PAYOUT_WORDS.setUp };
   let ready = settings.payoutsReady;
   let lastKnown: string | null = null;
   try {
@@ -36,7 +39,9 @@ export async function payoutsFor(userId: string): Promise<AppHostingPayouts> {
     console.error("[payments] could not check a payout account with Stripe for the app", error instanceof Error ? error.name : "error");
     lastKnown = PAYOUT_WORDS.lastKnown;
   }
-  return { title: PAYOUT_WORDS.title, words: ready ? PAYOUT_WORDS.ready : PAYOUT_WORDS.notReady, lastKnown, button: ready ? PAYOUT_WORDS.update : PAYOUT_WORDS.goOn };
+  // "You can host paid calls." is not said to a paused host: nobody can ask them for a call.
+  const words = ready ? (paused ? PAYOUT_WORDS.readyOnReturn : PAYOUT_WORDS.ready) : PAYOUT_WORDS.notReady;
+  return { title: PAYOUT_WORDS.title, words, lastKnown, paused, button: paused ? null : ready ? PAYOUT_WORDS.update : PAYOUT_WORDS.goOn };
 }
 
 /**
