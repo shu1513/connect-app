@@ -17,6 +17,7 @@ import { db, schema } from "@/db";
 import type { AppPhone, PhoneNotice } from "@/db/schema";
 import { isAvailableNow } from "@/lib/booking/now-rules";
 import { ownPaymentOf } from "@/lib/payments/own";
+import { isAnswered } from "@/lib/refunds/requests";
 import { mayStillAct } from "@/lib/safety/may-act";
 import { switches } from "@/lib/safety/switches";
 import { BATCH, expoTransport, phoneNoticesConfigured, RECEIPT_BATCH, REQUEST_MS, ServiceBusy, type Transport } from "./expo";
@@ -193,7 +194,27 @@ async function stillSo(row: Pick<PhoneNotice, "kind" | "userId" | "aboutId" | "v
       if (!call || call.cancelledAt || call.safetyEndedAt) return false;
       return (await ownPaymentOf(booking.callId))?.status === "awaiting_payment";
     }
+    case "refund_asked": {
+      // The request is for one of her calls, and still waits for an answer.
+      const found = await refundRequestOf(row.aboutId);
+      return Boolean(found) && found!.hostId === row.userId && !(await isAnswered(found!.request));
+    }
+    case "refund_answered": {
+      // The answer is itself the news: it only has to be this customer's own request.
+      const found = await refundRequestOf(row.aboutId);
+      return Boolean(found) && found!.request.customerId === row.userId;
+    }
   }
+}
+
+/** A refund request with the host of its call. */
+async function refundRequestOf(requestId: string) {
+  const [found] = await db
+    .select({ request: schema.refundRequests, hostId: schema.calls.hostId })
+    .from(schema.refundRequests)
+    .innerJoin(schema.calls, eq(schema.calls.id, schema.refundRequests.callId))
+    .where(eq(schema.refundRequests.id, requestId));
+  return found ?? null;
 }
 
 /** Does this person still get reminders: they have not switched them off, and their account is neither paused nor closed? */
@@ -370,7 +391,7 @@ export async function checkPhoneReceipts(now: Date, transport?: Transport, only?
  * Where a touched notification leads in the app: a screen that asks the server itself, by its
  * name, and for a screen about one thing that thing's id, which is the signed-in person's own.
  */
-export type NoticeTarget = { screen: "now" } | { screen: "requests" } | { screen: "booking"; id: string } | { screen: "call"; id: string };
+export type NoticeTarget = { screen: "now" } | { screen: "requests" } | { screen: "booking"; id: string } | { screen: "call"; id: string } | { screen: "results"; id: string };
 
 /**
  * A notification that was touched: where it leads, for the signed-in person on the phone it was
@@ -401,5 +422,11 @@ export async function noticeFor(person: { id: string; sessionId: string }, phone
       return { screen: "booking", id: found.notice.aboutId! };
     case "reminder":
       return { screen: "call", id: found.notice.aboutId! };
+    case "refund_asked":
+    case "refund_answered": {
+      // The call's results screen, where a refund is asked for and answered.
+      const request = await refundRequestOf(found.notice.aboutId!);
+      return request ? { screen: "results", id: request.request.callId } : null;
+    }
   }
 }

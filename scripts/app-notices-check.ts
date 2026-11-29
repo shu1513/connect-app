@@ -236,6 +236,7 @@ async function main() {
   const P = await import("../src/lib/notifications/phone-notices");
   const R = await import("../src/lib/notifications/reminders");
   const { runBookingJobs } = await import("../src/lib/booking/jobs");
+  const RE = await import("../src/lib/refunds/emails");
   const { ServiceBusy } = await import("../src/lib/notifications/expo");
   type Outgoing = import("../src/lib/notifications/expo").Outgoing;
   type Taken = import("../src/lib/notifications/expo").Taken;
@@ -565,6 +566,40 @@ async function main() {
       await deliver();
       check("an alert about a card is not sent when no payment of that booking waits for one (the case with one needs a real failed hold, and is not played here)", card.length === 1 && (await noticeOf(card[0].id)).status === "not_wanted");
 
+      // ------------------------------------------------------------------
+      console.log("\n8. A refund asked for, and answered");
+      // (The emails' own writers are called as the refund steps call them; the money itself is app-refunds-check's.)
+      const refundCall = { id: callId, hostId: hana.id, customerId: lee.id, startsAt: call.startsAt };
+      const [request] = await db.insert(schema.refundRequests).values({ callId, customerId: lee.id, reason: "connection", note: "", askedAt: new Date() }).returning();
+      await db.transaction((tx) => RE.queueRequestEmail(tx, refundCall, request, "taken"));
+      await db.transaction((tx) => RE.queueRequestEmail(tx, refundCall, request, "taken"));
+      const askedRows = await rowsOf(hana.id, "refund_asked");
+      check("a refund asked for: one alert for the host's phone, none for the customer", askedRows.length === 1 && askedRows[0].phoneId === hanasPhone && askedRows[0].aboutId === request.id && (await rowsOf(lee.id, "refund_asked")).length === 0);
+      const askedOut = await deliver();
+      check("it says that a refund was asked for, and nothing of the call, the person or the reason", bodies(askedOut.handed).includes("A refund was asked for after one of your calls.") && !JSON.stringify(askedOut.handed).includes(lee.name) && !/connection/i.test(JSON.stringify(askedOut.handed)));
+      check("touched by her, it leads to that call's results; the customer cannot open it", JSON.stringify((await touch(hana.jar, askedRows[0].id, hanasPhone)).json) === JSON.stringify({ screen: "results", id: callId }) && refusal(await touch(lee.jar, askedRows[0].id, leesPhone)) === "not_found");
+
+      // Her "no", and then Connect closing it: the customer is told once that there is an answer.
+      await db.update(schema.refundRequests).set({ status: "declined", decidedAt: new Date() }).where(eq(schema.refundRequests.id, request.id));
+      await db.transaction((tx) => RE.queueClosedEmail(tx, refundCall, request, { how: "declined", by: "host", message: null }));
+      await db.transaction((tx) => RE.queueClosedEmail(tx, refundCall, request, { how: "closed", by: "admin", message: null }));
+      const answeredRows = await rowsOf(lee.id, "refund_answered");
+      check("an answer to a refund request: one alert for the customer, however many ways the answer is told", answeredRows.length === 1 && answeredRows[0].phoneId === leesPhone && (await rowsOf(hana.id, "refund_answered")).length === 0, `${answeredRows.length} row(s)`);
+      const answeredOnce = await deliver();
+      check("it says only that there is an answer, and leads to the call's results for the customer alone", bodies(answeredOnce.handed).includes("Your refund request has an answer.") && JSON.stringify((await touch(lee.jar, answeredRows[0].id, leesPhone)).json) === JSON.stringify({ screen: "results", id: callId }) && refusal(await touch(hana.jar, answeredRows[0].id, hanasPhone)) === "not_found");
+      check("once answered, the host's alert about that request leads nowhere", refusal(await touch(hana.jar, askedRows[0].id, hanasPhone)) === "not_found");
+
+      // A request that was answered before the host's alert went out: the alert is not sent.
+      // (A call has one request at most, so this one is about a call of its own, made far ahead of every other.)
+      const farStart = new Date(Date.now() + 20 * 24 * 60 * MINUTE);
+      const { callId: otherCallId } = await B.createTestCall({ hostId: hana.id, customerId: lee.id, startsAt: farStart, endsAt: new Date(farStart.getTime() + 15 * MINUTE), pricePer15Cents: 0, freeCancelMinutes: 0 });
+      const [quick] = await db.insert(schema.refundRequests).values({ callId: otherCallId, customerId: lee.id, reason: "other", note: "", askedAt: new Date() }).returning();
+      await db.transaction((tx) => RE.queueRequestEmail(tx, { ...refundCall, id: otherCallId, startsAt: farStart }, quick, "taken"));
+      await db.update(schema.refundRequests).set({ status: "declined", decidedAt: new Date() }).where(eq(schema.refundRequests.id, quick.id));
+      await deliver();
+      const quickRow = (await rowsOf(hana.id, "refund_asked")).find((row) => row.aboutId === quick.id);
+      check("a request answered before the host's alert went out: the alert is not sent", quickRow?.status === "not_wanted");
+
       const all = JSON.stringify(await db.select().from(notices).where(inArray(notices.userId, [hana.id, cust.id, lee.id])));
       check("no row of any kind holds a word about a project, a contribution, a diary or a tip", !/project|contribut|diary|\btip\b/i.test(all));
     }
@@ -581,6 +616,7 @@ async function main() {
     await db.delete(schema.busyEntries).where(inArray(schema.busyEntries.bookingId, bookingIds));
     await db.delete(schema.bookingCards).where(inArray(schema.bookingCards.bookingId, bookingIds));
     await db.delete(schema.bookings).where(inArray(schema.bookings.id, bookingIds));
+    if (callIds.length) await db.delete(schema.refundRequests).where(inArray(schema.refundRequests.callId, callIds));
     if (callIds.length) await db.delete(schema.calls).where(inArray(schema.calls.id, callIds));
     await db.delete(schema.phoneNotices).where(inArray(schema.phoneNotices.userId, ids));
     await db.delete(schema.appPhones).where(inArray(schema.appPhones.userId, ids));

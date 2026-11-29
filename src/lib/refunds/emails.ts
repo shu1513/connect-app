@@ -3,6 +3,7 @@
  * same database step as the thing it reports (see queueEmail), so none is
  * lost or sent twice.
  */
+import { queueNotice } from "@/lib/notifications/phone-notices";
 import { and, eq, inArray, isNull } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { whenFor } from "@/lib/booking/emails";
@@ -50,6 +51,20 @@ const results = (call: CallRef) => `${appUrl()}/calls/${call.id}/results`;
 const quoted = (label: string, text: string | null | undefined) => (text?.trim() ? `\n${label}\n"${text.trim()}"\n` : "");
 
 /**
+ * "Your refund request has an answer", on the customer's phones (plans/45-phone-apps/12-notifications.md):
+ * once for each request, at its first answer, whichever way that comes (answered before the charge, a "no"
+ * or a closing after it, or a refund or time given back while the request was still open). The key is the
+ * request's own, so a later one of these writes nothing more. A refund nobody asked for writes none.
+ */
+async function answeredNotice(tx: Writer, customerId: string, requestId: string): Promise<void> {
+  await queueNotice(tx, { to: customerId, kind: "refund_answered", key: `refund-answered:${requestId}`, aboutId: requestId });
+}
+async function answeredNoticeForCall(tx: Writer, customerId: string, callId: string): Promise<void> {
+  const asked = await tx.select({ id: schema.refundRequests.id }).from(schema.refundRequests).where(and(eq(schema.refundRequests.callId, callId), eq(schema.refundRequests.customerId, customerId)));
+  for (const request of asked) await answeredNotice(tx, customerId, request.id);
+}
+
+/**
  * To the host, at once: a customer asked for a refund. What the host can do depends on where the money
  * stands: still on hold (with the time by which an answer costs nothing), being decided (under review at
  * Connect, or just being taken), or already taken.
@@ -73,12 +88,14 @@ export async function queueRequestEmail(tx: Writer, call: CallRef, request: { id
           : money === "being_decided"
             ? "The charge for this call is still being decided (its record is under review at Connect, or the money is just being taken), so there is nothing for you to answer yet. The call's page shows when there is."
             : `The money for this call has not been taken yet. If you answer by ${whenFor(host, money.answerBy)}, you can charge in full, charge less, or charge nothing, and no card fee is lost. After that the full amount is taken, and you can still give a refund.`;
-  await queueEmail(tx, {
+  const told = await queueEmail(tx, {
     to: host.email,
     key: `refund-request:${request.id}:host`,
     subject: `${customer.name} asked for a refund`,
     text: `${customer.name} asked for a refund for your call on ${whenFor(host, call.startsAt)}.\n\nReason: ${request.reason === "connection" ? "The connection was bad." : "Something else."}\n${quoted("What they wrote:", request.note)}\n${deadline}\n\nYou cannot collect the money for this call until you have answered.\n\nAnswer here:\n${results(call)}\n`,
   });
+  // On her phones too (plans/45-phone-apps/12-notifications.md): looked at again before it is sent, and not sent once answered.
+  if (told) await queueNotice(tx, { to: host.id, kind: "refund_asked", key: `refund-request:${request.id}:host`, aboutId: request.id });
 }
 
 /** To the host, once, halfway through their time. */
@@ -119,12 +136,13 @@ export async function queueAnswerEmail(tx: Writer, call: CallRef, request: { id:
       : how === "membership"
         ? "\nThis call was paid from your membership. What is not charged goes back to your membership as time, or to your card once that month can no longer be booked from.\n"
         : "";
-  await queueEmail(tx, {
+  const told = await queueEmail(tx, {
     to: found.customer.email,
     key: `refund-request:${request.id}:answer`,
     subject: `${who} answered your refund request`,
     text: `${who} answered your refund request for the call on ${whenFor(found.customer, call.startsAt)}.\n\n${lines}\n${membership}${quoted(`Message from ${who}:`, input.message)}\nThe exact amount is on the call's page:\n${results(call)}\n`,
   });
+  if (told) await answeredNotice(tx, found.customer.id, request.id);
 }
 
 /** To the customer: a "no" given after the money was taken, or the request closed by Connect. */
@@ -132,12 +150,13 @@ export async function queueClosedEmail(tx: Writer, call: CallRef, request: { id:
   const found = await peopleOf(tx, call);
   if (!found) return;
   const who = input.by === "admin" ? "Connect" : found.hostName;
-  await queueEmail(tx, {
+  const told = await queueEmail(tx, {
     to: found.customer.email,
     key: `refund-request:${request.id}:${input.how}`,
     subject: input.how === "declined" ? `${who} answered your refund request` : "Your refund request was closed",
     text: `${input.how === "declined" ? `${who} answered your refund request for the call on ${whenFor(found.customer, call.startsAt)}: no refund is given.` : `Connect closed your refund request for the call on ${whenFor(found.customer, call.startsAt)}. No refund is given through this request.`}\n${quoted(`Message from ${who}:`, input.message)}\nThe call's page:\n${results(call)}\n`,
   });
+  if (told) await answeredNotice(tx, found.customer.id, request.id);
 }
 
 /** To the customer: a refund has gone through, with the message that came with it. */
@@ -150,12 +169,14 @@ export async function queueRefundEmail(tx: Writer, refund: { id: string; payment
   const found = row ? await peopleOf(tx, row) : null;
   if (!row || !found) return;
   const who = refund.decidedAs === "admin" ? "Connect" : found.hostName;
-  await queueEmail(tx, {
+  const told = await queueEmail(tx, {
     to: found.customer.email,
     key: `refund:${refund.id}`,
     subject: `A refund of ${money(refund.amountCents)} is on its way to you`,
     text: `${who} refunded ${money(refund.amountCents)} for your call on ${whenFor(found.customer, row.startsAt)}. Your bank usually shows it within 5 to 10 days.\n${quoted(`Message from ${who}:`, refund.reason)}\nThe call's page:\n${results(row)}\n`,
   });
+  // A refund (or time given back) is also the answer to a request for one that was still open: told once for that request.
+  if (told) await answeredNoticeForCall(tx, found.customer.id, row.id);
 }
 
 /**
@@ -174,7 +195,7 @@ export async function queueTimeBackEmail(tx: Writer, refund: { id: string; payme
   const who = refund.decidedAs === "admin" ? "Connect" : found.hostName;
   const amount = money(refund.amountCents);
   const when = whenFor(found.customer, row.startsAt);
-  await queueEmail(tx, {
+  const told = await queueEmail(tx, {
     to: found.customer.email,
     key: `refund:${refund.id}`,
     subject: to === "free" ? `${amount} of membership time is back in your membership` : `${amount} of your membership will be paid back to your card`,
@@ -187,4 +208,6 @@ export async function queueTimeBackEmail(tx: Writer, refund: { id: string; payme
           : `${who} gave back ${amount} of the membership time your call on ${when} used. That month can no longer be booked from, so the money is paid back to your card. Your bank usually shows it within 5 to 10 days.`) +
       `\n${quoted(`Message from ${who}:`, refund.reason)}\nThe call's page:\n${results(row)}\n`,
   });
+  // A refund (or time given back) is also the answer to a request for one that was still open: told once for that request.
+  if (told) await answeredNoticeForCall(tx, found.customer.id, row.id);
 }

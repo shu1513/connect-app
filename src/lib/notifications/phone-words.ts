@@ -7,7 +7,7 @@
  */
 
 /** The kinds of notification there are. Each is written at one fixed list of places (phone-notices.ts). */
-export const NOTICE_KINDS = ["now_request", "requests_waiting", "request_expiring", "request_answered", "reminder", "card_failed"] as const;
+export const NOTICE_KINDS = ["now_request", "requests_waiting", "request_expiring", "request_answered", "reminder", "card_failed", "refund_asked", "refund_answered"] as const;
 export type NoticeKind = (typeof NOTICE_KINDS)[number];
 
 export function isNoticeKind(value: unknown): value is NoticeKind {
@@ -35,6 +35,8 @@ const WORDS: Record<NoticeKind, Words> = {
   request_answered: { title: "Connect", body: "Your request for a call has an answer.", urgent: false },
   reminder: { title: "Connect", body: "You have a call coming up.", urgent: false },
   card_failed: { title: "Connect", body: "Your card needs your attention for a call you booked.", urgent: false },
+  refund_asked: { title: "Connect", body: "A refund was asked for after one of your calls.", urgent: false },
+  refund_answered: { title: "Connect", body: "Your refund request has an answer.", urgent: false },
 };
 
 /** A reminder says which of the three it is: a day before, an hour before, and "the room is open". */
