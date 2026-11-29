@@ -118,7 +118,9 @@ async function main() {
   const up = await asBrowser("/login").catch(() => null);
   if (!up || up.status !== 200) throw new Error(`The app is not running at ${BASE}. Start it first.`);
   await db.delete(schema.rateLimit);
-  const { HOSTING_WORDS } = await import("../src/lib/profiles/hosting-words");
+  const { HOSTING_WORDS, ACCOUNT_WORDS, accountAdded, accountPutCode, accountReadyWords, accountWaiting } = await import("../src/lib/profiles/hosting-words");
+  const { tiktokSignInOn } = await import("../src/lib/profiles/tiktok");
+  const { LAST_CONFIRMED_ACCOUNT } = await import("../src/lib/profiles/profiles");
   const { currentVersion, versionHref } = await import("../src/legal/versions");
   const { STALE_AGREEMENTS } = await import("../src/legal/accept");
 
@@ -178,12 +180,12 @@ async function main() {
     const empty = await read(hana);
     check("someone who is not signed in is refused", (await asApp("/api/app/hosting")).status !== 200);
     check("no profile, and \"Getting started\" with five steps, none done", empty.profile === null && empty.start?.steps.map((one) => one.key).join(",") === "profile,identity,account,approval,calendar" && empty.start.steps.every((one) => !one.done));
-    check("the profile and the ID check are done in the app; the account and the calendar on the website for now; approval is Connect's own", empty.start?.steps.map((one) => one.where).join(",") === "profile,identity,website,,website" && empty.start.onWebsite === HOSTING_WORDS.onWebsite);
+    check("the profile, the ID check and the account are done in the app; the calendar on the website for now; approval is Connect's own", empty.start?.steps.map((one) => one.where).join(",") === "profile,identity,accounts,,website" && empty.start.onWebsite === HOSTING_WORDS.onWebsite);
     check("the Host Agreement to accept: its name, today's version and the link to exactly that version", empty.agreements.length === 1 && empty.agreements[0].name === "host-agreement" && empty.agreements[0].version === today && empty.agreements[0].href === versionHref("host-agreement", today) && empty.box === null);
     check("the form's limits and sentences are the server's: the name starts as the person's own, the price at $20", empty.form.name.start === hana.name && empty.form.price.start === "20.00" && empty.form.price.label === HOSTING_WORDS.priceLabel && empty.form.handle.min === 3 && empty.form.handle.max === 30 && empty.form.countries.length > 20 && empty.form.languages.length > 40 && empty.form.languagesMost === 5);
     check("the two rules as they stand for someone new: free cancelling any time, anyone may ask", empty.rules.cancel.chosen === 0 && empty.rules.cancel.choices.length === 4 && empty.rules.verified.on === false);
     check("reading wrote nothing: no settings row was made", (await settingsOf(hana)) === undefined);
-    check("the answer has these parts and no other", Object.keys(empty).sort().join(",") === "agreements,box,coming,form,paused,profile,rules,seller,start");
+    check("the answer has these parts and no other", Object.keys(empty).sort().join(",") === "accounts,agreements,box,coming,form,paused,profile,rules,seller,start" && empty.accounts === null);
 
     // ----------------------------------------------------------------------
     console.log("\n2. Applying");
@@ -255,7 +257,45 @@ async function main() {
     check("a step that does not exist, and a step by nobody: refused", refusal(await step(hana, "project", {})) === "not_found" && (await step(null, "hidden", { hidden: true })).status !== 200);
 
     // ----------------------------------------------------------------------
-    console.log("\n6. What no answer holds");
+    console.log("\n6. Social media accounts, typed by hand");
+    {
+      const account = (who: Person | null, path: string, body: Record<string, unknown> = {}) => asApp(`/api/app/hosting/accounts${path}`, { jar: who?.jar, body });
+      const rowsOf = (who: Person) => db.select().from(schema.socialAccounts).where(eq(schema.socialAccounts.userId, who.id)).orderBy(schema.socialAccounts.network);
+      const lia = await newPerson("lia");
+      check("someone with no profile has no accounts part, and cannot add an account", (await read(lia)).accounts === null && said(await account(lia, "", { network: "x", name: `l${RUN}` })) === `refused: ${ACCOUNT_WORDS.needsProfile}` && (await rowsOf(lia)).length === 0);
+      const none = (await read(hana)).accounts;
+      check("a host with no account yet: an empty list, and the networks that can be typed in", none?.list.length === 0 && none.add.networks.map((one) => one.value).join(",") === (tiktokSignInOn() ? "instagram,youtube,x" : "instagram,tiktok,youtube,x") && none.add.nameMost === 200);
+      check("no name, a name longer than the field allows, a network that is none: each refused, nothing written", said(await account(hana, "", { network: "x", name: "" })) === `refused: ${ACCOUNT_WORDS.nameAsTyped}` && said(await account(hana, "", { network: "x", name: "a".repeat(201) })) === `refused: ${ACCOUNT_WORDS.nameAsTyped}` && said(await account(hana, "", { network: "myspace", name: "hana" })) === "refused: Choose one of the listed networks." && (await rowsOf(hana)).length === 0);
+      const xName = `h${RUN}`;
+      check("added: the website's sentence about what to do with the code", said(await account(hana, "", { network: "x", name: `@${xName.toUpperCase()}` })) === accountAdded("x", false) && (await rowsOf(hana)).length === 1 && (await rowsOf(hana))[0].nameKey === xName);
+      const [added] = await rowsOf(hana);
+      const shown = (await read(hana)).accounts?.list.find((one) => one.id === added.id);
+      check("the screen shows it with its code, until when the code works, and \"I've done it\"", shown?.name === `X: @${xName}` && shown.code === added.code && shown.ready === ACCOUNT_WORDS.doneIt && shown.lines[0]?.[0] === accountPutCode("x") && shown.lines[1]?.some((part) => typeof part === "object" && "time" in part && part.time === added.codeExpiresAt.toISOString()) === true);
+      // (For another person the entry does not exist: both steps say what the website says of an account that is not on their profile, and change nothing.)
+      check("another person can neither press its button nor remove it", said(await account(lia, `/${added.id}/ready`)) === `refused: ${ACCOUNT_WORDS.removed}` && said(await account(lia, `/${added.id}/remove`)) === ACCOUNT_WORDS.removed && (await rowsOf(hana)).length === 1 && (await rowsOf(hana))[0].claimedAt === null);
+      check("\"I've done it\": Connect will look, and says so", said(await account(hana, `/${added.id}/ready`)) === accountReadyWords("waiting", "x", xName) && (await rowsOf(hana))[0].claimedAt !== null);
+      const waits = (await read(hana)).accounts?.list.find((one) => one.id === added.id);
+      check("while it waits: the sentence with the code to keep, and no button to press again", waits?.lines[0]?.[0] === accountWaiting(added.code, "x") && waits.ready === null && waits.code === null);
+      // A code that ran out, on a second account.
+      const ytName = `hana${RUN}`;
+      await account(hana, "", { network: "youtube", name: ytName });
+      const yt = (await rowsOf(hana)).find((one) => one.network === "youtube")!;
+      await db.update(schema.socialAccounts).set({ codeExpiresAt: new Date(Date.now() - 60_000) }).where(eq(schema.socialAccounts.id, yt.id));
+      const ranOut = (await read(hana)).accounts?.list.find((one) => one.id === yt.id);
+      check("a code that ran out: said so, with no code and no button; adding the account again gives a new code", ranOut?.lines[0]?.[0] === ACCOUNT_WORDS.expired && ranOut.code === null && ranOut.ready === null && said(await account(hana, "", { network: "youtube", name: ytName })).startsWith("Added.") && (await rowsOf(hana)).find((one) => one.network === "youtube")!.codeExpiresAt > new Date() && (await rowsOf(hana)).find((one) => one.network === "youtube")!.code !== yt.code);
+      // The last confirmed account: an approved host keeps one, someone not approved may remove it.
+      await db.update(schema.socialAccounts).set({ confirmedAt: new Date() }).where(eq(schema.socialAccounts.id, added.id));
+      await db.update(schema.hostProfiles).set({ status: "approved" }).where(eq(schema.hostProfiles.userId, hana.id));
+      const confirmed = (await read(hana)).accounts?.list.find((one) => one.id === added.id);
+      check("confirmed: said so, and the step \"prove one account\" is done", confirmed?.lines[0]?.[0] === ACCOUNT_WORDS.confirmed && confirmed.ready === null && (await read(hana)).start?.steps.find((one) => one.key === "account")?.done === true);
+      check("an approved host cannot remove her last confirmed account", said(await account(hana, `/${added.id}/remove`)) === `refused: ${LAST_CONFIRMED_ACCOUNT}` && (await rowsOf(hana)).some((one) => one.id === added.id));
+      await db.update(schema.hostProfiles).set({ status: "pending" }).where(eq(schema.hostProfiles.userId, hana.id));
+      check("a host who is not approved can: removed, with the website's sentence", said(await account(hana, `/${added.id}/remove`)) === ACCOUNT_WORDS.removed && !(await rowsOf(hana)).some((one) => one.id === added.id));
+      check("an id that is none, a step that is none, and nobody: refused", refusal(await account(hana, "/not-an-id/ready")) === "not_found" && refusal(await account(hana, `/${yt.id}/confirm`)) === "not_found" && refusal(await account(null, `/${yt.id}/remove`)) === "not_signed_in");
+    }
+
+    // ----------------------------------------------------------------------
+    console.log("\n7. What no answer holds");
     const all = answered.map((one) => one.text).join("\n");
     check("no answer of this run, a refusal included, says anything about a project, a contribution, a diary or a tip", answered.length > 40 && !/project|contribut|diary|\btips?\b/i.test(all));
     check("and none has a field for earnings or for a membership", !/"(earnings|membership|memberships|collect[a-zA-Z]*|payout[a-zA-Z]*)"\s*:/.test(all));
@@ -264,6 +304,7 @@ async function main() {
     // Everyone this run signed up, also one whose sign-up stopped half-way: found by this run's own email addresses.
     const mine = await db.select({ id: schema.user.id }).from(schema.user).where(like(schema.user.email, `apphosting-${RUN}-%`));
     const ids = [...new Set([...made, ...mine.map((one) => one.id), "-"])];
+    await db.delete(schema.socialAccounts).where(inArray(schema.socialAccounts.userId, ids));
     await db.delete(schema.agreementAcceptances).where(inArray(schema.agreementAcceptances.userId, ids));
     await db.delete(schema.hostSettings).where(inArray(schema.hostSettings.userId, ids));
     await db.delete(schema.hostProfiles).where(inArray(schema.hostProfiles.userId, ids));

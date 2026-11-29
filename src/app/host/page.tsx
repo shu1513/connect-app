@@ -15,7 +15,7 @@ import { bioSettings, isAutomatic } from "@/lib/profiles/bio-check";
 import { ownPhotoState } from "@/lib/profiles/photo";
 import { languageNames } from "@/lib/profiles/languages";
 import { PHOTO } from "@/lib/profiles/photo-rules";
-import { CANCEL_RULE_LABEL, gettingStarted, hostBoxWords, HOSTING_WORDS, topPriceWords } from "@/lib/profiles/hosting-words";
+import { ACCOUNT_WORDS, CANCEL_RULE_LABEL, gettingStarted, hostBoxWords, HOSTING_WORDS, placeOf, topPriceWords } from "@/lib/profiles/hosting-words";
 import { ABOUT_MAX, NAME_MAX, NAME_MIN, sellerKindOf } from "@/lib/profiles/profiles";
 import { acceptedHostAgreementBefore, holdsHostAgreement, shownValue } from "@/legal/accept";
 import { comingVersions, dayInWords } from "@/legal/notices";
@@ -369,13 +369,8 @@ export default async function HostPage(props: PageProps<"/host">) {
 
       {profile && (
         <section id="social" className="mt-10 scroll-mt-4">
-          <h2 className="text-lg font-semibold">Your social media accounts</h2>
-          <p className="mt-2 text-sm opacity-70">
-            People find you by these names, and one of them shows us that you run that account. Your page needs at least one
-            confirmed account before we can approve it. Add an account, put the code we give you in that account&apos;s bio
-            (on YouTube, the channel&apos;s description), and press the button next to it. Where we can, the account is
-            confirmed at once; otherwise we look ourselves. Only confirmed accounts are shown on your page.
-          </p>
+          <h2 className="text-lg font-semibold">{ACCOUNT_WORDS.title}</h2>
+          <p className="mt-2 text-sm opacity-70">{ACCOUNT_WORDS.intro}</p>
           {tiktokOn && (
             <form action={connectTikTok} className="mt-3">
               <button type="submit" className="rounded bg-blue-600 px-4 py-2 text-sm font-medium text-white">
@@ -406,7 +401,7 @@ export default async function HostPage(props: PageProps<"/host">) {
                 const expired = social.codeExpiresAt <= now;
                 // Connect looks itself (Instagram and YouTube, when their settings are there), or the founder does.
                 const automatic = isAutomatic(social.network, checkSettings);
-                const place = social.network === "youtube" ? "that channel's description" : "that account's bio";
+                const place = placeOf(social.network);
                 // TikTok while its sign-in is on: no code and no "I've done it"; the button above is the way.
                 const bySignIn = tiktokOn && social.network === "tiktok";
                 return (
@@ -416,12 +411,12 @@ export default async function HostPage(props: PageProps<"/host">) {
                     </p>
                     {social.confirmedAt ? (
                       <p className="mt-1 text-green-700">
-                        {social.providerAccountId ? "Confirmed. It is shown on your page." : "Confirmed. It is shown on your page. You can remove the code from the bio."}
+                        {social.providerAccountId ? ACCOUNT_WORDS.confirmedBySignIn : ACCOUNT_WORDS.confirmed}
                       </p>
                     ) : bySignIn && (expired || !social.claimedAt) ? (
                       <p className="mt-1">Press &quot;Connect your TikTok&quot; above to confirm this account.</p>
                     ) : expired ? (
-                      <p className="mt-1">The code has run out. Add the account again to get a new one.</p>
+                      <p className="mt-1">{ACCOUNT_WORDS.expired}</p>
                     ) : social.claimedAt && !automatic ? (
                       <p className="mt-1">
                         Waiting for us to check. Keep <code className="font-mono">{social.code}</code> in {place} until it is confirmed.
@@ -434,7 +429,7 @@ export default async function HostPage(props: PageProps<"/host">) {
                         </p>
                         <p className="mt-1 opacity-70">
                           The code works until <LocalTime iso={social.codeExpiresAt.toISOString()} />.
-                          {automatic && social.network === "instagram" && " This works for Creator and Business accounts."}
+                          {automatic && social.network === "instagram" && ACCOUNT_WORDS.creatorOnly}
                         </p>
 
                       </>
@@ -446,7 +441,7 @@ export default async function HostPage(props: PageProps<"/host">) {
                         <form action={socialReady}>
                           <input type="hidden" name="id" value={social.id} />
                           <button type="submit" className={smallButton}>
-                            {automatic ? "Check now" : "I've done it"}
+                            {automatic ? ACCOUNT_WORDS.checkNow : ACCOUNT_WORDS.doneIt}
                           </button>
                         </form>
                       )}
@@ -483,7 +478,7 @@ export default async function HostPage(props: PageProps<"/host">) {
               Add
             </button>
           </form>
-          <p className="mt-1 text-sm opacity-70">One account per network. Adding a different name replaces the old one.</p>
+          <p className="mt-1 text-sm opacity-70">{ACCOUNT_WORDS.onePer}</p>
         </section>
       )}
 

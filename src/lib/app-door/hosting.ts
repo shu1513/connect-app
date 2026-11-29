@@ -7,7 +7,7 @@
  * state is what was last known). It never reads a project, earnings or a membership, and never
  * hands on the reason a person at Connect typed when a profile was declined or suspended.
  */
-import { and, eq, isNotNull } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { acceptedHostAgreementBefore, holdsHostAgreement, type Shown } from "@/legal/accept";
 import { comingVersions, dayInWords } from "@/legal/notices";
@@ -19,22 +19,28 @@ import { FREE_CANCEL_CHOICES_MINUTES } from "@/lib/payments/rules";
 import { stripeConfigured } from "@/lib/payments/stripe";
 import { HOST_COUNTRIES, hostCountryName } from "@/lib/profiles/countries";
 import { HANDLE_MAX, HANDLE_MIN } from "@/lib/profiles/handles";
-import { CANCEL_RULE_LABEL, COMING_AGREEMENT_LINK, comingAgreementWords, gettingStarted, hostBoxWords, HOSTING_WORDS, topPriceWords } from "@/lib/profiles/hosting-words";
+import { bioSettings, isAutomatic } from "@/lib/profiles/bio-check";
+import { ACCOUNT_CODE_UNTIL, ACCOUNT_WORDS, accountPutCode, accountWaiting, CANCEL_RULE_LABEL, COMING_AGREEMENT_LINK, comingAgreementWords, gettingStarted, hostBoxWords, HOSTING_WORDS, topPriceWords } from "@/lib/profiles/hosting-words";
+import { instagramSignInOn } from "@/lib/profiles/instagram";
 import { HOST_LANGUAGES, languageNames, MAX_LANGUAGES } from "@/lib/profiles/languages";
 import { ABOUT_MAX, NAME_MAX, NAME_MIN, sellerKindOf } from "@/lib/profiles/profiles";
+import { isNetwork, NETWORKS } from "@/lib/profiles/social";
+import { tiktokSignInOn } from "@/lib/profiles/tiktok";
 import { identityState } from "@/lib/safety/identity";
 import { shownFrom } from "./shown";
-import type { AppHosting, AppHostingStep } from "./types";
+import type { AppHosting, AppHostingAccounts, AppHostingStep, AppPart } from "./types";
+
+type SocialAccount = typeof schema.socialAccounts.$inferSelect;
 
 /** Where each step of "Getting started" is done from the app: its own screens, or the website while a screen is not built. */
-const WHERE: Record<string, AppHostingStep["where"]> = { profile: "profile", identity: "identity", account: "website", approval: null, payouts: "website", calendar: "website" };
+const WHERE: Record<string, AppHostingStep["where"]> = { profile: "profile", identity: "identity", account: "accounts", approval: null, payouts: "website", calendar: "website" };
 
 export async function hostingFor(person: { id: string; name: string; paused: boolean }, now: Date = new Date()): Promise<AppHosting> {
-  const [[profile], [settings], identity, confirmed, { hours }] = await Promise.all([
+  const [[profile], [settings], identity, socials, { hours }] = await Promise.all([
     db.select().from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, person.id)),
     db.select({ payoutsReady: schema.hostSettings.payoutsReady, freeCancelMinutes: schema.hostSettings.freeCancelMinutes, verifiedOnly: schema.hostSettings.verifiedOnly }).from(schema.hostSettings).where(eq(schema.hostSettings.userId, person.id)),
     identityState(person.id),
-    db.select({ id: schema.socialAccounts.id }).from(schema.socialAccounts).where(and(eq(schema.socialAccounts.userId, person.id), isNotNull(schema.socialAccounts.confirmedAt))).limit(1),
+    db.select().from(schema.socialAccounts).where(eq(schema.socialAccounts.userId, person.id)).orderBy(schema.socialAccounts.network),
     hoursAndTimeOff(person.id, now),
   ]);
   const sellerKind = profile ? sellerKindOf(profile) : null;
@@ -47,7 +53,7 @@ export async function hostingFor(person: { id: string; name: string; paused: boo
   const steps = gettingStarted({
     status: profile?.status ?? null,
     identityPassed: identity.passed,
-    proven: confirmed.length > 0,
+    proven: socials.some((social) => social.confirmedAt),
     paid: profile ? profile.pricePer15Cents > 0 : false,
     payoutsReady: Boolean(settings?.payoutsReady) && stripeConfigured(),
     hasHours: hours.length > 0,
@@ -139,8 +145,65 @@ export async function hostingFor(person: { id: string; name: string; paused: boo
         on: Boolean(settings?.verifiedOnly),
       },
     },
+    accounts: profile ? accountsOf(socials, now) : null,
   };
 }
+
+/**
+ * A host's social media accounts as the app shows them: the website's list, with its sentences
+ * for where each one stands, and its form for adding one. Where the website has a button that
+ * leads to TikTok or Meta, the app says that this is done on the website for now (part 14b).
+ */
+function accountsOf(socials: SocialAccount[], now: Date): AppHostingAccounts {
+  const checks = bioSettings();
+  const tiktokOn = tiktokSignInOn();
+  const instagramOn = instagramSignInOn();
+  return {
+    title: ACCOUNT_WORDS.title,
+    intro: ACCOUNT_WORDS.intro,
+    elsewhere: [...(tiktokOn ? [ACCOUNT_WORDS.tiktokOnWebsite] : []), ...(instagramOn ? [ACCOUNT_WORDS.instagramElsewhere] : [])],
+    list: socials.map((social) => {
+      const expired = social.codeExpiresAt <= now;
+      // Connect looks itself (Instagram and YouTube, when their settings are there), or the founder does.
+      const automatic = isAutomatic(social.network, checks);
+      // TikTok while its sign-in is on: no code and no "I've done it".
+      const bySignIn = tiktokOn && social.network === "tiktok";
+      const wantsCode = !social.confirmedAt && !expired && !(bySignIn && !social.claimedAt) && !(social.claimedAt && !automatic);
+      const lines: AppPart[][] = social.confirmedAt
+        ? [[social.providerAccountId ? ACCOUNT_WORDS.confirmedBySignIn : ACCOUNT_WORDS.confirmed]]
+        : bySignIn && (expired || !social.claimedAt)
+          ? [[ACCOUNT_WORDS.tiktokOnWebsite]]
+          : expired
+            ? [[ACCOUNT_WORDS.expired]]
+            : social.claimedAt && !automatic
+              ? [[accountWaiting(social.code, social.network)], ...(bySignIn ? [[ACCOUNT_WORDS.tiktokOnWebsite]] : [])]
+              : [[accountPutCode(social.network)], [`${ACCOUNT_CODE_UNTIL} `, { time: social.codeExpiresAt.toISOString() }, `.${automatic && social.network === "instagram" ? ACCOUNT_WORDS.creatorOnly : ""}`]];
+      if (instagramOn && social.network === "instagram" && !social.confirmedAt) lines.push([ACCOUNT_WORDS.instagramOnWebsite]);
+      return {
+        id: social.id,
+        name: `${isNetwork(social.network) ? NETWORKS[social.network].label : social.network}: @${social.nameKey}`,
+        lines,
+        code: wantsCode ? social.code : null,
+        ready: !social.confirmedAt && !expired && !bySignIn && (automatic || !social.claimedAt) ? (automatic ? ACCOUNT_WORDS.checkNow : ACCOUNT_WORDS.doneIt) : null,
+        remove: ACCOUNT_WORDS.remove,
+      };
+    }),
+    add: {
+      network: ACCOUNT_WORDS.network,
+      // A TikTok account cannot be typed in while it is proven by logging in at TikTok.
+      networks: Object.entries(NETWORKS)
+        .filter(([key]) => !(tiktokOn && key === "tiktok"))
+        .map(([key, rule]) => ({ value: key, label: rule.label })),
+      name: ACCOUNT_WORDS.name,
+      nameMost: ACCOUNT_NAME_MOST,
+      hint: ACCOUNT_WORDS.onePer,
+      button: ACCOUNT_WORDS.add,
+    },
+  };
+}
+
+/** The most a person may type for an account's name, as the website's field has it. */
+export const ACCOUNT_NAME_MOST = 200;
 
 /** Whether this person has a host profile: asked before the steps that need one. */
 export async function hasProfile(userId: string): Promise<boolean> {

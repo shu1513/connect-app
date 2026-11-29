@@ -6,7 +6,7 @@
  * No rule about a profile is here: no lowest price, no length of a name, no list of countries.
  * The app shows what it is sent, and the server says what is wrong with what was typed.
  */
-import type { AppAgreement, AppChoice, AppHosting } from "../../../src/lib/app-door/types";
+import type { AppAgreement, AppChoice, AppHosting, AppPart } from "../../../src/lib/app-door/types";
 
 const isThing = (value: unknown): value is Record<string, unknown> => value !== null && typeof value === "object" && !Array.isArray(value);
 const isText = (value: unknown): value is string => typeof value === "string";
@@ -14,14 +14,26 @@ const isTextOrNull = (value: unknown): value is string | null => value === null 
 const isTexts = (value: unknown): value is string[] => Array.isArray(value) && value.every(isText);
 const isChoices = (value: unknown): value is AppChoice[] => Array.isArray(value) && value.every((one) => isThing(one) && isText(one.value) && isText(one.label));
 const isLimit = (value: unknown): value is number => typeof value === "number" && Number.isInteger(value) && value >= 0;
+// (A part is drawn by what it carries: stressed words where it has "bold", else a moment.)
+const isPart = (value: unknown): value is AppPart => isText(value) || (isThing(value) && ("bold" in value ? isText(value.bold) : isText(value.time) && !Number.isNaN(Date.parse(value.time))));
+const isSentences = (value: unknown): value is AppPart[][] => Array.isArray(value) && value.every((one) => Array.isArray(one) && one.every(isPart));
+
+/** A host's social media accounts, as the answer carries them. */
+function isAccounts(value: unknown): boolean {
+  if (!isThing(value) || !isText(value.title) || !isText(value.intro) || !isTexts(value.elsewhere) || !Array.isArray(value.list) || !isThing(value.add)) return false;
+  if (!value.list.every((one) => isThing(one) && isText(one.id) && isText(one.name) && isSentences(one.lines) && isTextOrNull(one.code) && isTextOrNull(one.ready) && isText(one.remove))) return false;
+  const { add } = value;
+  return isText(add.network) && isChoices(add.networks) && isText(add.name) && isLimit(add.nameMost) && isText(add.hint) && isText(add.button);
+}
 
 /** Whether the server's answer for the Hosting screens is whole. Anything else is treated as not reached. */
 export function isHosting(value: unknown): value is AppHosting {
   if (!isThing(value) || !isTextOrNull(value.paused)) return false;
-  const { start, agreements, coming, box, seller, profile, form, rules } = value;
+  const { start, agreements, coming, box, seller, profile, form, rules, accounts } = value;
+  if (accounts !== null && !isAccounts(accounts)) return false;
   if (start !== null) {
     if (!isThing(start) || !isText(start.title) || !isText(start.intro) || !isText(start.onWebsite) || !Array.isArray(start.steps)) return false;
-    if (!start.steps.every((step) => isThing(step) && isText(step.key) && typeof step.done === "boolean" && isText(step.words) && isTextOrNull(step.note) && (step.where === null || step.where === "profile" || step.where === "identity" || step.where === "website"))) return false;
+    if (!start.steps.every((step) => isThing(step) && isText(step.key) && typeof step.done === "boolean" && isText(step.words) && isTextOrNull(step.note) && (step.where === null || step.where === "profile" || step.where === "identity" || step.where === "accounts" || step.where === "website"))) return false;
   }
   if (!Array.isArray(agreements) || !agreements.every((one) => isThing(one) && isText(one.name) && isText(one.title) && isText(one.version) && isText(one.href))) return false;
   if (!Array.isArray(coming) || !coming.every((one) => isThing(one) && isText(one.version) && isText(one.words) && isText(one.link) && isText(one.href))) return false;

@@ -1,5 +1,6 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { gettingStarted, hostBoxWords, HOSTING_WORDS, topPriceWords, type StartFacts } from "./hosting-words";
+import { ACCOUNT_CODE_UNTIL, ACCOUNT_WORDS, accountAdded, accountPutCode, accountReadyWords, accountWaiting, gettingStarted, hostBoxWords, HOSTING_WORDS, placeOf, topPriceWords, type StartFacts } from "./hosting-words";
 
 const nobody: StartFacts = { status: null, identityPassed: false, proven: false, paid: false, payoutsReady: false, hasHours: false };
 const noteOf = (facts: Partial<StartFacts>) => gettingStarted({ ...nobody, ...facts }).find((step) => step.key === "approval")?.note;
@@ -59,6 +60,36 @@ describe("the words of the Hosting page, as the website and the app both say the
 
   it("says nothing about a project, a contribution, a diary or a tip", () => {
     const all = [...Object.values(HOSTING_WORDS), ...gettingStarted(nobody).flatMap((step) => [step.text, step.note ?? "", step.go ?? ""]), ...[true, false].flatMap((a) => Object.values(hostBoxWords({ agreementOnly: a, acceptedBefore: a })))].join(" ").toLowerCase();
+    for (const word of ["project", "contribut", "diary", " tip", "donat"]) expect(all).not.toContain(word);
+  });
+});
+
+describe("a host's social media accounts, as the website and the app both say them", () => {
+  it("what the forms answer with, to the letter", () => {
+    expect(accountAdded("instagram", true)).toBe("Added. Now put the code shown below in that account's bio, then press \"Check now\".");
+    expect(accountAdded("youtube", false)).toBe("Added. Now put the code shown below in that channel's description, then press \"I've done it\".");
+    expect(accountReadyWords("confirmed", "instagram", "hana")).toBe("Account confirmed. You can remove the code.");
+    expect(accountReadyWords("waiting", "youtube", "hana")).toBe("Thank you. We will look at the account and confirm it. Keep the code in the channel's description until then.");
+    expect(accountReadyWords("not_found", "x", "hana")).toBe("We looked at @hana and did not find the code. Save it, wait a minute, and press Check now again.");
+    expect(accountReadyWords("no_account", "instagram", "hana")).toBe("We could not read @hana. Check the name. On Instagram it must be a Creator or Business account, which is free to switch to in Instagram's settings.");
+    expect(accountReadyWords("no_account", "youtube", "hana")).toBe("We could not read @hana. Check the name.");
+    expect(accountReadyWords("taken", "x", "hana")).toBe("That account is already confirmed for another host. If it is yours, write to us.");
+    expect(accountReadyWords("something new", "x", "hana")).toBe(ACCOUNT_WORDS.tryLater);
+    expect(ACCOUNT_WORDS.removed).toBe("That account is no longer on your profile.");
+  });
+
+  it("where an account stands: the app's sentences are the ones the website's page writes around the code", () => {
+    // The website's page sets the code apart in its own letters, so it writes these sentences in pieces. The pieces
+    // are looked for in its source: if one of them is reworded there, this says so.
+    const page = readFileSync("src/app/host/page.tsx", "utf8");
+    expect(accountWaiting("CODE", "instagram")).toBe("Waiting for us to check. Keep CODE in that account's bio until it is confirmed.");
+    expect(accountPutCode("youtube")).toBe("Put this code anywhere in that channel's description:");
+    expect(placeOf("x")).toBe("that account's bio");
+    for (const piece of ["Waiting for us to check. Keep", "in {place} until it is confirmed.", "Put this code anywhere in {place}:", `${ACCOUNT_CODE_UNTIL} <LocalTime`]) expect(page).toContain(piece);
+  });
+
+  it("says nothing about a project, a contribution, a diary or a tip", () => {
+    const all = [...Object.values(ACCOUNT_WORDS), accountAdded("x", true), ...["waiting", "confirmed", "not_found", "no_account", "unavailable", "busy", "too_soon", "limit", "gone", "taken"].map((one) => accountReadyWords(one, "instagram", "hana"))].join(" ").toLowerCase();
     for (const word of ["project", "contribut", "diary", " tip", "donat"]) expect(all).not.toContain(word);
   });
 });

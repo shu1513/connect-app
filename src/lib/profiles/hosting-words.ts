@@ -146,3 +146,62 @@ export function gettingStarted(facts: StartFacts): StartStep[] {
     { key: "calendar", done: facts.hasHours, text: "Set up your calendar: your time zone, the call lengths you offer, and your hours.", go: "Your calendar" },
   ];
 }
+
+/**
+ * A host's social media accounts typed by hand (second piece of plans/45-phone-apps/14): what the
+ * website's forms answer with, and the app's sentences for where an account stands. The
+ * website's page writes the same sentences with the code set apart in its own letters; a test
+ * holds the two together.
+ */
+export const placeOf = (network: string) => (network === "youtube" ? "that channel's description" : "that account's bio");
+
+export const ACCOUNT_WORDS = {
+  title: "Your social media accounts",
+  intro:
+    "People find you by these names, and one of them shows us that you run that account. Your page needs at least one confirmed account before we can approve it. Add an account, put the code we give you in that account's bio (on YouTube, the channel's description), and press the button next to it. Where we can, the account is confirmed at once; otherwise we look ourselves. Only confirmed accounts are shown on your page.",
+  confirmedBySignIn: "Confirmed. It is shown on your page.",
+  confirmed: "Confirmed. It is shown on your page. You can remove the code from the bio.",
+  expired: "The code has run out. Add the account again to get a new one.",
+  creatorOnly: " This works for Creator and Business accounts.",
+  checkNow: "Check now",
+  doneIt: "I've done it",
+  remove: "Remove",
+  network: "Network",
+  name: "Account name",
+  add: "Add",
+  onePer: "One account per network. Adding a different name replaces the old one.",
+  removed: "That account is no longer on your profile.",
+  tryLater: "We could not check right now. Please try again in a few minutes.",
+  // Said by the phone app only, where the website has a button that leads to TikTok or Meta (part 14b brings those).
+  tiktokOnWebsite: "A TikTok account is confirmed by logging in at TikTok. That is done on Connect's website for now, under \"Hosting\".",
+  instagramOnWebsite: "You can also confirm it by logging in at Meta, on Connect's website for now.",
+  /** The same, for a host who has not typed an Instagram name in: where that other way is. */
+  instagramElsewhere: "An Instagram account can also be confirmed without a code, by logging in at Meta. That is done on Connect's website for now, under \"Hosting\".",
+  needsProfile: "You do not have a host profile yet.",
+  nameAsTyped: "Type the account's name, in at most 200 characters.",
+} as const;
+
+/** After "Add": what to do with the code. */
+export const accountAdded = (network: string, automatic: boolean) => `Added. Now put the code shown below in ${network === "youtube" ? "that channel's description" : "that account's bio"}, then press "${automatic ? ACCOUNT_WORDS.checkNow : ACCOUNT_WORDS.doneIt}".`;
+
+/** After "Check now" or "I've done it": what became of it. */
+export function accountReadyWords(outcome: string, network: string, nameKey: string): string {
+  const words: Record<string, string> = {
+    waiting: `Thank you. We will look at the account and confirm it. Keep the code in ${network === "youtube" ? "the channel's description" : "the bio"} until then.`,
+    confirmed: "Account confirmed. You can remove the code.",
+    not_found: `We looked at @${nameKey} and did not find the code. Save it, wait a minute, and press Check now again.`,
+    no_account: `We could not read @${nameKey}. Check the name.${network === "instagram" ? " On Instagram it must be a Creator or Business account, which is free to switch to in Instagram's settings." : ""}`,
+    unavailable: ACCOUNT_WORDS.tryLater,
+    busy: "Many people are checking right now. Please try again in a little while.",
+    too_soon: "Please wait a moment before checking again.",
+    limit: "You have checked many times. Please try again in an hour.",
+    gone: "This check made no change. Look at the account below to see where it stands.",
+    taken: "That account is already confirmed for another host. If it is yours, write to us.",
+  };
+  return words[outcome] ?? ACCOUNT_WORDS.tryLater;
+}
+
+/** Where an account that waits for Connect's own look stands, and where one that still needs its code does. */
+export const accountWaiting = (code: string, network: string) => `Waiting for us to check. Keep ${code} in ${placeOf(network)} until it is confirmed.`;
+export const accountPutCode = (network: string) => `Put this code anywhere in ${placeOf(network)}:`;
+export const ACCOUNT_CODE_UNTIL = "The code works until";

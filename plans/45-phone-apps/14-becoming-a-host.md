@@ -424,3 +424,60 @@ slow or lost, and about the check script.
 
 **Checked again after these:** `app-hosting-check` (46 checks), lint, the type check and the
 unit tests, website and app; on the Android test phone a rule saved and the form opened.
+
+## As built, second piece: social accounts by hand (29 November 2026)
+
+Built by the plan's builder in the desktop session. No new package, no migration.
+
+- **The words** (`hosting-words.ts`): what the website's forms answer with after "Add",
+  "Check now" / "I've done it" and "Remove", and the plain sentences of the list (confirmed,
+  the code has run out, the labels). The website's page and form functions read them from
+  there. Where the website's page sets the code apart in its own letters it still writes
+  that sentence in pieces; a test looks for those pieces in the page, so the two cannot
+  drift apart unnoticed.
+- **The answer** has a new part, `accounts` (nothing for someone with no profile): each
+  account with its name, where it stands in the server's sentences, the code while one is
+  wanted, and which of the two buttons there is. The step "prove one account" of "Getting
+  started" now leads to the app's own screen.
+- **Three addresses:** `POST /api/app/hosting/accounts` (add), and
+  `…/accounts/[id]/ready` and `…/accounts/[id]/remove`, on `addSocialName`,
+  `socialNameReady` and `removeSocialName`. Adding needs a profile, and the name is checked
+  as typed (at most 200 characters), as the website's field checks it.
+- **Logging in at TikTok or Meta** is not in the app yet (part 14b). Where the website has
+  a button for it, the app says that this is done on the website for now; a TikTok account
+  cannot be typed in while it is proven that way.
+- **The app:** `mobile/src/app/hosting/accounts.tsx`, reached from the Hosting screen.
+  "Remove" asks once more.
+
+**Checked:** `scripts/app-hosting-check.ts` grew to 59 checks: no accounts part and no adding
+without a profile; a name that is empty or too long, a network that is none; adding, with
+the website's sentence; the code, until when it works and the button; another person can
+neither press the button nor remove the account; "I've done it" and what the screen says
+while Connect looks; a code that ran out and a fresh one; an approved host's last confirmed
+account cannot be removed, and someone not approved can remove theirs. `accounts-check`
+(219) unchanged and green. On the Android test phone, as the test host: the list with two
+confirmed accounts, a made-up account added, "I've done it", and removed again.
+
+## Astra's look at the second piece (29 November 2026): "ready with changes", four points and five smaller
+
+The website's accounts section and every sentence after "Add", "Check now" / "I've done it"
+and "Remove" read word for word as before, and the app gets the code and the button exactly
+when the website shows them. The points were on the app's side; all were taken.
+
+- *A press on an old "I've done it" for a TikTok account,* after TikTok's sign-in was
+  switched on, was answered with "Press "Connect your TikTok"", a button the app does not
+  have. The app is now told where that is done, as it already was when adding.
+- *An "Add" whose answer never came* said "check your connection and try again", though the
+  account may have been added: adding again would give a new code and make the one just
+  given useless. It now says that it could not be told whether it was done, and shows how
+  things stand. (The same for every step of the Hosting screen.)
+- *"Put the code shown below" could stand above the old code* for a moment. A step's
+  sentence is now shown once the screen has been read again.
+- *A host with no Instagram name typed in was not told about the other way* (logging in at
+  Meta). The screen now says so above the list, where that way is switched on.
+- *Smaller:* while a step is under way, and for a paused account, the other buttons cannot be
+  pressed; a reading that failed says so also when a list is on the screen; the code can be
+  marked and copied; three checks were made to test what they say.
+
+**Checked again after these:** `app-hosting-check` (59 checks), lint, the type check and the
+unit tests, website and app.

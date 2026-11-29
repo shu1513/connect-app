@@ -1343,7 +1343,7 @@ export type AppNoticeOpened = { screen: "now" } | { screen: "requests" } | { scr
  */
 export type AppChoice = { value: string; label: string };
 /** `where`: where a step that is still to do is done. A screen of the app, or the website while the app has no screen for it; null for a step that is Connect's own. */
-export type AppHostingStep = { key: string; done: boolean; words: string; note: string | null; where: "profile" | "identity" | "website" | null };
+export type AppHostingStep = { key: string; done: boolean; words: string; note: string | null; where: "profile" | "identity" | "accounts" | "website" | null };
 /** A version of the Host Agreement that is announced and not yet in effect, in fixed words. */
 export type AppHostingComing = { name: string; version: string; words: string; link: string; href: string };
 export type AppHostingProfile = {
@@ -1395,6 +1395,18 @@ export type AppHosting = {
     cancel: { title: string; intro: string; choices: Array<{ minutes: number; label: string }>; chosen: number; save: string };
     verified: { title: string; label: string; hint: string; on: boolean };
   };
+  /** Her social media accounts, typed by hand. Null for someone with no profile: an account belongs to one. */
+  accounts: AppHostingAccounts | null;
+};
+/** One account: its name, where it stands in the server's sentences, the code to put in its bio while one is wanted, and the buttons there are. */
+export type AppHostingAccount = { id: string; name: string; lines: AppPart[][]; code: string | null; ready: string | null; remove: string };
+export type AppHostingAccounts = {
+  title: string;
+  intro: string;
+  /** What the website does with a button that leads to TikTok or Meta, and the app does not have yet. */
+  elsewhere: string[];
+  list: AppHostingAccount[];
+  add: { network: string; networks: AppChoice[]; name: string; nameMost: number; hint: string; button: string };
 };
 /** A step that was done: the sentence the website shows after the same step. The app then reads the whole answer again. */
 export type AppHostingDone = { said: string };
