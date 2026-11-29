@@ -7,7 +7,7 @@
  */
 
 /** The kinds of notification there are. Each is written at one fixed list of places (phone-notices.ts). */
-export const NOTICE_KINDS = ["now_request"] as const;
+export const NOTICE_KINDS = ["now_request", "requests_waiting", "request_expiring", "request_answered", "reminder", "card_failed"] as const;
 export type NoticeKind = (typeof NOTICE_KINDS)[number];
 
 export function isNoticeKind(value: unknown): value is NoticeKind {
@@ -29,10 +29,25 @@ type Words = {
 
 const WORDS: Record<NoticeKind, Words> = {
   now_request: { title: "Connect", body: "Someone is asking for a call now.", urgent: true },
+  requests_waiting: { title: "Connect", body: "You have a new request for a call.", urgent: false },
+  request_expiring: { title: "Connect", body: "A request for a call runs out soon.", urgent: false },
+  // Whether the answer is a yes is said in the app, not on a locked screen.
+  request_answered: { title: "Connect", body: "Your request for a call has an answer.", urgent: false },
+  reminder: { title: "Connect", body: "You have a call coming up.", urgent: false },
+  card_failed: { title: "Connect", body: "Your card needs your attention for a call you booked.", urgent: false },
 };
 
-/** The words of a kind. The same for every person and every event of that kind. */
-export function noticeWords(kind: NoticeKind): Words {
+/** A reminder says which of the three it is: a day before, an hour before, and "the room is open". */
+export const REMINDER_VARIANTS = ["day", "hour", "open"] as const;
+const REMINDER_WORDS: Record<(typeof REMINDER_VARIANTS)[number], string> = {
+  day: "You have a call tomorrow.",
+  hour: "You have a call in an hour.",
+  open: "The room for your call is open.",
+};
+
+/** The words of a kind (and, for a reminder, of which reminder). The same for every person and every event of that kind. */
+export function noticeWords(kind: NoticeKind, variant: string | null = null): Words {
+  if (kind === "reminder" && variant !== null && variant in REMINDER_WORDS) return { ...WORDS.reminder, body: REMINDER_WORDS[variant as keyof typeof REMINDER_WORDS] };
   return WORDS[kind];
 }
 

@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { isNoticeKind, NOTICE_KINDS, NOTICE_OVER, noticeWords } from "./phone-words";
+import { isNoticeKind, NOTICE_KINDS, NOTICE_OVER, noticeWords, REMINDER_VARIANTS } from "./phone-words";
+
+/** Every sentence there is: each kind's, and each of a reminder's three. */
+const everySentence = () => [...NOTICE_KINDS.map((kind) => noticeWords(kind)), ...REMINDER_VARIANTS.map((variant) => noticeWords("reminder", variant))].map((words) => `${words.title} ${words.body}`);
 
 describe("what a notification on a phone says", () => {
   it("has a title and one sentence for every kind", () => {
@@ -12,8 +15,7 @@ describe("what a notification on a phone says", () => {
   });
 
   it("gives nothing away on a locked screen: no amount, no email address, no length of a call, no name", () => {
-    for (const kind of NOTICE_KINDS) {
-      const said = `${noticeWords(kind).title} ${noticeWords(kind).body}`;
+    for (const said of everySentence()) {
       expect(said).not.toMatch(/[$@]/);
       expect(said).not.toMatch(/\d+ ?(minutes|hours|dollars)/i);
       // Nothing that could only come from the event itself: a sentence is the same for everyone.
@@ -22,7 +24,7 @@ describe("what a notification on a phone says", () => {
   });
 
   it("says nothing about a project, a contribution, a diary or a tip", () => {
-    const all = [...NOTICE_KINDS.map((kind) => `${noticeWords(kind).title} ${noticeWords(kind).body}`), NOTICE_OVER].join(" ").toLowerCase();
+    const all = [...everySentence(), NOTICE_OVER].join(" ").toLowerCase();
     for (const word of ["project", "contribution", "contribute", "diary", " tip", "donat"]) expect(all).not.toContain(word);
   });
 
@@ -33,5 +35,11 @@ describe("what a notification on a phone says", () => {
   it("knows its own kinds, and nothing else passes for one", () => {
     expect(isNoticeKind("now_request")).toBe(true);
     for (const other of ["", "tip", "NOW_REQUEST", null, 1, undefined]) expect(isNoticeKind(other)).toBe(false);
+  });
+
+  it("a reminder says which it is, and an unknown one falls back to the plain sentence", () => {
+    expect(REMINDER_VARIANTS.map((variant) => noticeWords("reminder", variant).body)).toEqual(["You have a call tomorrow.", "You have a call in an hour.", "The room for your call is open."]);
+    expect(noticeWords("reminder", "something else").body).toBe("You have a call coming up.");
+    expect(noticeWords("reminder").body).toBe("You have a call coming up.");
   });
 });

@@ -151,7 +151,8 @@ async function main() {
       await setSwitches({ appOldestVersion: "" });
       const none = await asApp("/api/app/start");
       sees = high.status === 200 && none.status === 200 && (high.json as AppStart | null)?.updateNeeded === true && (none.json as AppStart | null)?.updateNeeded === false;
-    } finally {
+  
+  } finally {
       await restoreSwitches();
     }
     if (!sees) throw new Error(`The app at ${BASE} does not see changes made in the database "${database}". It is running against another database; nothing was changed there.`);
@@ -233,6 +234,8 @@ async function main() {
   // The names the two phones and the browser tab made up for themselves, as the app and the page send them.
 
   const P = await import("../src/lib/notifications/phone-notices");
+  const R = await import("../src/lib/notifications/reminders");
+  const { runBookingJobs } = await import("../src/lib/booking/jobs");
   const { ServiceBusy } = await import("../src/lib/notifications/expo");
   type Outgoing = import("../src/lib/notifications/expo").Outgoing;
   type Taken = import("../src/lib/notifications/expo").Taken;
@@ -290,7 +293,10 @@ async function main() {
     const cust = await newPerson("cust");
     await passId(cust.id);
     // (Each asks once: a customer she declined cannot ask her again for a quarter of an hour.)
-    const [ann, ben, cy, dee, eve, fay, gus, hal, ivy, jon] = await Promise.all(["ann", "ben", "cy", "dee", "eve", "fay", "gus", "hal", "ivy", "jon"].map((name) => person(name)));
+    const [ann, ben, cy, dee, eve, fay, gus, hal, ivy, jon, kai] = await Promise.all(["ann", "ben", "cy", "dee", "eve", "fay", "gus", "hal", "ivy", "jon", "kai"].map((name) => person(name)));
+    // A second customer with the app, for the call that is booked and reminded of at the end.
+    const lee = await newPerson("lee");
+    await passId(lee.id);
     const PLACE = `phone-one-${RUN}`;
     await setSwitches({ appAvailableNow: true, requestsOff: false });
 
@@ -474,6 +480,93 @@ async function main() {
       const before = (await noticesFor(last.id)).filter((row) => row.status === "queued").length;
       const unset = process.env.PHONE_NOTICES === undefined ? await P.deliverPhoneNotices(new Date(), undefined, { userIds: made }) : -1;
       check("with no setting for the outside service, nothing is sent and the rows wait", unset === 0 && before > 0 && (await noticesFor(last.id)).filter((row) => row.status === "queued").length === before, `${unset} sent, ${before} waiting`);
+    }
+
+    // ----------------------------------------------------------------------
+    console.log("\n7. The other kinds: requests waiting, about to run out, answered; and reminders");
+    {
+      answerWith = null;
+      await stopStaying(hana.id);
+      await offClean(hana.id);
+      const custsPhone = await registered(cust.jar, "cust");
+      const times = await B.openTimes((await B.offerOf(hana.id))!, 30, new Date());
+      const leesPhone = await registered(lee.jar, "lee");
+      const booked = async (startsAt: Date, customer: { id: string; name: string; email: string } = cust) => (await B.askForCall({ customer, hostId: hana.id, startsAt, lengthMinutes: 30, note: "", requestKey: randomUUID(), agreedToCardTerms: false, seen: { pricePer15Cents: 0, freeCancelMinutes: 0 }, now: new Date() })).booking;
+      const rowsOf = (userId: string, kind: string) => db.select().from(notices).where(and(eq(notices.userId, userId), eq(notices.kind, kind))).orderBy(notices.createdAt);
+      const bodies = (messages: Outgoing[]) => messages.map((message) => message.body);
+
+      // A booked request: the host hears with her gathered email, once.
+      const first = await booked(times[0]);
+      await runBookingJobs(new Date());
+      await runBookingJobs(new Date());
+      const waitingRows = await rowsOf(hana.id, "requests_waiting");
+      check("the gathered email about new requests comes with one alert for her phone, and a second round writes no other", waitingRows.length === 1 && waitingRows[0].phoneId === hanasPhone && waitingRows[0].status === "queued" && (await rowsOf(cust.id, "requests_waiting")).length === 0, `${waitingRows.length} row(s)`);
+      const told = await deliver();
+      const plain = told.handed.find((message) => message.data.notice === waitingRows[0].id);
+      check("it is handed over as an ordinary alert, with its own words and nothing of the request", plain?.body === "You have a new request for a call." && plain.urgent === false && plain.channelId === "your-calls" && plain.sound === "default" && !JSON.stringify(told.handed).includes(first.id) && !JSON.stringify(told.handed).includes(cust.name));
+      const toList = await touch(hana.jar, waitingRows[0].id, hanasPhone);
+      check("touched, it leads to her list of requests", toList.status === 200 && JSON.stringify(toList.json) === JSON.stringify({ screen: "requests" }));
+
+      // About to run out: the reminder for the host, with the request's own end.
+      await R.writeRequestReminders(new Date(first.respondBy!.getTime() - 90 * MINUTE));
+      await R.writeRequestReminders(new Date(first.respondBy!.getTime() - 90 * MINUTE));
+      const expiring = await rowsOf(hana.id, "request_expiring");
+      check("a request about to run out: one alert for the host, ending when the request does", expiring.length === 1 && expiring[0].aboutId === first.id && expiring[0].expiresAt?.getTime() === first.respondBy?.getTime());
+      check("handed over with its words", bodies((await deliver()).handed).includes("A request for a call runs out soon."));
+
+      // Answered with a no: the customer hears, and the locked screen does not say which answer it is.
+      await B.decline({ bookingId: first.id, hostId: hana.id, now: new Date() });
+      const noRows = await rowsOf(cust.id, "request_answered");
+      check("a declined request: one alert for the customer's phone, none for the host", noRows.length === 1 && noRows[0].phoneId === custsPhone && noRows[0].variant === "declined" && (await rowsOf(hana.id, "request_answered")).length === 0);
+      const answeredOut = await deliver();
+      check("it says only that there is an answer", bodies(answeredOut.handed).includes("Your request for a call has an answer.") && !/declin|accept|sorry/i.test(JSON.stringify(answeredOut.handed)));
+      const toBooking = await touch(cust.jar, noRows[0].id, custsPhone);
+      check("touched by the customer, it leads to that request's own screen; the host cannot open it", JSON.stringify(toBooking.json) === JSON.stringify({ screen: "booking", id: first.id }) && refusal(await touch(hana.jar, noRows[0].id, hanasPhone)) === "not_found");
+
+      // A batch she answered before her alert went out: the alert is not sent.
+      const second = await booked(times[1], kai);
+      // (She is told of new requests once an hour at most: her earlier email is made two hours old, so this one counts as the next.)
+      await db.update(schema.emailOutbox).set({ createdAt: new Date(Date.now() - 120 * MINUTE) }).where(like(schema.emailOutbox.dedupeKey, `requests:${hana.id}:%`));
+      await runBookingJobs(new Date());
+      await B.decline({ bookingId: second.id, hostId: hana.id, now: new Date() });
+      const late = await deliver();
+      const batches = await rowsOf(hana.id, "requests_waiting");
+      check("requests she answered before the alert went out: the alert about them is not sent", batches.length === 2 && batches[1].status === "not_wanted" && !bodies(late.handed).includes("You have a new request for a call."), batches.map((row) => row.status).join(","));
+
+      // Answered with a yes, and the reminders of the call it made.
+      const third = await booked(times[2], lee);
+      await runBookingJobs(new Date());
+      const { callId } = await B.accept({ bookingId: third.id, hostId: hana.id, now: new Date() });
+      const [call] = await db.select().from(schema.calls).where(eq(schema.calls.id, callId));
+      const yes = (await rowsOf(lee.id, "request_answered")).find((row) => row.aboutId === third.id);
+      check("an accepted request: one alert for the customer, worth sending until the call starts", yes?.variant === "accepted" && yes.expiresAt?.getTime() === call.startsAt.getTime());
+      await deliver();
+      await R.writeCallReminders(new Date(call.startsAt.getTime() - 45 * MINUTE));
+      await R.writeCallReminders(new Date(call.startsAt.getTime() - 45 * MINUTE));
+      const reminders = [...(await rowsOf(hana.id, "reminder")), ...(await rowsOf(lee.id, "reminder"))];
+      check("a reminder an hour before: one alert for each of the two, on their own phones, once", reminders.length === 2 && reminders.every((row) => row.variant === "hour" && row.aboutId === callId) && reminders.some((row) => row.phoneId === hanasPhone) && reminders.some((row) => row.phoneId === leesPhone), `${reminders.length} row(s)`);
+      const reminded = await deliver();
+      check("each says which reminder it is, and nothing of the call", bodies(reminded.handed).filter((body) => body === "You have a call in an hour.").length === 2 && !JSON.stringify(reminded.handed).includes(callId) && !JSON.stringify(reminded.handed).includes(hana.name));
+      const leesReminder = reminders.find((row) => row.phoneId === leesPhone)!;
+      check("touched, it leads to the call's own page", JSON.stringify((await touch(lee.jar, leesReminder.id, leesPhone)).json) === JSON.stringify({ screen: "call", id: callId }));
+
+      // "The room is open": not written for someone who switched reminders off; and not sent once the call is cancelled.
+      await db.update(schema.user).set({ reminderEmails: false }).where(eq(schema.user.id, lee.id));
+      await R.writeCallReminders(new Date(call.startsAt.getTime() - 2 * MINUTE));
+      const open = [...(await rowsOf(hana.id, "reminder")), ...(await rowsOf(lee.id, "reminder"))].filter((row) => row.variant === "open");
+      check("someone who switched reminders off gets no reminder on their phone either", open.length === 1 && open[0].userId === hana.id);
+      await db.update(schema.calls).set({ cancelledAt: new Date() }).where(eq(schema.calls.id, callId));
+      const afterCancel = await deliver();
+      check("a reminder for a call that was cancelled meanwhile is not sent, and a touched one leads nowhere", !bodies(afterCancel.handed).includes("The room for your call is open.") && (await noticeOf(open[0].id)).status === "not_wanted" && refusal(await touch(lee.jar, leesReminder.id, leesPhone)) === "not_found");
+
+      // A card that needs attention: only while the booked call's own payment still waits for a card.
+      await P.queueNotice(db, { to: lee.id, kind: "card_failed", key: `card_problem:${third.id}:customer`, aboutId: third.id, expiresAt: new Date(Date.now() + 60 * MINUTE) });
+      const card = await rowsOf(lee.id, "card_failed");
+      await deliver();
+      check("an alert about a card is not sent when no payment of that booking waits for one (the case with one needs a real failed hold, and is not played here)", card.length === 1 && (await noticeOf(card[0].id)).status === "not_wanted");
+
+      const all = JSON.stringify(await db.select().from(notices).where(inArray(notices.userId, [hana.id, cust.id, lee.id])));
+      check("no row of any kind holds a word about a project, a contribution, a diary or a tip", !/project|contribut|diary|\btip\b/i.test(all));
     }
   } finally {
     clearInterval(beating);

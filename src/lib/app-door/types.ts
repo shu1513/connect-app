@@ -1333,4 +1333,4 @@ export type AppHostOfferChange = { notKnown: string; lookAgain: string } & (
  */
 export type AppPhoneRegistered = { phone: string };
 export type AppPhoneEnded = { ended: true };
-export type AppNoticeOpened = { screen: "now" };
+export type AppNoticeOpened = { screen: "now" } | { screen: "requests" } | { screen: "booking"; id: string } | { screen: "call"; id: string };

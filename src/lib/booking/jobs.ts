@@ -10,6 +10,7 @@
  *
  * Each job is safe to run again and again, and on two helpers at once.
  */
+import { queueNotice } from "@/lib/notifications/phone-notices";
 import { and, eq, gt, inArray, isNotNull, isNull, like, lte, ne, notExists, notInArray, or, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
 import type { Booking, Call, Payment } from "@/db/schema";
@@ -60,7 +61,7 @@ async function tellHostsAboutNewRequests(now: Date): Promise<void> {
       const [host] = await tx.select().from(schema.user).where(eq(schema.user.id, hostId));
       const soonest = fresh.map((b) => b.respondBy).filter((d): d is Date => d !== null).sort((a, b) => a.getTime() - b.getTime())[0];
       const base = (process.env.BETTER_AUTH_URL || "http://localhost:3000").replace(/\/$/, "");
-      await queueEmail(tx, {
+      const told = await queueEmail(tx, {
         to: host.email,
         subject: fresh.length === 1 ? "You have a new call request" : `You have ${fresh.length} new call requests`,
         text: [
@@ -74,6 +75,9 @@ async function tellHostsAboutNewRequests(now: Date): Promise<void> {
         ].join("\n"),
         key: `requests:${hostId}:${now.getTime()}`,
       });
+      // The same moment on her phones: one alert for the batch, as often as the email and no more often
+      // (plans/45-phone-apps/12-notifications.md). `variant` is the batch's own stamp, for the look before sending.
+      if (told) await queueNotice(tx, { to: hostId, kind: "requests_waiting", key: `requests:${hostId}:${now.getTime()}`, aboutId: hostId, variant: now.toISOString(), expiresAt: soonest ?? null });
     });
   }
 }
