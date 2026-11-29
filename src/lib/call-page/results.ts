@@ -117,7 +117,8 @@ export async function gatherResults(userId: string, callId: string, now: Date, o
           .from(schema.hostProfiles)
           .where(eq(schema.hostProfiles.userId, call.hostId))
       : [];
-  if (hostProfile) nameOf.set(call.hostId, hostProfile.displayName);
+  // (A host with no page, which only a test call can have, is "the host": never her account name.)
+  if (role === "customer") nameOf.set(call.hostId, hostProfile?.displayName ?? "the host");
   // A call ended with the call's red button. With "End call now" (plans/51) the page says who ended it and which
   // rule the charge follows; a host is never told here that she was reported. A call ended with the earlier
   // button, "End call and report", keeps its own line: its charge is the founder's to decide.

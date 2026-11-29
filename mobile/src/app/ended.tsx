@@ -63,7 +63,8 @@ function Ended({ id }: { id: string | null }) {
     }, [load]),
   );
 
-  const toResults = () => (id ? router.replace({ pathname: "/results", params: { call: id } }) : router.replace("/"));
+  // Back to the results that this screen was opened from, where it was (never a second copy of them over the first).
+  const toResults = () => (id ? router.dismissTo({ pathname: "/results", params: { call: id } }) : router.replace("/"));
 
   async function block() {
     if (busy.current || !id) return;

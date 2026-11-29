@@ -261,3 +261,36 @@ the Android phone had left it.
 Not seen on a phone: the host's notepad on this screen (the check script saves and reads a
 note; the box itself is part 07's, walked there); a member's call; a call ended with "End
 call now" (the check script reads every sentence of those).
+
+## Astra's look at the code (28 November 2026): "not ready", five and seven points
+
+Astra found no word, figure or who-sees-what changed on the website's page by the rework.
+
+Taken:
+
+- *A customer could read a host's account name* where the host has no page of her own (only a
+  test call can have such a host). A customer knows a host by the name on her page and by
+  nothing else: such a host is "the host" now, on the website's page and in the app.
+- *"Waiting for your rating" on the home page led nowhere.* Plan 04 left that link to this
+  part: each call there opens its results. Pressed on the Android phone.
+- *The record lost its seconds on the phone.* The booked times and the connected periods are
+  written to the second, as on the website ("10:27:40 AM → 10:47:40 AM").
+- *"Neither", and "Done" after a report, put a second copy of the results over the first.* They
+  go back to the results that are there. Tried: Back then leaves the results in one press.
+- *Two lines of the check script:* the "no fee, no share" test no longer trips over a call's
+  number that happens to hold the letters "fee", and a failure prints the error's own words,
+  never the whole thing Stripe sent with it.
+
+Not taken, with the reason:
+
+- *A host could work out that she was reported from her sentence changing* (from "the whole
+  booking" to "your time in the call up to that moment") *when the amount stays the same.* The
+  sentences are plan 51's, and the website's page has shown them since: the app shows what the
+  website shows. Changing what a host reads there is a decision about plan 51, for the
+  founder, not a repair in this part. *(Put to the founder.)*
+- *A rating could be sent a second time if the page cannot be read again after it was saved:*
+  the server keeps the first and refuses the second.
+- *The question before blocking, on a call still to come, says "your other calls":* nothing
+  leads to the results of a call still to come.
+- *Three more lines of the check script* (the email offer, both tip figures in both answers,
+  a Stripe cancellation that fails while cleaning up): small, and the same in its siblings.

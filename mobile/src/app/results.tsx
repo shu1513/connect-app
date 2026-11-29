@@ -167,7 +167,7 @@ function Results({ id }: { id: string }) {
           {page.who} {page.roleWords}
         </Text>
       </View>
-      <Sentence parts={page.booked} soft />
+      <Sentence parts={page.booked} soft seconds />
       {problem ? <Notice>{problem}</Notice> : null}
 
       {rating || said?.about === "rate" ? (
@@ -260,7 +260,7 @@ function Results({ id }: { id: string }) {
             <Text style={[styles.small, styles.bold, { color: colors.text }]}>{group.title}</Text>
             {group.stretches.length === 0 ? <Text style={[styles.small, { color: colors.soft }]}>{page.periods.none}</Text> : null}
             {group.stretches.map((stretch, index) => (
-              <Sentence key={index} parts={stretch} soft />
+              <Sentence key={index} parts={stretch} soft seconds />
             ))}
           </View>
         ))}

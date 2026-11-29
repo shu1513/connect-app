@@ -101,7 +101,7 @@ function ReportForm({ from }: { from: ReturnType<typeof reportPlace> }) {
     return (
       <Page>
         <Notice>{done}</Notice>
-        <Button label="Done" onPress={() => (place === "call" && placeId ? router.replace({ pathname: "/results", params: { call: placeId } }) : router.replace("/"))} />
+        <Button label="Done" onPress={() => (place === "call" && placeId ? router.dismissTo({ pathname: "/results", params: { call: placeId } }) : router.replace("/"))} />
       </Page>
     );
   }

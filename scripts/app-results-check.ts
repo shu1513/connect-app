@@ -327,7 +327,7 @@ async function main() {
       check("it has exactly the parts the app knows, and is not kept on the way", keys(body) === PARTS && String(reply.headers["cache-control"]).includes("no-store"), keys(body));
       check("no account id and no email address travels", !reply.text.includes(host.id) && !reply.text.includes(cust.id) && !reply.text.includes("@example.test"));
       check("one receipt: what was charged, and the figures both people may read", body?.receipts.length === 1 && body.free === null && body.receipts[0].title === "Payment" && body.receipts[0].headline === "Charged $40.00 of the $40.00 booked." && rowsOf(body) === "Price | Why this amount | Time together | Time the host waited | Paid by the customer" && rowOf(body, "Paid by the customer") === "$40.00" && rowOf(body, "Price") === "$20.00 per 15 minutes", `${body?.receipts[0]?.headline} / ${rowsOf(body)}`);
-      check("Connect's fee, the host's share and its payout are nowhere in the customer's answer: no row, no figure, no word", !reply.text.includes("$4.96") && !reply.text.includes("$35.04") && !/fee|share|payout|collect/i.test(reply.text));
+      check("Connect's fee, the host's share and its payout are nowhere in the customer's answer: no row, no figure, no word", !reply.text.includes("$4.96") && !reply.text.includes("$35.04") && !/fee|share|payout|collect/i.test(reply.text.replace(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi, "")));
       const hers = await results(fin.id, host.jar);
       check("the host's answer has them: the fee, her share, and that it is not collected yet", hers.body?.role === "host" && hers.body.who === CALL_WORDS.title(cust.name) && rowsOf(hers.body) === "Price | Why this amount | Time together | Time the host waited | Paid by the customer | Our fee | Your share | Payout" && rowOf(hers.body, "Our fee") === "$4.96" && rowOf(hers.body, "Your share") === "$35.04" && rowOf(hers.body, "Payout") === `Not collected yet. Ready to collect from ${new Date(fin.endsAt.getTime() + DAY).toISOString()}`, rowsOf(hers.body));
       check("her answer has the same parts, and no account id either", keys(hers.body) === PARTS && !hers.reply.text.includes(host.id) && !hers.reply.text.includes(cust.id) && !hers.reply.text.includes("@example.test"));
@@ -674,6 +674,7 @@ async function main() {
 }
 
 main().catch((error) => {
-  console.error(error);
+  // Only the error's own words: an error from Stripe can carry a whole payment with it, and that must not be printed.
+  console.error(error instanceof Error ? `${error.name}: ${error.message}` : "The script stopped on something that is not an error.");
   process.exit(1);
 });
