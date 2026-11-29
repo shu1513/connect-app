@@ -85,6 +85,21 @@ export async function ask<T>(path: string, options: { method?: "GET" | "POST"; b
 }
 
 /**
+ * Sends something nothing waits on (the call screen's notes about connection quality), and says only
+ * whether it arrived: true when the server answered, whatever it answered, since what it will not
+ * take now it will not take later either; false when it could not be reached or stumbled itself,
+ * so the same thing can be sent again.
+ */
+export async function tell(path: string, body: unknown): Promise<boolean> {
+  const sent = await send(path, { body, accept: "application/json" });
+  if ("failed" in sent) return false;
+  // (Whatever came back is read to its end, so that nothing of the request stays open; it says nothing that is used.)
+  await sent.response.text().catch(() => "");
+  sent.done();
+  return sent.response.status < 500;
+}
+
+/**
  * A picture from the door (a person's photo), as its bytes, with how long the app may keep it in
  * its memory (0: not at all). Null for every "no", whatever the reason: the door answers them all the same.
  */

@@ -605,6 +605,12 @@ export type AppRoom = {
   askEverySeconds: number;
   /** From this many seconds before the end, the clock counts down in the open. */
   countdownSeconds: number;
+  /**
+   * The pace of the notes about connection quality the call's screen sends in the background, as the website's
+   * call screen keeps it (plans/45-phone-apps/09b-during-the-call.md, decision 3): how often "still reporting"
+   * is noted, how often what was noted is sent, and the most notes in one sending.
+   */
+  quality: { confirmEverySeconds: number; sendEverySeconds: number; perBatch: number };
   words: {
     check: string;
     join: string;
@@ -651,14 +657,63 @@ export type AppRoom = {
     leave: string;
     youLeft: string;
     backToCall: string;
+    /** Said for a moment when the call's end has moved later. */
+    timeAdded: string;
+    /** Android: the notice in the phone's top bar for as long as the person is in the call, and the sentence on why the phone is asked to allow notices. */
+    noticeTitle: string;
+    noticeText: string;
+    noticeWhy: string;
+    /** The text chat of the call: nothing of it is kept. */
+    chat: string;
+    chatNew: string;
+    chatEmpty: string;
+    chatWrite: string;
+    chatSend: string;
+    chatClose: string;
+    chatYou: string;
+    chatNotSent: string;
   };
 };
 
 /** The entry pass: what the video kit needs to enter this call's room, and the call's end and the server's clock as they are now. */
 export type AppPass = { token: string; serverUrl: string; endsAt: string; serverNow: string };
 
-/** Where a call stands, asked near its end and after a lost connection. */
-export type AppCallLive = { endsAt: string; serverNow: string; cancelled: boolean; safetyEnded: boolean };
+/**
+ * What goes back with a press on a choice for more time, exactly as it was given: how the server said that
+ * choice would be paid on a call booked with a membership. Null for any other call.
+ */
+export type AppMoreTimeShown = { paidFrom: "membership" } | { paidFrom: "card"; priceCents: number } | null;
+
+/**
+ * More time during a call, as the call's screen shows it (plans/45-phone-apps/09b-during-the-call.md,
+ * decision 4). Every sentence, every price and how each choice is paid are the server's: the app
+ * shows them, and sends back what it showed.
+ */
+export type AppMoreTime = {
+  /** Where a request stands ("Checking your card…", "Asked for 10 more minutes. Waiting for Maya."), or what became of the last one; null when there is nothing to say. */
+  words: string | null;
+  /**
+   * For the customer, while the server's clock says asking is open and no request waits. `choices`: what can be
+   * asked for, each with the words on its button, the words to show while the press is on its way, and what goes
+   * back with the press. It can be empty: then `small` says why nothing can be added. Otherwise `small` says how
+   * it is paid.
+   */
+  ask: { title: string; choices: Array<{ minutes: number; label: string; busy: string; shown: AppMoreTimeShown }>; small: string } | null;
+  /**
+   * For the host, once the money for a request is ready: the request and its two buttons. `accept` is null
+   * when it is too late to accept (declining still goes).
+   */
+  answer: { id: string; words: string; accept: string | null; decline: string } | null;
+};
+
+/** Where a call stands, asked near its end and after a lost connection. `moreTime`: null when nothing about more time is to be shown or done at this moment. */
+export type AppCallLive = { endsAt: string; serverNow: string; cancelled: boolean; safetyEnded: boolean; moreTime: AppMoreTime | null };
+
+/** The answer of POST /api/app/calls/[id]/more-time: the request was written. "checking": the bank's answer is not known yet. Where it stands is then read with `live`. */
+export type AppMoreTimeAsked = { state: "waiting" | "checking" };
+
+/** The answer of POST /api/app/calls/[id]/more-time-answer. */
+export type AppMoreTimeAnswered = { answer: "accepted" | "declined" };
 
 /**
  * "End call now" went through: the press is saved (or the call was over already), and nobody gets a new entry pass.

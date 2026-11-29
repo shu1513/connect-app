@@ -1,4 +1,4 @@
-import { clockLine, isBlocked, isEnded, isEndedScreen, isLive, isPass, isReportForm, isReportSent, isRoom, laterEnd, notTheMoment, readRoomAgainAfterLoss, readRoomAgainAfterRefusal, reportPlace, ROOM_WORD_NAMES } from "./room-rules";
+import { clockLine, isBlocked, isEnded, isEndedScreen, isLive, isMoreTime, isMoreTimeAnswered, isMoreTimeAsked, isPass, isReportForm, isReportSent, isRoom, laterEnd, notTheMoment, readRoomAgainAfterLoss, readRoomAgainAfterRefusal, reportPlace, ROOM_WORD_NAMES } from "./room-rules";
 
 const ID = "3f2c1b7a-9d4e-4f6a-8b1c-2d3e4f5a6b7c";
 const words = Object.fromEntries(ROOM_WORD_NAMES.map((name) => [name, `${name} words`]));
@@ -15,6 +15,7 @@ const room = {
   watchSeconds: 120,
   askEverySeconds: 2,
   countdownSeconds: 60,
+  quality: { confirmEverySeconds: 30, sendEverySeconds: 5, perBatch: 60 },
   words,
 };
 
@@ -30,6 +31,8 @@ describe("what the call's screen is sent before anyone enters", () => {
     expect(isRoom({ ...room, other: " " })).toBe(false);
     expect(isRoom({ ...room, id: "7" })).toBe(false);
     expect(isRoom({ ...room, watchSeconds: 0 })).toBe(false);
+    expect(isRoom({ ...room, quality: undefined })).toBe(false);
+    expect(isRoom({ ...room, quality: { ...room.quality, sendEverySeconds: 0 } })).toBe(false);
     expect(isRoom({ ...room, ready: "yes" })).toBe(false);
     expect(isRoom(null)).toBe(false);
   });
@@ -57,9 +60,14 @@ describe("the entry pass", () => {
 
 describe("where a call stands, and the end of a call", () => {
   it("is read only when whole", () => {
-    expect(isLive({ endsAt: room.endsAt, serverNow: room.serverNow, cancelled: false, safetyEnded: false })).toBe(true);
-    expect(isLive({ endsAt: room.endsAt, serverNow: room.serverNow, cancelled: false })).toBe(false);
-    expect(isLive({ endsAt: "x", serverNow: room.serverNow, cancelled: false, safetyEnded: false })).toBe(false);
+    const live = { endsAt: room.endsAt, serverNow: room.serverNow, cancelled: false, safetyEnded: false, moreTime: null };
+    expect(isLive(live)).toBe(true);
+    expect(isLive({ ...live, safetyEnded: undefined })).toBe(false);
+    expect(isLive({ ...live, endsAt: "x" })).toBe(false);
+    // What it says about more time is either nothing, or whole.
+    expect(isLive({ ...live, moreTime: undefined })).toBe(false);
+    expect(isLive({ ...live, moreTime: { words: "Checking your card…", ask: null, answer: null } })).toBe(true);
+    expect(isLive({ ...live, moreTime: { words: "", ask: null, answer: null } })).toBe(false);
     expect(isEnded({ ended: true, closed: true })).toBe(true);
     expect(isEnded({ ended: true, closed: false })).toBe(true);
     expect(isEnded({ ended: true })).toBe(false);
@@ -87,6 +95,35 @@ describe("where a call stands, and the end of a call", () => {
     expect(isBlocked({ notice: "Blocked." })).toBe(true);
     expect(isBlocked({ notice: " " })).toBe(false);
     expect(isBlocked({})).toBe(false);
+  });
+  it("what the server says about more time is read only when whole", () => {
+    const choice = { minutes: 5, label: "+5 min $6.67", busy: "Checking your card…", shown: null };
+    const ask = { title: "Add time:", choices: [choice], small: "The price is held on your card when you ask, and let go if the host says no." };
+    const more = { words: null, ask, answer: null };
+    expect(isMoreTime(more)).toBe(true);
+    expect(isMoreTime({ ...more, ask: { ...ask, choices: [] } })).toBe(true);
+    expect(isMoreTime({ ...more, ask: { ...ask, choices: [{ ...choice, shown: { paidFrom: "membership" } }, { ...choice, minutes: 15, shown: { paidFrom: "card", priceCents: 2000 } }] } })).toBe(true);
+    // A choice without its words, or with a way of paying the app does not know, is not shown.
+    expect(isMoreTime({ ...more, ask: { ...ask, choices: [{ ...choice, label: "" }] } })).toBe(false);
+    expect(isMoreTime({ ...more, ask: { ...ask, choices: [{ ...choice, minutes: 2.5 }] } })).toBe(false);
+    expect(isMoreTime({ ...more, ask: { ...ask, choices: [{ ...choice, shown: undefined }] } })).toBe(false);
+    expect(isMoreTime({ ...more, ask: { ...ask, choices: [{ ...choice, shown: { paidFrom: "card" } }] } })).toBe(false);
+    expect(isMoreTime({ ...more, ask: { ...ask, choices: [{ ...choice, shown: { paidFrom: "gift" } }] } })).toBe(false);
+    expect(isMoreTime({ ...more, ask: { ...ask, small: "" } })).toBe(false);
+    // The host's question, with "Accept" only while there is time for it.
+    const answer = { id: ID, words: "Sam asks for 10 more minutes ($13.33 more).", accept: "Accept", decline: "Decline" };
+    expect(isMoreTime({ words: null, ask: null, answer })).toBe(true);
+    expect(isMoreTime({ words: null, ask: null, answer: { ...answer, accept: null } })).toBe(true);
+    expect(isMoreTime({ words: null, ask: null, answer: { ...answer, id: "7" } })).toBe(false);
+    expect(isMoreTime({ words: null, ask: null, answer: { ...answer, decline: undefined } })).toBe(false);
+    expect(isMoreTime({ words: null, ask: null })).toBe(false);
+    expect(isMoreTime(null)).toBe(false);
+    expect(isMoreTimeAsked({ state: "waiting" })).toBe(true);
+    expect(isMoreTimeAsked({ state: "checking" })).toBe(true);
+    expect(isMoreTimeAsked({ state: "done" })).toBe(false);
+    expect(isMoreTimeAnswered({ answer: "accepted" })).toBe(true);
+    expect(isMoreTimeAnswered({ answer: "declined" })).toBe(true);
+    expect(isMoreTimeAnswered({})).toBe(false);
   });
   it("the end only ever moves later", () => {
     const known = Date.parse(room.endsAt);

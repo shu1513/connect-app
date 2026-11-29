@@ -254,9 +254,12 @@ async function savedCardOf(own: Payment, customerId: string): Promise<string | n
  * asked of the host, and WayChanged is thrown with the way and the price as they are now, for the
  * member to press again. A request shown as paid from the membership never becomes a card payment
  * by itself, and the other way round.
+ *
+ * `fromApp`: asked from the phone app. Everything is decided the same; only the refusal for a
+ * customer with a chargeback is then the sentence written for the apps (src/lib/disputes/paying.ts).
  */
 export async function askForMoreTime(
-  input: { callId: string; customerId: string; minutes: number; shown?: Way | { paidFrom: "membership" }; now?: Date },
+  input: { callId: string; customerId: string; minutes: number; shown?: Way | { paidFrom: "membership" }; fromApp?: boolean; now?: Date },
   /** How the saved card is found. Only the journey script passes its own, to try a card the bank refuses. */
   lookUpCard: typeof savedCardOf = savedCardOf,
 ): Promise<{ extensionId: string; state: "waiting" | "checking" }> {
@@ -330,7 +333,8 @@ export async function askForMoreTime(
       }
       // Added time paid by card is a new payment: a customer with a chargeback cannot start one (plans/47, decision 9).
       // Time taken from a membership they have is not.
-      const stopped = cardId !== null ? await whyNoNewPayment(tx, input.customerId) : null;
+      // (In the phone app the sentence names no bank and no dispute: plans/45-phone-apps/09a, decision 5.)
+      const stopped = cardId !== null ? await whyNoNewPayment(tx, input.customerId, { forApp: input.fromApp === true }) : null;
       if (stopped) throw new ExtendError(stopped);
 
       if (own?.kind === "member_call") {
@@ -548,6 +552,16 @@ export async function answerExtension(input: { extensionId: string; hostId: stri
     throw new ExtendError("That time is no longer free, so it could not be added. The call ends as booked.");
   }
   return "accepted";
+}
+
+/**
+ * The same answer, for a request that is named together with its call, as both call screens name
+ * it (the website's address and the phone app's): a request that is not this call's is "not found".
+ */
+export async function answerExtensionOfCall(input: { callId: string; extensionId: string; hostId: string; accept: boolean; now?: Date }): Promise<"accepted" | "declined"> {
+  const [found] = await db.select({ callId: schema.callExtensions.callId }).from(schema.callExtensions).where(eq(schema.callExtensions.id, input.extensionId));
+  if (!found || found.callId !== input.callId) throw new ExtendError("Request not found.");
+  return answerExtension({ extensionId: input.extensionId, hostId: input.hostId, accept: input.accept, now: input.now });
 }
 
 // ---------------------------------------------------------------------------

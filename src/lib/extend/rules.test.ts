@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { askWindow, canStillAccept, choicesThatFit, extensionPriceCents, minutesProblem, minutesThatFit } from "./rules";
+import { askWindow, canStillAccept, choicesThatFit, extensionPriceCents, minutesProblem, minutesThatFit, readShown } from "./rules";
 
 const endsAt = new Date("2026-01-01T10:00:00Z");
 /** A 15-minute call, unless a test says otherwise. */
@@ -125,5 +125,19 @@ describe("the price of more time", () => {
   });
   it("is zero for a free call", () => {
     expect(extensionPriceCents(0, 10)).toBe(0);
+  });
+});
+
+describe("what a call screen says it showed", () => {
+  it("reads the two ways a request on a member's call can be paid", () => {
+    expect(readShown({ paidFrom: "membership" })).toEqual({ paidFrom: "membership" });
+    expect(readShown({ paidFrom: "card", priceCents: 1333 })).toEqual({ paidFrom: "card", priceCents: 1333 });
+  });
+  it("takes a card without a price for a price that matches nothing", () => {
+    expect(readShown({ paidFrom: "card" })).toEqual({ paidFrom: "card", priceCents: NaN });
+    for (const priceCents of ["1333", null, {}, { toString: null }, [1333]]) expect(readShown({ paidFrom: "card", priceCents })).toEqual({ paidFrom: "card", priceCents: NaN });
+  });
+  it("reads anything else as nothing shown", () => {
+    for (const sent of [undefined, null, "membership", 7, {}, { paidFrom: "gift" }, []]) expect(readShown(sent)).toBeUndefined();
   });
 });

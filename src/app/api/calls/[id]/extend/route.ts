@@ -1,4 +1,5 @@
 import { askForMoreTime, ExtendError, WayChanged } from "@/lib/extend/extend";
+import { readShown } from "@/lib/extend/rules";
 import { getUser } from "@/lib/session";
 
 /**
@@ -10,8 +11,8 @@ export async function POST(request: Request, ctx: RouteContext<"/api/calls/[id]/
   if (!user) return Response.json({ error: "Please log in." }, { status: 401 });
   const { id } = await ctx.params;
   if (!/^[0-9a-f-]{36}$/i.test(id)) return Response.json({ error: "Call not found." }, { status: 404 });
-  const body = (await request.json().catch(() => null)) as { minutes?: unknown; shown?: { paidFrom?: unknown; priceCents?: unknown } } | null;
-  const shown = body?.shown?.paidFrom === "membership" ? ({ paidFrom: "membership" } as const) : body?.shown?.paidFrom === "card" ? ({ paidFrom: "card", priceCents: Number(body.shown.priceCents) } as const) : undefined;
+  const body = (await request.json().catch(() => null)) as { minutes?: unknown; shown?: unknown } | null;
+  const shown = readShown(body?.shown);
   try {
     // Only the call's customer can ask; anyone else gets "Call not found".
     const asked = await askForMoreTime({ callId: id, customerId: user.id, minutes: Number(body?.minutes), shown });

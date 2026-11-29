@@ -9,7 +9,8 @@ import { memo, useCallback, useEffect, useMemo, useRef, useState, type ReactNode
 import { END_WORDS, endCostFor } from "@/lib/call-page/end-words";
 import { ROOM_WORDS } from "@/lib/call-page/room-words";
 import { CLOSE_LATE_SECONDS } from "@/lib/calls";
-import { ACCEPT_CLOSES_SECONDS, ASK_CLOSES_SECONDS, ASK_OPENS_SECONDS, choicesThatFit, COUNTDOWN_SECONDS, extensionPriceCents, MAX_EXTENSION_MINUTES, MIN_EXTENSION_MINUTES, WATCH_SECONDS } from "@/lib/extend/rules";
+import { ACCEPT_CLOSES_SECONDS, ASK_CLOSES_SECONDS, ASK_OPENS_SECONDS, choicesThatFit, COUNTDOWN_SECONDS, MIN_EXTENSION_MINUTES, WATCH_SECONDS } from "@/lib/extend/rules";
+import { MORE_TIME_WORDS, priceWords, shownFor, type Shown } from "@/lib/extend/words";
 import { JOINING_EVENT } from "@/components/connection-test";
 import { formatDuration } from "@/lib/format";
 import { QualityNotes } from "./quality-notes";
@@ -55,47 +56,37 @@ type Live = {
   addTime: { fits: number; pricePer15Cents: number; membershipCovers?: number } | null;
 };
 
-/** What the screen showed for a request on a member's call, sent along so the server never charges a way or a price that was not shown. */
-type Shown = { paidFrom: "membership" } | { paidFrom: "card"; priceCents: number };
-
 const POLL_MS = 2_000;
-const dollars = (cents: number) => `$${(cents / 100).toFixed(2)}`;
-const minutesText = (minutes: number) => `${minutes} more minute${minutes === 1 ? "" : "s"}`;
 
 /**
  * The customer's side of adding time: the choices that fit, each with its
- * price, and a box for another number of minutes.
+ * price, and a box for another number of minutes. Its sentences, and how each
+ * choice is paid, are the one set the phone app is sent too (src/lib/extend/words.ts).
  */
 function AddTime(props: { fits: number; pricePer15Cents: number; membershipCovers?: number; busy: boolean; onAsk: (minutes: number, shown?: Shown) => void }) {
   const [other, setOther] = useState(false);
   const [typed, setTyped] = useState("");
   const paid = props.pricePer15Cents > 0;
-  // A call booked with a membership: a request the membership covers is paid from it; a longer one by card, all of it.
-  const member = props.membershipCovers !== undefined;
-  const fromMembership = (minutes: number) => member && minutes <= (props.membershipCovers ?? 0);
-  const shownFor = (minutes: number): Shown | undefined =>
-    !member ? undefined : fromMembership(minutes) ? { paidFrom: "membership" } : { paidFrom: "card", priceCents: extensionPriceCents(props.pricePer15Cents, minutes) };
-  const priceWords = (minutes: number) =>
-    !paid ? "" : fromMembership(minutes) ? "from your membership" : `${dollars(extensionPriceCents(props.pricePer15Cents, minutes))}${member ? " by card" : ""}`;
-  const label = (minutes: number) => `+${minutes} min${paid ? ` ${member ? "· " : ""}${priceWords(minutes)}` : ""}`;
+  // (A call booked with a membership: a request the membership covers is paid from it; a longer one by card, all of it.)
+  const choices = { fits: props.fits, pricePer15Cents: props.pricePer15Cents, membershipCovers: props.membershipCovers };
   const button = "rounded border border-blue-600 px-3 py-1.5 text-sm font-medium text-blue-600 disabled:opacity-50";
   if (props.fits < MIN_EXTENSION_MINUTES) {
-    return <p className="text-sm opacity-80">Time cannot be added to this call: one of you has something else right after it.</p>;
+    return <p className="text-sm opacity-80">{MORE_TIME_WORDS.noRoom}</p>;
   }
   const typedMinutes = Number(typed);
   const typedOk = Number.isInteger(typedMinutes) && typedMinutes >= MIN_EXTENSION_MINUTES && typedMinutes <= props.fits;
   return (
     <div>
       <div className="flex flex-wrap items-center gap-2">
-        <span className="text-sm font-medium">Add time:</span>
+        <span className="text-sm font-medium">{MORE_TIME_WORDS.title}</span>
         {choicesThatFit(props.fits).map((minutes) => (
-          <button key={minutes} type="button" disabled={props.busy} onClick={() => props.onAsk(minutes, shownFor(minutes))} className={button}>
-            {label(minutes)}
+          <button key={minutes} type="button" disabled={props.busy} onClick={() => props.onAsk(minutes, shownFor(choices, minutes))} className={button}>
+            {MORE_TIME_WORDS.choice(choices, minutes)}
           </button>
         ))}
         {!other ? (
           <button type="button" disabled={props.busy} onClick={() => setOther(true)} className={button}>
-            Other
+            {MORE_TIME_WORDS.other}
           </button>
         ) : (
           <span className="flex items-center gap-2 text-sm">
@@ -107,26 +98,17 @@ function AddTime(props: { fits: number; pricePer15Cents: number; membershipCover
               step={1}
               value={typed}
               onChange={(event) => setTyped(event.target.value)}
-              aria-label="Minutes to add"
+              aria-label={MORE_TIME_WORDS.otherLabel}
               className="w-20 rounded border border-neutral-400 bg-transparent px-2 py-1"
             />
-            <span>minutes{paid && typedOk ? ` (${priceWords(typedMinutes)})` : ""}</span>
-            <button type="button" disabled={props.busy || !typedOk} onClick={() => props.onAsk(typedMinutes, shownFor(typedMinutes))} className={button}>
-              Ask
+            <span>minutes{paid && typedOk ? ` (${priceWords(choices, typedMinutes)})` : ""}</span>
+            <button type="button" disabled={props.busy || !typedOk} onClick={() => props.onAsk(typedMinutes, shownFor(choices, typedMinutes))} className={button}>
+              {MORE_TIME_WORDS.ask}
             </button>
           </span>
         )}
       </div>
-      <p className="mt-1 text-xs opacity-70">
-        {props.fits < MAX_EXTENSION_MINUTES ? `You can add up to ${props.fits} more minutes. ` : ""}
-        {member
-          ? (props.membershipCovers ?? 0) >= MIN_EXTENSION_MINUTES
-            ? `Up to ${props.membershipCovers} more minutes are taken from your membership time, and are back if the host says no. A longer request is paid by card, all of it: the price is held on your membership's card when you ask, and let go if the host says no.`
-            : "Your membership time does not cover more time on this call, so it is paid by card: the price is held on your membership's card when you ask, and let go if the host says no."
-          : paid
-            ? "The price is held on your card when you ask, and let go if the host says no."
-            : "The host is asked right away."}
-      </p>
+      <p className="mt-1 text-xs opacity-70">{MORE_TIME_WORDS.small(choices)}</p>
     </div>
   );
 }
@@ -193,7 +175,7 @@ export function CallRoom(props: Props) {
   /** Takes over a later end from the server. The end never moves back. */
   const followEnd = useCallback((serverEnd: number) => {
     if (!(serverEnd > knownEnd.current)) return;
-    setAdded(`${Math.round((serverEnd - knownEnd.current) / 60_000)} minutes added.`);
+    setAdded(MORE_TIME_WORDS.added(Math.round((serverEnd - knownEnd.current) / 60_000)));
     knownEnd.current = serverEnd;
     setEndsAt(serverEnd);
   }, []);
@@ -345,9 +327,9 @@ export function CallRoom(props: Props) {
       const response = await fetch(`/api/calls/${props.callId}/extend`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ minutes, shown }) });
       const body = await response.json().catch(() => ({}));
       if (response.ok) setMyRequest(body.extensionId);
-      else setExtendNotice(body.error ?? "Time could not be added.");
+      else setExtendNotice(body.error ?? MORE_TIME_WORDS.couldNot);
     } catch {
-      setExtendNotice("Could not reach the server. Nothing was added.");
+      setExtendNotice(MORE_TIME_WORDS.notReachedAsking);
     } finally {
       await refresh();
       setAsking(false);
@@ -360,9 +342,9 @@ export function CallRoom(props: Props) {
     try {
       const response = await fetch(`/api/calls/${props.callId}/extend/answer`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ extensionId, accept }) });
       const body = await response.json().catch(() => ({}));
-      if (!response.ok) setExtendNotice(body.error ?? "That did not work.");
+      if (!response.ok) setExtendNotice(body.error ?? MORE_TIME_WORDS.didNotWork);
     } catch {
-      setExtendNotice("Could not reach the server. Nothing was changed.");
+      setExtendNotice(MORE_TIME_WORDS.notReachedAnswering);
     } finally {
       await refresh();
       setAnswering(false);
@@ -471,16 +453,12 @@ export function CallRoom(props: Props) {
       {added && <p className="mt-2 text-sm font-medium text-green-700">{added}</p>}
       {props.role === "customer" && request && (
         <p className="mt-2 text-sm" aria-live="polite">
-          {request.ready ? `Asked for ${minutesText(request.minutes)}. Waiting for ${props.otherName}.` : "Checking your card…"}
+          {request.ready ? MORE_TIME_WORDS.waiting(request.minutes, props.otherName) : MORE_TIME_WORDS.checkingCard}
         </p>
       )}
       {props.role === "customer" && !request && mine && mine.status !== "accepted" && !extendNotice && (
         <p className="mt-2 text-sm" aria-live="polite">
-          {mine.status === "declined"
-            ? `${props.otherName} cannot add time now. The call ends as booked.`
-            : mine.status === "ran_out"
-              ? `${props.otherName} did not answer in time. The call ends as booked.`
-              : "The time could not be added. The call ends as booked."}
+          {MORE_TIME_WORDS.ended(mine.status, props.otherName)}
         </p>
       )}
       {canAsk && live?.addTime && (
@@ -488,23 +466,20 @@ export function CallRoom(props: Props) {
           <AddTime fits={live.addTime.fits} pricePer15Cents={live.addTime.pricePer15Cents} membershipCovers={live.addTime.membershipCovers} busy={asking} onAsk={askFor} />
         </div>
       )}
-      {props.role === "customer" && asking && !request && <p className="mt-2 text-sm">{askingByCard ? "Checking your card…" : "Asking…"}</p>}
+      {props.role === "customer" && asking && !request && <p className="mt-2 text-sm">{askingByCard ? MORE_TIME_WORDS.checkingCard : MORE_TIME_WORDS.asking}</p>}
       {props.role === "host" && request?.ready && (
         <div className="mt-2 flex flex-wrap items-center gap-3 rounded border border-blue-600 px-3 py-2" role="alert">
-          <span className="font-medium">
-            {props.otherName} asks for {minutesText(request.minutes)}
-            {request.priceCents > 0 ? ` (${dollars(request.priceCents)} more)` : ""}.
-          </span>
+          <span className="font-medium">{MORE_TIME_WORDS.asks(props.otherName, request.minutes, request.priceCents)}</span>
           <button
             type="button"
             disabled={answering || secondsLeft <= ACCEPT_CLOSES_SECONDS}
             onClick={() => answer(request.id, true)}
             className="rounded bg-blue-600 px-3 py-1.5 text-sm font-medium text-white disabled:opacity-50"
           >
-            Accept
+            {MORE_TIME_WORDS.accept}
           </button>
           <button type="button" disabled={answering} onClick={() => answer(request.id, false)} className="rounded border border-neutral-500 px-3 py-1.5 text-sm disabled:opacity-50">
-            Decline
+            {MORE_TIME_WORDS.decline}
           </button>
         </div>
       )}

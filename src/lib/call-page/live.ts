@@ -4,6 +4,7 @@
  * website's address (/api/calls/[id]/live) and the phone app's.
  */
 import "server-only";
+import type { Call } from "@/db/schema";
 import { addTimeChoices, extensionView } from "@/lib/extend/extend";
 import { askWindow, WATCH_SECONDS } from "@/lib/extend/rules";
 import { callForParticipant } from "@/lib/payments/access";
@@ -21,6 +22,15 @@ export type CallLive = {
 
 /** Null for anyone who is not one of the call's two people, whether or not the call exists. */
 export async function liveFor(userId: string, callId: string): Promise<CallLive | null> {
+  return (await liveAndCallFor(userId, callId))?.live ?? null;
+}
+
+/**
+ * The same reading, together with the call and which of its two people is asking: for the phone
+ * app's address, which writes the sentences about more time on the server
+ * (src/lib/app-door/more-time.ts) and needs to know for whom.
+ */
+export async function liveAndCallFor(userId: string, callId: string): Promise<{ live: CallLive; call: Call; role: "host" | "customer" } | null> {
   if (!/^[0-9a-f-]{36}$/i.test(callId)) return null;
   const access = await callForParticipant(callId, userId);
   if (!access) return null;
@@ -35,7 +45,7 @@ export async function liveFor(userId: string, callId: string): Promise<CallLive 
   // buttons never show on a screen whose own clock runs a little ahead or behind.
   const addTime = nearEnd && role === "customer" && askWindow({ now, endsAt: call.endsAt }) === "open" ? await addTimeChoices(call) : null;
 
-  return {
+  const live: CallLive = {
     paymentStatus: payment?.status ?? null,
     cancelled: call.cancelledAt !== null,
     safetyEnded: call.safetyEndedAt !== null,
@@ -45,4 +55,5 @@ export async function liveFor(userId: string, callId: string): Promise<CallLive 
     lastExtension: requests.last,
     addTime,
   };
+  return { live, call, role };
 }

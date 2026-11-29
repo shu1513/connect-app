@@ -1,14 +1,19 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { AudioSession, isTrackReference, LiveKitRoom, useConnectionState, useLocalParticipant, useRemoteParticipants, useTracks, VideoTrack } from "@livekit/react-native";
+import { AudioSession, isTrackReference, LiveKitRoom, useChat, useConnectionState, useLocalParticipant, useRemoteParticipants, useTracks, VideoTrack } from "@livekit/react-native";
 import { useKeepAwake } from "expo-keep-awake";
 import { StatusBar } from "expo-status-bar";
 import { usePreventScreenCapture } from "expo-screen-capture";
 import { ConnectionState, type DisconnectReason, Room, RoomEvent, Track } from "livekit-client";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Alert, Platform, Pressable, StyleSheet, Text, View } from "react-native";
+import { Alert, AppState, Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import type { AppPass, AppRoom } from "../../../src/lib/app-door/types";
+import type { AppMoreTime, AppPass, AppRoom } from "../../../src/lib/app-door/types";
+import { chatLines, hasNewChat, isAtFront, whenAppMoves } from "@/lib/during-rules";
 import { useWatch } from "@/lib/here";
+import { hideCallNotice, showCallNotice } from "@/room/call-notice";
+import { ChatPanel } from "@/room/chat";
+import { MoreTime, type MoreTimeChoice } from "@/room/more-time";
+import { QualityNotes } from "@/room/quality-notes";
 import { type } from "@/ui/theme";
 
 type Words = AppRoom["words"];
@@ -28,15 +33,24 @@ function NoPictures() {
 
 /**
  * Inside the call (plans/45-phone-apps/09-the-call.md): the other person large, oneself small in
- * a corner, and five buttons: microphone, camera, turn the camera around, loudspeaker or
- * earpiece, leave. "End call now" is one touch away, and asks once, saying what it costs.
+ * a corner, and six buttons: microphone, camera, turn the camera around, loudspeaker or
+ * earpiece, the chat, leave. "End call now" is one touch away, and asks once, saying what it costs.
  *
  * While this is on the screen the phone stays awake, and the screen is marked so that the
  * phone's own screenshots and screen recordings show black where the phone allows that. Nothing
  * here records anything, and nothing here decides anything about time or money: the server
  * counts from the video service's own messages.
+ *
+ * And what happens during the call (plans/45-phone-apps/09b-during-the-call.md): with the app not
+ * at the front, or the phone locked, the sound goes on and the camera goes off; an Android phone
+ * shows a notice for as long as the call lasts; the connection's grades are noted and sent in the
+ * background; more time is asked for and answered; and the two can write to each other.
  */
 export function InCall(props: {
+  /** The call, for the address its notes about the connection go to. */
+  callId: string;
+  /** The other person, as this person knows them: who a line of the chat is from. */
+  other: string;
   pass: AppPass;
   /** What the person chose in the check before entering. */
   choices: { camera: boolean; microphone: boolean };
@@ -50,6 +64,11 @@ export function InCall(props: {
   /** The booked start has not come yet: the question before "End call now" then says what such a press costs. */
   early: boolean;
   onProblem: (words: string) => void;
+  /** The pace of the notes about the connection, and the server's clock for them. */
+  quality: AppRoom["quality"];
+  serverNow: () => number;
+  /** More time, as the server says it right now, and what the screen holds about a press on its way. */
+  more: MoreTimeProps;
 }) {
   const { onLost } = props;
   // One room for this stay in the call.
@@ -63,6 +82,14 @@ export function InCall(props: {
       void AudioSession.stopAudioSession().catch(() => {});
     };
   }, []);
+
+  // Android: the notice of a call under way, for as long as the person is in the call. It is put up now, while the
+  // app is on the screen, and it is what lets the sound go on when the app is not (see call-notice.ts).
+  const { noticeTitle, noticeText } = props.words;
+  useEffect(() => {
+    showCallNotice({ title: noticeTitle, text: noticeText });
+    return hideCallNotice;
+  }, [noticeTitle, noticeText]);
 
   // The newest handler, without listening anew each time the screen around this redraws.
   const lost = useRef(onLost);
@@ -90,12 +117,16 @@ export function InCall(props: {
   return (
     <LiveKitRoom room={room} serverUrl={props.pass.serverUrl} token={props.pass.token} connect audio={props.choices.microphone} video={video} onError={failed}>
       {PICTURES_ALLOWED ? null : <NoPictures />}
-      <Stage words={props.words} clock={props.clock} early={props.early} onLeave={props.onLeave} onEndNow={props.onEndNow} onProblem={props.onProblem} />
+      <QualityNotes callId={props.callId} pace={props.quality} serverNow={props.serverNow} />
+      <Stage words={props.words} other={props.other} wantsCamera={props.choices.camera} wantsMicrophone={props.choices.microphone} clock={props.clock} early={props.early} more={props.more} onLeave={props.onLeave} onEndNow={props.onEndNow} onProblem={props.onProblem} />
     </LiveKitRoom>
   );
 }
 
-function Stage({ words, clock, early, onLeave, onEndNow, onProblem }: { words: Words; clock: { text: string; last: boolean }; early: boolean; onLeave: () => void; onEndNow: () => void; onProblem: (words: string) => void }) {
+/** More time, as the call's screen hands it in: the server's word, and what is on its way. */
+export type MoreTimeProps = { shown: AppMoreTime | null; added: string | null; notice: string | null; busy: string | null; answering: boolean; onAsk: (choice: MoreTimeChoice) => void; onAnswer: (id: string, accept: boolean) => void };
+
+function Stage({ words, other, wantsCamera, wantsMicrophone, clock, early, more, onLeave, onEndNow, onProblem }: { words: Words; other: string; wantsCamera: boolean; wantsMicrophone: boolean; clock: { text: string; last: boolean }; early: boolean; more: MoreTimeProps; onLeave: () => void; onEndNow: () => void; onProblem: (words: string) => void }) {
   const insets = useSafeAreaInsets();
   const watch = useWatch();
   const tracks = useTracks([Track.Source.Camera, Track.Source.ScreenShare]);
@@ -109,6 +140,48 @@ function Stage({ words, clock, early, onLeave, onEndNow, onProblem }: { words: W
   const [seen, setSeen] = useState(false);
   if (others.length > 0 && !seen) setSeen(true);
 
+  // With the app not at the front, or the phone locked: the sound goes on and the camera goes off. Coming back
+  // switches the camera on again only if it was on before (decision 1). What is done is decided by one plain rule
+  // (`whenAppMoves`), looked at whenever the app moves and whenever the camera or the microphone goes on or off.
+  // (Where the phone has not said yet where the app is, it is at the front: the person has just pressed "Join" in it.)
+  const [atFront, setAtFront] = useState(() => isAtFront(AppState.currentState ?? "active"));
+  useEffect(() => {
+    const listener = AppState.addEventListener("change", (state) => setAtFront(isAtFront(state)));
+    return () => listener.remove();
+  }, []);
+  const away = useRef(false);
+  // The person's own last choice for the microphone: what they entered with, then each press. A microphone the phone
+  // dropped while the app was away (a phone call took it, say) comes on again only if this says so.
+  const microphoneWanted = useRef(wantsMicrophone);
+  // The same for the camera: what comes back on is what the person last chose, not what the video kit said at the
+  // instant the app left (a press that was not carried out yet must not be undone by locking the phone).
+  const cameraWanted = useRef(wantsCamera);
+  useEffect(() => {
+    const step = whenAppMoves(away.current, { atFront, cameraOn: isCameraEnabled, cameraWanted: cameraWanted.current, microphoneOn: isMicrophoneEnabled, microphoneWanted: microphoneWanted.current });
+    away.current = step.away;
+    if (step.camera === "off") void localParticipant.setCameraEnabled(false).catch(() => {});
+    if (step.camera === "on") void localParticipant.setCameraEnabled(true, { facingMode: front ? "user" : "environment" }).catch(() => onProblem(words.cameraRefused));
+    if (step.microphone === "on") void localParticipant.setMicrophoneEnabled(true).catch(() => {});
+  }, [atFront, isCameraEnabled, isMicrophoneEnabled, localParticipant, front, onProblem, words.cameraRefused]);
+
+  // The chat is the video kit's own, the one the website's call screen has. It is listened to for the whole call,
+  // also while its panel is closed, so that nothing written meanwhile is missed. Nothing of it is kept.
+  const { chatMessages, send, isSending } = useChat();
+  const lines = chatLines(chatMessages, { you: words.chatYou, other });
+  const [chatOpen, setChatOpen] = useState(false);
+  /** How many lines there were when the chat was last looked at. */
+  const [chatSeen, setChatSeen] = useState(0);
+  if (chatOpen && chatSeen !== lines.length) setChatSeen(lines.length);
+  const chatNew = !chatOpen && hasNewChat(lines, chatSeen);
+  const write = useCallback(
+    (text: string) =>
+      send(text).then(
+        () => true,
+        () => false,
+      ),
+    [send],
+  );
+
   // What can be drawn: a picture that is really arriving, not one that is switched off.
   const drawn = tracks.filter(isTrackReference).filter((track) => !track.publication.isMuted && track.publication.track);
   const shared = drawn.find((track) => !track.participant.isLocal && track.source === Track.Source.ScreenShare);
@@ -119,10 +192,17 @@ function Stage({ words, clock, early, onLeave, onEndNow, onProblem }: { words: W
   const said = connection === ConnectionState.Reconnecting || connection === ConnectionState.SignalReconnecting ? words.reconnecting : others.length === 0 ? (seen ? words.left : words.notJoined) : shared ? words.sharing : !theirs ? words.otherCameraOff : null;
 
   async function microphone() {
+    microphoneWanted.current = !isMicrophoneEnabled;
     await localParticipant.setMicrophoneEnabled(!isMicrophoneEnabled).catch(() => onProblem(words.microphoneRefused));
   }
   async function camera() {
-    await localParticipant.setCameraEnabled(!isCameraEnabled, { facingMode: front ? "user" : "environment" }).catch(() => onProblem(words.cameraRefused));
+    const wanted = !isCameraEnabled;
+    cameraWanted.current = wanted;
+    await localParticipant.setCameraEnabled(wanted, { facingMode: front ? "user" : "environment" }).catch(() => {
+      // The phone refused: the camera is as it was, and that is what is kept.
+      cameraWanted.current = !wanted;
+      onProblem(words.cameraRefused);
+    });
   }
   async function turn() {
     const track = localParticipant.getTrackPublication(Track.Source.Camera)?.videoTrack;
@@ -183,6 +263,7 @@ function Stage({ words, clock, early, onLeave, onEndNow, onProblem }: { words: W
             {said}
           </Text>
         ) : null}
+        <MoreTime more={more.shown} added={more.added} notice={more.notice} busy={more.busy} answering={more.answering} onAsk={more.onAsk} onAnswer={more.onAnswer} />
       </View>
 
       <View style={[styles.bar, { paddingBottom: insets.bottom + 12 }]}>
@@ -190,16 +271,20 @@ function Stage({ words, clock, early, onLeave, onEndNow, onProblem }: { words: W
         <Round icon={isCameraEnabled ? "videocam" : "videocam-off"} label={isCameraEnabled ? words.cameraOn : words.cameraOff} off={!isCameraEnabled} onPress={() => void camera()} />
         <Round icon="camera-reverse" label={words.turnCamera} disabled={!isCameraEnabled || turning} onPress={() => void turn()} />
         <Round icon={loud ? "volume-high" : "ear"} label={loud ? words.loudspeaker : words.earpiece} onPress={() => void sound()} />
+        {/* Drawn light while the other person has written something that was not looked at yet. */}
+        <Round icon="chatbubble-ellipses" label={words.chat} says={chatNew ? words.chatNew : words.chat} off={chatNew} onPress={() => setChatOpen(true)} />
         <Round icon="exit-outline" label={words.leave} leave onPress={onLeave} />
       </View>
+
+      {chatOpen ? <ChatPanel words={words} lines={lines} sending={isSending} bottom={insets.bottom} onSend={write} onClose={() => setChatOpen(false)} /> : null}
     </View>
   );
 }
 
-/** One round button of the bar, with its words under it. */
-function Round({ icon, label, onPress, off = false, leave = false, disabled = false }: { icon: keyof typeof Ionicons.glyphMap; label: string; onPress: () => void; off?: boolean; leave?: boolean; disabled?: boolean }) {
+/** One round button of the bar, with its words under it. `says`: what a screen reader says, where that is more than the words under it. */
+function Round({ icon, label, says, onPress, off = false, leave = false, disabled = false }: { icon: keyof typeof Ionicons.glyphMap; label: string; says?: string; onPress: () => void; off?: boolean; leave?: boolean; disabled?: boolean }) {
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled }} disabled={disabled} onPress={onPress} style={[styles.button, disabled ? styles.dim : null]}>
+    <Pressable accessibilityRole="button" accessibilityLabel={says ?? label} accessibilityState={{ disabled }} disabled={disabled} onPress={onPress} style={[styles.button, disabled ? styles.dim : null]}>
       <View style={[styles.round, leave ? styles.roundLeave : off ? styles.roundOff : null]}>
         <Ionicons name={icon} size={24} color={off && !leave ? "#1c1917" : "#ffffff"} />
       </View>
@@ -222,11 +307,12 @@ const styles = StyleSheet.create({
   report: { minHeight: 44, justifyContent: "center", paddingHorizontal: 12, borderRadius: 999, borderWidth: 1, borderColor: "#fca5a5" },
   reportWords: { color: "#fecaca", fontSize: type.small, fontWeight: "700", lineHeight: 20 },
   said: { color: "#ffffff", fontSize: type.body, lineHeight: 22 },
-  bar: { position: "absolute", right: 0, bottom: 0, left: 0, flexDirection: "row", justifyContent: "space-around", alignItems: "flex-start", paddingTop: 12, paddingHorizontal: 8, backgroundColor: "rgba(12,10,9,0.55)" },
+  bar: { position: "absolute", right: 0, bottom: 0, left: 0, flexDirection: "row", justifyContent: "space-around", alignItems: "flex-start", paddingTop: 12, paddingHorizontal: 4, backgroundColor: "rgba(12,10,9,0.55)" },
   button: { flex: 1, alignItems: "center", gap: 4, minHeight: 44 },
   dim: { opacity: 0.4 },
   round: { width: 52, height: 52, borderRadius: 26, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(255,255,255,0.22)" },
   roundOff: { backgroundColor: "#ffffff" },
   roundLeave: { backgroundColor: "#dc2626" },
-  label: { color: "#ffffff", fontSize: 12, lineHeight: 15, textAlign: "center" },
+  // Six buttons share the width of a narrow phone: the longest word under one ("Microphone") must fit on a line of its own.
+  label: { color: "#ffffff", fontSize: 11, lineHeight: 14, textAlign: "center" },
 });

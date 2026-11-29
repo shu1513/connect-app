@@ -10,7 +10,12 @@
     "ios": {
       "icon": "./assets/expo.icon",
       "bundleIdentifier": "app.connect.mobile",
-      "supportsTablet": false
+      "supportsTablet": false,
+      "infoPlist": {
+        "UIBackgroundModes": [
+          "audio"
+        ]
+      }
     },
     "android": {
       "package": "app.connect.mobile",
@@ -60,6 +65,7 @@
       "expo-font",
       "./plugins/stripe-store-build",
       "./plugins/quiet-test-build",
+      "./plugins/call-notice",
       [
         "expo-build-properties",
         {

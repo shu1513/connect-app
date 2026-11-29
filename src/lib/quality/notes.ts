@@ -54,9 +54,14 @@ export async function saveNotes(input: {
  * pages, while the room is open and the call was not cancelled or stopped.
  * Gives back the status to answer with, and nothing else: the call screen
  * does not wait for it.
+ *
+ * `headers`: the request's own, for "did one of our own pages send this?". Null only from the
+ * phone app's address (/api/app/calls/[id]/quality): there the door for the app has already asked
+ * its own question in that one's place (src/lib/app-door/gate.ts), and every other check is this
+ * same code (plans/45-phone-apps/09b-during-the-call.md, decision 3).
  */
-export async function receiveNotes(input: { userId: string | null; callId: string; headers: { get(name: string): string | null }; text: string; now: Date }): Promise<number> {
-  if (!fromThisSite(input.headers)) return 403;
+export async function receiveNotes(input: { userId: string | null; callId: string; headers: { get(name: string): string | null } | null; text: string; now: Date }): Promise<number> {
+  if (input.headers && !fromThisSite(input.headers)) return 403;
   if (!input.userId) return 401;
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(input.callId)) return 404;
   const [call] = await db.select().from(schema.calls).where(eq(schema.calls.id, input.callId));
