@@ -128,6 +128,8 @@ export function NowPanel(props: { initial: Live; durations: readonly number[] })
         const response = await fetch("/api/host/now", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ heartbeat: true, place }) });
         if (!response.ok || asked !== switches.current) return;
         const state = (await response.json()) as State;
+        // (Reading the answer takes a moment too: a switch pressed meanwhile makes it an old answer.)
+        if (asked !== switches.current) return;
         if (state.on && state.mine) setConfirmedAt(clock());
         // The server says it is over (the time ran out, or the signs of life stopped for too long), or that the
         // period that runs now is another place's.

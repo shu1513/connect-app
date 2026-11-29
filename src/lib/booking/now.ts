@@ -90,7 +90,9 @@ export async function setAvailableNow(input: { hostId: string; minutes: number |
   }
   // Switched off (the button, or the place closing): anyone still waiting for an answer is told at once. Switched
   // on: a request left over from an earlier period is not part of this one, and ends the same way.
-  await endInstantRequestsOfAbsentHosts(now, hostId);
+  // (The switch itself is done by now: if the tidying-up fails, the helper's next pass does it, and the switch is not
+  // answered as failed.)
+  await endInstantRequestsOfAbsentHosts(now, hostId).catch((error) => console.error(`[now] the requests left over for host ${hostId} could not be ended at the switch; the helper will`, error));
   return stateOf(calendar, now, place);
 }
 
@@ -149,7 +151,9 @@ export async function liveForHost(hostId: string, now: Date, place: string | nul
     hostId,
     rows.map(({ booking }) => booking.customerId),
   );
-  const waiting = rows.filter(({ booking }) => may.has(booking.customerId));
+  // And only the requests of the period that runs: one left over from an earlier period can no longer be accepted,
+  // and is ended by the tidying-up. (A request and a period from before periods had names both have none.)
+  const waiting = rows.filter(({ booking }) => may.has(booking.customerId) && (booking.nowPeriod ?? null) === (calendar?.availablePeriod ?? null));
   // How other hosts have rated these customers (at most a handful of requests wait at once): one indexed question.
   const customers = [...new Set(waiting.map(({ booking }) => booking.customerId))];
   const ratings = await averagesFor(customers, "customer", now);

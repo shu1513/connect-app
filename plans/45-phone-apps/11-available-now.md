@@ -300,3 +300,31 @@ Not taken, with the reason:
 - *"Decline and block" does not say when a call still to come could not be cancelled.* The
   website's own step never did; it was moved as it was.
 - *Six smaller points,* most about the check scripts.
+
+## CodeRabbit (29 November 2026): twelve remarks, seven taken
+
+Taken:
+
+- *The phone's own readings could cancel each other on a slow connection,* as its signs of life
+  could before Astra's look: one reading at a time now. And a reading that was asked for during
+  an answer is done when the answer is over.
+- *The app's address answered about "whose period" without the phone's name.* It refuses that
+  now.
+- *A browser tab from before this update could start a period that its own closing cannot
+  end.* It is told to reload instead ("This page is out of date. Reload it, then switch on
+  again."); it can still keep alive and end a period that was running when the update came.
+- *If the tidying-up after a switch failed, the switch itself was answered as failed.* The
+  switch stands; the helper tidies up at its next pass.
+- *The host's list could show a request left over from an earlier period* until the tidying-up
+  had run. The list shows the requests of the period that runs.
+- *The website's panel could take an old answer for a new one* in the moment a switch was
+  pressed.
+
+Not taken, with the reason:
+
+- *Giving the app the call's number when the panel cannot be read after an accept:* a second
+  fault on top of a first; the call is on the host's home page as "Your next call".
+- *Reading the clock after the locks for a new request; the same boundary (15,000 or 15,001
+  milliseconds) in three places; a sign of life that waited on a lock bringing a lapsed period
+  back.* Each needs two things to meet in the same instant, and none can take or move money.
+- *The photo check script's line:* it reads the right file and passes.

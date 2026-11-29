@@ -94,6 +94,8 @@ export function NowProvider({ hosting, children }: { hosting: boolean; children:
   const beating = useRef(false);
   /** When the server last answered with how things stand. */
   const heardAt = useRef(0);
+  /** A reading is on its way. */
+  const looking = useRef(false);
   /** A reading was asked for while a step was under way: it is done when the step is over. */
   const owed = useRef(false);
   /** The requests this phone has already shown: each makes it vibrate once. */
@@ -175,8 +177,13 @@ export function NowProvider({ hosting, children }: { hosting: boolean; children:
       owed.current = true;
       return;
     }
+    // One reading at a time: on a slow connection a second question would only make the first one's answer count for nothing.
+    if (looking.current) return;
+    looking.current = true;
     const mine = ++newest.current;
-    take(await ask<AppNow>(`/api/app/now?place=${place}`), mine);
+    const heard = await ask<AppNow>(`/api/app/now?place=${place}`);
+    looking.current = false;
+    take(heard, mine);
   }, [place, take]);
 
   const set = useCallback(
@@ -221,10 +228,13 @@ export function NowProvider({ hosting, children }: { hosting: boolean; children:
         const again = ++newest.current;
         take(await ask<AppNow>(`/api/app/now?place=${place}`), again);
       }
-      owed.current = false;
+      if (owed.current) {
+        owed.current = false;
+        void look();
+      }
       return callId;
     },
-    [place, take],
+    [place, take, look],
   );
 
   // "Still here", only while a period this phone started runs, as often as the server says. Each answer is the
@@ -266,8 +276,10 @@ export function NowProvider({ hosting, children }: { hosting: boolean; children:
         if (kept.current) void tell("/api/app/now/off", { place, period: kept.current });
         setRead(null);
       } else if (state === "active" && (hosting || onScreen.current)) {
-        // Back at the front: the reading that is asked for now gets its own time to answer.
+        // Back at the front: the reading that is asked for now gets its own time to answer. (One that was on its
+        // way when the app left no longer counts, so it does not stand in this one's way.)
         heardAt.current = Date.now();
+        looking.current = false;
         void look();
       }
     });

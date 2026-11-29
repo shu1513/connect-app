@@ -37,6 +37,9 @@ export async function POST(request: Request) {
     if (body.heartbeat) return Response.json(await stillHere(user.id, now, place));
     const minutes = body.minutes === null ? null : Number(body.minutes);
     if (minutes !== null && !Number.isInteger(minutes)) return Response.json({ error: "Choose one of the offered durations." }, { status: 400 });
+    // A page loaded before periods had names cannot name its tab, and a period it started could not be ended by its
+    // closing. It may still keep alive and end a period that was running when the update came; it starts no new one.
+    if (minutes !== null && !place) return Response.json({ error: "This page is out of date. Reload it, then switch on again." }, { status: 409 });
     // (A page loaded before periods had names says `until` as it closes, and names no period and no place: it then
     // ends only a period without a name, which is one from its own time.)
     const named = typeof body.period === "string" && isUuid(body.period) ? body.period : null;
