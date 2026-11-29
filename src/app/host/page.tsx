@@ -7,6 +7,7 @@ import { hoursAndTimeOff } from "@/lib/booking/calendar";
 import { readNotice } from "@/lib/notice";
 import { formatMoney } from "@/lib/payments/access";
 import { getHostSettings, refreshPayoutsReady } from "@/lib/payments/hosts";
+import { PAYOUT_WORDS } from "@/lib/payments/payout-words";
 import { MAX_PRICE_PER_15_CENTS, topPriceOf } from "@/lib/payments/pricing";
 import { HOME_COUNTRY, HOST_COUNTRIES, hostCountryName } from "@/lib/profiles/countries";
 import { FREE_CANCEL_CHOICES_MINUTES } from "@/lib/payments/rules";
@@ -564,14 +565,14 @@ export default async function HostPage(props: PageProps<"/host">) {
       )}
 
       <section id="paid" className="mt-10 scroll-mt-4">
-        <h2 className="text-lg font-semibold">Getting paid</h2>
+        <h2 className="text-lg font-semibold">{PAYOUT_WORDS.title}</h2>
         {payoutsUnchecked && (
           <p className="mt-2 text-sm text-amber-700" data-payouts-unchecked>
-            We could not check your payout account with Stripe just now. What is shown here is what we last knew.
+            {PAYOUT_WORDS.lastKnown}
           </p>
         )}
         {!stripeConfigured() ? (
-          <p className="mt-2 text-sm opacity-70">Paid calls are switched off because Stripe is not set up.</p>
+          <p className="mt-2 text-sm opacity-70">{PAYOUT_WORDS.off}</p>
         ) : !profile ? (
           // The payout account is opened for the country on the profile, so the profile comes first. (Also for someone
           // who set payouts up before applying, which was possible once: their buttons would only be refused.)
@@ -581,7 +582,7 @@ export default async function HostPage(props: PageProps<"/host">) {
           </p>
         ) : settings.payoutsReady ? (
           <>
-            <p className="mt-2 text-sm text-green-700">Your payout account is ready. You can host paid calls.</p>
+            <p className="mt-2 text-sm text-green-700">{PAYOUT_WORDS.ready}</p>
             <p className="mt-1 text-sm opacity-70">
               You collect your earnings yourself, with the button below. The money for a call is ready 24 hours after the call ends, once
               the customer&apos;s payment has gone through. If the customer asks for a refund, it is ready 2 days after the call at the earliest, and only once you have answered them. You can
@@ -596,7 +597,7 @@ export default async function HostPage(props: PageProps<"/host">) {
             )}
             <form action={startPayoutSetup} className="mt-3">
               <button type="submit" className="text-sm underline underline-offset-2">
-                Update your payout details at Stripe
+                {PAYOUT_WORDS.update}
               </button>
             </form>
           </>
@@ -604,12 +605,12 @@ export default async function HostPage(props: PageProps<"/host">) {
           <>
             <p className="mt-2 text-sm">
               {settings.stripeAccountId
-                ? "Your payout account is not ready yet. Stripe may still be checking your details, which can take a few minutes: look at this page again. If Stripe needs something more from you, you can continue the setup below. If the setup cannot be continued, write to support."
-                : "To host paid calls, set up a payout account. Stripe collects your identity and bank details on its own secure pages; we never see them."}
+                ? PAYOUT_WORDS.notReady
+                : PAYOUT_WORDS.notStarted}
             </p>
             <form action={startPayoutSetup} className="mt-3">
               <button type="submit" className="rounded bg-blue-600 px-4 py-2 font-medium text-white">
-                {settings.stripeAccountId ? "Continue payout setup" : "Set up payouts"}
+                {settings.stripeAccountId ? PAYOUT_WORDS.goOn : PAYOUT_WORDS.setUp}
               </button>
             </form>
           </>

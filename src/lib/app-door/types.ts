@@ -1343,7 +1343,7 @@ export type AppNoticeOpened = { screen: "now" } | { screen: "requests" } | { scr
  */
 export type AppChoice = { value: string; label: string };
 /** `where`: where a step that is still to do is done. A screen of the app, or the website while the app has no screen for it; null for a step that is Connect's own. */
-export type AppHostingStep = { key: string; done: boolean; words: string; note: string | null; where: "profile" | "identity" | "accounts" | "website" | null };
+export type AppHostingStep = { key: string; done: boolean; words: string; note: string | null; where: "profile" | "identity" | "accounts" | "payouts" | "website" | null };
 /** A version of the Host Agreement that is announced and not yet in effect, in fixed words. */
 export type AppHostingComing = { name: string; version: string; words: string; link: string; href: string };
 export type AppHostingProfile = {
@@ -1431,3 +1431,12 @@ export type AppHostingAccounts = {
 };
 /** A step that was done: the sentence the website shows after the same step. The app then reads the whole answer again. */
 export type AppHostingDone = { said: string };
+
+/**
+ * A host's payout account at Stripe (plans/45-phone-apps/14b-outside-pages.md): where it stands,
+ * in the server's sentence; a second sentence when Stripe could not be asked and what is shown is
+ * only what was last known; and the one button there is, or none. Nothing about earnings.
+ */
+export type AppHostingPayouts = { title: string; words: string; lastKnown: string | null; button: string | null };
+/** Stripe's own page for the payout setup, which the app opens in the phone's browser sheet. */
+export type AppHostingPayoutsStart = { url: string };

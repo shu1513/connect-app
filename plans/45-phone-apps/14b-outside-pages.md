@@ -187,3 +187,82 @@ says "not ready yet" with "Continue payout setup".
    `/identity/done` does not (the website's own return page asks for a sign-in and tells the
    result)?
 3. Is anything in section 2 about earnings, or more than decision 1 needs?
+
+## Astra's check of the code-level plan (29 November 2026): "ready with changes", worked in
+
+Astra agrees: build the payout account now, reuse the ID screen, and keep signing in at
+TikTok and Meta (with the photo from TikTok) switched off in the app; a plain test address
+"cannot prove that the phone delivered a provider's ticket exclusively to Connect". The one
+public return page is sound. Where this section and the plan above disagree, this section wins.
+
+1. *What is put off is narrower than section 1 said.* Decision 4 is about when a thing is
+   switched ON, not about when it is built. The server's half of decision 2 can be tried
+   honestly now, with a made-up answer in the outside company's place: the return only
+   notes the result and attaches nothing, and attaching needs the very sign-in that started,
+   the ticket, the secret and a plain yes, once, for the purpose that was recorded.
+   **Taken as a second piece of this part,** after the payout account. The public hand-over
+   to the app and the app's own buttons stay unbuilt until the real address and the store
+   identities exist.
+2. *Stripe switched off, and when Stripe is asked.* The payout screen's reading first looks
+   whether the person has a profile, then whether Stripe is set up at all ("Paid calls are
+   switched off because Stripe is not set up.", no button). With no payout account begun it
+   says so without asking Stripe and without writing anything. With one, it asks Stripe
+   afresh and writes down what Stripe said, as the website's page does; if Stripe cannot be
+   asked, what was last known is shown and said to be only that. The Hosting screen's own
+   reading still writes nothing.
+3. *The phone opens only Stripe's own address for this* (checked on the phone, as for the ID
+   check), and if the browser sheet cannot be opened it uses the phone's ordinary browser,
+   for the payout account and for the ID check alike.
+4. *What the screen says after coming back is whatever the fresh reading says,* never a fixed
+   "not ready yet": a host whose account is ready may have opened Stripe's page only to
+   change her bank details. The same reading is made when the person comes back through our
+   page, closes the sheet by hand, or opens the screen later. A host always has a way to the
+   payout screen from Hosting, also when every step is done.
+
+**Smaller, taken:** both of Stripe's return addresses are the one fixed page; the app's list
+of where a step leads learns "payouts"; the phone test says plainly what could and could not
+be walked inside Stripe's own page.
+
+## As built, first piece: the payout account (29 November 2026)
+
+Built by the plan's builder in the desktop session. No new package, no migration.
+
+- **`src/lib/payments/payout-words.ts`** (with a test): where a payout account stands, in the
+  website's own sentences, and the three buttons' words. The website's Hosting page, its
+  return page and its button read them from there. Nothing about earnings, collecting or
+  the fee is in it.
+- **`src/lib/app-door/payouts.ts`**, **`GET /api/app/hosting/payouts`** and
+  **`POST /api/app/hosting/payouts/start`**, as section 2 and Astra's points 2 and 4 say:
+  no profile, Stripe switched off, no account begun (said without asking Stripe, nothing
+  written), an account begun (Stripe asked afresh, its answer written down; "what we last
+  knew" when it cannot be asked). Starting is the website's button, on the same functions.
+- **`/host/payouts-done`:** the one page Stripe sends a person back to. No sign-in, nothing
+  read from its address, nobody known, no result: "Return to the Connect app".
+- **The app:** `mobile/src/app/hosting/payouts.tsx`, reached from the Hosting screen by
+  every host (also when every step is done) and from the step "Set up payouts". It opens
+  only an address of Stripe's own (`https://connect.stripe.com`, seen on a real test link),
+  in the browser sheet, or in the phone's ordinary browser if the sheet cannot be opened
+  (`openOutside`, now also used by the ID check). Whenever the screen comes to the front it
+  asks the server afresh.
+- **A host's ID check** is part 06's screen; the step already leads to it.
+
+**Checked:** `scripts/app-hosting-check.ts` grew to 80 checks: no profile; a host with no
+account (Stripe not asked, nothing written); a paused account can look and cannot start;
+"Set up payouts" answered with Stripe's own page and nothing else, a test payout account
+opened for her (Stripe's test mode; removed again at the end); asked again, "not ready yet"
+with "Continue payout setup", written down; a fresh link at each press; the return page with
+no sign-in and with things in its address; nothing about a fee, a collection or a statement
+in any answer. Lint, the type check and the unit tests, website and app.
+
+**On the phones (29 November 2026).** iPhone simulator, with a host profile made for the
+walk: "Set up payouts" opens Stripe's own test page in the browser sheet
+(connect.stripe.com); closing the sheet without filling anything in, the app says "not ready
+yet" with "Continue payout setup"; Connect's return page, opened in the phone's browser,
+shows "Thank you" with one button, which opens the app at the payout screen. Android test
+phone, as the test host: "Your payout account is ready" with "Update your payout details at
+Stripe"; the press opens the phone's browser, which on this test phone stops at its own
+first-use screen (Google's terms, which the builder does not accept for the founder), as in
+part 06; back in the app the screen asks afresh. **So on Android the inside of Stripe's page
+was not walked.** The test payout account and the walk's profile were removed afterwards.
+
+**Not in this piece:** the server's half of proving an account by signing in (second piece).

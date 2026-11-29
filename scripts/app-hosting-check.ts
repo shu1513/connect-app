@@ -332,15 +332,60 @@ async function main() {
     }
 
     // ----------------------------------------------------------------------
-    console.log("\n8. What no answer holds");
+    console.log("\n8. The payout account at Stripe (Stripe's test mode)");
+    {
+      const { PAYOUT_WORDS } = await import("../src/lib/payments/payout-words");
+      const payouts = async (who: Person | null) => asApp("/api/app/hosting/payouts", { jar: who?.jar });
+      const start = (who: Person | null) => asApp("/api/app/hosting/payouts/start", { jar: who?.jar, body: {} });
+      const shape = (reply: Reply) => Object.keys((reply.json ?? {}) as object).sort().join(",");
+      const view = async (who: Person) => (await payouts(who)).json as { words: string; lastKnown: string | null; button: string | null };
+      check("someone with no profile is told to send their profile first, with no button, and cannot start", (await view(other)).words === PAYOUT_WORDS.needsProfile && (await view(other)).button === null && said(await start(other)).startsWith("refused: Send your host profile first.") && (await settingsOf(other)).stripeAccountId === null);
+      if (!process.env.STRIPE_SECRET_KEY?.startsWith("sk_test_")) console.log("  SKIPPED: the rest needs a Stripe test key, and none is set here");
+      else {
+        const before = await payouts(hana);
+        check("a host with no payout account yet: the website's sentence and \"Set up payouts\"; Stripe was not asked and nothing was written", (before.json as { words: string }).words === PAYOUT_WORDS.notStarted && (before.json as { button: string }).button === PAYOUT_WORDS.setUp && shape(before) === "button,lastKnown,title,words" && (await settingsOf(hana)).stripeAccountId === null && (await settingsOf(hana)).payoutsCheckedAt === null);
+        await db.update(schema.user).set({ pausedAt: new Date(), pausedReason: "a check" }).where(eq(schema.user.id, hana.id));
+        check("a paused account can look and cannot start", (await payouts(hana)).status === 200 && refusal(await start(hana)) === "paused" && (await settingsOf(hana)).stripeAccountId === null);
+        await db.update(schema.user).set({ pausedAt: null, pausedReason: null }).where(eq(schema.user.id, hana.id));
+        check("nobody is refused", refusal(await payouts(null)) === "not_signed_in" && refusal(await start(null)) === "not_signed_in");
+        const started = await start(hana);
+        const url = (started.json as { url?: string } | null)?.url ?? "";
+        check("\"Set up payouts\": answered with Stripe's own page and nothing else", started.status === 200 && shape(started) === "url" && new URL(url || "http://none").origin === "https://connect.stripe.com", `${started.status} ${url.slice(0, 40)}`);
+        const linked = await settingsOf(hana);
+        check("a payout account was opened at Stripe for her, and is hers", typeof linked.stripeAccountId === "string" && linked.stripeAccountId.startsWith("acct_"));
+        const after = await view(hana);
+        check("asked again: Stripe says not ready yet, with \"Continue payout setup\"; what Stripe said was written down", after.words === PAYOUT_WORDS.notReady && after.button === PAYOUT_WORDS.goOn && after.lastKnown === null && (await settingsOf(hana)).payoutsCheckedAt !== null && (await settingsOf(hana)).payoutsReady === false);
+        const again = await start(hana);
+        check("each press gives a fresh link for the same account", (again.json as { url?: string } | null)?.url !== url && (await settingsOf(hana)).stripeAccountId === linked.stripeAccountId);
+      }
+      const done = await asBrowser("/host/payouts-done", { jar: new Map() });
+      const doneWith = await asBrowser("/host/payouts-done?again=1&next=https%3A%2F%2Fexample.test", { jar: new Map() });
+      // (The framework writes the address it was asked for into the page's own bookkeeping; what counts is that no
+      // link, no forwarding and no sentence of the page is made from it.)
+      const links = (text: string) => [...text.matchAll(/<a\s[^>]*href="([^"]*)"/g)].map((found) => found[1]).join(",");
+      check("the page Stripe sends her back to needs no sign-in, and its one link leads into the app whatever its address carries", done.status === 200 && done.text.includes(PAYOUT_WORDS.back) && links(done.text) === "connect://hosting/payouts" && doneWith.status === 200 && links(doneWith.text) === "connect://hosting/payouts" && !doneWith.headers.location && !/http-equiv="refresh"/i.test(doneWith.text));
+    }
+
+    // ----------------------------------------------------------------------
+    console.log("\n9. What no answer holds");
     const all = answered.map((one) => one.text).join("\n");
     check("no answer of this run, a refusal included, says anything about a project, a contribution, a diary or a tip", answered.length > 40 && !/project|contribut|diary|\btips?\b/i.test(all));
-    check("and none has a field for earnings or for a membership", !/"(earnings|membership|memberships|collect[a-zA-Z]*|payout[a-zA-Z]*)"\s*:/.test(all));
+    check("and none has a field for earnings or for a membership", !/"(earnings|membership|memberships|collect[a-zA-Z]*|fee[a-zA-Z]*|statement)"\s*:/.test(all));
+    check("and none says anything about a fee, a collection or a statement", !/4\.9%|25 cents|collect your earnings|yearly statement/i.test(all));
     check("and none holds what a person at Connect typed", !all.includes(TYPED));
   } finally {
     // Everyone this run signed up, also one whose sign-up stopped half-way: found by this run's own email addresses.
     const mine = await db.select({ id: schema.user.id }).from(schema.user).where(like(schema.user.email, `apphosting-${RUN}-%`));
     const ids = [...new Set([...made, ...mine.map((one) => one.id), "-"])];
+    // The test payout accounts this run opened at Stripe go too (test mode only).
+    for (const one of await db.select({ accountId: schema.hostSettings.stripeAccountId }).from(schema.hostSettings).where(inArray(schema.hostSettings.userId, ids))) {
+      if (one.accountId && process.env.STRIPE_SECRET_KEY?.startsWith("sk_test_")) {
+        const { stripe } = await import("../src/lib/payments/stripe");
+        await stripe()
+          .accounts.del(one.accountId)
+          .catch(() => console.log(`  (the test payout account ${one.accountId} could not be removed at Stripe; it is a test account)`));
+      }
+    }
     await db.delete(schema.hostPhotoTries).where(inArray(schema.hostPhotoTries.userId, ids));
     await db.delete(schema.hostPhotos).where(inArray(schema.hostPhotos.userId, ids));
     await db.delete(schema.socialAccounts).where(inArray(schema.socialAccounts.userId, ids));
