@@ -15,6 +15,7 @@ import { bioSettings, isAutomatic } from "@/lib/profiles/bio-check";
 import { ownPhotoState } from "@/lib/profiles/photo";
 import { languageNames } from "@/lib/profiles/languages";
 import { PHOTO } from "@/lib/profiles/photo-rules";
+import { CANCEL_RULE_LABEL, gettingStarted, hostBoxWords, HOSTING_WORDS, topPriceWords } from "@/lib/profiles/hosting-words";
 import { ABOUT_MAX, NAME_MAX, NAME_MIN, sellerKindOf } from "@/lib/profiles/profiles";
 import { acceptedHostAgreementBefore, holdsHostAgreement, shownValue } from "@/legal/accept";
 import { comingVersions, dayInWords } from "@/legal/notices";
@@ -50,12 +51,6 @@ import { MembershipPart } from "./membership";
 
 export const metadata: Metadata = { title: "Hosting" };
 
-const RULE_LABEL: Record<number, string> = {
-  0: "Any time before the start (our default)",
-  60: "Until 1 hour before the start",
-  720: "Until 12 hours before the start",
-  1440: "Until 24 hours before the start",
-};
 
 export default async function HostPage(props: PageProps<"/host">) {
   const user = await requireUser("/host");
@@ -71,26 +66,22 @@ export default async function HostPage(props: PageProps<"/host">) {
   // The box's words follow what is missing. A host who has said business or private is only asked for the Host
   // Agreement: as "a new version" if she accepted an earlier one (part 2), and as the one thing missing if not.
   const agreementOnly = Boolean(profile) && !holdsAgreement && sellerKind !== null;
-  const boxWords = !agreementOnly
-    ? { title: "Two things we need from you", text: "Hosts on Connect accept the Host Agreement and say how they offer their calls. Please answer both below." }
-    : (await acceptedHostAgreementBefore(user.id))
-      ? { title: "The Host Agreement has a new version", text: "Please read the new version and accept it below. Your answer about how you offer calls is kept; you can change it here." }
-      : { title: "One thing we need from you", text: "Hosts on Connect accept the Host Agreement. Please read it and accept it below. Your answer about how you offer calls is kept; you can change it here." };
+  const boxWords = hostBoxWords({ agreementOnly, acceptedBefore: agreementOnly ? await acceptedHostAgreementBefore(user.id) : false });
   // A version of the Host Agreement whose day has not come: said here ahead of its day, as the email says it, also
   // to someone who is about to apply, beside the form that accepts today's version.
   const comingAgreements = comingVersions(new Date()).filter((one) => one.name === "host-agreement");
   const sellerChoice = (chosen: string | null) => (
     <fieldset className="text-sm">
-      <legend>Do you offer calls as a business, or as a private person?</legend>
+      <legend>{HOSTING_WORDS.sellerQuestion}</legend>
       <label className="mt-1 flex items-start gap-2">
         <input type="radio" name="sellerKind" value="private" required defaultChecked={chosen === "private"} className="mt-1" />
-        <span>As a private person</span>
+        <span>{HOSTING_WORDS.sellerPrivate}</span>
       </label>
       <label className="mt-1 flex items-start gap-2">
         <input type="radio" name="sellerKind" value="business" required defaultChecked={chosen === "business"} className="mt-1" />
-        <span>As a business (it is part of your work or trade, or you do it regularly to earn money)</span>
+        <span>{HOSTING_WORDS.sellerBusiness}</span>
       </label>
-      <span className="mt-1 block opacity-70">Your page shows this. In some countries a customer has more rights when buying from a business.</span>
+      <span className="mt-1 block opacity-70">{HOSTING_WORDS.sellerHint}</span>
     </fieldset>
   );
   const hostAgreementTick = (
@@ -147,36 +138,12 @@ export default async function HostPage(props: PageProps<"/host">) {
   const photoState = profile ? await ownPhotoState(user.id) : { photo: null, locked: false };
   const photoFromInstagram = Boolean(checkSettings.instagram) && socials.some((social) => social.network === "instagram" && social.confirmedAt);
   const photoFromTikTok = tiktokOn && socials.some((social) => social.network === "tiktok" && social.confirmedAt);
-  const steps: Array<{ done: boolean; text: string; note?: string; href?: string; go?: string }> = [
-    { done: Boolean(profile), text: "Fill in your profile and send it for approval.", href: "#profile", go: "Your host profile" },
-    { done: identity.passed, text: "Confirm who you are, with a photo of your ID and a selfie.", href: "/identity?next=%2Fhost", go: "Start the check" },
-    {
-      done: proven,
-      text: "Prove one social media account: Instagram, TikTok, YouTube or X.",
-      ...(profile ? { href: "#social", go: "Your social media accounts" } : { note: "You can do this once your profile is sent (step 1)." }),
-    },
-    {
-      done: profile?.status === "approved",
-      text: "We approve your page.",
-      note: !profile
-        ? "This comes after steps 1, 2 and 3."
-        : profile.status === "pending"
-          ? identity.passed && proven
-            ? "We look at every profile ourselves. You will get an email with the answer."
-            : !identity.passed && !proven
-              ? "We look at your profile once you have confirmed who you are (step 2) and proven one social media account (step 3)."
-              : !identity.passed
-                ? "We look at your profile once you have confirmed who you are (step 2)."
-                : "We look at your profile once you have proven one social media account (step 3)."
-          : profile.status === "declined"
-            ? "Not approved as it is. Change your profile below and we look at it again."
-            : profile.status === "suspended"
-              ? "Your page is suspended. Contact support if you think this is a mistake."
-              : undefined,
-    },
-    ...(paid ? [{ done: settings.payoutsReady, text: "Set up payouts, so you can be paid for calls.", href: "#paid", go: "Getting paid" }] : []),
-    { done: hours.length > 0, text: "Set up your calendar: your time zone, the call lengths you offer, and your hours.", href: "/host/calendar", go: "Your calendar" },
-  ];
+  // The list's own words are the app's too (src/lib/profiles/hosting-words.ts); where a line leads is this page's.
+  const stepHref = { profile: "#profile", identity: "/identity?next=%2Fhost", account: "#social", approval: undefined, payouts: "#paid", calendar: "/host/calendar" } as const;
+  const steps = gettingStarted({ status: profile?.status ?? null, identityPassed: identity.passed, proven, paid, payoutsReady: settings.payoutsReady, hasHours: hours.length > 0 }).map((step) => ({
+    ...step,
+    href: step.go ? stepHref[step.key] : undefined,
+  }));
   const allDone = steps.every((step) => step.done);
 
   return (
@@ -205,7 +172,7 @@ export default async function HostPage(props: PageProps<"/host">) {
 
       {user.paused && (
         <p className="mt-6 rounded border border-red-600 p-3 text-sm">
-          Your account is paused, so nobody can ask you for a call at the moment, whatever is set up below.{" "}
+          {HOSTING_WORDS.paused}{" "}
           <Link href="/paused" className="underline underline-offset-2">
             Why, and what to do
           </Link>
@@ -214,8 +181,8 @@ export default async function HostPage(props: PageProps<"/host">) {
 
       {!allDone && (
         <section className="mt-6 rounded border border-blue-600 p-4 text-sm">
-          <h2 className="text-base font-semibold">Getting started</h2>
-          <p className="mt-1 opacity-80">People can ask you for a call once every step here is done.</p>
+          <h2 className="text-base font-semibold">{HOSTING_WORDS.startTitle}</h2>
+          <p className="mt-1 opacity-80">{HOSTING_WORDS.startIntro}</p>
           <ol className="mt-3 space-y-2">
             {steps.map((step, index) => (
               <li key={step.text} className="flex gap-2">
@@ -285,9 +252,7 @@ export default async function HostPage(props: PageProps<"/host">) {
         <h2 className="text-lg font-semibold">Your host profile</h2>
         {!profile ? (
           <>
-            <p className="mt-2 text-sm opacity-70">
-              Fill this in to become a host. Your page becomes public once we have approved it.
-            </p>
+            <p className="mt-2 text-sm opacity-70">{HOSTING_WORDS.applyIntro}</p>
             <form action={createProfile} className="mt-3 max-w-md space-y-3">
               <label className="block text-sm">
                 Display name (what people see)
@@ -296,9 +261,7 @@ export default async function HostPage(props: PageProps<"/host">) {
               <label className="block text-sm">
                 Handle (the address of your page: /h/your_handle)
                 <input name="handle" type="text" required minLength={3} maxLength={30} pattern="[A-Za-z0-9_]+" autoCapitalize="none" className={field} />
-                <span className="mt-1 block opacity-70">
-                  3 to 30 letters, numbers and underscores. Choose carefully: only support can change it later.
-                </span>
+                <span className="mt-1 block opacity-70">{HOSTING_WORDS.handleHint}</span>
               </label>
               <label className="block text-sm">
                 About you (up to {ABOUT_MAX} characters)
@@ -306,7 +269,7 @@ export default async function HostPage(props: PageProps<"/host">) {
               </label>
               <LanguagePicker chosen={[]} />
               <label className="block text-sm">
-                Price per 15 minutes, in US dollars (at least $5)
+                {HOSTING_WORDS.priceLabel}
                 <input name="price" type="number" min={5} max={MAX_PRICE_PER_15_CENTS / 100} step="0.01" defaultValue="20" required className={field} />
               </label>
               <label className="block text-sm">
@@ -321,11 +284,7 @@ export default async function HostPage(props: PageProps<"/host">) {
                     </option>
                   ))}
                 </select>
-                <span className="mt-1 block opacity-70">
-                  For now, hosts can only be paid in these countries. Choose carefully: this cannot be changed later, because your payout account is
-                  opened for this country. Outside the United States: your price and your earnings are in US dollars, and Stripe pays you in your
-                  own money at its exchange rate of that moment.
-                </span>
+                <span className="mt-1 block opacity-70">{HOSTING_WORDS.countryHint}</span>
               </label>
               {sellerChoice(null)}
               {hostAgreementTick}
@@ -337,18 +296,18 @@ export default async function HostPage(props: PageProps<"/host">) {
         ) : (
           <>
             <p className="mt-2 text-sm">
-              {profile.status === "pending" && "Waiting for approval. Your page is not public yet."}
-              {profile.status === "declined" && "Your profile was not approved. You can change it below and it will be looked at again."}
-              {profile.status === "suspended" && "Your profile has been suspended and is not public. Contact support if you think this is a mistake."}
+              {profile.status === "pending" && HOSTING_WORDS.pending}
+              {profile.status === "declined" && HOSTING_WORDS.declined}
+              {profile.status === "suspended" && HOSTING_WORDS.suspended}
               {(profile.status === "declined" || profile.status === "suspended") && profile.decidedReason && (
                 <span className="mt-1 block" data-decided-reason>
                   The reason: {profile.decidedReason}
                 </span>
               )}
-              {profile.status === "approved" && profile.hidden && "Your profile is approved, but hidden by you. Nobody can find it."}
+              {profile.status === "approved" && profile.hidden && HOSTING_WORDS.approvedHidden}
               {profile.status === "approved" && !profile.hidden && (
                 <>
-                  Your page is public:{" "}
+                  {HOSTING_WORDS.approvedPublic}{" "}
                   <Link href={`/h/${profile.handle}`} className="underline underline-offset-2">
                     /h/{profile.handle}
                   </Link>
@@ -363,7 +322,7 @@ export default async function HostPage(props: PageProps<"/host">) {
               <label className="block text-sm">
                 Display name
                 <input name="displayName" type="text" defaultValue={profile.displayName} required minLength={NAME_MIN} maxLength={NAME_MAX} className={field} />
-                <span className="mt-1 block opacity-70">Changing your display name sends your profile for approval again.</span>
+                <span className="mt-1 block opacity-70">{HOSTING_WORDS.displayNameHint}</span>
               </label>
               <label className="block text-sm">
                 About you (up to {ABOUT_MAX} characters)
@@ -373,24 +332,24 @@ export default async function HostPage(props: PageProps<"/host">) {
                 {savedLanguages.length > 0 ? (
                   <span className="opacity-70">{`Saved languages: ${savedLanguages.join(", ")}`}</span>
                 ) : (
-                  "You have not chosen your languages yet. Tick the ones you can hold a call in, so people know they can talk with you."
+                  HOSTING_WORDS.languagesNone
                 )}
               </p>
               <LanguagePicker chosen={profile.languages} />
               {sellerChoice(sellerKind)}
               <label className="block text-sm">
-                Price per 15 minutes, in US dollars (at least $5)
+                {HOSTING_WORDS.priceLabel}
                 {/* A host from before free calls were taken away is shown the lowest price, and must save one. */}
                 <input name="price" type="number" min={5} max={topPriceOf(profile) / 100} step="0.01" defaultValue={(Math.max(profile.pricePer15Cents, 500) / 100).toFixed(2)} required className={field} />
                 {/* Only a host the founder gave a higher top price than everyone's is told about it (plans/48). */}
                 {profile.topPricePer15Cents !== null && (
                   <span className="mt-1 block text-sm" data-top-price>
-                    Your price can be up to {formatMoney(topPriceOf(profile))} per 15 minutes.
+                    {topPriceWords(formatMoney(topPriceOf(profile)))}
                   </span>
                 )}
                 {profile.pricePer15Cents === 0 && (
                   <span className="mt-1 block text-sm" data-free-no-more>
-                    You can no longer set a price of zero. Saving this form sets your price for new requests to at least $5 per 15 minutes. Requests and calls already made keep their price.
+                    {HOSTING_WORDS.freeNoMore}
                   </span>
                 )}
               </label>
@@ -401,7 +360,7 @@ export default async function HostPage(props: PageProps<"/host">) {
             <form action={setHidden} className="mt-3">
               <input type="hidden" name="hidden" value={profile.hidden ? "no" : "yes"} />
               <button type="submit" className="text-sm underline underline-offset-2">
-                {profile.hidden ? "Stop hiding my profile" : "Hide my profile (calls already booked still happen)"}
+                {profile.hidden ? HOSTING_WORDS.stopHiding : HOSTING_WORDS.hide}
               </button>
             </form>
           </>
@@ -678,36 +637,31 @@ export default async function HostPage(props: PageProps<"/host">) {
       <ProjectPart hostId={user.id} />
 
       <section className="mt-10">
-        <h2 className="text-lg font-semibold">Your cancelling rule</h2>
-        <p className="mt-2 text-sm opacity-70">
-          How long before the start can a customer cancel for free? After that, cancelling costs them the full booked
-          price, and you can still choose to refund them. You can always cancel your own calls for free before they start.
-        </p>
+        <h2 className="text-lg font-semibold">{HOSTING_WORDS.cancelTitle}</h2>
+        <p className="mt-2 text-sm opacity-70">{HOSTING_WORDS.cancelIntro}</p>
         <form action={saveCancelRule} className="mt-3 space-y-2">
           {FREE_CANCEL_CHOICES_MINUTES.map((minutes) => (
             <label key={minutes} className="flex items-center gap-2 text-sm">
               <input type="radio" name="freeCancelMinutes" value={minutes} defaultChecked={settings.freeCancelMinutes === minutes} />
-              {RULE_LABEL[minutes]}
+              {CANCEL_RULE_LABEL[minutes]}
             </label>
           ))}
           <button type="submit" className="mt-2 rounded border border-neutral-500 px-3 py-1.5 text-sm">
-            Save rule
+            {HOSTING_WORDS.cancelSave}
           </button>
         </form>
       </section>
 
       <section className="mt-10">
-        <h2 className="text-lg font-semibold">Who can ask you for a call</h2>
+        <h2 className="text-lg font-semibold">{HOSTING_WORDS.verifiedTitle}</h2>
         <form action={saveVerifiedOnly} className="mt-3 space-y-2">
           <label className="flex items-start gap-2 text-sm">
             <input type="checkbox" name="verifiedOnly" defaultChecked={settings.verifiedOnly} className="mt-1" />
-            <span>Only people who have confirmed their ID can ask me for a call.</span>
+            <span>{HOSTING_WORDS.verifiedLabel}</span>
           </label>
           <p className="text-sm opacity-70">
-            We check a photo ID and a matching selfie through Stripe. You see only that the check was passed (&quot;ID confirmed&quot; next
-            to the person&apos;s name), never the ID or the name on it. Fewer people may ask you for calls. Requests already waiting stay;
-            you can decline them.
-            {profile?.pricePer15Cents === 0 ? " Your calls are free, so everyone who asks already has to confirm their ID." : ""}
+            {HOSTING_WORDS.verifiedHint}
+            {profile?.pricePer15Cents === 0 ? HOSTING_WORDS.verifiedFree : ""}
           </p>
           <button type="submit" className="rounded border border-neutral-500 px-3 py-1.5 text-sm">
             Save

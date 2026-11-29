@@ -1,0 +1,262 @@
+/**
+ * Testing tool: Hosting from the phone app (plans/45-phone-apps/14-becoming-a-host.md, first
+ * piece): the Hosting screen's answer, applying to host, changing a profile, the box for a host
+ * who still owes an answer, hiding, and the two rules a host sets. It asks the app running on
+ * this computer the way the phone app does.
+ *
+ * It checks each rule with its sentence, that what only the website's form itself checked is
+ * checked for the app too, that a paused account can read and cannot change, and that nothing
+ * about a project, a contribution, a diary or a tip, and no reason typed by a person at Connect,
+ * is in any answer.
+ *
+ * It empties the table of attempt limits as it goes, so it only runs against a database made for
+ * checking (its name must end in "_check"). It removes what it made.
+ *
+ * Usage: DATABASE_URL=…/something_check npx tsx scripts/app-hosting-check.ts [--app=http://localhost:3000]
+ */
+import { config } from "dotenv";
+config({ path: ".env.local", quiet: true });
+
+import { randomBytes, randomUUID } from "node:crypto";
+import http from "node:http";
+import { and, desc, eq, inArray, like, sql } from "drizzle-orm";
+import { APP_ORIGIN } from "../src/lib/auth-rules";
+import { APP_HEADER, SIGN_IN_HEADER } from "../src/lib/app-door/rules";
+import type { AppHosting, AppHostingDone, Refusal } from "../src/lib/app-door/types";
+import { TERMS_VERSION } from "../src/lib/terms";
+import { requireLocalDatabase } from "./local-only";
+
+const BASE = process.argv.find((arg) => arg.startsWith("--app="))?.slice("--app=".length).replace(/\/$/, "") ?? "http://localhost:3000";
+const RUN = randomUUID().slice(0, 8);
+
+let failures = 0;
+function check(label: string, ok: boolean, detail = "") {
+  console.log(`${ok ? "  ok  " : " FAIL "} ${label}${detail ? `  (${detail})` : ""}`);
+  if (!ok) failures++;
+}
+
+type Jar = Map<string, string>;
+type Reply = { status: number; json: unknown; text: string; headers: http.IncomingHttpHeaders };
+
+/**
+ * One request sent exactly as given, with nothing added. (The usual `fetch` of this tool adds a
+ * browser-like mark of its own to every request, which a phone app does not send, and which the
+ * door rightly refuses.)
+ */
+function plain(path: string, options: { body?: unknown; headers?: Record<string, string>; jar?: Jar } = {}): Promise<Reply> {
+  const url = new URL(path.startsWith("http") ? path : `${BASE}${path}`);
+  const payload = options.body !== undefined ? JSON.stringify(options.body) : undefined;
+  const headers: Record<string, string> = { ...options.headers };
+  if (payload !== undefined) {
+    headers["content-type"] = "application/json";
+    headers["content-length"] = String(Buffer.byteLength(payload));
+  }
+  return new Promise((resolve, reject) => {
+    const request = http.request(url, { method: payload !== undefined ? "POST" : "GET", headers }, (response) => {
+      const chunks: Buffer[] = [];
+      response.on("data", (chunk: Buffer) => chunks.push(chunk));
+      response.on("end", () => {
+        const text = Buffer.concat(chunks).toString("utf8");
+        for (const cookie of response.headers["set-cookie"] ?? []) {
+          const [pair, ...attributes] = cookie.split(";");
+          const at = pair.indexOf("=");
+          const name = pair.slice(0, at).trim();
+          const value = pair.slice(at + 1);
+          if (!value || attributes.some((a) => /^\s*max-age=0\s*$/i.test(a))) options.jar?.delete(name);
+          else options.jar?.set(name, value);
+        }
+        let json: unknown = null;
+        try {
+          json = JSON.parse(text);
+        } catch {
+          // not JSON
+        }
+        resolve({ status: response.statusCode ?? 0, json, text, headers: response.headers });
+      });
+    });
+    request.on("error", reject);
+    if (payload !== undefined) request.write(payload);
+    request.end();
+  });
+}
+const asCookie = (jar: Jar) => [...jar].map(([name, value]) => `${name}=${value}`).join("; ");
+/** Everything the door answered with a yes in this run, to be read at the end for words the apps must not have. */
+const answered: Array<{ path: string; text: string }> = [];
+/** A request the way the phone app sends it: to the door with its sign-in in the app's own header, to the login tool as the kit does. */
+async function asApp(path: string, options: { body?: unknown; jar?: Jar } = {}): Promise<Reply> {
+  const kept = options.jar?.size ? asCookie(options.jar) : null;
+  const headers: Record<string, string> = { [APP_HEADER]: "android 1.0.0" };
+  if (path.startsWith("/api/app/")) {
+    if (kept) headers[SIGN_IN_HEADER] = kept;
+  } else {
+    headers["expo-origin"] = APP_ORIGIN;
+    if (kept) headers.cookie = kept;
+  }
+  const reply = await plain(path, { ...options, headers });
+  if (path.startsWith("/api/app/") && reply.status === 200) answered.push({ path, text: reply.text });
+  return reply;
+}
+/** A request the way a browser on our own site sends it. */
+function asBrowser(path: string, options: { body?: unknown; jar?: Jar } = {}): Promise<Reply> {
+  const headers: Record<string, string> = { origin: BASE, "sec-fetch-site": "same-origin", "sec-fetch-mode": "cors", "sec-fetch-dest": "empty" };
+  if (options.jar?.size) headers.cookie = asCookie(options.jar);
+  return plain(path, { ...options, headers });
+}
+const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+const refusal = (reply: Reply) => (reply.json as Refusal | null)?.error?.code ?? `no code, status ${reply.status}`;
+
+
+async function main() {
+  requireLocalDatabase();
+  const setting = new URL(process.env.DATABASE_URL ?? "");
+  for (const override of ["database", "dbname", "host", "hostaddr", "port", "service"]) {
+    if (setting.searchParams.has(override)) throw new Error(`DATABASE_URL must name its database in the address itself, not with "?${override}=".`);
+  }
+  const { db, schema } = await import("../src/db");
+  const [{ name: database }] = (await db.execute(sql`select current_database() as name`)) as unknown as { name: string }[];
+  if (!database.endsWith("_check")) throw new Error(`This script empties the attempt limits, so it only runs against a database made for checking (a name ending in "_check"), not "${database}".`);
+  const up = await asBrowser("/login").catch(() => null);
+  if (!up || up.status !== 200) throw new Error(`The app is not running at ${BASE}. Start it first.`);
+  await db.delete(schema.rateLimit);
+  const { HOSTING_WORDS } = await import("../src/lib/profiles/hosting-words");
+  const { currentVersion } = await import("../src/legal/versions");
+
+  const now = new Date();
+  const made: string[] = [];
+  /** Signs up the app's way, confirms the email in a browser, finishes "18 and terms" (pretended), and signs in the app's way. */
+  async function newPerson(name: string) {
+    await db.delete(schema.rateLimit);
+    const person = { name: `Hoster ${name} ${RUN}`, email: `apphosting-${RUN}-${name}@example.test`, password: randomBytes(12).toString("base64url"), jar: new Map() as Jar };
+    await asApp("/api/auth/sign-up/email", { body: { name: person.name, email: person.email, password: person.password, callbackURL: `${BASE}/welcome` } });
+    let link = "";
+    for (let i = 0; i < 25 && !link; i++) {
+      const found = await db.select().from(schema.emailOutbox).where(and(eq(schema.emailOutbox.to, person.email), like(schema.emailOutbox.subject, "%Confirm your email%"))).orderBy(desc(schema.emailOutbox.createdAt));
+      link = found[0]?.body.match(/https?:\/\/\S+/)?.[0] ?? "";
+      if (!link) await pause(200);
+    }
+    if (!link) throw new Error(`No confirmation email for ${person.email}`);
+    await asBrowser(link, { jar: new Map() });
+    const [row] = await db.select().from(schema.user).where(eq(schema.user.email, person.email));
+    made.push(row.id);
+    await db.update(schema.user).set({ adultConfirmedAt: now, termsAcceptedAt: now, termsVersion: TERMS_VERSION, timeZone: "America/New_York" }).where(eq(schema.user.id, row.id));
+    const signIn = await asApp("/api/auth/sign-in/email", { body: { email: person.email, password: person.password }, jar: person.jar });
+    if (signIn.status !== 200) throw new Error(`Could not sign in ${person.email} the app's way: ${signIn.status}`);
+    return { ...person, id: row.id };
+  }
+  type Person = Awaited<ReturnType<typeof newPerson>>;
+  const read = async (who: Person) => (await asApp("/api/app/hosting", { jar: who.jar })).json as AppHosting;
+  const step = (who: Person | null, name: string, body: Record<string, unknown>) => asApp(`/api/app/hosting/${name}`, { jar: who?.jar, body });
+  const said = (reply: Reply) => (reply.status === 200 ? (reply.json as AppHostingDone).said : `refused: ${(reply.json as Refusal | null)?.error?.message ?? reply.status}`);
+  const profileOf = async (who: Person) => (await db.select().from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, who.id)))[0];
+  const settingsOf = async (who: Person) => (await db.select().from(schema.hostSettings).where(eq(schema.hostSettings.userId, who.id)))[0];
+
+  try {
+    const hana = await newPerson("hana");
+    const other = await newPerson("other");
+    const handle = `Ah${RUN}hana`;
+    const today = currentVersion("host-agreement", new Date()).version;
+
+    // ----------------------------------------------------------------------
+    console.log("\n1. The Hosting screen, for someone who is not a host yet");
+    const empty = await read(hana);
+    check("someone who is not signed in is refused", (await asApp("/api/app/hosting")).status !== 200);
+    check("no profile, and \"Getting started\" with five steps, none done", empty.profile === null && empty.start?.steps.map((one) => one.key).join(",") === "profile,identity,account,approval,calendar" && empty.start.steps.every((one) => !one.done));
+    check("the profile and the ID check are done in the app; the account and the calendar on the website for now; approval is Connect's own", empty.start?.steps.map((one) => one.where).join(",") === "profile,identity,website,,website" && empty.start.onWebsite === HOSTING_WORDS.onWebsite);
+    check("the Host Agreement to accept: its name, today's version and the link to exactly that version", empty.agreements.length === 1 && empty.agreements[0].name === "host-agreement" && empty.agreements[0].version === today && empty.agreements[0].href.includes(today) && empty.box === null);
+    check("the form's limits and sentences are the server's: the name starts as the person's own, the price at $20", empty.form.name.start === hana.name && empty.form.price.start === "20.00" && empty.form.price.label === HOSTING_WORDS.priceLabel && empty.form.handle.min === 3 && empty.form.handle.max === 30 && empty.form.countries.length > 20 && empty.form.languages.length > 40 && empty.form.languagesMost === 5);
+    check("the two rules as they stand for someone new: free cancelling any time, anyone may ask", empty.rules.cancel.chosen === 0 && empty.rules.cancel.choices.length === 4 && empty.rules.verified.on === false);
+    check("reading wrote nothing: no settings row was made", (await settingsOf(hana)) === undefined);
+    check("the answer has these parts and no other", Object.keys(empty).sort().join(",") === "agreements,box,coming,form,paused,profile,rules,seller,start");
+
+    // ----------------------------------------------------------------------
+    console.log("\n2. Applying");
+    const form = { displayName: `Hana Hosting ${RUN}`, handle, about: "I talk about gardens.", price: "20", country: "US", languages: ["en"], sellerKind: "private", agreed: true, agreements: empty.agreements.map(({ name, version }) => ({ name, version })) };
+    check("without the tick: refused, also when a version was sent along", said(await step(hana, "apply", { ...form, agreed: false })) === "refused: Please tick the box to accept the Host Agreement.");
+    const stale = said(await step(hana, "apply", { ...form, agreements: [{ name: "host-agreement", version: "2001-01-01" }] }));
+    check("with a version that is not today's: refused, and told that the documents have changed", stale.startsWith("refused: ") && /changed|again/i.test(stale), stale);
+    check("a tick with no version at all: refused", said(await step(hana, "apply", { ...form, agreements: [] })).startsWith("refused: "));
+    check("without \"business or private\": refused", said(await step(hana, "apply", { ...form, sellerKind: undefined })) === "refused: Please say whether you offer calls as a business or as a private person.");
+    check("a handle with a leading @ or a space, as the website's form would not send it: refused as typed", said(await step(hana, "apply", { ...form, handle: `@${handle}` })) === `refused: ${HOSTING_WORDS.handleAsTyped}` && said(await step(hana, "apply", { ...form, handle: ` ${handle}` })) === `refused: ${HOSTING_WORDS.handleAsTyped}`);
+    check("a price under $5, and one with a fraction of a cent: refused, never rounded", said(await step(hana, "apply", { ...form, price: "4.99" })) === "refused: Your price must be at least $5.00 per 15 minutes." && said(await step(hana, "apply", { ...form, price: "20.005" })) === "refused: The price must be a whole number of cents.");
+    check("no language, a country that is not on the list, a name that is too long as typed: each refused", said(await step(hana, "apply", { ...form, languages: [] })) === "refused: Choose at least one language you can hold a call in." && said(await step(hana, "apply", { ...form, country: "ZZ" })).startsWith("refused: Choose the country") && said(await step(hana, "apply", { ...form, displayName: `${"a".repeat(50)}   ` })).startsWith("refused: Your display name must be"));
+    check("nothing was written by any of these", (await profileOf(hana)) === undefined);
+    check("a paused account cannot apply", await (async () => {
+      await db.update(schema.user).set({ pausedAt: new Date(), pausedReason: "a check" }).where(eq(schema.user.id, hana.id));
+      const reply = await step(hana, "apply", form);
+      const view = await read(hana);
+      await db.update(schema.user).set({ pausedAt: null, pausedReason: null }).where(eq(schema.user.id, hana.id));
+      return refusal(reply) === "paused" && view.paused === HOSTING_WORDS.paused && (await profileOf(hana)) === undefined;
+    })());
+    const applied = await step(hana, "apply", form);
+    const written = await profileOf(hana);
+    const [accepted] = await db.select().from(schema.agreementAcceptances).where(and(eq(schema.agreementAcceptances.userId, hana.id), eq(schema.agreementAcceptances.document, "host-agreement")));
+    check("applied: the website's sentence, a profile waiting for approval, the handle in small letters", said(applied) === HOSTING_WORDS.applied && written?.status === "pending" && written.handle === handle.toLowerCase() && written.pricePer15Cents === 2000 && written.country === "US" && written.sellerKind === "private");
+    check("the Host Agreement is recorded as accepted, in the version the app was shown", accepted?.version === today && accepted.occasion === "host_application");
+    const after = await read(hana);
+    check("the screen now shows the profile, waiting, with step 1 done", after.profile?.status === "pending" && after.profile.words === HOSTING_WORDS.pending && after.profile.reason === null && after.profile.page === null && after.start?.steps[0].done === true && after.seller.chosen === "private" && after.box === null);
+    check("applying a second time, and another person asking for the same handle: refused", said(await step(hana, "apply", form)) === "refused: You already have a host profile." && said(await step(other, "apply", { ...form, displayName: `Other ${RUN}` })) === "refused: That handle is not available.");
+
+    // ----------------------------------------------------------------------
+    console.log("\n3. Changing the profile");
+    const change = { displayName: form.displayName, about: "Gardens, and tomatoes.", price: "25.50", languages: ["en", "fr"], sellerKind: "business" };
+    check("without \"business or private\": refused (the app's form always asks it)", said(await step(hana, "profile", { ...change, sellerKind: undefined })) === "refused: Please say whether you offer calls as a business or as a private person.");
+    check("a change is saved with the website's sentence; a handle or a country sent along changes neither", said(await step(hana, "profile", { ...change, handle: "somethingelse", country: "FR" })) === HOSTING_WORDS.saved && (await profileOf(hana)).pricePer15Cents === 2550 && (await profileOf(hana)).handle === handle.toLowerCase() && (await profileOf(hana)).country === "US" && (await profileOf(hana)).sellerKind === "business" && (await profileOf(hana)).languages.join(",") === "en,fr");
+    check("a price above the top price: refused with the server's sentence", /^refused: Your price can be at most \$/.test(said(await step(hana, "profile", { ...change, price: "999999" }))));
+    await db.update(schema.hostProfiles).set({ status: "approved" }).where(eq(schema.hostProfiles.userId, hana.id));
+    const approved = await read(hana);
+    check("approved: her page is named, and the button offers to hide it", approved.profile?.page === `/h/${handle.toLowerCase()}` && approved.profile.words === HOSTING_WORDS.approvedPublic && approved.profile.hide === HOSTING_WORDS.hide);
+    await step(hana, "profile", { ...change, about: "Only the text changed." });
+    check("a change that keeps the name leaves an approved profile approved", (await profileOf(hana)).status === "approved");
+    await step(hana, "profile", { ...change, displayName: `Hana Renamed ${RUN}` });
+    check("a new display name sends an approved profile for approval again", (await profileOf(hana)).status === "pending");
+    const TYPED = `typed-by-the-team-${RUN}`;
+    await db.update(schema.hostProfiles).set({ status: "declined", decidedReason: TYPED }).where(eq(schema.hostProfiles.userId, hana.id));
+    const declined = await asApp("/api/app/hosting", { jar: hana.jar });
+    check("declined with a reason: the app is told where the reason can be read, never the reason itself", (declined.json as AppHosting).profile?.reason === HOSTING_WORDS.reasonElsewhere && (declined.json as AppHosting).profile?.words === HOSTING_WORDS.declined && !declined.text.includes(TYPED));
+    await step(hana, "profile", { ...change, displayName: `Hana Renamed ${RUN}` });
+    check("sent again after a decline: waiting once more, and the old reason is gone", (await profileOf(hana)).status === "pending" && (await profileOf(hana)).decidedReason === null && (await read(hana)).profile?.reason === null);
+
+    // ----------------------------------------------------------------------
+    console.log("\n4. The box for a host who still owes an answer");
+    await db.update(schema.hostProfiles).set({ sellerKind: null }).where(eq(schema.hostProfiles.userId, hana.id));
+    const owing = await read(hana);
+    check("a host who has not said \"business or private\" is asked in the box", owing.box?.title === "Two things we need from you" && owing.seller.chosen === null);
+    check("the box without the tick: refused", said(await step(hana, "box", { sellerKind: "private", agreed: false, agreements: owing.agreements })) === "refused: Please tick the box to accept the Host Agreement.");
+    check("answered: saved, and the box is gone", said(await step(hana, "box", { sellerKind: "private", agreed: true, agreements: owing.agreements.map(({ name, version }) => ({ name, version })) })) === HOSTING_WORDS.boxSaved && (await read(hana)).box === null && (await profileOf(hana)).sellerKind === "private");
+    check("someone with no profile cannot answer the box", said(await step(other, "box", { sellerKind: "private", agreed: true, agreements: owing.agreements.map(({ name, version }) => ({ name, version })) })) === "refused: You do not have a host profile yet.");
+
+    // ----------------------------------------------------------------------
+    console.log("\n5. Hiding, and the two rules");
+    check("hide without a plain yes or no: refused, nothing changed", said(await step(hana, "hidden", {})) === `refused: ${HOSTING_WORDS.needsYesOrNo}` && said(await step(hana, "hidden", { hidden: "yes" })) === `refused: ${HOSTING_WORDS.needsYesOrNo}` && (await profileOf(hana)).hidden === false);
+    check("hidden, and shown again, each with the website's sentence", said(await step(hana, "hidden", { hidden: true })) === HOSTING_WORDS.nowHidden && (await profileOf(hana)).hidden === true && (await read(hana)).profile?.hide === HOSTING_WORDS.stopHiding && said(await step(hana, "hidden", { hidden: false })) === HOSTING_WORDS.nowShown && (await profileOf(hana)).hidden === false);
+    check("someone with no profile cannot hide one, and is not told that they did", said(await step(other, "hidden", { hidden: true })) === "refused: You do not have a host profile yet.");
+    check("a cancelling rule that is not on the list, or none: refused", said(await step(hana, "cancel-rule", { minutes: 45 })) === `refused: ${HOSTING_WORDS.cancelRuleChoose}` && said(await step(hana, "cancel-rule", {})) === `refused: ${HOSTING_WORDS.cancelRuleChoose}` && said(await step(hana, "cancel-rule", { minutes: "60" })) === `refused: ${HOSTING_WORDS.cancelRuleChoose}`);
+    check("a listed one is saved, and shown as chosen", said(await step(hana, "cancel-rule", { minutes: 60 })) === HOSTING_WORDS.cancelRuleSaved && (await settingsOf(hana)).freeCancelMinutes === 60 && (await read(hana)).rules.cancel.chosen === 60);
+    check("\"verified customers only\" without a plain yes or no: refused; with one: saved both ways", said(await step(hana, "verified-only", {})) === `refused: ${HOSTING_WORDS.needsYesOrNo}` && said(await step(hana, "verified-only", { on: true })) === HOSTING_WORDS.verifiedOn && (await read(hana)).rules.verified.on === true && said(await step(hana, "verified-only", { on: false })) === HOSTING_WORDS.verifiedOff && (await settingsOf(hana)).verifiedOnly === false);
+    check("the two rules can be set before applying, as on the website", said(await step(other, "cancel-rule", { minutes: 720 })) === HOSTING_WORDS.cancelRuleSaved && (await read(other)).rules.cancel.chosen === 720);
+    check("a step that does not exist, and a step by nobody: refused", refusal(await step(hana, "project", {})) === "not_found" && (await step(null, "hidden", { hidden: true })).status !== 200);
+
+    // ----------------------------------------------------------------------
+    console.log("\n6. What no answer holds");
+    const all = answered.map((one) => one.text).join("\n");
+    check("no answer of this run says anything about a project, a contribution, a diary or a tip", answered.length > 10 && !/project|contribut|diary|\btips?\b/i.test(all));
+    check("and none holds what a person at Connect typed", !all.includes(TYPED));
+  } finally {
+    const ids = made.length ? made : ["-"];
+    await db.delete(schema.agreementAcceptances).where(inArray(schema.agreementAcceptances.userId, ids));
+    await db.delete(schema.hostSettings).where(inArray(schema.hostSettings.userId, ids));
+    await db.delete(schema.hostProfiles).where(inArray(schema.hostProfiles.userId, ids));
+    await db.delete(schema.emailOutbox).where(like(schema.emailOutbox.to, `apphosting-${RUN}-%`));
+    await db.delete(schema.user).where(inArray(schema.user.id, ids));
+    await db.delete(schema.rateLimit);
+  }
+
+  console.log(failures === 0 ? "\nAll checks passed." : `\n${failures} check(s) FAILED.`);
+  process.exit(failures === 0 ? 0 : 1);
+}
+
+main().catch((error) => {
+  // The error's own words, never the whole error: it can carry what was sent, or a line of the database's.
+  console.error(error instanceof Error ? error.message : String(error));
+  process.exit(1);
+});

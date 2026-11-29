@@ -8,10 +8,11 @@ import { db, schema } from "@/db";
 import { setVerifiedOnly } from "@/lib/booking/bookings";
 import { withNotice } from "@/lib/notice";
 import { collectEarnings } from "@/lib/payments/collect";
-import { ensurePayoutAccount, getHostSettings, payoutSetupLink, PayoutSetupError, publicAppUrl } from "@/lib/payments/hosts";
+import { ensurePayoutAccount, payoutSetupLink, PayoutSetupError, publicAppUrl } from "@/lib/payments/hosts";
 import { MoneyError } from "@/lib/payments/operations";
-import { FREE_CANCEL_CHOICES_MINUTES } from "@/lib/payments/rules";
 import { isAutomatic } from "@/lib/profiles/bio-check";
+import { priceCents, saveCancelRuleFor } from "@/lib/profiles/hosting-steps";
+import { HOSTING_WORDS } from "@/lib/profiles/hosting-words";
 import {
   addSocialName,
   answerHostBox,
@@ -38,7 +39,7 @@ function back(text: string): never {
 function problem(error: unknown): string {
   if (error instanceof ProfileError) return error.message;
   console.error("[profiles] action failed", error);
-  return "Something went wrong. Nothing was changed. Please try again.";
+  return HOSTING_WORDS.wentWrong;
 }
 
 /** Sends the host to Stripe's own form to set up (or finish setting up) their payout account. */
@@ -87,14 +88,8 @@ export async function collectEarningsAction(formData: FormData) {
 /** The host chooses how long before the start cancelling is free. Applies to calls created from now on. */
 export async function saveCancelRule(formData: FormData) {
   const user = await requireActiveUser();
-  const minutes = Number(formData.get("freeCancelMinutes"));
-  if (!(FREE_CANCEL_CHOICES_MINUTES as readonly number[]).includes(minutes)) back("Choose one of the listed cancelling rules.");
-  await getHostSettings(user.id);
-  await db
-    .update(schema.hostSettings)
-    .set({ freeCancelMinutes: minutes, updatedAt: new Date() })
-    .where(eq(schema.hostSettings.userId, user.id));
-  back("Your cancelling rule was saved. It applies to calls created from now on.");
+  if (!(await saveCancelRuleFor(user.id, Number(formData.get("freeCancelMinutes"))))) back(HOSTING_WORDS.cancelRuleChoose);
+  back(HOSTING_WORDS.cancelRuleSaved);
 }
 
 /** The host chooses whether only people who have confirmed their ID can ask for a call. Applies to new requests. */
@@ -102,12 +97,7 @@ export async function saveVerifiedOnly(formData: FormData) {
   const user = await requireActiveUser();
   const on = formData.get("verifiedOnly") === "on";
   await setVerifiedOnly(user.id, on);
-  back(on ? "Saved. From now on, only people who have confirmed their ID can ask you for a call." : "Saved. Anyone can ask you for a call again.");
-}
-
-function priceCents(formData: FormData): number {
-  const dollars = Number(formData.get("price") || 0);
-  return Number.isFinite(dollars) ? Math.round(dollars * 100) : -1;
+  back(on ? HOSTING_WORDS.verifiedOn : HOSTING_WORDS.verifiedOff);
 }
 
 /** Every language box that was ticked, as the form sent it. What is allowed is decided where the profile is written. */
@@ -124,14 +114,14 @@ export async function createProfile(formData: FormData) {
       handle: String(formData.get("handle") ?? ""),
       displayName: String(formData.get("displayName") ?? ""),
       about: String(formData.get("about") ?? ""),
-      pricePer15Cents: priceCents(formData),
+      pricePer15Cents: priceCents(formData.get("price")),
       country: String(formData.get("country") ?? ""),
       languages: tickedLanguages(formData),
       sellerKind: String(formData.get("sellerKind") ?? ""),
       // The Host Agreement as the form showed it; nothing when its box was not ticked.
       agreements: formData.get("hostAgreement") === "on" ? readShown(formData.get("shown")) : null,
     });
-    notice = "Your host profile was sent for approval. It becomes public once it is approved.";
+    notice = HOSTING_WORDS.applied;
   } catch (error) {
     notice = problem(error);
   }
@@ -145,12 +135,12 @@ export async function saveProfile(formData: FormData) {
     await updateHostProfile(user.id, {
       displayName: String(formData.get("displayName") ?? ""),
       about: String(formData.get("about") ?? ""),
-      pricePer15Cents: priceCents(formData),
+      pricePer15Cents: priceCents(formData.get("price")),
       languages: tickedLanguages(formData),
       // Business or private, when the form asked it (it always does; a form from before this existed does not).
       sellerKind: formData.has("sellerKind") ? String(formData.get("sellerKind")) : undefined,
     });
-    notice = "Your host profile was saved.";
+    notice = HOSTING_WORDS.saved;
   } catch (error) {
     notice = problem(error);
   }
@@ -163,7 +153,7 @@ export async function answerHostBoxAction(formData: FormData) {
   let notice: string;
   try {
     await answerHostBox(user.id, { sellerKind: String(formData.get("sellerKind") ?? ""), agreements: formData.get("hostAgreement") === "on" ? readShown(formData.get("shown")) : null });
-    notice = "Thank you. That is saved.";
+    notice = HOSTING_WORDS.boxSaved;
   } catch (error) {
     notice = problem(error);
   }
@@ -174,7 +164,7 @@ export async function setHidden(formData: FormData) {
   const user = await requireActiveUser();
   const hidden = formData.get("hidden") === "yes";
   await setProfileHidden(user.id, hidden);
-  back(hidden ? "Your profile is now hidden. Calls already booked still happen." : "Your profile is no longer hidden.");
+  back(hidden ? HOSTING_WORDS.nowHidden : HOSTING_WORDS.nowShown);
 }
 
 export async function addSocial(formData: FormData) {

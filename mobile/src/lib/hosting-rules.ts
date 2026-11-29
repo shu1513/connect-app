@@ -1,0 +1,72 @@
+/**
+ * The plain logic of the Hosting screens in the app
+ * (plans/45-phone-apps/14-becoming-a-host.md): checking the server's answer before a screen reads
+ * it, and putting together what a form sends. No phone in it, so it can be tested on its own.
+ *
+ * No rule about a profile is here: no lowest price, no length of a name, no list of countries.
+ * The app shows what it is sent, and the server says what is wrong with what was typed.
+ */
+import type { AppAgreement, AppChoice, AppHosting } from "../../../src/lib/app-door/types";
+
+const isThing = (value: unknown): value is Record<string, unknown> => value !== null && typeof value === "object" && !Array.isArray(value);
+const isText = (value: unknown): value is string => typeof value === "string";
+const isTextOrNull = (value: unknown): value is string | null => value === null || typeof value === "string";
+const isTexts = (value: unknown): value is string[] => Array.isArray(value) && value.every(isText);
+const isChoices = (value: unknown): value is AppChoice[] => Array.isArray(value) && value.every((one) => isThing(one) && isText(one.value) && isText(one.label));
+const isLimit = (value: unknown): value is number => typeof value === "number" && Number.isInteger(value) && value >= 0;
+
+/** Whether the server's answer for the Hosting screens is whole. Anything else is treated as not reached. */
+export function isHosting(value: unknown): value is AppHosting {
+  if (!isThing(value) || !isTextOrNull(value.paused)) return false;
+  const { start, agreements, coming, box, seller, profile, form, rules } = value;
+  if (start !== null) {
+    if (!isThing(start) || !isText(start.title) || !isText(start.intro) || !isText(start.onWebsite) || !Array.isArray(start.steps)) return false;
+    if (!start.steps.every((step) => isThing(step) && isText(step.key) && typeof step.done === "boolean" && isText(step.words) && isTextOrNull(step.note) && (step.where === null || step.where === "profile" || step.where === "identity" || step.where === "website"))) return false;
+  }
+  if (!Array.isArray(agreements) || !agreements.every((one) => isThing(one) && isText(one.name) && isText(one.title) && isText(one.version) && isText(one.href))) return false;
+  if (!Array.isArray(coming) || !coming.every((one) => isThing(one) && isText(one.version) && isText(one.words) && isText(one.link) && isText(one.href))) return false;
+  if (box !== null && !(isThing(box) && isText(box.title) && isText(box.words))) return false;
+  if (!isThing(seller) || !isText(seller.question) || !isChoices(seller.choices) || !isText(seller.hint) || !isTextOrNull(seller.chosen)) return false;
+  if (profile !== null) {
+    if (!isThing(profile) || !isText(profile.status) || !isText(profile.words) || !isTextOrNull(profile.reason) || !isTextOrNull(profile.page)) return false;
+    if (!isText(profile.handle) || !isText(profile.country) || !isText(profile.displayName) || !isText(profile.about) || !isTexts(profile.languages) || !isTexts(profile.languageNames) || typeof profile.hidden !== "boolean" || !isText(profile.hide)) return false;
+  }
+  if (!isThing(form) || !isText(form.intro) || !isText(form.tick) || !isText(form.forGood) || !isChoices(form.countries) || !isText(form.countryHint) || !isChoices(form.languages) || !isLimit(form.languagesMost) || !isText(form.languagesNone)) return false;
+  if (!isThing(form.name) || !isLimit(form.name.max) || !isText(form.name.hint) || !isText(form.name.start) || !isThing(form.handle) || !isLimit(form.handle.max) || !isText(form.handle.hint) || !isThing(form.about) || !isLimit(form.about.max)) return false;
+  if (!isThing(form.price) || !isText(form.price.label) || !isText(form.price.start) || !isTexts(form.price.notes)) return false;
+  if (!isThing(rules) || !isThing(rules.cancel) || !isThing(rules.verified)) return false;
+  const { cancel, verified } = rules;
+  if (!isText(cancel.title) || !isText(cancel.intro) || !isText(cancel.save) || !isLimit(cancel.chosen) || !Array.isArray(cancel.choices) || !cancel.choices.every((one) => isThing(one) && isLimit(one.minutes) && isText(one.label))) return false;
+  return isText(verified.title) && isText(verified.label) && isText(verified.hint) && typeof verified.on === "boolean";
+}
+
+/** What the form holds while it is being filled in. Everything as typed: the server tidies and judges it. */
+export type ProfileForm = { displayName: string; handle: string; about: string; price: string; country: string; languages: string[]; sellerKind: string | null; agreed: boolean };
+
+/** The form as it starts: empty for someone who applies, the profile as it stands for a host. */
+export function startOf(hosting: AppHosting): ProfileForm {
+  const { profile, form, seller } = hosting;
+  return { displayName: form.name.start, handle: "", about: profile?.about ?? "", price: form.price.start, country: "", languages: profile?.languages ?? [], sellerKind: seller.chosen, agreed: false };
+}
+
+/** A language ticked or unticked. Past the most the server allows, a further tick does nothing: the server would refuse it. */
+export function tickLanguage(chosen: readonly string[], code: string, most: number): string[] {
+  if (chosen.includes(code)) return chosen.filter((one) => one !== code);
+  return chosen.length >= most ? [...chosen] : [...chosen, code];
+}
+
+/** The documents the app showed, as they go back with a tick: each one's name and version, and nothing else. */
+export const shownOf = (agreements: readonly AppAgreement[]) => agreements.map(({ name, version }) => ({ name, version }));
+
+/** What "Send for approval" sends. The tick decides whether any version goes along. */
+export function applyBody(form: ProfileForm, agreements: readonly AppAgreement[]): Record<string, unknown> {
+  return { displayName: form.displayName, handle: form.handle, about: form.about, price: form.price, country: form.country, languages: form.languages, sellerKind: form.sellerKind ?? undefined, agreed: form.agreed, agreements: form.agreed ? shownOf(agreements) : [] };
+}
+
+/** What "Save profile" sends: never the handle or the country, which cannot be changed. */
+export function changeBody(form: ProfileForm): Record<string, unknown> {
+  return { displayName: form.displayName, about: form.about, price: form.price, languages: form.languages, sellerKind: form.sellerKind ?? undefined };
+}
+
+/** The words beside the agreement's tick: the server's own start, then each document by its title. */
+export const tickWords = (start: string, agreements: readonly AppAgreement[]) => `${start} ${agreements.map((one) => one.title).join(", ")}.`;

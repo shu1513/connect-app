@@ -301,12 +301,14 @@ export async function answerHostBox(userId: string, input: { sellerKind: string;
   if (!input.agreements) throw new ProfileError("Please tick the box to accept the Host Agreement.");
   const sellerKind = checkedSellerKind(input.sellerKind);
   const agreements = input.agreements;
-  const now = new Date();
   try {
     await db.transaction(async (tx) => {
       await openPersonIn(tx, userId);
       const [profile] = await tx.select({ userId: schema.hostProfiles.userId }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, userId)).for("update");
       if (!profile) throw new ProfileError("You do not have a host profile yet.");
+      // The clock is read with both locks held, as applying does it: an answer that waited across the midnight a new
+      // Host Agreement takes effect is judged by the moment it writes, and never records the version of the day before.
+      const now = new Date();
       await acceptHostAgreementIn(tx, { userId, shown: agreements, occasion: "host_new_version", now });
       await tx.update(schema.hostProfiles).set({ sellerKind, updatedAt: now }).where(eq(schema.hostProfiles.userId, userId));
     });

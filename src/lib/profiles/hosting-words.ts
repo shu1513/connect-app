@@ -1,0 +1,148 @@
+/**
+ * The words of the Hosting page that the website and the phone app both say
+ * (plans/45-phone-apps/14-becoming-a-host.md, section 3 of the code-level plan): the list
+ * "Getting started", the box at the top for a host who still owes an answer, "business or
+ * private", where a profile stands, and the sentence each step answers with.
+ *
+ * One file, so that the two can never drift apart. Plain words with no database, pinned by a
+ * test. Nothing here is about a project, a contribution, a diary or a tip.
+ */
+
+export const HOSTING_WORDS = {
+  startTitle: "Getting started",
+  startIntro: "People can ask you for a call once every step here is done.",
+
+  // "Business or private" (plans/46, decision 10).
+  sellerQuestion: "Do you offer calls as a business, or as a private person?",
+  sellerPrivate: "As a private person",
+  sellerBusiness: "As a business (it is part of your work or trade, or you do it regularly to earn money)",
+  sellerHint: "Your page shows this. In some countries a customer has more rights when buying from a business.",
+
+  // The forms.
+  applyIntro: "Fill this in to become a host. Your page becomes public once we have approved it.",
+  handleHint: "3 to 30 letters, numbers and underscores. Choose carefully: only support can change it later.",
+  countryHint:
+    "For now, hosts can only be paid in these countries. Choose carefully: this cannot be changed later, because your payout account is opened for this country. Outside the United States: your price and your earnings are in US dollars, and Stripe pays you in your own money at its exchange rate of that moment.",
+  displayNameHint: "Changing your display name sends your profile for approval again.",
+  languagesNone: "You have not chosen your languages yet. Tick the ones you can hold a call in, so people know they can talk with you.",
+  priceLabel: "Price per 15 minutes, in US dollars (at least $5)",
+  freeNoMore: "You can no longer set a price of zero. Saving this form sets your price for new requests to at least $5 per 15 minutes. Requests and calls already made keep their price.",
+  hide: "Hide my profile (calls already booked still happen)",
+  stopHiding: "Stop hiding my profile",
+
+  // Where a profile stands.
+  pending: "Waiting for approval. Your page is not public yet.",
+  declined: "Your profile was not approved. You can change it below and it will be looked at again.",
+  suspended: "Your profile has been suspended and is not public. Contact support if you think this is a mistake.",
+  approvedHidden: "Your profile is approved, but hidden by you. Nobody can find it.",
+  approvedPublic: "Your page is public:",
+
+  // What each step answers with.
+  applied: "Your host profile was sent for approval. It becomes public once it is approved.",
+  saved: "Your host profile was saved.",
+  boxSaved: "Thank you. That is saved.",
+  nowHidden: "Your profile is now hidden. Calls already booked still happen.",
+  nowShown: "Your profile is no longer hidden.",
+  cancelRuleChoose: "Choose one of the listed cancelling rules.",
+  cancelRuleSaved: "Your cancelling rule was saved. It applies to calls created from now on.",
+  verifiedOn: "Saved. From now on, only people who have confirmed their ID can ask you for a call.",
+  verifiedOff: "Saved. Anyone can ask you for a call again.",
+  wentWrong: "Something went wrong. Nothing was changed. Please try again.",
+
+  // The two rules a host sets.
+  cancelTitle: "Your cancelling rule",
+  cancelIntro:
+    "How long before the start can a customer cancel for free? After that, cancelling costs them the full booked price, and you can still choose to refund them. You can always cancel your own calls for free before they start.",
+  cancelSave: "Save rule",
+  verifiedTitle: "Who can ask you for a call",
+  verifiedLabel: "Only people who have confirmed their ID can ask me for a call.",
+  verifiedHint:
+    "We check a photo ID and a matching selfie through Stripe. You see only that the check was passed (\"ID confirmed\" next to the person's name), never the ID or the name on it. Fewer people may ask you for calls. Requests already waiting stay; you can decline them.",
+  verifiedFree: " Your calls are free, so everyone who asks already has to confirm their ID.",
+  paused: "Your account is paused, so nobody can ask you for a call at the moment, whatever is set up below.",
+
+  // Said by the phone app only (plans/45-phone-apps/14-becoming-a-host.md).
+  /** In place of what a person at Connect typed when a profile was declined or suspended (decision 6a). */
+  reasonElsewhere: "The reason is in the email we sent you, and on the website.",
+  /** For a step whose screen the app does not have yet. */
+  onWebsite: "This is done on Connect's website for now, under \"Hosting\".",
+  payoutsLastKnown: "This shows what Connect last knew about your payout account.",
+  agreementTick: "I have read and accept the",
+  handleForGood: "Your handle and your country cannot be changed later.",
+  // What the website's form itself will not let a person send.
+  handleAsTyped: "A handle is 3 to 30 letters, numbers and underscores.",
+  needsYesOrNo: "Something was missing. Nothing was changed. Please try again.",
+} as const;
+
+/** The cancelling rule's choices, in words. */
+export const CANCEL_RULE_LABEL: Record<number, string> = {
+  0: "Any time before the start (our default)",
+  60: "Until 1 hour before the start",
+  720: "Until 12 hours before the start",
+  1440: "Until 24 hours before the start",
+};
+
+/** A coming version of the Host Agreement, said ahead of its day. Fixed words: never the version's own summary, which is free text. */
+export const comingAgreementWords = (day: string, hasProfile: boolean) =>
+  `A new version of the Host Agreement takes effect on ${day}. ${hasProfile ? "From that day this page asks you to accept it." : "If you apply before that day you accept today's version, and from that day this page asks you to accept the new one."}`;
+export const COMING_AGREEMENT_LINK = "Read the new version";
+
+/** Only a host the founder gave a higher top price than everyone's is told about it (plans/48). */
+export const topPriceWords = (amount: string) => `Your price can be up to ${amount} per 15 minutes.`;
+
+/**
+ * The box at the top of the Hosting page, for a host who must still accept the Host Agreement or
+ * say "business or private". The words follow what is missing: a host who has said business or
+ * private is only asked for the agreement, as "a new version" if she accepted an earlier one, and
+ * as the one thing missing if not.
+ */
+export function hostBoxWords(owed: { agreementOnly: boolean; acceptedBefore: boolean }): { title: string; text: string } {
+  if (!owed.agreementOnly) return { title: "Two things we need from you", text: "Hosts on Connect accept the Host Agreement and say how they offer their calls. Please answer both below." };
+  return owed.acceptedBefore
+    ? { title: "The Host Agreement has a new version", text: "Please read the new version and accept it below. Your answer about how you offer calls is kept; you can change it here." }
+    : { title: "One thing we need from you", text: "Hosts on Connect accept the Host Agreement. Please read it and accept it below. Your answer about how you offer calls is kept; you can change it here." };
+}
+
+/** What "Getting started" is worked out from. All of it is already stored. */
+export type StartFacts = {
+  /** null: no profile yet. */
+  status: string | null;
+  identityPassed: boolean;
+  /** One social media account is confirmed. */
+  proven: boolean;
+  /** Her price is above zero, so she needs a payout account. */
+  paid: boolean;
+  payoutsReady: boolean;
+  hasHours: boolean;
+};
+
+/** Which step a line is, for whoever draws it: the website links to its own places, the app to its screens. */
+export type StartStep = { key: "profile" | "identity" | "account" | "approval" | "payouts" | "calendar"; done: boolean; text: string; note?: string; go?: string };
+
+/** "Getting started": what a new host has to do before anyone can ask for a call, in order. */
+export function gettingStarted(facts: StartFacts): StartStep[] {
+  const has = facts.status !== null;
+  const approvalNote = !has
+    ? "This comes after steps 1, 2 and 3."
+    : facts.status === "pending"
+      ? facts.identityPassed && facts.proven
+        ? "We look at every profile ourselves. You will get an email with the answer."
+        : !facts.identityPassed && !facts.proven
+          ? "We look at your profile once you have confirmed who you are (step 2) and proven one social media account (step 3)."
+          : !facts.identityPassed
+            ? "We look at your profile once you have confirmed who you are (step 2)."
+            : "We look at your profile once you have proven one social media account (step 3)."
+      : facts.status === "declined"
+        ? "Not approved as it is. Change your profile below and we look at it again."
+        : facts.status === "suspended"
+          ? "Your page is suspended. Contact support if you think this is a mistake."
+          : undefined;
+  return [
+    { key: "profile", done: has, text: "Fill in your profile and send it for approval.", go: "Your host profile" },
+    { key: "identity", done: facts.identityPassed, text: "Confirm who you are, with a photo of your ID and a selfie.", go: "Start the check" },
+    { key: "account", done: facts.proven, text: "Prove one social media account: Instagram, TikTok, YouTube or X.", ...(has ? { go: "Your social media accounts" } : { note: "You can do this once your profile is sent (step 1)." }) },
+    { key: "approval", done: facts.status === "approved", text: "We approve your page.", note: approvalNote },
+    ...(facts.paid ? [{ key: "payouts" as const, done: facts.payoutsReady, text: "Set up payouts, so you can be paid for calls.", go: "Getting paid" }] : []),
+    { key: "calendar", done: facts.hasHours, text: "Set up your calendar: your time zone, the call lengths you offer, and your hours.", go: "Your calendar" },
+  ];
+}

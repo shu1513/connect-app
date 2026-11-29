@@ -69,6 +69,9 @@ function Opened() {
           {/* Memberships, the host's side: her membership with her members, and what a change to it would do. */}
           <Stack.Screen name="host-membership/index" />
           <Stack.Screen name="host-membership/change" />
+          {/* Hosting: what a person still needs, their profile and its form, and the rules a host sets. */}
+          <Stack.Screen name="hosting/index" />
+          <Stack.Screen name="hosting/profile" />
           <Stack.Screen name="requests" />
           <Stack.Screen name="now" />
           <Stack.Screen name="calls/[id]" />
