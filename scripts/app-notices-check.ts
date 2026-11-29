@@ -541,8 +541,9 @@ async function main() {
       await runBookingJobs(new Date());
       const { callId } = await B.accept({ bookingId: third.id, hostId: hana.id, now: new Date() });
       const [call] = await db.select().from(schema.calls).where(eq(schema.calls.id, callId));
-      const yes = (await rowsOf(lee.id, "request_answered")).find((row) => row.aboutId === third.id);
-      check("an accepted request: one alert for the customer, worth sending until the call starts", yes?.variant === "accepted" && yes.expiresAt?.getTime() === call.startsAt.getTime());
+      const yeses = (await rowsOf(lee.id, "request_answered")).filter((row) => row.aboutId === third.id);
+      const yes = yeses[0];
+      check("an accepted request: one alert for the customer, worth sending until the call starts", yeses.length === 1 && yes?.variant === "accepted" && yes.expiresAt?.getTime() === call.startsAt.getTime());
       await deliver();
       await R.writeCallReminders(new Date(call.startsAt.getTime() - 45 * MINUTE));
       await R.writeCallReminders(new Date(call.startsAt.getTime() - 45 * MINUTE));
@@ -562,16 +563,19 @@ async function main() {
       const afterCancel = await deliver();
       check("a reminder for a call that was cancelled meanwhile is not sent, and a touched one leads nowhere", !bodies(afterCancel.handed).includes("The room for your call is open.") && (await noticeOf(open[0].id)).status === "not_wanted" && refusal(await touch(lee.jar, leesReminder.id, leesPhone)) === "not_found");
 
-      // A card that needs attention: only while the booked call's own payment still waits for a card.
+      // A card that needs attention: only while the booked call still stands and its own payment waits for a card.
       await P.queueNotice(db, { to: lee.id, kind: "card_failed", key: `card_problem:${third.id}:customer`, aboutId: third.id, expiresAt: new Date(Date.now() + 60 * MINUTE) });
       const card = await rowsOf(lee.id, "card_failed");
       await deliver();
-      check("an alert about a card is not sent when no payment of that booking waits for one (the case with one needs a real failed hold, and is not played here)", card.length === 1 && (await noticeOf(card[0].id)).status === "not_wanted");
+      check("an alert about a card is not sent for a booked call that was cancelled meanwhile (one that is sent needs a real failed hold, and is not played here)", card.length === 1 && (await noticeOf(card[0].id)).status === "not_wanted");
 
       // ------------------------------------------------------------------
       console.log("\n8. A refund asked for, and answered");
       // (The emails' own writers are called as the refund steps call them; the money itself is app-refunds-check's.)
       const refundCall = { id: callId, hostId: hana.id, customerId: lee.id, startsAt: call.startsAt };
+      // Money was taken for the call (pretended: a payment written by hand, with nothing behind it at Stripe).
+      const charged = (id: string, from: Date) => db.insert(schema.payments).values({ callId: id, coversFrom: from, coversUntil: new Date(from.getTime() + 15 * MINUTE), pricePer15Cents: 2000, bookedCents: 2000, feePercentBps: 490, feeFixedCents: 30, feeForeignCardBps: 150, status: "charged" });
+      await charged(callId, call.startsAt);
       const [request] = await db.insert(schema.refundRequests).values({ callId, customerId: lee.id, reason: "connection", note: "", askedAt: new Date() }).returning();
       await db.transaction((tx) => RE.queueRequestEmail(tx, refundCall, request, "taken"));
       await db.transaction((tx) => RE.queueRequestEmail(tx, refundCall, request, "taken"));
@@ -596,11 +600,21 @@ async function main() {
       const farStart = new Date(Date.now() + 20 * 24 * 60 * MINUTE);
       const { callId: otherCallId } = await B.createTestCall({ hostId: hana.id, customerId: lee.id, startsAt: farStart, endsAt: new Date(farStart.getTime() + 15 * MINUTE), pricePer15Cents: 0, freeCancelMinutes: 0 });
       const [quick] = await db.insert(schema.refundRequests).values({ callId: otherCallId, customerId: lee.id, reason: "other", note: "", askedAt: new Date() }).returning();
+      await charged(otherCallId, farStart);
       await db.transaction((tx) => RE.queueRequestEmail(tx, { ...refundCall, id: otherCallId, startsAt: farStart }, quick, "taken"));
       await db.update(schema.refundRequests).set({ status: "declined", decidedAt: new Date() }).where(eq(schema.refundRequests.id, quick.id));
       await deliver();
       const quickRow = (await rowsOf(hana.id, "refund_asked")).find((row) => row.aboutId === quick.id);
       check("a request answered before the host's alert went out: the alert is not sent", quickRow?.status === "not_wanted");
+
+      // A request on a call for which nothing was taken in the end: there is nothing to give back, and the alert is not sent.
+      const freeStart = new Date(farStart.getTime() + 24 * 60 * MINUTE);
+      const { callId: freeCallId } = await B.createTestCall({ hostId: hana.id, customerId: lee.id, startsAt: freeStart, endsAt: new Date(freeStart.getTime() + 15 * MINUTE), pricePer15Cents: 0, freeCancelMinutes: 0 });
+      const [idle] = await db.insert(schema.refundRequests).values({ callId: freeCallId, customerId: lee.id, reason: "other", note: "", askedAt: new Date() }).returning();
+      await db.transaction((tx) => RE.queueRequestEmail(tx, { ...refundCall, id: freeCallId, startsAt: freeStart }, idle, "taken"));
+      await deliver();
+      const idleRow = (await rowsOf(hana.id, "refund_asked")).find((row) => row.aboutId === idle.id);
+      check("a request on a call with no money held or taken: the alert is not sent", idleRow?.status === "not_wanted");
 
       // ------------------------------------------------------------------
       console.log("\n9. A membership that needs its member, only while memberships are fully on for the apps");
@@ -622,6 +636,8 @@ async function main() {
       check("touched by the member, it leads to that membership's own screen; the host cannot open it", JSON.stringify((await touch(lee.jar, needs[0].id, leesPhone)).json) === JSON.stringify({ screen: "membership", id: membership.id }) && refusal(await touch(hana.jar, needs[0].id, hanasPhone)) === "not_found");
 
       // An offer of less time: once for the offer, and only while that very offer is still to be answered.
+      // (The membership is running again, so that it is the missing offer that stops the alert, and nothing else.)
+      await db.update(schema.memberships).set({ status: "active" }).where(eq(schema.memberships.id, membership.id));
       const offerId = randomUUID();
       const offered = () => db.transaction((tx) => ME.queueLessTimeOfferEmail(tx, membership, { offerId, offeredMinutes: 30, minutesNow: 60, pricePer15Cents: 500, answerBy: new Date(Date.now() + 24 * 60 * MINUTE) }));
       await offered();
@@ -644,7 +660,7 @@ async function main() {
       const inUseOnly = await P.mayWriteAbout(db, aboutMonth);
       await setSwitches({ appMemberships: "on" });
       const fullyOn = await P.mayWriteAbout(db, aboutMonth);
-      check("a message from Connect about a membership's money reaches a phone only while memberships are fully on for the apps; one about nothing at all never does", inUseOnly === false && fullyOn === true && (await P.mayWriteAbout(db, {})) === false);
+      check("the rule for a message from Connect about a membership month: yes only while memberships are fully on for the apps; about nothing at all, never", inUseOnly === false && fullyOn === true && (await P.mayWriteAbout(db, {})) === false);
       await restoreSwitches();
 
       const all = JSON.stringify(await db.select().from(notices).where(inArray(notices.userId, [hana.id, cust.id, lee.id])));
@@ -664,6 +680,7 @@ async function main() {
     await db.delete(schema.bookingCards).where(inArray(schema.bookingCards.bookingId, bookingIds));
     await db.delete(schema.bookings).where(inArray(schema.bookings.id, bookingIds));
     if (callIds.length) await db.delete(schema.refundRequests).where(inArray(schema.refundRequests.callId, callIds));
+    if (callIds.length) await db.delete(schema.payments).where(inArray(schema.payments.callId, callIds));
     if (callIds.length) await db.delete(schema.calls).where(inArray(schema.calls.id, callIds));
     await db.delete(schema.phoneNotices).where(inArray(schema.phoneNotices.userId, ids));
     await db.delete(schema.appPhones).where(inArray(schema.appPhones.userId, ids));

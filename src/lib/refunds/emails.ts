@@ -8,6 +8,7 @@ import { and, eq, inArray, isNull } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { whenFor } from "@/lib/booking/emails";
 import { queueEmail } from "@/lib/email";
+import { isAnswered } from "./requests";
 
 type Writer = Pick<typeof db, "insert" | "select">;
 type Person = { id: string; name: string; email: string; timeZone: string | null };
@@ -60,8 +61,10 @@ async function answeredNotice(tx: Writer, customerId: string, requestId: string)
   await queueNotice(tx, { to: customerId, kind: "refund_answered", key: `refund-answered:${requestId}`, aboutId: requestId });
 }
 async function answeredNoticeForCall(tx: Writer, customerId: string, callId: string): Promise<void> {
-  const asked = await tx.select({ id: schema.refundRequests.id }).from(schema.refundRequests).where(and(eq(schema.refundRequests.callId, callId), eq(schema.refundRequests.customerId, customerId)));
-  for (const request of asked) await answeredNotice(tx, customerId, request.id);
+  // Only a request that still waited, and that this refund answers by the page's own rule: a refund that was
+  // started before the request was made is no answer to it, and the call's page goes on showing it as open.
+  const asked = await tx.select().from(schema.refundRequests).where(and(eq(schema.refundRequests.callId, callId), eq(schema.refundRequests.customerId, customerId), eq(schema.refundRequests.status, "asked")));
+  for (const request of asked) if (await isAnswered(request, tx)) await answeredNotice(tx, customerId, request.id);
 }
 
 /**

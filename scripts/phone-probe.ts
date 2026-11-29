@@ -17,6 +17,8 @@ export async function phoneProbe(userId: string) {
   await db.insert(schema.session).values({ id: sessionId, token: `probe-${randomUUID()}`, userId, expiresAt: new Date(Date.now() + 24 * 60 * 60_000) });
   const [phone] = await db.insert(schema.appPhones).values({ userId, sessionId, address: `ExponentPushToken[made-up-probe-${randomUUID()}]`, platform: "ios" }).returning();
   return {
+    /** The rows of one kind for this phone, oldest first. */
+    rows: (kind: string) => db.select().from(schema.phoneNotices).where(and(eq(schema.phoneNotices.phoneId, phone.id), eq(schema.phoneNotices.kind, kind))).orderBy(schema.phoneNotices.createdAt),
     /** The "Connect has written to you" rows of this phone, oldest first. */
     wrote: () => db.select().from(schema.phoneNotices).where(and(eq(schema.phoneNotices.phoneId, phone.id), eq(schema.phoneNotices.kind, "connect_wrote"))).orderBy(schema.phoneNotices.createdAt),
     /** Sends what waits for this person, at this moment, through a stand-in. Gives back the sentences that were handed over. */

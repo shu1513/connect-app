@@ -839,7 +839,7 @@ async function main() {
       check("the dispute has a record of its own, as the tip's payment's, for this host and this customer (plans/47)", recorded?.contributionPaymentId === disputed.paymentId && recorded.hostId === pia.id && recorded.customerId === dora.id, JSON.stringify(recorded ?? null).slice(0, 160));
       const toldAbout = await db.select().from(schema.messages).where(like(schema.messages.key, `dispute:${disputeId}:%`));
       check("the host is told in words about a tip, and the customer's message leads to that call's page", toldAbout.some((one) => one.userId === pia.id && one.body.includes("a tip for the call on")) && toldAbout.some((one) => one.userId === dora.id && one.path === `/calls/${disputed.callId}/results`), toldAbout.map((one) => one.path).join(" "));
-      check("the host is asked to choose, as for a call, and their phone gets no notification: nothing about a tip reaches the apps", recorded?.askUntil !== null && (await piasPhone.wrote()).length === 0);
+      check("the host is asked to choose, as for a call, and their phone gets no notification: nothing about a tip reaches the apps", Boolean(recorded?.askUntil) && (await piasPhone.wrote()).length === 0);
       await piasPhone.remove();
       check("the tip can be neither collected nor refunded", (await unsentEarnings(new Date(Date.now() + 40 * DAY), pia.id)).find((one) => one.payment.contributionPaymentId === disputed.paymentId)?.heldBack === "dispute" && /disputed/.test(await refused(R.refundContribution({ paymentId: disputed.paymentId, amountCents: 100, by: "host", deciderId: pia.id, reason: "a check", requestKey: randomUUID() }))));
       check("and her monthly contribution goes on", (await CO(doraMonthlyId)).status === "running");

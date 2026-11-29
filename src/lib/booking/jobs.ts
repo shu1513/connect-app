@@ -59,7 +59,8 @@ async function tellHostsAboutNewRequests(now: Date): Promise<void> {
         .returning({ respondBy: schema.bookings.respondBy });
       if (fresh.length === 0) return;
       const [host] = await tx.select().from(schema.user).where(eq(schema.user.id, hostId));
-      const soonest = fresh.map((b) => b.respondBy).filter((d): d is Date => d !== null).sort((a, b) => a.getTime() - b.getTime())[0];
+      const deadlines = fresh.map((b) => b.respondBy).filter((d): d is Date => d !== null).sort((a, b) => a.getTime() - b.getTime());
+      const soonest = deadlines[0];
       const base = (process.env.BETTER_AUTH_URL || "http://localhost:3000").replace(/\/$/, "");
       const told = await queueEmail(tx, {
         to: host.email,
@@ -77,7 +78,8 @@ async function tellHostsAboutNewRequests(now: Date): Promise<void> {
       });
       // The same moment on her phones: one alert for the batch, as often as the email and no more often
       // (plans/45-phone-apps/12-notifications.md). `variant` is the batch's own stamp, for the look before sending.
-      if (told) await queueNotice(tx, { to: hostId, kind: "requests_waiting", key: `requests:${hostId}:${now.getTime()}`, aboutId: hostId, variant: now.toISOString(), expiresAt: soonest ?? null });
+      // Worth sending until the LAST of them runs out: the email names the first deadline, the alert is for all of them.
+      if (told) await queueNotice(tx, { to: hostId, kind: "requests_waiting", key: `requests:${hostId}:${now.getTime()}`, aboutId: hostId, variant: now.toISOString(), expiresAt: deadlines.at(-1) ?? null });
     });
   }
 }

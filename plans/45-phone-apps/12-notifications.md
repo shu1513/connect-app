@@ -658,3 +658,51 @@ objection and its answer (`owed-check`), a real collection by the helper (`payme
 
 **Not in this piece:** everything on the phone (third piece). Notifications about a message
 in a conversation come with part 17b.
+
+## Astra's look at the second piece (29 November 2026): "not ready", five points and five smaller
+
+Astra found no way for a notification to reach another person's phone, and none that gives
+away a contribution or a tip. The points were about notifications that come when they are no
+longer quite true.
+
+**Taken:**
+
+- *"Your refund request has an answer" for a refund that is no answer* (point 1). Maya's
+  host starts a refund, Maya asks for one while it is on its way, and the refund then goes
+  through: her phone said "an answer", and the call's page still showed her request as open,
+  because a refund started before a request does not answer it. **Changed:** a refund writes
+  the notification only for a request that still waits and that this refund answers by the
+  page's own rule (`isAnswered`); the same rule is asked again before sending and when it is
+  touched.
+- *A gathered alert ended with the first request's deadline* (point 3). Two requests in one
+  email, one to answer by noon and one by five: a phone that was off until one lost the
+  alert, though the second request could still be answered. **Changed:** the alert is worth
+  sending until the last of them runs out.
+- *Smaller:* a host's "a refund was asked for" is not sent when nothing is left to give back
+  (a review let the whole hold go); checks that passed for another reason were made to test
+  what they say (the offer of less time, the tip dispute, "one" accepted alert, two labels).
+- *One rule brought in line with the checked plan* (not Astra's, found while reading it
+  again): money owed back for a call paid with a member's time counts as a call's.
+
+**Left as it is, with the reason:**
+
+- *A membership alert that is no longer exact* (point 2): the way to resume after the host
+  switched her offer off, a payment alert opened during a later unpaid month, an offer
+  touched after its time. Each is handed over within seconds of being written, a payment's
+  and an offer's alert end with their own deadline, and a touch leads only to the
+  membership's own screen, which asks the server and says what is true now.
+- *"The room for your call is open" while joining is switched off for all of Connect*
+  (point 4). The reminder email says the same at the same moment; that switch is for an
+  emergency, and the call's screen says why nobody can join. A reminder touched after the
+  call's end leads to the call's screen, which leads on to its results.
+- *The check script runs the booking jobs and the reminder writers for the whole database*
+  (point 5). So do the older scripts; none of these functions takes a list of people, and
+  the script refuses any database not made for checking.
+- *Smaller:* a touched "card needs attention" opens the booking, and the booking's screen is
+  where the app's card step is; `phone-probe.ts` is not wrapped in "finally" (what it leaves
+  behind after a crash is a made-up phone in a checking database).
+
+**Checked again after these:** `app-notices-check`, `refunds-check` (with a phone for the
+customer: a real late refund tells it once, a refund from before the request does not),
+`app-refunds-check`, `booking-check`, `app-requests-check`; lint, the type check, the unit
+tests.

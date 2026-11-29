@@ -18,7 +18,7 @@ import type { AppPhone, PhoneNotice } from "@/db/schema";
 import { isAvailableNow } from "@/lib/booking/now-rules";
 import { canChoose } from "@/lib/disputes/rules";
 import { ownPaymentOf } from "@/lib/payments/own";
-import { isAnswered } from "@/lib/refunds/requests";
+import { isAnswered, moneyAtStake } from "@/lib/refunds/requests";
 import { mayStillAct } from "@/lib/safety/may-act";
 import { switches } from "@/lib/safety/switches";
 import { BATCH, expoTransport, phoneNoticesConfigured, RECEIPT_BATCH, REQUEST_MS, ServiceBusy, type Transport } from "./expo";
@@ -196,14 +196,14 @@ async function stillSo(row: Pick<PhoneNotice, "kind" | "userId" | "aboutId" | "v
       return (await ownPaymentOf(booking.callId))?.status === "awaiting_payment";
     }
     case "refund_asked": {
-      // The request is for one of her calls, and still waits for an answer.
+      // The request is for one of her calls, still waits for an answer, and there is still something to give back.
       const found = await refundRequestOf(row.aboutId);
-      return Boolean(found) && found!.hostId === row.userId && !(await isAnswered(found!.request));
+      return Boolean(found) && found!.hostId === row.userId && !(await isAnswered(found!.request)) && (await moneyAtStake(db, found!.request.callId));
     }
     case "refund_answered": {
-      // The answer is itself the news: it only has to be this customer's own request.
+      // This customer's own request, and answered by the rule the call's page uses (a refund that failed after all is no answer).
       const found = await refundRequestOf(row.aboutId);
-      return Boolean(found) && found!.request.customerId === row.userId;
+      return Boolean(found) && found!.request.customerId === row.userId && (await isAnswered(found!.request));
     }
     case "membership_needs_you": {
       // Only while memberships are fully on for the apps, for the member's own membership, and while the very

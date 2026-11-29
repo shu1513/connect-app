@@ -102,7 +102,7 @@ async function anyOnHold(reader: Reader, callId: string): Promise<boolean> {
 }
 
 /** Whether any money of this call is on hold or was taken. */
-async function moneyAtStake(reader: Reader, callId: string): Promise<boolean> {
+export async function moneyAtStake(reader: Reader, callId: string): Promise<boolean> {
   const [paid] = await reader
     .select({ id: schema.payments.id })
     .from(schema.payments)
