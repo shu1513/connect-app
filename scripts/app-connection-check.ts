@@ -212,14 +212,14 @@ async function main() {
       const room = rows[0] ? testRoomOf(rows[0].id) : null;
       check("one test is written down for the person, and nothing about an answer", rows.length === 1 && keys(rows[0]) === "id,roomClosedAt,startedAt,userId" && rows[0].roomClosedAt === null, keys(rows[0]));
       check("the pass is for that test's own private room, never a call's, under the test's own name and not the person's account", room !== null && said.video?.room === room.roomName && room.roomName.startsWith("check-") && said.sub === room.identity && said.sub !== person.id);
-      check("it can send and cannot receive, and can only be used to connect in its first minute", said.video?.roomJoin === true && said.video?.canPublish === true && said.video?.canSubscribe === false && (said.exp ?? 0) - Math.floor(Date.now() / 1000) <= 61);
+      check("it can send and cannot receive, and can only be used to connect in its first minute", said.video?.roomJoin === true && said.video?.canPublish === true && said.video?.canSubscribe === false && typeof said.exp === "number" && said.exp - Math.floor(Date.now() / 1000) > 0 && said.exp - Math.floor(Date.now() / 1000) <= 61);
       check("the room is there at the video service", room !== null && (await roomExists(room.roomName)));
       check("no account id and no email address travels", !reply.text.includes(person.id) && !reply.text.includes("@example.test"));
 
       // ----------------------------------------------------------------------
       say("\n3. The limits are the website's own, counted together");
       const again = await start(person.jar);
-      check(`a second start within ${SECONDS_APART} seconds is refused, with a sentence, and nothing is written for it`, again.status === 400 && refusal(again) === "not_valid" && (await testsOf(person.id)).length === 1, `${again.status} ${refusal(again)}`);
+      check(`a second start within ${SECONDS_APART} seconds is refused, with a sentence, and nothing is written for it`, again.status === 400 && refusal(again) === "not_valid" && ((again.json as Refusal | null)?.error?.message ?? "").length > 10 && (await testsOf(person.id)).length === 1, `${again.status} ${refusal(again)}`);
       const onSite = await asBrowser(WEBSITE, { jar: person.jar, body: {} });
       check("the website's own address refuses it too: a start from the app and one from the website count as the same person's", onSite.status === 429 && (await testsOf(person.id)).length === 1, String(onSite.status));
       await aMinuteLater(person.id);
@@ -227,7 +227,7 @@ async function main() {
       const sitePass = fromSite.json as { token?: string; serverUrl?: string } | null;
       if (sitePass?.token) secrets.push(sitePass.token);
       const siteSaid = sitePass?.token ? inside(sitePass.token) : {};
-      check("a minute later the website's own address hands the same person the same kind of pass, as it always did", fromSite.status === 200 && keys(sitePass) === "serverUrl,token" && sitePass?.serverUrl === pass.serverUrl && JSON.stringify(Object.keys(siteSaid.video ?? {}).sort()) === JSON.stringify(Object.keys(said.video ?? {}).sort()) && siteSaid.video?.room !== said.video?.room, String(fromSite.status));
+      check("a minute later the website's own address hands the same person the same kind of pass, as it always did", fromSite.status === 200 && keys(sitePass) === "serverUrl,token" && sitePass?.serverUrl === pass.serverUrl && JSON.stringify(Object.entries(siteSaid.video ?? {}).filter(([name]) => name !== "room").sort()) === JSON.stringify(Object.entries(said.video ?? {}).filter(([name]) => name !== "room").sort()) && siteSaid.video?.room !== said.video?.room, String(fromSite.status));
       const tooSoonForApp = await start(person.jar);
       check("and the app's start right after the website's is the one that is too soon", refusal(tooSoonForApp) === "not_valid" && (await testsOf(person.id)).length === 2, refusal(tooSoonForApp));
       await aMinuteLater(person.id);

@@ -3,8 +3,9 @@ import "@/room/kit";
 import * as Network from "expo-network";
 import { createLocalVideoTrack, type LocalVideoTrack } from "livekit-client";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { AppState, StyleSheet, Text, View } from "react-native";
 import { APP_CHECK_WORDS, checkWords, onWifi, WORDS, type Answer } from "@/lib/connection-rules";
+import { isAtFront } from "@/lib/during-rules";
 import { runConnectionCheck, type RunningCheck } from "@/room/connection-run";
 import { Notice, TextLink, Words } from "@/ui/pieces";
 import { useColors } from "@/ui/theme";
@@ -106,6 +107,17 @@ export function ConnectionCheck({
   useEffect(() => {
     if (joined) stop();
   }, [joined, stop]);
+
+  // The app leaves the front while the phone is still opening the camera for a check: that press is over, and
+  // nothing is sent when the person comes back. (A check that is already running ends itself: connection-run.ts.)
+  useEffect(() => {
+    const moved = AppState.addEventListener("change", (now) => {
+      if (isAtFront(now) || running.current) return;
+      stop();
+      setState((was) => (was === "testing" ? "idle" : was));
+    });
+    return () => moved.remove();
+  }, [stop]);
 
   // In the call, and after dropping out of it, nothing about the check is shown by the camera check that was joined from.
   if (joined) return null;

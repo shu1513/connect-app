@@ -142,3 +142,31 @@ measurement on an iPhone is part 20's.
 
 Not tried: a real mobile network; a real iPhone; the iPhone's changed camera sentence on
 screen (it shows only the first time the phone asks, in a new build).
+
+## Astra's look at the code (28 November 2026): "not ready", four and six points
+
+Taken:
+
+- *A failed "Join" hid the check for the rest of that visit.* When a try at joining ends with
+  the camera check still on the screen ("Cannot reach Connect"), the check's box is there
+  again, at its start. Tried on the Android phone, with the phone cut off from the website.
+- *A check that was still opening the camera could start after the app had been away.* On the
+  check's own screen: "Test your connection" pressed, the app left before the camera was open,
+  and came back. That press is dropped now; nothing is sent without a new one. (Read in the
+  code, not played on a phone: the camera opens too fast there to get in between.)
+- *Three lines of the check script were weaker than their labels:* the pass's last moment must
+  be a real time in the coming minute, the website's pass must give the same rights with the
+  same values, and a refusal for "too soon" must carry a sentence.
+
+Not taken, with the reason:
+
+- *"Could not reach the video service" when Connect itself took most of the 25 seconds to hand
+  out the pass.* The app draws the line where the website's test draws it: a video service
+  that was asked and did not answer inside the limit is "could not reach", which is the true
+  answer on a network that silently swallows video. The case needs Connect's own server to be
+  14 seconds slow.
+- *The check script does not prove that the app it talks to uses the same database.* None of
+  its seven siblings does, except the door's own; it refuses any database not named "_check".
+- *The mobile-data sentence is missing for the instant before the phone has said what it is
+  connected by;* a credential inside a pass's hidden part; the secret test running after the
+  lines are printed. Small, and the same in the sibling scripts.

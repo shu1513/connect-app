@@ -105,6 +105,17 @@ export function Lobby({
   const [noticesToAsk, setNoticesToAsk] = useState(false);
   /** "Join" was pressed on this camera check: the connection check is over (plans/45-phone-apps/09c-the-connection-check.md, decision 3). */
   const [pressedJoin, setPressedJoin] = useState(false);
+  // A try at joining that ended with this camera check still on the screen (the pass could not be had): the
+  // connection check is offered again, as a new box at its start.
+  const [checkNo, setCheckNo] = useState(0);
+  const wasJoining = useRef(false);
+  useEffect(() => {
+    if (wasJoining.current && !joining) {
+      setPressedJoin(false);
+      setCheckNo((no) => no + 1);
+    }
+    wasJoining.current = joining;
+  }, [joining]);
 
   /** Looks at what the phone allows, without asking for anything. */
   const look = useCallback(async () => {
@@ -221,7 +232,7 @@ export function Lobby({
       <Button label={joining ? words.joining : words.join} busy={joining} onPress={() => void join()} />
       {/* The connection check sends the one picture this camera check holds: the phone is never asked for the camera twice.
           It only warns. It stands under "Join", so that "Join" does not move under a finger when the box changes height. */}
-      <ConnectionCheck shared={preview && showing ? preview : null} joined={pressedJoin} />
+      <ConnectionCheck key={checkNo} shared={preview && showing ? preview : null} joined={pressedJoin} />
     </View>
   );
 }
