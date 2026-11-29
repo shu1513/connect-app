@@ -6601,3 +6601,67 @@ the host's membership as it is then.
 
 **What was not tried.** The resume page in a browser.
 
+
+## A time a host keeps for one person (plan 56, 28 November 2026)
+
+**What it is.** The founder: "a feature where Hosts can make a time just for one specific
+customer" (`plans/56-a-time-for-one-person.md`). On "Your calendar" a host picks someone who has
+been her customer in a call, a start and a length. That is a kept time (a new table,
+`kept_times`, migration 0072). While it is open nobody else can ask her for anything that
+touches it: `takenAsHost` in `src/lib/booking/bookings.ts`, the one place that says what others
+may ask of a host, now also returns her open kept times, so the open times on her page, a
+member's booking and a call "now" all follow, and so do the phone apps, which were not changed.
+The yes to an older request and more time in a call under way look at kept times themselves.
+The person is told once (a message and an email), sees a box on the host's page, and books
+through a link that carries only the kept time's id. Booking it is an ordinary request in
+everything (price, card step, identity rule, limits), except that the call is fixed in the step
+that sends it: at once for a free call, when the card is saved for a paid one. She can remove a
+kept time as long as it is not booked.
+
+The host's yes (`accept`) was split so that its inner work can run inside a step that is already
+running; an ordinary request is accepted exactly as before. One rule, `keptTimeToBook`, says
+whether a kept time can be booked right now, for the box, the booking page and the sending.
+
+**Whose decisions.** The founder's: a host can make a time for one specific customer. The
+builder's: everything else (who it can be for, that it is booked at once, the usual price, the
+limits of 10 and 2 and 90 days, that weekly hours and time off do not limit it, no helper job,
+members book it as an ordinary request, nothing in the phone apps yet). The founder was asked
+about a special price for a kept time and has not answered; the usual price is used.
+
+**How it was built.** By a terminal Claude paid from the founder's API credit (a first build and
+one round of corrections, about $16), with the desktop session as the checker: it wrote the
+plan, read every change, ran the checks, looked in the browser and took the reviews.
+
+**Reviews.** Astra's check of the plan: "ready with changes", 8 points and 2 smaller; what was
+taken and what was not is at the end of the plan. Astra's check of the code: "ready with
+changes"; it found no fault with money, double booking or who can see a kept time. Its two
+must-fix points (two pages could promise a booking that would then be refused) and six of its
+seven smaller ones (an email that could come too late, two sentences, three checks that could
+not fail) were taken; one was not (what an older ordinary request's page says after the host
+keeps that time for someone else). CodeRabbit's review limit was reached on the pull request,
+so the checker's own reading of the whole change stands in its place; it found nothing more to
+change.
+
+**Checks.** Unit tests for the rule of the start, the limits and the sentences. A new script,
+`scripts/kept-time-check.ts`, against a database of its own and Stripe's test area: keeping a
+time outside and inside her hours and in her time off; what a stranger, the person, a real member
+and a call "now" can ask for; a stranger with the link; a link with another start and length;
+the call fixed at once, free and paid; the emails; every refusal when keeping; removing, also
+while the person is at the card step; the person taken elsewhere while entering the card; the
+yes to an older request and to a call "now"; more time in a call under way; a pause and a block.
+It deletes what it made, also at Stripe. Lint, types and the automatic tests.
+
+The checker ran the new script and the older ones for booking, a call "now", more time and
+member calls on the shared test database: all passed. In a browser, as the test host and the
+test customer: keeping a time on the calendar page, the box on the host's page (and none for a
+visitor who is not signed in), and the booking page with its own sentences.
+
+**What was not tried.** Entering a card in the browser for a kept time (the script plays the
+paid booking against Stripe's test area). The phone apps: nothing was changed there, and a
+kept request opened in the app at its card step still reads "enter your card to book the
+call" after the kept time was removed (saving the card then ends the request safely). (A paid kept request that the fixing itself
+refuses after every look has passed is played by the script since the first round of
+corrections: an account is paused in the middle of the step.)
+
+**For the lawyer** (`docs/for-the-lawyer.md`, section 29): a kept time is booked without a second
+yes from the host at that moment.

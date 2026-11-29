@@ -204,15 +204,22 @@ export async function queueBookingEmails(tx: Writer, booking: Booking, event: Bo
         "Nothing is held on your card unless your request is accepted. You can take the request back for free until then.",
       ]);
       break;
-    case "accepted":
-      await toCustomer(`${hostShown} accepted your request`, [
+    case "accepted": {
+      // A time the host kept for this customer (plans/56): nobody accepted anything at this moment, so the two
+      // subjects say what happened, and the host is told why there was nothing for her to answer.
+      const kept = booking.keptTimeId !== null;
+      await toCustomer(kept ? `Your call with ${hostShown} is booked` : `${hostShown} accepted your request`, [
         `Your ${length} call with ${hostShown} is booked for ${whenC}.`,
         booking.totalCents > 0
           ? `The booked price of $${(booking.totalCents / 100).toFixed(2)} will be held on your card 2 days before the call (or right away if the call is sooner). You are charged after the call, for the time that counted.`
           : "This call is free.",
       ]);
-      await toHost(`You accepted a call with ${customer.name}`, [`Your ${length} call with ${customer.name} is booked for ${whenH}.`]);
+      await toHost(kept ? `${customer.name} booked the time you kept for them` : `You accepted a call with ${customer.name}`, [
+        `Your ${length} call with ${customer.name} is booked for ${whenH}.`,
+        ...(kept ? ["You kept this time for them, so there was nothing for you to accept."] : []),
+      ]);
       break;
+    }
     case "declined":
       await toCustomer(`${hostShown} could not take your request`, [
         `Your request for a ${length} call on ${whenC} was declined. Nothing was held or charged, and your card details have been removed.`,

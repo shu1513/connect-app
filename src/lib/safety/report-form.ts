@@ -6,7 +6,9 @@
 import "server-only";
 import { and, eq } from "drizzle-orm";
 import { db, schema } from "@/db";
+import { END_WORDS, reportIsNotMoneyFor } from "@/lib/call-page/end-words";
 import { callForParticipant } from "@/lib/payments/access";
+import { askBy } from "@/lib/refunds/requests";
 import { reportNotice } from "./report-words";
 import { createReport } from "./reports";
 
@@ -28,6 +30,26 @@ export async function callStopState(userId: string, callId: string): Promise<"no
 }
 
 /**
+ * What the thank-you adds for the customer of a charged call that was ended with "End call now"
+ * (plans/57-a-report-is-not-about-money.md, decision 2): that a report does not change the
+ * charge, as the screen before the report said. Where a refund is asked for is added while the
+ * server would take a request for that call at this moment, by the test the call's page offers
+ * its form with (`askBy`); and, with "once its booked time is over", while that time is still
+ * running (a request is only taken from the booked end on, and he has just ended the call
+ * early). Null for every other report.
+ */
+async function moneyWordsFor(reporterId: string, callId: string, now: Date): Promise<string | null> {
+  const access = await callForParticipant(callId, reporterId);
+  if (!access || access.call.cancelledAt || !reportIsNotMoneyFor(access.role, access.call)) return null;
+  const until = await askBy(access.call, now);
+  if (until !== null && now < until) return END_WORDS.thanksNoMoney("now");
+  // While the booked time is still running: only if a request would be taken at its end, so that no form is
+  // promised that will never be there (a call with nothing on hold and nothing taken has nothing to give back).
+  const later = now < access.call.endsAt && (await askBy(access.call, access.call.endsAt)) !== null;
+  return END_WORDS.thanksNoMoney(later ? "later" : "no");
+}
+
+/**
  * Files a report and gives back the thank-you with its number. The person reported is worked out
  * on the server from where the report was made. Throws `ReportError` with its own sentence when
  * the report is not taken.
@@ -40,7 +62,10 @@ export async function callStopState(userId: string, callId: string): Promise<"no
  */
 export async function sendReportFor(reporterId: string, input: { context: string; contextId: string; reason: string; text: string }, now: Date): Promise<{ notice: string; receipt: string | null }> {
   const outcome = await createReport({ reporterId, context: input.context, contextId: input.contextId, reason: input.reason, text: input.text, now });
-  const { notice, needsReceipt } = reportNotice(outcome);
+  // The report is saved by now. If the extra sentence cannot be worked out, the thank-you goes without it: an
+  // error here would read as "something went wrong", and people then report twice.
+  const money = input.context === "call" ? await moneyWordsFor(reporterId, input.contextId, now).catch(() => null) : null;
+  const { notice, needsReceipt } = reportNotice(outcome, money);
   return { notice, receipt: needsReceipt ? `/report/saved/${outcome.reference}` : null };
 }
 

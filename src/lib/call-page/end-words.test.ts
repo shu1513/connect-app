@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { reportNotice } from "@/lib/safety/report-words";
-import { END_WORDS, endCostFor, endMoneyFor, type EndMoney } from "./end-words";
+import { END_WORDS, endCostFor, endMoneyFor, reportIsNotMoneyFor, type EndMoney } from "./end-words";
 
 const names = { host: "Maya", customer: "Sam" };
 
@@ -43,6 +43,7 @@ describe("how a call ended with the button is charged, from what is written on i
     expect(endMoneyFor(call({ endedNowBy: "host" }))).toBe("minutes");
     // The customer pressed without having been told that it costs the whole booking: by the host's time.
     expect(endMoneyFor(call({ endedNowBy: "customer_untold" }))).toBe("minutes");
+    // A call that carries the mark of an earlier report (plans/57, decision 4: nothing writes it any more) still reads as it was charged.
     expect(endMoneyFor(call({ endReportEffect: "minutes" }))).toBe("lowered");
     expect(endMoneyFor(call({ endReportEffect: "minutes_uncounted" }))).toBe("lowered");
     expect(endMoneyFor(call({ endReportEffect: "whole" }))).toBe("not_lowered");
@@ -57,9 +58,25 @@ describe("how a call ended with the button is charged, from what is written on i
     expect(endMoneyFor(call({ safetyEndedAt: early, freeCancelMinutes: 0, endedNowBy: "customer_untold" }))).toBe("free_early");
     expect(endMoneyFor(call({ safetyEndedAt: early, freeCancelMinutes: 60, endedNowBy: "customer_untold" }))).toBe("minutes");
     expect(endMoneyFor(call({ safetyEndedAt: early, freeCancelMinutes: 60, endedNowBy: "host" }))).toBe("minutes");
-    // A report after a late press before the start lowers it like any other.
+    // The mark of an earlier report on a late press before the start reads like any other.
     expect(endMoneyFor(call({ safetyEndedAt: early, freeCancelMinutes: 60, endReportEffect: "minutes" }))).toBe("lowered");
     expect(endMoneyFor(call({ safetyEndedAt: early, freeCancelMinutes: 60, endReportEffect: "whole" }))).toBe("not_lowered_early");
+  });
+  it("who is told that a report does not change the charge: the customer of a call that is charged, whoever pressed", () => {
+    expect(reportIsNotMoneyFor("customer", call())).toBe(true);
+    expect(reportIsNotMoneyFor("customer", call({ endedNowBy: "host" }))).toBe(true);
+    expect(reportIsNotMoneyFor("customer", call({ endedNowBy: "customer_untold" }))).toBe(true);
+    expect(reportIsNotMoneyFor("customer", call({ billing: "together" }))).toBe(true);
+    expect(reportIsNotMoneyFor("customer", call({ endReportEffect: "minutes" }))).toBe(true);
+    // Never a host: her page is as before.
+    expect(reportIsNotMoneyFor("host", call())).toBe(false);
+    expect(reportIsNotMoneyFor("host", call({ endedNowBy: "host" }))).toBe(false);
+    // Not where nothing is charged: a free call, and a press before the start while cancelling was still free.
+    expect(reportIsNotMoneyFor("customer", call({ pricePer15Cents: 0 }))).toBe(false);
+    expect(reportIsNotMoneyFor("customer", call({ safetyEndedAt: new Date(start.getTime() - 120_000), freeCancelMinutes: 0 }))).toBe(false);
+    // Not a call that simply ran to its end, and not one ended with the earlier button (a person decides its charge).
+    expect(reportIsNotMoneyFor("customer", call({ safetyEndedAt: null, endedNowBy: null }))).toBe(false);
+    expect(reportIsNotMoneyFor("customer", call({ endedNowBy: null }))).toBe(false);
   });
 });
 
@@ -72,10 +89,8 @@ describe("what the call's page says about the money", () => {
     expect(END_WORDS.money("host", "not_lowered", names)).toBe(END_WORDS.money("host", "whole", names));
     expect(END_WORDS.money("host", "not_lowered_early", names)).toBe(END_WORDS.money("host", "whole_early", names));
   });
-  it("the customer is told what his report did", () => {
+  it("the customer of a call that an earlier report did lower still reads what that report did", () => {
     expect(END_WORDS.money("customer", "lowered", names)).toContain("You reported Maya after ending it");
-    // No promise that a block stands: the block follows the report and can fail by itself.
-    expect(END_WORDS.customerText("Maya")).not.toMatch(/blocked/i);
     expect(END_WORDS.money("customer", "not_lowered", names)).toContain("It does not change what this call is charged");
     expect(END_WORDS.money("customer", "whole", names)).toContain("Time you waited for Maya is not charged");
   });
@@ -84,21 +99,15 @@ describe("what the call's page says about the money", () => {
     expect(END_WORDS.money("customer", "whole", names)).toContain("if Maya was not in the call when you ended it, neither is the rest");
     expect(END_WORDS.money("host", "whole", names)).toContain("if you were in the call at that moment");
     // A report that was not lowered says only that it changes nothing, never an amount.
-    expect(`${END_WORDS.thanksNotLowered} ${END_WORDS.customerText("Maya")} ${END_WORDS.money("customer", "not_lowered", names)}`).not.toMatch(/still charged for (the|your) whole booked time/);
+    expect(`${END_WORDS.reportNoMoney} ${END_WORDS.thanksNoMoney("now")} ${END_WORDS.money("customer", "not_lowered", names)}`).not.toMatch(/still charged for (the|your) whole booked time/);
     expect(END_WORDS.money("customer", "free_early", names)).toContain("nothing is charged");
   });
   it("no sentence accuses anybody", () => {
     for (const viewer of ["host", "customer", "admin"] as const) for (const money of all) expect(END_WORDS.money(viewer, money, names) ?? "").not.toMatch(/abus|fraud|cheat|false|lie/i);
-    expect(`${END_WORDS.customerText("Maya")} ${END_WORDS.thanksNotLowered} ${END_WORDS.reportDoesNotLower}`).not.toMatch(/abus|fraud|cheat|false|lie/i);
+    expect(`${END_WORDS.reportNoMoney} ${END_WORDS.thanksNoMoney("now")} ${END_WORDS.thanksNoMoney("later")}`).not.toMatch(/abus|fraud|cheat|false|lie/i);
   });
   it("a free call has no money line", () => {
     for (const viewer of ["host", "customer", "admin"] as const) expect(END_WORDS.money(viewer, "free", names)).toBeNull();
-  });
-  it("what the founder is told names the customer, the count, and no detail of a report", () => {
-    const told = END_WORDS.founderText({ name: "Sam Customer", email: "sam@example.test" });
-    expect(told).toContain("Sam Customer (sam@example.test)");
-    expect(told).toContain("3 times among their last 5 calls");
-    expect(told).toContain("Their reports and blocks still go through");
   });
 });
 
@@ -118,20 +127,27 @@ describe("what blocking ends, said before it is done", () => {
   });
 });
 
-describe("the thank-you after a report that decided a call's charge", () => {
-  it("says what it did, after the usual thank-you; any other report says nothing about money", () => {
+describe("a report is about safety, not about money (plans/57)", () => {
+  it("no sentence promises a lower charge for a report", () => {
+    const said = [END_WORDS.reportWhat("Maya"), END_WORDS.reportNoMoney, END_WORDS.thanksNoMoney("no"), END_WORDS.thanksNoMoney("now"), END_WORDS.thanksNoMoney("later"), END_WORDS.neitherWhat("Maya")];
+    for (const cost of ["free", "together", "host_minutes", "whole_booking", "before_start", "customer_minutes"] as const) said.push(END_WORDS.sure(cost));
+    // (The money lines of a call that is charged today; "lowered" is only read from a call an earlier report did lower.)
+    for (const viewer of ["host", "customer", "admin"] as const) for (const money of ["together", "minutes", "whole", "free_early", "whole_early"] as const) said.push(END_WORDS.money(viewer, money, names) ?? "");
+    for (const sentence of said) expect(sentence).not.toMatch(/if you report|report.*(lower|only for the time)/i);
+    expect(END_WORDS.reportNoMoney).toBe("A report does not change what this call is charged.");
+  });
+  it("the thank-you says the same after the usual thank-you; any other report says nothing about money", () => {
     const base = { reference: 9, block: "done" as const, callsNotCancelled: 0 };
     const usual = reportNotice(base).notice;
-    expect(reportNotice({ ...base, endEffect: null }).notice).toBe(usual);
-    expect(reportNotice({ ...base, endEffect: "minutes" }).notice).toBe(`${usual} ${END_WORDS.thanksLowered}`);
-    expect(reportNotice({ ...base, endEffect: "minutes_uncounted" }).notice).toBe(`${usual} ${END_WORDS.thanksLowered}`);
-    expect(reportNotice({ ...base, endEffect: "whole" }).notice).toBe(`${usual} ${END_WORDS.thanksNotLowered}`);
-    // A part of the call's money was already taken: that is said, and nothing more is promised.
-    expect(reportNotice({ ...base, endEffect: "minutes", endPartly: true }).notice).toBe(`${usual} ${END_WORDS.thanksLoweredPartly}`);
-    // All of it was taken before the report arrived: said too, so the form's promise is not left hanging.
-    expect(reportNotice({ ...base, endEffect: null, endTooLate: true }).notice).toBe(`${usual} ${END_WORDS.thanksTooLate}`);
+    expect(reportNotice(base, null).notice).toBe(usual);
+    expect(reportNotice(base, END_WORDS.thanksNoMoney("no")).notice).toBe(`${usual} A report does not change what this call is charged.`);
     // The receipt (with its Block button) is still decided by the block alone.
-    expect(reportNotice({ ...base, block: "not_done", endEffect: "minutes" }).needsReceipt).toBe(true);
-    expect(reportNotice({ ...base, endEffect: "whole" }).needsReceipt).toBe(false);
+    expect(reportNotice({ ...base, block: "not_done" }, END_WORDS.thanksNoMoney("no")).needsReceipt).toBe(true);
+    expect(reportNotice(base, END_WORDS.thanksNoMoney("no")).needsReceipt).toBe(false);
+  });
+  it("a refund is named only while one can be asked for, now or once the booked time is over, in one sentence for the website and the app", () => {
+    expect(END_WORDS.thanksNoMoney("no")).not.toMatch(/refund/i);
+    expect(END_WORDS.thanksNoMoney("now")).toBe("A report does not change what this call is charged. If something went wrong on this call, you can ask for a refund on its results page.");
+    expect(END_WORDS.thanksNoMoney("later")).toBe("A report does not change what this call is charged. If something went wrong on this call, you can ask for a refund on its results page, once its booked time is over.");
   });
 });

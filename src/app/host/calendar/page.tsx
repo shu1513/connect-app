@@ -2,12 +2,14 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { TimeZoneSelect } from "@/components/time-zone-select";
 import { calendarOf, clockText, hoursAndTimeOff, inZone, mayKeepMemberHours } from "@/lib/booking/calendar";
-import { AFTER_CALL_MINUTES, BREAK_CHOICES_MINUTES, DEFAULT_LENGTHS, HORIZON_CHOICES_WEEKS, LENGTH_CHOICES_MINUTES, lengthWords, NOTICE_CHOICES_HOURS, readLengths } from "@/lib/booking/rules";
+import { AFTER_CALL_MINUTES, BREAK_CHOICES_MINUTES, DEFAULT_LENGTHS, firstLength, HORIZON_CHOICES_WEEKS, LENGTH_CHOICES_MINUTES, lengthWords, NOTICE_CHOICES_HOURS, readLengths } from "@/lib/booking/rules";
 import { ownBookingsTakingTime } from "@/lib/booking/bookings";
+import { keptTimesOfHost, peopleToKeepFor } from "@/lib/booking/kept-times";
+import { KEPT_WORDS } from "@/lib/booking/kept-words";
 import { readNotice } from "@/lib/notice";
 import { requireUser } from "@/lib/session";
 import { timeZones } from "@/lib/time-zones";
-import { addHours, addOff, editHours, removeHours, removeOff, saveChoices } from "./actions";
+import { addHours, addOff, editHours, keepTimeAction, removeHours, removeKeptAction, removeOff, saveChoices } from "./actions";
 import { SitePage } from "@/components/site-page";
 
 export const metadata: Metadata = { title: "Your calendar" };
@@ -23,6 +25,9 @@ export default async function HostCalendarPage(props: PageProps<"/host/calendar"
   const ownBookings = await ownBookingsTakingTime(user.id, new Date());
   // The "Members only" tick is offered to a host who may offer a membership, or who already has such hours (one rule, also the action's).
   const forMembers = await mayKeepMemberHours(user.id);
+  // A time kept for one person (plans/56): who she can keep one for, and the ones she is keeping.
+  const keepFor = await peopleToKeepFor(user.id, new Date());
+  const keptTimes = await keptTimesOfHost(user.id, new Date());
   // A host sets a shortest and a longest call. A list saved before that (ticked lengths) shows as its two ends.
   const saved = readLengths(calendar.lengths);
   const lengths = saved.length > 0 ? saved : DEFAULT_LENGTHS;
@@ -202,6 +207,62 @@ export default async function HostCalendarPage(props: PageProps<"/host/calendar"
             Add time off
           </button>
         </form>
+      </section>
+
+      <section className="mt-10" data-kept-times>
+        <h2 className="text-lg font-semibold">{KEPT_WORDS.title}</h2>
+        <p className="mt-1 text-sm opacity-70">{KEPT_WORDS.words}</p>
+        {keepFor.length === 0 ? (
+          <p className="mt-3 text-sm">{KEPT_WORDS.noPeople}</p>
+        ) : (
+          <form action={keepTimeAction} className="mt-4 flex flex-wrap items-end gap-2 text-sm">
+            <label>
+              {KEPT_WORDS.person}
+              <select name="person" required className={`${field} block`}>
+                {keepFor.map((person) => (
+                  <option key={person.userId} value={person.userId}>
+                    {person.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              {KEPT_WORDS.start(calendar.timeZone)}
+              <input name="start" type="datetime-local" required className={`${field} block`} />
+            </label>
+            <label>
+              {KEPT_WORDS.length}
+              <select name="length" defaultValue={firstLength(lengths) ?? undefined} className={`${field} block`}>
+                {lengths.map((minutes) => (
+                  <option key={minutes} value={minutes}>
+                    {lengthWords(minutes)}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <button type="submit" className={button}>
+              {KEPT_WORDS.keep}
+            </button>
+          </form>
+        )}
+        {keptTimes.length > 0 && (
+          <>
+            <h3 className="mt-5 text-sm font-semibold">{KEPT_WORDS.listTitle}</h3>
+            <ul className="mt-2 space-y-1 text-sm">
+              {keptTimes.map((kept) => (
+                <li key={kept.id} className="flex flex-wrap items-center gap-3">
+                  <span>{KEPT_WORDS.line(inZone(calendar.timeZone, kept.startsAt), kept.lengthMinutes, kept.name)}</span>
+                  <form action={removeKeptAction}>
+                    <input type="hidden" name="id" value={kept.id} />
+                    <button type="submit" className="underline underline-offset-2">
+                      {KEPT_WORDS.remove}
+                    </button>
+                  </form>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
       </section>
 
       <section className="mt-10">

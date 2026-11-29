@@ -1,15 +1,18 @@
 /**
  * The sentences of "End call now" (plans/51-end-call-now.md): the question before the press, the
- * screen after it with its three choices, what the call's page says about the money, and the two
- * messages of the guard. One set for the website and for the phone app, which is sent them.
- * Plain words, nothing of the server in them.
+ * screen after it with its three choices, and what the call's page says about the money. One set
+ * for the website and for the phone app, which is sent them. Plain words, nothing of the server
+ * in them.
  *
  * Every sentence about money is true in every case it is shown in: where the amount still depends
  * on something that is not known yet (was the host in the call at that moment?), the sentence
  * says so instead of promising one outcome.
+ *
+ * A report never changes what a call is charged (plans/57-a-report-is-not-about-money.md), and no
+ * sentence here promises that it does. The sentences for a call that an earlier report did lower
+ * (`lowered`, `not_lowered`) stay: such a call keeps its amount, and its page still says why.
  */
 import { cancellationOutcome } from "@/lib/payments/rules";
-import { END_GUARD } from "@/lib/safety/end-guard";
 
 type Role = "host" | "customer";
 
@@ -38,9 +41,10 @@ export function endCostFor(input: { role: Role; billing: string; pricePer15Cents
  *   whole           the customer pressed during the call: his whole booked time (if the host was in the call then)
  *   free_early      the customer pressed before the booked start while cancelling was still free: nothing
  *   whole_early     the customer pressed before the booked start, after that time: the whole booking
+ * Only for a call that carries the mark of a report made before 28 November 2026 (nothing writes that mark any more):
  *   lowered         the customer pressed and then reported the host: the time the call lasted
- *   not_lowered     the customer pressed and reported, and the guard did not lower it (`_early`: pressed before the
- *                   booked start, after the time in which cancelling was free)
+ *   not_lowered     the customer pressed and reported, and the guard of that time did not lower it (`_early`: pressed
+ *                   before the booked start, after the time in which cancelling was free)
  */
 export type EndMoney = "free" | "together" | "minutes" | "whole" | "free_early" | "whole_early" | "lowered" | "not_lowered" | "not_lowered_early";
 
@@ -56,11 +60,23 @@ export function endMoneyFor(call: { billing: string; pricePer15Cents: number; en
   return early ? "whole_early" : "whole";
 }
 
+/**
+ * Whether this person is told that a report does not change the charge (plans/57, decision 2): the customer of a
+ * call that was ended with "End call now", whoever pressed, and for which something is or may be charged. (A call
+ * ended with the earlier button has its charge decided by a person, so nothing is said about it.)
+ */
+export function reportIsNotMoneyFor(role: Role, call: Parameters<typeof endMoneyFor>[0]): boolean {
+  if (role !== "customer" || call.safetyEndedAt === null || call.endedNowBy === null) return false;
+  const money = endMoneyFor(call);
+  return money !== "free" && money !== "free_early";
+}
+
 /** What the button does. Said as what will happen: that both are out is only known once the video service has confirmed it. */
 const SURE = "End this call for both of you? Nobody will be able to come back in.";
-/** Why a report no longer lowers a charge: said as what happened, accusing nobody. True whatever each report saved in dollars. */
+/** Why an earlier report did not lower a charge (only on a call that carries that mark): said as what happened, accusing nobody. */
 const SEVERAL = "reports made after ending a call have already changed your charge from the whole booking to the minutes several times lately";
-const SEVERAL_SENTENCE = `R${SEVERAL.slice(1)}`;
+/** A report is about safety, not about money (plans/57-a-report-is-not-about-money.md). */
+const NO_MONEY = "A report does not change what this call is charged.";
 
 export const END_WORDS = {
   button: "End call now",
@@ -92,13 +108,8 @@ export const END_WORDS = {
   alreadyOver: "This call was already over.",
   what: "Is there anything else you want to do?",
   reportWhat: (name: string) => `Tell us what happened. Only our team reads it. Reporting also blocks ${name}.`,
-  /**
-   * For a customer who pressed, when it is so: said openly, so that nobody who was treated badly believes they must
-   * pay for the whole booking. `partly`: a part of the call's money is already taken (or on its way), and stays as it is.
-   */
-  reportLowers: (name: string, partly: boolean) =>
-    partly ? `If you report ${name}, what has not been charged yet for this call is charged only for the time it lasted.` : `If you report ${name}, this call is charged only for the time it lasted.`,
-  reportDoesNotLower: `A report does not change what this call is charged: ${SEVERAL}.`,
+  /** Under "Report [name]", for the customer of a call that is charged (`reportIsNotMoneyFor`): nothing promises a lower bill. */
+  reportNoMoney: NO_MONEY,
   /**
    * What blocking ends between the two, said before it is done. One function for the website's sentence and for the
    * phone app's, so that the two cannot drift apart (plans/45-phone-apps/09a-what-is-built-put-right.md, decision 2).
@@ -162,23 +173,15 @@ export const END_WORDS = {
   /** The same place, once the call's money is settled. (In the phone app too: its screen after a call has the receipts, plans/45-phone-apps/10-after-a-call.md, decision 8.) */
   moneyDone: "What was charged is on the call's page.",
 
-  /** Added to the thank-you after a report that decided the charge. */
-  thanksLowered: "This call is charged only for the time it lasted, not the whole booking.",
-  /** A part of the call's money had been taken already, or was on its way, when the report came (time added by card on a member's call, say). */
-  thanksLoweredPartly: "What had not been charged yet for this call is charged only for the time it lasted. A charge that was already taken, or was on its way, stays as it is; if you think it is wrong, write to us.",
-  thanksNotLowered: `Your report does not change what this call is charged: ${SEVERAL}. If you think the charge is wrong, write to us.`,
-  /** All of the call's money was taken before the report arrived (he may have opened the form while it was still waiting). */
-  thanksTooLate: "The charge for this call had already been made or was on its way, so your report does not change it. If you think the charge is wrong, write to us.",
-
-  /** To the customer whose report did not lower the charge: a message with its email, long before the money is taken. Nothing about the block, which follows the report and can fail by itself. */
-  customerSubject: "Your report was saved. The call's charge stays as it is",
-  customerText: (hostName: string) =>
-    `Your report about ${hostName} was saved, and we will look at it.\n\nIt does not change what the call you ended is charged. ${SEVERAL_SENTENCE}, so this one does not.\n\nIf you think the charge is wrong, you can ask ${hostName} for a refund on the call's page while that is open, or write to us.`,
-
-  /** To the founder, once, when a customer crosses the line. No detail of any report. */
-  founderSubject: "A customer has ended calls and reported the host several times",
-  founderText: (customer: { name: string; email: string }) =>
-    `${customer.name} (${customer.email}) has ended a call and then reported the host ${END_GUARD.line} times among their last ${END_GUARD.calls} calls. Each time, the report meant that the call was charged by its minutes instead of the whole booking.\n\nA further report will not lower their charge while this stays so. Their reports and blocks still go through, and nothing else was changed.\n\nYou can look at the account and its reports, and pause it if you think that is right.`,
+  /**
+   * Added to the thank-you after a report by the customer of a call that is charged: the same sentence, and where a
+   * refund is asked for, so that nothing is offered that is not there. `refund`: "now" while the server would take a
+   * refund request for that call at this moment; "later" while the call's booked time is not over yet (a request is
+   * only taken from then on); "no" otherwise. One sentence for the website and the phone app: both ask on the call's
+   * results.
+   */
+  thanksNoMoney: (refund: "no" | "now" | "later") =>
+    refund === "no" ? NO_MONEY : `${NO_MONEY} If something went wrong on this call, you can ask for a refund on its results page${refund === "later" ? ", once its booked time is over" : ""}.`,
 
   /** Why a charge that includes the rest of the booking is what it is, on the receipt. */
   whyWhole: (viewer: Role | "admin") => (viewer === "customer" ? "You ended the call: the time the host was in the call, and the rest of the booked time" : "The customer ended the call: the time the host was in the call, and the rest of the booked time"),

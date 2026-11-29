@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { askForCall, BookingError, requestWithKey } from "@/lib/booking/bookings";
 import { hostForMemberByHandle } from "@/lib/membership/access";
 import { bookAsMember } from "@/lib/membership/book";
+import { isUuid } from "@/lib/booking/rules";
 import { withNotice } from "@/lib/notice";
 import { publicProfile } from "@/lib/profiles/profiles";
 import { requireUser } from "@/lib/session";
@@ -18,6 +19,9 @@ export async function sendRequest(formData: FormData) {
   if (!profile) redirect("/");
 
   const requestKey = String(formData.get("requestKey") ?? "");
+  // A time this host keeps for the person (plans/56): the form carries its id. `askForCall` then reads the start and
+  // the length from the kept time itself, and the page to come back to with a problem is the kept time's own.
+  const kept = typeof formData.get("kept") === "string" ? String(formData.get("kept")) : undefined;
   let bookingId: string;
   try {
     const { booking } = await askForCall({
@@ -29,6 +33,7 @@ export async function sendRequest(formData: FormData) {
       requestKey,
       agreedToCardTerms: formData.get("cardTerms") === "on",
       seen: { pricePer15Cents: Number(formData.get("seenPrice")), freeCancelMinutes: Number(formData.get("seenFreeCancel")), cardTermsVersion: typeof formData.get("cardTermsVersion") === "string" ? String(formData.get("cardTermsVersion")) : null },
+      ...(kept !== undefined ? { keptTimeId: kept } : {}),
       now: new Date(),
     });
     bookingId = booking.id;
@@ -48,7 +53,7 @@ export async function sendRequest(formData: FormData) {
       error instanceof BookingError && looked !== "could not look"
         ? error.message
         : "Something went wrong, and we could not tell whether your request was sent. Please look at your home page for it before you try again.";
-    redirect(withNotice(`/h/${profile.handle}/book?length=${length}&start=${encodeURIComponent(start)}`, message));
+    redirect(withNotice(kept !== undefined && isUuid(kept) ? `/h/${profile.handle}/book?kept=${kept}` : `/h/${profile.handle}/book?length=${length}&start=${encodeURIComponent(start)}`, message));
   }
   redirect(`/bookings/${bookingId}`);
 }

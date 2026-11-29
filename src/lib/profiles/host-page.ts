@@ -7,9 +7,12 @@
  * It only reads. `membership`: the viewer's own membership with her (the phone app leaves it out when
  * memberships are switched off for the apps). `project`: her running project and its diary. The website's page asks for it; the
  * phone app never does (projects are not in the apps), and then nothing of a project is read at all.
+ * `kept`: the times she keeps for this viewer that can be booked right now (plans/56). Again only the website's
+ * page asks: a kept time is booked on the website, and nothing of one is read for the apps.
  */
 import "server-only";
 import { instantOffer, offerOf, openTimes } from "@/lib/booking/bookings";
+import { keptTimesFor } from "@/lib/booking/kept-times";
 import { firstLength } from "@/lib/booking/rules";
 import { followingOf, hasBlocked } from "@/lib/follows/follows";
 import { hostForMemberByHandle, membershipsOf } from "@/lib/membership/access";
@@ -39,7 +42,7 @@ export async function hostProfileFor(viewer: { id: string } | null, handle: stri
 }
 export type HostProfileShown = NonNullable<Awaited<ReturnType<typeof hostProfileFor>>>;
 
-export async function gatherHostPage(viewer: { id: string } | null, profile: HostProfileShown, asked: { length?: unknown; mlength?: unknown }, options: { project: boolean; membership?: boolean }) {
+export async function gatherHostPage(viewer: { id: string } | null, profile: HostProfileShown, asked: { length?: unknown; mlength?: unknown }, options: { project: boolean; membership?: boolean; kept?: boolean }) {
   // Whether anything of a membership is read at all. The phone app says no when memberships are switched off for the apps.
   const withMembership = options.membership !== false;
   // What can be booked. Worked out fresh on every visit; nothing here says why a time is closed.
@@ -74,5 +77,7 @@ export async function gatherHostPage(viewer: { id: string } | null, profile: Hos
   const mine = project && viewer ? await contributionOf(viewer.id, project) : null;
   // A signed-in visitor who would be stopped at the booking page is offered the ID check here already.
   const offerIdCheck = Boolean(offer?.verifiedOnly && viewer && viewer.id !== profile.userId && !(await identityState(viewer.id)).passed);
-  return { blocked, offer, follow, memberView, own, invitedUntil, memberChosen, memberTimes, chosen, starts, now, rating, languages, project, latestPost, mine, offerIdCheck };
+  // The times she keeps for this viewer (plans/56, decision 7): only those the one rule says can be booked right now.
+  const keptForViewer = options.kept && offer && viewer && viewer.id !== profile.userId ? await keptTimesFor(viewer.id, offer, new Date()) : [];
+  return { keptForViewer, blocked, offer, follow, memberView, own, invitedUntil, memberChosen, memberTimes, chosen, starts, now, rating, languages, project, latestPost, mine, offerIdCheck };
 }

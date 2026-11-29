@@ -178,8 +178,8 @@ export async function settleOrdinaryCharges(callId: string, now: Date): Promise<
       if (fromMonth && (!payment.monthId || (await monthIsFrozen(payment.monthId, tx)))) continue;
 
       // Before any money is taken, the record is looked at again: what it gives for this payment's stretch, by the
-      // one rule every step asks (owed.ts). A report the customer made after ending the call himself is written on
-      // the call's row, which this step holds, so it is either in this amount or came too late for it.
+      // one rule every step asks (owed.ts). (A report no longer changes it: plans/57-a-report-is-not-about-money.md. The mark
+      // of a report made before that plan is on the call's row, which this step holds, and is read with it.)
       const owed = await owedFor(call, payment, now, tx);
       if (owed.is === "not_final") continue; // never charged on a guess
       if (owed.is === "review") {

@@ -827,14 +827,23 @@ top; she never owes that fee, only what she got.
   have preferred the time, all right? (It is so because time that is free again could be
   booked twice from one payment.)
 
-## 25. "End call now": who pays what when a call is ended, and reports that lower a charge (new, plan 51, 26 November 2026)
+## 25. "End call now": who pays what when a call is ended (new, plan 51, 26 November 2026; changed by plan 57, 28 November 2026)
 
-What was built is in `plans/51-end-call-now.md`; proposed sentences for the four documents are in
-`docs/legal/end-call-now-proposed-wording.md`. The founder's decisions: one button, "End call
-now"; then "Report", "Block" or "Neither"; the host ends a booked call and the customer pays for
-her minutes; the customer ends it and pays for his whole booked time; the customer ends it and
-reports the host and pays only for the minutes; no person at Connect decides any of it. The
-guard against repeated reports is the builder's choice, which the founder asked for.
+What was built is in `plans/51-end-call-now.md` and `plans/57-a-report-is-not-about-money.md`;
+proposed sentences for the four documents are in `docs/legal/end-call-now-proposed-wording.md`.
+The founder's decisions: one button, "End call now"; then "Report", "Block" or "Neither"; the
+host ends a booked call and the customer pays for her minutes; the customer ends it and pays for
+his whole booked time; no person at Connect decides any of it.
+
+**The rule changed on 28 November 2026 (plan 57).** Until then a customer who ended a call and
+then reported the host paid only for the minutes, with a guard against doing that again and
+again. The founder took that back: one person's word, true or not, should not take most of a
+host's pay for time she had kept free. A report is now about safety only. It is saved, blocks and
+reaches the team as before, and never changes what a call is charged. The guard, and the message
+to the founder about a customer who reached it, are gone. The points that were here about them
+(lowering a host's pay on a report nobody examines, telling the customer that a report lowers
+the charge, treating a customer differently after several reports, a report that does not count,
+the message to the founder) no longer apply and were taken out.
 
 - **The documents are behind the app.** The draft Terms (7.5), Payment Terms (8), Community Rules
   and Host Agreement (8.3) still say "End call and report" and "the money waits for our review".
@@ -854,40 +863,19 @@ guard against repeated reports is the builder's choice, which the founder asked 
 - **The same rule before the booked start.** A press in the five minutes before the start is
   charged as his cancelling at that moment would be (free, or the whole booking, by the host's
   cancelling rule). Is that the right reading, and do the documents need to say it?
-- **Lowering a host's pay on a report nobody examines.** When the customer who ended the call
-  reports the host before the money is taken, he is charged only for the minutes, automatically.
-  The host is paid less because of an accusation that no person has read, is not told that she
-  was reported, and has no step in the app to answer it. Calls are not recorded, so there is
-  nothing to examine. What must the Host Agreement say for this to hold (the proposed wording
-  says it plainly, and that the most it can cost her is the difference between the whole booking
-  and the time she gave)? Does she need a way to object, and an answer within a stated time? Does
-  the UK or EU platform-to-business law ask for a statement of reasons here?
-- **Telling the customer that a report lowers the charge.** The screen after the press says: "If
-  you report [name], this call is charged only for the time it lasted." It is said openly so that
-  a person who was really treated badly does not believe they must pay for the whole booking. It
-  also tells a dishonest customer how to pay less. Does saying it create any liability toward
-  hosts, and is "a report must be true" in the Community Rules enough of an answer?
-- **Treating a customer differently after several reports.** After 3 reports among his last 5
-  booked calls that each changed a call from "the whole booking" to "the minutes", a further
-  report does not lower the charge. His report is still read and the block still stands. He is
-  told at once, by a message and an email, in words that accuse nobody. Is this a fair term?
-  Must the Payment Terms state the numbers (the proposed wording does)? Is it "automated
-  decision-making" with a legal or similarly significant effect for a customer in the UK or EU,
-  so that he must be able to ask for a person to look at it? Could it be said to punish
-  reporting, which the law protects in some places (for example a report about a child, or about
-  harassment)? A report about "someone under 18" is treated like any other for the money: should
-  it be?
-- **A report that does not count.** A report about a host whom another person has also reported,
-  from a call with her that took place, is not counted against the customer. That uses other
-  people's reports about her, unexamined, to decide how he is treated later. It never changes
-  what he pays for that call or what he is shown, so he learns nothing about those reports. Any
-  problem?
-- **What Connect now keeps.** On each call: who ended it, and for a customer's report after his
-  own press, when it was made and what it did to the charge. The privacy policy and the retention
-  schedule do not mention these. How long may they be kept, and must they be named?
-- **The message to the founder.** "[Name] has ended a call and then reported the host 3 times
-  among their last 5 calls." It is about a person, on the strength of reports nobody examined.
-  Anything to watch in how it is worded or kept?
+- **A customer who ended the call because of the host still pays for his whole booked time**
+  (added 28 November 2026, plan 57). A report does not lower it. The screen with "Report" says so
+  to him: "A report does not change what this call is charged." What is left to him is the
+  ordinary refund request, which the host herself answers (the person he may have just reported),
+  and a refund by Connect. He can ask from the booked end of the call, not before, until 24 hours
+  after its start. Is that enough of a remedy where the host really did something wrong: under US
+  consumer law, under the card networks' rules, and for a customer in the UK or EU? Should a
+  refund request on a call that was also reported go to Connect and not to the host?
+- **What Connect now keeps.** On each call: who ended it. The privacy policy and the retention
+  schedule do not mention this. How long may it be kept, and must it be named? (Until 28 November
+  2026 a call also kept, for a customer's report after his own press, when it was made and what
+  it did to the charge. Nothing writes that any more, and no call of a real customer carries it:
+  nobody had booked for real by then.)
 - **Bank disputes.** For a whole-booking charge the app's answer to the bank says that the
   customer ended the call with "End call now" after the app told him the whole booked time would
   still be charged, and that he confirmed. It claims nothing about the terms. Is that the right
@@ -1057,3 +1045,13 @@ Questions:
   "Connect does not keep it" the right promise when the picture passes through another
   company's video service?
 
+
+## 29. A time a host keeps for one person is booked without a second yes from her (new, plan 56, 28 November 2026)
+
+A host can keep an exact time for one person who has already been her customer
+(`plans/56-a-time-for-one-person.md`). When that person books it, the call is fixed at once, at
+her price and cancelling rule of that moment: she is not asked again, because keeping the time
+was her yes (a member's booking is already fixed the same way). The person is told so before
+they book ("there is no waiting for an answer"). Is a yes given in advance, for one named person
+and one time, enough for the contract between the two, also when her price has changed between
+keeping the time and the booking?

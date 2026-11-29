@@ -575,6 +575,11 @@ export const bookings = pgTable(
     stripePaymentMethodId: text("stripe_payment_method_id"),
     /** For a booking made as a member (source "member"): the membership month its time comes from. */
     monthId: uuid("month_id").references((): AnyPgColumn => membershipMonths.id),
+    /**
+     * For a request for a time the host kept for this customer (plans/56): that kept time. Such a
+     * request becomes a call in the step that sends it, so it never waits for an answer.
+     */
+    keptTimeId: uuid("kept_time_id").references((): AnyPgColumn => keptTimes.id),
     callId: uuid("call_id")
       .unique()
       .references(() => calls.id),
@@ -594,6 +599,33 @@ export const bookings = pgTable(
     index("bookings_customer_idx").on(t.customerId, t.stage),
     index("bookings_stage_idx").on(t.stage),
   ],
+);
+
+/**
+ * A time a host keeps for one person (plans/56-a-time-for-one-person.md): an exact start and a
+ * length. While it is open (not ended, and its start still to come) nobody else can ask the host
+ * for anything that touches it, and that one person can book it without waiting for an answer.
+ * It ends when it is booked or when the host removes it; a start that has passed ends nothing
+ * here, the row is simply no longer open. Start and length never change.
+ */
+export const keptTimes = pgTable(
+  "kept_times",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    hostId: text("host_id")
+      .notNull()
+      .references(() => user.id),
+    customerId: text("customer_id")
+      .notNull()
+      .references(() => user.id),
+    startsAt: timestamp("starts_at", { withTimezone: true }).notNull(),
+    lengthMinutes: integer("length_minutes").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    endedAt: timestamp("ended_at", { withTimezone: true }),
+    /** How it ended: "booked" or "removed". */
+    endedHow: text("ended_how"),
+  },
+  (t) => [index("kept_times_host_idx").on(t.hostId), index("kept_times_customer_idx").on(t.customerId)],
 );
 
 /**
@@ -677,10 +709,11 @@ export const calls = pgTable(
      */
     endedNowBy: text("ended_now_by"),
     /**
-     * The customer's report after his own "End call now" (plans/51, decisions 14 to 16): when it was taken,
-     * and what it did to the charge: "minutes" (lowered to the time the call lasted, and counted by the
-     * guard), "minutes_uncounted" (lowered, not counted) or "whole" (not lowered). Written once, in the
-     * report's own step, and never worked out again.
+     * The mark of a customer's report after his own "End call now", as plan 51 wrote it until 28 November 2026:
+     * when it was taken, and what it did to the charge: "minutes" (lowered to the time the call lasted, and
+     * counted by the guard of that time), "minutes_uncounted" (lowered, not counted) or "whole" (not lowered).
+     * Nothing writes it any more: a report is about safety, not about money (plans/57). It is still read, so
+     * that a call that carries it keeps its amount and its sentences (payments/owed.ts, call-page/end-words.ts).
      */
     endReportAt: timestamp("end_report_at", { withTimezone: true }),
     endReportEffect: text("end_report_effect"),
@@ -2843,6 +2876,7 @@ export type Project = typeof projects.$inferSelect;
 export type ProjectPost = typeof projectPosts.$inferSelect;
 
 export type Booking = typeof bookings.$inferSelect;
+export type KeptTime = typeof keptTimes.$inferSelect;
 export type HostCalendar = typeof hostCalendars.$inferSelect;
 export type Payment = typeof payments.$inferSelect;
 export type CallExtension = typeof callExtensions.$inferSelect;
