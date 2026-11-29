@@ -2,7 +2,9 @@ import { answer, appRequest, refuse } from "@/lib/app-door/gate";
 import { callPageFor } from "@/lib/app-door/calls";
 import { switchesForApps } from "@/lib/app-door/start";
 import { refusalForApp } from "@/lib/app-door/more-time";
-import type { AppBlocked, AppEnded, AppMoreTimeAnswered, AppMoreTimeAsked, AppPass, AppPayStep } from "@/lib/app-door/types";
+import type { AppBlocked, AppEnded, AppMoreTimeAnswered, AppMoreTimeAsked, AppNoteSaved, AppPass, AppPayStep, AppRated } from "@/lib/app-door/types";
+import { WAITING_WORDS } from "@/lib/booking/waiting-words";
+import { RESULTS_WORDS } from "@/lib/call-page/results-words";
 import { cancelledWords } from "@/lib/call-page/words";
 import { answerExtensionOfCall, askForMoreTime, ExtendError, WayChanged } from "@/lib/extend/extend";
 import { readShown } from "@/lib/extend/rules";
@@ -10,6 +12,8 @@ import { callForParticipant } from "@/lib/payments/access";
 import { cancelCallWith } from "@/lib/payments/cancel";
 import { MoneyError, OutcomeUnknownError } from "@/lib/payments/operations";
 import { startPaymentFor, syncPaymentFor, type StepRefused } from "@/lib/payments/steps";
+import { NoteError, saveHostNote } from "@/lib/people/contacts";
+import { rateCall, RatingError } from "@/lib/ratings/ratings";
 import { BLOCK_WORDS } from "@/lib/safety/block-words";
 import { block } from "@/lib/safety/blocks";
 import { endCallNow } from "@/lib/safety/calls";
@@ -60,13 +64,22 @@ function refusalOf(step: StepRefused): Response {
  *                                              The server tries the saved card itself: there is no card sheet
  *   POST /api/app/calls/[id]/more-time-answer  { extensionId, accept }: the host accepts or declines
  *
+ * And after the call (plans/45-phone-apps/10-after-a-call.md, decision 3), on the functions the website's
+ * results page uses:
+ *
+ *   POST /api/app/calls/[id]/rate    { stars }: one person rates the other, once and for good
+ *   POST /api/app/calls/[id]/note    { text, shown }: the host saves her private note about the customer
+ *
+ * (Following, "don't follow" and the email about "available now" are the host's own addresses,
+ * /api/app/hosts/[handle]/…; reporting is /api/app/report.)
+ *
  * Who is asking comes from the sign-in. A call that does not exist, one that is somebody else's, and a
  * step that is the other person's are the same "not found". What the app says happened in Stripe's
  * sheet is never believed, and nothing here takes money: a hold is a hold.
  */
 export async function POST(request: Request, ctx: RouteContext<"/api/app/calls/[id]/[step]">) {
   const { id, step } = await ctx.params;
-  if (step !== "pay" && step !== "pay-check" && step !== "cancel" && step !== "enter" && step !== "end-now" && step !== "block" && step !== "more-time" && step !== "more-time-answer") {
+  if (step !== "pay" && step !== "pay-check" && step !== "cancel" && step !== "enter" && step !== "end-now" && step !== "block" && step !== "more-time" && step !== "more-time-answer" && step !== "rate" && step !== "note") {
     const anyone = await appRequest(request, "anyone");
     return anyone instanceof Response ? anyone : refuse("not_found");
   }
@@ -77,6 +90,7 @@ export async function POST(request: Request, ctx: RouteContext<"/api/app/calls/[
   // So is "Block" from the screen after it: someone who could end a call must be able to block the other person.
   // Asking for more time starts something, so it is for someone who may act. Answering such a request is for the
   // host as on the website: a host paused a moment ago can still decline (accepting is refused by the shared code).
+  // Rating a call and keeping a note are also for a paused person, as on the website's results page.
   const asked = await appRequest(request, step === "pay" || step === "enter" || step === "more-time" ? "active" : "member", { safety: step === "end-now" || step === "block" });
   if (asked instanceof Response) return asked;
   const me = asked.person!;
@@ -148,6 +162,43 @@ export async function POST(request: Request, ctx: RouteContext<"/api/app/calls/[
       if (error instanceof ExtendError) return error.message === "Request not found." ? refuse("not_found") : refuse("not_valid", error.message);
       console.error(`[more time] answering failed for request ${extensionId}, from the app`, error);
       return notKnown();
+    }
+  }
+
+  if (step === "rate") {
+    const sent: unknown = await request.json().catch(() => null);
+    const stars = sent !== null && typeof sent === "object" ? (sent as { stars?: unknown }).stars : undefined;
+    try {
+      // Who is rated, and in which role, comes from the call; whether it can be rated (still), from its record. One
+      // rating per person per call: the first one stands.
+      await rateCall({ callId: id, raterId: me.id, stars: typeof stars === "number" ? stars : Number.NaN, now: new Date() });
+      const body: AppRated = { notice: RESULTS_WORDS.rateSaved };
+      return answer(body);
+    } catch (error) {
+      // Not taken, in the rule's own sentence ("Choose 1 to 5 stars.", not yet, too late, rated already).
+      if (error instanceof RatingError) return error.message === "Call not found." ? refuse("not_found") : refuse("not_valid", error.message);
+      console.error("[ratings] could not save a rating for the app", error);
+      return refuse("not_valid", RESULTS_WORDS.rateNotSaved);
+    }
+  }
+
+  if (step === "note") {
+    const access = await callForParticipant(id, me.id);
+    // Only the call's host keeps a note about its customer; for anyone else there is no such step.
+    if (!access || access.role !== "host") return refuse("not_found");
+    const sent: unknown = await request.json().catch(() => null);
+    const given = (sent !== null && typeof sent === "object" ? sent : {}) as { text?: unknown; shown?: unknown };
+    if (typeof given.text !== "string" || (given.shown !== null && typeof given.shown !== "string")) return refuse("not_valid");
+    try {
+      // Whether she may keep a note about this person, and that the note is still the one the screen was showing, is decided there.
+      const stored = await saveHostNote({ hostId: me.id, customerId: access.call.customerId, text: given.text, shown: given.shown, now: new Date() });
+      const body: AppNoteSaved = { text: stored, words: WAITING_WORDS.noteSaved };
+      return answer(body);
+    } catch (error) {
+      if (error instanceof NoteError) return refuse("not_valid", `${error.message} ${WAITING_WORDS.noteNotSaved}`);
+      // Never the error itself: a database error carries the note that was typed. Only what kind of error it was.
+      console.error(`[contacts] could not save a note from the app (${error instanceof Error ? error.name : "unknown error"})`);
+      return refuse("not_valid", `Something went wrong. Please try again. ${WAITING_WORDS.noteNotSaved}`);
     }
   }
 

@@ -1,0 +1,170 @@
+import { describe, expect, it, vi } from "vitest";
+
+// The money formatter lives beside code that reads the database; nothing here reads anything.
+vi.mock("@/db", () => ({ db: {}, schema: {} }));
+
+import type { Payment } from "@/db/schema";
+import { paidCents, receiptWords, RESULTS_WORDS, type ReceiptInput } from "./results-words";
+
+const charged = {
+  id: "p1",
+  kind: "card",
+  status: "charged",
+  needsReview: false,
+  reviewReason: null,
+  flaggedAfterCharge: false,
+  disputeOpen: false,
+  pricePer15Cents: 2000,
+  bookedCents: 4000,
+  chargedCents: 4000,
+  chargeReason: "attendance",
+  refundedCents: 0,
+  recordCents: null,
+  loweredBy: null,
+  frozenHostSeconds: 1800,
+  frozenTogetherSeconds: 1500,
+  cardCountry: "US",
+  feeForeignCardBps: 150,
+  transferStatus: "due",
+  transferDueAt: new Date("2026-11-22T12:00:00.000Z"),
+  transferCents: null,
+  payoutFeeCents: null,
+} as unknown as Payment;
+
+const input = (over: Partial<ReceiptInput> = {}, payment: Partial<Payment> = {}): ReceiptInput => ({
+  payment: { ...charged, ...payment } as Payment,
+  role: "host",
+  refunds: [],
+  toCard: [],
+  monthFrozen: false,
+  memberCall: false,
+  billing: "host",
+  addedMinutes: null,
+  waiting: null,
+  split: { feeCents: 196, hostShareCents: 3804 },
+  ...over,
+});
+const labels = (words: ReturnType<typeof receiptWords>) => words.rows.map((row) => row.label);
+
+describe("a receipt, by who reads it", () => {
+  it("the host reads Connect's fee, her share and its payout", () => {
+    const words = receiptWords(input());
+    expect(words.title).toBe("Payment");
+    expect(words.headline).toBe("Charged $40.00 of the $40.00 booked.");
+    expect(labels(words)).toEqual(["Price", "Why this amount", "Time together", "Time the host waited", "Paid by the customer", "Our fee", "Your share", "Payout"]);
+    expect(words.rows.find((row) => row.label === "Our fee")?.value).toEqual(["$1.96"]);
+    expect(words.rows.find((row) => row.label === "Your share")?.value).toEqual(["$38.04"]);
+    expect(words.rows.find((row) => row.label === "Payout")?.value).toEqual(["Not collected yet. Ready to collect from ", { time: "2026-11-22T12:00:00.000Z" }]);
+  });
+
+  it("the customer reads the same charge, and nothing of the fee, the share or the payout", () => {
+    const words = receiptWords(input({ role: "customer" }));
+    expect(labels(words)).toEqual(["Price", "Why this amount", "Time together", "Time the host waited", "Paid by the customer"]);
+    const all = JSON.stringify(words);
+    expect(all).not.toContain("1.96");
+    expect(all).not.toContain("38.04");
+    expect(all).not.toMatch(/fee|share|payout|collect/i);
+  });
+
+  it("a card from outside the US is said in the fee's label, to the host", () => {
+    expect(labels(receiptWords(input({}, { cardCountry: "DE" })))).toContain("Our fee (includes 1.5% for a card from outside the US)");
+  });
+});
+
+describe("a charge that is still to be taken", () => {
+  const held = { status: "held", chargedCents: null, chargeReason: null } as Partial<Payment>;
+  const takeAt = new Date("2026-11-21T17:03:00.000Z");
+
+  it("says what the record gives now, and when it is taken", () => {
+    const words = receiptWords(input({ waiting: { cents: 1333, takeAt, decided: false, askedFor: false } }, held));
+    expect(words.headline).toBe("$40.00 is held on the customer's card. The charge is worked out after the call.");
+    expect(words.toBe).toEqual({ label: "To be charged", amount: "$13.33", after: [", on ", { time: takeAt.toISOString() }, ". Nothing is taken from the card before then."] });
+    expect(words.rows).toEqual([]);
+  });
+
+  it("says nothing of an amount while the record is not final", () => {
+    const words = receiptWords(input({ waiting: { cents: null, takeAt, decided: false, askedFor: false } }, held));
+    expect(words.toBe).toBeNull();
+    expect(words.amountLater).toBe("The amount is shown here a few minutes after the call, once its record is final.");
+  });
+
+  it("a member's time: used from the membership, and what is not used comes back", () => {
+    const words = receiptWords(input({ memberCall: true, waiting: { cents: 0, takeAt, decided: false, askedFor: false } }, { ...held, kind: "member_call" }));
+    expect(words.title).toBe("Paid from the membership");
+    expect(words.toBe).toEqual({ label: "To be used from the membership", amount: "nothing", after: [", on ", { time: takeAt.toISOString() }, ". Nothing is used before then, and what is not used comes back."] });
+  });
+
+  it("promises nothing while the charge is under review, or its month is frozen", () => {
+    const waiting = { cents: 1333, takeAt, decided: false, askedFor: false };
+    expect(receiptWords(input({ waiting }, { ...held, needsReview: true })).toBe).toBeNull();
+    const frozen = receiptWords(input({ waiting, monthFrozen: true, memberCall: true }, { ...held, kind: "member_call" }));
+    expect(frozen.toBe).toBeNull();
+    expect(frozen.warnings).toHaveLength(1);
+  });
+});
+
+describe("what a receipt says about the end of the call and about money given back", () => {
+  it('a charge that includes the rest of the booking says who ended the call, by role, and never that anybody was reported', () => {
+    const why = (role: "host" | "customer") => receiptWords(input({ role }, { chargeReason: "customer_ended" })).rows.find((row) => row.label === "Why this amount")?.value;
+    expect(why("customer")).toEqual(["You ended the call: the time the host was in the call, and the rest of the booked time"]);
+    expect(why("host")).toEqual(["The customer ended the call: the time the host was in the call, and the rest of the booked time"]);
+    expect(JSON.stringify(receiptWords(input({ role: "host" }, { chargeReason: "customer_ended" })))).not.toMatch(/report/i);
+  });
+
+  it("time that was added has its own receipt", () => {
+    const words = receiptWords(input({ addedMinutes: 10 }, { bookedCents: 1333, chargedCents: 1333 }));
+    expect(words.title).toBe("Payment for 10 more minutes");
+    expect(words.headline).toBe("Charged $13.33 of the $13.33 held.");
+    expect(receiptWords(input({ addedMinutes: 10, memberCall: true })).title).toBe("Payment for 10 more minutes, by card");
+  });
+
+  it("what was given back is a figure, by whom, and where it stands: never a message", () => {
+    const refunds = [{ id: "r1", amountCents: 500, status: "done", decidedAs: "host", reason: "Sorry about the noise" }];
+    const words = receiptWords(input({ refunds }, { refundedCents: 500 }));
+    expect(words.refunds).toEqual([{ id: "r1", words: "Refund of $5.00 by the host: sent" }]);
+    expect(words.rows.find((row) => row.label === "Refunded")?.value).toEqual(["$5.00"]);
+    expect(words.rows.find((row) => row.label === "Paid by the customer")?.value).toEqual(["$35.00"]);
+    expect(JSON.stringify(words)).not.toContain("noise");
+    expect(paidCents({ chargedCents: 4000, refundedCents: 500 })).toBe(3500);
+  });
+
+  it("a payment closed without a charge says why, as it was written down", () => {
+    const words = receiptWords(input({}, { status: "closed_uncharged", chargedCents: null, reviewReason: "The call was cancelled." }));
+    expect(words.headline).toBe("Nothing was charged for this call.");
+    expect(words.closedNote).toBe("The call was cancelled.");
+    expect(words.rows).toEqual([]);
+  });
+});
+
+describe("the other sentences of the page after a call", () => {
+  it("the booked times, and time that was added", () => {
+    const call = { startsAt: new Date("2026-11-20T17:00:00.000Z"), endsAt: new Date("2026-11-20T17:30:00.000Z") };
+    expect(RESULTS_WORDS.booked(call, 0)).toEqual(["Booked ", { time: "2026-11-20T17:00:00.000Z" }, " to ", { time: "2026-11-20T17:30:00.000Z" }, " (30:00)."]);
+    expect(RESULTS_WORDS.booked(call, 10).at(-1)).toBe(" That includes 10 minutes added during the call.");
+  });
+
+  it("the rating, with the question the app asks before it sends one", () => {
+    expect(RESULTS_WORDS.rated("Maya", 1)).toContain("You gave Maya 1 star.");
+    expect(RESULTS_WORDS.rated("Maya", 5)).toContain("You gave Maya 5 stars.");
+    expect(RESULTS_WORDS.rateHint("Maya")).toBe("Maya never sees what you gave, and you never see what they gave. A rating cannot be changed afterwards. You have 7 days from the call.");
+    expect(RESULTS_WORDS.rateSure("Maya", 4)).toBe("Give Maya 4 stars? A rating cannot be changed afterwards.");
+    expect(RESULTS_WORDS.rateSure("Maya", 1)).toBe("Give Maya 1 star? A rating cannot be changed afterwards.");
+  });
+
+  it('who ended a call with "End call now", and a cancelled call', () => {
+    const at = new Date("2026-11-20T17:10:00.000Z");
+    expect(RESULTS_WORDS.endedNow("You", at, "Only your time in the call up to that moment is charged.")).toEqual(["You ended this call on ", { time: at.toISOString() }, ', with "End call now". Only your time in the call up to that moment is charged.']);
+    expect(RESULTS_WORDS.endedNow("Maya", at, null).at(-1)).toBe(', with "End call now".');
+    expect(RESULTS_WORDS.cancelled({ cancelledAt: at, cancelledBy: "admin", cancelledLate: false })).toEqual(["This call was cancelled by Connect on ", { time: at.toISOString() }, "."]);
+    expect(RESULTS_WORDS.cancelled({ cancelledAt: at, cancelledBy: "customer", cancelledLate: true })).toEqual(["This call was cancelled by the customer on ", { time: at.toISOString() }, ", after the free cancelling period."]);
+  });
+
+  it("where the record stands, and a stretch of connected time", () => {
+    expect(RESULTS_WORDS.record({ status: "complete", stillConnected: false }).label).toBe("Complete");
+    expect(RESULTS_WORDS.record({ status: "in_progress", stillConnected: true }).note).toContain("Someone is still connected.");
+    expect(RESULTS_WORDS.record({ status: "needs_review", stillConnected: false }).label).toBe("Needs review");
+    expect(RESULTS_WORDS.total(undefined)).toBe("Not known yet");
+    expect(RESULTS_WORDS.total(75)).toBe("1:15");
+    expect(RESULTS_WORDS.period({ start: 1_795_000_000, end: 1_795_000_075 })).toEqual([{ time: new Date(1_795_000_000_000).toISOString() }, " → ", { time: new Date(1_795_000_075_000).toISOString() }, " (1:15)"]);
+  });
+});

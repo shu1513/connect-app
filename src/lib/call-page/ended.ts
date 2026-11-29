@@ -6,6 +6,7 @@
 import "server-only";
 import { eq } from "drizzle-orm";
 import { db, schema } from "@/db";
+import type { Call } from "@/db/schema";
 import { roomClosesAt } from "@/lib/calls";
 import { hasBlocked } from "@/lib/follows/follows";
 import { callForParticipant } from "@/lib/payments/access";
@@ -37,6 +38,15 @@ export type EndedScreen = {
 };
 
 /**
+ * Whether a call has this screen at all: it was not cancelled, and it is over (ended with the call's button, or its
+ * room has closed by itself). Asked here and by the phone app's results screen, which leads to the three choices
+ * only for a call that has them (plans/45-phone-apps/10-after-a-call.md, decision 3).
+ */
+export function hasEndedScreen(call: Pick<Call, "cancelledAt" | "safetyEndedAt" | "startsAt" | "endsAt">, now: Date): boolean {
+  return !call.cancelledAt && (call.safetyEndedAt !== null || now >= roomClosesAt(call));
+}
+
+/**
  * Null for anyone who is not one of the call's two people. "not_ended" for a call that is still
  * going on, has yet to start, or was cancelled: there is nothing to say after its end.
  *
@@ -47,7 +57,7 @@ export async function endedScreenFor(userId: string, callId: string, now: Date, 
   const access = await callForParticipant(callId, userId);
   if (!access) return null;
   const { call, role } = access;
-  if (call.cancelledAt || (!call.safetyEndedAt && now < roomClosesAt(call))) return "not_ended";
+  if (!hasEndedScreen(call, now)) return "not_ended";
 
   const otherId = role === "host" ? call.customerId : call.hostId;
   const [customer] = await db.select({ name: schema.user.name }).from(schema.user).where(eq(schema.user.id, call.customerId));

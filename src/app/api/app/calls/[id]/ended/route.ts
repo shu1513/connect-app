@@ -11,6 +11,11 @@ import { BLOCK_WORDS } from "@/lib/safety/block-words";
  * that means for the money, and the three choices with what each does. One sentence is the app's
  * own: what blocking ends, under "Block" and in the question before it, names no contribution, and
  * a membership only while memberships are on for the apps (plans/45-phone-apps/09a, decision 2).
+ *
+ * The lines about the money point to "the call's page", as on the website: in the app that is the
+ * screen after a call, with its receipts, and this answer carries the words of the way to it and
+ * whether this person can still rate the call there (plans/45-phone-apps/10-after-a-call.md,
+ * decisions 3a and 8).
  */
 export async function GET(request: Request, ctx: RouteContext<"/api/app/calls/[id]/ended">) {
   // Also for a paused person and for a copy of the app that has become too old meanwhile: it follows "End call now", which both can press.
@@ -22,12 +27,13 @@ export async function GET(request: Request, ctx: RouteContext<"/api/app/calls/[i
   if (!screen || screen === "not_ended") return refuse("not_found");
   const body: AppEndedScreen = {
     title: screen.title,
-    // The phone app's page of a call has no receipt yet: the line that points to it names the website.
-    lines: screen.lines.map((line) => (line === END_WORDS.moneyDone ? END_WORDS.moneyDoneApp : line)),
+    lines: screen.lines,
     what: screen.what,
     report: screen.report,
     block: { ...screen.block, sure: screen.block.what, yes: BLOCK_WORDS.yes, no: BLOCK_WORDS.no },
     neither: screen.neither,
+    rate: screen.rate,
+    results: END_WORDS.toResults,
   };
   return answer(body);
 }
