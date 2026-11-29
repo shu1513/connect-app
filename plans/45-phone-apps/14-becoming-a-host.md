@@ -1,6 +1,7 @@
 # Phone apps, part 14: becoming a host (the profile and the photo)
 
-**Status:** a plan only. Written 20 November 2026 by the builder alone. Part of plan 45. Astra
+**Status:** being built, in three pieces (see "Read against the code on the day it is built"
+at the end). Written 20 November 2026 by the builder alone. Part of plan 45. Astra
 checked the first draft ("not ready"); it was split in two (this part and 14b, the ID check,
 payouts and proving a social account) and every point is worked in (the list is at the end).
 Brought up to date on 27 November 2026 (the list is at the end). The first note written here
@@ -137,3 +138,289 @@ This plan is read against the code once more on the day it is built.
 
 1. *"Business or private" can also be changed on the ordinary form, and a price cannot go
    below a member's price.* "What is there today"; decisions 6 and 7.
+
+## Read against the code on the day it is built (29 November 2026): the code-level plan
+
+Read against `main` after pull request 140. `src/app/host/page.tsx` is 748 lines and
+`src/app/host/actions.ts` 342; nothing in "What is there today" has changed since 27 November.
+Where this section and the decisions above disagree, this section wins.
+
+### 1. The Host Agreement is opened on the website, as the welcome step opens the terms
+
+Decision 6 said that this part is not built before the open question of part 18 (how legal
+text is shown inside the app where it speaks of projects and tips) is settled. That question
+waits for the lawyer. **It does not have to hold this part up,** because nothing here needs
+legal text inside the app: the app's welcome step (part 03, built) already asks a person to
+accept documents that speak of projects and tips. It names each document, opens it on the
+website in the phone's browser, and sends back the name and version it was shown; the server
+refuses a version that is no longer the current one. **Applying to host does exactly the
+same** with the Host Agreement (`agreementsToAccept("hosting", now)`, `shownFrom`), and so
+does the box for a host who still owes an answer. No sentence of the agreement is shown in
+the app, and nothing new is built on legal text. The notice of a coming version uses the
+fixed words the welcome step already has (`comingShown`).
+
+*This is the builder's choice, made because the founder said on 27 November to build every
+part without stopping. It is written into `docs/for-the-lawyer.md` beside the open question.*
+
+### 2. Three pieces, each with its own pull request
+
+1. **The Hosting screen, applying, changing, the rules.** No new package.
+2. **Social accounts by hand** (add, the code, "Check now", a new code, remove).
+3. **The photo** (from the phone's pictures or its camera, the yes before the first one,
+   from Instagram, update, remove, a locked one). Two new packages
+   (`expo-image-picker`, `expo-image-manipulator`), so both test apps are rebuilt.
+
+**Not in this part:** the photo from TikTok. On the website it needs a sign-in at TikTok
+each time (Connect keeps no key from TikTok), which is an outside page with a way back into
+the app: part 14b's. The ID check and the payout account are 14b's too; this part's list
+"what you still need" leads to the ID check screen that exists (part 06) and says of the
+payout account that it is set up on the website until 14b is built.
+
+### 3. One file of words, one of steps (the pattern of parts 13 and 13b)
+
+- **`src/lib/profiles/hosting-words.ts`** (new, with a test that pins every sentence): the
+  sentences that today sit inside `page.tsx` and `actions.ts` and that the app needs too: the
+  list "Getting started" with its notes for each state (`gettingStarted(facts)`), the three
+  wordings of the box at the top (`hostBoxWords`), "business or private" with its hint, and
+  every sentence an action answers with (sent for approval, saved, hidden, the cancelling
+  rule, verified customers only, each outcome of "Check now", the photo's). The website's
+  page and actions import them; what a person reads there does not change by a letter.
+- **`src/lib/profiles/hosting-steps.ts`** (new): the few lines of the website's form
+  functions that are a rule and not form-reading, so that the app's addresses run the very
+  same: a typed price turned into cents (`priceCents`), and saving the cancelling rule
+  (`saveCancelRuleFor(userId, minutes)`, with its list of allowed choices). Everything else
+  is already a function of `src/lib/profiles/profiles.ts` (`createHostProfile`,
+  `updateHostProfile`, `answerHostBox`, `setProfileHidden`, `addSocialName`,
+  `socialNameReady`, `removeSocialName`) or of `photo.ts` (`takePhoto`, `removePhoto`), and
+  `setVerifiedOnly`. No rule about a profile changes, and none is copied.
+- **`src/lib/app-door/hosting.ts`** (new): builds the app's answer from the same reads the
+  page makes (`identityState`, `holdsHostAgreement`, `agreementsToAccept`, `getHostSettings`,
+  `hoursAndTimeOff`, `ownPhotoState`, `topPriceOf`), and **never reads a project**
+  (`runningProjectOf`, `startProblem`): decision 5.
+
+### 4. The app's addresses (`src/app/api/app/hosting/`)
+
+Reading is for a signed-in person ("member", a paused one too, as the website's page is);
+every change is for an active one ("active", as `requireActiveUser`).
+
+| Address | What it calls |
+| --- | --- |
+| `GET /hosting` | the answer below |
+| `POST /hosting/apply` | `createHostProfile` (with the agreement shown and "business or private") |
+| `POST /hosting/profile` | `updateHostProfile` |
+| `POST /hosting/box` | `answerHostBox` |
+| `POST /hosting/hidden` | `setProfileHidden` |
+| `POST /hosting/cancel-rule` | `saveCancelRuleFor` |
+| `POST /hosting/verified-only` | `setVerifiedOnly` |
+| piece 2: `POST /hosting/accounts`, `…/accounts/[id]/ready`, `…/accounts/[id]/remove` | `addSocialName`, `socialNameReady`, `removeSocialName` |
+| piece 3: `POST /hosting/photo` (the picture's bytes), `…/photo/instagram`, `…/photo/remove` | the upload's own function, `takePhoto`, `removePhoto` |
+
+**The answer** (`AppHosting`): the list "what you still need" (each line: done or not, its
+sentence, its note, and where it leads in the app, or that it is done on the website); the
+box at the top if one is owed (its words, the documents to open with their versions); the
+profile as it stands (status in the server's words, the fields, whether it is hidden) or the
+empty form; for the forms: the countries, the languages, the limits of each field, and the
+price field's own sentence (free, or up to her top price) so that the app knows no limit;
+"business or private" with its hint; the rules (the cancelling choices with the chosen one,
+verified customers only); from piece 2 the accounts; from piece 3 the photo.
+**Left out:** the project, earnings and memberships (their own parts), and the reason a
+person at Connect typed when a profile was declined or suspended (`decidedReason`), in whose
+place stands the fixed sentence of decision 6a.
+
+A change answers with the sentence the website shows after the same step, and the screen
+reads the whole answer again.
+
+### 5. The app's screens
+
+- **`mobile/src/app/hosting/index.tsx`:** "Hosting", reached from the Account tab (for
+  everyone: someone who is not a host applies here). The list, the box, the profile's state,
+  the rules, links to the forms. A host's existing entries (her membership, requests,
+  "available now") stay where they are.
+- **`mobile/src/app/hosting/profile.tsx`:** one form for applying and for changing. Applying
+  shows the handle and the country with the sentence that they cannot be changed later, and
+  asks once more before sending ("Send for approval" / "Not yet"). The Host Agreement is a
+  link that opens the website, and a tick.
+- Pieces 2 and 3 add `hosting/accounts.tsx` and `hosting/photo.tsx`.
+- **`mobile/src/lib/hosting-rules.ts`** (with tests): whether an answer is whole
+  (`isHosting`), and what the form sends.
+
+### 6. The photo (piece 3)
+
+- The phone's own picture chooser or camera; the picture is made smaller on the phone (the
+  longest side as the server's rule has it) and sent as its bytes to `POST /hosting/photo`,
+  which runs the website's upload function with its checks.
+- **Before the first photo is sent, or taken from Instagram,** the app shows the server's
+  words on who looks at a photo and why (the checking services, by the names the privacy
+  page gives them) and the person presses "I agree". The yes is kept on the phone for that
+  person; it is asked once.
+- A locked photo is shown as locked, with no button.
+
+### 7. The check script and the walk
+
+`scripts/app-hosting-check.ts` (new): each rule of applying and changing with its sentence
+(a missing tick, a version that is no longer current, a missing "business or private", a
+taken handle, a price above the top price and below a member's price, a new display name on
+an approved profile going back to approval); the handle and the country cannot be changed;
+send again after a decline; hide; the two rules; a paused person can read and cannot change;
+**no project, earnings or membership field in the answer, and no typed reason**; piece 2: the
+last confirmed account of an approved host cannot be removed and of an unapproved one can, a
+code that ran out; piece 3: a picture that is too big or is no picture, a locked photo.
+`accounts-check`, `photo-check`, `abroad-check`, `verified-check` unchanged and green.
+On both test phones: a new host from nothing to "waiting for approval"; a change; hide; the
+rules; then, with their pieces, an account with its code, and a photo from the phone's
+pictures.
+
+### 8. Questions for the checker
+
+1. Is section 1 sound: does opening the Host Agreement on the website, as the welcome step
+   opens the terms, keep both the apps' rule and a truthful record of what was accepted?
+2. Is anything in the answer of section 4 about a project, a contribution, a diary or a tip,
+   or could a sentence that is moved into `hosting-words.ts` carry one in?
+3. Is anything in sections 3 to 6 more than decisions 1 to 7 need?
+
+## Astra's check of the code-level plan (29 November 2026): "ready with changes", worked in
+
+Astra found section 1 sound (the phone already may open the versioned Host Agreement link,
+the website shows that exact version, and both ways of accepting need a version). Where this
+section and the code-level plan above disagree, this section wins.
+
+1. *The box's answer read the clock before it waited for its locks,* so an answer sent just
+   before a new version took effect could record the old one after the change. **Changed in
+   the shared function:** the clock is read after the locks, right before the acceptance is
+   written. A tick that is not set sends no version at all, as the website's form does.
+   After "these documents have changed" the app reads the documents again and clears the tick.
+2. *The answer names the agreement twice:* the documents to accept today (for the empty
+   form and for the box), and each coming version of the Host Agreement in fixed words (the
+   document, the day, the link) taken from the Hosting page's own filter (`comingVersions`),
+   not from the welcome step's helper, which only knows documents for everyone. The
+   version's free-text summary stays on the website.
+3. *The price:* at least $5 per 15 minutes and whole cents, a new form starts at $20, a
+   profile from the time of free calls shows $5 with its sentence. The server sends the
+   field's start value, its limits and its sentences. A typed price with a fraction of a
+   cent is refused, not rounded.
+4. *What only the website's form checked is checked by the app's addresses too,* before
+   anything is tidied: "business or private" must be sent when a profile is changed; a
+   handle is 3 to 30 letters, numbers and underscores as typed; the name's and the text's
+   length; a typed account is at most 200 characters; hide and "verified only" need a plain
+   yes or no, and the cancelling rule one of the listed choices (a missing value never
+   unhides a page or switches a rule).
+5. *What needs a profile says so:* hide, the accounts and the Hosting photo are refused for
+   someone who has not applied. The two rules can be set before applying, as on the website.
+6. *The list "what you still need" is true in each piece.* Settings are read without writing
+   a row; the payout account's state is what was last known, and is said to be set up on the
+   website. A line whose screen the app does not have yet leads to the website's Hosting
+   page: the accounts until piece 2, the calendar until part 15, signing in at TikTok or Meta
+   until part 14b. Where TikTok is proven by signing in, the app says that this is done on
+   the website for now.
+7. *The photo's upload* is one file named `picture`, sent as the website's form sends it,
+   through the app's own sender, to an address for an active person that runs the website's
+   upload function with its bounded reading. The phone does not shrink every picture (a
+   smaller copy would no longer be recognised as one that was refused before, and a wide
+   picture could become too short): it sends the original where that is small enough and of
+   an allowed kind, and converts only what needs it.
+
+**Smaller, taken:** the website's exact words about the handle and a wrong country; a paused
+account's notice stays; the fixed sentence about the reason is shown only where a reason
+exists; the app asks its opening question again after applying; the photo's sentences are
+the existing ones, and a lost answer to an upload leads to a fresh look before another try.
+
+## As built, first piece: the Hosting screen, applying, changing, the rules (29 November 2026)
+
+Built by the plan's builder in the desktop session. No new package, no migration.
+
+- **`src/lib/profiles/hosting-words.ts`** (with a test): the sentences of the website's
+  Hosting page that the app says too ("Getting started" with each state's note, the box at
+  the top, "business or private", where a profile stands, the two rules, each step's answer).
+  The website's page and its form functions now read them from there, word for word.
+- **`src/lib/profiles/hosting-steps.ts`:** a typed price as cents (a fraction of a cent is
+  refused, not rounded), and saving the cancelling rule. The website's forms call them too.
+- **`answerHostBox`** reads the clock with its locks held (Astra's point 1).
+- **`src/lib/app-door/hosting.ts`** and **`/api/app/hosting`** (the answer) with
+  **`/api/app/hosting/[step]`** (`apply`, `profile`, `box`, `hidden`, `cancel-rule`,
+  `verified-only`), each on the function the website's form calls, with the checks only the
+  website's form itself made (Astra's points 4 and 5). The answer is built field by field;
+  it reads no project, writes nothing, and puts a fixed sentence where a person at Connect
+  typed a reason.
+- **The app:** "Hosting" on the Account tab, for everyone
+  (`mobile/src/app/hosting/index.tsx`): the list with where each step is done, the box, the
+  profile's state, hiding, the two rules. `hosting/profile.tsx`: one form for applying and
+  for changing; applying asks once more, with the sentence that the handle and the country
+  cannot be changed later. The Host Agreement opens on the website, and its name and version
+  go back with the tick. `mobile/src/lib/hosting-rules.ts` (with tests).
+
+**Chosen while building (the builder's):**
+
+- The sentence about the country keeps its words about earnings in US dollars: it is about
+  where a host is paid, and she cannot change the country later.
+- A step whose screen the app does not have yet says "This is done on Connect's website for
+  now, under "Hosting"." It is a sentence and not a link: the phone's browser is not signed
+  in as the app is.
+- Languages and countries are lists that open in place.
+
+**Checked:** `scripts/app-hosting-check.ts` (new, 43 checks): the answer for someone who is
+not a host (and that reading writes nothing); every refusal of applying with its sentence
+(no tick, a version that is not today's, no "business or private", a handle as the
+website's form would not send it, a price under $5 or with a fraction of a cent, no
+language, a country not on the list, a name too long as typed, a paused account); applying,
+with the Host Agreement recorded in the version shown; changing (a handle or country sent
+along changes neither, a price above the top price, a new name going back to approval, sent
+again after a decline); a typed reason never reaching the app; the box; hiding and the two
+rules with missing values refused; nothing about a project, a contribution, a diary or a
+tip in any answer. `accounts-check`, `photo-check`, `abroad-check`, `verified-check`,
+`agreements-check`, `top-price-check`; lint, the type check and the unit tests, website and
+app.
+
+**On the phones (29 November 2026).** Android test phone, as the test customer: the Hosting
+screen for someone who is not a host; the form sent half-filled (the question "Send for
+approval?", then the server's sentence "Choose at least one language…", with what was typed
+kept); filled in and sent ("Your host profile was sent for approval…"); the profile shown as
+waiting; hidden and shown again; a cancelling rule saved; the change form saved. The profile
+was removed again afterwards. iPhone simulator: the Hosting screen.
+
+**Not in this piece:** social accounts (second piece) and the photo (third piece).
+
+## Astra's look at the first piece (29 November 2026): "not ready", five points and seven smaller
+
+Astra found the server's side sound: the website's Hosting page reads and links as before,
+a stale or missing version of the Host Agreement is refused on every path, and nothing that
+must not reach the app does. The points were about the phone's screens when an answer is
+slow or lost, and about the check script.
+
+**Taken:**
+
+- *After a step, the screen could show what was no longer so* (point 1): a host hides her
+  page, the server says "hidden", and the reading that follows fails, so the screen still
+  said "Your page is public". **Changed:** when what follows a step cannot be read, the old
+  state is taken off the screen; the step's own sentence stays, with "Try again". An answer
+  that cannot be read is said as "We could not tell whether that was saved".
+- *The tick for the Host Agreement could outlive a refusal* (point 2). **Changed:** the tick
+  is cleared the moment a press comes back, before anything is read again; nothing can be
+  sent until the documents have been read anew; and "Send for approval" sends what is on the
+  screen at that moment, not what was there when its question was put.
+- *Text typed while a save was on its way was lost without a word* (point 3). **Changed:**
+  nothing can be typed or ticked while a sending is under way.
+- *The rest of the app kept an old picture of the host* (point 4): after a new display name
+  an approved host waits for approval again, and the home page still offered "available
+  now". **Changed:** the app asks its opening question again after every step that went
+  through, and when it finds an application whose answer was lost (the person is then told
+  where the profile stands, and the form becomes the one for changing it).
+- *The check script* (point 5) now makes sure, before it signs anyone up, that the website it
+  talks to writes to the very database it cleans, and removes everyone it signed up by this
+  run's own email addresses.
+- *Smaller:* a typed price is only plain digits with at most two after the point ("0x20" and
+  "20.000000001" are refused); a value of the wrong kind is refused, never read as empty; the
+  payout step says that it shows what Connect last knew; five checks were made to test what
+  they say, and the scan for forbidden words reads refusals too.
+
+**Left as it is, with the reason:**
+
+- *Leaving the form with something typed and not sent gives no warning.* The website's form
+  gives none either.
+- *The price's lowest and highest are not in the answer as numbers.* The app shows the
+  server's sentences and sends what was typed; it has no use for the numbers.
+- *No check through the app's address for "below a member's price".* The refusal is the
+  shared function's own, and `membership-check` plays it; setting up a membership here only
+  to see the same sentence pass through is more than this piece needs.
+
+**Checked again after these:** `app-hosting-check` (46 checks), lint, the type check and the
+unit tests, website and app; on the Android test phone a rule saved and the form opened.

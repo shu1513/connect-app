@@ -1334,3 +1334,67 @@ export type AppHostOfferChange = { notKnown: string; lookAgain: string } & (
 export type AppPhoneRegistered = { phone: string };
 export type AppPhoneEnded = { ended: true };
 export type AppNoticeOpened = { screen: "now" } | { screen: "requests" } | { screen: "booking"; id: string } | { screen: "call"; id: string } | { screen: "results"; id: string } | { screen: "membership"; id: string } | { screen: "wrote"; words: string };
+
+/**
+ * Hosting, from the phone app (plans/45-phone-apps/14-becoming-a-host.md): applying to host, the
+ * profile, and the two rules a host sets. Built field by field from what the website's Hosting
+ * page reads. Never in it: a project, earnings, a membership, and the reason a person at Connect
+ * typed when a profile was declined or suspended.
+ */
+export type AppChoice = { value: string; label: string };
+/** `where`: where a step that is still to do is done. A screen of the app, or the website while the app has no screen for it; null for a step that is Connect's own. */
+export type AppHostingStep = { key: string; done: boolean; words: string; note: string | null; where: "profile" | "identity" | "website" | null };
+/** A version of the Host Agreement that is announced and not yet in effect, in fixed words. */
+export type AppHostingComing = { name: string; version: string; words: string; link: string; href: string };
+export type AppHostingProfile = {
+  status: string;
+  /** Where the profile stands, in the server's words. */
+  words: string;
+  /** A fixed sentence that says where the reason can be read, when there is one. Never the reason itself. */
+  reason: string | null;
+  /** Her public page, when it is public. */
+  page: string | null;
+  handle: string;
+  country: string;
+  displayName: string;
+  about: string;
+  languages: string[];
+  languageNames: string[];
+  hidden: boolean;
+  /** The label of the button that hides or shows the page. */
+  hide: string;
+};
+export type AppHosting = {
+  /** Said to a paused account, which can read all of this and change none of it. */
+  paused: string | null;
+  /** "Getting started", while a step is still to do. */
+  start: { title: string; intro: string; steps: AppHostingStep[]; onWebsite: string } | null;
+  /** The Host Agreement as it is accepted today: opened on the website, and sent back with its version. */
+  agreements: AppAgreement[];
+  coming: AppHostingComing[];
+  /** A host who still owes the agreement or "business or private" is asked in a box. */
+  box: { title: string; words: string } | null;
+  seller: { question: string; choices: AppChoice[]; hint: string; chosen: string | null };
+  profile: AppHostingProfile | null;
+  /** What the forms say and allow. The app knows no limit of its own. */
+  form: {
+    intro: string;
+    tick: string;
+    forGood: string;
+    name: { min: number; max: number; hint: string; start: string };
+    handle: { min: number; max: number; hint: string };
+    about: { max: number };
+    countries: AppChoice[];
+    countryHint: string;
+    languages: AppChoice[];
+    languagesMost: number;
+    languagesNone: string;
+    price: { label: string; start: string; notes: string[] };
+  };
+  rules: {
+    cancel: { title: string; intro: string; choices: Array<{ minutes: number; label: string }>; chosen: number; save: string };
+    verified: { title: string; label: string; hint: string; on: boolean };
+  };
+};
+/** A step that was done: the sentence the website shows after the same step. The app then reads the whole answer again. */
+export type AppHostingDone = { said: string };
