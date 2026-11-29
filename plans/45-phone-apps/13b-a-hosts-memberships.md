@@ -1,10 +1,13 @@
 # Phone apps, part 13b: memberships, the host's side
 
-**Status:** a plan only; nothing is built. Written 20 November 2026 by the builder alone. Part
-of plan 45. Made when Astra's check split the first draft of part 13. Brought up to date on 27
-November 2026, after the website changed (the list is below). **Read against the code of part
-13 on 29 November 2026: the code-level plan is the last section, at the end. It is to be
-checked before the build.** It changes decision 2, and says so first.
+**Status:** built on 29 November 2026, in two pieces (the website's host pages onto shared
+code; then the app). What was built and how it was checked is at the end ("As built, first
+piece", "As built, second piece", "Checked, and on the phone"). **Decision 2 was changed when
+the plan was read against the code:** in the two restricted positions of the apps' switch a
+host still sees her members and can pause or end each one. The text before the end is the plan
+as it was written (20 November 2026 by the builder alone, when Astra's check split the first
+draft of part 13; brought up to date on 27 November; the code-level plan of 29 November, which
+Astra checked before the build).
 
 ## For the founder: what this is
 
@@ -721,3 +724,96 @@ can be added as values the website does not pass. None is there yet.
 **Checks.** `npm run lint`, `npm run typecheck` and `npm test` pass. The check scripts were
 not run by the builder: `membership-check` and `membership-journey-check` are the checker's
 to run, and are the proof on the real pages.
+
+## As built, second piece: the app (29 November 2026)
+
+Written by a second Claude on the founder's API credits, which ran out near the end of that
+run (everything was written and its unit tests passed; the check script had never run and this
+section was missing). The plan's builder finished it in the desktop session: ran the check
+scripts, fixed what the first runs showed, and walked it on the Android test phone.
+
+**The rule.** `mayInApp` (`src/lib/app-door/rules.ts`) has three more names. `host_see` (her
+offer's standing and her members) and `host_stop` (pause, end) are allowed in every position
+of the apps' switch. `host_sell` (seeing what a change to her offer does and saving it,
+"Undo" of her own pause, taking back an offer of less time) only in "on". Every address asks
+it before anything is read or done, with the founder's own memberships switch ruled in first.
+
+**The addresses** (`src/app/api/app/host/membership/`), each on the shared steps of the first
+piece (`src/lib/membership/host-steps.ts`):
+
+- `GET …/membership`: her offer and her members (`src/lib/app-door/host-membership.ts`). In
+  "use only" and "off" the answer holds one short sentence about her offer ("Your membership
+  is on.", "… is switched off.", "You do not offer a membership.") with no price, no form
+  and no "Undo"; each member's own agreed terms stay on their row.
+- `GET …/change`: what a change would do, before anything is saved. `POST …/change`: saves it,
+  only with the mark of what the preview showed.
+- `POST …/members/[id]/pause`, `end`, `undo-pause`, `take-back-offer`.
+- Someone who is no host, somebody else's member, an invitation and an ended membership all
+  answer "not found". A refusal comes in the server's sentence. An outcome that is not known
+  is a bare 503: the app says "could not confirm" and reads again; it never repeats the press.
+
+**Astra's eight points, as built:**
+
+1. *"Pause" is bound to what she confirmed.* The question carries the month and the effect
+   ("after this month" or "now"); `stopRenewal` is handed both and compares them once its
+   locks are held (`expected`). If either moved on, nothing changes and she is asked again.
+   The website passes none and behaves as before.
+2. *"End membership" from the app can never take back an invitation:* `endByHost` has a
+   member-only option, looked at on the locked row. The question names the member.
+3. *Strict values:* a real yes (`sure: true`), a real choice for taking back an offer of less
+   time (`keep` true or false, and the offer's id), a real on or off for saving.
+4. *Short sentences for the app* ("The membership has ended.", "Their renewal is stopped.
+   They are paused when this month ends.", "Your pause was undone."); the website keeps its
+   own.
+5. *The restricted positions* have their own short standing sentence (above).
+6. *Two privacy gaps closed.* A host's copy of the email "the membership has ended" no longer
+   names a member's bank dispute: it says "it could not go on" (the member's copy keeps the
+   reason). **This changes one email on the website too.** And a member whose account name
+   looks like an email address is shown to the host as "A member" in the app.
+7. *A host profile is required on the server* for every address; the check script plays the
+   founder's switch globally off as well.
+8. *The source checks of `scripts/membership-check.ts`* know the app's addresses: the
+   address that both previews (GET) and saves (POST) is checked for exactly that, and no
+   older assertion was loosened.
+
+**The app** (`mobile/`): "Hosting: your membership" on the Account tab, for hosts only; the
+screen `host-membership/index.tsx` (the offer's standing, the form, her members with their
+buttons) and `host-membership/change.tsx` (the preview with "Save this change" and "Do not
+change anything"); `mobile/src/lib/host-membership-rules.ts` checks the server's answers. The
+app holds no rule about money or time and no sentence of its own about a membership.
+
+**Not built:** inviting from the app (part 17); switching her whole membership off in the two
+restricted positions; anything about notifications (part 12).
+
+## Checked, and on the phone (29 November 2026)
+
+- **Check scripts, all green:** the new `scripts/app-host-membership-check.ts` (116 checks in
+  eleven parts, against Stripe's test mode: who may ask; reading in "on"; the preview and the
+  limits of an offer; pause, undo and "Pause now"; an offer of less time; every address in
+  each position of the apps' switch with the founder's switch and her own offer on and off;
+  "End membership"; saving only with the mark; paused with either account; what is gone from
+  her list; and what is never sent), the whole of `membership-check` (554),
+  `membership-journey-check` (125, unchanged: the website's pages read as before),
+  `app-membership-check` (97), `app-door-check` (134); lint, the type check and the unit
+  tests of the website and the app. Two things in the new script were put right on its first
+  runs: it makes fourteen accounts in a row and has to empty the count of sign-up attempts
+  between them, and it compared the website's address inside two emails written by two
+  different processes.
+- **On the Android test phone, signed in as the host** (the apps' switch turned in the test
+  database for the walk and put back to "off"): "Hosting: your membership" on the Account
+  tab; her offer ("Your membership is on. Members pay $20.00 a month for 1 hour …"), the
+  form and her member with his month. "Pause after this month": "Their renewal is stopped.
+  They are paused when this month ends.", the row says the month "does not renew", with
+  "Undo". "Undo": "Your pause was undone." "End membership" asks "End this membership?" and
+  names him; "Not yet" changes nothing. "More time", then "See what this changes": the
+  preview with its four points, "Save this change" and "Do not change anything".
+- **With the switch at "use only":** the screen shows only "Your membership is on.", her
+  member, "Pause after this month" and "End membership". "End membership", confirmed: "The
+  membership has ended.", "No members yet."; in the record the membership is ended by the
+  host and the held month was let go.
+- **Not walked:** the iPhone (the same screens; the simulator is signed in as the customer),
+  "Pause now" and an offer of less time (played by the check script).
+- **Seen on the walk, left:** a sentence about the last step ("Your pause was undone.") stays
+  at the top of the screen until the next step, also after the screen is read again. Part
+  13's member screen does the same.
+
