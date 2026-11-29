@@ -105,9 +105,9 @@ export async function POST(request: Request, ctx: RouteContext<"/api/app/host/me
       }
       notice = await endMember({ membershipId, hostId: me.id, sure: true, memberOnly: true, forApp: true, now });
     } else if (step === "undo-pause") {
-      // "Undo" is for the pause the row showed: its moment goes back with the press. (Left out, as by an older
-      // screen: not compared.) Something that is no moment is held to nothing, and refused.
-      const stopped = sent.stopped === undefined ? undefined : typeof sent.stopped === "string" && !Number.isNaN(Date.parse(sent.stopped)) ? new Date(sent.stopped) : null;
+      // "Undo" is for the pause the row showed: its moment goes back with the press. A press that names none, or
+      // something that is no moment, is held to nothing, and refused.
+      const stopped = typeof sent.stopped === "string" && !Number.isNaN(Date.parse(sent.stopped)) ? new Date(sent.stopped) : null;
       if (stopped === null) return refuse("not_valid", HOST_APP_WORDS.movedOn);
       notice = await undoPause({ membershipId, hostId: me.id, shownStopAt: stopped, forApp: true, now });
     } else {

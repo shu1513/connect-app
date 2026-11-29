@@ -17,7 +17,8 @@ const isText = (value: unknown): value is string => typeof value === "string";
 const isTextOrNull = (value: unknown): value is string | null => value === null || typeof value === "string";
 const isMoment = (value: unknown): value is string => isText(value) && !Number.isNaN(Date.parse(value));
 const isWhole = (value: unknown): value is number => typeof value === "number" && Number.isInteger(value) && value >= 0;
-const isPart = (value: unknown): value is AppPart => isText(value) || (isThing(value) && (isText(value.bold) || isMoment(value.time)));
+// (A part is drawn by what it carries: stressed words where it has "bold", else a moment. Each is checked as the one it will be drawn as.)
+const isPart = (value: unknown): value is AppPart => isText(value) || (isThing(value) && ("bold" in value ? isText(value.bold) : isMoment(value.time)));
 const isSentence = (value: unknown): value is AppPart[] => Array.isArray(value) && value.every(isPart);
 const isSentences = (value: unknown): value is AppPart[][] => Array.isArray(value) && value.every(isSentence);
 const isLabel = (value: unknown): value is string => isText(value) && value.trim() !== "";

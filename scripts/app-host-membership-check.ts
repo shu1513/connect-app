@@ -240,7 +240,15 @@ async function main() {
     return reply;
   };
   /** One of a host's steps with a member, by the membership's own id. */
-  const step = (who: Person | null, membershipId: string, name: string, body: unknown = {}) => post(who, `/members/${membershipId}/${name}`, body);
+  const step = async (who: Person | null, membershipId: string, name: string, body: unknown = {}) => {
+    // "Undo" goes with the moment of the pause its row showed. Where a check names none, the one on record is sent,
+    // as her screen would send it (and a moment that is no pause's where there is none, so the step's own answer is seen).
+    if (name === "undo-pause" && (body as { stopped?: unknown }).stopped === undefined) {
+      const at = await db.select({ at: schema.memberships.hostStoppedAt }).from(schema.memberships).where(eq(schema.memberships.id, membershipId)).then((rows) => rows[0]?.at ?? null, () => null);
+      body = { ...(body as Record<string, unknown>), stopped: (at ?? new Date(0)).toISOString() };
+    }
+    return post(who, `/members/${membershipId}/${name}`, body);
+  };
   const pageOf = (reply: Reply) => (reply.status === 200 && (reply.json as { ask?: unknown }).ask === undefined && Array.isArray((reply.json as { lines?: unknown }).lines) ? (reply.json as AppHostMembership) : null);
   const askOf = (reply: Reply) => (reply.status === 200 && (reply.json as Partial<AppHostAsk>).ask ? (reply.json as AppHostAsk) : null);
   const changeOf = (reply: Reply) => (reply.status === 200 && typeof (reply.json as { kind?: unknown }).kind === "string" ? (reply.json as AppHostOfferChange) : null);
@@ -548,7 +556,7 @@ async function main() {
       await db.delete(schema.disputes).where(eq(schema.disputes.id, disputeId));
       check("\"Undo\" while the member has an open bank dispute: a neutral sentence, with neither \"bank\" nor \"dispute\" in it, and the pause stands", refusal(disputed) === "not_valid" && sentence(disputed) === "This person's renewal cannot be switched back on at the moment." && !/bank|dispute/i.test(disputed.text) && (await membershipOf(id)).hostStoppedAt !== null, told(disputed));
       const undone = pageOf(await step(maya, id, "undo-pause"));
-      check("\"Undo\": her pause is gone, said in the short sentence, and his row renews again", undone?.notice === "Your pause was undone." && (await membershipOf(id)).hostStoppedAt === null && rowLines(rowOf(undone, id)).endsWith(", and renews then.") && rowOf(undone, id)?.undo === null && rowOf(undone, id)?.pause !== null, undone?.notice ?? "no answer");
+      check("\"Undo\": her pause is gone, said in the short sentence, and his row renews again", undone?.notice === "Your pause was undone." && (await membershipOf(id)).hostStoppedAt === null && rowLines(rowOf(undone, id)).endsWith(", and renews then.") && rowOf(undone, id)?.undo === null && (rowOf(undone, id)?.pause ?? null) !== null, undone?.notice ?? "no answer");
 
       // ---- Two members, one of whom cancelled herself (Astra's table): a step acts on the named row only, and "Undo" clears only the host's own stop.
       await E.stopRenewal({ membershipId: cleos.membershipId, by: "member", actorId: cleo.id, now: new Date() });
@@ -558,7 +566,7 @@ async function main() {
       check("she pauses a member who has cancelled herself: only that member's row changes, and \"Undo\" says it will not bring the renewal back alone", (await membershipOf(cleos.membershipId)).hostStoppedAt !== null && (await membershipOf(id)).hostStoppedAt === null && (await membershipOf(guss.membershipId)).hostStoppedAt === null && rowLines(cleosRow).includes(HOST_WORDS.theyCancelled) && cleosRow?.undo?.small === HOST_WORDS.undoOtherStop && rowOf(both, id)?.undo === null, rowLines(cleosRow));
       const cleared = pageOf(await step(maya, cleos.membershipId, "undo-pause"));
       const cleosAfter = await membershipOf(cleos.membershipId);
-      check("\"Undo\" clears her own stop and leaves the member's cancelling as it was", cleared?.notice === "Your pause was undone." && cleosAfter.hostStoppedAt === null && cleosAfter.memberStoppedAt?.getTime() === cleosStop?.getTime() && rowLines(rowOf(cleared, cleos.membershipId)).includes(HOST_WORDS.theyCancelled) && rowOf(cleared, cleos.membershipId)?.pause !== null, cleared?.notice ?? "no answer");
+      check("\"Undo\" clears her own stop and leaves the member's cancelling as it was", cleared?.notice === "Your pause was undone." && cleosAfter.hostStoppedAt === null && cleosAfter.memberStoppedAt?.getTime() === cleosStop?.getTime() && rowLines(rowOf(cleared, cleos.membershipId)).includes(HOST_WORDS.theyCancelled) && (rowOf(cleared, cleos.membershipId)?.pause ?? null) !== null, cleared?.notice ?? "no answer");
       await plainAgain(cleos.membershipId);
       // A member's own "No thanks" to a smaller time stands: no "Undo" is offered, and a direct press is refused.
       await db.update(schema.memberships).set({ hostStoppedAt: new Date(), pausedReason: "offer" }).where(eq(schema.memberships.id, guss.membershipId));
@@ -603,7 +611,7 @@ async function main() {
       const second = await offerLessTime(id, guss.monthId);
       const dropped = pageOf(await step(maya, id, "take-back-offer", { offer: second, keep: false }));
       const afterDropped = await membershipOf(id);
-      check("taken back, pausing him after this month: the offer is gone and her stop is there, with \"Undo\"", dropped?.notice === "The offer was taken back. They are paused when this month ends." && afterDropped.offerId === null && afterDropped.hostStoppedAt !== null && rowOf(dropped, id)?.undo !== null, dropped?.notice ?? "no answer");
+      check("taken back, pausing him after this month: the offer is gone and her stop is there, with \"Undo\"", dropped?.notice === "The offer was taken back. They are paused when this month ends." && afterDropped.offerId === null && afterDropped.hostStoppedAt !== null && (rowOf(dropped, id)?.undo ?? null) !== null, dropped?.notice ?? "no answer");
       const late = await step(maya, id, "take-back-offer", { offer: second, keep: false });
       check("pressed again, the offer is no longer open: refused, never said as done", refusal(late) === "not_valid" && sentence(late) === "This offer is no longer open.", told(late));
       await plainAgain(id);
@@ -629,7 +637,7 @@ async function main() {
         const stopped = (await membershipOf(bens.membershipId)).hostStoppedAt !== null;
         await plainAgain(bens.membershipId);
         const ending = await step(maya, bens.membershipId, "end");
-        check(`${label}: she reads her members, pauses one (done), and is asked before ending one (nothing done)`, read !== null && (read.members?.rows.length ?? 0) >= 5 && bensRow?.pause !== null && bensRow?.end !== null && pageOf(paused)?.notice === "Their renewal is stopped. They are paused when this month ends." && stopped && askOf(ending)?.ask.title === "End this membership?" && (await membershipOf(bens.membershipId)).status === "active", `${told(paused)} / ${told(ending)}`);
+        check(`${label}: she reads her members, pauses one (done), and is asked before ending one (nothing done)`, read !== null && (read.members?.rows.length ?? 0) >= 5 && (bensRow?.pause ?? null) !== null && (bensRow?.end ?? null) !== null && pageOf(paused)?.notice === "Their renewal is stopped. They are paused when this month ends." && stopped && askOf(ending)?.ask.title === "End this membership?" && (await membershipOf(bens.membershipId)).status === "active", `${told(paused)} / ${told(ending)}`);
         return read;
       }
       /** One round: what each address answers as the switches stand. */
@@ -651,7 +659,7 @@ async function main() {
           // is not the page's, memberships not open for her, her offer off).
           const cleosRow = rowOf(read, cleos.membershipId);
           const gussRow = rowOf(read, guss.membershipId);
-          check(`${label}: nothing is refused as switched off; the form, "Undo" and the ways to take an offer back are there, and saving with a mark that is not the page's saves nothing`, !codes.includes("switched_off") && refusal(save) === "not_valid" && priceKept && read?.change !== null && cleosRow?.undo !== null && gussRow?.offer !== null && refusal(takeBack) === "an answer", codes.join(","));
+          check(`${label}: nothing is refused as switched off; the form, "Undo" and the ways to take an offer back are there, and saving with a mark that is not the page's saves nothing`, !codes.includes("switched_off") && refusal(save) === "not_valid" && priceKept && read?.change !== null && (cleosRow?.undo ?? null) !== null && (gussRow?.offer ?? null) !== null && refusal(takeBack) === "an answer", codes.join(","));
           if (founder) check(`${label}: how her offer stands is the website's sentence`, linesOf(read).some((line) => (offer ? line.startsWith("Your membership is on. Members pay $60.00 a month") : line === HOST_WORDS.offerOff)) && !linesOf(read).includes(HOST_WORDS.notOpenNow), linesOf(read).join(" | ").slice(0, 200));
           else {
             // Left out of the founder's list while memberships are on for others: the apps are still "on" for her. She looks after what exists: a lower price can be shown, new terms cannot.
@@ -715,6 +723,8 @@ async function main() {
       const shownStop = rowOf(pageOf(await get(maya)), guss.membershipId)?.undo?.stopped ?? "";
       const stale = await step(maya, guss.membershipId, "undo-pause", { stopped: new Date(Date.parse(shownStop) - MINUTE).toISOString() });
       check("\"Undo\" from a screen that showed an older pause is refused, and her pause stands", shownStop !== "" && refusal(stale) === "not_valid" && sentence(stale) === HOST_APP_WORDS.movedOn && (await membershipOf(guss.membershipId)).hostStoppedAt !== null, `${refusal(stale)}: ${sentence(stale)}`);
+      const unnamed = await post(maya, `/members/${guss.membershipId}/undo-pause`, {});
+      check("\"Undo\" that names no pause is held to nothing: refused, and her pause stands", refusal(unnamed) === "not_valid" && (await membershipOf(guss.membershipId)).hostStoppedAt !== null, refusal(unnamed));
       const undone = pageOf(await step(maya, guss.membershipId, "undo-pause", { stopped: shownStop }));
       const gussBack = await membershipOf(guss.membershipId);
       check("back in \"on\", \"Undo\" takes her pause back and does not bring the offer back", undone?.notice === "Your pause was undone." && gussBack.hostStoppedAt === null && gussBack.offerId === null && rowOf(undone, guss.membershipId)?.offer === null && !rowLines(rowOf(undone, guss.membershipId)).includes("You offered them"), undone?.notice ?? "no answer");
@@ -849,7 +859,7 @@ async function main() {
       const lifted = rowOf(pageOf(await get(maya)), cleos.membershipId);
       const asked = askOf(await step(maya, cleos.membershipId, "end"));
       const ended = pageOf(await step(maya, cleos.membershipId, "end", { sure: true }));
-      check("once her own pause is over she can end her member who is still paused with an account: asked first, then ended", lifted?.end !== null && lifted?.pause === null && asked?.ask.title === "End this membership?" && ended?.notice === "The membership has ended." && (await membershipOf(cleos.membershipId)).status === "ended" && rowOf(ended, cleos.membershipId) === null, ended?.notice ?? "no answer");
+      check("once her own pause is over she can end her member who is still paused with an account: asked first, then ended", (lifted?.end ?? null) !== null && lifted?.pause === null && asked?.ask.title === "End this membership?" && ended?.notice === "The membership has ended." && (await membershipOf(cleos.membershipId)).status === "ended" && rowOf(ended, cleos.membershipId) === null, ended?.notice ?? "no answer");
       await lift(cleo.id);
     }
 

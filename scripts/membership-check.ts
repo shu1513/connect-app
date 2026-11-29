@@ -2136,7 +2136,7 @@ async function main() {
     const ruleFirst = (handler: string) => handler.includes("await appRequest(request, \"active\")") && handler.indexOf("mayInApp(") !== -1 && handler.indexOf("mayInApp(") < handler.search(readingOrDoing);
     const appHandlers = [...Object.values(memberSteps), ...Object.values(change)];
     check(
-      "the phone app's address for a host's steps with a member only answers a post; its address for a change only shows on a reading and saves on a post alone; each asks the apps' rule first, and takes the host from the sign-in",
+      "the phone app's address for a host's steps with a member only answers a post; its address for a change only shows on a reading and saves on a post alone; in the source of each the apps' rule stands before anything is read or done (what it refuses is played by app-host-membership-check), and each takes the host from the sign-in",
       hostRoutes.length === 2 &&
         Object.keys(memberSteps).join() === "POST" &&
         ["pauseMember(", "undoPause(", "endMember(", "takeBackOffer("].every((step) => memberSteps.POST.includes(step)) &&

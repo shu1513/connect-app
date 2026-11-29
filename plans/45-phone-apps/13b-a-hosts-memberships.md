@@ -756,8 +756,10 @@ piece (`src/lib/membership/host-steps.ts`):
 
 1. *"Pause" is bound to what she confirmed.* The question carries the month and the effect
    ("after this month" or "now"); `stopRenewal` is handed both and compares them once its
-   locks are held (`expected`). If either moved on, nothing changes and she is asked again.
-   The website passes none and behaves as before.
+   locks are held (`expected`). If either moved on, nothing changes: where the pause as it
+   stands now needs a question ("Pause now", or a pause that closes an open offer of less
+   time), she is asked that question afresh; where it needs none, the press is refused
+   ("moved on") and her screen is read again. The website passes none and behaves as before.
 2. *"End membership" from the app can never take back an invitation:* `endByHost` has a
    member-only option, looked at on the locked row. The question names the member.
 3. *Strict values:* a real yes (`sure: true`), a real choice for taking back an offer of less
@@ -856,3 +858,25 @@ restricted positions; anything about notifications (part 12).
 (118 checks, with two new ones: a yes to "Pause" from a screen that showed no offer, and an
 "Undo" from a screen that showed an older pause); on the Android phone as the host, "Pause
 after this month" and "Undo" once more.
+
+## CodeRabbit's review (29 November 2026): ten remarks
+
+**Taken:**
+
+1. *"Undo" that names no pause is refused* (it was let through uncompared): the press always
+   goes back with the moment of the pause its row showed.
+2. *Eight checks of the script would have passed on a row that was missing altogether:* each
+   now needs the row and the button to be there.
+3. *A save whose outcome is not known, followed by a reading that is refused* (the apps'
+   switch turned in between): the screen still says "it may have been saved".
+4. *The app's check of a sentence's parts* looks at each part as the one it is drawn as.
+5. *This plan's line about the pause* now says the two outcomes apart (asked afresh, or
+   refused as "moved on"), and one label of `membership-check` says that it reads the source.
+
+**Left as it is:** a reading that fails when the app comes back to the front keeps the preview
+on the screen with the sentence that the server could not be reached (pressing "Save" then
+would not reach it either); three wishes for the check script (the short reading compared
+line for line, a hard time limit on its own requests, its clean-up at Stripe).
+
+**Checked again after these:** lint, the type check and the unit tests;
+`app-host-membership-check` (119), `membership-check --only=29`.

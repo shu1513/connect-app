@@ -36,6 +36,8 @@ export default function HostMembershipChangeScreen() {
   const [said, setSaid] = useState<string | null>(null);
   /** What became of "Save" is not known: said as that, with "Look again". */
   const [unsure, setUnsure] = useState(false);
+  /** The "could not confirm" sentence of a save whose outcome is not known, kept for a screen that has no page any more. */
+  const [lost, setLost] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   /** Saved: what the server said about it. The screen then shows that, and the way back. */
   const [saved, setSaved] = useState<string | null>(null);
@@ -122,6 +124,9 @@ export default function HostMembershipChangeScreen() {
     // No answer, or one that cannot be read (a question is no answer to "Save" either): it may have been saved.
     // Said as "not known"; the screen reads what the change would do now, and "Save" is not sent again.
     setUnsure(true);
+    // The sentence for that is kept apart from the page: if the reading that follows is refused (the apps' switch
+    // was turned meanwhile, say), the page is gone, and "it may have been saved" must still be said.
+    setLost(page.notKnown);
     void read(true);
   }
 
@@ -147,6 +152,7 @@ export default function HostMembershipChangeScreen() {
     return (
       <Page>
         <BackLink onBack={back} />
+        {lost ? <Notice>{lost}</Notice> : null}
         <Words>{refused}</Words>
       </Page>
     );
