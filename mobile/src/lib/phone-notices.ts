@@ -215,6 +215,8 @@ async function follow(notice: string | null, who: string, still: () => boolean):
   const leads = leadsTo(answer.data);
   if ("words" in leads) Alert.alert("Connect", leads.words);
   else if ("call" in leads) router.push({ pathname: "/results", params: { call: leads.call } });
+  else if ("kept" in leads) router.push({ pathname: "/book/[handle]", params: { handle: leads.handle, kept: leads.kept } });
+  else if ("handle" in leads) router.push({ pathname: "/h/[handle]", params: { handle: leads.handle } });
   else if ("id" in leads) router.push({ pathname: leads.to, params: { id: leads.id } });
   else router.push(leads.to);
 }

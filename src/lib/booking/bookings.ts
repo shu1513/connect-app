@@ -1142,7 +1142,10 @@ async function acceptInStep(tx: Tx, booking: Booking, at: Date): Promise<{ callI
  */
 async function fixKept(tx: Tx, sent: Booking, at: Date): Promise<Booking> {
   try {
-    return (await acceptInStep(tx, sent, at)).booking;
+    const { booking } = await acceptInStep(tx, sent, at);
+    // The host is told on her phone that the time she kept was booked (plans/45-phone-apps/15b, decision 7).
+    await queueNotice(tx, { to: booking.hostId, kind: "kept_booked", key: `kept-booked:${booking.id}`, aboutId: booking.id, expiresAt: booking.startsAt });
+    return booking;
   } catch (error) {
     if (error instanceof BookingError) throw new BookingError("This time can no longer be booked.");
     throw error;

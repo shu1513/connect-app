@@ -984,6 +984,9 @@ async function main() {
       const lenaTries = await send(maya.handle, { ...ok, requestKey: newRequestKey(new Date()) }, lena.jar, { kept: free.id });
       check("someone else cannot book it, with its id and its time", lenaTries.status !== 200 && (lenaTries.json as Refusal).error.message === "That time is no longer open. Please choose another." && (await keptRow(free.id)).endedAt === null, lenaTries.text.slice(0, 160));
       check("a kept id that is no text is refused", refusal(await send(maya.handle, ok, kira.jar, { kept: 7 })) === "not_valid" && (await keptRow(free.id)).endedAt === null);
+      // The host has the app on a phone (a made-up registration): what is written for it is looked at below.
+      const { phoneProbe } = await import("./phone-probe");
+      const hostsPhone = await phoneProbe(maya.id);
       // What the app sends for the start counts for nothing: the kept time itself says when it is.
       const booked = await send(maya.handle, ok, kira.jar, { kept: free.id, start: far(freeTimes, 9) });
       const bookedId = (booked.json as AppBookSent | null)?.id ?? "";
@@ -993,6 +996,11 @@ async function main() {
       // (This check's hosts never sign in: what the host's page of the request says is asked of the page's own function.)
       check("the host reads that the time she kept was booked (it is decided already, with nothing waiting for her answer); the person has their call", stageWords(bookedRow, "host") === "They booked the time you kept for them. The call is booked." && bookedRow.decidedAt !== null && forKira?.stage === "accepted" && forKira.call !== null && forKira.card === null && forKira.hearBy === null);
       check("the box is gone from her page", (await hostPage(maya.handle, kira.jar)).kept === null);
+      const [toHost] = await hostsPhone.rows("kept_booked");
+      const handedToHost = await hostsPhone.sent();
+      const hostLeads = toHost ? await hostsPhone.opened(toHost.id) : null;
+      check("the host's phone is told that a time she kept was booked, with no name and no time; touched, it leads to that request", (await hostsPhone.rows("kept_booked")).length === 1 && toHost?.aboutId === bookedId && handedToHost.join("|") === "A time you kept was booked." && JSON.stringify(hostLeads) === JSON.stringify({ screen: "booking", id: bookedId }), `${handedToHost.join("|")} ${JSON.stringify(hostLeads)}`);
+      await hostsPhone.remove();
 
       // A paid one: the card books the call.
       const paid = await keepFor(noor, kira, paidAt);

@@ -68,6 +68,12 @@ describe("a touched notification", () => {
     expect(leadsTo({ screen: "results", id: ID })).toEqual({ to: "/results", call: ID });
     expect(leadsTo({ screen: "membership", id: ID })).toEqual({ to: "/memberships/[id]", id: ID });
     expect(leadsTo({ screen: "wrote", words: "Connect has written to you." })).toEqual({ words: "Connect has written to you." });
+    // A time a host keeps for this person leads to that very kept time on her page; one she no longer keeps, to her page.
+    expect(leadsTo({ screen: "kept", handle: "maya", id: ID })).toEqual({ to: "/book/[handle]", handle: "maya", kept: ID });
+    expect(leadsTo({ screen: "host", handle: "maya" })).toEqual({ to: "/h/[handle]", handle: "maya" });
+    expect(isNoticeOpened({ screen: "kept", handle: "maya", id: ID })).toBe(true);
+    expect(isNoticeOpened({ screen: "host", handle: "maya" })).toBe(true);
+    for (const broken of [{ screen: "kept", handle: "maya" }, { screen: "kept", handle: "../x", id: ID }, { screen: "host" }, { screen: "host", handle: "a b" }]) expect(isNoticeOpened(broken)).toBe(false);
   });
 
   it("an answer that is not whole leads nowhere", () => {

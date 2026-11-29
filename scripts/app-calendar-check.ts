@@ -346,14 +346,25 @@ async function main() {
         await db.insert(schema.hostSettings).values({ userId: olga.id, payoutsReady: true }).onConflictDoUpdate({ target: schema.hostSettings.userId, set: { payoutsReady: true } });
         check("another host cannot use her choice", said(await post(olga, "kept", { person: bensKey, start, length: 30 })) === `refused: ${KEPT_WORDS.notThisPerson}`);
         check("too soon to be booked and paid for, and a length she does not offer: the website's sentences", said(await keep({ person: bensKey, start: `${dayIn(0)}T23:59`, length: 30 })).startsWith("refused: That is too soon for the time to be booked and paid for.") && said(await keep({ person: bensKey, start, length: 5 })) === `refused: ${KEPT_WORDS.notALength}` && (await keptOf()).length === 0);
+        // Ben has the app on a phone (a made-up registration): what is written for it is looked at below.
+        const { phoneProbe } = await import("./phone-probe");
+        const bensPhone = await phoneProbe(ben.id);
         check("kept: the website's sentence", said(await keep({ person: bensKey, start, length: 30 })) === KEPT_WORDS.kept);
         const [kept] = await keptOf();
         const told = async (what: string) => (await db.select().from(schema.messages).where(and(eq(schema.messages.userId, ben.id), eq(schema.messages.key, `kept-time:${kept?.id}:${what}`)))).length;
         const listed = (await read(maya)).kept.list;
         check("the time is read in her calendar's zone, is for Ben, is on her list in her zone, and Ben was told once", kept?.customerId === ben.id && kept.lengthMinutes === 30 && kept.startsAt.getTime() === momentIn("Europe/Berlin", start)?.getTime() && listed.length === 1 && listed[0].id === kept.id && listed[0].words === KEPT_WORDS.line(inZone("Europe/Berlin", kept.startsAt), 30, ben.name) && (await told("kept")) === 1, listed[0]?.words);
+        const [keptNotice] = await bensPhone.wrote();
+        const handed = await bensPhone.sent();
+        const leads = keptNotice ? await bensPhone.opened(keptNotice.id) : null;
+        check("Ben's phone is told \"Connect has written to you.\" and nothing more; touched, it leads to that very kept time on her page", (await bensPhone.wrote()).length === 1 && keptNotice?.variant === "kept" && handed.join("|") === "Connect has written to you." && JSON.stringify(leads) === JSON.stringify({ screen: "kept", handle: `ac${RUN}maya`, id: kept.id }), `${handed.join("|")} ${JSON.stringify(leads)}`);
         check("she is taken at that time now: a second time kept then, for Jay, is refused", said(await keep({ person: jaysKey, start, length: 30 })) === `refused: ${KEPT_WORDS.taken}` && (await keptOf()).length === 1);
         check("another host cannot remove it", said(await post(olga, "kept-remove", { id: kept.id })) === `refused: ${KEPT_WORDS.notThere}` && (await keptOf())[0]?.endedAt === null);
         check("removed: the website's sentence; it is off her list, and Ben was told once", said(await post(maya, "kept-remove", { id: kept.id })) === KEPT_WORDS.removed && (await keptOf())[0]?.endedHow === "removed" && (await read(maya)).kept.list.length === 0 && (await told("removed")) === 1);
+        const wrote = await bensPhone.wrote();
+        const removedLeads = wrote[1] ? await bensPhone.opened(wrote[1].id) : null;
+        check("Ben's phone is told once more; the first notification now leads nowhere, the second to her page", wrote.length === 2 && wrote[1].variant === "kept_removed" && (await bensPhone.opened(keptNotice.id)) === null && JSON.stringify(removedLeads) === JSON.stringify({ screen: "host", handle: `ac${RUN}maya` }), JSON.stringify(removedLeads));
+        await bensPhone.remove();
         check("removing it again, or one that never was: refused", said(await post(maya, "kept-remove", { id: kept.id })) === `refused: ${KEPT_WORDS.notThere}` && said(await post(maya, "kept-remove", { id: randomUUID() })) === `refused: ${KEPT_WORDS.notThere}` && said(await post(maya, "kept-remove", {})) === `refused: ${CALENDAR_WORDS.needsAll}`);
       }
       const stretch = async (weekday: number) => (await hoursOf(maya)).find((one) => one.weekday === weekday)!;

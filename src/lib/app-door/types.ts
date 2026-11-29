@@ -1343,7 +1343,18 @@ export type AppHostOfferChange = { notKnown: string; lookAgain: string } & (
  */
 export type AppPhoneRegistered = { phone: string };
 export type AppPhoneEnded = { ended: true };
-export type AppNoticeOpened = { screen: "now" } | { screen: "requests" } | { screen: "booking"; id: string } | { screen: "call"; id: string } | { screen: "results"; id: string } | { screen: "membership"; id: string } | { screen: "wrote"; words: string };
+export type AppNoticeOpened =
+  | { screen: "now" }
+  | { screen: "requests" }
+  | { screen: "booking"; id: string }
+  | { screen: "call"; id: string }
+  | { screen: "results"; id: string }
+  | { screen: "membership"; id: string }
+  | { screen: "wrote"; words: string }
+  /** A time a host keeps for this person: the booking screen for that very kept time. */
+  | { screen: "kept"; handle: string; id: string }
+  /** A host's page. */
+  | { screen: "host"; handle: string };
 
 /**
  * Hosting, from the phone app (plans/45-phone-apps/14-becoming-a-host.md): applying to host, the
