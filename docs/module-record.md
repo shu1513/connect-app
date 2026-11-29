@@ -6638,7 +6638,9 @@ changes"; it found no fault with money, double booking or who can see a kept tim
 must-fix points (two pages could promise a booking that would then be refused) and six of its
 seven smaller ones (an email that could come too late, two sentences, three checks that could
 not fail) were taken; one was not (what an older ordinary request's page says after the host
-keeps that time for someone else).
+keeps that time for someone else). CodeRabbit's review limit was reached on the pull request,
+so the checker's own reading of the whole change stands in its place; it found nothing more to
+change.
 
 **Checks.** Unit tests for the rule of the start, the limits and the sentences. A new script,
 `scripts/kept-time-check.ts`, against a database of its own and Stripe's test area: keeping a
