@@ -171,3 +171,22 @@ Not taken, with the reason:
 - *The check script proves the refund sentence by its two parts, not through the report's own
   path:* a real report between the script's people would block them for the rest of the run.
 
+
+## On the phone (28 November 2026)
+
+Android test phone, as the customer of a paid call he had just ended early (a call staged by
+hand in the test database: $40 on hold, 20 minutes of its booked time still to run):
+
+- The screen of three choices says, under "Report Hana Host": "A report does not change what
+  this call is charged." Above it, as before: "Because you ended it, your whole booked time is
+  charged ...".
+- The report form says the same sentence at its top.
+- After sending a report: "Thank you. Your report is R-416. We will look at it, and you will
+  not hear from this person through Connect again. A report does not change what this call is
+  charged. If something went wrong on this call, you can ask for a refund on its results page,
+  once its booked time is over."
+- In the database afterwards: no mark on the call, the $40 still on hold, the report saved and
+  the block made. (The report and the block were then taken out of the test database again, so
+  that the two test people can go on being used.)
+
+The website shows the same sentences from the same words; the check script reads them there.
