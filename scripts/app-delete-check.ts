@@ -1701,7 +1701,7 @@ async function main() {
       check("when the take-back is over, its notice email is emptied", (await rowsOf(mail, eq(mail.dedupeKey, `takeback:${eveDebt.id}:owed:host`))) === 0);
 
       // The same kind of take-back also holds the customer of that payment, whose refund it came from.
-      const gus = await newPerson("gus");
+      const gus = await newPerson("gil"); // (section 8 has a "gus" already, made by `disputed`; an address signs up once in a run)
       const gusCall = await heldCall(zoe, gus, { share: 1238, sent: true });
       const [gusRefund] = await db.insert(schema.refunds).values({ paymentId: gusCall.payment.id, amountCents: 500, decidedBy: payer.id, decidedAs: "admin", status: "done", stripeRefundId: `re_appdel${randomUUID()}`, finishedAt: now, afterCollection: true, hostOwesCents: 464 }).returning();
       await deleteAsOwner(gus);
