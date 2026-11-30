@@ -364,7 +364,7 @@ async function main() {
     const empty = await read(nora);
     check("nothing earned: \"Ready to collect: $0.00\" with no caption, no reason, no button, nothing waiting, no last collection, nothing owed back", flat(empty.box?.ready) === "Ready to collect: $0.00" && empty.box?.why === null && empty.box.collect === null && empty.box.waiting === null && empty.box.last === null && empty.box.owed === null && empty.none === null && empty.toPayouts === null, empty.box);
     check("Stripe could not be asked about this account, and the screen says that it shows what was last known", empty.lastKnown === PAYOUT_WORDS.lastKnown);
-    check("the box has these parts and no other; the rules are the website's paragraph, and Stripe paying her bank is said under it", Object.keys(empty.box ?? {}).sort().join(",") === "after,collect,last,owed,ready,rules,waiting,why" && empty.box?.rules.join("|") === W.rules && empty.box.after === W.afterHome);
+    check("the box has these parts and no other; the rules are the website's paragraph, and Stripe paying her bank is said under it", Object.keys(empty.box ?? {}).sort().join(",") === "after,collect,disputes,last,owed,ready,rules,waiting,why" && empty.box?.disputes === null && empty.box?.rules.join("|") === W.rules && empty.box.after === W.afterHome);
     const quarter = await callShare(nora, sam, { share: 25 });
     const small = await read(nora);
     check("exactly 25 cents ready: said as not more than the charge, and no button", flat(small.box?.ready) === "Ready to collect: $0.25 (from 1 call)" && flat(small.box?.why) === W.tooLittle && small.box?.collect === null, small.box);

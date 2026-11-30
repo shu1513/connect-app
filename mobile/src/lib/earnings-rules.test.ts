@@ -11,15 +11,19 @@ const box = (over: Partial<Box> = {}): Box => ({
   waiting: {
     words: [{ bold: "Not ready yet: $31.16" }],
     lines: [
-      { words: ["Call on ", { time: "2026-11-29T18:00:00.000Z" }, ", $12.38: ", "ready on ", { time: "2026-12-01T18:30:00.000Z" }], callId: "call-1" },
-      { words: ["Other earnings, $18.78: not ready yet"], callId: null },
+      { words: ["Call on ", { time: "2026-11-29T18:00:00.000Z" }, ", $12.38: ", "ready on ", { time: "2026-12-01T18:30:00.000Z" }], callId: "call-1", dispute: null },
+      { words: ["Other earnings, $18.78: not ready yet"], callId: null, dispute: null },
     ],
   },
   last: [{ bold: "Your last collection, on " }, { time: "2026-11-20T10:00:00.000Z" }, ": $29.11 sent to your Stripe payout account, after the $0.25 collection charge."],
   owed: null,
+  disputes: null,
   after: "After we send it, Stripe pays your bank on its own schedule.",
   ...over,
 });
+/** Her bank disputes, as the short list, and the way from a held-back line to one of them. */
+const DISPUTES = { title: "Bank disputes", entries: [{ id: "du_1TomsDispute", about: "Tom's bank has opened a dispute over the payment for your call with Tom on Thursday, December 3 at 2:00 PM EST.", amount: "$40.00", where: "The bank is waiting for an answer." }] };
+const HELD = { words: ["Call on ", { time: "2026-11-29T18:00:00.000Z" }, ", $12.38: ", "the customer's bank is disputing this charge"], callId: "call-1", dispute: { id: "du_1TomsDispute", read: "Read about this dispute" } };
 /** Money she owes back, as the list under her last collection. */
 const OWED = { title: "Money you owe back, or that was taken back", entries: [{ id: "0b7e1d0e-6f6f-4b0e-9d2c-3a1f5c7e9a12", words: ["$12.38 is being taken back now."], read: "Read about this" }] };
 const earnings = (over: Partial<AppEarnings> = {}): AppEarnings => ({ title: "Your earnings", lastKnown: null, none: null, toPayouts: null, box: box(), statement: "Your yearly statement is on the website.", ...over });
@@ -51,10 +55,22 @@ describe("a host's earnings in the app", () => {
       { owed: { ...OWED, entries: [{ id: "call-1", words: ["$12.38 is being taken back now."], read: "Read about this" }] } },
       { after: null },
       { waiting: { words: [], lines: [{ words: ["x"] }] } },
-      { waiting: { words: [], lines: [{ words: ["x"], callId: 5 }] } },
+      { waiting: { words: [], lines: [{ words: ["x"], callId: 5, dispute: null }] } },
+      { waiting: { words: [], lines: [{ words: ["x"], callId: null }] } },
+      { waiting: { words: [], lines: [{ ...HELD, dispute: { id: "../x", read: "Read about this dispute" } }] } },
+      { waiting: { words: [], lines: [{ ...HELD, dispute: { id: "du_1TomsDispute" } }] } },
+      { disputes: "one entry" },
+      { disputes: { ...DISPUTES, entries: [] } },
+      { disputes: { ...DISPUTES, title: "" } },
+      { disputes: { ...DISPUTES, entries: [{ ...DISPUTES.entries[0], id: "du 1" }] } },
+      { disputes: { ...DISPUTES, entries: [{ ...DISPUTES.entries[0], where: "" }] } },
       { waiting: { words: "x", lines: [] } },
       { waiting: { words: [] } },
     ]) expect(isEarnings({ ...earnings(), box: { ...box(), ...part } })).toBe(false);
+  });
+
+  it("her bank disputes: the short list, and a held-back line with the way to its dispute", () => {
+    expect(isEarnings(earnings({ box: box({ disputes: DISPUTES, waiting: { words: [{ bold: "Not ready yet: $12.38" }], lines: [HELD] } }) }))).toBe(true);
   });
 
   it("a button is only taken with its number, its sentence, both answers' words and the sentence for no answer", () => {

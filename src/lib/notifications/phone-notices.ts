@@ -598,6 +598,8 @@ export type NoticeTarget =
   | { screen: "wrote"; words: string }
   /** Money she owes back: the screen of that one take-back. */
   | { screen: "owed"; id: string }
+  /** A bank dispute that waits for her choice: the screen of that one dispute. */
+  | { screen: "dispute"; id: string }
   /** A time a host keeps for this person: the booking screen for that very kept time, on her page. */
   | { screen: "kept"; handle: string; id: string }
   /** A host's page. */
@@ -659,6 +661,8 @@ export async function noticeFor(person: { id: string; sessionId: string }, phone
       }
       // Money she owes back has a screen of its own, which asks the server itself (part 16b).
       if (found.notice.variant === "debt") return { screen: "owed", id: found.notice.aboutId! };
+      // So has a bank dispute that waits for her choice (part 16c). Whether it is still hers and still waits was asked afresh above.
+      if (found.notice.variant === "dispute_choice") return { screen: "dispute", id: found.notice.aboutId! };
       // The apps have no screen for the other messages: the app says where the message can be read.
       return { screen: "wrote", words: WROTE_OPENED };
     }

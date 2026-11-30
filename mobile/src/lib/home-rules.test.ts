@@ -28,6 +28,7 @@ const home: AppHome = {
   requests: [],
   followed: { total: 0, hosts: [] },
   suggested: null,
+  dispute: null,
   takeCalls: true,
   refreshSeconds: 60,
 };
@@ -73,9 +74,20 @@ describe("the server's answer for the home page", () => {
       { ...home, followed: { total: 1, hosts: [{ name: "Maya" }] } },
       { ...home, suggested: { day: "2026-11-20", made: true, shownFirst: 3, why: "…", hosts: [{ place: 1, handle: "maya", name: "Maya", price: "Free calls", seen: false, rating: null, photoId: null, availableNow: false, nextOpen: null }] } },
       { ...home, hosting: { page: 7 } },
+      // The line about a bank dispute: whole, or not there at all.
+      { ...home, dispute: undefined },
+      { ...home, dispute: "du_1TomsDispute" },
+      { ...home, dispute: { id: "du_1TomsDispute" } },
+      { ...home, dispute: { id: "du_1TomsDispute", words: [] } },
+      { ...home, dispute: { id: "../x", words: ["A bank dispute waits for your answer."] } },
+      { ...home, dispute: { id: "du_1TomsDispute", words: ["until ", { time: "tomorrow" }] } },
     ]) {
       expect(isHome(bad)).toBe(false);
     }
+  });
+
+  it("a host with a bank dispute that waits for her choice: the line with its moment, and the dispute's number", () => {
+    expect(isHome({ ...home, dispute: { id: "du_1TomsDispute", words: ["A bank dispute waits for your answer until ", { time: "2026-12-21T19:20:00.000Z" }, "."] } })).toBe(true);
   });
 });
 

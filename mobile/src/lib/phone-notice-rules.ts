@@ -28,6 +28,9 @@ export const OVER = "That notification is no longer open.";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export const isUuid = (value: unknown): value is string => typeof value === "string" && UUID.test(value);
+/** A bank dispute's number is not in the form of the other screens' numbers: letters, digits and underscores, as the server takes it. */
+const DISPUTE_ID = /^[A-Za-z0-9_]{5,80}$/;
+export const isDisputeId = (value: unknown): value is string => typeof value === "string" && DISPUTE_ID.test(value);
 
 /**
  * This phone's registration, as the phone keeps it: its id, the address it was registered with,
@@ -111,13 +114,15 @@ export function isNoticeOpened(value: unknown): value is AppNoticeOpened {
   // A host's page, and a time she keeps for this person on it: a handle of plain letters, and the kept time's id.
   if (opened.screen === "host") return isHandle(opened.handle);
   if (opened.screen === "kept") return isHandle(opened.handle) && isUuid(opened.id);
+  // A bank dispute that waits for her choice: the dispute's own number.
+  if (opened.screen === "dispute") return isDisputeId(opened.id);
   return typeof opened.screen === "string" && WITH_ID.includes(opened.screen) && isUuid(opened.id);
 }
 
 /** Where the server's answer leads in the app: a screen that asks the server itself, or one sentence to show. */
 export type Leads =
   | { to: "/now" | "/requests" }
-  | { to: "/bookings/[id]" | "/calls/[id]" | "/memberships/[id]" | "/hosting/owed/[id]" | "/conversations/[id]"; id: string }
+  | { to: "/bookings/[id]" | "/calls/[id]" | "/memberships/[id]" | "/hosting/owed/[id]" | "/hosting/disputes/[id]" | "/conversations/[id]"; id: string }
   | { to: "/results"; call: string }
   | { to: "/h/[handle]"; handle: string }
   | { to: "/book/[handle]"; handle: string; kept: string }
@@ -142,6 +147,9 @@ export function leadsTo(opened: AppNoticeOpened): Leads {
     case "owed":
       // Money she owes back: the screen of that one take-back.
       return { to: "/hosting/owed/[id]", id: opened.id };
+    case "dispute":
+      // A bank dispute that waits for her choice: the screen of that one dispute.
+      return { to: "/hosting/disputes/[id]", id: opened.id };
     case "host":
       return { to: "/h/[handle]", handle: opened.handle };
     case "kept":
