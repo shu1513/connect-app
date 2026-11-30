@@ -1717,7 +1717,8 @@ async function main() {
     const [joinedUnder, resumedUnder] = await agreementsOf(m.membershipId);
     const all = await monthsOf(m.membershipId);
     check("each month shows the agreement it was started under", joinedUnder.kind === "joined" && resumedUnder.kind === "resumed" && resumedUnder.offerVersion === 2 && all[0].agreementId === joinedUnder.id && all[1].agreementId === resumedUnder.id);
-    check("the host is told they are back; \"since\" is still the first joining, not this resuming", (await emails(host.email, "has resumed their membership")) === 1 && firstJoined !== null && membership.since?.getTime() === firstJoined.getTime() && membership.since.getTime() < (month.authorisedAt?.getTime() ?? 0), { since: membership.since, firstJoined, resumed: month.authorisedAt });
+    // (Stripe's hold times are whole seconds, so the resuming can carry the very second of the first joining: only "still the first joining" is asked.)
+    check("the host is told they are back; \"since\" is still the first joining, not this resuming", (await emails(host.email, "has resumed their membership")) === 1 && firstJoined !== null && membership.since?.getTime() === firstJoined.getTime(), { since: membership.since, firstJoined, resumed: month.authorisedAt });
     await E.cancelNow({ membershipId: m.membershipId, memberId: m.member.id, now: new Date() });
     const third = await press(randomUUID());
     await pay(third.monthId, "pm_card_visa");

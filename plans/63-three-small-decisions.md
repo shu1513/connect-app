@@ -133,6 +133,17 @@ Declined:
 - *Hiding the line on paid "Available now" calls:* the sentence is true there too, and the
   reason for it, reassurance, holds.
 
+## After CodeRabbit's review (pull request 167)
+
+Both points taken:
+
+- The app kept the hold line after the booked start until its next answer from the server. The
+  app's countdown now hides it at the start by its own count, as the website's call room does
+  (`Countdown` in `mobile/src/app/calls/[id].tsx`).
+- `membership-check` asked that the resuming be later than the first joining. Stripe's times
+  are whole seconds, so the two can be equal; the check now only asks that "since" is still the
+  first joining.
+
 ## To check
 
 The check scripts that cover this were brought in line and **not run** (as asked):

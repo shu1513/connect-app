@@ -7795,7 +7795,9 @@ booked start not yet reached (time added during a call is held on its own). The 
 hands it to the call room (`heldWords`), which draws it under the countdown and on the camera
 check and hides it at the booked start by its own clock, so a page left open drops it too (a
 point of the review). The app is sent it as the page's `words`, which the call's screen already draws above
-the countdown: no change in the app, and installed copies show it. The host is never sent it.
+the countdown, so installed copies show it. The app's countdown hides it at the booked start by
+its own count (`Countdown` in `mobile/src/app/calls/[id].tsx`, a point of CodeRabbit's review).
+The host is never sent it.
 
 **A long "Not ready yet" list is folded in the app.** With more than six lines
 (`WAITING_LINES_AT_ONCE` in `mobile/src/lib/earnings-rules.ts`, the number of the website's
