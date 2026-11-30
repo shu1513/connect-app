@@ -538,6 +538,10 @@ step gets a picture. Pictures stay outside the repository (it is public). A step
 done when its picture is there **and** the named proof holds: a row in the database, or a
 check script that is green on that day's code.
 
+**For steps 18 and 19** the test accounts have no take-back and no bank dispute of their
+own. `scripts/walk-fixtures.ts` writes them for the test host and the test customer on the
+checking database, and takes exactly those away again with `--remove`.
+
 **On every screen, in every sitting,** the walker also looks for the four things of step 2
 (two wordings for one thing, a dead end, a button that does nothing while it waits, an
 error nobody can act on) and writes each one down.
@@ -866,7 +870,8 @@ two. The next run's numbers are written here when it is made.
 **Not walked on a phone yet:** the screens of part 16b (money owed back) and part 16c (a bank
 dispute) have never been opened on a phone; they were checked only through the app's
 addresses. Part 16 was not looked at on the iPhone, and part 17b not either. The walk of
-section 3 is still to do, and "On the phones" is written after it.
+section 3 is still to do, and "On the phones" is written after it. *(Later the same day both
+were walked on the Android test phone: see "As walked" at the end.)*
 
 **The files.**
 
@@ -974,3 +979,59 @@ in the app was changed. **The changed scripts have not been run again yet.**
    16b and 16c were on neither.
 8. *Smaller:* at its end the sweep now prints each companion script as a line that can be
    run as it stands, with `--payouts` where its cases need it.
+
+### As walked (30 November 2026)
+
+By the reviewer, on the Android test phone, against the test website on that day's `main`.
+Steps 18 and 19 were walked signed in as Hana, the test host, with what
+`scripts/walk-fixtures.ts` wrote into the checking database; its `--remove` took all of it
+away again afterwards. Pictures are kept outside the repository.
+
+**Walked, and as planned.**
+
+- **Step 23, the part that is part 19** (earlier the same day, with the deletion switch on
+  in the checking database only).
+  - The link "Delete my account" is on the Account screen and on the "18 and terms" step.
+    Its label now comes from the server, and it showed for Cory with the switch on.
+  - The screen's sentences were read.
+  - A wrong password was refused: "That password is not right. Nothing was deleted." The
+    database confirmed that nothing had changed.
+  - The right password deleted the account: `deleted_by_owner_at` and `closed_at` are set.
+  - The front screen then said: "Your account is deleted. We have sent you an email that
+    says so." Signing in again was refused.
+  - The wipe itself (part 19c) was not walked: it runs 29 days later. `app-delete-check`
+    proves it.
+- **Step 19, a bank dispute.**
+  - The line at the top of Hana's home screen, "A bank dispute waits for your answer until
+    …", opened the dispute's screen.
+  - "Fight it" asked her to confirm, with "Not now" beside it. After she confirmed: "Saved.
+    Connect sends the bank its record of this payment." and "You chose: fight it." The
+    dispute's row says: choice "fight", chosen as host.
+  - The dispute over a membership's month opened and could be read in full with the apps'
+    memberships switch off.
+  - The line on the home screen then named the second dispute.
+- **Step 18, money owed back.**
+  - The take-back that is "waiting" shows the amount and says that a person at Connect will
+    write. It has no "I think this is wrong" button.
+  - The take-back she was "told" of has the box and the button. With a reason typed, the
+    press answered: "We have your objection. Nothing is taken until a person at Connect has
+    answered you." The row says "objected", with her words.
+  - No row was written for her phone here. The fixture writes the take-back as already
+    told, and so skips the step that writes that row. `app-owed-check` proves that row.
+
+**Found on the walk, for the founder.**
+
+- On the dispute's screen the call's time is in the account's time zone ("2:15 AM EST", a
+  sentence from the server), while "Opened" and "Choose by" are in the phone's own zone
+  ("PST"). Two ways of showing time on one screen.
+
+**Not walked that day; still to do, as section 3 lists.**
+
+- Sittings 1 to 4 and 6 as whole journeys. Each part was walked on Android when it was
+  built, except parts 16b and 16c, which are the two walked above.
+- The iPhone steps: earnings on the iPhone, and the card that needs the bank's approval.
+- "End call now" as the host, with all three choices.
+- The password change with two phones signed in.
+- A customer with a bank dispute being refused a new booking. (`app-booking-check` proves
+  the refusal.)
+- The screen reader.

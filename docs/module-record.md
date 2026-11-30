@@ -6675,8 +6675,9 @@ here. This section is the one record of the rest: it says what was decided and p
 part. The rulebook is `plans/45-phone-apps-the-build.md`; the parts are in `plans/45-phone-apps/`.
 **Part 19 (deleting an account: the request and the lock) is merged; parts 19b and 19c (settling
 the money, and the wiping) are being built when this is written,** and their paragraph is added
-here when they are merged. Part 20's walk on the phones is still to do, and is written into part
-20's plan.
+here when they are merged. Part 20's walk on the phones was begun on 30 November 2026 (money
+owed back, a bank dispute, and deleting an account); the rest is still to do. It is written into
+part 20's plan, under "As walked".
 
 **What was decided.**
 
@@ -6804,9 +6805,13 @@ really arrives, on a locked screen, with its sound; the iPhone's screen reader; 
 pages inside the Android test phone's browser until its first-use screen was passed; proving a
 TikTok or Instagram account from the app (it needs Connect's real address and the apps' real
 identities); and what Apple and Google say to memberships and to messages, which only their
-review shows. **Part 16b's and part 16c's screens have not been walked on a phone:** they were
-built and checked through the app's addresses only. Part 16 and part 17b were not looked at on
-the iPhone. Part 20's walk, which is still to do, covers these.
+review shows. **Part 16b's and part 16c's screens were walked on the Android test phone on 30
+November 2026,** after they were merged, with a take-back and a bank dispute written for the
+walk by `scripts/walk-fixtures.ts`: a "waiting" take-back with no objection button, a "told"
+one with "I think this is wrong" pressed, a dispute's screen with "Fight it" chosen, and a
+membership month's dispute read with the apps' memberships switch off. Neither was looked at on
+the iPhone, and nor were part 16 and part 17b. What was walked and what is still to do is in
+part 20's plan, under "As walked".
 
 **Where the app is not the website,** as it stands after part 18:
 
