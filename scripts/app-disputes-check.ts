@@ -72,7 +72,8 @@ function plain(path: string, options: { body?: unknown; headers?: Record<string,
     headers["content-length"] = String(Buffer.byteLength(payload));
   }
   return new Promise((resolve, reject) => {
-    const request = http.request(url, { method: payload !== undefined ? "POST" : "GET", headers }, (response) => {
+    // A deadline of 30 seconds: an answer that never ends, or never comes, must not hang the run, or nothing would be put back.
+    const request = http.request(url, { method: payload !== undefined ? "POST" : "GET", headers, signal: AbortSignal.timeout(30_000) }, (response) => {
       const chunks: Buffer[] = [];
       // An answer that breaks off after its headers never ends: without this the run would hang, and nothing would be put back.
       response.on("error", reject);
@@ -157,6 +158,10 @@ async function main() {
   if (!database.endsWith("_check")) throw new Error(`This script empties the attempt limits, so it only runs against a database made for checking (a name ending in "_check"), not "${database}".`);
   const up = await asBrowser("/login").catch(() => null);
   if (!up || up.status !== 200) throw new Error(`The app is not running at ${BASE}. Start it first.`);
+  // One run at a time: this script moves the founder's switches and puts them back, and two runs at once could leave
+  // them wrong. The lock is held by this run's connection to the database and goes when the run ends.
+  const [{ alone }] = await db.execute<{ alone: boolean }>(sql`select pg_try_advisory_lock(hashtext('app-disputes-check')) as alone`);
+  if (!alone) throw new Error("Another run of this script is going on. Wait for it to finish.");
   await db.delete(schema.rateLimit);
   const { setSwitches } = await import("../src/lib/safety/switches");
   const { createPaymentForCall } = await import("../src/lib/payments/hold");
@@ -379,8 +384,9 @@ async function main() {
     const first = await callShare(hana, tom);
     const toms = await dispute(hana, tom, { paymentId: first.paymentId });
     const unknown = `du_appdisp${RUN}doesnotexist`;
-    const signedOut = [await get(null, toms), await press(null, toms, "fight"), await asApp("/api/app/hosting/earnings"), await asApp("/api/app/home"), await asApp(`/api/app/hosting/owed/${randomUUID()}`)];
+    // Her dispute's row before anybody else asks or presses, the signed-out press included.
     const tomsBefore = await snap(toms);
+    const signedOut = [await get(null, toms), await press(null, toms, "fight"), await asApp("/api/app/hosting/earnings"), await asApp("/api/app/home"), await asApp(`/api/app/hosting/owed/${randomUUID()}`)];
     check("nobody signed in is refused at every address, with \"Please log in.\"", signedOut.every((reply) => refusal(reply) === "not_signed_in" && (reply.json as Refusal).error.message === "Please log in."), signedOut.map((reply) => reply.status).join(" "));
     check("a number that is not in the form of one: not found, read and pressed", refusal(await get(hana, "not.a.number")) === "not_found" && refusal(await press(hana, "not.a.number", "fight")) === "not_found" && refusal(await get(hana, "du")) === "not_found");
     const missing = await get(hana, unknown);
@@ -716,9 +722,35 @@ async function main() {
     // The one number of Stripe's an answer may hold is that of a dispute of the very host who asked, and only where a
     // dispute's address is carried (an "id"). Somebody else's number, or her own inside a sentence, is found like any other.
     const everyone = [hana, tom, olga, paula, mona, ida, gil, ema, boss];
-    const withoutOwn = answered
-      .map((reply) => (ownDisputes.get(everyone.find((person) => person.jar === reply.jar)?.id ?? "") ?? []).reduce((text, id) => text.split(`"id":"${id}"`).join('"id":""'), reply.text))
-      .join("\n");
+    /**
+     * One kept answer without the numbers its asker may be sent, each taken out only at the named place that carries
+     * a dispute's address. Everything else of the answer stays as it came, to be looked through like any other: her
+     * own number in another field or inside a sentence, and anybody else's number anywhere.
+     */
+    const withoutOwnAt = (reply: { path: string; text: string; jar?: Jar }): string => {
+      const own = ownDisputes.get(everyone.find((person) => person.jar === reply.jar)?.id ?? "") ?? [];
+      let body: unknown;
+      try {
+        body = JSON.parse(reply.text);
+      } catch {
+        return reply.text;
+      }
+      const blank = (holder: unknown) => {
+        const held = holder as { id?: unknown } | null | undefined;
+        if (held && typeof held === "object" && typeof held.id === "string" && own.includes(held.id)) held.id = "";
+      };
+      const at = body as { dispute?: unknown; box?: { disputes?: { entries?: unknown[] } | null; waiting?: { lines?: Array<{ dispute?: unknown }> } | null } | null } | null;
+      // A dispute's own screen and the home screen's line carry it as their "id"; a take-back's screen as "dispute";
+      // the earnings screen in its list of disputes and under a held-back line.
+      if (/\/disputes\/[^/]+$/.test(reply.path) || reply.path === "/api/app/home") blank(body);
+      if (/\/owed\/[^/]+$/.test(reply.path)) blank(at?.dispute);
+      if (reply.path.endsWith("/earnings")) {
+        for (const entry of at?.box?.disputes?.entries ?? []) blank(entry);
+        for (const line of at?.box?.waiting?.lines ?? []) blank(line.dispute);
+      }
+      return JSON.stringify(body);
+    };
+    const withoutOwn = answered.map(withoutOwnAt).join("\n");
     check("no number of Stripe's but that of the asking host's own dispute, where a screen's address is carried", !/\b(acct|ch|pi|py|tr|trr|cus|evt|re|pm|du|dp)_[A-Za-z0-9]{6,}/.test(withoutOwn) && [...ownDisputes.values()].flat().some((id) => all.includes(`"id":"${id}"`)), withoutOwn.match(/.{0,40}\b(acct|ch|pi|py|tr|trr|cus|evt|re|pm|du|dp)_[A-Za-z0-9]{6,}.{0,40}/)?.[0]);
     check("no email address but Connect's support address", !/[\w.+-]+@[\w-]+\.[a-z]{2,}/i.test(all.split(SUPPORT_EMAIL).join("")) && all.includes(SUPPORT_EMAIL), all.split(SUPPORT_EMAIL).join("").match(/.{0,40}@[\w-]+\.[a-z]{2,}.{0,40}/i)?.[0]);
     check("no link to a page of the website", !/\/disputes\/|\/debts\/|\/host\b|https?:\/\//.test(all), all.match(/.{0,40}(\/disputes\/|\/debts\/|\/host\b|https?:\/\/).{0,40}/)?.[0]);

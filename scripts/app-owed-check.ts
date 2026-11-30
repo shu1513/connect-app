@@ -519,7 +519,10 @@ async function main() {
     const aboutExpired = (await phone.wrote()).filter((row) => row.aboutId === forExpired && row.eventKey.includes(":answered:host:"));
     await P.queueConnectWrote(db, { to: mona.id, key: `appowed-${RUN}-up-call`, cause: "debt", aboutId: forCall });
     const handedUp = await phone.sent();
-    check("now the answer about the expired time makes a notification, and one about each share is handed to her phone; touched, it leads to its screen", aboutExpired.length === 1 && JSON.stringify(handedUp) === JSON.stringify(["Connect has written to you.", "Connect has written to you."]) && (await leadsTo(aboutExpired[0]?.id ?? "")) === JSON.stringify({ screen: "owed", id: forExpired }), `${handedUp.length} handed over; ${JSON.stringify(aboutExpired).slice(0, 200)}`);
+    // The two rows that are new here, each by its own key: the answer about the expired time, and the one about the member's call.
+    const afterUp = await phone.wrote();
+    const newRows = [afterUp.find((row) => row.id === aboutExpired[0]?.id), afterUp.find((row) => row.eventKey === `appowed-${RUN}-up-call`)];
+    check("now the answer about the expired time makes a notification, and one about each share is handed to her phone: each of the two new rows was taken, and touched it leads to its own take-back's screen", aboutExpired.length === 1 && JSON.stringify(handedUp) === JSON.stringify(["Connect has written to you.", "Connect has written to you."]) && newRows.length === 2 && newRows.every((row) => row?.status === "taken") && (await leadsTo(newRows[0]?.id ?? "")) === JSON.stringify({ screen: "owed", id: forExpired }) && (await leadsTo(newRows[1]?.id ?? "")) === JSON.stringify({ screen: "owed", id: forCall }), `${handedUp.length} handed over; ${JSON.stringify(newRows.map((row) => [row?.eventKey, row?.status])).slice(0, 300)}`);
     // A notification that names somebody else's take-back, and one about a tip, are never sent and lead nowhere, whatever the switch.
     await P.queueConnectWrote(db, { to: mona.id, key: `appowed-${RUN}-not-hers`, cause: "debt", aboutId: lost });
     const tipOfMona = await refundDebt(mona, (await db.select({ id: schema.payments.id }).from(schema.payments).innerJoin(pays, eq(pays.id, schema.payments.contributionPaymentId)).innerJoin(schema.contributions, eq(schema.contributions.id, pays.contributionId)).where(eq(schema.contributions.hostId, mona.id)))[0].id, boss);
@@ -567,9 +570,33 @@ async function main() {
     // Only for the very host who asked, and only where a dispute's address is carried (an "id"): somebody else's
     // number, or her own inside a sentence, is found like any other.
     const everyone = [maya, ben, gil, olga, paula, mona, tia, boss];
-    const withoutOwn = answered
-      .map((reply) => (ownDisputes.get(everyone.find((person) => person.jar === reply.jar)?.id ?? "") ?? []).reduce((text, id) => text.split(`"id":"${id}"`).join('"id":""'), reply.text))
-      .join("\n");
+    /**
+     * One kept answer without the numbers its asker may be sent, each taken out only at the named place that carries
+     * a dispute's address. Everything else of the answer stays as it came, to be looked through like any other: her
+     * own number in another field or inside a sentence, and anybody else's number anywhere.
+     */
+    const withoutOwnAt = (reply: { path: string; text: string; jar?: Jar }): string => {
+      const own = ownDisputes.get(everyone.find((person) => person.jar === reply.jar)?.id ?? "") ?? [];
+      let body: unknown;
+      try {
+        body = JSON.parse(reply.text);
+      } catch {
+        return reply.text;
+      }
+      const blank = (holder: unknown) => {
+        const held = holder as { id?: unknown } | null | undefined;
+        if (held && typeof held === "object" && typeof held.id === "string" && own.includes(held.id)) held.id = "";
+      };
+      const at = body as { dispute?: unknown; box?: { disputes?: { entries?: unknown[] } | null; waiting?: { lines?: Array<{ dispute?: unknown }> } | null } | null } | null;
+      // A take-back's screen carries it as "dispute"; the earnings screen in its list of disputes and under a held-back line.
+      if (/\/owed\/[^/]+$/.test(reply.path)) blank(at?.dispute);
+      if (reply.path.endsWith("/earnings")) {
+        for (const entry of at?.box?.disputes?.entries ?? []) blank(entry);
+        for (const line of at?.box?.waiting?.lines ?? []) blank(line.dispute);
+      }
+      return JSON.stringify(body);
+    };
+    const withoutOwn = answered.map(withoutOwnAt).join("\n");
     check("no number of Stripe's but that of the asking host's own bank dispute, where a screen's address is carried", !/\b(acct|ch|pi|py|tr|trr|cus|evt|re|pm|du|dp)_[A-Za-z0-9]{6,}/.test(withoutOwn) && [...ownDisputes.values()].flat().some((id) => all.includes(`"id":"${id}"`)), withoutOwn.match(/.{0,40}\b(acct|ch|pi|py|tr|trr|cus|evt|re|pm|du|dp)_[A-Za-z0-9]{6,}.{0,40}/)?.[0]);
     check("no email address but Connect's support address", !/[\w.+-]+@[\w-]+\.[a-z]{2,}/i.test(all.split(SUPPORT_EMAIL).join("")) && all.includes(SUPPORT_EMAIL), all.split(SUPPORT_EMAIL).join("").match(/.{0,40}@[\w-]+\.[a-z]{2,}.{0,40}/i)?.[0]);
     check("no link to a page of the website", !/\/disputes\/|\/debts\/|\/host\b|https?:\/\//.test(all), all.match(/.{0,40}(\/disputes\/|\/debts\/|\/host\b|https?:\/\/).{0,40}/)?.[0]);

@@ -1660,9 +1660,10 @@ export type AppDisputeList = { title: string; entries: Array<{ id: string; about
  * word, and what follows it). `write` is the line with Connect's support address. `takeBacks` is
  * there when money is taken back from her for this dispute: each entry opens part 16b's screen.
  *
- * Never in it: what was sent to the bank, the bank's deadline, the last error, whether it is a
- * dispute about the card network's rules by name, anything about the customer's right to pay,
- * anybody's account number, and no email address but Connect's support address.
+ * Never in it: what was sent to the bank, the bank's deadline, the last error, the founder's own
+ * mark and line for a compliance dispute, anything about the customer's right to pay, anybody's
+ * account number, and no email address but Connect's support address. (The sentence the website
+ * tells the host herself about a dispute over the card network's rules is one of `means`.)
  */
 export type AppDispute = {
   id: string;
