@@ -35,6 +35,20 @@ export function isEarnings(value: unknown): value is AppEarnings {
 }
 
 /**
+ * The list under "Not ready yet" is shown at once up to this many lines, as on the website's earnings box. A longer
+ * one is folded behind one button, so that a busy host's thirty lines do not push her last collection, what she
+ * owes back, her bank disputes and the line about the yearly statement far down
+ * (plans/63-three-small-decisions.md). The total above the list always stands.
+ */
+export const WAITING_LINES_AT_ONCE = 6;
+
+/** Whether the list of what is not ready yet is folded, by its number of lines. */
+export const waitingFolds = (lines: number): boolean => lines > WAITING_LINES_AT_ONCE;
+
+/** The name of the button that opens and closes a folded list. */
+export const waitingFoldLabel = (open: boolean, lines: number): string => (open ? "Hide the list" : `Show all ${lines} lines`);
+
+/**
  * What the screen says after a press of "Collect earnings". The server's own sentence when it
  * answered: that the collection was accepted, why it was refused, or that nobody can say what
  * happened. When no answer came back, or one that cannot be read, the press may or may not have

@@ -1,5 +1,5 @@
 import type { AppEarnings } from "../../../src/lib/app-door/types";
-import { isEarnings, saidAfterPress } from "./earnings-rules";
+import { isEarnings, saidAfterPress, waitingFoldLabel, waitingFolds } from "./earnings-rules";
 
 const NOT_KNOWN = 'We could not confirm what happened. Look at the time of "Your last collection" below.';
 type Box = NonNullable<AppEarnings["box"]>;
@@ -91,5 +91,17 @@ describe("a host's earnings in the app", () => {
     expect(saidAfterPress({ ok: true, data: {} }, NOT_KNOWN)).toBe(NOT_KNOWN);
     expect(saidAfterPress({ ok: true, data: { said: "" } }, NOT_KNOWN)).toBe(NOT_KNOWN);
     expect(saidAfterPress({ ok: true, data: { said: 7 } }, NOT_KNOWN)).toBe(NOT_KNOWN);
+  });
+});
+
+describe("a long list of what is not ready yet", () => {
+  it("is shown at once up to six lines, and folded behind one button from seven", () => {
+    expect([0, 1, 6].map(waitingFolds)).toEqual([false, false, false]);
+    expect([7, 30].map(waitingFolds)).toEqual([true, true]);
+  });
+
+  it("the button says how many lines it opens, and then that it hides them", () => {
+    expect(waitingFoldLabel(false, 30)).toBe("Show all 30 lines");
+    expect(waitingFoldLabel(true, 30)).toBe("Hide the list");
   });
 });

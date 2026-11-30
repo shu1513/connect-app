@@ -1699,6 +1699,8 @@ async function main() {
   journey("Resuming after a pause: the host's membership as it is then, agreed to again", async () => {
     const host = await newHost();
     const m = await joined(host);
+    // "Member since" is the first joining, and stays that through a pause and "Resume" (plans/63-three-small-decisions.md).
+    const firstJoined = (await MS(m.membershipId)).since;
     await E.cancelNow({ membershipId: m.membershipId, memberId: m.member.id, now: new Date() });
     await save(host, { on: true, pricePer15Cents: 700, includedMinutes: 60 });
     const requestId = randomUUID();
@@ -1715,11 +1717,11 @@ async function main() {
     const [joinedUnder, resumedUnder] = await agreementsOf(m.membershipId);
     const all = await monthsOf(m.membershipId);
     check("each month shows the agreement it was started under", joinedUnder.kind === "joined" && resumedUnder.kind === "resumed" && resumedUnder.offerVersion === 2 && all[0].agreementId === joinedUnder.id && all[1].agreementId === resumedUnder.id);
-    check("the host is told they are back; \"since\" counts from this resuming", (await emails(host.email, "has resumed their membership")) === 1 && membership.since?.getTime() === month.authorisedAt?.getTime());
+    check("the host is told they are back; \"since\" is still the first joining, not this resuming", (await emails(host.email, "has resumed their membership")) === 1 && firstJoined !== null && membership.since?.getTime() === firstJoined.getTime() && membership.since.getTime() < (month.authorisedAt?.getTime() ?? 0), { since: membership.since, firstJoined, resumed: month.authorisedAt });
     await E.cancelNow({ membershipId: m.membershipId, memberId: m.member.id, now: new Date() });
     const third = await press(randomUUID());
     await pay(third.monthId, "pm_card_visa");
-    check("paused and resumed a second time: a third period with its own agreement", (await MS(m.membershipId)).period === 3 && (await agreementsOf(m.membershipId)).length === 3 && (await M(third.monthId)).status === "held");
+    check("paused and resumed a second time: a third period with its own agreement, and still the first joining as \"since\"", (await MS(m.membershipId)).period === 3 && (await agreementsOf(m.membershipId)).length === 3 && (await M(third.monthId)).status === "held" && (await MS(m.membershipId)).since?.getTime() === firstJoined?.getTime());
     await audit("after resuming twice", m);
 
     // A card step that is not finished leaves the member paused, as they were.

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cancelledWords, cancelWords } from "./words";
+import { CALL_WORDS, cancelledWords, cancelWords } from "./words";
 
 describe("what cancelling would mean, said before it", () => {
   it("an ordinary call: free, or the booked price", () => {
@@ -47,5 +47,11 @@ describe("what is said after a call was cancelled", () => {
 
   it("never points at a part of a page that the phone app does not have", () => {
     for (const member of [true, false]) for (const outcome of ["free", "late_charge"] as const) for (const memberMoney of ["free", "card", "used", "kept", null] as const) expect(cancelledWords({ member, outcome, memberMoney })).not.toContain("below");
+  });
+});
+
+describe("what the customer reads once the hold is in place", () => {
+  it("one line with the real amount", () => {
+    expect(CALL_WORDS.held("$40.00")).toBe("$40.00 is held on your card. You are charged after the call.");
   });
 });

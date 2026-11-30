@@ -452,7 +452,8 @@ export async function recordIntent(seen: MembershipMonth, intent: Stripe.Payment
         .returning();
       const [active] = await tx
         .update(schema.memberships)
-        .set({ status: "active", since: membership.status === "joining" || !membership.since ? authorisedAt : membership.since, ...(membership.status === "joining" ? { pausedAt: null, pausedReason: null } : {}), updatedAt: now })
+        // "Since" is written once, at the first joining, and a "Resume" leaves it alone (plans/63-three-small-decisions.md).
+        .set({ status: "active", since: membership.since ?? authorisedAt, ...(membership.status === "joining" ? { pausedAt: null, pausedReason: null } : {}), updatedAt: now })
         .where(eq(schema.memberships.id, membership.id))
         .returning();
       await queueReceiptEmail(tx, active, held, timing.offeredUntil);
