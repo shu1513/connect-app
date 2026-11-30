@@ -58,6 +58,8 @@ export default function FollowingScreen() {
   /** Only the newest reading counts, and none that was begun before a step was answered. */
   const newest = useRef(0);
   const working = useRef(false);
+  /** Counts the refusals that took the list off the screen. A step compares it before and after: its answer is not shown if one came meanwhile. */
+  const refusals = useRef(0);
 
   const read = useCallback(async () => {
     const mine = ++newest.current;
@@ -68,6 +70,7 @@ export default function FollowingScreen() {
       setProblem(null);
     } else if (!answer.ok && answer.code !== "unreachable") {
       // The server no longer takes this person for who they were: nothing of the list stays on the screen.
+      refusals.current++;
       setPage(null);
       setProblem(answer.message);
       void askOpening();
@@ -109,11 +112,15 @@ export default function FollowingScreen() {
     setBusy(`${name}:${key}`);
     setSaid(null);
     setOpen(null);
+    const refusalsBefore = refusals.current;
     const answer = await ask<AppFollowing>(`/api/app/following/${key}/${name}`, { body });
     // A reading that was under way when the button was pressed may be older than the step: it no longer counts.
     newest.current++;
     const forget = () => setDrafts((now) => Object.fromEntries(Object.entries(now).filter(([host]) => host !== key)));
-    if (answer.ok && isFollowing(answer.data)) {
+    if (refusals.current !== refusalsBefore) {
+      // The list was taken off the screen while this press was on its way (the sign-in ran out, say). Its answer does
+      // not put the list back: the opening question, already asked, says where this person belongs.
+    } else if (answer.ok && isFollowing(answer.data)) {
       setPage(answer.data);
       setProblem(null);
       // Saved, or she is off the list: what was typed is over, and the screen shows what the server has.
@@ -122,6 +129,7 @@ export default function FollowingScreen() {
     } else if (!answer.ok && whereNext(answer.code) !== "stay") {
       // The server no longer takes this person for who they were (the sign-in ran out, say): the list is taken off the
       // screen at once, whatever becomes of a reading after it, and the opening question is asked.
+      refusals.current++;
       setPage(null);
       setProblem(answer.message);
       void askOpening();

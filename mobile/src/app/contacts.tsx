@@ -45,6 +45,8 @@ export default function ContactsScreen() {
   /** Only the newest reading counts, and none that was begun before a step was answered. */
   const newest = useRef(0);
   const working = useRef(false);
+  /** Counts the refusals that took the list off the screen. A step compares it before and after: its answer is not shown if one came meanwhile. */
+  const refusals = useRef(0);
 
   /**
    * A refusal that says "this person may not be here" (the sign-in ran out, the email address or "18 and terms" is
@@ -56,6 +58,7 @@ export default function ContactsScreen() {
     (answer: Answer<unknown>): boolean => {
       if (answer.ok || whereNext(answer.code) === "stay") return false;
       newest.current++;
+      refusals.current++;
       setPage(null);
       setProblem(answer.message);
       void askOpening();
@@ -75,6 +78,7 @@ export default function ContactsScreen() {
       setReading((count) => count + 1);
     } else if (!answer.ok && answer.code !== "unreachable") {
       // The server no longer takes this person for who they were: nothing of the list stays on the screen.
+      refusals.current++;
       setPage(null);
       setProblem(answer.message);
       void askOpening();
@@ -104,10 +108,14 @@ export default function ContactsScreen() {
     const still = watch();
     setBusy(`${name}:${key}`);
     setSaid(null);
+    const refusalsBefore = refusals.current;
     const answer = await ask<AppContacts>(`/api/app/contacts/${key}/${name}`, { body });
     // A reading that was under way when the button was pressed may be older than the step: it no longer counts.
     newest.current++;
-    if (answer.ok && isContacts(answer.data)) {
+    if (refusals.current !== refusalsBefore) {
+      // The list was taken off the screen while this press was on its way (the sign-in ran out, say). Its answer does
+      // not put the list back: the opening question, already asked, says where this person belongs.
+    } else if (answer.ok && isContacts(answer.data)) {
       setPage(answer.data);
       setProblem(null);
       setUnsure(false);
