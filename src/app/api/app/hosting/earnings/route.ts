@@ -14,5 +14,5 @@ import { answer, appRequest } from "@/lib/app-door/gate";
 export async function GET(request: Request) {
   const asked = await appRequest(request, "member");
   if (asked instanceof Response) return asked;
-  return answer(await earningsFor(asked.person!.id));
+  return answer(await earningsFor(asked.person!));
 }

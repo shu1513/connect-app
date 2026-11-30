@@ -8,21 +8,25 @@
  * app: it shows the words it is given, and hands back the two numbers it was shown as they are.
  */
 import "server-only";
-import { and, eq, gt, isNull, or } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { gatherBookPage } from "@/lib/booking/book-page";
 import { BOOK_WORDS, bookPoints, cardTermsWords, CONFIRM_ID_FIRST, whatIsAskedFor } from "@/lib/booking/book-words";
 import { NOW_WORDS } from "@/lib/booking/now-words";
 import { gatherRequest, type RequestPage } from "@/lib/booking/request-page";
+import { CONVERSATION_WORDS } from "@/lib/conversations/words";
 import { cardDeadlineWords, endedWords, REQUEST_WORDS, requestPrice, requestTitle, stageWords } from "@/lib/booking/request-words";
 import { CARD_CONSENT_VERSION, cardStepOpen, LIMITS, newRequestKey } from "@/lib/booking/rules";
 import { WAITING_WORDS } from "@/lib/booking/waiting-words";
 import { MEMBER_BOOK_WORDS } from "@/lib/membership/member-words";
 import { NOTE_MAX, openAndUnblocked } from "@/lib/people/contacts";
+import { callStillToCome } from "@/lib/safety/block-check";
 import { BLOCK_WORDS } from "@/lib/safety/block-words";
 import { mayActWith } from "@/lib/safety/may-act";
 import { REPORT_WORDS } from "@/lib/safety/report-words";
+import { conversationsOn } from "@/lib/safety/switches";
 import { publicProfile, sellerLine } from "@/lib/profiles/profiles";
+import { named } from "./people";
 import { answerFor } from "./requests";
 import { mayInApp } from "./rules";
 import type { AppBooking, AppBookSummary, AppSwitches } from "./types";
@@ -183,20 +187,10 @@ export async function bookingPageFor(person: { id: string; paused: boolean }, bo
   const [blockedByMe] = await db.select({ blockerId: schema.blocks.blockerId }).from(schema.blocks).where(and(eq(schema.blocks.blockerId, person.id), eq(schema.blocks.blockedId, otherId)));
   // ...unless a call between the two is still standing: blocking could not cancel it at the time, and blocking again
   // tries once more. Asked on every reading, so the way to try again stays for as long as it is needed.
-  const [stillBooked] = blockedByMe
-    ? await db
-        .select({ id: schema.calls.id })
-        .from(schema.calls)
-        .where(
-          and(
-            or(and(eq(schema.calls.hostId, person.id), eq(schema.calls.customerId, otherId)), and(eq(schema.calls.hostId, otherId), eq(schema.calls.customerId, person.id))),
-            isNull(schema.calls.cancelledAt),
-            isNull(schema.calls.safetyEndedAt),
-            gt(schema.calls.startsAt, now),
-          ),
-        )
-        .limit(1)
-    : [];
+  const stillBooked = blockedByMe ? await callStillToCome(person.id, otherId, now) : false;
+  // "Write to …", on the website's own condition (an accepted request that became a call, while messages are on),
+  // and only while messages are on for the apps. Not while the details are withheld: there is no name to say.
+  const mayWriteTo = !withheld && otherName !== "" && booking.stage === "accepted" && booking.callId !== null && switches.messages && (await conversationsOn());
   return {
     id: booking.id,
     role,
@@ -244,6 +238,8 @@ export async function bookingPageFor(person: { id: string; paused: boolean }, bo
         : null,
     // What else the call's own page is for is said once the app has that page (part 08).
     call: booking.callId ? { id: booking.callId } : null,
+    // (A name with an email address in it is not sent in this new label: the person is then "this customer".)
+    write: mayWriteTo ? CONVERSATION_WORDS.write(named(otherName, mine ? "host" : "customer").inWords) : null,
     // A member's booking that waits for its month's payment: carrying it on takes the month's money, so it is offered
     // only where the apps may take one (plans/45-phone-apps/13-memberships.md, decision 1), and never to a paused person.
     finish: !withheld && mine && booking.source === "member" && booking.stage === "paying" && !person.paused && mayInApp(switches.memberships, "book_held") ? { words: MEMBER_BOOK_WORDS.paying, button: MEMBER_BOOK_WORDS.finish } : null,

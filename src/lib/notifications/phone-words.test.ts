@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isNoticeKind, NOTICE_KINDS, NOTICE_OVER, noticeWords, REMINDER_VARIANTS, WROTE_OPENED } from "./phone-words";
+import { isNoticeKind, NOTICE_CHANNELS, NOTICE_KINDS, NOTICE_OVER, noticeWords, REMINDER_VARIANTS, WROTE_OPENED } from "./phone-words";
 
 /** Every sentence there is: each kind's, and each of a reminder's three. */
 const everySentence = () => [...NOTICE_KINDS.map((kind) => noticeWords(kind)), ...REMINDER_VARIANTS.map((variant) => noticeWords("reminder", variant))].map((words) => `${words.title} ${words.body}`);
@@ -30,6 +30,15 @@ describe("what a notification on a phone says", () => {
 
   it("only someone asking for a call now is urgent", () => {
     expect(NOTICE_KINDS.filter((kind) => noticeWords(kind).urgent)).toEqual(["now_request"]);
+  });
+
+  it("a new message says only that there is one, on a channel of its own; every other kind keeps the channels it had", () => {
+    const words = noticeWords("new_message");
+    expect(words.body).toBe("You have a new message.");
+    expect(words.urgent).toBe(false);
+    expect(words.channel).toBe("messages");
+    expect(NOTICE_CHANNELS).toEqual({ urgent: "calls-now", ordinary: "your-calls", messages: "messages" });
+    expect(NOTICE_KINDS.filter((kind) => noticeWords(kind).channel !== undefined)).toEqual(["new_message"]);
   });
 
   it("knows its own kinds, and nothing else passes for one", () => {

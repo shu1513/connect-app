@@ -27,7 +27,7 @@
  * they made at the end; the founder's switches are put back exactly as they were found. Like the
  * other tools of this kind it empties the count of sign-in attempts, so it only runs against a
  * database made for checking (its name must end in "_check"), with the app running on that same
- * database, and with migration 0077 run there. Stop the always-on helper first: this tool leaves a
+ * database, and with migration 0078 run there. Stop the always-on helper first: this tool leaves a
  * 14-day request on record for a few seconds, and the helper would finish it.
  *
  * Without the Stripe test key the membership part is skipped, and said to be. No payout account

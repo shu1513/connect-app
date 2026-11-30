@@ -132,7 +132,7 @@ export async function appSwitchesAction(formData: FormData) {
   if (appOldestVersion !== "" && !/^\d{1,4}\.\d{1,4}\.\d{1,4}$/.test(appOldestVersion)) {
     back("The oldest allowed version must look like 1.2.0, or be left empty. Nothing was changed.");
   }
-  const values = { appTips: formData.get("appTips") === "on", appAvailableNow: formData.get("appAvailableNow") === "on", appOldestVersion } as const;
+  const values = { appTips: formData.get("appTips") === "on", appAvailableNow: formData.get("appAvailableNow") === "on", appConversations: formData.get("appConversations") === "on", appOldestVersion } as const;
   // Memberships first: the stricter position must be refusing before anything else is looked at.
   const turn = await turnAppMemberships(appMemberships);
   await setSwitches(values);
@@ -141,7 +141,7 @@ export async function appSwitchesAction(formData: FormData) {
   await recordAdminAction({
     adminId: admin.id,
     action: "phone app switches set",
-    detail: `memberships ${membershipWords}${found}; tips ${values.appTips ? "on" : "off"}; available now ${values.appAvailableNow ? "on" : "off"}; oldest version ${appOldestVersion || "none"}`,
+    detail: `memberships ${membershipWords}${found}; tips ${values.appTips ? "on" : "off"}; available now ${values.appAvailableNow ? "on" : "off"}; messages ${values.appConversations ? "on" : "off"}; oldest version ${appOldestVersion || "none"}`,
   });
   const said = [
     "The switches for the phone apps were saved.",

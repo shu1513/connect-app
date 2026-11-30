@@ -21,8 +21,13 @@ export async function phoneProbe(userId: string) {
     rows: (kind: string) => db.select().from(schema.phoneNotices).where(and(eq(schema.phoneNotices.phoneId, phone.id), eq(schema.phoneNotices.kind, kind))).orderBy(schema.phoneNotices.createdAt),
     /** The "Connect has written to you" rows of this phone, oldest first. */
     wrote: () => db.select().from(schema.phoneNotices).where(and(eq(schema.phoneNotices.phoneId, phone.id), eq(schema.phoneNotices.kind, "connect_wrote"))).orderBy(schema.phoneNotices.createdAt),
-    /** Sends what waits for this person, at this moment, through a stand-in. Gives back the sentences that were handed over. */
-    async sent(now = new Date()): Promise<string[]> {
+    /**
+     * Sends what waits for this person, at this moment, through a stand-in. Gives back the sentences that were handed over.
+     * "This moment" is one millisecond ahead of this script's clock: a row written an instant ago carries the database's
+     * clock, which counts finer than this one, and would otherwise now and then count as "not due yet" and be left
+     * for the next call.
+     */
+    async sent(now = new Date(Date.now() + 1)): Promise<string[]> {
       const handed: string[] = [];
       await P.deliverPhoneNotices(
         now,

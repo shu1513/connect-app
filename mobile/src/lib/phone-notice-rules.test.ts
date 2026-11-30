@@ -70,7 +70,7 @@ describe("asking the phone for permission", () => {
   });
 
   it("each sentence says what the notifications are for, and nothing about money", () => {
-    for (const words of [WHY.host, WHY.customer]) {
+    for (const words of [WHY.host, WHY.customer, WHY.writer]) {
       expect(words).toMatch(/^Your phone will now ask/);
       expect(words.toLowerCase()).not.toMatch(/tip|contribut|project|diary|\$/);
     }
@@ -93,8 +93,17 @@ describe("a touched notification", () => {
     expect(leadsTo({ screen: "wrote", words: "Connect has written to you." })).toEqual({ words: "Connect has written to you." });
     // A message about money she owes back leads to the screen of that one take-back.
     expect(leadsTo({ screen: "owed", id: ID })).toEqual({ to: "/hosting/owed/[id]", id: ID });
+    // A new message leads to its conversation's screen.
+    expect(leadsTo({ screen: "conversation", id: ID })).toEqual({ to: "/conversations/[id]", id: ID });
+    expect(isNoticeOpened({ screen: "conversation", id: ID })).toBe(true);
+    expect(isNoticeOpened({ screen: "conversation" })).toBe(false);
+    expect(CHANNELS).toEqual({ urgent: "calls-now", ordinary: "your-calls", messages: "messages" });
     expect(isNoticeOpened({ screen: "owed", id: ID })).toBe(true);
     for (const broken of [{ screen: "owed" }, { screen: "owed", id: "../x" }]) expect(isNoticeOpened(broken)).toBe(false);
+    // A message that asks her to choose in a bank dispute leads to the screen of that one dispute, by the dispute's own number.
+    expect(leadsTo({ screen: "dispute", id: "du_1TomsDispute" })).toEqual({ to: "/hosting/disputes/[id]", id: "du_1TomsDispute" });
+    expect(isNoticeOpened({ screen: "dispute", id: "du_1TomsDispute" })).toBe(true);
+    for (const broken of [{ screen: "dispute" }, { screen: "dispute", id: "../x" }, { screen: "dispute", id: "du 1" }, { screen: "dispute", id: "du" }, { screen: "dispute", id: 7 }]) expect(isNoticeOpened(broken)).toBe(false);
     // A time a host keeps for this person leads to that very kept time on her page; one she no longer keeps, to her page.
     expect(leadsTo({ screen: "kept", handle: "maya", id: ID })).toEqual({ to: "/book/[handle]", handle: "maya", kept: ID });
     expect(leadsTo({ screen: "host", handle: "maya" })).toEqual({ to: "/h/[handle]", handle: "maya" });

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Earning } from "@/lib/payments/collect";
 import { COLLECT_REFUSALS, EARNINGS_WORDS } from "@/lib/payments/earnings-words";
-import { disputedShown, kindOfShare, NAMED_KINDS, refusalForApp, sharesShown, totalsOf } from "./earnings-shown";
+import { disputedShown, kindOfShare, NAMED_KINDS, refusalForApp, sharesShown, totalsOf, type DisputeOfShare } from "./earnings-shown";
 
 const money = (cents: number) => `$${(cents / 100).toFixed(2)}`;
 const at = (iso: string) => new Date(iso);
@@ -23,7 +23,7 @@ function share(over: { kind?: string; cents?: number; heldBack?: Earning["heldBa
     heldBack: over.heldBack ?? null,
   } as unknown as Earning;
 }
-const none = new Map<string, { lost: boolean }>();
+const none = new Map<string, DisputeOfShare>();
 const text = (value: unknown) => JSON.stringify(value);
 
 describe("the two totals of a host's unsent shares", () => {
@@ -58,8 +58,8 @@ describe("what of a host's earnings the app is shown", () => {
     expect(shown.from).toEqual(["2 calls", "other earnings"]);
     expect(shown.waitingCents).toBe(3116);
     expect(shown.lines).toEqual([
-      { words: ["Call on ", { time: "2026-11-29T18:00:00.000Z" }, ", $12.38: ", "ready on ", { time: "2026-12-01T18:30:00.000Z" }], callId: "yesterdays-call" },
-      { words: ["Other earnings, $18.78: not ready yet"], callId: null },
+      { words: ["Call on ", { time: "2026-11-29T18:00:00.000Z" }, ", $12.38: ", "ready on ", { time: "2026-12-01T18:30:00.000Z" }], callId: "yesterdays-call", dispute: null },
+      { words: ["Other earnings, $18.78: not ready yet"], callId: null, dispute: null },
     ]);
     const all = text(shown);
     // Not the project's name, not the call the tip was for, not the day a share is ready or was taken, not a payment's number.
@@ -78,7 +78,7 @@ describe("what of a host's earnings the app is shown", () => {
     ];
     const shown = sharesShown(earnings, none, money);
     expect(shown.lines.map((line) => line.callId)).toEqual([null, "c1", null]);
-    expect(shown.lines.at(-1)).toEqual({ words: ["Other earnings, $11.00: not ready yet"], callId: null });
+    expect(shown.lines.at(-1)).toEqual({ words: ["Other earnings, $11.00: not ready yet"], callId: null, dispute: null });
     expect(shown.waitingCents).toBe(500 + 5676 + 300 + 200 + 1238 + 100);
     expect(shown.readyCents).toBe(0);
     expect(shown.from).toEqual([]);
@@ -111,15 +111,40 @@ describe("what of a host's earnings the app is shown", () => {
     expect(line(share({ kind: "member_expired", cents: 5676, heldBack: "refund", monthEndsAt: null }))).toEqual(["Expired member time", ", $56.76: ", "a refund is on its way"]);
   });
 
-  it("a disputed call or month: open or lost is read from the dispute's own record, and no link is made", () => {
+  it("a disputed call or month: open or lost is read from the dispute's own record, and no page of the website is named", () => {
     const disputed = share({ heldBack: "dispute", callId: "disputed-call" });
     const month = share({ kind: "member_expired", heldBack: "dispute" });
     expect(disputedShown([disputed, month, share({ heldBack: "refund" }), share()])).toEqual([disputed.payment, month.payment]);
-    const words = (disputes: Map<string, { lost: boolean }>) => sharesShown([disputed], disputes, money).lines[0];
+    const words = (disputes: Map<string, DisputeOfShare>) => sharesShown([disputed], disputes, money).lines[0];
     expect(words(none).words.at(-1)).toBe("the customer's bank is disputing this charge");
     expect(words(new Map([[disputed.payment.id, { lost: false }]])).words.at(-1)).toBe("the customer's bank is disputing this charge");
     expect(words(new Map([[disputed.payment.id, { lost: true }]])).words.at(-1)).toBe("the customer's bank decided for the customer on this charge");
     expect(text(words(new Map([[disputed.payment.id, { lost: true }]])))).not.toContain("/disputes");
+  });
+
+  it("Hana's held-back call keeps the way to Tom's dispute; a line without a dispute and \"Other earnings\" get none", () => {
+    const LINK = { id: "du_toms", read: "Read about this dispute" };
+    const toms = share({ heldBack: "dispute", callId: "toms-call" });
+    const month = share({ kind: "member_expired", heldBack: "dispute" });
+    const other = share({ kind: "contribution", heldBack: "dispute", cents: 500 });
+    const waiting = share({ heldBack: "not_yet", callId: "another-call" });
+    // The caller hands a way over only for a dispute that is hers and that the app shows: here for the call's, not for the month's.
+    const disputes = new Map<string, DisputeOfShare>([
+      [toms.payment.id, { lost: true, link: LINK }],
+      [month.payment.id, { lost: false, link: null }],
+      // Should a way ever be handed over for a share the app does not name, or for one that no dispute holds back, it is not used.
+      [other.payment.id, { lost: false, link: { id: "du_hidden", read: "Read about this dispute" } }],
+      [waiting.payment.id, { lost: false, link: { id: "du_not_holding", read: "Read about this dispute" } }],
+    ]);
+    const lines = sharesShown([toms, month, other, waiting], disputes, money).lines;
+    expect(lines.map((line) => line.dispute)).toEqual([LINK, null, null, null]);
+    expect(lines[0].callId).toBe("toms-call");
+    expect(lines[0].words.at(-1)).toBe("the customer's bank decided for the customer on this charge");
+    expect(lines.at(-1)).toEqual({ words: ["Other earnings, $5.00: not ready yet"], callId: null, dispute: null });
+    expect(text(lines)).not.toContain("du_hidden");
+    expect(text(lines)).not.toContain("du_not_holding");
+    // With nothing known of the dispute there is no way either.
+    expect(sharesShown([toms], none, money).lines[0].dispute).toBeNull();
   });
 
   it("a refusal: four are said as they are, everything else in one plain sentence that names no reason", () => {

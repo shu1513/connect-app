@@ -12,7 +12,7 @@
  * - A message the service took is not a phone that rang. Nothing here, and nothing anywhere in
  *   Connect, counts a notification as "the notice arrived".
  */
-import { and, eq, gt, inArray, isNull, lte, or, sql } from "drizzle-orm";
+import { and, eq, gt, inArray, isNull, lte, max, ne, or, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
 import type { AppPhone, PhoneNotice } from "@/db/schema";
 import { keptTimeToBook, offerOf } from "@/lib/booking/bookings";
@@ -21,10 +21,11 @@ import { isAvailableNow } from "@/lib/booking/now-rules";
 import { canChoose } from "@/lib/disputes/rules";
 import { ownPaymentOf } from "@/lib/payments/own";
 import { isAnswered, moneyAtStake } from "@/lib/refunds/requests";
+import { isBlockedEitherWay } from "@/lib/safety/block-check";
 import { mayStillAct } from "@/lib/safety/may-act";
 import { switches } from "@/lib/safety/switches";
 import { BATCH, expoTransport, phoneNoticesConfigured, RECEIPT_BATCH, REQUEST_MS, ServiceBusy, type Transport } from "./expo";
-import { isNoticeKind, NOTICE_CHANNELS, noticeWords, NOW_SOUND, WROTE_OPENED, type NoticeKind, type WroteCause } from "./phone-words";
+import { isNoticeKind, MESSAGE_ALERT_WAIT_MS, NOTICE_CHANNELS, noticeWords, NOW_SOUND, WROTE_OPENED, type NoticeKind, type WroteCause } from "./phone-words";
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 type Writer = Pick<typeof db, "select" | "insert">;
@@ -260,7 +261,64 @@ async function stillSo(row: Pick<PhoneNotice, "kind" | "userId" | "aboutId" | "v
       const [booking] = await db.select().from(schema.bookings).where(eq(schema.bookings.id, row.aboutId));
       return Boolean(booking) && booking.hostId === row.userId && booking.keptTimeId !== null && booking.stage === "accepted" && booking.startsAt > now && (await mayStillAct(booking.hostId, booking.customerId));
     }
+    case "new_message":
+      // The look before a new message's alert is handed over. (A touched one asks less: `mayOpenConversation`.)
+      return messageStillNew(row);
   }
+}
+
+/** The conversation a new message's alert is about, if this person is one of its two. */
+async function conversationOfNotice(row: Pick<PhoneNotice, "userId" | "aboutId">) {
+  if (!row.aboutId || !IS_ID.test(row.aboutId)) return null;
+  const [conversation] = await db.select().from(schema.conversations).where(eq(schema.conversations.id, row.aboutId));
+  return conversation && (conversation.hostId === row.userId || conversation.customerId === row.userId) ? conversation : null;
+}
+
+/**
+ * The look before the alert about a new message is handed over
+ * (plans/45-phone-apps/17b-messages-between-two-people.md, decision 19 and Astra's point 4). `variant`
+ * is the message's number. All of these must hold: messages are on for the apps; the person still
+ * wants these alerts; the message is still there; it is the newest one the OTHER person wrote in
+ * that conversation (a later reply of the person's own does not count against it); the person has
+ * not been shown it, on the website or in the app; and no block stands between the two.
+ * (That the phone is still theirs, signed in, and their account open is asked before this, for
+ * every kind.)
+ */
+async function messageStillNew(row: Pick<PhoneNotice, "userId" | "aboutId" | "variant">): Promise<boolean> {
+  const number = Number(row.variant);
+  if (!Number.isInteger(number) || number < 1) return false;
+  if (!(await switches()).appConversations) return false;
+  const conversation = await conversationOfNotice(row);
+  if (!conversation) return false;
+  const [person] = await db.select({ wants: schema.user.messageAlerts }).from(schema.user).where(eq(schema.user.id, row.userId));
+  if (!person?.wants) return false;
+  const theirs = and(eq(schema.conversationMessages.conversationId, conversation.id), ne(schema.conversationMessages.senderId, row.userId));
+  const [newest] = await db.select({ number: max(schema.conversationMessages.number) }).from(schema.conversationMessages).where(theirs);
+  if (newest?.number !== number) return false;
+  const shownUpTo = conversation.hostId === row.userId ? conversation.hostShownNumber : conversation.customerShownNumber;
+  if (shownUpTo >= number) return false;
+  return !(await isBlockedEitherWay(conversation.hostId, conversation.customerId));
+}
+
+/**
+ * The look when a new message's alert is touched (Astra's point 4): messages are on for the apps,
+ * and the conversation is one this person may read. Not "is it still the newest, and unread": an
+ * alert that was delivered must still open after its message was read elsewhere. Reading the
+ * conversation then goes through its own address, with all its checks.
+ */
+async function mayOpenConversation(row: Pick<PhoneNotice, "userId" | "aboutId">): Promise<string | null> {
+  if (!(await switches()).appConversations) return null;
+  return (await conversationOfNotice(row))?.id ?? null;
+}
+
+/**
+ * Writes "You have a new message." for the person a message was written to, in the sending step
+ * itself, beside the message. One row for each saved message and phone, under a key of its own
+ * (the conversation and the message's number): the writer silently drops a second row with the
+ * same key on the same phone. Not looked at for a few seconds (see MESSAGE_ALERT_WAIT_MS).
+ */
+export async function queueNewMessage(tx: Writer, message: { to: string; conversationId: string; number: number; at: Date }): Promise<void> {
+  await queueNotice(tx, { to: message.to, kind: "new_message", key: `message:${message.conversationId}:${message.number}`, aboutId: message.conversationId, variant: String(message.number), notBefore: new Date(message.at.getTime() + MESSAGE_ALERT_WAIT_MS) });
 }
 
 /** The kinds of payment that are a call's own money ("member_expired" is a month's, "contribution" a contribution's or a tip's). */
@@ -443,7 +501,7 @@ export async function deliverPhoneNotices(now: Date, transport?: Transport, only
           urgent: words.urgent,
           expiresAt: row.expiresAt,
           sound: words.urgent ? NOW_SOUND : "default",
-          channelId: words.urgent ? NOTICE_CHANNELS.urgent : NOTICE_CHANNELS.ordinary,
+          channelId: words.urgent ? NOTICE_CHANNELS.urgent : (words.channel ?? NOTICE_CHANNELS.ordinary),
         },
       ]);
       if (answers.length !== 1) throw new Error("the service's answer does not match what was sent");
@@ -540,10 +598,14 @@ export type NoticeTarget =
   | { screen: "wrote"; words: string }
   /** Money she owes back: the screen of that one take-back. */
   | { screen: "owed"; id: string }
+  /** A bank dispute that waits for her choice: the screen of that one dispute. */
+  | { screen: "dispute"; id: string }
   /** A time a host keeps for this person: the booking screen for that very kept time, on her page. */
   | { screen: "kept"; handle: string; id: string }
   /** A host's page. */
-  | { screen: "host"; handle: string };
+  | { screen: "host"; handle: string }
+  /** A new message: the conversation's own screen. */
+  | { screen: "conversation"; id: string };
 
 /**
  * A notification that was touched: where it leads, for the signed-in person on the phone it was
@@ -562,6 +624,11 @@ export async function noticeFor(person: { id: string; sessionId: string }, phone
   // The phone that asks is the one it was sent to: its own registration, by the id that phone keeps.
   if (found.phone.id !== phoneId.toLowerCase()) return null;
   if (found.phone.endedAt || found.phone.userId !== person.id || found.phone.sessionId !== person.sessionId) return null;
+  // A new message's alert has a look of its own when touched: it opens also after the message was read elsewhere.
+  if (found.notice.kind === "new_message") {
+    const conversationId = await mayOpenConversation(found.notice);
+    return conversationId ? { screen: "conversation", id: conversationId } : null;
+  }
   if (!(await stillSo(found.notice, now))) return null;
   switch (found.notice.kind as NoticeKind) {
     case "now_request":
@@ -594,8 +661,13 @@ export async function noticeFor(person: { id: string; sessionId: string }, phone
       }
       // Money she owes back has a screen of its own, which asks the server itself (part 16b).
       if (found.notice.variant === "debt") return { screen: "owed", id: found.notice.aboutId! };
+      // So has a bank dispute that waits for her choice (part 16c). Whether it is still hers and still waits was asked afresh above.
+      if (found.notice.variant === "dispute_choice") return { screen: "dispute", id: found.notice.aboutId! };
       // The apps have no screen for the other messages: the app says where the message can be read.
       return { screen: "wrote", words: WROTE_OPENED };
     }
+    case "new_message":
+      // Answered above, by its own look.
+      return null;
   }
 }

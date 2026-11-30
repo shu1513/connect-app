@@ -39,6 +39,11 @@ export type AppSwitches = {
   memberships: AppMemberships;
   tips: boolean;
   availableNow: boolean;
+  /**
+   * Messages between a host and a customer (plans/45-phone-apps/17b-messages-between-two-people.md,
+   * decision 3). A copy of the app that finds no such field shows no Messages.
+   */
+  messages: boolean;
   /** "Delete my account" (plans/45-phone-apps/19): the button is shown only while this is on. */
   accountDeletion: boolean;
 };
@@ -266,6 +271,12 @@ export type AppHome = {
   followed: { total: number; hosts: Array<{ name: string; handle: string | null; available: boolean; photoId: string | null }> };
   /** Null for a paused person. `made`: whether today's have been made (if not, the app asks for that once the page is up). */
   suggested: { day: string; made: boolean; shownFirst: number; why: string; hosts: AppSuggestedHost[] } | null;
+  /**
+   * For a host, while a bank dispute waits for her choice: the one line that says so, with the moment her time ends,
+   * and the dispute's number to open its screen. With two such disputes it is the one whose time ends first. Null
+   * otherwise. Only ever about a call's payment or a membership's month.
+   */
+  dispute: { id: string; words: AppPart[] } | null;
   /** The last line of the page. */
   takeCalls: boolean;
   /** How often the app asks again while the page is in front. */
@@ -501,6 +512,8 @@ export type AppBooking = {
   takeBackSure: { words: string; yes: string; no: string } | null;
   /** The call, once there is one. */
   call: { id: string } | null;
+  /** "Write to Maya", for an accepted request that became a call, while messages are on for the apps: the app names the call (`call.id`) to POST /api/app/conversations. Null otherwise. */
+  write: string | null;
   /**
    * Only for the host: what she may know about the person asking, her own note, and how she answers.
    * While the request's two people may no longer act (an account closed or paused, or a block between
@@ -892,8 +905,12 @@ export type AppReportForm = {
   /** Said only when true: the call really was ended with the call's button. */
   stopped: string | null;
   words: string;
-  /** "Read the rules.": the middle part opens the website's rules page. */
-  rules: { before: string; link: string; after: string };
+  /**
+   * "Read the rules.": the middle part opens the website's rules page. Null for a form opened from a
+   * message: that page speaks about things the apps do not have, so until the apps have a rules page
+   * of their own the form names none (plans/45-phone-apps/17b-messages-between-two-people.md, Astra's point 2).
+   */
+  rules: { before: string; link: string; after: string } | null;
   what: string;
   choose: string;
   reasons: { key: string; label: string }[];
@@ -903,8 +920,14 @@ export type AppReportForm = {
   danger: string;
 };
 
-/** The thank-you, with the report's number. */
-export type AppReportSent = { notice: string };
+/**
+ * The thank-you, with the report's number. `receipt`: only when the block that follows a report did
+ * not go through cleanly (the website then shows its receipt page): the report's number, the
+ * sentence above the button, and the button that blocks the person the report was about
+ * (POST /api/app/report/saved/[reference]/block, which answers `AppBlocked`). Null, or missing in
+ * an answer to an older copy's eyes, when all went as it should.
+ */
+export type AppReportSent = { notice: string; receipt: { reference: number; words: string; button: string } | null };
 
 /**
  * One payment of a call as its results show it: the call's own, or one for time added during the
@@ -968,6 +991,8 @@ export type AppResults = {
   cancelled: AppPart[] | null;
   /** For the customer, while the host's page can be opened and no block stands between the two. */
   bookAgain: { label: string; handle: string } | null;
+  /** "Write to Maya", on the website's condition and while messages are on for the apps: the app names this call to POST /api/app/conversations. Null otherwise. */
+  write: string | null;
   /** For a call that took place or was ended: the way to the screen with "Report", "Block" and "Neither". */
   afterEnd: { label: string } | null;
   /** For a call that has no such screen (a cancelled one): the report form, and blocking the other person, with the question to ask first. */
@@ -1356,10 +1381,14 @@ export type AppNoticeOpened =
   | { screen: "wrote"; words: string }
   /** Money she owes back: the screen of that one take-back. */
   | { screen: "owed"; id: string }
+  /** A bank dispute that waits for her choice: the screen of that one dispute. */
+  | { screen: "dispute"; id: string }
   /** A time a host keeps for this person: the booking screen for that very kept time. */
   | { screen: "kept"; handle: string; id: string }
   /** A host's page. */
-  | { screen: "host"; handle: string };
+  | { screen: "host"; handle: string }
+  /** A new message: the conversation's own screen, which asks the server itself. */
+  | { screen: "conversation"; id: string };
 
 /**
  * Hosting, from the phone app (plans/45-phone-apps/14-becoming-a-host.md): applying to host, the
@@ -1473,10 +1502,12 @@ export type AppHostingPayoutsStart = { url: string };
 
 /**
  * One line of what is not ready yet: a call, expired member time, or everything else together as
- * "Other earnings". `callId` only on a call's line, so that the app can open that call's results;
- * nothing leads anywhere from another line.
+ * "Other earnings". `callId` only on a call's line, so that the app can open that call's results.
+ * `dispute` only on a call's or a month's line that a bank dispute holds back, and only when that
+ * dispute is her own and one the app shows: the way to its screen (part 16c). Nothing leads
+ * anywhere from "Other earnings".
  */
-export type AppEarningsLine = { words: AppPart[]; callId: string | null };
+export type AppEarningsLine = { words: AppPart[]; callId: string | null; dispute: AppDisputeLink | null };
 
 /**
  * What the website's earnings box tells a host, for the app's screen "Your earnings". Every amount
@@ -1493,7 +1524,8 @@ export type AppEarningsLine = { words: AppPart[]; callId: string | null };
  * made for this reading, the sentence with the amounts, the two buttons' words, and what to say
  * when no answer to a press comes back); `waiting` (what is not ready yet, line by line); `last`
  * (what her last collection really did); `owed` (money she owes back, or that was taken back: the
- * list of part 16b, or nothing); `after` (Stripe pays her bank).
+ * list of part 16b, or nothing); `disputes` (her bank disputes: the short list of part 16c, or
+ * nothing); `after` (Stripe pays her bank).
  */
 export type AppEarnings = {
   title: string;
@@ -1508,6 +1540,7 @@ export type AppEarnings = {
     waiting: { words: AppPart[]; lines: AppEarningsLine[] } | null;
     last: AppPart[] | null;
     owed: AppOwedList | null;
+    disputes: AppDisputeList | null;
     after: string;
   } | null;
   /** Where the yearly statement is: the same line for every host, whatever she earned. */
@@ -1532,7 +1565,8 @@ export type AppOwedList = { title: string; entries: Array<{ id: string; words: A
  * One take-back, for its own screen: the website's paragraphs about it, in the website's order.
  * `write` is the line with Connect's support address, where the website shows it. `object` is
  * there only while the server would take an objection: the box's label, the button's words, and
- * how short and how long the text may be (the server judges it). Never in it: what a person at
+ * how short and how long the text may be (the server judges it). `dispute`, for one after a lost
+ * bank dispute: the way to that dispute's screen (part 16c). Never in it: what a person at
  * Connect typed, and what she wrote herself.
  */
 export type AppOwed = {
@@ -1540,6 +1574,7 @@ export type AppOwed = {
   title: string;
   lines: AppPart[][];
   write: string | null;
+  dispute: AppDisputeLink | null;
   object: { label: string; button: string; min: number; max: number } | null;
 };
 /** What a press of "I think this is wrong" answers when it was taken: the sentence to show. The app then reads the take-back again. */
@@ -1570,6 +1605,8 @@ export type AppContact = {
   page: { handle: string; label: string } | null;
   membership: { words: AppPart[]; takeBack: { label: string; invitation: string } | null } | null;
   invite: string | null;
+  /** "Write to Ben", for a host beside someone who was her customer, while messages are on: the app names this person by `key` to POST /api/app/conversations. Null otherwise. */
+  write: string | null;
   note: { title: string; hint: string; text: string | null; max: number; save: string; notSaved: string } | null;
 };
 
@@ -1616,6 +1653,56 @@ export type AppFollowing = {
   emails: { note: string; accountOff: string | null; online: string; between: string; and: string; anyTime: string; save: string; hours: AppNumberChoice[] } | null;
   hosts: AppFollowedHost[];
 };
+
+// ---------------------------------------------------------------------------
+// A host's bank disputes (plans/45-phone-apps/16c-a-bank-disputes-page.md)
+// ---------------------------------------------------------------------------
+
+/**
+ * The way from another screen to a bank dispute's own screen: the dispute's number, and the words
+ * of the way there. Only ever sent for a dispute that is the signed-in host's own and that the app
+ * shows. The number is Stripe's; the app uses it as the screen's address and never shows it.
+ */
+export type AppDisputeLink = { id: string; read: string };
+
+/**
+ * The short list on the earnings screen: her bank disputes that have not ended, and the latest
+ * few that have. Each entry is the dispute's number to open its screen, the opening sentence, the
+ * amount and where it stands. There is no count and no sum.
+ */
+export type AppDisputeList = { title: string; entries: Array<{ id: string; about: string; amount: string; where: string }> };
+
+/**
+ * One bank dispute, for its own screen: what the website's page tells the host, and nothing of
+ * what it tells the founder.
+ *
+ * `about` is the opening sentence. `facts` are the four labelled lines (the amount, the bank's
+ * reason, when it was opened, where it stands). `choose` is there only while the server would
+ * take a choice at the moment of reading: the heading, the sentence with the moment her time
+ * ends, the two choices each with its button's words and its paragraph, and the words of "not
+ * now". `answered` says what was chosen and what became of the answer to the bank. `means` are the
+ * paragraphs about her money; in one of them a word leads to her earnings screen (`earnings`: the
+ * word, and what follows it). `write` is the line with Connect's support address. `takeBacks` is
+ * there when money is taken back from her for this dispute: each entry opens part 16b's screen.
+ *
+ * Never in it: what was sent to the bank, the bank's deadline, the last error, the founder's own
+ * mark and line for a compliance dispute, anything about the customer's right to pay, anybody's
+ * account number, and no email address but Connect's support address. (The sentence the website
+ * tells the host herself about a dispute over the card network's rules is one of `means`.)
+ */
+export type AppDispute = {
+  id: string;
+  title: string;
+  about: string;
+  facts: Array<{ label: string; words: AppPart[] }>;
+  choose: { title: string; words: AppPart[]; options: Array<{ choice: "fight" | "give_back"; label: string; words: string }>; no: string } | null;
+  answered: AppPart[][];
+  means: Array<{ words: string; earnings: { link: string; after: string } | null }>;
+  write: string;
+  takeBacks: { title: string; words: string; entries: Array<{ id: string; amount: string; read: string }> } | null;
+};
+/** What a press of "Fight it" or "Give the money back" answers when it was saved: the sentence to show. The app then reads the dispute again. */
+export type AppDisputeChosen = { said: string };
 
 // ---------------------------------------------------------------------------
 // A host's hours and rules (plans/45-phone-apps/15-a-hosts-hours.md)
@@ -1796,3 +1883,72 @@ export type AppDeleteAccount = {
 };
 /** The press went through: the account is deleted, and this is the sentence to show on the first screens. A refusal is the door's usual one, with its sentence. */
 export type AppDeleteDone = { done: true; said: string };
+
+/**
+ * Messages between a host and a customer (plans/45-phone-apps/17b-messages-between-two-people.md).
+ * Every sentence is the server's, and no rule lives in the app. No answer here holds an id of a
+ * person, the other person's "shown" mark, whether the other person switched this one off or
+ * blocked them, the facts the rules decided by, or the rules' own name for a refusal.
+ */
+
+/** The Messages place: a person's conversations that hold a message, those with something new first; at most 200. */
+export type AppConversations = {
+  title: string;
+  /** `new`: the word "New" when the other person wrote something this person has not been shown; null otherwise. `at`: when the latest message was written. */
+  list: Array<{ id: string; name: string; at: string; new: string | null }>;
+  /** Said when the list is empty. */
+  none: string | null;
+  /** The person's own switch, "Tell me about new messages on my phone" (POST /api/app/conversations/alerts { on }). */
+  alerts: { label: string; on: boolean };
+  /** How to reach Connect. */
+  reach: string;
+};
+
+/** In how many conversations the other person wrote something this person has not been shown: the number on the place "Messages". */
+export type AppConversationCount = { count: number };
+
+/** One message: its number in the conversation, whether it is the reader's own, when it was written, and its words exactly as written. */
+export type AppConversationMessage = { number: number; mine: boolean; at: string; words: string };
+
+/** One conversation, for one of its two people (decision 6). */
+export type AppConversation = {
+  id: string;
+  /** The other person as this person knows them. */
+  name: string;
+  /** The word above one's own message ("You"). */
+  you: string;
+  /** The messages on this stretch, oldest first. */
+  messages: AppConversationMessage[];
+  /** "Show earlier messages", with the message number to ask for (`?from=`); null when there are none earlier. */
+  earlier: { label: string; from: number } | null;
+  /** When this stretch stops short of the latest message: the words of the way back to the latest. */
+  latest: string | null;
+  /** Said when the stretch holds no message. */
+  none: string | null;
+  /** The box for writing, while this person may write: its label, the longest message, the button's two states, and the line beside it. */
+  box: { label: string; max: number; send: string; sending: string; line: string } | null;
+  /** Why this person cannot write, when they cannot. One of `box` and `closed` is always there. */
+  closed: string | null;
+  /** For the customer, while the app has a way for him to book this host: the button, and her page in the app. */
+  book: { label: string; handle: string } | null;
+  /** For the customer only, on the website's condition: his switch for this host. `set` is the position a press puts it in, sent back as it is (POST …/mute { on }). */
+  mute: { button: string; explanation: string | null; set: boolean } | null;
+  /** Blocking the other person, with the question the app asks first; null when it is not offered. */
+  block: { label: string; sure: string; yes: string; no: string } | null;
+  /** The word beside each message of the other person that leads to the report form. */
+  report: string;
+  /** The stretch the app may report as shown once it has put it on a screen in front (POST …/shown { from, to }); null when there is nothing to report, or it may not. */
+  shown: { from: number; to: number } | null;
+  /** What the app says by itself when the server cannot be reached: beside a screen that may be old, after a send whose answer never came, and above words kept in a conversation that has closed. */
+  offline: { old: string; notConfirmed: string; kept: string };
+  /** How long after an answer the app asks again, while the screen and the app are in front. */
+  refreshSeconds: number;
+  /** What was just done, in the answer to a press; null otherwise. */
+  notice: string | null;
+};
+
+/** A message went through: the key the sender's own phone just sent, and the message's number. A refusal is the door's refusal with the rules' sentence. */
+export type AppMessageSent = { sent: true; key: string; number: number };
+
+/** "Write to …" went through: the conversation to open. */
+export type AppConversationOpened = { id: string };

@@ -12,7 +12,7 @@
 import type { Earning } from "@/lib/payments/collect";
 import type { Payment } from "@/db/schema";
 import { callsPiece, COLLECT_REFUSALS, EARNINGS_WORDS as W } from "@/lib/payments/earnings-words";
-import type { AppEarningsLine, AppPart } from "./types";
+import type { AppDisputeLink, AppEarningsLine, AppPart } from "./types";
 
 /** The kinds of payment the app names, and what each is shown as. The database ties a payment's kind to what it belongs to. */
 const NAMED = { card: "call", member_call: "call", member_expired: "expired" } as const;
@@ -30,11 +30,18 @@ export function disputedShown(earnings: readonly Earning[]): Payment[] {
   return earnings.filter((one) => one.heldBack === "dispute" && kindOfShare(one.payment.kind) !== "other").map((one) => one.payment);
 }
 
+/**
+ * What is known of the dispute that holds a named share back: whether it is lost, and the way to
+ * its screen. The caller hands over a way only for a dispute that is this host's own and that the
+ * app shows (part 16c).
+ */
+export type DisputeOfShare = { lost: boolean; link?: AppDisputeLink | null };
+
 /** Why a named share is not ready, beside its amount. The website's reasons, in the website's order. */
-function reasonOf(one: Earning, disputes: ReadonlyMap<string, { lost: boolean }>): AppPart[] {
+function reasonOf(one: Earning, disputes: ReadonlyMap<string, DisputeOfShare>): AppPart[] {
   switch (one.heldBack) {
     case "dispute":
-      // Open or lost is read from the dispute's own record; one the app has no record of yet reads as open. No link is sent.
+      // Open or lost is read from the dispute's own record; one the app has no record of yet reads as open.
       return [disputes.get(one.payment.id)?.lost ? W.disputeLost : W.disputeOpen];
     case "refund":
       return [W.refundOnItsWay];
@@ -79,9 +86,10 @@ export type SharesShown = {
 
 /**
  * Sorts a host's unsent shares into what the app says. `money` writes an amount out ("$12.38").
- * `disputes` says, for a disputed share that is shown as a line, whether its dispute is lost.
+ * `disputes` says, for a disputed share that is shown as a line, whether its dispute is lost, and
+ * hands over the way to the dispute's screen where there is one.
  */
-export function sharesShown(earnings: readonly Earning[], disputes: ReadonlyMap<string, { lost: boolean }>, money: (cents: number) => string): SharesShown {
+export function sharesShown(earnings: readonly Earning[], disputes: ReadonlyMap<string, DisputeOfShare>, money: (cents: number) => string): SharesShown {
   const shown: SharesShown = { ...totalsOf(earnings), from: [], lines: [] };
   // Calls, not payments: a call that was made longer has two payments and is one call.
   const readyCalls = new Set<string>();
@@ -91,6 +99,8 @@ export function sharesShown(earnings: readonly Earning[], disputes: ReadonlyMap<
   let anyWaitingOther = false;
   for (const one of earnings) {
     const kind = kindOfShare(one.payment.kind);
+    // The way to the dispute that holds this share back: only on a line of its own, never for "other earnings".
+    const dispute = one.heldBack === "dispute" ? (disputes.get(one.payment.id)?.link ?? null) : null;
     if (one.heldBack === null) {
       if (kind === "call" && one.call) readyCalls.add(one.call.id);
       else if (kind === "expired") readyExpired = true;
@@ -101,11 +111,13 @@ export function sharesShown(earnings: readonly Earning[], disputes: ReadonlyMap<
       shown.lines.push({
         words: [`${W.callOn} `, { time: one.call.startsAt.toISOString() }, `${one.payment.extensionId ? W.addedTime : ""}, ${money(one.shareCents)}: `, ...reasonOf(one, disputes)],
         callId: one.call.id,
+        dispute,
       });
     } else if (kind === "expired") {
       shown.lines.push({
         words: [W.expiredTime, ...(one.month?.endsAt ? [`${W.monthTo} `, { time: one.month.endsAt.toISOString() }] : []), `, ${money(one.shareCents)}: `, ...reasonOf(one, disputes)],
         callId: null,
+        dispute,
       });
     } else {
       // Only the amount is read: not what it was for, not its day, not its own reason.
@@ -117,7 +129,7 @@ export function sharesShown(earnings: readonly Earning[], disputes: ReadonlyMap<
   if (readyExpired) shown.from.push(W.expiredPiece);
   if (readyOther) shown.from.push(W.otherPiece);
   // One line, always these words, last in the list: no day, since a day would be one payment's day.
-  if (anyWaitingOther) shown.lines.push({ words: [`${W.otherLine}, ${money(waitingOther)}: ${W.notYet}`], callId: null });
+  if (anyWaitingOther) shown.lines.push({ words: [`${W.otherLine}, ${money(waitingOther)}: ${W.notYet}`], callId: null, dispute: null });
   return shown;
 }
 

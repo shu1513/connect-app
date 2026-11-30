@@ -19,6 +19,7 @@ import { noCallWords, requestWords } from "@/lib/home/words";
 import { formatMoney } from "@/lib/payments/access";
 import { languageNames } from "@/lib/profiles/languages";
 import { SUGGEST, SUGGEST_WHY } from "@/lib/suggestions/rules";
+import { waitingDisputeFor } from "./disputes";
 import type { AppCall, AppHome, AppSwitches } from "./types";
 
 /** One call, field by field. `about` is only ever there when the gathering attached it: for a call this person hosts that is not over. */
@@ -122,6 +123,8 @@ export async function homeFor(person: { id: string; name: string; paused: boolea
           })),
         }
       : null,
+    // A bank dispute that waits for her choice (part 16c): the apps show no messages "From Connect", so this line stands in for the one that has a deadline.
+    dispute: await waitingDisputeFor(person.id, home.drawn),
     takeCalls: home.soonest.length === 0,
     refreshSeconds: FOLLOW.refreshSeconds,
   };

@@ -5,6 +5,7 @@
  */
 import type { AppBlocked, AppCallLive, AppConnectionPass, AppEnded, AppEndedScreen, AppMoreTime, AppMoreTimeAnswered, AppMoreTimeAsked, AppPass, AppReportForm, AppReportSent, AppRoom } from "../../../src/lib/app-door/types";
 import { isId } from "./book-rules";
+import { messagePlace } from "./conversation-rules";
 import { clockWords } from "./home-rules";
 
 const isThing = (value: unknown): value is Record<string, unknown> => value !== null && typeof value === "object" && !Array.isArray(value);
@@ -123,13 +124,26 @@ export function isBlocked(data: unknown): data is AppBlocked {
 /** Whether an answer really is the report form, with the parts the screen reads. */
 export function isReportForm(data: unknown): data is AppReportForm {
   if (!isThing(data) || !isText(data.title) || !(data.stopped === null || isText(data.stopped)) || !isText(data.words)) return false;
-  if (!isThing(data.rules) || !isText(data.rules.before) || !isText(data.rules.link) || !isText(data.rules.after)) return false;
+  // A form opened from a message names no rules page (null); every other form has the sentence with its link, whole.
+  if (data.rules !== null && (!isThing(data.rules) || !isText(data.rules.before) || !isText(data.rules.link) || !isText(data.rules.after))) return false;
   if (!isText(data.what) || !isText(data.choose) || !isText(data.more) || !isCount(data.textMax) || !isText(data.send) || !isText(data.danger)) return false;
   return Array.isArray(data.reasons) && data.reasons.length > 0 && data.reasons.every((reason) => isThing(reason) && isText(reason.key) && reason.key !== "" && isText(reason.label));
 }
 
 export function isReportSent(data: unknown): data is AppReportSent {
   return isThing(data) && isText(data.notice) && data.notice.trim() !== "";
+}
+
+/**
+ * The receipt that came with a thank-you, when the block that follows a report did not go through
+ * cleanly: the report's number and the words of its "Block" button. Null when there is none, when
+ * the server does not send one yet, and when it is not whole: then the sentence alone is shown, as before.
+ */
+export function receiptOf(data: AppReportSent): NonNullable<AppReportSent["receipt"]> | null {
+  const receipt: unknown = (data as { receipt?: unknown }).receipt;
+  if (!isThing(receipt) || typeof receipt.reference !== "number" || !Number.isInteger(receipt.reference) || receipt.reference < 1) return null;
+  if (!isText(receipt.words) || !isText(receipt.button) || receipt.button.trim() === "") return null;
+  return { reference: receipt.reference, words: receipt.words, button: receipt.button };
 }
 
 /** The call's end as the screen knows it: a later end said by the server is taken over; the end never moves back. */
@@ -191,12 +205,13 @@ export function clockLine(words: { startsIn: string; timeLeft: string; endsIn: s
 }
 
 /** Where the report form is opened from: exactly one of a call, a request, or a host's page. */
-export function reportPlace(params: { call?: unknown; booking?: unknown; profile?: unknown }): { place: "call" | "booking" | "profile"; id: string } | null {
+export function reportPlace(params: { call?: unknown; booking?: unknown; profile?: unknown; message?: unknown }): { place: "call" | "booking" | "profile" | "message"; id: string } | null {
   // Exactly one place may be named at all (a link that names two is not guessed at); then what names it must be real.
-  const named = (["call", "booking", "profile"] as const).filter((place) => params[place] !== undefined);
+  const named = (["call", "booking", "profile", "message"] as const).filter((place) => params[place] !== undefined);
   if (named.length !== 1) return null;
   const place = named[0];
   const id = params[place];
-  const real = place === "profile" ? typeof id === "string" && /^[A-Za-z0-9_-]{1,80}$/.test(id) : isId(id);
+  // A message is named by its conversation's id and its own number ("<id>/<number>").
+  const real = place === "profile" ? typeof id === "string" && /^[A-Za-z0-9_-]{1,80}$/.test(id) : place === "message" ? messagePlace(id) !== null : isId(id);
   return real ? { place, id: id as string } : null;
 }

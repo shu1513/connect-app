@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useRef, useState } from "react";
+import { CONVERSATION_WORDS } from "@/lib/conversations/words";
 import { sendAction } from "./actions";
 import type { ComposerState } from "./composer-state";
 
@@ -21,8 +22,8 @@ import type { ComposerState } from "./composer-state";
  * way, makes one message; and words that were changed after a lost answer are sent as a message
  * of their own, never mistaken for the one before.
  *
- * `max` is handed in by the page: this file runs in the browser and must not pull in the code
- * that knows the limit, because that code talks to the database.
+ * `max` is handed in by the page. The sentences come from the shared words file, which is plain
+ * words with no database behind it, so this file, which runs in the browser, can read it.
  */
 export function Composer({ conversationId, name, max, open }: { conversationId: string; name: string; max: number; open: boolean }) {
   const [state, formAction, pending] = useActionState<ComposerState, FormData>(send, { error: null, sentKey: null, draft: "" });
@@ -44,7 +45,7 @@ export function Composer({ conversationId, name, max, open }: { conversationId: 
     try {
       return await sendAction(previous, formData);
     } catch {
-      return { error: "We could not confirm that this was sent. Press Send again: it will not be sent twice.", sentKey: null, draft: words };
+      return { error: CONVERSATION_WORDS.notConfirmed, sentKey: null, draft: words };
     }
   }
 
@@ -54,7 +55,7 @@ export function Composer({ conversationId, name, max, open }: { conversationId: 
     <form action={formAction} className="mt-6 text-sm" data-composer={open ? "open" : "kept"}>
       <input type="hidden" name="conversationId" value={conversationId} />
       <label className="block">
-        <span className="block font-semibold">{open ? `Write to ${name}` : "What you wrote was not sent. You can still copy it."}</span>
+        <span className="block font-semibold">{open ? CONVERSATION_WORDS.write(name) : CONVERSATION_WORDS.notSentCopy}</span>
         <textarea
           name="text"
           rows={3}
@@ -74,7 +75,7 @@ export function Composer({ conversationId, name, max, open }: { conversationId: 
       {open && (
         <p className="mt-2">
           <button type="submit" disabled={pending} className="rounded bg-blue-600 px-4 py-2 font-medium text-white">
-            {pending ? "Sending…" : "Send"}
+            {pending ? CONVERSATION_WORDS.sending : CONVERSATION_WORDS.send}
           </button>
         </p>
       )}

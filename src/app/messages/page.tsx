@@ -4,6 +4,7 @@ import { LocalTime } from "@/components/local-time";
 import { SitePage } from "@/components/site-page";
 import { warm } from "@/components/warm-ui";
 import { conversationsOf } from "@/lib/conversations/read";
+import { CONVERSATION_WORDS } from "@/lib/conversations/words";
 import { messagesOf, MESSAGES_SHOWN, unreadCount } from "@/lib/messages/messages";
 import { requireUser } from "@/lib/session";
 import { MessagesShown } from "./shown";
@@ -30,16 +31,16 @@ export default async function MessagesPage() {
 
   return (
     <SitePage className="mx-auto w-full max-w-2xl px-4 py-10 sm:px-6 sm:py-12">
-      <h1 className={warm.title}>Messages</h1>
+      <h1 className={warm.title}>{CONVERSATION_WORDS.messagesTitle}</h1>
       {conversations.length > 0 && (
         <section data-conversations>
-          <h2 className="mt-6 text-lg font-semibold">Conversations</h2>
+          <h2 className="mt-6 text-lg font-semibold">{CONVERSATION_WORDS.conversationsTitle}</h2>
           <ul className="mt-3 space-y-3">
             {conversations.map((conversation) => (
               <li key={conversation.id} className="rounded border border-neutral-400 p-4 text-sm" data-conversation={conversation.hasNew ? "new" : "read"}>
                 <Link href={`/conversations/${conversation.id}`} className="flex min-h-11 flex-wrap items-baseline gap-x-2">
                   <span className="font-semibold underline underline-offset-2">{conversation.name}</span>
-                  {conversation.hasNew && <span className="rounded bg-blue-600 px-1.5 py-0.5 text-xs font-medium text-white">New</span>}
+                  {conversation.hasNew && <span className="rounded bg-blue-600 px-1.5 py-0.5 text-xs font-medium text-white">{CONVERSATION_WORDS.isNew}</span>}
                   <span className="opacity-70">
                     <LocalTime iso={conversation.lastMessageAt.toISOString()} />
                   </span>

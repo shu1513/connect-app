@@ -9,8 +9,8 @@
  */
 import type { AppNoticeOpened } from "../../../src/lib/app-door/types";
 
-/** Android's two channels. The names are the server's (src/lib/notifications/phone-words.ts): a notification that names a channel the phone does not have is not shown. */
-export const CHANNELS = { urgent: "calls-now", ordinary: "your-calls" } as const;
+/** Android's channels. The names are the server's (src/lib/notifications/phone-words.ts): a notification that names a channel the phone does not have is not shown. "messages" is for a new message alone, so a person can quieten it by itself. */
+export const CHANNELS = { urgent: "calls-now", ordinary: "your-calls", messages: "messages" } as const;
 
 /** Connect's own sound for someone asking for a call now, as the app carries it (mobile/assets/sounds). */
 export const NOW_SOUND = "call_now.wav";
@@ -19,6 +19,8 @@ export const NOW_SOUND = "call_now.wav";
 export const WHY = {
   host: "Your phone will now ask whether Connect may send you notifications. They tell you when someone asks you for a call, and when a call is about to start.",
   customer: "Your phone will now ask whether Connect may send you notifications. They tell you when your request is answered, and when your call is about to start.",
+  /** After a person's first message sent from the app, if they were never asked (plans/45-phone-apps/17b-messages-between-two-people.md, decision 19). */
+  writer: "Your phone will now ask whether Connect may send you notifications. They tell you when you have a new message, and when a call is about to start.",
 } as const;
 
 /** Said when a touched notification leads nowhere any more. Nothing of what it was. */
@@ -26,6 +28,9 @@ export const OVER = "That notification is no longer open.";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export const isUuid = (value: unknown): value is string => typeof value === "string" && UUID.test(value);
+/** A bank dispute's number is not in the form of the other screens' numbers: letters, digits and underscores, as the server takes it. */
+const DISPUTE_ID = /^[A-Za-z0-9_]{5,80}$/;
+export const isDisputeId = (value: unknown): value is string => typeof value === "string" && DISPUTE_ID.test(value);
 
 /**
  * This phone's registration, as the phone keeps it: its id, the address it was registered with,
@@ -97,7 +102,7 @@ export function noticeIdOf(data: unknown): string | null {
   return isUuid(id) ? id.toLowerCase() : null;
 }
 
-const WITH_ID = ["booking", "call", "results", "membership", "owed"];
+const WITH_ID = ["booking", "call", "results", "membership", "owed", "conversation"];
 const isHandle = (value: unknown): value is string => typeof value === "string" && /^[A-Za-z0-9_-]{1,60}$/.test(value);
 
 /** Whether the server's answer about a touched notification is whole. Anything else is treated as "leads nowhere". */
@@ -109,13 +114,15 @@ export function isNoticeOpened(value: unknown): value is AppNoticeOpened {
   // A host's page, and a time she keeps for this person on it: a handle of plain letters, and the kept time's id.
   if (opened.screen === "host") return isHandle(opened.handle);
   if (opened.screen === "kept") return isHandle(opened.handle) && isUuid(opened.id);
+  // A bank dispute that waits for her choice: the dispute's own number.
+  if (opened.screen === "dispute") return isDisputeId(opened.id);
   return typeof opened.screen === "string" && WITH_ID.includes(opened.screen) && isUuid(opened.id);
 }
 
 /** Where the server's answer leads in the app: a screen that asks the server itself, or one sentence to show. */
 export type Leads =
   | { to: "/now" | "/requests" }
-  | { to: "/bookings/[id]" | "/calls/[id]" | "/memberships/[id]" | "/hosting/owed/[id]"; id: string }
+  | { to: "/bookings/[id]" | "/calls/[id]" | "/memberships/[id]" | "/hosting/owed/[id]" | "/hosting/disputes/[id]" | "/conversations/[id]"; id: string }
   | { to: "/results"; call: string }
   | { to: "/h/[handle]"; handle: string }
   | { to: "/book/[handle]"; handle: string; kept: string }
@@ -140,10 +147,16 @@ export function leadsTo(opened: AppNoticeOpened): Leads {
     case "owed":
       // Money she owes back: the screen of that one take-back.
       return { to: "/hosting/owed/[id]", id: opened.id };
+    case "dispute":
+      // A bank dispute that waits for her choice: the screen of that one dispute.
+      return { to: "/hosting/disputes/[id]", id: opened.id };
     case "host":
       return { to: "/h/[handle]", handle: opened.handle };
     case "kept":
       return { to: "/book/[handle]", handle: opened.handle, kept: opened.id };
+    case "conversation":
+      // A new message: the conversation's own screen, which asks the server itself.
+      return { to: "/conversations/[id]", id: opened.id };
   }
 }
 

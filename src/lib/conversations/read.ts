@@ -13,8 +13,9 @@ import type { Conversation, ConversationMessage } from "@/db/schema";
 import { offerOf } from "@/lib/booking/bookings";
 import { hostForMember } from "@/lib/membership/access";
 import { type ConversationFacts, factsFor } from "./facts";
-import { CONVERSATION, mayWrite, type Refusal, type Role, type Verdict } from "./rules";
-import { isConversationId } from "./send";
+import { CONVERSATION, mayWrite, type Refusal, type Role, shownRefusalFor, type Verdict } from "./rules";
+import { isConversationId, type SendResult } from "./send";
+import { CONVERSATION_WORDS, limitWords, refusalWords } from "./words";
 
 const conversations = schema.conversations;
 const messages = schema.conversationMessages;
@@ -70,6 +71,8 @@ export type ConversationView = {
   shownRefusal: Refusal | null;
   /** For the customer: where he can book this host, when he can. */
   bookHref: string | null;
+  /** The same, with which way it was found. The website offers either; the phone app asks more about the member's way. */
+  bookWay: BookWay | null;
   /** Oldest first. */
   messages: ConversationMessage[];
   /** True when older messages exist that are not on the page. */
@@ -92,24 +95,39 @@ export function mayMarkShown(view: Pick<ConversationView, "firstNumber" | "unsho
   return view.firstNumber !== null && !view.unshownBefore;
 }
 
-/** What a refusal is shown as, given whether the customer has a way to book. Shared by the page and the answer to a late form. */
-export function shownRefusalFor(why: Refusal, canBook: boolean, stopped: boolean): Refusal {
-  return why === "book_again" && (!canBook || stopped) ? "closed" : why;
-}
+/** A way for the customer of a conversation to book its host: the ordinary one, open to anyone, or the one only her member has. */
+export type BookWay = { handle: string; way: "ordinary" | "member" };
 
 /**
- * Where this customer can book this host, or null when he cannot. It asks the booking code's own
+ * How this customer can book this host, or null when he cannot. It asks the booking code's own
  * question (`offerOf`): approved, not hidden, the account open and not paused, and hours to book.
  * For a member the same question is asked as for a member, so a page hidden from the public does
  * not stand in his way.
  */
-async function bookHrefFor(conversation: Conversation, now: Date): Promise<string | null> {
+async function bookWayFor(conversation: Conversation, now: Date): Promise<BookWay | null> {
   const open = await offerOf(conversation.hostId);
-  if (open) return `/h/${open.handle}`;
+  if (open) return { handle: open.handle, way: "ordinary" };
   const forMember = await hostForMember(conversation.customerId, conversation.hostId, now);
   if (!forMember?.canBook) return null;
   const asMember = await offerOf(conversation.hostId, db, { forMember: true });
-  return asMember ? `/h/${asMember.handle}` : null;
+  return asMember ? { handle: asMember.handle, way: "member" } : null;
+}
+
+/**
+ * Whether a message that still exists, that this person has not been shown, lies before this
+ * message number. `shownMark` is the person's own mark. One question for the conversation's page
+ * and for the phone app's "shown from A to B" (plans/45-phone-apps/17b-messages-between-two-people.md,
+ * decision 8): the mark is one number that covers everything below it, so nothing may be marked
+ * across such a message.
+ */
+export async function unshownLiesBefore(conversationId: string, shownMark: number, number: number): Promise<boolean> {
+  if (number <= shownMark + 1) return false;
+  const [unshown] = await db
+    .select({ number: messages.number })
+    .from(messages)
+    .where(and(eq(messages.conversationId, conversationId), sql`${messages.number} > ${shownMark}`, sql`${messages.number} < ${number}`))
+    .limit(1);
+  return Boolean(unshown);
 }
 
 /**
@@ -132,7 +150,8 @@ export async function viewFor(userId: string, conversationId: string, now: Date,
   const verdict = mayWrite(facts, now);
   const known = (await namesOf([otherId])).get(otherId);
   // No way to book is offered across a block, or after an old "End call and report" (decision 21; never after an "End call now", plans/51).
-  const bookHref = role === "customer" && !facts.stopped && !facts.blockedByMe && !facts.blockedByOther ? await bookHrefFor(conversation, now) : null;
+  const bookWay = role === "customer" && !facts.stopped && !facts.blockedByMe && !facts.blockedByOther ? await bookWayFor(conversation, now) : null;
+  const bookHref = bookWay ? `/h/${bookWay.handle}` : null;
 
   let shown: ConversationMessage[] = [];
   let hasLater = false;
@@ -154,10 +173,7 @@ export async function viewFor(userId: string, conversationId: string, now: Date,
   const firstNumber = shown.length > 0 ? shown[0].number : null;
   const [earlier] = firstNumber === null ? [] : await db.select({ number: messages.number }).from(messages).where(and(inThis, sql`${messages.number} < ${firstNumber}`)).limit(1);
   // A message that still exists, that this person has not been shown, and that lies before the page's first one.
-  const [unshown] =
-    firstNumber === null || firstNumber <= shownMark + 1
-      ? []
-      : await db.select({ number: messages.number }).from(messages).where(and(inThis, sql`${messages.number} > ${shownMark}`, sql`${messages.number} < ${firstNumber}`)).limit(1);
+  const unshown = firstNumber !== null && (await unshownLiesBefore(conversation.id, shownMark, firstNumber));
 
   return {
     conversation,
@@ -167,12 +183,39 @@ export async function viewFor(userId: string, conversationId: string, now: Date,
     verdict,
     shownRefusal: verdict.ok ? null : shownRefusalFor(verdict.why, bookHref !== null, facts.stopped),
     bookHref,
+    bookWay,
     messages: shown,
     hasEarlier: Boolean(earlier),
     hasLater,
-    unshownBefore: Boolean(unshown),
+    unshownBefore: unshown,
     firstNumber,
   };
+}
+
+/**
+ * Why a message was not sent, in words for the person who pressed. Asked only after a refusal.
+ * One function for the website's box and for the phone app's door, so the two cannot say
+ * different things. `own`: what the door says its own way. The name the other person is called by
+ * (the app is never sent a name with an email address in it), and the wording for a refusal by the
+ * writing rules, because one sentence differs in the app
+ * (plans/45-phone-apps/17b-messages-between-two-people.md, decision 13). Everything else is said
+ * here, for both.
+ */
+export async function refusedWords(
+  userId: string,
+  conversationId: string,
+  result: Extract<SendResult, { ok: false }>,
+  own?: { name: (view: ConversationView) => string; refusal: (view: ConversationView, refused: Extract<SendResult, { kind: "refused" }>) => string | Promise<string> },
+): Promise<string> {
+  if (result.kind === "not_found") return CONVERSATION_WORDS.notFound;
+  if (result.kind === "text") return result.which === "too_long" ? CONVERSATION_WORDS.tooLong : result.which === "empty" ? CONVERSATION_WORDS.empty : CONVERSATION_WORDS.wrong;
+  // Only the name and whether he can book are needed here, not the messages.
+  const view = await viewFor(userId, conversationId, new Date(), { messages: false });
+  if (!view) return CONVERSATION_WORDS.notFound;
+  if (result.kind === "limit") return limitWords(result.problem, own ? own.name(view) : view.other.name);
+  if (own) return own.refusal(view, result);
+  // The same sentence the page itself shows for this state: a form sent a moment too late gives nothing else away.
+  return refusalWords(shownRefusalFor(result.why, view.bookHref !== null, result.stopped), view.other.name);
 }
 
 /**
@@ -208,7 +251,8 @@ export async function topBarCount(userId: string): Promise<number> {
   return Number(rows[0]?.n ?? 0);
 }
 
-export type ListedConversation = { id: string; name: string; lastMessageAt: Date; hasNew: boolean };
+/** `role`: what the reader is in this conversation, its host or its customer. */
+export type ListedConversation = { id: string; name: string; role: Role; lastMessageAt: Date; hasNew: boolean };
 
 /**
  * This person's conversations that hold a message: those with something new first, then the
@@ -230,6 +274,7 @@ export async function conversationsOf(userId: string): Promise<ListedConversatio
     id: conversation.id,
     // Chosen for each conversation: where this person is the customer, the other one is named as his host.
     name: nameIn(known.get(otherOf(conversation)), conversation.customerId === userId ? "customer" : "host"),
+    role: conversation.customerId === userId ? ("customer" as const) : ("host" as const),
     lastMessageAt: conversation.lastMessageAt ?? conversation.createdAt,
     hasNew: Boolean(isNew),
   }));

@@ -27,6 +27,9 @@ export function switchesForApps(all: Switches): AppSwitches {
     memberships: all.memberships === "off" ? "off" : all.appMemberships,
     tips: !all.tipsOff && all.appTips,
     availableNow: all.appAvailableNow && !all.requestsOff,
+    // Messages between a host and a customer: the apps' own switch alone. The founder's switch for everyone
+    // (writing stops, reading and reporting stay) works through the writing rules themselves, as on the website.
+    messages: all.appConversations,
     // One switch for the website and the apps (plans/45-phone-apps/19): born off.
     accountDeletion: all.accountDeletion,
   };

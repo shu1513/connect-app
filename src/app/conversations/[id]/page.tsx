@@ -69,14 +69,14 @@ export default async function ConversationPage(props: PageProps<"/conversations/
       {view.hasEarlier && view.firstNumber !== null && (
         <p className="mt-4 text-sm">
           <Link href={`${here}?from=${Math.max(1, view.firstNumber - CONVERSATION.shown)}`} className="inline-flex min-h-11 items-center underline underline-offset-2" data-show-earlier>
-            Show earlier messages
+            {CONVERSATION_WORDS.showEarlier}
           </Link>
         </p>
       )}
 
       {messages.length === 0 ? (
         <p className="mt-6 text-sm opacity-70" data-no-messages>
-          {conversation.lastNumber > 0 ? "No messages remain. Messages are deleted 12 months after they were sent." : "No messages yet."}
+          {conversation.lastNumber > 0 ? CONVERSATION_WORDS.noneRemain : CONVERSATION_WORDS.noMessagesYet}
         </p>
       ) : (
         <ol className="mt-6 space-y-3" data-conversation-messages>
@@ -85,7 +85,7 @@ export default async function ConversationPage(props: PageProps<"/conversations/
             return (
               <li key={message.id} className={`rounded border border-neutral-400 p-3 text-sm ${mine ? "ml-8" : "mr-8"}`} data-message-number={message.number} data-from={mine ? "me" : "them"}>
                 <p className="opacity-70">
-                  <span className="font-semibold">{mine ? "You" : other.name}</span> · <LocalTime iso={message.createdAt.toISOString()} />
+                  <span className="font-semibold">{mine ? CONVERSATION_WORDS.you : other.name}</span> · <LocalTime iso={message.createdAt.toISOString()} />
                   {/* A report is made from one message of the other person. It works while messages are switched off, and for a paused person. */}
                   {!mine && (
                     <>
@@ -107,7 +107,7 @@ export default async function ConversationPage(props: PageProps<"/conversations/
       {view.hasLater && (
         <p className="mt-4 text-sm">
           <Link href={here} className="inline-flex min-h-11 items-center underline underline-offset-2" data-show-latest>
-            These are older messages. Back to the latest
+            {CONVERSATION_WORDS.backToLatest}
           </Link>
         </p>
       )}
@@ -119,7 +119,7 @@ export default async function ConversationPage(props: PageProps<"/conversations/
         <p className="mt-2 text-sm opacity-70">
           {CONVERSATION_WORDS.staysOnConnect}{" "}
           <Link href="/rules" className="underline underline-offset-2">
-            Read the rules
+            {CONVERSATION_WORDS.readTheRules}
           </Link>
           .
         </p>

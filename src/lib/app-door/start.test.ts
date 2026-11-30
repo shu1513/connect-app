@@ -7,7 +7,7 @@ vi.mock("@/db", () => ({ db: {}, schema: {} }));
 import type { Switches } from "@/lib/safety/switches";
 import { switchesForApps } from "./start";
 
-const all: Switches = { requestsOff: false, joiningOff: false, memberships: "everyone", membershipsHosts: [], projects: "everyone", projectsHosts: [], tipsOff: false, appMemberships: "on", appTips: false, appAvailableNow: true, appOldestVersion: "", conversationsOff: true, accountDeletion: false };
+const all: Switches = { requestsOff: false, joiningOff: false, memberships: "everyone", membershipsHosts: [], projects: "everyone", projectsHosts: [], tipsOff: false, appMemberships: "on", appTips: false, appAvailableNow: true, appOldestVersion: "", appConversations: true, conversationsOff: true, accountDeletion: false };
 
 describe("what is on for the phone apps", () => {
   it("tips reach the apps only when the website's own switch and the apps' switch are both on", () => {
@@ -36,5 +36,11 @@ describe("what is on for the phone apps", () => {
     expect(switchesForApps(all).availableNow).toBe(true);
     expect(switchesForApps({ ...all, requestsOff: true }).availableNow).toBe(false);
     expect(switchesForApps({ ...all, appAvailableNow: false }).availableNow).toBe(false);
+  });
+
+  it("messages follow the apps' own switch alone: the switch for everyone stops writing through the rules, not here", () => {
+    expect(switchesForApps({ ...all, appConversations: true, conversationsOff: true }).messages).toBe(true);
+    expect(switchesForApps({ ...all, appConversations: true, conversationsOff: false }).messages).toBe(true);
+    expect(switchesForApps({ ...all, appConversations: false, conversationsOff: false }).messages).toBe(false);
   });
 });

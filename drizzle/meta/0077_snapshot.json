@@ -1,5 +1,5 @@
 {
-  "id": "b68f9e08-b755-4753-9056-b513c182263e",
+  "id": "dfe5f7a6-9127-40e8-ac4a-e4d4e6ce0de2",
   "prevId": "84eb7d96-02f4-4bb4-a5c8-4b72610ae252",
   "version": "7",
   "dialect": "postgresql",
@@ -10732,15 +10732,15 @@
           "notNull": true,
           "default": "''"
         },
-        "conversations_off": {
-          "name": "conversations_off",
+        "app_conversations": {
+          "name": "app_conversations",
           "type": "boolean",
           "primaryKey": false,
           "notNull": true,
-          "default": false
+          "default": true
         },
-        "account_deletion": {
-          "name": "account_deletion",
+        "conversations_off": {
+          "name": "conversations_off",
           "type": "boolean",
           "primaryKey": false,
           "notNull": true,
@@ -11744,12 +11744,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "deleted_by_owner_at": {
-          "name": "deleted_by_owner_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
         "paused_at": {
           "name": "paused_at",
           "type": "timestamp with time zone",
@@ -11796,6 +11790,13 @@
         },
         "follow_emails": {
           "name": "follow_emails",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        },
+        "message_alerts": {
+          "name": "message_alerts",
           "type": "boolean",
           "primaryKey": false,
           "notNull": true,

@@ -1,5 +1,5 @@
 import { router, useFocusEffect } from "expo-router";
-import { useCallback, useRef, useState } from "react";
+import { Fragment, useCallback, useRef, useState } from "react";
 import { Pressable, View } from "react-native";
 import type { AppEarnings, AppEarningsCollected } from "../../../../src/lib/app-door/types";
 import { ask } from "@/lib/api";
@@ -138,16 +138,20 @@ export default function HostEarningsScreen() {
               {box.waiting ? (
                 <Card>
                   <Sentence parts={box.waiting.words} />
-                  {box.waiting.lines.map((line, index) =>
-                    line.callId ? (
-                      // A call's line leads to that call's results. Nothing leads anywhere from another line.
-                      <Pressable key={index} accessibilityRole="link" onPress={() => router.push({ pathname: "/results", params: { call: line.callId! } })}>
+                  {box.waiting.lines.map((line, index) => (
+                    <Fragment key={index}>
+                      {line.callId ? (
+                        // A call's line leads to that call's results.
+                        <Pressable accessibilityRole="link" onPress={() => router.push({ pathname: "/results", params: { call: line.callId! } })}>
+                          <Sentence parts={line.words} />
+                        </Pressable>
+                      ) : (
                         <Sentence parts={line.words} />
-                      </Pressable>
-                    ) : (
-                      <Sentence key={index} parts={line.words} />
-                    ),
-                  )}
+                      )}
+                      {/* A line that a bank dispute holds back leads to that dispute's screen (part 16c). Nothing leads anywhere from "Other earnings". */}
+                      {line.dispute ? <TextLink label={line.dispute.read} onPress={() => router.push({ pathname: "/hosting/disputes/[id]", params: { id: line.dispute!.id } })} /> : null}
+                    </Fragment>
+                  ))}
                 </Card>
               ) : null}
               {box.last ? <Sentence parts={box.last} /> : null}
@@ -160,6 +164,20 @@ export default function HostEarningsScreen() {
                       <Sentence parts={entry.words} />
                       <TextLink label={entry.read} onPress={() => router.push({ pathname: "/hosting/owed/[id]", params: { id: entry.id } })} />
                     </View>
+                  ))}
+                </Card>
+              ) : null}
+              {box.disputes ? (
+                // Her bank disputes: those that are open, and the latest that are over. Each entry leads to its own screen (part 16c).
+                <Card>
+                  <Sentence parts={[{ bold: box.disputes.title }]} />
+                  {box.disputes.entries.map((entry) => (
+                    <Pressable key={entry.id} accessibilityRole="link" onPress={() => router.push({ pathname: "/hosting/disputes/[id]", params: { id: entry.id } })}>
+                      <Words>{entry.about}</Words>
+                      <Words soft>
+                        {entry.amount}: {entry.where}
+                      </Words>
+                    </Pressable>
                   ))}
                 </Card>
               ) : null}

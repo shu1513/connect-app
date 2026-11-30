@@ -99,7 +99,7 @@ function plain(path: string, options: { body?: unknown; headers?: Record<string,
 }
 const asCookie = (jar: Jar) => [...jar].map(([name, value]) => `${name}=${value}`).join("; ");
 /** Everything the three addresses answered in this run, a refusal too, to be read at the end for what the apps must not have. */
-const answered: Array<{ path: string; text: string }> = [];
+const answered: Array<{ path: string; text: string; jar?: Jar }> = [];
 /** The three addresses, and no other: an address that does not exist is answered by the framework's own page, which is no answer of the app. */
 const INTENDED = /^\/api\/app\/hosting\/(earnings|owed\/[^/]+(\/object)?)$/;
 /** A request the way the phone app sends it: to the door with its sign-in in the app's own header, to the login tool as the kit does. */
@@ -113,7 +113,8 @@ async function asApp(path: string, options: { body?: unknown; jar?: Jar } = {}):
     if (kept) headers.cookie = kept;
   }
   const reply = await plain(path, { ...options, headers });
-  if (INTENDED.test(path)) answered.push({ path, text: reply.text });
+  // Kept with the sign-in it was asked with, so that the last look knows whose answer it is.
+  if (INTENDED.test(path)) answered.push({ path, text: reply.text, jar: options.jar });
   return reply;
 }
 /** A request the way a browser on our own site sends it. */
@@ -270,6 +271,12 @@ async function main() {
   /** What a person at Connect typed in this run, each with a mark of its own: none of it may be in any answer. */
   const TYPED = { reason: `REASONMARK${RUN}: Ben's $5 tip was for the River diary project`, answer: `ANSWERMARK${RUN}: the contribution to her project stands`, note: `NOTEMARK${RUN}`, refusal: `REFUSALMARK${RUN} tr_notreal123456` };
   const hidden: string[] = Object.values(TYPED).map((typed) => typed.split(/[ :]/)[0]);
+  /**
+   * The numbers of this run's bank disputes, by their host. A host's own are the only numbers of Stripe's an answer to
+   * that host may hold, and only where a dispute's address is carried: the way from a take-back to its dispute, and
+   * her list of disputes.
+   */
+  const ownDisputes = new Map<string, string[]>();
   let refundNo = 0;
   /**
    * Pretended: Connect refunded $20.00 of this payment after the host had collected, her share went from $24.76 to
@@ -288,7 +295,8 @@ async function main() {
   async function lostDispute(host: Person, customer: Person, over: { paymentId: string } | { monthId: string }) {
     const id = `du_appowed${randomUUID().replace(/-/g, "")}`;
     await db.insert(schema.disputes).values({ id, ...over, hostId: host.id, customerId: customer.id, amountCents: 2571, reason: "fraudulent", stage: "chargeback", status: "lost", openedAt: new Date(now.getTime() - 2 * DAY), outcome: "lost", endedAt: now });
-    hidden.push(id);
+    // (The dispute's own number is not hidden: a take-back's screen carries it as the way to the dispute's screen, part 16c.)
+    ownDisputes.set(host.id, [...(ownDisputes.get(host.id) ?? []), id]);
     return id;
   }
   const disputeDebt = async (host: Person, disputeId: string, paymentId: string, values: Partial<typeof debts.$inferInsert> = {}) => {
@@ -340,7 +348,8 @@ async function main() {
     check("the list has these parts and no other: no count and no sum", Object.keys(noDay ?? {}).sort().join(",") === "entries,title" && Object.keys(noDay?.entries[0] ?? {}).sort().join(",") === "id,read,words");
     const page = await one(maya, told.id);
     const WHAT = `the payment for your call with ${ben.name} on `;
-    check("the screen has these parts and no other", Object.keys(page).sort().join(",") === "id,lines,object,title,write" && page.id === told.id && page.title === "Money owed back after a refund");
+    check("the screen has these parts and no other", Object.keys(page).sort().join(",") === "dispute,id,lines,object,title,write" && page.id === told.id && page.title === "Money owed back after a refund");
+    check("one after a refund has no way to a bank dispute", page.dispute === null);
     check("what was refunded: the amount stressed, and the call's time as a moment for the phone to write", JSON.stringify(page.lines[0]) === JSON.stringify([`Connect has given ${ben.name} `, { bold: "$20.00" }, ` back for ${WHAT}`, { time: first.call.startsAt.toISOString() }, ". You had already collected your share of that payment, so the money came from Connect."]), page.lines[0]);
     check("the reason a person at Connect typed is not sent: the fixed sentence stands in its place", lines(page)[1] === "Why Connect decided this refund: The reason is in the email we sent you, and on the website.", lines(page)[1]);
     check("her share before and after, and what she owes", lines(page)[2] === "Your share of that payment was $24.76 before this refund and is $12.38 after it. What you owe back: $12.38.", lines(page)[2]);
@@ -436,6 +445,7 @@ async function main() {
     check("the list: \"the customer's bank then took back\", and the app's link says \"Read about this\"", flat(lostEntry?.words) === `$7.00 is owed back: you had collected your share of a payment the customer's bank then took back. Connect asks Stripe to take it from your Stripe balance from [${due.toISOString()}].${SAY_SO}` && lostEntry?.read === "Read about this", lostEntry);
     const lostPage = await one(maya, lost);
     check("its own opening sentence, with the call's time as a moment", lostPage.title === "Money owed back after a lost bank dispute" && JSON.stringify(lostPage.lines[0]) === JSON.stringify([`The dispute ${ben.name}'s bank had opened over ${WHAT}`, { time: third.call.startsAt.toISOString() }, " is lost: the bank decided for the customer and took the money back from Connect. You had already collected your share of that payment."]), lostPage.lines[0]);
+    check("it carries the way to the dispute's own screen: the dispute's number and the website's words", JSON.stringify(lostPage.dispute) === JSON.stringify({ id: disputeId, read: "Read about this dispute" }), lostPage.dispute);
     check("the three amounts, as on the dispute's page: what was first owed, what was taken by hand, what is still owed; and its day", JSON.stringify(lostPage.lines[1]) === JSON.stringify([{ bold: "$12.00" }, " (of which $5.00 was already taken by a person at Connect, and $7.00 is still owed)", ": from ", { time: due.toISOString() }, ", Connect asks Stripe to take it back from your Stripe balance. Until then nothing is taken."]) && lostPage.lines.length === 2 && lostPage.object !== null && lostPage.write === null, lostPage.lines);
     check("her objection to it is taken, and the screen says so", said(await object(maya, lost, "The call took place in full, as it was booked.")) === W.objectionTaken && lines(await one(maya, lost))[1] === "$12.00 (of which $5.00 was already taken by a person at Connect, and $7.00 is still owed): you told us this is wrong. Nothing is taken until we have answered you.");
     await set(lost, { status: "answered", answer: TYPED.answer, answeredAt: now });
@@ -508,13 +518,18 @@ async function main() {
     check("(she objects to the take-back for the expired time, and a founder answers)", await objectedAndAnswered(forExpired, "Ben used his membership, and the month was real."));
     const aboutExpired = (await phone.wrote()).filter((row) => row.aboutId === forExpired && row.eventKey.includes(":answered:host:"));
     await P.queueConnectWrote(db, { to: mona.id, key: `appowed-${RUN}-up-call`, cause: "debt", aboutId: forCall });
-    check("now the answer about the expired time makes a notification, and one about each share is handed to her phone; touched, it leads to its screen", aboutExpired.length === 1 && JSON.stringify(await phone.sent()) === JSON.stringify(["Connect has written to you.", "Connect has written to you."]) && (await leadsTo(aboutExpired[0]?.id ?? "")) === JSON.stringify({ screen: "owed", id: forExpired }), JSON.stringify(aboutExpired).slice(0, 300));
+    const handedUp = await phone.sent();
+    // The two rows that are new here, each by its own key: the answer about the expired time, and the one about the member's call.
+    const afterUp = await phone.wrote();
+    const newRows = [afterUp.find((row) => row.id === aboutExpired[0]?.id), afterUp.find((row) => row.eventKey === `appowed-${RUN}-up-call`)];
+    check("now the answer about the expired time makes a notification, and one about each share is handed to her phone: each of the two new rows was taken, and touched it leads to its own take-back's screen", aboutExpired.length === 1 && JSON.stringify(handedUp) === JSON.stringify(["Connect has written to you.", "Connect has written to you."]) && newRows.length === 2 && newRows.every((row) => row?.status === "taken") && (await leadsTo(newRows[0]?.id ?? "")) === JSON.stringify({ screen: "owed", id: forExpired }) && (await leadsTo(newRows[1]?.id ?? "")) === JSON.stringify({ screen: "owed", id: forCall }), `${handedUp.length} handed over; ${JSON.stringify(newRows.map((row) => [row?.eventKey, row?.status])).slice(0, 300)}`);
     // A notification that names somebody else's take-back, and one about a tip, are never sent and lead nowhere, whatever the switch.
     await P.queueConnectWrote(db, { to: mona.id, key: `appowed-${RUN}-not-hers`, cause: "debt", aboutId: lost });
     const tipOfMona = await refundDebt(mona, (await db.select({ id: schema.payments.id }).from(schema.payments).innerJoin(pays, eq(pays.id, schema.payments.contributionPaymentId)).innerJoin(schema.contributions, eq(schema.contributions.id, pays.contributionId)).where(eq(schema.contributions.hostId, mona.id)))[0].id, boss);
     await P.queueConnectWrote(db, { to: mona.id, key: `appowed-${RUN}-a-tip`, cause: "debt", aboutId: tipOfMona.id });
     const more = (await phone.wrote()).filter((row) => row.eventKey === `appowed-${RUN}-not-hers` || row.eventKey === `appowed-${RUN}-a-tip`);
-    check("one that names somebody else's take-back, and one about a tip: neither is sent, and touched they lead nowhere", more.length === 2 && (await phone.sent()).length === 0 && (await phone.opened(more[0].id)) === null && (await phone.opened(more[1].id)) === null);
+    const handedMore = await phone.sent();
+    check("one that names somebody else's take-back, and one about a tip: neither is sent, and touched they lead nowhere", more.length === 2 && handedMore.length === 0 && (await phone.opened(more[0].id)) === null && (await phone.opened(more[1].id)) === null, `${more.length} written, ${handedMore.length} handed over`);
     await db.delete(debts).where(eq(debts.id, tipOfMona.id));
     await switchesBack();
 
@@ -551,7 +566,38 @@ async function main() {
     check(`(${answered.length} answers of the three addresses were kept, refusals included)`, answered.length > 50);
     check("nothing a person at Connect typed (the refund's reason, our answer, the founder's note, what Stripe said), and nothing she wrote herself", hidden.every((mark) => !all.includes(mark)), hidden.filter((mark) => all.includes(mark)));
     check("none of the words \"project\", \"contribut\", \"diary\", \"tip\"", !/project|contribut|diary|\btip(s|ped|ping)?\b/i.test(all), all.match(/.{0,60}(project|contribut|diary|\btip(s|ped|ping)?\b).{0,60}/i)?.[0]);
-    check("no number of Stripe's", !/\b(acct|ch|pi|py|tr|trr|cus|evt|re|pm|du|dp)_[A-Za-z0-9]{6,}/.test(all), all.match(/.{0,40}\b(acct|ch|pi|py|tr|trr|cus|evt|re|pm|du|dp)_[A-Za-z0-9]{6,}.{0,40}/)?.[0]);
+    // The one number of Stripe's an answer may hold is that of her own bank dispute, on the screen of a take-back that came from it.
+    // Only for the very host who asked, and only where a dispute's address is carried (an "id"): somebody else's
+    // number, or her own inside a sentence, is found like any other.
+    const everyone = [maya, ben, gil, olga, paula, mona, tia, boss];
+    /**
+     * One kept answer without the numbers its asker may be sent, each taken out only at the named place that carries
+     * a dispute's address. Everything else of the answer stays as it came, to be looked through like any other: her
+     * own number in another field or inside a sentence, and anybody else's number anywhere.
+     */
+    const withoutOwnAt = (reply: { path: string; text: string; jar?: Jar }): string => {
+      const own = ownDisputes.get(everyone.find((person) => person.jar === reply.jar)?.id ?? "") ?? [];
+      let body: unknown;
+      try {
+        body = JSON.parse(reply.text);
+      } catch {
+        return reply.text;
+      }
+      const blank = (holder: unknown) => {
+        const held = holder as { id?: unknown } | null | undefined;
+        if (held && typeof held === "object" && typeof held.id === "string" && own.includes(held.id)) held.id = "";
+      };
+      const at = body as { dispute?: unknown; box?: { disputes?: { entries?: unknown[] } | null; waiting?: { lines?: Array<{ dispute?: unknown }> } | null } | null } | null;
+      // A take-back's screen carries it as "dispute"; the earnings screen in its list of disputes and under a held-back line.
+      if (/\/owed\/[^/]+$/.test(reply.path)) blank(at?.dispute);
+      if (reply.path.endsWith("/earnings")) {
+        for (const entry of at?.box?.disputes?.entries ?? []) blank(entry);
+        for (const line of at?.box?.waiting?.lines ?? []) blank(line.dispute);
+      }
+      return JSON.stringify(body);
+    };
+    const withoutOwn = answered.map(withoutOwnAt).join("\n");
+    check("no number of Stripe's but that of the asking host's own bank dispute, where a screen's address is carried", !/\b(acct|ch|pi|py|tr|trr|cus|evt|re|pm|du|dp)_[A-Za-z0-9]{6,}/.test(withoutOwn) && [...ownDisputes.values()].flat().some((id) => all.includes(`"id":"${id}"`)), withoutOwn.match(/.{0,40}\b(acct|ch|pi|py|tr|trr|cus|evt|re|pm|du|dp)_[A-Za-z0-9]{6,}.{0,40}/)?.[0]);
     check("no email address but Connect's support address", !/[\w.+-]+@[\w-]+\.[a-z]{2,}/i.test(all.split(SUPPORT_EMAIL).join("")) && all.includes(SUPPORT_EMAIL), all.split(SUPPORT_EMAIL).join("").match(/.{0,40}@[\w-]+\.[a-z]{2,}.{0,40}/i)?.[0]);
     check("no link to a page of the website", !/\/disputes\/|\/debts\/|\/host\b|https?:\/\//.test(all), all.match(/.{0,40}(\/disputes\/|\/debts\/|\/host\b|https?:\/\/).{0,40}/)?.[0]);
   } finally {

@@ -7,6 +7,7 @@ import { UNREACHABLE, whereNext, type Answer } from "@/lib/api-rules";
 import { useWatch } from "@/lib/here";
 import { useOpening } from "@/lib/opening";
 import { isContacts } from "@/lib/people-rules";
+import { WriteTo } from "@/messages/write-to";
 import { NoteBox } from "@/requests/note-box";
 import { BackLink, Button, Card, Heading, Loading, Notice, Page, Problem, TextLink, Title, Words } from "@/ui/pieces";
 import { Sentence } from "@/ui/sentence";
@@ -18,7 +19,7 @@ const NOT_KNOWN = "We could not tell whether that was done. Look at what the scr
  * person has had a call with, as on the website's page. Under someone who was their host: the way
  * to that host's page, to book again. A host has more under someone who was her customer: how the
  * person stands with her membership, with "Invite" or "Take the invitation back" where the server
- * offers one, and her private note, which opens in place.
+ * offers one, "Write to …" while messages are in the app, and her private note, which opens in place.
  *
  * Who is on the list, what may be done with each person and every sentence are the server's. A
  * person is named back to the server by the mark the list sent for them; the app is never sent
@@ -172,6 +173,8 @@ export default function ContactsScreen() {
                     />
                   ) : null}
                   {one.invite ? <Button label={one.invite} kind="plain" busy={busy === `invite:${one.key}`} disabled={busy !== null || unsure} onPress={() => void step(one.key, "invite", {})} /> : null}
+                  {/* "Write to …": for a host beside someone who was her customer, only where the server offers it. */}
+                  {typeof one.write === "string" && one.write !== "" ? <WriteTo label={one.write} contact={one.key} /> : null}
                   {one.note ? <TextLink label={noteOpen ? "Close your note" : "Your note"} onPress={() => setNotes(noteOpen ? notes.filter((key) => key !== one.key) : [...notes, one.key])} /> : null}
                 </Card>
                 {/* Her private note about this person, in place: the same box as on a request and after a call. */}
