@@ -7,15 +7,19 @@
  */
 
 /** The kinds of notification there are. Each is written at one fixed list of places (phone-notices.ts). */
-export const NOTICE_KINDS = ["now_request", "requests_waiting", "request_expiring", "request_answered", "reminder", "card_failed", "refund_asked", "refund_answered", "membership_needs_you", "connect_wrote", "kept_booked"] as const;
+export const NOTICE_KINDS = ["now_request", "requests_waiting", "request_expiring", "request_answered", "reminder", "card_failed", "refund_asked", "refund_answered", "membership_needs_you", "connect_wrote", "kept_booked", "new_message"] as const;
 export type NoticeKind = (typeof NOTICE_KINDS)[number];
 
 export function isNoticeKind(value: unknown): value is NoticeKind {
   return typeof value === "string" && (NOTICE_KINDS as readonly string[]).includes(value);
 }
 
-/** Android's two channels, made by the app when it starts: a notification that names a channel the phone does not have is not shown. */
-export const NOTICE_CHANNELS = { urgent: "calls-now", ordinary: "your-calls" } as const;
+/**
+ * Android's channels, made by the app when it starts: a notification that names a channel the phone does not have is
+ * not shown. "messages" is for a new message from a host or a customer alone, so a person can quieten it by itself
+ * (plans/45-phone-apps/17b-messages-between-two-people.md, decision 19).
+ */
+export const NOTICE_CHANNELS = { urgent: "calls-now", ordinary: "your-calls", messages: "messages" } as const;
 
 /** Connect's own sound for someone asking for a call now: the file the app carries, named with its extension as iPhone wants it. */
 export const NOW_SOUND = "call_now.wav";
@@ -25,6 +29,8 @@ type Words = {
   body: string;
   /** Rings through on a locked phone: only someone asking for a call now. */
   urgent: boolean;
+  /** Android's channel, for a kind that has one of its own. Without it: "urgent" for an urgent kind, "ordinary" for the rest. */
+  channel?: (typeof NOTICE_CHANNELS)[keyof typeof NOTICE_CHANNELS];
 };
 
 const WORDS: Record<NoticeKind, Words> = {
@@ -43,7 +49,17 @@ const WORDS: Record<NoticeKind, Words> = {
   connect_wrote: { title: "Connect", body: "Connect has written to you.", urgent: false },
   // To a host: the person she kept a time for has booked it (plans/45-phone-apps/15b, decision 7). Who, and when, is said in the app.
   kept_booked: { title: "Connect", body: "A time you kept was booked.", urgent: false },
+  // A host or a customer wrote (plans/45-phone-apps/17b-messages-between-two-people.md, decision 19). Who wrote, and what, is never said here.
+  new_message: { title: "Connect", body: "You have a new message.", urgent: false, channel: NOTICE_CHANNELS.messages },
 };
+
+/**
+ * A new message's alert is not looked at for this long after the message was saved. A person who
+ * has the conversation open has been shown the message by then and gets no alert; and of a few
+ * messages written quickly one after another, only the newest is handed over. It makes for fewer
+ * alerts; it does not promise exactly one.
+ */
+export const MESSAGE_ALERT_WAIT_MS = 10_000;
 
 /**
  * The few messages "From Connect" that also make a notification (decision 2a), each for a host and

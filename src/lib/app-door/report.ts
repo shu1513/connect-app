@@ -1,8 +1,9 @@
 /**
  * The report form for the phone app (plans/45-phone-apps/09-the-call.md, decision 9): the
  * website's form, in its words (src/lib/safety/report-words.ts), with its reasons and rules
- * (src/lib/safety/reports.ts). The app reports a person from a call, a request or a public
- * page; it has no diary posts to report.
+ * (src/lib/safety/reports.ts). The app reports a person from a call, a request, a public page or
+ * a message of a conversation (plans/45-phone-apps/17b-messages-between-two-people.md, decision 14);
+ * it has no diary posts to report.
  */
 import "server-only";
 import { bookingFor } from "@/lib/booking/bookings";
@@ -14,7 +15,7 @@ import { mayBlockThrough } from "./booking";
 import type { AppReportForm } from "./types";
 
 /** Where the app can report from. */
-export const APP_REPORT_PLACES = ["call", "booking", "profile"] as const;
+export const APP_REPORT_PLACES = ["call", "booking", "profile", "message"] as const;
 export type AppReportPlace = (typeof APP_REPORT_PLACES)[number];
 
 /** The form. Like the website's page it shows itself for any place; whether the place is this person's to report from is decided when the report is sent. */
@@ -27,7 +28,9 @@ export async function reportFormFor(person: { id: string }, place: AppReportPlac
     title: REPORT_WORDS.title,
     stopped: stop === "stopped" ? `${REPORT_WORDS.stopped}${money}` : stop === "stopping" ? `${REPORT_WORDS.stopping}${money}` : null,
     words: REPORT_WORDS.aboutPerson,
-    rules: { before: `${REPORT_WORDS.readThe} `, link: REPORT_WORDS.rules, after: "." },
+    // The website's rules page speaks about things the apps do not have. The three places that have always led to it
+    // keep the link; the form opened from a message, which is new, names no rules until the apps have a page of their own.
+    rules: place === "message" ? null : { before: `${REPORT_WORDS.readThe} `, link: REPORT_WORDS.rules, after: "." },
     what: REPORT_WORDS.what,
     choose: REPORT_WORDS.choose,
     reasons: REPORT_REASONS.map((reason) => ({ key: reason.key, label: reason.label })),

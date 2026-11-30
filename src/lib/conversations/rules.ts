@@ -117,6 +117,16 @@ export function mayWrite(facts: Facts, now: Date): Verdict {
 }
 
 /**
+ * What a refusal is shown as, given whether the customer has a way to book. Shared by the page, the
+ * answer to a late form, and the phone app's door. Only "book again" is ever changed, into
+ * "closed": a customer with no way to book, or with an old "End call and report" between the two,
+ * is not pointed at a booking (decisions 11 and 21).
+ */
+export function shownRefusalFor(why: Refusal, canBook: boolean, stopped: boolean): Refusal {
+  return why === "book_again" && (!canBook || stopped) ? "closed" : why;
+}
+
+/**
  * A call between this host and this customer, in these roles, that is not cancelled and was not
  * ended with the old "End call and report". A call ended with "End call now" is one of these: a
  * plain end closes nothing (plans/51-end-call-now.md, decision 22).

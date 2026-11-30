@@ -11,6 +11,9 @@
  * event); each look before sending (answered, switched off, the sign-in gone, past its time, the
  * apps' switch, the phone ended); the service's answers (taken, a dead address, another refusal,
  * busy, and its later word on each); and where a touched notification leads, and for whom.
+ * Its last part is the alert about a new message from a host or a customer
+ * (plans/45-phone-apps/17b-messages-between-two-people.md): one row for each saved message and
+ * phone, only the newest handed over, each look before sending, and what a touch opens.
  *
  * It empties the table of attempt limits and rewrites the founder's switches as it goes, so it
  * only runs against a database made for checking (its name must end in "_check"). It removes what
@@ -677,6 +680,143 @@ async function main() {
       check("the rule for a message from Connect about a membership month: yes only while memberships are fully on for the apps; about nothing at all, never", inUseOnly === false && fullyOn === true && (await P.mayWriteAbout(db, {})) === false);
       await restoreSwitches();
 
+      // ------------------------------------------------------------------
+      console.log("\n10. A new message from a host or a customer (part 17b)");
+      {
+        const { openConversation, sendMessage } = await import("../src/lib/conversations/send");
+        const { markShownUpTo } = await import("../src/lib/conversations/read");
+        await setSwitches({ appConversations: true, conversationsOff: false });
+        // A phone of her own for this part, and one for the customer she writes to: whatever the parts above left open or ended.
+        const hanasOwn = await registered(hana.jar, "messages");
+        const custsOwn = await registered(cust.jar, "cust-messages");
+        const DAYS = 24 * 60 * MINUTE;
+        /** A call still to come between Hana and a customer, written by hand: around a call both may write. */
+        const callWith = async (customerId: string) => {
+          const startsAt = new Date(Math.floor((Date.now() + 3 * DAYS) / 1000) * 1000);
+          const endsAt = new Date(startsAt.getTime() + 30 * MINUTE);
+          const [call] = await db.insert(schema.calls).values({ hostId: hana.id, customerId, startsAt, endsAt, roomName: `appnotice-${randomUUID()}` }).returning({ id: schema.calls.id });
+          await db.insert(schema.bookings).values({ hostId: hana.id, customerId, startsAt, endsAt, lengthMinutes: 30, breakMinutes: 5, pricePer15Cents: 0, totalCents: 0, freeCancelMinutes: 0, note: "", stage: "accepted", source: "customer", requestKey: randomUUID(), requestedAt: new Date(), decidedAt: new Date(), callId: call.id });
+          return call.id;
+        };
+        const withLee = await openConversation({ userId: lee.id, callId: await callWith(lee.id) });
+        const withCust = await openConversation({ userId: cust.id, callId: await callWith(cust.id) });
+        if (!withLee || !withCust) throw new Error("Could not open the conversations for the part about messages.");
+        const SECRET = `only-in-the-message-${RUN}`;
+        const write = (conversationId: string, senderId: string, sendKey: string = randomUUID()) => sendMessage({ conversationId, senderId, text: `${SECRET} ${randomUUID().slice(0, 6)}`, sendKey });
+        /** The rows about new messages in one conversation, on one phone, oldest first. */
+        const rowsOn = async (conversationId: string, phoneId: string) => (await db.select().from(notices).where(and(eq(notices.kind, "new_message"), eq(notices.aboutId, conversationId), eq(notices.phoneId, phoneId))).orderBy(notices.createdAt)).sort((a, b) => Number(a.variant) - Number(b.variant));
+        const statesOn = async (conversationId: string, phoneId: string) => (await rowsOn(conversationId, phoneId)).map((row) => `${row.variant}:${row.status}`).join(" ");
+        const toHana = (messages: Outgoing[]) => messages.filter((message) => message.to === address("messages"));
+        const lastOn = async (conversationId: string, phoneId: string) => (await rowsOn(conversationId, phoneId)).at(-1)!;
+
+        // Lee writes to Hana, as from the website: the sending step itself writes the row.
+        const firstSent = await write(withLee, lee.id);
+        const firstRows = await rowsOn(withLee, hanasOwn);
+        const allOfHers = await db.select().from(notices).where(and(eq(notices.kind, "new_message"), eq(notices.userId, hana.id)));
+        const herOpenPhones = await db.select({ id: phones.id }).from(phones).where(and(eq(phones.userId, hana.id), sql`${phones.endedAt} is null`));
+        check("a saved message writes one row for each open phone of the person it was written to, and none for its writer", firstSent.ok && firstRows.length === 1 && allOfHers.length === herOpenPhones.length && (await rowsOf(lee.id, "new_message")).length === 0);
+        check("the row names the conversation and the message's number, under a key of its own, and is not looked at for about ten seconds", firstRows[0]?.aboutId === withLee && firstRows[0].variant === "1" && firstRows[0].eventKey === `message:${withLee}:1` && firstRows[0].alert === 1 && firstRows[0].notBefore.getTime() - firstRows[0].createdAt.getTime() > 8000 && firstRows[0].notBefore.getTime() - Date.now() < 11_000 && firstRows[0].expiresAt === null);
+        check("before that time nothing is handed over", toHana((await deliver()).handed).length === 0 && (await statesOn(withLee, hanasOwn)) === "1:queued");
+
+        // Three quick messages: one row each, and only the newest is sent.
+        await write(withLee, lee.id);
+        await write(withLee, lee.id);
+        check("two more messages: a row for each saved message", (await statesOn(withLee, hanasOwn)) === "1:queued 2:queued 3:queued");
+        await dueNow(withLee);
+        const burst = await deliver();
+        const out = toHana(burst.handed);
+        check("of three quick messages only the newest is handed over to that phone", out.length === 1 && (await statesOn(withLee, hanasOwn)) === "1:not_wanted 2:not_wanted 3:taken");
+        const third = await lastOn(withLee, hanasOwn);
+        check("it says only \"You have a new message.\", on the channel \"Messages\", as an ordinary alert", out[0]?.body === "You have a new message." && out[0].title === "Connect" && out[0].urgent === false && out[0].channelId === "messages" && out[0].sound === "default");
+        check("it carries the notice's own id and nothing else: no name, no word of the message, no id of the conversation", JSON.stringify(out[0]?.data) === JSON.stringify({ notice: third.id }) && !JSON.stringify(out).includes(SECRET) && !JSON.stringify(out).includes(lee.name) && !JSON.stringify(out).includes(withLee));
+
+        // Touched.
+        check("touched by the person it was written for, on that phone, it opens the conversation", JSON.stringify((await touch(hana.jar, third.id, hanasOwn)).json) === JSON.stringify({ screen: "conversation", id: withLee }));
+        await markShownUpTo(hana.id, withLee, 3);
+        check("it still opens after she has read the message elsewhere", JSON.stringify((await touch(hana.jar, third.id, hanasOwn)).json) === JSON.stringify({ screen: "conversation", id: withLee }));
+        check("touched as the conversation's other person, from another phone of hers, or by nobody: it opens nothing", refusal(await touch(lee.jar, third.id, leesPhone)) === "not_found" && refusal(await touch(lee.jar, third.id, hanasOwn)) === "not_found" && refusal(await touch(hana.jar, third.id, randomUUID())) === "not_found" && refusal(await touch(undefined, third.id, hanasOwn)) === "not_signed_in");
+        await setSwitches({ appConversations: false });
+        const offTouch = refusal(await touch(hana.jar, third.id, hanasOwn));
+        await setSwitches({ appConversations: true });
+        check("with messages off for the apps a touch opens nothing; switched on again, it opens", offTouch === "not_found" && (await touch(hana.jar, third.id, hanasOwn)).status === 200);
+
+        // The look before sending.
+        await write(withLee, lee.id);
+        await markShownUpTo(hana.id, withLee, 4);
+        await dueNow(withLee);
+        await deliver();
+        check("a message she was shown before the alert was due: nothing is sent", (await lastOn(withLee, hanasOwn)).variant === "4" && (await lastOn(withLee, hanasOwn)).status === "not_wanted");
+        // Lee's fifth message, and then Hana's own reply, which has the higher number.
+        await write(withLee, lee.id);
+        const reply = await write(withLee, hana.id);
+        await dueNow(withLee);
+        const afterReply = await deliver();
+        check("her own later reply does not hold back the alert about his unread message", reply.ok && toHana(afterReply.handed).length === 1 && (await statesOn(withLee, hanasOwn)).endsWith("5:taken"));
+        check("her reply writes a row for his phone, and that is handed over too", (await rowsOn(withLee, leesPhone)).map((row) => `${row.variant}:${row.status}`).join(" ") === "6:taken" && afterReply.handed.some((message) => message.to === address("lee") && message.body === "You have a new message."));
+
+        // The same press again, and a refused message.
+        const key = randomUUID();
+        const seventh = `${SECRET} the seventh`;
+        const once = await sendMessage({ conversationId: withLee, senderId: lee.id, text: seventh, sendKey: key });
+        const rowsBefore = (await rowsOn(withLee, hanasOwn)).length;
+        // Other words under a key that was used are refused; the very same press is answered "sent" again.
+        const twice = await sendMessage({ conversationId: withLee, senderId: lee.id, text: "other words under the same key", sendKey: key });
+        const samePress = await sendMessage({ conversationId: withLee, senderId: lee.id, text: seventh, sendKey: key });
+        check("the same press again, and a message that is refused, write no row", once.ok && !twice.ok && samePress.ok && (await rowsOn(withLee, hanasOwn)).length === rowsBefore);
+
+        // The message is deleted before the alert is due (messages are deleted after 12 months; the conversation stays).
+        await db.delete(schema.conversationMessages).where(and(eq(schema.conversationMessages.conversationId, withLee), eq(schema.conversationMessages.sendKey, key)));
+        await dueNow(withLee);
+        await deliver();
+        check("a message that is no longer there: nothing is sent", (await lastOn(withLee, hanasOwn)).variant === "7" && (await lastOn(withLee, hanasOwn)).status === "not_wanted");
+
+        // A block, in either direction, after the message was saved.
+        await write(withLee, lee.id);
+        await db.insert(schema.blocks).values({ blockerId: hana.id, blockedId: lee.id });
+        await dueNow(withLee);
+        await deliver();
+        const blockedByHer = (await lastOn(withLee, hanasOwn)).status;
+        await db.delete(schema.blocks).where(and(eq(schema.blocks.blockerId, hana.id), eq(schema.blocks.blockedId, lee.id)));
+        await write(withLee, lee.id);
+        await db.insert(schema.blocks).values({ blockerId: lee.id, blockedId: hana.id });
+        await dueNow(withLee);
+        await deliver();
+        const blockedByHim = (await lastOn(withLee, hanasOwn)).status;
+        await db.delete(schema.blocks).where(and(eq(schema.blocks.blockerId, lee.id), eq(schema.blocks.blockedId, hana.id)));
+        check("across a block, in either direction: nothing is sent", blockedByHer === "not_wanted" && blockedByHim === "not_wanted");
+
+        // Her own switch for these alerts, and the apps' switch.
+        await write(withLee, hana.id);
+        await write(withLee, lee.id);
+        await db.update(schema.user).set({ messageAlerts: false }).where(eq(schema.user.id, hana.id));
+        await dueNow(withLee);
+        await deliver();
+        const withAlertsOff = (await lastOn(withLee, hanasOwn)).status;
+        await db.update(schema.user).set({ messageAlerts: true }).where(eq(schema.user.id, hana.id));
+        await write(withLee, lee.id);
+        await setSwitches({ appConversations: false });
+        await dueNow(withLee);
+        await deliver();
+        const withAppsOff = (await lastOn(withLee, hanasOwn)).status;
+        await setSwitches({ appConversations: true });
+        check("with her own switch for these alerts off, and with messages off for the apps: nothing is sent", withAlertsOff === "not_wanted" && withAppsOff === "not_wanted");
+
+        // Two conversations on one phone: each saved message has a row of its own, also where the numbers are the same.
+        await write(withCust, cust.id);
+        const second = await rowsOn(withCust, hanasOwn);
+        check("a first message in another conversation writes its own row on the same phone, under another key", second.length === 1 && second[0].variant === "1" && second[0].eventKey === `message:${withCust}:1` && second[0].eventKey !== firstRows[0].eventKey);
+        await dueNow(withCust);
+        check("and it is handed over", toHana((await deliver()).handed).length === 1 && (await statesOn(withCust, hanasOwn)) === "1:taken");
+
+        // He signed out before the alert was due.
+        await write(withCust, hana.id);
+        const waiting = await rowsOn(withCust, custsOwn);
+        await asApp("/api/app/phones/end", { body: { phone: custsOwn, address: address("cust-messages") } });
+        await dueNow(withCust);
+        const afterSignOut = await deliver();
+        check("a phone whose registration ended before the alert was due is sent nothing", waiting.length === 1 && waiting[0].status === "queued" && (await statesOn(withCust, custsOwn)) === "2:not_wanted" && !afterSignOut.handed.some((message) => message.to === address("cust-messages")));
+      }
+
       const all = JSON.stringify(await db.select().from(notices).where(inArray(notices.userId, [hana.id, cust.id, lee.id])));
       check("no row of any kind holds a word about a project, a contribution, a diary or a tip", !/project|contribut|diary|\btip\b/i.test(all));
     }
@@ -711,6 +851,10 @@ async function main() {
     }
     await db.delete(schema.stripeCustomers).where(inArray(schema.stripeCustomers.userId, ids));
     await db.delete(schema.blocks).where(or(inArray(schema.blocks.blockerId, ids), inArray(schema.blocks.blockedId, ids)));
+    // The conversations of the part about messages, with what was written in them.
+    const talks = (await db.select({ id: schema.conversations.id }).from(schema.conversations).where(or(inArray(schema.conversations.hostId, ids), inArray(schema.conversations.customerId, ids)))).map((row) => row.id);
+    if (talks.length) await db.delete(schema.conversationMessages).where(inArray(schema.conversationMessages.conversationId, talks));
+    if (talks.length) await db.delete(schema.conversations).where(inArray(schema.conversations.id, talks));
     await db.delete(schema.weeklyHours).where(inArray(schema.weeklyHours.hostId, ids));
     await db.delete(schema.hostCalendars).where(inArray(schema.hostCalendars.userId, ids));
     await db.delete(schema.hostSettings).where(inArray(schema.hostSettings.userId, ids));

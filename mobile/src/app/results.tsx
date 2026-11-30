@@ -10,6 +10,7 @@ import { useOpening } from "@/lib/opening";
 import { isRefund } from "@/lib/refund-rules";
 import { isResults, isRated } from "@/lib/results-rules";
 import { isBlocked } from "@/lib/room-rules";
+import { WriteTo } from "@/messages/write-to";
 import { NoteBox } from "@/requests/note-box";
 import { RefundBox } from "@/results/refund-box";
 import { BackLink, Button, Card, Heading, Loading, Notice, Page, Problem, TextLink, Words } from "@/ui/pieces";
@@ -242,6 +243,9 @@ function Results({ id }: { id: string }) {
       ) : null}
 
       {page.bookAgain ? <TextLink label={page.bookAgain.label} onPress={() => router.push(`/h/${page.bookAgain!.handle}`)} /> : null}
+
+      {/* "Write to …": only where the server offers it, on the website's own condition and while messages are in the app. */}
+      {typeof page.write === "string" && page.write !== "" ? <WriteTo label={page.write} callId={page.id} /> : null}
 
       {page.afterEnd ? <TextLink label={page.afterEnd.label} onPress={() => router.push({ pathname: "/ended", params: { call: page.id } })} /> : null}
       {page.report ? <TextLink label={page.report.label} onPress={() => router.push({ pathname: "/report", params: { call: page.id } })} /> : null}

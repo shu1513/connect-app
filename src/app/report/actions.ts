@@ -7,7 +7,7 @@ import { withNotice } from "@/lib/notice";
 import { safeNext } from "@/lib/safe-next";
 import { BLOCK_WORDS } from "@/lib/safety/block-words";
 import { block, BlockError, unblock } from "@/lib/safety/blocks";
-import { reportedOf, sendReportFor } from "@/lib/safety/report-form";
+import { blockReported, sendReportFor } from "@/lib/safety/report-form";
 import { REPORT_WORDS } from "@/lib/safety/report-words";
 import { ReportError } from "@/lib/safety/reports";
 import { requireUser } from "@/lib/session";
@@ -58,15 +58,9 @@ export async function blockReportedAction(formData: FormData) {
   const user = await requireUser();
   const given = String(formData.get("reference") ?? "");
   const reference = /^[0-9]{1,12}$/.test(given) ? Number(given) : 0;
-  const reportedId = await reportedOf(user.id, reference);
-  if (!reportedId) redirect("/");
-  let notice: string = BLOCK_WORDS.done;
-  try {
-    const { callsNotCancelled } = await block({ blockerId: user.id, blockedId: reportedId, now: new Date() });
-    if (callsNotCancelled > 0) notice = BLOCK_WORDS.notCancelled(callsNotCancelled);
-  } catch (error) {
-    notice = error instanceof BlockError ? error.message : BLOCK_WORDS.wrong;
-  }
+  // The lookup and the block are one shared step, which the phone app's receipt uses too.
+  const notice = await blockReported(user.id, reference, new Date());
+  if (notice === null) redirect("/");
   redirect(withNotice(`/report/saved/${reference}`, notice));
 }
 

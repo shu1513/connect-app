@@ -2,7 +2,7 @@ import type { AppStart } from "../../../src/lib/app-door/types";
 import { UNREACHABLE } from "./api-rules";
 import { gotThrough, isStart, openingAfter, openingFrom, pausedWords, PLEASE_UPDATE, signedOut, someoneSignedIn, withDetails, type Opening } from "./opening-rules";
 
-const start: AppStart = { updateNeeded: false, switches: { memberships: "on", tips: false, availableNow: true }, me: null, termsVersion: "2026-11-rules", supportEmail: "support@connect.example" };
+const start: AppStart = { updateNeeded: false, switches: { memberships: "on", tips: false, availableNow: true, messages: true }, me: null, termsVersion: "2026-11-rules", supportEmail: "support@connect.example" };
 
 describe("what the app shows when it opens", () => {
   it("carries on with the server's answer", () => {
@@ -49,6 +49,8 @@ describe("what the app shows when it opens", () => {
   it("the switches the server sends are still read, each of them", () => {
     // The app needs them (a thing that is off is not shown). Nothing prints them on a screen any more.
     expect(isStart({ ...start, switches: { memberships: "use_only", tips: true, availableNow: false } })).toBe(true);
+    // An answer of a server that says nothing about messages yet is still whole: the app then shows no Messages.
+    expect(isStart({ ...start, switches: { memberships: "on", tips: false, availableNow: true } })).toBe(true);
     expect(isStart({ ...start, switches: { memberships: "on", availableNow: true } })).toBe(false);
     expect(isStart({ ...start, switches: { memberships: "on", tips: false } })).toBe(false);
   });

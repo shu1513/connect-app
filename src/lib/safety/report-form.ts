@@ -9,6 +9,8 @@ import { db, schema } from "@/db";
 import { END_WORDS, reportIsNotMoneyFor } from "@/lib/call-page/end-words";
 import { callForParticipant } from "@/lib/payments/access";
 import { askBy } from "@/lib/refunds/requests";
+import { BLOCK_WORDS } from "./block-words";
+import { block, BlockError } from "./blocks";
 import { reportNotice } from "./report-words";
 import { createReport } from "./reports";
 
@@ -58,15 +60,16 @@ async function moneyWordsFor(reporterId: string, callId: string, now: Date): Pro
  * then says what is true, always with the report's number (plans/49-messaging.md, part 2), and
  * `receipt` names the page that shows it with a "Block" button. `receipt` is null when all went
  * as it should; the website then shows the thank-you on the home page, as before. The phone app
- * shows the sentence it is given.
+ * shows the sentence it is given, and, where the website would show its receipt, the same with
+ * the report's number (`reference`) and a "Block" button of its own.
  */
-export async function sendReportFor(reporterId: string, input: { context: string; contextId: string; reason: string; text: string }, now: Date): Promise<{ notice: string; receipt: string | null }> {
+export async function sendReportFor(reporterId: string, input: { context: string; contextId: string; reason: string; text: string }, now: Date): Promise<{ notice: string; receipt: string | null; reference: number }> {
   const outcome = await createReport({ reporterId, context: input.context, contextId: input.contextId, reason: input.reason, text: input.text, now });
   // The report is saved by now. If the extra sentence cannot be worked out, the thank-you goes without it: an
   // error here would read as "something went wrong", and people then report twice.
   const money = input.context === "call" ? await moneyWordsFor(reporterId, input.contextId, now).catch(() => null) : null;
   const { notice, needsReceipt } = reportNotice(outcome, money);
-  return { notice, receipt: needsReceipt ? `/report/saved/${outcome.reference}` : null };
+  return { notice, receipt: needsReceipt ? `/report/saved/${outcome.reference}` : null, reference: outcome.reference };
 }
 
 /** For the receipt page: the person a report of this reporter's was about. Null for anyone else's report, or none. */
@@ -75,4 +78,25 @@ export async function reportedOf(reporterId: string, reference: number): Promise
   const [row] = await db.select({ reportedId: schema.reports.reportedId, context: schema.reports.context }).from(schema.reports).where(and(eq(schema.reports.reference, reference), eq(schema.reports.reporterId, reporterId)));
   // A report about a post blocks nobody, so it has no receipt with a "Block" button.
   return row && row.context !== "post" ? row.reportedId : null;
+}
+
+/**
+ * The "Block" button of a report's receipt, for the website's page and for the phone app alike
+ * (plans/49-messaging.md, part 2; plans/45-phone-apps/17b-messages-between-two-people.md, decision 14).
+ * The caller names only the report. Who is blocked is looked up here, from that report, for the
+ * person who is signed in: the button can block nobody but the person that report of theirs was
+ * about. Blocking again is safe, and tries again to cancel the calls still to come. It never makes
+ * a second report.
+ *
+ * Gives back the sentence to show, or null for someone else's report and a number that is none.
+ */
+export async function blockReported(reporterId: string, reference: number, now: Date): Promise<string | null> {
+  const reportedId = await reportedOf(reporterId, reference);
+  if (!reportedId) return null;
+  try {
+    const { callsNotCancelled } = await block({ blockerId: reporterId, blockedId: reportedId, now });
+    return callsNotCancelled > 0 ? BLOCK_WORDS.notCancelled(callsNotCancelled) : BLOCK_WORDS.done;
+  } catch (error) {
+    return error instanceof BlockError ? error.message : BLOCK_WORDS.wrong;
+  }
 }

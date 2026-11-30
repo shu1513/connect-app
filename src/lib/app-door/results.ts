@@ -6,7 +6,7 @@
  *
  * The answer is built field by field. No account id travels. Connect's fee, the host's share and
  * its payout are in the host's answer only. Nothing about a host's project or a tip is read for
- * it, nothing about asking for a refund, no message that went with a refund, and no "Write to".
+ * it, nothing about asking for a refund, and no message that went with a refund.
  * (A refund is its own answer, from its own address: refund.ts.)
  */
 import "server-only";
@@ -16,10 +16,12 @@ import { hasEndedScreen } from "@/lib/call-page/ended";
 import { gatherResults } from "@/lib/call-page/results";
 import { receiptWords, RESULTS_WORDS } from "@/lib/call-page/results-words";
 import { CALL_WORDS } from "@/lib/call-page/words";
+import { CONVERSATION_WORDS } from "@/lib/conversations/words";
 import { currentSplit } from "@/lib/payments/actions";
 import { NOTE_MAX } from "@/lib/people/contacts";
 import { BLOCK_WORDS } from "@/lib/safety/block-words";
 import { REPORT_WORDS } from "@/lib/safety/report-words";
+import { conversationsOn } from "@/lib/safety/switches";
 import type { AppReceipt, AppResults, AppSwitches } from "./types";
 
 /**
@@ -92,6 +94,10 @@ export async function resultsFor(person: { id: string }, callId: string, now: Da
     ended: call.safetyEndedAt && results.endedBy ? RESULTS_WORDS.endedNow(results.endedBy, call.safetyEndedAt, results.endMoney) : results.oldStop && call.safetyEndedAt ? RESULTS_WORDS.endedOld(call.safetyEndedAt) : null,
     cancelled: call.cancelledAt ? RESULTS_WORDS.cancelled({ cancelledAt: call.cancelledAt, cancelledBy: call.cancelledBy, cancelledLate: call.cancelledLate }) : null,
     bookAgain: results.bookAgain && hostProfile ? { label: RESULTS_WORDS.bookAgain(hostProfile.displayName), handle: results.bookAgain } : null,
+    // "Write to …", on the website's own condition (not after an old "End call and report", not for a cancelled
+    // call, and only while messages are on), and only while messages are on for the apps
+    // (plans/45-phone-apps/17b-messages-between-two-people.md, decision 10).
+    write: !results.oldStop && !call.cancelledAt && switches.messages && (await conversationsOn()) ? CONVERSATION_WORDS.write(otherName) : null,
     afterEnd: choices ? { label: END_WORDS.reportOrBlock(otherName) } : null,
     report: choices ? null : { label: REPORT_WORDS.reportPerson(otherName) },
     // The question before blocking is the app's own sentence about what blocking ends (plans/45-phone-apps/09a, decision 2).

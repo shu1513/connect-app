@@ -1,4 +1,4 @@
-import { clockLine, isBlocked, isCheckPass, isEnded, isEndedScreen, isLive, isMoreTime, isMoreTimeAnswered, isMoreTimeAsked, isPass, isReportForm, isReportSent, isRoom, laterEnd, notTheMoment, readRoomAgainAfterLoss, readRoomAgainAfterRefusal, reportPlace, ROOM_WORD_NAMES } from "./room-rules";
+import { clockLine, isBlocked, isCheckPass, isEnded, isEndedScreen, isLive, isMoreTime, isMoreTimeAnswered, isMoreTimeAsked, isPass, isReportForm, isReportSent, isRoom, receiptOf, laterEnd, notTheMoment, readRoomAgainAfterLoss, readRoomAgainAfterRefusal, reportPlace, ROOM_WORD_NAMES } from "./room-rules";
 
 const ID = "3f2c1b7a-9d4e-4f6a-8b1c-2d3e4f5a6b7c";
 const words = Object.fromEntries(ROOM_WORD_NAMES.map((name) => [name, `${name} words`]));
@@ -181,9 +181,19 @@ describe("the report form", () => {
     expect(isReportForm({ ...form, stopped: "The call has been ended for both of you." })).toBe(true);
     expect(isReportForm({ ...form, reasons: [] })).toBe(false);
     expect(isReportForm({ ...form, reasons: [{ key: "", label: "x" }] })).toBe(false);
-    expect(isReportForm({ ...form, rules: null })).toBe(false);
+    // A form opened from a message names no rules page; half a rules sentence is still refused.
+    expect(isReportForm({ ...form, rules: null })).toBe(true);
+    expect(isReportForm({ ...form, rules: { before: "Read the " } })).toBe(false);
+    expect(isReportForm({ ...form, rules: undefined })).toBe(false);
     expect(isReportSent({ notice: "Thank you. Your report is R-12." })).toBe(true);
     expect(isReportSent({ notice: " " })).toBe(false);
+    // The receipt: only a whole one is used; an answer without one (an older server, or all went well) has none.
+    const receipt = { reference: 12, words: "The button below blocks the person this report is about, or tries again.", button: "Block this person" };
+    expect(receiptOf({ notice: "Your report was saved: R-12.", receipt })).toEqual(receipt);
+    expect(receiptOf({ notice: "Thank you.", receipt: null })).toBeNull();
+    expect(receiptOf({ notice: "Thank you." } as never)).toBeNull();
+    expect(receiptOf({ notice: "x", receipt: { ...receipt, reference: 0 } })).toBeNull();
+    expect(receiptOf({ notice: "x", receipt: { ...receipt, button: " " } })).toBeNull();
   });
   it("is opened from exactly one place", () => {
     expect(reportPlace({ call: ID })).toEqual({ place: "call", id: ID });
@@ -198,6 +208,11 @@ describe("the report form", () => {
     expect(reportPlace({ call: "abc", profile: "maya-g" })).toBeNull();
     expect(reportPlace({ booking: "maya-g" })).toBeNull();
     expect(reportPlace({ booking: ID })).toEqual({ place: "booking", id: ID });
+    // A message: its conversation's id and its number, and nothing else.
+    expect(reportPlace({ message: `${ID}/7` })).toEqual({ place: "message", id: `${ID}/7` });
+    expect(reportPlace({ message: ID })).toBeNull();
+    expect(reportPlace({ message: `${ID}/0` })).toBeNull();
+    expect(reportPlace({ message: `${ID}/7`, call: ID })).toBeNull();
   });
 });
 

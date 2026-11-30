@@ -1,6 +1,6 @@
 /**
  * Notifications on this phone (plans/45-phone-apps/12-notifications.md, third piece): Android's
- * two channels, what is shown while the app is at the front, asking for permission, this phone's
+ * channels, what is shown while the app is at the front, asking for permission, this phone's
  * registration with the server, and where a touched notification leads.
  *
  * What a notification is about is never known here. It carries an id of its own and nothing
@@ -46,7 +46,7 @@ Notifications.setNotificationHandler({
 });
 
 /**
- * Android's two channels, made when the app starts, before anything could be sent: a
+ * Android's channels, made when the app starts, before anything could be sent: a
  * notification that names a channel the phone does not have is not shown. (An iPhone has none.)
  */
 export async function makeChannels(): Promise<void> {
@@ -54,6 +54,8 @@ export async function makeChannels(): Promise<void> {
   try {
     await Notifications.setNotificationChannelAsync(CHANNELS.urgent, { name: "Calls right now", importance: AndroidImportance.MAX, sound: NOW_SOUND, vibrationPattern: [0, 400, 200, 400] });
     await Notifications.setNotificationChannelAsync(CHANNELS.ordinary, { name: "Your calls", importance: AndroidImportance.DEFAULT });
+    // A channel of its own for a new message from a host or a customer, so a person can quieten it by itself.
+    await Notifications.setNotificationChannelAsync(CHANNELS.messages, { name: "Messages", importance: AndroidImportance.DEFAULT });
   } catch {
     // Tried again the next time the app starts.
   }
@@ -84,8 +86,8 @@ async function allowed(): Promise<boolean> {
 }
 
 /**
- * One of the two moments at which the app asks (decision 6): a host switching "available now"
- * on, a customer who has just sent a request. One sentence on why, then the phone's own
+ * One of the moments at which the app asks (decision 6): a host switching "available now"
+ * on, a customer who has just sent a request, and a person who has just sent their first message. One sentence on why, then the phone's own
  * question, once; after that the answer is the person's. Whatever the answer, and whatever goes
  * wrong here, the step the person was taking goes on.
  */

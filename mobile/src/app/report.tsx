@@ -1,11 +1,15 @@
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useRef, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import type { AppReportForm, AppReportSent } from "../../../src/lib/app-door/types";
+import type { AppBlocked, AppConversation, AppReportForm, AppReportSent } from "../../../src/lib/app-door/types";
 import { ask } from "@/lib/api";
 import { UNREACHABLE } from "@/lib/api-rules";
+import { afterReport, isConversation, messagePlace, messagesOn } from "@/lib/conversation-rules";
+import { useWatch } from "@/lib/here";
 import { useOpening } from "@/lib/opening";
-import { isReportForm, isReportSent, reportPlace } from "@/lib/room-rules";
+import { isStart } from "@/lib/opening-rules";
+import { blockSent } from "@/lib/requests-fresh";
+import { isBlocked, isReportForm, isReportSent, receiptOf, reportPlace } from "@/lib/room-rules";
 import { openWebsite } from "@/lib/website";
 import { BackLink, Button, Card, Field, Loading, Notice, Page, Problem, Words } from "@/ui/pieces";
 import { type, useColors } from "@/ui/theme";
@@ -13,13 +17,20 @@ import { type, useColors } from "@/ui/theme";
 /**
  * The report form (plans/45-phone-apps/09-the-call.md, decision 9): the website's form, with its
  * reasons and its rules, as a screen of the app. It is opened from a call (the screen after
- * "End call now" leads here), a request or a host's page; who the report is about is worked out on the server
- * from that place. Reporting a person also blocks them, as the form says. After a report about a
- * call, "Done" leads to that call's results, where it can still be rated
- * (plans/45-phone-apps/10-after-a-call.md, decision 3a).
+ * "End call now" leads here), a request, a host's page, or a message of a conversation; who the report is
+ * about is worked out on the server from that place. Reporting a person also blocks them, as the form says.
+ *
+ * When that block did not go through cleanly, the thank-you comes with a receipt: the report's number
+ * stays in the sentence, and a "Block" button blocks the person that report was about, or tries again
+ * (plans/45-phone-apps/17b-messages-between-two-people.md, decision 14). It never makes a second report.
+ *
+ * "Done" leads on from where the report was made (`afterReport`): after a report about a call to that
+ * call's results, where it can still be rated (plans/45-phone-apps/10-after-a-call.md, decision 3a);
+ * after one from a request or a host's page, Home; after one from a message, back to the conversation
+ * if it can still be read, otherwise to Messages if the app has that place, otherwise Home.
  */
 export default function ReportScreen() {
-  const params = useLocalSearchParams<{ call?: string; booking?: string; profile?: string }>();
+  const params = useLocalSearchParams<{ call?: string; booking?: string; profile?: string; message?: string }>();
   const from = reportPlace(params);
   // A form of its own for each place: what was chosen and typed about one person is never sent about another.
   return <ReportForm key={from ? `${from.place}:${from.id}` : "nowhere"} from={from} />;
@@ -27,7 +38,8 @@ export default function ReportScreen() {
 
 function ReportForm({ from }: { from: ReturnType<typeof reportPlace> }) {
   const colors = useColors();
-  const { refresh: askOpening } = useOpening();
+  const { opening, refresh: askOpening } = useOpening();
+  const watch = useWatch();
   const [form, setForm] = useState<AppReportForm | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [gone, setGone] = useState(false);
@@ -35,7 +47,10 @@ function ReportForm({ from }: { from: ReturnType<typeof reportPlace> }) {
   const [text, setText] = useState("");
   const [sending, setSending] = useState(false);
   const [said, setSaid] = useState<string | null>(null);
-  const [done, setDone] = useState<string | null>(null);
+  const [done, setDone] = useState<{ notice: string; receipt: AppReportSent["receipt"] } | null>(null);
+  /** The "Block" button of a receipt: what it answered, and whether it or "Done" is under way. */
+  const [blocked, setBlocked] = useState<string | null>(null);
+  const [after, setAfter] = useState<"block" | "done" | null>(null);
   const newest = useRef(0);
   const busy = useRef(false);
   const place = from?.place ?? null;
@@ -81,8 +96,11 @@ function ReportForm({ from }: { from: ReturnType<typeof reportPlace> }) {
     busy.current = true;
     setSending(true);
     setSaid(null);
+    // A report also blocks. A list of requests kept on its screen from before must not show this person again
+    // without a fresh reading, whatever becomes of the answer.
+    blockSent();
     const answer = await ask<AppReportSent>("/api/app/report", { body: { place, id: placeId, reason: reason ?? "", text } });
-    if (answer.ok && isReportSent(answer.data)) setDone(answer.data.notice);
+    if (answer.ok && isReportSent(answer.data)) setDone({ notice: answer.data.notice, receipt: receiptOf(answer.data) });
     // Not taken, in the form's own sentence; or not reached. What was typed stays.
     else setSaid(answer.ok ? UNREACHABLE : answer.message);
     busy.current = false;
@@ -97,11 +115,63 @@ function ReportForm({ from }: { from: ReturnType<typeof reportPlace> }) {
       </Page>
     );
   }
+  /** The receipt's "Block": the server looks up afresh whose report that number is, and who it was about. */
+  async function blockReported(reference: number) {
+    if (busy.current) return;
+    busy.current = true;
+    setAfter("block");
+    blockSent();
+    const answer = await ask<AppBlocked>(`/api/app/report/saved/${reference}/block`, { body: {} });
+    setBlocked(answer.ok ? (isBlocked(answer.data) ? answer.data.notice : UNREACHABLE) : answer.message);
+    busy.current = false;
+    setAfter(null);
+  }
+
+  /** "Done": on from where the report was made. */
+  async function leave() {
+    if (busy.current || !place || !placeId) return;
+    const found = place === "message" ? messagePlace(placeId) : null;
+    if (!found) {
+      const to = afterReport(place, { readable: false, messagesOn: false });
+      if (to === "results") router.dismissTo({ pathname: "/results", params: { call: placeId } });
+      else router.replace("/");
+      return;
+    }
+    busy.current = true;
+    setAfter("done");
+    const still = watch();
+    // Back to the conversation if it can still be read. The server is asked: it may have gone from the app meanwhile
+    // (messages switched off for the apps, say). Not reached counts as readable: its screen then says so itself.
+    const conversation = await ask<AppConversation>(`/api/app/conversations/${found.conversationId}`);
+    const readable = conversation.ok ? isConversation(conversation.data) : conversation.code === "unreachable";
+    let on = messagesOn(opening.kind === "ready" ? opening.start : null);
+    if (!readable) {
+      // Otherwise to Messages, if the app has that place right now: asked afresh.
+      const start = await askOpening();
+      if (start.ok && isStart(start.data)) on = messagesOn(start.data);
+    }
+    busy.current = false;
+    setAfter(null);
+    if (!still()) return;
+    const to = afterReport("message", { readable, messagesOn: on });
+    if (to === "conversation") router.dismissTo({ pathname: "/conversations/[id]", params: { id: found.conversationId } });
+    else router.replace(to === "messages" ? "/messages" : "/");
+  }
+
   if (done) {
+    const receipt = done.receipt;
     return (
       <Page>
-        <Notice>{done}</Notice>
-        <Button label="Done" onPress={() => (place === "call" && placeId ? router.dismissTo({ pathname: "/results", params: { call: placeId } }) : router.replace("/"))} />
+        <Notice>{done.notice}</Notice>
+        {receipt ? (
+          <>
+            <Words soft>{receipt.words}</Words>
+            {blocked ? <Notice>{blocked}</Notice> : null}
+            <Button label={receipt.button} kind="danger" busy={after === "block"} disabled={after !== null} onPress={() => void blockReported(receipt.reference)} />
+          </>
+        ) : null}
+        <Button label="Done" kind={receipt ? "plain" : "main"} busy={after === "done"} disabled={after !== null} onPress={() => void leave()} />
+        {receipt ? <Words soft>{form?.danger ?? ""}</Words> : null}
       </Page>
     );
   }
@@ -111,13 +181,18 @@ function ReportForm({ from }: { from: ReturnType<typeof reportPlace> }) {
     <Page title={form.title}>
       <BackLink onBack={back} />
       {form.stopped ? <Notice>{form.stopped}</Notice> : null}
-      <Words soft>
-        {form.words} {form.rules.before}
-        <Text accessibilityRole="link" onPress={() => void openWebsite("/rules")} style={{ color: colors.accent, textDecorationLine: "underline" }}>
-          {form.rules.link}
-        </Text>
-        {form.rules.after}
-      </Words>
+      {form.rules ? (
+        <Words soft>
+          {form.words} {form.rules.before}
+          <Text accessibilityRole="link" onPress={() => void openWebsite("/rules")} style={{ color: colors.accent, textDecorationLine: "underline" }}>
+            {form.rules.link}
+          </Text>
+          {form.rules.after}
+        </Words>
+      ) : (
+        // Opened from a message: the form names no rules page until the apps have one of their own.
+        <Words soft>{form.words}</Words>
+      )}
       {problem ? <Notice>{problem}</Notice> : null}
 
       <Card>

@@ -420,6 +420,10 @@ export default async function AdminReportsPage(props: PageProps<"/admin/reports"
           <input type="checkbox" name="appAvailableNow" defaultChecked={current.appAvailableNow} /> &quot;Available now&quot; in the
           apps
         </label>
+        <label className="flex items-center gap-2">
+          <input type="checkbox" name="appConversations" defaultChecked={current.appConversations} /> Messages between a host
+          and a customer in the apps (off: the apps have no Messages; reports still go through, and the website is untouched)
+        </label>
         <label className="block">
           The oldest version of the app still allowed, such as 1.2.0 (empty: every version)
           <input name="appOldestVersion" defaultValue={current.appOldestVersion} className={`${field} block w-40`} />
