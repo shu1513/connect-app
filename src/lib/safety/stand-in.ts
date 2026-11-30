@@ -9,7 +9,7 @@
  * it go at the cut-off that exists if nobody decides (payments/jobs.ts, membership/calls.ts).
  */
 import { randomUUID } from "node:crypto";
-import { and, eq, gt, isNull, or, sql } from "drizzle-orm";
+import { and, eq, gt, isNull, ne, or, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
 import type { Call } from "@/db/schema";
 import { loadAttendance } from "@/lib/attendance/load";
@@ -75,7 +75,12 @@ export async function holdMoneyForStandIn(tx: Tx, callId: string, reference: num
     const payment = await lockPayment(tx, id);
     if (payment.status === "charged" && (payment.chargedCents ?? 0) > payment.refundedCents) taken = true;
     if (payment.status !== "held") continue;
-    const [inFlight] = await tx.select({ kind: schema.moneyOperations.kind }).from(schema.moneyOperations).where(and(eq(schema.moneyOperations.paymentId, id), eq(schema.moneyOperations.status, "started")));
+    // (Only money on its way OUT is left alone. A hold whose own recording is not finished yet is a hold all the
+    // same, and is marked: more time added in a call can be accepted in that state, extend.ts.)
+    const [inFlight] = await tx
+      .select({ kind: schema.moneyOperations.kind })
+      .from(schema.moneyOperations)
+      .where(and(eq(schema.moneyOperations.paymentId, id), eq(schema.moneyOperations.status, "started"), ne(schema.moneyOperations.kind, "hold")));
     if (inFlight) {
       if (inFlight.kind === "capture") taken = true;
       continue;

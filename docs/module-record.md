@@ -7000,7 +7000,7 @@ by the builder.
 
 **Checks (30 November 2026, all on the scratch database and Stripe's test area).**
 
-- New: `scripts/stand-in-check.ts`, 98 checks after the review's changes (90 before), "All
+- New: `scripts/stand-in-check.ts`, 99 checks after the two rounds of review (90 before), "All
   checks passed." Real holds of $40.00: a
   report makes the hold wait; "someone else" lets it go at Stripe; "the host" takes $40.00 as
   usual; nobody decides and it is let go at the cut-off; a report after the charge, then
@@ -7063,6 +7063,39 @@ Not taken, with the reason:
   being charged. A higher line for new accounts would change the founder's rule (two different
   customers pause at once).
 
+**Astra's second round (30 November 2026):** "request changes", six points; not shorter than
+the first, so each was weighed harder.
+
+Taken, each a few lines:
+
+- *More time added in a call, whose hold is not finished being written down, was not marked*
+  (round 2, point 2). Such a hold can be accepted by the host (`extend.ts`); the report passed
+  over every payment with anything unfinished on it. Now only money on its way OUT is left
+  alone.
+- *The check filed a real report between the two shared test accounts* (point 3). Its block
+  would cancel every coming call between them, and end a membership, that another session's
+  check had made. The report for the website's pages is now written straight into the
+  database, with its mark on the money and without a block.
+- *Staff's card did not say what was already taken while another hold of the call still
+  waited* (point 4). It now says what was taken whatever else is true.
+- *Staff's own message after "The host took this call" always said "charged as usual"*
+  (point 5), also when the money had been let go. It now says only that the report is closed
+  and the customer was emailed.
+
+Not taken, with the reason:
+
+- *A refund that Stripe first answers with "pending" and that fails later* (point 1). This is
+  every refund Connect makes, not this report's: when it happens, the founders get the email
+  that exists ("A refund failed after Stripe had confirmed it"), with the customer and the
+  amount, and refund again from the refund page. The customer's email ("the money is on its
+  way back to you") was true when it was sent. Holding the report open until Stripe's last
+  word would need a new waiting state for a case that is rare twice over (a card refund that
+  is pending, and then fails).
+- *The report form says nothing about the money for a call that is not over yet* (point 6).
+  A customer who reports from the room before or during the call is not shown the exception
+  sentence on the form; he is shown it in the thank-you, and the money waits all the same. An
+  edge of an edge (the same few minutes as round 1's point 4).
+
 **What was not tried.** A refund that Stripe answers with "failed" (Stripe's test area has no
 card that does this at once). The walk by hand on the website and on the Android test phone (end a
 call, report with the new reason, read the thank-you and the call's page as both people):
@@ -7082,6 +7115,10 @@ throwaway copies that also accepted the builder's scratch database.
   confirmed with Stripe) and staff then press the other button instead of the same one again.
 - A charge that was already on its way to Stripe when the report came, and then fails, has no
   review mark: the helper can try it again while the report is open.
+- A refund that Stripe first calls "pending" and that fails later leaves the report closed;
+  the founders get the email that exists for a failed refund, and refund again by hand.
+- A customer who reports before the call is over is not shown the exception sentence on the
+  form, only in the thank-you.
 - A host is told nothing while Connect looks, and has no form to object with. The plan's open
   points 3, 4 and 5 (does a confirmed stand-in pause by itself, who decides at weekends, is the
   host told) are the founder's.

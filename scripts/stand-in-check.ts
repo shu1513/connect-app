@@ -443,6 +443,16 @@ async function main() {
       const madeMixed = await report(ben, mixed.id);
       const both = await pay(mixed.id);
       check("the report's sentence is put before the payment's own reason, so the review list leads to the report and offers no \"Charge\"", both.needsReview && both.reviewReason === `${standInReviewReason(madeMixed.reference)} ${own}` && standInReferenceOf(both.reviewReason) === madeMixed.reference && madeMixed.standIn?.waits === true, `${both.reviewReason}`);
+      // More time added in a call can be accepted while the recording of its hold is not finished (the bank's answer was
+      // lost; Stripe's own message said "held"). Such a hold is a hold, and waits like any other.
+      const half = await pastCall(host, ben);
+      await pretendHeld(half);
+      await bothThere(half);
+      const [unfinished] = await db.insert(schema.moneyOperations).values({ paymentId: (await pay(half.id)).id, kind: "hold", label: `hold:standin-check:${randomUUID()}`, params: "{}" }).returning();
+      // (Staged without a report of its own: ben has reported this host from another call, and the block stands.)
+      const marked = await db.transaction((tx) => S.holdMoneyForStandIn(tx, half.id, madeMixed.reference));
+      await db.delete(schema.moneyOperations).where(eq(schema.moneyOperations.id, unfinished.id));
+      check("a hold whose own recording is not finished yet is marked too: only a charge on its way is left alone", marked.waits && !marked.taken && (await pay(half.id)).needsReview && (await pay(half.id)).reviewReason === standInReviewReason(madeMixed.reference));
       await R.hostTookCall({ reportId: (await reportOf(madeMixed.reference)).id, ...decided });
       const again = await pay(mixed.id);
       check('"The host took this call": it goes back to its own review, with its own reason', again.status === "held" && again.needsReview && again.reviewReason === own, `${again.needsReview} ${again.reviewReason}`);
@@ -577,7 +587,6 @@ async function main() {
       const adminJar = await login("admin@test.local");
       const second = await send("/api/auth/two-factor/verify-totp", { body: { code: totpCode(adminSecret), trustDevice: false }, jar: adminJar });
       if (second.status !== 200) throw new Error(`The admin's second login step was refused: ${second.status}`);
-      const blockedBefore = (await db.select().from(schema.blocks).where(and(eq(schema.blocks.blockerId, cory.id), eq(schema.blocks.blockedId, hana.id)))).length > 0;
       const reportsHere: string[] = [];
       try {
         // A paid call between the two test accounts that ran to its end 90 minutes ago, put straight into the database.
@@ -601,8 +610,15 @@ async function main() {
         check('the screen with "Report", "Block" and "Neither" says the same exception under "Report"', screen.includes(END_WORDS.reportNoMoneyBut));
         check("the host's screen does not", !words((await send(`/calls/${row.id}/ended`, { jar: hanaJar })).text).includes("A report does not change"));
 
-        const filed = await R.createReport({ reporterId: cory.id, context: "call", contextId: row.id, reason: STAND_IN, text: "It was not her.", now: new Date() });
-        reportsHere.push((await reportOf(filed.reference)).id);
+        // The report is written straight into the database, with its mark on the money, and WITHOUT the block that
+        // follows a real report: the two test accounts are shared, and a block would cancel every call still to come
+        // between them, and end a membership, that somebody else's check may have made.
+        const filed = await db.transaction(async (tx) => {
+          const [made9] = await tx.insert(schema.reports).values({ reporterId: cory.id, reportedId: hana.id, context: "call", contextId: row.id, reason: STAND_IN, text: "It was not her.", urgent: true, snapshot: JSON.stringify({ call: { id: row.id, startsAt: row.startsAt, endsAt: row.endsAt, safetyEndedAt: null, safetyEndedBy: null, endedNowBy: null } }) }).returning();
+          await S.holdMoneyForStandIn(tx, row.id, made9.reference);
+          return made9;
+        });
+        reportsHere.push(filed.id);
         const his = words((await send(`/calls/${row.id}/results`, { jar: coryJar })).text);
         const hers = words((await send(`/calls/${row.id}/results`, { jar: hanaJar })).text);
         check("the call's page, for the customer: he told us, and nothing is charged while Connect looks into it", his.includes("You told us that someone else took this call. Nothing is charged while Connect looks into it."), his.slice(0, 200));
@@ -623,7 +639,6 @@ async function main() {
       } finally {
         // Only what this part made between the two test accounts is taken away again, so that they can go on being used.
         if (reportsHere.length > 0) await db.delete(schema.reports).where(inArray(schema.reports.id, reportsHere));
-        if (!blockedBefore) await db.delete(schema.blocks).where(and(eq(schema.blocks.blockerId, cory.id), eq(schema.blocks.blockedId, hana.id)));
         await closePretend();
       }
     }

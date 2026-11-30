@@ -53,7 +53,8 @@ export async function standInDecisionAction(formData: FormData) {
   const confirmed = formData.get("found") === "someone_else";
   let notice = confirmed
     ? "The report is closed. The customer is not charged for this call: what was on hold was let go, and what had been taken is on its way back. The customer has been told."
-    : "The report is closed. The call is charged as usual, and the customer has been told.";
+    : // (Nothing is said here about the charge: if the cut-off had passed, nothing is charged, and the customer's email says so.)
+      "The report is closed, and the customer has been emailed what you found.";
   try {
     if (confirmed) await someoneElseTookCall(input);
     else await hostTookCall(input);
