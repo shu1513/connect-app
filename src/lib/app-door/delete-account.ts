@@ -7,11 +7,13 @@
  * lists of what a person supports or gave, so no sentence about them can be made; no debt and no
  * bank dispute is looked up either (the sentences for everyone cover those). A host's earnings are
  * two true totals: of each share only the amount is read, and nothing says what it came from.
+ * What is sent to her after the deletion (part 19b) is never answered by any address of the app:
+ * she is signed out, and it comes by email.
  */
 import "server-only";
 import { formatMoney } from "@/lib/payments/access";
 import { DELETE_WORDS as W } from "@/lib/profiles/delete-words";
-import { deleteOwnAccount, earningsSentence, happensNow, whatDeletingDoes } from "@/lib/profiles/deleting";
+import { deleteOwnAccount, earningsSentence, generalSentences, happensNow, whatDeletingDoes } from "@/lib/profiles/deleting";
 import { SUPPORT_EMAIL } from "@/lib/terms";
 import type { AppDeleteAccount } from "./types";
 
@@ -26,7 +28,7 @@ export async function deleteAccountFor(person: { id: string; twoFactorEnabled: b
     fourteen: what.fourteen.map(({ words, then, membershipId }) => ({ words, then, membershipId, open: membershipId ? W.toMembership : null })),
     earnings,
     toEarnings: earnings ? W.toEarnings : null,
-    general: [...W.general],
+    general: generalSentences(what),
     wiped: [...W.wiped],
     tick: W.tick,
     passwordLabel: W.passwordLabel,

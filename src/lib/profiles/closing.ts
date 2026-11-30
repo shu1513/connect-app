@@ -67,10 +67,11 @@ export async function closeAccount(input: {
       });
     }
     await tx.delete(schema.session).where(eq(schema.session.userId, input.userId));
-    await tx
+    const hostProfile = await tx
       .update(schema.hostProfiles)
       .set({ status: "suspended", decidedBy: input.by, decidedAt: now, decidedReason: reason ? `Your account was closed. ${reason}` : null, updatedAt: now })
-      .where(eq(schema.hostProfiles.userId, input.userId));
+      .where(eq(schema.hostProfiles.userId, input.userId))
+      .returning({ userId: schema.hostProfiles.userId });
     // Their memberships, as a host and as a member, end at once and for good, in this same step
     // (after the person and the profile, which is the order of locks everywhere).
     endedMemberships = await endMembershipsOf(tx, input.userId, { by: "connect", reason: "one of the two accounts was closed" }, now);
@@ -80,7 +81,7 @@ export async function closeAccount(input: {
     await stopTriesInStep(tx, input.userId, now, "the account was closed");
     const photoDeleted = await deletePhotoInStep(tx, input.userId);
     if (input.byOwner) {
-      await queueEmail(tx, { to: closed[0].email, ...deletedEmail({ name: closed[0].name, reference: input.userId, supportEmail: SUPPORT_EMAIL, photoDeleted }), key: `account-deleted:${input.userId}` });
+      await queueEmail(tx, { to: closed[0].email, ...deletedEmail({ name: closed[0].name, reference: input.userId, supportEmail: SUPPORT_EMAIL, photoDeleted, host: hostProfile.length > 0 }), key: `account-deleted:${input.userId}` });
     }
   });
   // The account is closed from here on, whatever happens next. First what keeps people safe (requests and

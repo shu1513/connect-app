@@ -644,7 +644,7 @@ async function main() {
       const byMail = await collectedThenLost(host, await person("customer"));
       await pass(NOW, byMail.disputeId);
       let third = await debtOf(byMail.disputeId);
-      check("the founder holds a take-back for an objection that came by email", (await holdDebt({ debtId: third.id, adminId: admin, note: "She wrote to support on Monday: the customer was happy." })) === true && (await debtOf(byMail.disputeId)).status === "objected");
+      check("the founder holds a take-back for an objection that came by email", (await holdDebt({ debtId: third.id, adminId: admin, note: "She wrote to support on Monday: the customer was happy." })) === "held" && (await debtOf(byMail.disputeId)).status === "objected");
       await passOnly(new Date(third.dueAt!.getTime() + RETRY_MS), byMail.disputeId);
       check("held: nothing is taken at its day", (await debtOf(byMail.disputeId)).status === "objected" && (await transferAt(byMail.transferId)).amount_reversed === 0);
       check("one that is held cannot be held again", (await holdDebt({ debtId: third.id, adminId: admin, note: "again" })) === false);

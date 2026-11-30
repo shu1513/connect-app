@@ -418,6 +418,31 @@ export function refundFellAwayWordsForFounder(input: {
  * off (it was taken after Connect had said it would not be). Either way it is owed back to her. The app does not give
  * it back by itself.
  */
+/**
+ * What the founder reads after entering an objection that came by email (takeback.ts, holdDebt), on the take-back's
+ * page and on the dispute's page alike. `false`: nothing was entered.
+ */
+export function heldNotice(outcome: "held" | "recorded" | "in_time" | "late" | false): string {
+  if (outcome === "held") return "Held. Nothing is taken until you have decided: answer the host, or call the take-back off.";
+  if (outcome === "recorded") return 'Written down. Stripe is being asked for this money right now, and nothing is sent to Stripe again. If Stripe did not take it, the take-back is held for your decision. If Stripe did, and her email had arrived before, it goes onto the list "Owed by hand".';
+  if (outcome === "in_time") return 'Written down. Her email arrived before the money was taken, so this is now on the list "Owed by hand" (on the page "Money hosts owe back"): look at it, and give the money back by hand if she is right.';
+  if (outcome === "late") return "Written down. Her email arrived after the money was taken, so nothing changes.";
+  return "An objection cannot be entered here any more: one is on record already, or the take-back was answered, called off or settled.";
+}
+
+/**
+ * For the founder: an objection was entered while Stripe's answer to a taking was still out, and the answer is that
+ * the money was taken, after her email had arrived (plans/45-phone-apps/19b-settling-money.md).
+ */
+export function objectionInTimeWordsForFounder(facts: DebtFacts): Told {
+  return {
+    subject: `To look at: ${facts.amount} was taken from ${facts.hostName} after an objection made in time`,
+    text:
+      `You entered an objection of ${facts.hostName} to the take-back of ${facts.amount} for ${facts.what} while Stripe's answer was still missing. Stripe has answered now: the money was taken, and by Stripe's own time that was after her email had arrived.\n\n` +
+      `The app gives nothing back by itself. This one needs you: read her objection, and if she is right, send the money back to the host in Stripe. It stays on the list "Owed by hand", on the page "Money hosts owe back", until you close it there with a note.`,
+  };
+}
+
 export function handTwiceWords(role: "host" | "founder", facts: DebtFacts, over: string, ended: "paid" | "called_off" = "paid"): Told {
   return role === "host"
     ? {

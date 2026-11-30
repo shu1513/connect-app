@@ -1,12 +1,14 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { momentIn } from "@/lib/booking/calendar";
 import { chooseAnswer, ChoiceError } from "@/lib/disputes/choose";
 import { OWED_WORDS } from "@/lib/disputes/owed-words";
 import { DISPUTE_WORDS } from "@/lib/disputes/page-words";
 import { DISPUTE_ID } from "@/lib/disputes/pages";
 import { allowPayingAgain } from "@/lib/disputes/paying";
 import { answerObjection, cancelDebt, DebtError, holdDebt, objectToDebt, sendNoticeAgain } from "@/lib/disputes/takeback";
+import { heldNotice } from "@/lib/disputes/takeback-words";
 import { withNotice } from "@/lib/notice";
 import { requireAdmin, requireUser } from "@/lib/session";
 
@@ -75,14 +77,21 @@ export async function objectAction(formData: FormData) {
   redirect(withNotice(`/disputes/${id}`, notice));
 }
 
-/** The founder's button for an objection that came by email: the take-back is held, as if the host had pressed their own. */
+/** The founder's button for an objection that came by email, with the day and time the email arrived, typed in the founder's own time zone. */
 export async function holdDebtAction(formData: FormData) {
   const admin = await requireAdmin();
   const id = String(formData.get("dispute") ?? "");
   if (!DISPUTE_ID.test(id)) redirect("/admin");
   const debtId = String(formData.get("debt") ?? "");
-  const held = DEBT_ID.test(debtId) && (await holdDebt({ debtId, disputeId: id, adminId: admin.id, note: String(formData.get("note") ?? "") }));
-  redirect(withNotice(`/disputes/${id}`, held ? "Held. Nothing is taken until you have decided: answer the host, or cancel the take-back." : "This take-back cannot be held any more: the app has started it, or it is already held, answered or cancelled."));
+  let notice: string;
+  try {
+    const arrivedAt = momentIn(admin.timeZone ?? "UTC", String(formData.get("arrivedAt") ?? ""));
+    notice = heldNotice(DEBT_ID.test(debtId) && (await holdDebt({ debtId, disputeId: id, adminId: admin.id, note: String(formData.get("note") ?? ""), arrivedAt: arrivedAt ?? new Date(Number.NaN) })));
+  } catch (error) {
+    if (!(error instanceof DebtError)) console.error("[disputes] entering an objection failed", error);
+    notice = error instanceof DebtError ? error.message : "Something went wrong. Nothing was changed. Please try again.";
+  }
+  redirect(withNotice(`/disputes/${id}`, notice));
 }
 
 /** The founder's answer to an objection: it is taken after all, and the host is sent the answer as written. */

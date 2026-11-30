@@ -862,7 +862,7 @@ async function main() {
           const pressed = await final(id);
           const pk = await sent(k);
           const [record] = await db.select().from(schema.collections).where(eq(schema.collections.id, id));
-          check("the founder's final collection sends it to that host's own account, under the same rules", pressed === null && pk.status === "sent" && pk.cents === 1238 - 25 && pk.transfers[0]?.destination === account, pressed?.message);
+          check("the founder's final collection sends it whole to that host's own account, without the collection charge", pressed === null && pk.status === "sent" && pk.cents === 1238 && pk.fee === 0 && pk.transfers[0]?.destination === account, `${pressed?.message} ${pk.cents} ${pk.fee}`);
           check("and the record says who pressed", record?.hostId === h && record.startedBy === founder.id && record.startedAs === "founder");
           check("nothing is left on the founder's list for that host", !(await unsentEarnings(T)).some((e) => e.hostId === h));
         }

@@ -21,7 +21,20 @@ describe("the sentences about deleting an account, as the website and the app bo
     expect([DELETE_WORDS.requests(1), DELETE_WORDS.requests(3)]).toEqual(["1 request that is waiting is ended.", "3 requests that are waiting are ended."]);
     expect(DELETE_WORDS.membership("Maya")).toBe("Your membership with Maya ends now. Membership time you had paid for and not used is paid back to your card.");
     expect([DELETE_WORDS.members(1), DELETE_WORDS.members(3)]).toEqual(["Your membership ends for your 1 member, and they are told.", "Your membership ends for your 3 members, and they are told."]);
-    expect(DELETE_WORDS.earnings("$29.36", "$31.16")).toBe('Earnings you have not collected: $29.36 ready and $31.16 not ready yet. Collect what is ready first, under "Your earnings".');
+  });
+
+  it("a host's earnings: the two totals, then what happens to what she leaves, or that nothing can be sent yet", () => {
+    expect(DELETE_WORDS.earnings("$29.36", "$31.16", true)).toBe(
+      'Earnings you have not collected: $29.36 ready and $31.16 not ready yet. Collect what is ready first, under "Your earnings". What you leave is sent to your payout account at Stripe by itself once it is ready, without the collection charge.',
+    );
+    expect(DELETE_WORDS.earnings("$29.36", "$31.16", false)).toBe(
+      'Earnings you have not collected: $29.36 ready and $31.16 not ready yet. Your payout account at Stripe is not ready, so nothing can be sent to you. Finish it first, under "Getting paid".',
+    );
+  });
+
+  it("the cards and the payout account are kept apart, and a host is told how to object later", () => {
+    expect(DELETE_WORDS.wiped).toContain("Your saved cards are removed at Stripe. A payout account at Stripe stays open, so that money can still reach you.");
+    expect(DELETE_WORDS.objectLater("support@connect.example")).toBe("After deleting you can still tell us that you think a take-back is wrong: write to support@connect.example from the account's email address.");
   });
 
   it("the support address is the one it is handed, wherever it is said", () => {
@@ -40,6 +53,11 @@ describe("the sentences about deleting an account, as the website and the app bo
     expect(email.text).toContain(
       "Your details are removed within 30 days. If money of yours or a bank dispute is still open then, your name, your email address and the records of that payment are kept until it is closed. A second email tells you when we have finished removing your details.",
     );
+    expect(email.text).toContain("Your saved cards are removed at Stripe. A payout account at Stripe stays open, so that money can still reach you.\n\n");
+    // Only a host reads about earnings left behind and about objecting to a take-back.
+    expect(email.text).not.toMatch(/Earnings|take-back/);
+    const forHost = deletedEmail({ name: "Maya", reference: "account-456", supportEmail: "support@connect.example", photoDeleted: false, host: true }).text;
+    expect(forHost).toContain("Earnings you had not collected are sent to your payout account at Stripe by themselves once they are ready, without the collection charge. An email tells you each time. You can still tell us that you think a take-back is wrong: write to support@connect.example from the account's email address.\n\n");
     expect(email.text).toContain("name this reference: account-123");
     expect(email.text).toContain("support@connect.example");
   });

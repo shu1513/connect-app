@@ -8,7 +8,7 @@ import { warm } from "@/components/warm-ui";
 import type { Refund } from "@/db/schema";
 import { byHandWords, fellAwayWords, overpaidWords, OWED_WORDS, refundedWords, refundSumWords, standingWords, titleWords } from "@/lib/disputes/owed-words";
 import { debtForPage, handReversalsOpen, pageOfDebt } from "@/lib/disputes/takeback";
-import { paidBackCents, toGiveBackCents } from "@/lib/disputes/takeback-rules";
+import { canHold, paidBackCents, toGiveBackCents } from "@/lib/disputes/takeback-rules";
 import { readNotice } from "@/lib/notice";
 import { formatMoney } from "@/lib/payments/access";
 import { getSignedIn, isAdminSession, requireUser } from "@/lib/session";
@@ -217,6 +217,12 @@ export default async function DebtPage(props: PageProps<"/debts/[id]">) {
             {debt.objection}
           </p>
         )}
+        {/* An objection that came by email and was entered while it was being taken, or after: the founder's own note, with when the email arrived. */}
+        {asFounder && debt.objection && debt.objectedAt && (debt.status === "taking" || debt.status === "taken") && !debt.answeredAt && (
+          <p className="mt-2 whitespace-pre-wrap opacity-80" data-objection-entered>
+            The host objected by email, which arrived <LocalTime iso={debt.objectedAt.toISOString()} />: {debt.objection}
+          </p>
+        )}
         {debt.answer && debt.status === "answered" && (
           <p className="mt-2 whitespace-pre-wrap opacity-80" data-answer-to-objection>
             {asHost ? OWED_WORDS.ourAnswer : "Your answer: "}
@@ -318,16 +324,24 @@ export default async function DebtPage(props: PageProps<"/debts/[id]">) {
             </button>
           </form>
         )}
-        {asFounder && refund && debt.status === "told" && (
+        {asFounder && refund && canHold(debt) && (
           <form action={holdDebtAction} className="mt-4 max-w-md space-y-2" data-hold-take-back>
             <input type="hidden" name="debt" value={debt.id} />
             {view}
             <label className="block">
-              The host objected by email? Note what they said. Nothing is taken until you have decided. (Also hold it here BEFORE you reverse anything by hand at Stripe for this take-back: otherwise the app and you can take the same money in the same minute.)
+              {debt.status === "told"
+                ? "The host objected by email? Note what they said. Nothing is taken until you have decided. (Also hold it here BEFORE you reverse anything by hand at Stripe for this take-back: otherwise the app and you can take the same money in the same minute.)"
+                : debt.status === "taking"
+                  ? "The host objected by email? Note what they said. Stripe is being asked for this money right now: nothing is sent to Stripe again, and what happens next depends on Stripe's answer."
+                  : 'The host objected by email? Note what they said. If the email arrived before the money was taken, this goes onto the list "Owed by hand" for you to look at.'}
               <input type="text" name="note" maxLength={2000} className={box} />
             </label>
+            <label className="block">
+              When the host&apos;s email arrived ({user.timeZone ?? "UTC"} time). This is what counts, not when you read it.
+              <input name="arrivedAt" type="datetime-local" required className={box} />
+            </label>
             <button type="submit" className={button}>
-              Hold it: the host objected
+              {debt.status === "told" ? "Hold it: the host objected" : "Enter the objection"}
             </button>
           </form>
         )}

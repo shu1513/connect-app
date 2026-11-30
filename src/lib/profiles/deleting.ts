@@ -41,8 +41,8 @@ export type WhatDeletingDoes = {
    * the way on (null where only writing to Connect helps).
    */
   fourteen: Array<{ words: Part[]; then: string; membershipId: string | null }>;
-  /** Only for someone with a host profile: how many members she has, and her two totals of earnings not yet collected. */
-  host: { members: number; readyCents: number; waitingCents: number } | null;
+  /** Only for someone with a host profile: how many members she has, her two totals of earnings not yet collected, and whether her payout account is ready as last recorded. */
+  host: { members: number; readyCents: number; waitingCents: number; payoutReady: boolean } | null;
   /** They have a photo that will be deleted (one that Connect removed and locked is kept). */
   photo: boolean;
 };
@@ -97,12 +97,14 @@ export async function whatDeletingDoes(userId: string, now: Date = new Date()): 
 
   let host: WhatDeletingDoes["host"] = null;
   if (profile) {
-    const [[members], earnings] = await Promise.all([
+    const [[members], earnings, [payout]] = await Promise.all([
       db.select({ n: count() }).from(memberships).where(and(eq(memberships.hostId, userId), ne(memberships.status, "ended"), isNotNull(memberships.since))),
       // Of each share only the amount, added into the two totals her earnings screen shows.
       unsentEarnings(now, userId),
+      // As last recorded (Stripe is not asked for a screen that only reads): what is left can only be sent to an account that is ready.
+      db.select({ accountId: schema.hostSettings.stripeAccountId, ready: schema.hostSettings.payoutsReady }).from(schema.hostSettings).where(eq(schema.hostSettings.userId, userId)),
     ]);
-    host = { members: members?.n ?? 0, ...totalsOf(earnings) };
+    host = { members: members?.n ?? 0, ...totalsOf(earnings), payoutReady: Boolean(payout?.accountId && payout.ready) };
   }
 
   return {
@@ -132,7 +134,12 @@ export function happensNow(what: WhatDeletingDoes): Part[][] {
 
 /** The earnings sentence for a host with something not yet collected, or null. `money` writes an amount out ("$12.38"). */
 export function earningsSentence(what: WhatDeletingDoes, money: (cents: number) => string): string | null {
-  return what.host && what.host.readyCents + what.host.waitingCents > 0 ? W.earnings(money(what.host.readyCents), money(what.host.waitingCents)) : null;
+  return what.host && what.host.readyCents + what.host.waitingCents > 0 ? W.earnings(money(what.host.readyCents), money(what.host.waitingCents), what.host.payoutReady) : null;
+}
+
+/** The sentences for everyone, and after them, for every host alike, how she can still object to a take-back afterwards. */
+export function generalSentences(what: WhatDeletingDoes): string[] {
+  return [...W.general, ...(what.host ? [W.objectLater(SUPPORT_EMAIL)] : [])];
 }
 
 /** Whether the account has a password of its own (one made with Google has none, until "Forgot password" sets one). */

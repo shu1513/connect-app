@@ -14,7 +14,7 @@ import { disputeForViewer } from "@/lib/disputes/pages";
 import { aboutOwner, ownerOf } from "@/lib/disputes/record";
 import { canChoose, planFor, stopsPaying } from "@/lib/disputes/rules";
 import { debtsOfDispute } from "@/lib/disputes/takeback";
-import { toGiveBackCents } from "@/lib/disputes/takeback-rules";
+import { canHold, toGiveBackCents } from "@/lib/disputes/takeback-rules";
 import { isAppeal, reasonWords, standingOf } from "@/lib/disputes/status";
 import { readNotice } from "@/lib/notice";
 import { formatMoney } from "@/lib/payments/access";
@@ -414,16 +414,29 @@ export default async function DisputePage(props: PageProps<"/disputes/[id]">) {
                     </button>
                   </form>
                 )}
-                {founder && debt.status === "told" && (
+                {founder && debt.objection && debt.objectedAt && (debt.status === "taking" || debt.status === "taken") && !debt.answeredAt && (
+                  <p className="mt-2 whitespace-pre-wrap opacity-80" data-objection-entered>
+                    The host objected by email, which arrived <LocalTime iso={debt.objectedAt.toISOString()} />: {debt.objection}
+                  </p>
+                )}
+                {founder && canHold(debt) && (
                   <form action={holdDebtAction} className="mt-2 max-w-md space-y-2" data-hold-take-back>
                     <input type="hidden" name="dispute" value={dispute.id} />
                     <input type="hidden" name="debt" value={debt.id} />
                     <label className="block">
-                      The host objected by email? Note what they said. Nothing is taken until you have decided.
+                      {debt.status === "told"
+                        ? "The host objected by email? Note what they said. Nothing is taken until you have decided."
+                        : debt.status === "taking"
+                          ? "The host objected by email? Note what they said. Stripe is being asked for this money right now: nothing is sent to Stripe again, and what happens next depends on Stripe's answer."
+                          : 'The host objected by email? Note what they said. If the email arrived before the money was taken, this goes onto the list "Owed by hand" for you to look at.'}
                       <input type="text" name="note" maxLength={2000} className="mt-1 block w-full rounded border border-neutral-400 p-2" />
                     </label>
+                    <label className="block">
+                      When the host&apos;s email arrived ({user.timeZone ?? "UTC"} time). This is what counts, not when you read it.
+                      <input name="arrivedAt" type="datetime-local" required className="mt-1 block w-full rounded border border-neutral-400 p-2" />
+                    </label>
                     <button type="submit" className={button}>
-                      Hold it: the host objected
+                      {debt.status === "told" ? "Hold it: the host objected" : "Enter the objection"}
                     </button>
                   </form>
                 )}

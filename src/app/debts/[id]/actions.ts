@@ -1,8 +1,10 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { momentIn } from "@/lib/booking/calendar";
 import { OWED_WORDS } from "@/lib/disputes/owed-words";
 import { answerObjection, cancelDebt, countHandReversal, DebtError, holdDebt, objectToDebt, sendNoticeAgain, settleOutside } from "@/lib/disputes/takeback";
+import { heldNotice } from "@/lib/disputes/takeback-words";
 import { withNotice } from "@/lib/notice";
 import { requireAdmin, requireUser } from "@/lib/session";
 
@@ -38,12 +40,18 @@ export async function objectDebtAction(formData: FormData) {
   redirect(withNotice(page, notice));
 }
 
-/** The founder holds a take-back for an objection that came by email. */
+/** The founder enters an objection that came by email, with the day and time the email arrived, typed in the founder's own time zone. */
 export async function holdDebtAction(formData: FormData) {
   const admin = await requireAdmin();
   const { id, page } = debtOf(formData, "/admin");
-  const held = await holdDebt({ debtId: id, adminId: admin.id, note: String(formData.get("note") ?? "") });
-  redirect(withNotice(page, held ? "Held. Nothing is taken until you have decided: answer the host, or call the take-back off." : "This take-back cannot be held any more: the app has started it, or it is already held, answered or ended."));
+  let notice: string;
+  try {
+    const arrivedAt = momentIn(admin.timeZone ?? "UTC", String(formData.get("arrivedAt") ?? ""));
+    notice = heldNotice(await holdDebt({ debtId: id, adminId: admin.id, note: String(formData.get("note") ?? ""), arrivedAt: arrivedAt ?? new Date(Number.NaN) }));
+  } catch (error) {
+    notice = said(error, "entering an objection");
+  }
+  redirect(withNotice(page, notice));
 }
 
 /** The founder's answer to an objection: it is taken after all, and the host is sent the answer as written. */

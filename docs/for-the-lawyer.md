@@ -79,7 +79,8 @@ company yet.
   moment the person confirms; a deleted host's earnings are sent to her payout account by
   Connect, without the usual 25-cent charge; money that cannot be sent (no working payout
   account, an open dispute) stays owed, with a reference she can claim it by. How long may
-  such money be kept, and what must she be told?
+  such money be kept, and what must she be told? (Part 19b as built, behind the switch that
+  is off: section 30.)
   **As built (plan 45, part 19; built, behind a switch that is off): the question is turned
   round.** The build charges nothing. When a person deletes their own account, every call of
   theirs that has not started is cancelled at no charge, a customer's as well as a host's,
@@ -755,9 +756,10 @@ refund request holds back. She is told once, by email and in the app, what was s
 transfer still has no clear answer 26 hours after the collection was accepted, she is told
 what is known by then, with that part named as still being checked. If nothing can be sent (her payout account is not ready,
 say), the app writes that down and tries again at its first daily round at least seven days
-later, for as long as it lasts. A collection is never started for a closed account (the
-founder's final collection is for it); one that was accepted while the account was open is
-finished, and its message written, also if the account is closed afterwards.
+later, for as long as it lasts. A collection is never started for an account the founder
+closed (the founder's final collection is for it); one that was accepted while the account was
+open is finished, and its message written, also if the account is closed afterwards. (For an
+account its owner deleted, see section 30.)
 
 - Is 12 months the right period (Host Agreement 7.7 as drafted says "[12]")?
 - The app does this today whether or not a Host Agreement has been published and accepted. The
@@ -1097,3 +1099,68 @@ was her yes (a member's booking is already fixed the same way). The person is to
 they book ("there is no waiting for an answer"). Is a yes given in advance, for one named person
 and one time, enough for the contract between the two, also when her price has changed between
 keeping the time and the booking?
+
+## 30. Settling money when a person deletes their own account (new, plan 45 part 19b, 30 November 2026)
+
+Built, behind the switch that is off (`plans/45-phone-apps/19b-settling-money.md`). What the
+build does, and what we ask:
+
+**A host's earnings she left behind.** Maya deletes her account with $29.36 ready and $31.16
+not ready yet. Once a day the app's helper sends what is ready to her own Stripe payout
+account, without her signing in and without anyone at Connect pressing anything. No collection
+charge is taken, and an amount of 25 cents or less is sent too: the Host Agreement (7.7) says
+"If your account is closed, we send what is due to your payout account without the collection
+charge." The founder's own "final collection" for an account the founder closed now follows
+the same sentence (before, it took the 25 cents). She is told by email each time, only of what
+Stripe has confirmed.
+
+- Money that cannot be sent (her payout account was never finished, or a bank dispute holds
+  the share) stays in the books as owed to her, and the app tries again every day for as long
+  as it lasts. **How long may such money be kept, and what must she be told?** (The law on
+  unclaimed property, as in section 22.) Nothing ends it today but a collection.
+- Her payout account at Stripe is left open after the deletion, so that money can still reach
+  her, and the screen and the email say so ("A payout account at Stripe stays open, so that
+  money can still reach you."). The app never closes it; the founder can, in Stripe's own
+  pages. **May Connect keep her payout account open while she owes money back, or while a
+  customer's bank can still dispute one of her payments? For how long?**
+
+**Money she owes back, after she has left.** Deleting cancels no take-back (sections 20 and
+21): the notice by email, 14 days from its arrival, then the taking at Stripe.
+
+- She can no longer press "I think this is wrong". The screen before the press and the email
+  after it tell every host: "After deleting you can still tell us that you think a take-back
+  is wrong: write to [support address] from the account's email address." The founder enters
+  such an email on the take-back's page **with the day and time it arrived**, and that moment
+  counts as the objection's, not the moment a person read it. **Is an email to support, from
+  the account's address, a fit way to object, and is "when it arrived" the right moment?**
+- An objection can be entered for as long as the take-back only has its notice, also after
+  day 14: the 14 days are the earliest day of taking, not the end of her right to object. If
+  the money was already taken and her email had arrived before Stripe took it (by Stripe's own
+  time), nothing is given back by the app: the amount goes onto a list for the founder, "taken
+  after an objection made in time: to look at, and to give back by hand if she is right".
+  **Is "a person looks at it and gives it back by hand" enough, or must the app give it back
+  at once?**
+- **May Connect keep her email address while she owes money back?** (Part 19c keeps her name
+  and address while a case of hers is open, and removes them when it is closed.)
+
+**A debt that first begins after her details are removed.** A customer's bank disputes an old
+payment of Maya's two months after her details were wiped, and wins. The notice cannot reach
+her, so the app takes nothing by itself and tells the founder. The founder's decision (30
+November 2026): **Connect carries that loss**; the founder calls the take-back off, the books
+show it as Connect's cost, and nothing of hers is kept "just in case". A dispute or a refund
+that was already under way before the wipe is still hers. **Who should carry a refund or a
+lost dispute that begins after she has left: is "Connect carries it" right, or may (or must)
+her address be kept apart for a limited time so that she can be reached?**
+
+**Money owed by hand.** In a few rare cases the app works out that somebody is owed money it
+cannot send by itself (too much was taken from a host; a customer's refund failed at Stripe
+after it had been counted as paid; a host's share was never sent because of such a refund).
+The app tells the founder, and each such amount is now also a line on a list, "Owed by
+hand". The app moves no money for these: the founder pays by hand and closes the line with a
+note. While a line that names a person is open, that person's name and address are kept, also
+past the 30 days. **Is that acceptable, and how long may such a line stay open before more
+must be done to reach the person?**
+
+**The 25-cent charge.** A collection the helper starts after 12 months for an OPEN account
+still takes the usual charge (section 22). Only a closed or deleted account's collection is
+free of it. A collection that was accepted before she deleted keeps the charge it had.

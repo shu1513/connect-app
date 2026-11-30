@@ -70,8 +70,22 @@ export const OBJECTION = { min: 10, max: 2000 } as const;
 export const canObject = (debt: { status: string }): boolean => debt.status === "told";
 /** The founder can answer an objection, or hold a take-back for one that came by email, in these states. */
 export const canAnswer = (debt: { status: string }): boolean => debt.status === "objected";
-export const canHold = (debt: { status: string }): boolean => debt.status === "told";
-/** What a take-back goes back to when Stripe did not take it: where it stood before. */
+/**
+ * The founder can enter an objection that came by email (plans/45-phone-apps/19b-settling-money.md): while the
+ * take-back only has its notice, where it is then held as by the host's own button; and once while it is being taken
+ * or after it was taken, where it is written down with the time her email arrived. Not where an objection is on
+ * record already, answered or not.
+ */
+export const canHold = (debt: { status: string; objectedAt?: Date | null }): boolean =>
+  debt.status === "told" || ((debt.status === "taking" || debt.status === "taken") && (debt.objectedAt ?? null) === null);
+/**
+ * An objection is on record and has not been answered. The time of an objection stays on the row after the founder
+ * has answered it, so "has an objection" is never the question: an answered one holds nothing a second time.
+ */
+export const objectionOpen = (debt: { objectedAt: Date | null; answeredAt: Date | null }): boolean => debt.objectedAt !== null && debt.answeredAt === null;
+/** "In time": her objection arrived before the money was taken, by Stripe's own time on the reversal (not by when Connect learned of it). */
+export const objectedInTime = (objectedAt: Date, reversedAt: Date): boolean => objectedAt.getTime() < reversedAt.getTime();
+/** What a take-back goes back to when Stripe did not take it: where it stood before. (With an objection entered meanwhile and not answered it goes to "objected": takeback.ts, backToTold.) */
 export const stateBeforeTaking = (debt: { answer: string | null }): "told" | "answered" => (debt.answer !== null ? "answered" : "told");
 
 /**

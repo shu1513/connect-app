@@ -323,7 +323,7 @@ export default async function AdminPage(props: PageProps<"/admin">) {
       <h2 className="mt-10 text-lg font-semibold">Earned and not yet collected ({formatMoney(uncollectedTotal)})</h2>
       <p className="mt-1 text-sm opacity-70">
         Hosts collect their earnings themselves, so nothing is sent until a host presses the button. This is every host&apos;s money that
-        has been charged and not sent yet, less our fee. A host whose account is closed cannot log in: run a final collection for them here.
+        has been charged and not sent yet, less our fee. A host whose account is closed cannot log in: run a final collection for them here. It sends every ready cent, without the collection charge. For a host who deleted her own account the helper does that by itself, once a day.
       </p>
       {uncollected.size === 0 ? (
         <p className="mt-3 text-sm opacity-70">Nothing is waiting to be collected.</p>

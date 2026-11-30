@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { answeredWords, cancelledWords, handCountedWords, handHeldWordsForFounder, handTwiceWords, leftoverWords, loweredWords, noRoomWordsForFounder, refundFellAwayWords, refundTotalsWordsForFounder, shareRestoredWords, refundFellAwayWordsForFounder, settledWords, notDeliveredWords, noticeAgainWords, objectedWords, refundCancelledWords, refundOwedWords, refundOwedWordsForFounder, refundRefusedWords, refundSettledWords, refundTakenWords, refundWaitingWords, refundWaitingWordsForFounder, objectedWordsForFounder, owedWords, owedWordsForFounder, refusedWords, takenWords, type DebtFacts } from "./takeback-words";
+import { answeredWords, cancelledWords, handCountedWords, handHeldWordsForFounder, handTwiceWords, heldNotice, objectionInTimeWordsForFounder, leftoverWords, loweredWords, noRoomWordsForFounder, refundFellAwayWords, refundTotalsWordsForFounder, shareRestoredWords, refundFellAwayWordsForFounder, settledWords, notDeliveredWords, noticeAgainWords, objectedWords, refundCancelledWords, refundOwedWords, refundOwedWordsForFounder, refundRefusedWords, refundSettledWords, refundTakenWords, refundWaitingWords, refundWaitingWordsForFounder, objectedWordsForFounder, owedWords, owedWordsForFounder, refusedWords, takenWords, type DebtFacts } from "./takeback-words";
 
 const facts: DebtFacts = {
   what: "the payment for your call with Ben on Monday",
@@ -300,6 +300,18 @@ describe("a reversal by hand on a take-back that had ended, and a share that was
 
   it("tells the founder, for an open one, to hold before reversing by hand another time", () => {
     expect(handHeldWordsForFounder(facts, "$1.00").text).toContain("hold the take-back on its page BEFORE you reverse anything by hand");
+  });
+
+  it("an objection entered by the founder: what the founder reads for each way it can come out", () => {
+    expect(heldNotice("held")).toContain("Nothing is taken until you have decided");
+    expect(heldNotice("recorded")).toContain("nothing is sent to Stripe again");
+    expect(heldNotice("in_time")).toContain('on the list "Owed by hand"');
+    expect(heldNotice("late")).toBe("Written down. Her email arrived after the money was taken, so nothing changes.");
+    expect(heldNotice(false)).toContain("cannot be entered here any more");
+    const told = all(objectionInTimeWordsForFounder(facts));
+    expect(told).toContain("To look at: $12.38 was taken from Ana after an objection made in time");
+    expect(told).toContain("The app gives nothing back by itself.");
+    expect(told).toContain('the list "Owed by hand"');
   });
 
   it("tells the host that the money is hers, and the founder to send it", () => {

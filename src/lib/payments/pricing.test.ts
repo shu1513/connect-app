@@ -193,6 +193,19 @@ describe("the collection charge", () => {
     expect(collectionAmounts([{ id: "a", shareCents: 10 }, { id: "b", shareCents: 15 }])).toBeNull();
     expect(collectionAmounts([{ id: "a", shareCents: 26 }])).toEqual([{ id: "a", amountCents: 1, payoutFeeCents: 25 }]);
   });
+  it("for a closed account no charge is taken: every share is sent whole, 25 cents or less too", () => {
+    expect(collectionAmounts([{ id: "a", shareCents: 2936 }], { noCharge: true })).toEqual([{ id: "a", amountCents: 2936, payoutFeeCents: 0 }]);
+    expect(collectionAmounts([{ id: "a", shareCents: 1872 }, { id: "b", shareCents: 7578 }], { noCharge: true })).toEqual([
+      { id: "a", amountCents: 1872, payoutFeeCents: 0 },
+      { id: "b", amountCents: 7578, payoutFeeCents: 0 },
+    ]);
+    expect(collectionAmounts([{ id: "a", shareCents: 20 }], { noCharge: true })).toEqual([{ id: "a", amountCents: 20, payoutFeeCents: 0 }]);
+    // Nothing is still nothing.
+    expect(collectionAmounts([], { noCharge: true })).toBeNull();
+    expect(collectionAmounts([{ id: "a", shareCents: 0 }], { noCharge: true })).toBeNull();
+    // And without being asked for, the charge is taken as always.
+    expect(collectionAmounts([{ id: "a", shareCents: 20 }], {})).toBeNull();
+  });
 });
 
 describe("bad inputs are refused, not guessed", () => {

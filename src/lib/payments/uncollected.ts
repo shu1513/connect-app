@@ -18,16 +18,25 @@
  * collection of which nothing went through starts her 24 hours, as always, and not the 12 months.
  *
  * She is told once every transfer has its answer, or, from 26 hours after the collection was
- * accepted, with what is known by then. A closed account is never touched: the founder's final
- * collection exists for it.
+ * accepted, with what is known by then. An account the founder closed is never touched: the
+ * founder's final collection exists for it.
+ *
+ * A host who deleted her own account (plans/45-phone-apps/19b-settling-money.md) is the other one
+ * the helper collects for, since she can no longer sign in and nobody at Connect should have to
+ * press for her. The same try and the same collection, with four differences: there are no 12
+ * months (she is due as soon as a share's date has come); her next try is a day after the last
+ * one, not a week; it waits for every collection of hers that has no answer, however old; and no
+ * collection charge is taken, so every ready cent is sent (the Host Agreement, section 7.7). She
+ * is told by email only.
  */
-import { and, asc, desc, eq, inArray, isNull, lte } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNotNull, isNull, lte } from "drizzle-orm";
 import { db, schema } from "@/db";
 import type { Payment, UncollectedTry } from "@/db/schema";
-import { errorSummary } from "@/lib/email";
+import { errorSummary, queueEmail } from "@/lib/email";
 import { tell } from "@/lib/messages/messages";
 import { HOME_COUNTRY } from "@/lib/profiles/countries";
 import { monthsBefore } from "@/lib/retention";
+import { SUPPORT_EMAIL } from "@/lib/terms";
 import { formatMoney } from "./access";
 import { collectEarnings, hostsWithDatedShares, lastAcceptedAt, lastCollectionThrough, oldestDatedShare, unansweredCollectionsOf, viewOfCollection } from "./collect";
 import { mayWriteAboutCollection, queueConnectWrote } from "@/lib/notifications/phone-notices";
@@ -56,6 +65,7 @@ export const TELL_ANYWAY_AFTER_MS = 26 * 3_600_000;
 const NOT_DUE = "She has collected in the last 12 months, or nothing that is ready has waited that long.";
 const TRY_OVER = "This try has already ended.";
 const NOT_ANSWERED = "A collection of hers from the last 12 months has no answer from Stripe yet. Until it has, nobody can say that she has not collected.";
+const NOT_ANSWERED_DELETED = "A collection of hers has no answer from Stripe yet. Nothing new is sent until it has.";
 
 /** The same day and time, this many months later. A day the later month does not have becomes its last day. */
 const monthsAfter = (from: Date, months: number): Date => monthsBefore(from, -months);
@@ -82,11 +92,23 @@ export function uncollectedDue(since: Date | null, now: Date): boolean {
  */
 export const blocksWhileUnanswered = (acceptedAt: Date, now: Date): boolean => !uncollectedDue(acceptedAt, now);
 
-const recentUnanswered = async (reader: Reader, hostId: string, now: Date): Promise<boolean> => (await unansweredCollectionsOf(reader, hostId)).some((acceptedAt) => blocksWhileUnanswered(acceptedAt, now));
+/**
+ * Whether a collection of hers without its answer stops a new one. For a host who deleted her account every such
+ * collection does, however old: the 12-month collection leaves the ones older than 12 months out on purpose, and a
+ * deletion's must never send on top of a transfer nobody has the answer for.
+ */
+const unansweredStops = async (reader: Reader, hostId: string, now: Date, deleted: boolean): Promise<boolean> =>
+  (await unansweredCollectionsOf(reader, hostId)).some((acceptedAt) => deleted || blocksWhileUnanswered(acceptedAt, now));
 
-/** When the next try of a host may be written down, given her latest one. */
-export function nextTryAt(lastClaimedAt: Date | null): Date | null {
-  return lastClaimedAt ? new Date(lastClaimedAt.getTime() + TRY_AGAIN_AFTER_MS) : null;
+/** When the next try of a host may be written down, given her latest one: a week later, or a day later for a host who deleted her account. */
+export function nextTryAt(lastClaimedAt: Date | null, deleted = false): Date | null {
+  return lastClaimedAt ? new Date(lastClaimedAt.getTime() + (deleted ? DAY_MS : TRY_AGAIN_AFTER_MS)) : null;
+}
+
+/** Whether this account carries the mark "deleted by its owner". The mark never comes off, so it can be read without a lock. */
+async function deletedByOwner(reader: Reader, hostId: string): Promise<boolean> {
+  const [person] = await reader.select({ deletedAt: schema.user.deletedByOwnerAt }).from(schema.user).where(eq(schema.user.id, hostId));
+  return Boolean(person?.deletedAt);
 }
 
 /**
@@ -104,18 +126,20 @@ export async function uncollectedSince(reader: Reader, hostId: string, now: Date
 /**
  * What decides, asked inside the step that accepts the collection: the try is still open, and the 12 months hold
  * for the shares that would really be sent now. Then the try is marked "collected" in that same step. Gives back
- * words of refusal, or null.
+ * words of refusal, or null. For a host who deleted her account the 12 months are not asked.
  */
-async function mayCollect(tx: Tx, tryId: string, hostId: string, now: Date, ready: Payment[]): Promise<string | null> {
+async function mayCollect(tx: Tx, tryId: string, hostId: string, now: Date, ready: Payment[], deleted: boolean): Promise<string | null> {
   const [tried] = await tx.select().from(schema.uncollectedTries).where(eq(schema.uncollectedTries.id, tryId)).for("update");
   if (!tried || tried.hostId !== hostId || tried.outcome !== null) return TRY_OVER;
   // Her own press of yesterday may have gone through at Stripe with its answer lost: no second collection, and no
   // second charge, on top of one that is not answered.
-  if (await recentUnanswered(tx, hostId, now)) return NOT_ANSWERED;
-  // Her last collection that went through is read again here: the money helper may have finished one meanwhile.
-  const oldestReady = ready.reduce<Date | null>((oldest, payment) => (payment.transferDueAt && (!oldest || payment.transferDueAt < oldest) ? payment.transferDueAt : oldest), null);
-  const since = (await lastCollectionThrough(tx, hostId)) ?? oldestReady;
-  if (!uncollectedDue(since, now)) return NOT_DUE;
+  if (await unansweredStops(tx, hostId, now, deleted)) return deleted ? NOT_ANSWERED_DELETED : NOT_ANSWERED;
+  if (!deleted) {
+    // Her last collection that went through is read again here: the money helper may have finished one meanwhile.
+    const oldestReady = ready.reduce<Date | null>((oldest, payment) => (payment.transferDueAt && (!oldest || payment.transferDueAt < oldest) ? payment.transferDueAt : oldest), null);
+    const since = (await lastCollectionThrough(tx, hostId)) ?? oldestReady;
+    if (!uncollectedDue(since, now)) return NOT_DUE;
+  }
   await tx.update(schema.uncollectedTries).set({ outcome: "collected", reason: null, endedAt: now }).where(eq(schema.uncollectedTries.id, tryId));
   return null;
 }
@@ -123,7 +147,8 @@ async function mayCollect(tx: Tx, tryId: string, hostId: string, now: Date, read
 /**
  * Writes a try down for this host, with her row locked, if one seems due: her account is open, the 12 months
  * hold by the dates her shares carry, her 24 hours are over, her last try is a week old and none is still
- * running. Gives back the try, or null.
+ * running. For a host who deleted her account: a share's date has come, her 24 hours are over, her last try is a
+ * day old and none is still running. Gives back the try, or null.
  */
 export async function claimTry(hostId: string, at?: Date): Promise<UncollectedTry | null> {
   // Her settings row is the lock every collection of hers takes. It is made on first use.
@@ -131,18 +156,21 @@ export async function claimTry(hostId: string, at?: Date): Promise<UncollectedTr
   return db.transaction(async (tx) => {
     await tx.select({ userId: schema.hostSettings.userId }).from(schema.hostSettings).where(eq(schema.hostSettings.userId, hostId)).for("update");
     const now = at ?? new Date();
-    const [person] = await tx.select({ closedAt: schema.user.closedAt }).from(schema.user).where(eq(schema.user.id, hostId));
-    if (!person || person.closedAt) return null;
+    const [person] = await tx.select({ closedAt: schema.user.closedAt, deletedAt: schema.user.deletedByOwnerAt }).from(schema.user).where(eq(schema.user.id, hostId));
+    if (!person) return null;
+    const deleted = person.deletedAt !== null;
+    // An account the founder closed is the founder's to collect for. One its owner deleted goes on.
+    if (person.closedAt && !deleted) return null;
     const since = await uncollectedSince(tx, hostId, now);
-    if (!since || !uncollectedDue(since, now)) return null;
-    // A recent collection without its answer: no try is written, and the next round looks again (by then the
-    // money helper has usually found the answer).
-    if (await recentUnanswered(tx, hostId, now)) return null;
+    if (!since || (!deleted && !uncollectedDue(since, now))) return null;
+    // A collection without its answer: no try is written, and the next round looks again (by then the money
+    // helper has usually found the answer).
+    if (await unansweredStops(tx, hostId, now, deleted)) return null;
     // Within her 24 hours a collection would be refused. No try is written: the next round looks again.
     const again = canCollectAgainAt(await lastAcceptedAt(tx, hostId));
     if (again && now < again) return null;
     const [last] = await tx.select().from(schema.uncollectedTries).where(eq(schema.uncollectedTries.hostId, hostId)).orderBy(desc(schema.uncollectedTries.claimedAt)).limit(1);
-    if (last && (last.outcome === null || now < nextTryAt(last.claimedAt)!)) return null;
+    if (last && (last.outcome === null || now < nextTryAt(last.claimedAt, deleted)!)) return null;
     const [made] = await tx.insert(schema.uncollectedTries).values({ hostId, claimedAt: now, uncollectedSince: since }).returning();
     return made;
   });
@@ -167,11 +195,22 @@ async function endWithNothing(tryId: string, reason: string): Promise<void> {
 
 /**
  * Runs a try: the same collection her own button makes, under the try's id, for an open account only, and only
- * if `mayCollect` says so at the last moment.
+ * if `mayCollect` says so at the last moment. For a host who deleted her account it is not "an open account
+ * only", and it asks for no collection charge.
  */
 export async function runTry(tried: Pick<UncollectedTry, "id" | "hostId" | "claimedAt">, at?: Date): Promise<void> {
   try {
-    await collectEarnings({ collectionId: tried.id, hostId: tried.hostId, startedBy: null, now: at, openAccountOnly: true, onlyIf: (tx, now, ready) => mayCollect(tx, tried.id, tried.hostId, now, ready) });
+    // (Someone who deletes her account in this very moment is still refused as "closed" by the step below; her
+    // next try, a day later, is then a deletion's.)
+    const deleted = await deletedByOwner(db, tried.hostId);
+    await collectEarnings({
+      collectionId: tried.id,
+      hostId: tried.hostId,
+      startedBy: null,
+      now: at,
+      ...(deleted ? { noCharge: true } : { openAccountOnly: true }),
+      onlyIf: (tx, now, ready) => mayCollect(tx, tried.id, tried.hostId, now, ready, deleted),
+    });
   } catch (error) {
     // A refusal before anything was accepted: nothing was sent and no charge was taken. (If this try's collection
     // is there all the same, another runner made it, and the try says so.)
@@ -188,14 +227,17 @@ export async function runTry(tried: Pick<UncollectedTry, "id" | "hostId" | "clai
 
 /**
  * The daily round: every host with an open account who seems not to have collected for 12 months gets a try, and
- * it is run. One host's failure never stops the others.
+ * it is run. So does every host who deleted her account and has a share whose date has come. One host's failure
+ * never stops the others.
  */
 export async function collectUncollected(at?: Date, only?: OnlyHosts): Promise<void> {
   const hostIds = (await hostsWithDatedShares(at ?? new Date())).filter((id) => !only || only.hostIds.includes(id));
+  // The ones who deleted their account, read first: the quick 12-month look below would pass them over.
+  const deleted = new Set(hostIds.length > 0 ? (await db.select({ id: schema.user.id }).from(schema.user).where(and(inArray(schema.user.id, hostIds), isNotNull(schema.user.deletedByOwnerAt)))).map((row) => row.id) : []);
   for (const hostId of hostIds) {
     try {
       // Looked at without her lock first, so that a host who is not due costs two small questions and no lock.
-      if (!uncollectedDue(await uncollectedSince(db, hostId, at ?? new Date()), at ?? new Date())) continue;
+      if (!deleted.has(hostId) && !uncollectedDue(await uncollectedSince(db, hostId, at ?? new Date()), at ?? new Date())) continue;
       const tried = await claimTry(hostId, at);
       if (tried) await runTry(tried, at);
     } catch (error) {
@@ -244,6 +286,9 @@ export async function followUpUncollected(at?: Date, only?: OnlyHosts): Promise<
  * Tells the host what her collection really did, once: when every share of it has its answer, or, from 26 hours
  * after the collection was accepted, with what is known by then (what has no answer is named as such, a charge
  * too). Gives back whether she was told now.
+ *
+ * A host who deleted her account is told by email only, straight to her address (the usual wrapper writes a message
+ * for a page she can no longer open): no entry under "Messages", no link into the app, nothing to a phone.
  */
 export async function tellOfTry(tryId: string, now: Date = new Date()): Promise<boolean> {
   return db.transaction(async (tx) => {
@@ -255,7 +300,7 @@ export async function tellOfTry(tryId: string, now: Date = new Date()): Promise<
     const view = await viewOfCollection(collection, tx);
     // A share that only carries the charge has no cents "being checked", and is unanswered all the same.
     if (view.unanswered > 0 && now.getTime() - collection.acceptedAt.getTime() < TELL_ANYWAY_AFTER_MS) return false;
-    const [host] = await tx.select({ id: schema.user.id, email: schema.user.email }).from(schema.user).where(eq(schema.user.id, tried.hostId));
+    const [host] = await tx.select({ id: schema.user.id, email: schema.user.email, deletedAt: schema.user.deletedByOwnerAt }).from(schema.user).where(eq(schema.user.id, tried.hostId));
     const [profile] = await tx.select({ country: schema.hostProfiles.country }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, tried.hostId));
     const money = (cents: number) => (cents > 0 ? formatMoney(cents) : null);
     const told = uncollectedWords({
@@ -265,11 +310,18 @@ export async function tellOfTry(tryId: string, now: Date = new Date()): Promise<
       checking: money(view.checkingCents),
       checkingCharge: money(view.checkingFeeCents),
       abroad: Boolean(profile) && profile.country !== HOME_COUNTRY,
+      deleted: host.deletedAt !== null,
     });
     const key = `uncollected:${tried.id}:host:${host.id}`;
-    const written = await tell(tx, { to: host, key, subject: told.subject, text: told.text, path: "/host" });
-    // Her phones too, unless the collection held nothing the apps may point to (plan 45, part 12, decision 2a).
-    if (written && (await mayWriteAboutCollection(tx, collection.id))) await queueConnectWrote(tx, { to: host.id, key, cause: "collection", aboutId: collection.id });
+    if (host.deletedAt) {
+      // (Part 19c: once her details are removed, the address on her row is a made-up one. From then on nothing is
+      // sent here, and the try is still marked as told.)
+      await queueEmail(tx, { to: host.email, key, subject: told.subject, text: `${told.text}\n\n—\nConnect · questions: ${SUPPORT_EMAIL}` });
+    } else {
+      const written = await tell(tx, { to: host, key, subject: told.subject, text: told.text, path: "/host" });
+      // Her phones too, unless the collection held nothing the apps may point to (plan 45, part 12, decision 2a).
+      if (written && (await mayWriteAboutCollection(tx, collection.id))) await queueConnectWrote(tx, { to: host.id, key, cause: "collection", aboutId: collection.id });
+    }
     await tx.update(schema.uncollectedTries).set({ toldAt: now }).where(eq(schema.uncollectedTries.id, tried.id));
     return true;
   });

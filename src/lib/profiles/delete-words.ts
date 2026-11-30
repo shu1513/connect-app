@@ -27,9 +27,14 @@ export const DELETE_WORDS = {
   photo: "Your photo is deleted.",
   signedOut: "You are signed out everywhere and cannot sign in again.",
 
-  // ---- A host's earnings she has not collected: two true totals, and nothing about where they came from.
-  // (Part 19b gives this sentence its second half: what is sent by itself afterwards.)
-  earnings: (ready: string, waiting: string) => `Earnings you have not collected: ${ready} ready and ${waiting} not ready yet. Collect what is ready first, under "Your earnings".`,
+  // ---- A host's earnings she has not collected: two true totals, and nothing about where they came from. Then what
+  // happens to what she leaves (part 19b): the helper sends it by itself, whole; or, while her payout account is not
+  // ready, nothing can be sent.
+  earnings: (ready: string, waiting: string, payoutReady: boolean) =>
+    `Earnings you have not collected: ${ready} ready and ${waiting} not ready yet. ` +
+    (payoutReady
+      ? 'Collect what is ready first, under "Your earnings". What you leave is sent to your payout account at Stripe by itself once it is ready, without the collection charge.'
+      : 'Your payout account at Stripe is not ready, so nothing can be sent to you. Finish it first, under "Getting paid".'),
   toEarnings: "Your earnings",
 
   // ---- "Cancel within 14 days": the membership's own words come first (member-words.ts); one of these follows them.
@@ -45,11 +50,16 @@ export const DELETE_WORDS = {
     "If Connect has asked you to choose or answer something by a deadline, do it on the website first. A choice you already made stands. Where you do not choose in time, Connect answers for you.",
   ],
 
+  // ---- For every host alike, after the sentences for everyone: she can still object once she can no longer sign in (part 19b).
+  objectLater: (supportEmail: string) => `After deleting you can still tell us that you think a take-back is wrong: write to ${supportEmail} from the account's email address.`,
+
   // ---- What is removed, and when. (Part 19c, which does the removing, gives these their final words.)
   wiped: [
     "Within 30 days we remove your name, your email address, your photo and what you wrote.",
     "Records of your calls and payments are kept without your name, as the privacy page says.",
     "If money of yours or a bank dispute is still open then, your name, your email address and the records of that payment are kept until it is closed.",
+    // Two things kept apart (part 19b): the cards go, the payout account stays.
+    "Your saved cards are removed at Stripe. A payout account at Stripe stays open, so that money can still reach you.",
   ],
 
   // ---- The form.
@@ -83,8 +93,19 @@ export const DELETE_WORDS = {
  * says what the screen said, in the past tense, and gives the account's own number as a reference
  * to name when writing to support later. It says the photo is deleted only when one was. (The second
  * email it promises, when the details are removed, is part 19c's: the switch stays off until that is merged.)
+ *
+ * A host also reads what happens to earnings she left, in general words with no amounts, and how to
+ * object to a take-back now that she cannot sign in (part 19b).
  */
-export function deletedEmail(input: { name: string; reference: string; supportEmail: string; /** A photo of theirs was deleted at the lock. False for someone with none, and for one Connect removed and kept for a report. */ photoDeleted: boolean }): { subject: string; text: string } {
+export function deletedEmail(input: {
+  name: string;
+  reference: string;
+  supportEmail: string;
+  /** A photo of theirs was deleted at the lock. False for someone with none, and for one Connect removed and kept for a report. */
+  photoDeleted: boolean;
+  /** They had a host profile. */
+  host?: boolean;
+}): { subject: string; text: string } {
   return {
     subject: "You deleted your Connect account",
     text:
@@ -92,7 +113,12 @@ export function deletedEmail(input: { name: string; reference: string; supportEm
       "You deleted your Connect account. It is closed, and nobody can sign in to it.\n\n" +
       `Requests that were waiting are ended, and calls that had not started are cancelled at no charge to anyone. Memberships you were part of have ended.${input.photoDeleted ? " Your photo is deleted." : ""}\n\n` +
       "Deleting your account cancelled no money you owe and stopped no bank dispute. A payment made in the past can still be disputed by a customer's bank.\n\n" +
+      (input.host
+        ? "Earnings you had not collected are sent to your payout account at Stripe by themselves once they are ready, without the collection charge. An email tells you each time. " +
+          `You can still tell us that you think a take-back is wrong: write to ${input.supportEmail} from the account's email address.\n\n`
+        : "") +
       "Your details are removed within 30 days. If money of yours or a bank dispute is still open then, your name, your email address and the records of that payment are kept until it is closed. A second email tells you when we have finished removing your details.\n\n" +
+      "Your saved cards are removed at Stripe. A payout account at Stripe stays open, so that money can still reach you.\n\n" +
       `If you write to us about this account, name this reference: ${input.reference}\n\n` +
       `—\nConnect · questions: ${input.supportEmail}`,
   };
