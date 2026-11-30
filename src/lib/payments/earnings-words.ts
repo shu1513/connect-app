@@ -1,0 +1,135 @@
+/**
+ * A host's earnings, in words: the sentences of the website's earnings box on the Hosting page, of
+ * the paragraph of rules above it, and of what "Collect earnings" answers, that the phone app says
+ * too (plans/45-phone-apps/16-a-hosts-earnings.md). One file, so that the two cannot drift apart.
+ *
+ * Only what the apps may say is here. The website's own pieces for money that the apps never name
+ * (they show it as "other earnings", an amount and nothing more) stay written in the website's
+ * page, and the app's door cannot read them from here. The test of this file reads this very file
+ * for those names and must find none, so nothing of that kind is written here, in a note either.
+ */
+
+export const EARNINGS_WORDS = {
+  title: "Your earnings",
+  // Above the box on the website's Hosting page, for a host whose payout account is ready.
+  rules:
+    "You collect your earnings yourself, with the button below. The money for a call is ready 24 hours after the call ends, once the customer's payment has gone through. If the customer asks for a refund, it is ready 2 days after the call at the earliest, and only once you have answered them. You can collect once every 24 hours. Our fee is 4.9% plus 30 cents per paid call (1.5% more when the customer's card is from outside the United States), and 25 cents each time you collect.",
+  rulesAbroad:
+    "Your earnings are counted in US dollars. When you collect, Stripe turns them into your own money at its exchange rate of that moment, and pays your bank. What that exchange costs is in Stripe's rate.",
+  // What "Ready to collect" is made of, beside the count of calls.
+  expiredPiece: "expired member time",
+  // Why she cannot collect right now. One of these at most is said.
+  tooLittle: "That is not more than the 25-cent collection charge, so there is nothing to collect yet.",
+  payoutNotReady: "Your payout account at Stripe is not ready yet (see above). Once it is, you can collect this.",
+  /** Followed by the moment and a full stop. */
+  collectAgain: "You can collect again from",
+  collectButton: "Collect earnings",
+  // The lines under "Not ready yet".
+  /** Followed by the moment the call starts. */
+  callOn: "Call on",
+  addedTime: " (added time)",
+  expiredTime: "Expired member time",
+  /** Followed by the moment the month ends. */
+  monthTo: ", month to",
+  // Why a line is not ready, beside its amount.
+  /** Followed by the moment. */
+  readyOn: "ready on",
+  refundOnItsWay: "a refund is on its way",
+  request: "waiting for your answer to a refund request",
+  answerApplying: "your answer to a refund request is being applied",
+  beingSent: "being checked with Stripe",
+  disputeOpen: "the customer's bank is disputing this charge",
+  disputeLost: "the customer's bank decided for the customer on this charge",
+  notYet: "not ready yet",
+  /** Followed by the moment and a colon. */
+  lastHead: "Your last collection, on",
+  // Under the box.
+  afterHome: "After we send it, Stripe pays your bank on its own schedule. Your first payout from Stripe typically takes 7 to 14 days; Stripe shows you its own estimate.",
+  afterAbroad:
+    "The amounts here are in US dollars, as we send them. Stripe turns them into your own money and pays your bank on its own schedule; your Stripe dashboard shows what arrived and when it is paid.",
+  // What a press answers on the website.
+  accepted: 'Your collection was accepted. What was sent is shown under "Getting paid".',
+  /** Added to a refusal: a press that was refused was refused before anything was accepted. */
+  nothingSent: " Nothing was sent and no charge was taken.",
+  notConfirmed: 'We could not confirm what happened. Look under "Getting paid": if a collection is shown there, it was made and you do not need to press again.',
+
+  // Said by the phone app only.
+  /** Everything the app does not name, in the caption of what is ready and as one line of what is not. */
+  otherPiece: "other earnings",
+  otherLine: "Other earnings",
+  payoutNotReadyApp: "Your payout account at Stripe is not ready yet. Once it is, you can collect this.",
+  /** For a press that cannot be taken at this moment, whatever the reason inside: it never says what the reason is about. */
+  notNow: "Collecting is not possible right now. Please try again in a few minutes.",
+  acceptedApp: "Your collection was accepted. What was sent is shown below.",
+  /** An older collection on the screen proves nothing about this press, so the sentence points at the moment of the last one. */
+  notConfirmedApp: 'We could not confirm what happened. Look at the time of "Your last collection" below: if it is from just now, your collection was made and you do not need to press again.',
+  no: "Not now",
+  toPayouts: "Getting paid: your payout account",
+  news: "There is news about one of your past payments. See your messages on the website.",
+  statement: "Your yearly statement is on the website.",
+} as const;
+
+/**
+ * Why a press is refused before anything is accepted, in the four cases a host can wait out or do
+ * something about. The collection itself refuses with these; the website shows them as they are,
+ * and they are the only refusals of a collection that the app is sent as they are.
+ */
+export const COLLECT_REFUSALS = {
+  payout: "The payout account at Stripe is not ready yet, so nothing can be collected.",
+  tooSoon: "Earnings were already collected in the last 24 hours.",
+  nothing: "Nothing is ready to collect right now.",
+  tooLittle: "What is ready is not more than the 25-cent collection charge, so there is nothing to collect yet.",
+} as const;
+
+/** "Ready to collect: $29.36". */
+export const readyWords = (amount: string): string => `Ready to collect: ${amount}`;
+
+/** "1 call", "2 calls": calls, not payments, so a call that was made longer counts once. */
+export const callsPiece = (calls: number): string => `${calls} ${calls === 1 ? "call" : "calls"}`;
+
+/** What stands behind the amount that is ready: " (from 2 calls and expired member time)". Nothing when there are no pieces. */
+export function fromWords(pieces: readonly string[]): string {
+  if (pieces.length === 0) return "";
+  return ` (from ${pieces.length > 1 ? `${pieces.slice(0, -1).join(", ")} and ${pieces.at(-1)}` : pieces[0]})`;
+}
+
+/** Beside the button: what a press sends, each amount written out ("$29.36"). */
+export function collectWords(facts: { ready: string; charge: string; sent: string; abroad: boolean }): string {
+  return `${facts.ready}, less the ${facts.charge} collection charge: ${facts.sent} will be sent to your Stripe payout account. Stripe then pays your bank${facts.abroad ? ", in your own money at its exchange rate of that moment" : ""}.`;
+}
+
+/** "Not ready yet: $31.16". */
+export const waitingWords = (amount: string): string => `Not ready yet: ${amount}`;
+
+/** A collection as it stands, in the amounts this file needs of it. */
+export type CollectionFacts = {
+  sentCents: number;
+  feeCents: number;
+  checkingCents: number;
+  checkingFeeCents: number;
+  unanswered: number;
+  refusedCents: number;
+  /** Who started it. Only "helper" (Connect, after 12 months without a collection) changes a sentence. */
+  startedAs: string;
+};
+
+/**
+ * What a host's last collection really did, after "Your last collection, on [time]:". Only what
+ * is known: what Stripe confirmed is "sent", what has no clear answer is "being checked", and what
+ * did not go "was not sent in this collection", without a reason the record may not hold.
+ */
+export function lastCollectionWords(last: CollectionFacts, money: (cents: number) => string): string {
+  let words =
+    last.sentCents > 0 || last.feeCents > 0
+      ? `${money(last.sentCents)} sent to your Stripe payout account${last.feeCents > 0 ? `, after the ${money(last.feeCents)} collection charge` : ""}.`
+      : last.unanswered > 0
+        ? "Nothing is confirmed as sent yet."
+        : "Nothing was sent, and no collection charge was taken.";
+  // A collection Connect started needs no "do not press again": she did not press.
+  if (last.checkingCents > 0) words += ` ${money(last.checkingCents)} is being checked.${last.startedAs === "helper" ? "" : " You do not need to press again."}`;
+  // A share that only carries the charge: nothing of it is "being checked" in cents, and the charge is not known yet.
+  if (last.checkingCents === 0 && last.checkingFeeCents > 0) words += ` The collection charge of ${money(last.checkingFeeCents)} is still being checked.`;
+  // What is hers to collect now is in the lists above it: a refund or a dispute can have changed a share since.
+  if (last.refusedCents > 0) words += ` ${money(last.refusedCents)} was not sent in this collection.`;
+  return words;
+}

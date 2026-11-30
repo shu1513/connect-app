@@ -8,6 +8,7 @@ import { db, schema } from "@/db";
 import { setVerifiedOnly } from "@/lib/booking/bookings";
 import { withNotice } from "@/lib/notice";
 import { collectEarnings } from "@/lib/payments/collect";
+import { EARNINGS_WORDS } from "@/lib/payments/earnings-words";
 import { ensurePayoutAccount, payoutSetupLink, PayoutSetupError, publicAppUrl } from "@/lib/payments/hosts";
 import { MoneyError } from "@/lib/payments/operations";
 import { PAYOUT_WORDS } from "@/lib/payments/payout-words";
@@ -73,14 +74,14 @@ export async function collectEarningsAction(formData: FormData) {
   let notice: string;
   try {
     await collectEarnings({ collectionId: String(formData.get("collectionId") ?? ""), hostId: user.id, startedBy: user.id });
-    notice = "Your collection was accepted. What was sent is shown under \"Getting paid\".";
+    notice = EARNINGS_WORDS.accepted;
   } catch (error) {
     // A MoneyError is a refusal before anything was accepted. Anything else may have happened after
     // acceptance (even a lost answer from the database), so it must not claim that nothing was sent.
-    if (error instanceof MoneyError) notice = `${error.message} Nothing was sent and no charge was taken.`;
+    if (error instanceof MoneyError) notice = `${error.message}${EARNINGS_WORDS.nothingSent}`;
     else {
       console.error("[payments] collecting earnings failed", error);
-      notice = "We could not confirm what happened. Look under \"Getting paid\": if a collection is shown there, it was made and you do not need to press again.";
+      notice = EARNINGS_WORDS.notConfirmed;
     }
   }
   redirect(`${withNotice("/host", notice)}#paid`);

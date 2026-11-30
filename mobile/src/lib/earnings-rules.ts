@@ -1,0 +1,45 @@
+/**
+ * The plain logic of the app's screen "Your earnings"
+ * (plans/45-phone-apps/16-a-hosts-earnings.md): checking the server's answer before the screen
+ * reads it, and choosing what to say after a press. No phone in it, so it can be tested on its own.
+ *
+ * No rule about money is here: no charge, no 24 hours, no amount. The app shows the server's
+ * sentences and totals as they come.
+ */
+import type { AppEarnings, AppPart } from "../../../src/lib/app-door/types";
+import type { Answer } from "./api-rules";
+
+const isThing = (value: unknown): value is Record<string, unknown> => value !== null && typeof value === "object" && !Array.isArray(value);
+const isText = (value: unknown): value is string => typeof value === "string";
+const isTextOrNull = (value: unknown): value is string | null => value === null || typeof value === "string";
+const isTexts = (value: unknown): value is string[] => Array.isArray(value) && value.every(isText);
+// (A part is drawn by what it carries: stressed words where it has "bold", else a moment.)
+const isPart = (value: unknown): value is AppPart => isText(value) || (isThing(value) && ("bold" in value ? isText(value.bold) : isText(value.time) && !Number.isNaN(Date.parse(value.time))));
+const isSentence = (value: unknown): value is AppPart[] => Array.isArray(value) && value.every(isPart);
+
+/** Whether the server's answer about a host's earnings is whole: either the sentence for "no earnings box", or the box. Anything else is treated as not reached. */
+export function isEarnings(value: unknown): value is AppEarnings {
+  if (!isThing(value) || !isText(value.title) || !isTextOrNull(value.lastKnown) || !isTextOrNull(value.none) || !isTextOrNull(value.toPayouts) || !isTextOrNull(value.statement)) return false;
+  const { box } = value;
+  // One of the two, never both and never neither: a screen with nothing on it would look like "no earnings".
+  if (box === null) return isText(value.none) && value.none !== "";
+  if (value.none !== null || !isThing(box)) return false;
+  if (!isTexts(box.rules) || !isSentence(box.ready) || box.ready.length === 0 || !(box.why === null || isSentence(box.why)) || !(box.last === null || isSentence(box.last)) || !isTextOrNull(box.news) || !isText(box.after)) return false;
+  const { collect, waiting } = box;
+  // A button is only drawn with everything it needs: its number, its sentence, both answers' words, and what to say when no answer comes.
+  if (collect !== null && !(isThing(collect) && isText(collect.id) && collect.id !== "" && isText(collect.words) && collect.words !== "" && isText(collect.button) && isText(collect.no) && isText(collect.notKnown) && collect.notKnown !== "")) return false;
+  if (waiting !== null && !(isThing(waiting) && isSentence(waiting.words) && Array.isArray(waiting.lines) && waiting.lines.every((line) => isThing(line) && isSentence(line.words) && isTextOrNull(line.callId)))) return false;
+  return true;
+}
+
+/**
+ * What the screen says after a press of "Collect earnings". The server's own sentence when it
+ * answered: that the collection was accepted, why it was refused, or that nobody can say what
+ * happened. When no answer came back, or one that cannot be read, the press may or may not have
+ * been taken: then the sentence the server handed over with the button for exactly that
+ * (`notKnown`) is said, never "it was collected" and never "try again".
+ */
+export function saidAfterPress(answer: Answer<{ said?: unknown }>, notKnown: string): string {
+  if (answer.ok) return isText(answer.data?.said) && answer.data.said !== "" ? answer.data.said : notKnown;
+  return answer.code === "unreachable" ? notKnown : answer.message;
+}

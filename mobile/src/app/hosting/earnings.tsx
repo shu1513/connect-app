@@ -1,0 +1,167 @@
+import { router, useFocusEffect } from "expo-router";
+import { useCallback, useRef, useState } from "react";
+import { Pressable } from "react-native";
+import type { AppEarnings, AppEarningsCollected } from "../../../../src/lib/app-door/types";
+import { ask } from "@/lib/api";
+import { UNREACHABLE } from "@/lib/api-rules";
+import { isEarnings, saidAfterPress } from "@/lib/earnings-rules";
+import { useWatch } from "@/lib/here";
+import { useOpening } from "@/lib/opening";
+import { BackLink, Button, Card, Loading, Notice, Page, Problem, Title, Words } from "@/ui/pieces";
+import { Sentence } from "@/ui/sentence";
+
+/**
+ * "Your earnings" (plans/45-phone-apps/16-a-hosts-earnings.md): what a host has earned and not
+ * collected yet, the button to collect it, and what her last collection really did, as the
+ * website's Hosting page shows it.
+ *
+ * Every amount and every sentence is the server's; nothing about money is worked out on the
+ * phone. Whenever this screen comes to the front it asks the server afresh. A press sends the
+ * number that came with the button, says what the server answered, and reads everything again:
+ * what stands on the screen afterwards is whatever that reading says.
+ */
+export default function HostEarningsScreen() {
+  const { refresh: askOpening } = useOpening();
+  const [page, setPage] = useState<AppEarnings | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
+  const [said, setSaid] = useState<string | null>(null);
+  // "Collect earnings" was pressed once and the app is asking once more: a touch by mistake must not move money.
+  const [asking, setAsking] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [pulling, setPulling] = useState(false);
+  const watch = useWatch();
+  const newest = useRef(0);
+  const busy = useRef(false);
+
+  /**
+   * Asks how her earnings stand. `afresh` when the screen comes to the front: what was shown before is taken
+   * down while the answer is on its way, so an amount from an earlier visit never stands beside the button.
+   */
+  const read = useCallback(async (afresh = false) => {
+    const mine = ++newest.current;
+    if (afresh) {
+      setPage(null);
+      setProblem(null);
+    }
+    const answer = await ask<AppEarnings>("/api/app/hosting/earnings");
+    if (mine !== newest.current) return;
+    // The question is about the amounts that were on the screen: with a new reading it is asked anew.
+    setAsking(false);
+    if (answer.ok && isEarnings(answer.data)) {
+      setPage(answer.data);
+      setProblem(null);
+    } else {
+      // What was shown before may no longer be so: it is not left standing as if it were.
+      setPage(null);
+      setProblem(answer.ok ? UNREACHABLE : answer.message);
+      if (!answer.ok && answer.code !== "unreachable") void askOpening();
+    }
+  }, [askOpening]);
+
+  useFocusEffect(
+    useCallback(() => {
+      // What an earlier visit's press answered belongs to that visit.
+      setSaid(null);
+      void read(true);
+    }, [read]),
+  );
+
+  /** The press after "are you sure": sends the collection's number, says what came back, and reads again. */
+  async function collect(id: string, notKnown: string) {
+    // Two quick presses are one request. (The same number is one collection in any case.)
+    if (busy.current) return;
+    busy.current = true;
+    const still = watch();
+    setSending(true);
+    setSaid(null);
+    // The server sends the shares before it answers, which can take longer than the app usually waits.
+    const answer = await ask<AppEarningsCollected>("/api/app/hosting/earnings/collect", { body: { collectionId: id }, slow: true });
+    const words = saidAfterPress(answer, notKnown);
+    // Whatever came back, or nothing: what the server now says is what the screen shows.
+    await read();
+    // Said once the screen shows how things stand now, and only on the visit the press was made in.
+    if (still()) setSaid(words);
+    busy.current = false;
+    setSending(false);
+  }
+
+  const back = () => (router.canGoBack() ? router.back() : router.replace("/hosting"));
+  const box = page?.box ?? null;
+  return (
+    <Page
+      said={said}
+      refreshing={pulling}
+      onRefresh={() => {
+        // Not while a press is under way: its own reading must be the newest.
+        if (busy.current) return;
+        setPulling(true);
+        void read().finally(() => setPulling(false));
+      }}
+    >
+      <BackLink onBack={back} />
+      <Title>{page?.title ?? "Your earnings"}</Title>
+      {said ? <Notice>{said}</Notice> : null}
+      {page ? (
+        <>
+          {page.lastKnown ? <Notice>{page.lastKnown}</Notice> : null}
+          {page.none ? <Words>{page.none}</Words> : null}
+          {box ? (
+            <>
+              {box.rules.map((one) => (
+                <Words key={one} soft>
+                  {one}
+                </Words>
+              ))}
+              <Sentence parts={box.ready} />
+              {box.why ? <Sentence parts={box.why} soft /> : null}
+              {box.collect ? (
+                asking ? (
+                  // Asked once more, in the page, with the same sentence and its amounts.
+                  <Card>
+                    <Words>{box.collect.words}</Words>
+                    <Button label={box.collect.button} busy={sending} onPress={() => void collect(box.collect!.id, box.collect!.notKnown)} />
+                    <Button label={box.collect.no} kind="plain" disabled={sending} onPress={() => setAsking(false)} />
+                  </Card>
+                ) : (
+                  <>
+                    <Words>{box.collect.words}</Words>
+                    <Button label={box.collect.button} onPress={() => setAsking(true)} />
+                  </>
+                )
+              ) : null}
+            </>
+          ) : null}
+          {/* Only when the payout account is the reason she cannot collect. */}
+          {page.toPayouts ? <Button label={page.toPayouts} kind="plain" onPress={() => router.push("/hosting/payouts")} /> : null}
+          {box ? (
+            <>
+              {box.waiting ? (
+                <Card>
+                  <Sentence parts={box.waiting.words} />
+                  {box.waiting.lines.map((line, index) =>
+                    line.callId ? (
+                      // A call's line leads to that call's results. Nothing leads anywhere from another line.
+                      <Pressable key={index} accessibilityRole="link" onPress={() => router.push({ pathname: "/results", params: { call: line.callId! } })}>
+                        <Sentence parts={line.words} />
+                      </Pressable>
+                    ) : (
+                      <Sentence key={index} parts={line.words} />
+                    ),
+                  )}
+                </Card>
+              ) : null}
+              {box.last ? <Sentence parts={box.last} /> : null}
+              {box.news ? <Notice>{box.news}</Notice> : null}
+              <Words soft>{box.after}</Words>
+            </>
+          ) : null}
+          {page.statement ? <Words soft>{page.statement}</Words> : null}
+        </>
+      ) : problem ? (
+        <Problem words={problem} onRetry={() => void read()} />
+      ) : (
+        <Loading />
+      )}
+    </Page>
+  );
+}

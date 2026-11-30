@@ -1768,6 +1768,22 @@ export async function debtsOfHost(hostId: string, takenShown = 10): Promise<Arra
   return [...open.filter((row) => !settled.has(row.id)), ...taken].map((row) => ({ ...row, path: pageOfDebt(row) }));
 }
 
+/**
+ * Whether this host has any take-back that `debtsOfHost` can show (so none that was called off and none that
+ * owes nothing) about a share of one of these kinds. A yes or a no, for the phone app's one sentence
+ * (plans/45-phone-apps/16-a-hosts-earnings.md): no order and no limit, so that newer take-backs about other
+ * shares never push the answer out. The kind is the kind of the share the take-back itself names.
+ */
+export async function hasDebtAbout(hostId: string, kinds: readonly string[]): Promise<boolean> {
+  const [found] = await db
+    .select({ id: debts.id })
+    .from(debts)
+    .innerJoin(schema.payments, eq(schema.payments.id, debts.paymentId))
+    .where(and(eq(debts.hostId, hostId), inArray(debts.status, [...RESERVED, "taking", "taken", "settled"]), inArray(schema.payments.kind, [...kinds])))
+    .limit(1);
+  return Boolean(found);
+}
+
 /** One take-back for its own page: the row, what it comes from, and the words for the payment as this reader calls it. Null when it is not there. */
 export async function debtForPage(debtId: string, role: "host" | "founder", reader: { timeZone: string | null }): Promise<{ debt: HostDebt; cause: Cause; what: string; hostName: string; customerName: string } | null> {
   const [debt] = await db.select().from(debts).where(eq(debts.id, debtId));

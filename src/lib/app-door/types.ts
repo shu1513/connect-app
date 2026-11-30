@@ -1463,6 +1463,55 @@ export type AppHostingPayouts = { title: string; words: string; lastKnown: strin
 export type AppHostingPayoutsStart = { url: string };
 
 // ---------------------------------------------------------------------------
+// A host's earnings (plans/45-phone-apps/16-a-hosts-earnings.md)
+// ---------------------------------------------------------------------------
+
+/**
+ * One line of what is not ready yet: a call, expired member time, or everything else together as
+ * "Other earnings". `callId` only on a call's line, so that the app can open that call's results;
+ * nothing leads anywhere from another line.
+ */
+export type AppEarningsLine = { words: AppPart[]; callId: string | null };
+
+/**
+ * What the website's earnings box tells a host, for the app's screen "Your earnings". Every amount
+ * is a true total and every sentence is the server's: the app holds no rule about money.
+ *
+ * Either `none` (there is no box: paid calls are switched off, or no payout account was begun) or
+ * `box`. `lastKnown` is said when Stripe could not be asked about the payout account just now, so
+ * what is shown rests on what Connect last knew. `toPayouts` is the label of the way to the payout
+ * screen, there only when the payout account is the reason she cannot collect.
+ *
+ * Inside the box: `rules` (how collecting works, for a host whose payout account is ready);
+ * `ready` (the one amount with what it is made of); `why` (the one reason she cannot collect
+ * right now, or nothing); `collect` (only when a press would be taken: the collection's number,
+ * made for this reading, the sentence with the amounts, the two buttons' words, and what to say
+ * when no answer to a press comes back); `waiting` (what is not ready yet, line by line); `last`
+ * (what her last collection really did); `news` (one sentence when there is something about a
+ * past payment to read on the website); `after` (Stripe pays her bank).
+ */
+export type AppEarnings = {
+  title: string;
+  lastKnown: string | null;
+  none: string | null;
+  toPayouts: string | null;
+  box: {
+    rules: string[];
+    ready: AppPart[];
+    why: AppPart[] | null;
+    collect: { id: string; words: string; button: string; no: string; notKnown: string } | null;
+    waiting: { words: AppPart[]; lines: AppEarningsLine[] } | null;
+    last: AppPart[] | null;
+    news: string | null;
+    after: string;
+  } | null;
+  /** Where the yearly statement is: the same line for every host, whatever she earned. */
+  statement: string | null;
+};
+/** What a press of "Collect earnings" answers when it was not refused: the sentence to show. The app then reads everything again. */
+export type AppEarningsCollected = { said: string };
+
+// ---------------------------------------------------------------------------
 // A host's hours and rules (plans/45-phone-apps/15-a-hosts-hours.md)
 // ---------------------------------------------------------------------------
 

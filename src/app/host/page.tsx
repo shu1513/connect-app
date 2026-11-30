@@ -6,6 +6,7 @@ import { db, schema } from "@/db";
 import { hoursAndTimeOff } from "@/lib/booking/calendar";
 import { readNotice } from "@/lib/notice";
 import { formatMoney } from "@/lib/payments/access";
+import { EARNINGS_WORDS } from "@/lib/payments/earnings-words";
 import { getHostSettings, refreshPayoutsReady } from "@/lib/payments/hosts";
 import { PAYOUT_WORDS } from "@/lib/payments/payout-words";
 import { MAX_PRICE_PER_15_CENTS, topPriceOf } from "@/lib/payments/pricing";
@@ -583,16 +584,10 @@ export default async function HostPage(props: PageProps<"/host">) {
         ) : settings.payoutsReady ? (
           <>
             <p className="mt-2 text-sm text-green-700">{PAYOUT_WORDS.ready}</p>
-            <p className="mt-1 text-sm opacity-70">
-              You collect your earnings yourself, with the button below. The money for a call is ready 24 hours after the call ends, once
-              the customer&apos;s payment has gone through. If the customer asks for a refund, it is ready 2 days after the call at the earliest, and only once you have answered them. You can
-              collect once every 24 hours. Our fee is 4.9% plus 30 cents per paid call (1.5% more when the customer&apos;s card is from
-              outside the United States), and 25 cents each time you collect.
-            </p>
+            <p className="mt-1 text-sm opacity-70">{EARNINGS_WORDS.rules}</p>
             {abroad && (
               <p className="mt-1 text-sm opacity-70" data-paid-abroad>
-                Your earnings are counted in US dollars. When you collect, Stripe turns them into your own money at its exchange rate of that
-                moment, and pays your bank. What that exchange costs is in Stripe&apos;s rate.
+                {EARNINGS_WORDS.rulesAbroad}
               </p>
             )}
             <form action={startPayoutSetup} className="mt-3">

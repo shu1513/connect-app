@@ -1,0 +1,123 @@
+/**
+ * What of a host's earnings the phone app is shown (plans/45-phone-apps/16-a-hosts-earnings.md):
+ * the plain sorting, kept apart from everything that reads a database so that it is tested on its
+ * own.
+ *
+ * The rule for the apps: nothing about a project, a contribution, a diary or a tip reaches them,
+ * not a name, a number, a date, a reason, a count or a link. A host's totals stay true all the
+ * same, because money of those kinds is counted in under two words, "other earnings". So every
+ * share is sorted by the kind of its payment and by nothing else, and of a share that is not a
+ * call's or a member's only the amount is ever read.
+ */
+import type { Earning } from "@/lib/payments/collect";
+import type { Payment } from "@/db/schema";
+import { callsPiece, COLLECT_REFUSALS, EARNINGS_WORDS as W } from "@/lib/payments/earnings-words";
+import type { AppEarningsLine, AppPart } from "./types";
+
+/** The kinds of payment the app names, and what each is shown as. The database ties a payment's kind to what it belongs to. */
+const NAMED = { card: "call", member_call: "call", member_expired: "expired" } as const;
+
+/** The kinds of payment the app may say something about: a call's and a member's. */
+export const NAMED_KINDS: readonly string[] = Object.keys(NAMED);
+
+/** What a share is shown as. Everything that is not named above, a kind this code does not know included, is "other". */
+export function kindOfShare(paymentKind: string): "call" | "expired" | "other" {
+  return Object.hasOwn(NAMED, paymentKind) ? NAMED[paymentKind as keyof typeof NAMED] : "other";
+}
+
+/** The shares the app shows as a line and that a bank dispute holds back: for these, and no others, the dispute's own record is read. */
+export function disputedShown(earnings: readonly Earning[]): Payment[] {
+  return earnings.filter((one) => one.heldBack === "dispute" && kindOfShare(one.payment.kind) !== "other").map((one) => one.payment);
+}
+
+/** Why a named share is not ready, beside its amount. The website's reasons, in the website's order. */
+function reasonOf(one: Earning, disputes: ReadonlyMap<string, { lost: boolean }>): AppPart[] {
+  switch (one.heldBack) {
+    case "dispute":
+      // Open or lost is read from the dispute's own record; one the app has no record of yet reads as open. No link is sent.
+      return [disputes.get(one.payment.id)?.lost ? W.disputeLost : W.disputeOpen];
+    case "refund":
+      return [W.refundOnItsWay];
+    case "request":
+      return [W.request];
+    case "answer_applying":
+      return [W.answerApplying];
+    case "being_sent":
+      return [W.beingSent];
+    case "not_yet":
+      return one.payment.transferDueAt ? [`${W.readyOn} `, { time: one.payment.transferDueAt.toISOString() }] : [W.notYet];
+    default:
+      // (A hold by Connect is only ever on a share that is not named here.)
+      return [W.notYet];
+  }
+}
+
+export type SharesShown = {
+  /** Everything that is ready, whatever it came from: one collection sends it all. */
+  readyCents: number;
+  /** What the ready amount is made of, for its caption: calls by their count, then the two groups by name alone. */
+  from: string[];
+  /** Everything that is not ready yet. */
+  waitingCents: number;
+  /** A line for each call's share and each expired month, then one line for all other earnings together. */
+  lines: AppEarningsLine[];
+};
+
+/**
+ * Sorts a host's unsent shares into what the app says. `money` writes an amount out ("$12.38").
+ * `disputes` says, for a disputed share that is shown as a line, whether its dispute is lost.
+ */
+export function sharesShown(earnings: readonly Earning[], disputes: ReadonlyMap<string, { lost: boolean }>, money: (cents: number) => string): SharesShown {
+  const shown: SharesShown = { readyCents: 0, from: [], waitingCents: 0, lines: [] };
+  // Calls, not payments: a call that was made longer has two payments and is one call.
+  const readyCalls = new Set<string>();
+  let readyExpired = false;
+  let readyOther = false;
+  let waitingOther = 0;
+  let anyWaitingOther = false;
+  for (const one of earnings) {
+    const kind = kindOfShare(one.payment.kind);
+    if (one.heldBack === null) {
+      shown.readyCents += one.shareCents;
+      if (kind === "call" && one.call) readyCalls.add(one.call.id);
+      else if (kind === "expired") readyExpired = true;
+      else readyOther = true;
+      continue;
+    }
+    shown.waitingCents += one.shareCents;
+    if (kind === "call" && one.call) {
+      shown.lines.push({
+        words: [`${W.callOn} `, { time: one.call.startsAt.toISOString() }, `${one.payment.extensionId ? W.addedTime : ""}, ${money(one.shareCents)}: `, ...reasonOf(one, disputes)],
+        callId: one.call.id,
+      });
+    } else if (kind === "expired") {
+      shown.lines.push({
+        words: [W.expiredTime, ...(one.month?.endsAt ? [`${W.monthTo} `, { time: one.month.endsAt.toISOString() }] : []), `, ${money(one.shareCents)}: `, ...reasonOf(one, disputes)],
+        callId: null,
+      });
+    } else {
+      // Only the amount is read: not what it was for, not its day, not its own reason.
+      waitingOther += one.shareCents;
+      anyWaitingOther = true;
+    }
+  }
+  if (readyCalls.size > 0) shown.from.push(callsPiece(readyCalls.size));
+  if (readyExpired) shown.from.push(W.expiredPiece);
+  if (readyOther) shown.from.push(W.otherPiece);
+  // One line, always these words, last in the list: no day, since a day would be one payment's day.
+  if (anyWaitingOther) shown.lines.push({ words: [`${W.otherLine}, ${money(waitingOther)}: ${W.notYet}`], callId: null });
+  return shown;
+}
+
+/** The refusals of a collection that are said to the app as they are. */
+const SAID_AS_IT_IS: readonly string[] = Object.values(COLLECT_REFUSALS);
+
+/**
+ * What the app is told when a collection was refused before anything was accepted. The four
+ * refusals a host can wait out or do something about are said as they are. Every other one (the
+ * waiting message about a bank dispute, which can be about anyone's payment, and whatever an
+ * inner step said in its own words) becomes one plain sentence that names no reason.
+ */
+export function refusalForApp(message: string): string {
+  return SAID_AS_IT_IS.includes(message) ? message : W.notNow;
+}

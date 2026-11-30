@@ -130,19 +130,29 @@ export async function payoutSetupLink(accountId: string, urls: { returnUrl: stri
 export async function refreshPayoutsReady(userId: string): Promise<boolean> {
   const settings = await settingsFor(userId);
   if (!settings.stripeAccountId) return false;
-  const account = (await stripe().v2.core.accounts.retrieve(settings.stripeAccountId, {
+  const ready = await payoutsReadyNow(userId, settings.stripeAccountId);
+  await db
+    .update(schema.hostSettings)
+    .set({ payoutsReady: ready, payoutsCheckedAt: new Date(), updatedAt: new Date() })
+    .where(eq(schema.hostSettings.userId, userId));
+  return ready;
+}
+
+/**
+ * The asking half of `refreshPayoutsReady`: what Stripe says at this moment about this payout
+ * account, judged by the same two rules (the country, and what the account can do). It only
+ * asks: nothing is written down and no settings are made. For a reading that must stay a reading
+ * (the phone app's earnings screen); whoever is about to move money uses `refreshPayoutsReady`.
+ */
+export async function payoutsReadyNow(userId: string, accountId: string): Promise<boolean> {
+  const account = (await stripe().v2.core.accounts.retrieve(accountId, {
     include: ["configuration.recipient", "identity"],
   } as never)) as unknown as AccountView;
   const country = await profileCountry(userId);
   const rightCountry = country === null || account.identity?.country?.toUpperCase() === country;
   if (!rightCountry) console.error(`[payments] the payout account of ${userId} is not in ${country}, the country of their host profile. They are not ready to be paid.`);
   const balance = account.configuration?.recipient?.capabilities?.stripe_balance;
-  const ready = rightCountry && balance?.stripe_transfers?.status === "active" && balance?.payouts?.status === "active";
-  await db
-    .update(schema.hostSettings)
-    .set({ payoutsReady: ready, payoutsCheckedAt: new Date(), updatedAt: new Date() })
-    .where(eq(schema.hostSettings.userId, userId));
-  return ready;
+  return rightCountry && balance?.stripe_transfers?.status === "active" && balance?.payouts?.status === "active";
 }
 
 /** The public https address of the app. Stripe only accepts https addresses to send people back to. */
