@@ -20,12 +20,14 @@ import { PAYOUT_WORDS } from "@/lib/payments/payout-words";
 import { stripeConfigured } from "@/lib/payments/stripe";
 import { STARTED_BY_CONNECT } from "@/lib/payments/uncollected-words";
 import { HOME_COUNTRY } from "@/lib/profiles/countries";
-import { disputedShown, refusalForApp, sharesShown } from "./earnings-shown";
+import { disputeLinksFor, disputeListFor } from "./disputes";
+import { disputedShown, refusalForApp, sharesShown, type DisputeOfShare } from "./earnings-shown";
 import { owedListFor } from "./owed";
 import type { AppEarnings, AppPart } from "./types";
 
 /** What the signed-in person's earnings screen shows. The person is the one who is signed in, and nobody else's money is read. */
-export async function earningsFor(userId: string, now: Date = new Date()): Promise<AppEarnings> {
+export async function earningsFor(person: { id: string; timeZone: string | null }, now: Date = new Date()): Promise<AppEarnings> {
+  const userId = person.id;
   const [[profile], [settings]] = await Promise.all([
     db.select({ country: schema.hostProfiles.country }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, userId)),
     db.select({ accountId: schema.hostSettings.stripeAccountId, payoutsReady: schema.hostSettings.payoutsReady }).from(schema.hostSettings).where(eq(schema.hostSettings.userId, userId)),
@@ -58,7 +60,12 @@ export async function earningsFor(userId: string, now: Date = new Date()): Promi
   const tooSoon = collection !== null && now < collection.againAt;
   // A press would be refused for this reason, so the button is not offered while it lasts (minutes).
   const waitForStripe = would !== null && payoutsReady && !tooSoon && (await disputeMessageWaiting());
-  const shown = sharesShown(earnings, await disputePagesOf(disputedShown(earnings)), formatMoney);
+  // The dispute that holds a named share back, as the website's box finds it. The way to its screen is handed on
+  // only for a dispute that is her own and that the app shows (part 16c).
+  const pages = await disputePagesOf(disputedShown(earnings));
+  const links = await disputeLinksFor(userId, [...pages.values()].map((page) => page.id));
+  const disputes = new Map<string, DisputeOfShare>([...pages].map(([paymentId, page]) => [paymentId, { lost: page.lost, link: links.get(page.id) ?? null }]));
+  const shown = sharesShown(earnings, disputes, formatMoney);
   const again: AppPart[] = collection ? [`${W.collectAgain} `, { time: collection.againAt.toISOString() }, "."] : [];
 
   // The website's reasons in the website's order; one at most is said. With nothing ready there is no sentence
@@ -98,6 +105,8 @@ export async function earningsFor(userId: string, now: Date = new Date()): Promi
         : null,
       // Money owed back, or taken back, about a call or a member's time: the website's list, under her last collection (part 16b).
       owed: await owedListFor(userId),
+      // Her bank disputes about a call or a membership month: all that are open, and the latest five that are over (part 16c).
+      disputes: await disputeListFor(person),
       after: abroad ? W.afterAbroad : W.afterHome,
     },
     statement: profile ? W.statement : null,

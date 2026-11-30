@@ -9,6 +9,7 @@ import { warm } from "@/components/warm-ui";
 import { db, schema } from "@/db";
 import type { Dispute } from "@/db/schema";
 import { disputeEntryWords, disputeOverpaidWords, leftoverWords, OWED_WORDS } from "@/lib/disputes/owed-words";
+import { answerWords, chooseByWords, chosenWords, DISPUTE_WORDS, giveBackWords, meansWords, openingWords, titleWords, whereWords } from "@/lib/disputes/page-words";
 import { disputeForViewer } from "@/lib/disputes/pages";
 import { aboutOwner, ownerOf } from "@/lib/disputes/record";
 import { canChoose, planFor, stopsPaying } from "@/lib/disputes/rules";
@@ -26,20 +27,30 @@ export const metadata: Metadata = { title: "A bank dispute" };
 
 export const dynamic = "force-dynamic";
 
-/** What became of the answer to the bank, in a sentence. Null while nothing has been sent or decided. */
+/**
+ * What became of the answer to the bank, in a sentence. Null while nothing has been sent or decided.
+ * The host's sentences are in the shared words (page-words.ts); the founder's are written here.
+ */
 function AnswerLine({ dispute, asHost }: { dispute: Dispute; asHost: boolean }) {
-  const who = asHost ? "Connect" : "The app";
+  if (asHost) {
+    const words = answerWords(dispute);
+    return words ? (
+      <p data-answer={dispute.answer}>
+        <OwedParts parts={words} />
+      </p>
+    ) : null;
+  }
   const when = dispute.answeredAt ? (
     <>
       {" "}
       on <LocalTime iso={dispute.answeredAt.toISOString()} />
     </>
   ) : null;
-  if (dispute.answer === "proof") return <p data-answer="proof">{who} sent the bank its record of this payment{when}.</p>;
-  if (dispute.answer === "given_in") return <p data-answer="given_in">{who} told the bank that it does not contest this dispute{when}.</p>;
-  if (dispute.answer === "sending") return <p data-answer="sending">{who} is sending its answer to the bank now.</p>;
-  if (dispute.answer === "not_ours") return <p data-answer="not_ours">{asHost ? "Connect's own answer was not sent: the bank stopped waiting before it was due." : "The app sent nothing: the dispute stopped waiting for an answer before one was due (it was answered in Stripe, or the bank's time ran out)."}</p>;
-  if (dispute.answer === "unknown") return <p data-answer="unknown">{asHost ? "The bank has an answer or stopped waiting; whether it was Connect's own could not be confirmed." : "A request of the app was written down and never confirmed, and the dispute stopped waiting: it is not known who answered."}</p>;
+  if (dispute.answer === "proof") return <p data-answer="proof">The app sent the bank its record of this payment{when}.</p>;
+  if (dispute.answer === "given_in") return <p data-answer="given_in">The app told the bank that it does not contest this dispute{when}.</p>;
+  if (dispute.answer === "sending") return <p data-answer="sending">The app is sending its answer to the bank now.</p>;
+  if (dispute.answer === "not_ours") return <p data-answer="not_ours">The app sent nothing: the dispute stopped waiting for an answer before one was due (it was answered in Stripe, or the bank&apos;s time ran out).</p>;
+  if (dispute.answer === "unknown") return <p data-answer="unknown">A request of the app was written down and never confirmed, and the dispute stopped waiting: it is not known who answered.</p>;
   return null;
 }
 
@@ -117,7 +128,7 @@ export default async function DisputePage(props: PageProps<"/disputes/[id]">) {
           ← {asHost ? "Hosting" : "Admin"}
         </Link>
       </p>
-      <h1 className={warm.title}>{question ? "A bank's question about a payment" : "A bank dispute"}</h1>
+      <h1 className={warm.title}>{titleWords(question)}</h1>
 
       {notice && (
         <p role="status" className="mt-4 rounded border border-neutral-400 p-3 text-sm">
@@ -126,29 +137,18 @@ export default async function DisputePage(props: PageProps<"/disputes/[id]">) {
       )}
 
       <div className="mt-6 rounded border border-neutral-400 p-4 text-sm" data-dispute={dispute.id} data-stage={dispute.stage} data-standing={standing}>
-        <p>
-          {question ? `${names.customer}'s bank has asked about ` : `${names.customer}'s bank has opened a dispute over `}
-          {what}.
-        </p>
+        <p>{openingWords(question, names.customer, what)}</p>
         <dl className="mt-4 grid grid-cols-[auto_1fr] gap-x-4 gap-y-2">
-          <dt className="opacity-70">Amount</dt>
+          <dt className="opacity-70">{DISPUTE_WORDS.amount}</dt>
           <dd data-amount>{formatMoney(dispute.amountCents)}</dd>
-          <dt className="opacity-70">The bank&apos;s reason</dt>
+          <dt className="opacity-70">{DISPUTE_WORDS.reason}</dt>
           <dd>{reasonWords(dispute.reason)}</dd>
-          <dt className="opacity-70">Opened</dt>
+          <dt className="opacity-70">{DISPUTE_WORDS.opened}</dt>
           <dd>
             <LocalTime iso={dispute.openedAt.toISOString()} />
           </dd>
-          <dt className="opacity-70">Where it stands</dt>
-          <dd data-where>
-            {standing === "waiting" && !dispute.noAnswer && (question ? "The bank is waiting for an answer to its question." : "The bank is waiting for an answer.")}
-            {standing === "waiting" && dispute.noAnswer && "The bank is deciding by itself. It takes no answer to this one."}
-            {standing === "with_bank" && !isAppeal(dispute.status) && "The bank is deciding. That can take up to three months."}
-            {standing === "with_bank" && isAppeal(dispute.status) && "The bank is looking at it once more (an appeal)."}
-            {standing === "won" && "It has ended: the payment stands."}
-            {standing === "lost" && "It has ended: the bank decided for the customer."}
-            {standing === "closed" && (question ? "The bank closed its question. It did not become a dispute." : "It was closed without a decision by the bank.")}
-          </dd>
+          <dt className="opacity-70">{DISPUTE_WORDS.where}</dt>
+          <dd data-where>{whereWords(dispute)}</dd>
           {founder && standing === "waiting" && (
             <>
               <dt className="opacity-70">The bank&apos;s deadline</dt>
@@ -160,34 +160,27 @@ export default async function DisputePage(props: PageProps<"/disputes/[id]">) {
 
       {mayChoose && (
         <div className="mt-6 rounded border border-neutral-400 p-4 text-sm" data-choose>
-          <h2 className="text-base font-semibold">What should Connect do?</h2>
+          <h2 className="text-base font-semibold">{DISPUTE_WORDS.chooseHead}</h2>
           <p className="mt-2">
-            Choose by <LocalTime iso={dispute.askUntil!.toISOString()} />. If you do not choose by then, Connect fights it. Your first choice stands: it cannot be changed afterwards.
+            <OwedParts parts={chooseByWords(dispute.askUntil!)} />
           </p>
           <div className="mt-4 grid gap-4 sm:grid-cols-2">
             <form action={chooseAction}>
               <input type="hidden" name="dispute" value={dispute.id} />
               <input type="hidden" name="choice" value="fight" />
-              <p className="font-medium">Fight it</p>
-              <p className="mt-1 opacity-80">
-                Connect sends the bank its record of this payment: what was paid for, and what the record shows of it. The bank then decides. If it decides for you, this
-                dispute no longer holds the money for this payment back. If it decides for the customer, your share of it is no longer yours.
-              </p>
+              <p className="font-medium">{DISPUTE_WORDS.fight}</p>
+              <p className="mt-1 opacity-80">{DISPUTE_WORDS.fightWords}</p>
               <button type="submit" className={`${button} mt-3`}>
-                Fight it
+                {DISPUTE_WORDS.fight}
               </button>
             </form>
             <form action={chooseAction}>
               <input type="hidden" name="dispute" value={dispute.id} />
               <input type="hidden" name="choice" value="give_back" />
-              <p className="font-medium">Give the money back</p>
-              <p className="mt-1 opacity-80">
-                Connect tells the bank that it does not contest the dispute. This is not a refund from you: the bank has already taken the {formatMoney(dispute.amountCents)}, and
-                it stays with the customer. Your share of it is no longer yours. If you had already collected it, Connect asks Stripe to take it back from
-                your Stripe balance, after a message with the amount and 14 days.
-              </p>
+              <p className="font-medium">{DISPUTE_WORDS.giveBack}</p>
+              <p className="mt-1 opacity-80">{giveBackWords(formatMoney(dispute.amountCents))}</p>
               <button type="submit" className={`${button} mt-3`}>
-                Give the money back
+                {DISPUTE_WORDS.giveBack}
               </button>
             </form>
           </div>
@@ -198,16 +191,13 @@ export default async function DisputePage(props: PageProps<"/disputes/[id]">) {
         <div className="mt-6 space-y-2 text-sm" data-answered>
           {dispute.choice && (
             <p data-choice={dispute.choice} data-chosen-as={dispute.chosenAs ?? ""}>
-              {dispute.chosenAs === "host"
-                ? asHost
+              {asHost
+                ? // The host's sentence is in the shared words; the founder's stays here.
+                  chosenWords(dispute)
+                : dispute.chosenAs === "host"
                   ? dispute.choice === "fight"
-                    ? "You chose: fight it."
-                    : "You chose: give the money back."
-                  : dispute.choice === "fight"
                     ? "The host chose: fight it."
                     : "The host chose: give the money back."
-                : asHost
-                  ? "No choice was made in time (or there was no time to ask), so Connect fights it."
                   : "No choice was made by the host in time (or nobody was asked), which counts as \"fight\"."}
             </p>
           )}
@@ -223,34 +213,24 @@ export default async function DisputePage(props: PageProps<"/disputes/[id]">) {
       <div className="mt-6 text-sm" data-what-it-means>
         {asHost ? (
           <>
-            {standing === "waiting" && plan === "leave" && !dispute.noAnswer && (
-              <p>
-                This is a dispute about the card network&apos;s own rules. Fighting one costs Connect 500 dollars each time, so Connect does not fight one of this size by itself.
-              </p>
-            )}
-            {(standing === "waiting" || standing === "with_bank") && (
-              <p className="mt-2">
-                While this is open, the money for this payment cannot be collected. The bank decides how it ends, and we will tell you when it has. Please do not contact the
-                customer about it.
-              </p>
-            )}
-            {(standing === "won" || standing === "closed") && (
-              <p>
-                This dispute no longer holds the money for this payment back. Your{" "}
-                <Link href="/host" className="underline underline-offset-2">
-                  earnings
-                </Link>{" "}
-                show when it can be collected.
-              </p>
-            )}
-            {standing === "lost" && (
-              <p>
-                Your share of the {formatMoney(dispute.amountCents)} the bank took back is no longer yours, and the money for this payment stays held back. If you had already
-                collected it, Connect asks Stripe to take it back from your Stripe balance: you get a message with the amount first, and nothing is taken for 14 days after that.
-              </p>
+            {/* What it means for her money, by state: every paragraph is in the shared words. */}
+            {meansWords(dispute, plan, formatMoney(dispute.amountCents)).map((line) =>
+              line.kind === "free" ? (
+                <p key={line.kind}>
+                  {line.before}
+                  <Link href="/host" className="underline underline-offset-2">
+                    {line.earnings}
+                  </Link>
+                  {line.after}
+                </p>
+              ) : (
+                <p key={line.kind} className={line.kind === "open" ? "mt-2" : undefined}>
+                  {line.words}
+                </p>
+              ),
             )}
             <p className="mt-3 opacity-70">
-              If you think something here is wrong, write to{" "}
+              {DISPUTE_WORDS.writeTo}{" "}
               <a href={`mailto:${SUPPORT_EMAIL}`} className="underline underline-offset-2">
                 {SUPPORT_EMAIL}
               </a>
@@ -309,10 +289,10 @@ export default async function DisputePage(props: PageProps<"/disputes/[id]">) {
 
       {takeBacks.length > 0 && (
         <div className="mt-6 rounded border border-neutral-400 p-4 text-sm" data-take-backs>
-          <h2 className="text-base font-semibold">{asHost ? "Money Connect takes back" : "Taken back from the host"}</h2>
+          <h2 className="text-base font-semibold">{asHost ? DISPUTE_WORDS.takeBacksHead : "Taken back from the host"}</h2>
           <p className="mt-2 opacity-80">
             {asHost
-              ? "You had collected your share of this payment before the bank decided for the customer."
+              ? DISPUTE_WORDS.takeBacksWords
               : "The host had collected their share of this payment before the dispute was lost."}
           </p>
           <ul className="mt-3 space-y-3">

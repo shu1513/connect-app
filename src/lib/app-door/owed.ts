@@ -40,6 +40,8 @@ import { lostWords } from "@/lib/disputes/takeback-words";
 import { debtMayReachApps } from "@/lib/notifications/phone-notices";
 import { formatMoney } from "@/lib/payments/access";
 import { SUPPORT_EMAIL } from "@/lib/terms";
+import { disputeLinksFor } from "./disputes";
+import { shownName } from "./host-membership";
 import { NAMED_KINDS } from "./earnings-shown";
 import type { AppOwed, AppOwedList, AppPart } from "./types";
 
@@ -94,7 +96,8 @@ async function ownShown(userId: string, id: unknown): Promise<string | null> {
 export async function owedFor(person: { id: string; timeZone: string | null }, id: unknown, now: Date = new Date()): Promise<AppOwed | null> {
   const debtId = await ownShown(person.id, id);
   if (!debtId) return null;
-  const found = await debtForPage(debtId, "host", person);
+  // The customer's name goes through the apps' own check first: an email address that somebody saved as their name is never sent.
+  const found = await debtForPage(debtId, "host", person, shownName);
   if (!found || found.debt.hostId !== person.id) return null;
   const { debt, cause } = found;
   // The website's words for a call's payment name the call's time, written out for her account's time zone.
@@ -141,6 +144,8 @@ export async function owedFor(person: { id: string; timeZone: string | null }, i
     title: titleWords(debt.refundId !== null),
     lines,
     write: write ? `${write} ${SUPPORT_EMAIL}.` : null,
+    // After a lost bank dispute: the way to that dispute's own screen, if it is hers and one the app shows (part 16c).
+    dispute: debt.disputeId ? ((await disputeLinksFor(person.id, [debt.disputeId])).get(debt.disputeId) ?? null) : null,
     object: canObject(debt) ? { label: W.objectLabel, button: W.objectButton, min: OBJECTION.min, max: OBJECTION.max } : null,
   };
 }

@@ -95,6 +95,10 @@ describe("a touched notification", () => {
     expect(leadsTo({ screen: "owed", id: ID })).toEqual({ to: "/hosting/owed/[id]", id: ID });
     expect(isNoticeOpened({ screen: "owed", id: ID })).toBe(true);
     for (const broken of [{ screen: "owed" }, { screen: "owed", id: "../x" }]) expect(isNoticeOpened(broken)).toBe(false);
+    // A message that asks her to choose in a bank dispute leads to the screen of that one dispute, by the dispute's own number.
+    expect(leadsTo({ screen: "dispute", id: "du_1TomsDispute" })).toEqual({ to: "/hosting/disputes/[id]", id: "du_1TomsDispute" });
+    expect(isNoticeOpened({ screen: "dispute", id: "du_1TomsDispute" })).toBe(true);
+    for (const broken of [{ screen: "dispute" }, { screen: "dispute", id: "../x" }, { screen: "dispute", id: "du 1" }, { screen: "dispute", id: "du" }, { screen: "dispute", id: 7 }]) expect(isNoticeOpened(broken)).toBe(false);
     // A time a host keeps for this person leads to that very kept time on her page; one she no longer keeps, to her page.
     expect(leadsTo({ screen: "kept", handle: "maya", id: ID })).toEqual({ to: "/book/[handle]", handle: "maya", kept: ID });
     expect(leadsTo({ screen: "host", handle: "maya" })).toEqual({ to: "/h/[handle]", handle: "maya" });

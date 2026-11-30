@@ -1,12 +1,14 @@
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
+import { Pressable } from "react-native";
 import { dayOf } from "../../../../src/lib/home/rules";
 import { Calendar } from "@/home/calendar";
 import { NextCall } from "@/home/next-call";
 import { HostsYouFollow, SuggestedHosts, WaitingForYou, YourRequests } from "@/home/sections";
 import { useHome } from "@/home/use-home";
 import { takeHostPage } from "@/lib/after-sign-in";
-import { phoneZone } from "@/lib/home-rules";
+import { plainWords } from "@/lib/book-rules";
+import { localTime, phoneZone } from "@/lib/home-rules";
 import { useStart } from "@/lib/opening";
 import { pausedWords } from "@/lib/opening-rules";
 import { Button, Card, Heading, Loading, Notice, Page, Problem, Words } from "@/ui/pieces";
@@ -46,6 +48,13 @@ export default function HomePlace() {
         // Told in the app, in fixed words: that the account is paused, what it can still do, where the reason is, and
         // where to write. The reason itself is not sent to the app (it is typed by a person at Connect).
         <Notice>{pausedWords(start?.supportEmail ?? "").join("\n\n")}</Notice>
+      ) : null}
+      {home.dispute ? (
+        // A bank dispute waits for her choice (plans/45-phone-apps/16c-a-bank-disputes-page.md): the server's one line, with
+        // the moment in the phone's own time. Touching it opens the dispute's screen, which asks the server itself.
+        <Pressable accessibilityRole="link" onPress={() => router.push({ pathname: "/hosting/disputes/[id]", params: { id: home.dispute!.id } })}>
+          <Notice>{plainWords(home.dispute.words, localTime)}</Notice>
+        </Pressable>
       ) : null}
       {home.hosting?.page ? <Words soft>You are a host. Your page: /h/{home.hosting.page}</Words> : null}
       {/* The host's switch for calls right away (plans/45-phone-apps/11-available-now.md). Not shown while "available

@@ -215,7 +215,7 @@ async function main() {
       check("the last line offers to take calls", body?.takeCalls === true);
       check(
         "the answer has exactly the parts the app knows",
-        Object.keys(body ?? {}).sort().join(",") === "calendar,calls,firstName,followed,hosting,next,noCall,refreshSeconds,requests,serverNow,suggested,takeCalls,toAnswer,toRate",
+        Object.keys(body ?? {}).sort().join(",") === "calendar,calls,dispute,firstName,followed,hosting,next,noCall,refreshSeconds,requests,serverNow,suggested,takeCalls,toAnswer,toRate" && body?.dispute === null,
         Object.keys(body ?? {}).sort().join(","),
       );
       // Someone who has not done "18 and terms" is sent to that step.

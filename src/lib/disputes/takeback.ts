@@ -1777,8 +1777,18 @@ export async function debtsOfHost(hostId: string, takenShown = 10, kinds?: reado
   return [...open.filter((row) => !settled.has(row.id)), ...taken].map((row) => ({ ...row, path: pageOfDebt(row) }));
 }
 
-/** One take-back for its own page: the row, what it comes from, and the words for the payment as this reader calls it. Null when it is not there. */
-export async function debtForPage(debtId: string, role: "host" | "founder", reader: { timeZone: string | null }): Promise<{ debt: HostDebt; cause: Cause; what: string; hostName: string; customerName: string } | null> {
+/**
+ * One take-back for its own page: the row, what it comes from, and the words for the payment as this reader calls it. Null when it is not there.
+ *
+ * `shownCustomer`, for the phone app: the customer's name goes through it before it is written anywhere, into the name
+ * that is handed back and into the words for the payment alike. The website names none and writes the name as it is saved.
+ */
+export async function debtForPage(
+  debtId: string,
+  role: "host" | "founder",
+  reader: { timeZone: string | null },
+  shownCustomer: (name: string | null) => string | null = (name) => name,
+): Promise<{ debt: HostDebt; cause: Cause; what: string; hostName: string; customerName: string } | null> {
   const [debt] = await db.select().from(debts).where(eq(debts.id, debtId));
   if (!debt || debt.status === "nothing") return null;
   const cause = await causeOf(db, debt);
@@ -1788,7 +1798,7 @@ export async function debtForPage(debtId: string, role: "host" | "founder", read
   const [host] = await db.select({ name: schema.user.name }).from(schema.user).where(eq(schema.user.id, about.hostId));
   const [customer] = await db.select({ name: schema.user.name }).from(schema.user).where(eq(schema.user.id, about.customerId));
   const [profile] = await db.select({ displayName: schema.hostProfiles.displayName }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, about.hostId));
-  const names = { host: profile?.displayName ?? host?.name ?? "the host", customer: customer?.name ?? "the customer" };
+  const names = { host: profile?.displayName ?? host?.name ?? "the host", customer: shownCustomer(customer?.name ?? null) ?? "the customer" };
   return { debt, cause, what: about.what(role, reader, names), hostName: names.host, customerName: names.customer };
 }
 
