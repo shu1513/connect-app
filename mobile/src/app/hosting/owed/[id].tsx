@@ -133,7 +133,14 @@ function OneOwed({ id }: { id: string }) {
           ) : null}
         </>
       ) : problem ? (
-        <Problem words={problem} onRetry={() => void read()} />
+        <Problem
+          words={problem}
+          onRetry={() => {
+            // Not while a press is under way: its own reading must be the newest, or what it found out would be lost.
+            if (busy.current) return;
+            void read();
+          }}
+        />
       ) : (
         <Loading />
       )}

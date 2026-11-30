@@ -70,6 +70,8 @@ function plain(path: string, options: { body?: unknown; headers?: Record<string,
   return new Promise((resolve, reject) => {
     const request = http.request(url, { method: payload !== undefined ? "POST" : "GET", headers }, (response) => {
       const chunks: Buffer[] = [];
+      // An answer that breaks off after its headers never ends: without this the run would hang, and nothing would be put back.
+      response.on("error", reject);
       response.on("data", (chunk: Buffer) => chunks.push(chunk));
       response.on("end", () => {
         const text = Buffer.concat(chunks).toString("utf8");
