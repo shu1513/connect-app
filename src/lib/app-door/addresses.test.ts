@@ -12,24 +12,68 @@ import { APP_OPERATIONS, operationName } from "./addresses";
 const ROOT = process.cwd();
 const FOLDER = join(ROOT, "src", "app", "api", "app");
 
-/** Every route file under the folder. */
-function routeFiles(folder: string): string[] {
-  return readdirSync(folder, { withFileTypes: true }).flatMap((entry) => (entry.isDirectory() ? routeFiles(join(folder, entry.name)) : entry.name === "route.ts" ? [join(folder, entry.name)] : []));
+/** The ways an address can be asked. */
+const METHODS = ["GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"];
+/** Settings a route file may export beside its ways of being asked. Nothing else is expected there. */
+const SETTINGS = ["dynamic", "dynamicParams", "revalidate", "fetchCache", "runtime", "preferredRegion", "maxDuration", "generateStaticParams"];
+
+/** Every file under the folder, with its path. */
+function filesIn(folder: string): string[] {
+  return readdirSync(folder, { withFileTypes: true }).flatMap((entry) => (entry.isDirectory() ? filesIn(join(folder, entry.name)) : [join(folder, entry.name)]));
 }
-/** Every operation the folder really answers: each route file, with each way it can be asked. */
-function operationsInFolder(): string[] {
-  return routeFiles(FOLDER).flatMap((file) => {
+/** A route file, whatever kind of file it is written as: route.ts, route.js, route.tsx and so on. */
+const isRouteFile = (file: string) => /^route\.[cm]?[jt]sx?$/.test(file.split(sep).at(-1) ?? "");
+/**
+ * What one route file exports, read from its text: the ways it can be asked, and anything exported
+ * in a form this test cannot read for certain. Two forms are read: `export function GET` (with or
+ * without `async`) and `export const GET`. Every other `export` (a list in braces, a star, a
+ * default, a name that is neither a way of asking nor a known setting) is "unread", and fails the
+ * test below: a way of asking must never be missed in silence.
+ */
+function exportsOf(text: string): { methods: string[]; unread: string[] } {
+  const methods: string[] = [];
+  const unread: string[] = [];
+  for (const found of text.matchAll(/^[ \t]*export\b[^\n]*/gm)) {
+    const line = found[0].trim();
+    const name = line.match(/^export\s+(?:async\s+)?function\s*\*?\s*([A-Za-z_$][\w$]*)/)?.[1] ?? line.match(/^export\s+(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*[=:]/)?.[1];
+    if (name && METHODS.includes(name)) methods.push(name);
+    else if (!name || !SETTINGS.includes(name)) unread.push(line.slice(0, 80));
+  }
+  return { methods, unread };
+}
+/** Every operation the folder really answers, and every export in it that could not be read. */
+function folderAsItIs(): { operations: string[]; unread: string[] } {
+  const operations: string[] = [];
+  const unread: string[] = [];
+  for (const file of filesIn(FOLDER).filter(isRouteFile)) {
     const path = relative(FOLDER, file).split(sep).slice(0, -1).join("/");
-    const methods = [...readFileSync(file, "utf8").matchAll(/^export (?:async )?function (GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS)\b/gm)].map((found) => found[1]);
-    return methods.map((method) => `${method} ${path}`);
-  });
+    const found = exportsOf(readFileSync(file, "utf8"));
+    operations.push(...found.methods.map((method) => `${method} ${path}`));
+    unread.push(...found.unread.map((line) => `${path}: ${line}`));
+  }
+  return { operations, unread };
 }
 
 describe("the list of what the phone app can ask", () => {
   const listed = APP_OPERATIONS.map(operationName);
 
+  it("reads every export of every route file: none is in a form it cannot read", () => {
+    expect(folderAsItIs().unread).toEqual([]);
+  });
+
+  it("reads the forms a route can be written in, and says so when it cannot", () => {
+    expect(exportsOf("export async function GET() {}\nexport function POST() {}").methods).toEqual(["GET", "POST"]);
+    expect(exportsOf("export const GET = async () => new Response();\nexport const dynamic = \"force-dynamic\";")).toEqual({ methods: ["GET"], unread: [] });
+    // Forms that could hide a way of asking: each is reported, never passed over.
+    expect(exportsOf("const GET = handler;\nexport { GET };").unread).toHaveLength(1);
+    expect(exportsOf("export { POST } from \"./other\";").unread).toHaveLength(1);
+    expect(exportsOf("export * from \"./other\";").unread).toHaveLength(1);
+    expect(exportsOf("export default function handler() {}").unread).toHaveLength(1);
+    expect(exportsOf("export const helper = 1;").unread).toHaveLength(1);
+  });
+
   it("names every operation the folder answers, and none that it does not", () => {
-    const there = operationsInFolder();
+    const there = folderAsItIs().operations;
     // The folder must have been found: an empty folder would agree with an empty list.
     expect(there.length).toBeGreaterThan(50);
     expect(there.filter((one) => !listed.includes(one))).toEqual([]);

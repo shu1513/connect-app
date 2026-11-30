@@ -33,9 +33,11 @@ Android apps now, with everything the website has except the things that would c
   are no store accounts. So every part is tried on the Android test phone on this Mac. The
   iPhone app is built from the same code once the Mac is upgraded. Real cameras, a call between
   two real phones, and notifications that really arrive need real phones and the accounts.
-  *(As it is on 30 November 2026: the Mac was upgraded on 27 November, the iPhone app builds
-  since pull request 127 and runs in the simulator, and the parts since then were looked at on
-  both phones. The rest of this point still holds.)*
+  *(As it is on 30 November 2026: the Mac was upgraded on 27 November, and the iPhone app
+  builds since pull request 127 and runs in the simulator. Not every part since then was
+  looked at on both phones: parts 16b and 16c were walked on neither phone, and parts 16 and
+  17b not on the iPhone. Each part's plan says what was walked, under "On the phones"; part
+  20's walk covers what is missing. The rest of this point still holds.)*
 
 ## What the founder said (20 November 2026)
 

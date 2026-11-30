@@ -6725,7 +6725,9 @@ built", what was tried on the phones, and the reviews.
 - **20**, the whole journey: the sweep that keeps projects and tips out of the apps
   (`scripts/app-sweep-check.ts`), the list of everything the app can ask
   (`src/lib/app-door/addresses.ts`, held by a test on GitHub), the rule "an answer may only
-  grow" in `mobile/README.md`, and this section.
+  grow" in `mobile/README.md`, and this section. The sweep's first run passed 72 checks, and
+  `tip-check --payouts` passed 151, both before Astra's look at the code; the scripts as
+  changed after that look had not been run again when this was written.
 
 **Part 19: deleting your own account, the request and the lock (#154).** Written from the plan's
 last revision and the merged code; the plan (`plans/45-phone-apps/19-deleting-your-account.md`)
@@ -6787,8 +6789,11 @@ was taken and what was not. In short:
 - *17b:* the plan twice, the code-level plan (five points) and the code (six points): a send
   whose answer was lost, and what a report's receipt may do.
 - *18:* five points on the plan, four fixes in the code.
-- *20:* "ready with changes": a check must prove that the hidden thing really happened, and
-  compare what the phones are told before and after, not search for words.
+- *20:* the plan, "ready with changes": a check must prove that the hidden thing really
+  happened, and compare what the phones are told before and after, not search for words. The
+  code, "ready with changes": the sweep could still pass with a leak (the first reading was
+  taken after the project existed, too many fields were left out of the comparison, the
+  host's earnings were checked only as a sum), and the address test could miss a route.
 - *The plans themselves* (27 November): five rounds, in which the builder first let the rule
   for the apps grow into "a phone must behave as if the other money did not exist". That was
   withdrawn; the account is in the build plan.
@@ -6799,8 +6804,9 @@ really arrives, on a locked screen, with its sound; the iPhone's screen reader; 
 pages inside the Android test phone's browser until its first-use screen was passed; proving a
 TikTok or Instagram account from the app (it needs Connect's real address and the apps' real
 identities); and what Apple and Google say to memberships and to messages, which only their
-review shows. Part 16b's and part 16c's screens were built and checked through the app's
-addresses and had not been walked on a phone when this was written; part 20's walk does that.
+review shows. **Part 16b's and part 16c's screens have not been walked on a phone:** they were
+built and checked through the app's addresses only. Part 16 and part 17b were not looked at on
+the iPhone. Part 20's walk, which is still to do, covers these.
 
 **Where the app is not the website,** as it stands after part 18:
 

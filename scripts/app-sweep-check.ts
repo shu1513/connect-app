@@ -4,20 +4,21 @@
  *
  * What it does, in order:
  *   1. Makes three people and everything their screens need: Maya, a host; Ben, her customer and
- *      member; Fay, who follows Maya. Maya's project exists already, empty.
+ *      member; Fay, who follows Maya. Maya has no project yet.
  *   2. Reads EVERYTHING the app can read (every operation that src/lib/app-door/addresses.ts
  *      marks as a read), as each of the three, and keeps every answer. Each read must be answered
  *      for real by at least one of them: a full answer that the app's own reader takes. A refusal
  *      does not count for that.
- *   3. Reads it all a second time with nothing in between: whatever differs is a number the
- *      server makes afresh at each reading, and is left out below (and said).
- *   4. Lets the hidden things happen, and sees that they did: Ben gives Maya a tip and starts a
- *      monthly contribution to her project, each paid with a Stripe test card and found paid by
- *      the website's own step; Maya writes in her diary, and the helper's own round announces it
- *      to Fay.
+ *   3. Reads it all a second time with nothing in between. Only the places named in MOVES below
+ *      may differ by themselves: the server's clock, lists of open times, numbers made afresh.
+ *   4. Lets the hidden things happen, and sees that they did: Ben gives Maya a tip; Maya starts
+ *      a project; Ben starts a monthly contribution to it (both payments with a Stripe test card,
+ *      found paid by the website's own step); Maya writes in her diary, and the helper's own
+ *      round announces it to Fay.
  *   5. Looks for silence: no new row for any of the three phones. Then reads everything again
- *      and compares it with the first reading, field for field. Only Maya's earnings may differ,
- *      by exactly Ben's two amounts, in words that say "other earnings" and nothing else.
+ *      and compares it with the first reading, field for field. Only Maya's earnings may differ:
+ *      what is not ready yet grows by exactly one line, "Other earnings", with Ben's two amounts,
+ *      on her earnings screen and in the one sentence of the screen before deleting an account.
  *   6. Turns the website's own tip switch off and on, with the apps' tip switch off: nothing a
  *      phone is sent changes.
  *
@@ -76,16 +77,16 @@ const RETURN = "https://example.com/return";
  */
 const READERS = "../mobile/src/lib";
 
-/** The scripts that prove the cases this one does not play itself, each with the words to run it with. */
-const PROVEN_ELSEWHERE: Array<[string, string]> = [
-  ["a take-back or a bank dispute about a tip or a contribution: no list, \"not found\", no notification", "app-owed-check, app-disputes-check, tip-check"],
-  ["a host who earned only tips reads \"Other earnings\"; the line about the yearly statement is the same for every host", "app-earnings-check"],
-  ["a collection of nothing but other earnings makes no notification; one with a call in it makes one", "tip-check --payouts, payments-check --payouts"],
-  ["the sentence under \"Block\" names no contribution", "app-room-check"],
-  ["a pause whose typed reason is about a diary: the words are in no answer", "app-account-check"],
-  ["a customer whose only bank dispute is about a contribution is refused a booking as for one about a call", "app-booking-check"],
-  ["each position of the membership switch, with every way to a membership payment", "app-membership-check, app-host-membership-check, app-calendar-check, app-people-check"],
-  ["the screen before deleting an account: two hosts with the same totals, one from calls only and one with a tip, read the same answer field by field", "app-delete-check"],
+/** The scripts that prove the cases this one does not play itself, each as the line to run it with (`--payouts` where its cases need it). */
+const PROVEN_ELSEWHERE: Array<[string, string[]]> = [
+  ["a take-back or a bank dispute about a tip or a contribution: no list, \"not found\", no notification", ["npx tsx scripts/app-owed-check.ts", "npx tsx scripts/app-disputes-check.ts", "npx tsx scripts/tip-check.ts --payouts"]],
+  ["a host who earned only tips reads \"Other earnings\"; the line about the yearly statement is the same for every host", ["npx tsx scripts/app-earnings-check.ts"]],
+  ["a collection Connect starts itself, of nothing but a tip, writes no notification (played through the helper's own rounds); one with a call in it writes one", ["npx tsx scripts/tip-check.ts --payouts", "npx tsx scripts/payments-check.ts --payouts"]],
+  ["the sentence under \"Block\" names no contribution", ["npx tsx scripts/app-room-check.ts"]],
+  ["a pause whose typed reason is about a diary: the words are in no answer", ["npx tsx scripts/app-account-check.ts"]],
+  ["a customer whose only bank dispute is about a contribution is refused a booking as for one about a call", ["npx tsx scripts/app-booking-check.ts"]],
+  ["each position of the membership switch, with every way to a membership payment", ["npx tsx scripts/app-membership-check.ts", "npx tsx scripts/app-host-membership-check.ts", "npx tsx scripts/app-calendar-check.ts", "npx tsx scripts/app-people-check.ts"]],
+  ["the screen before deleting an account: two hosts with the same totals, one from calls only and one with a tip, read the same answer field by field", ["npx tsx scripts/app-delete-check.ts"]],
 ];
 
 let failures = 0;
@@ -170,14 +171,33 @@ const centsIn = (words: string) => {
   const found = words.match(/\$([\d,]+)\.(\d\d)/);
   return found ? Number(found[1].replace(/,/g, "")) * 100 + Number(found[2]) : 0;
 };
-/** Every amount of money in a sentence, added up, in cents. */
-const allCentsIn = (words: string) => [...words.matchAll(/\$([\d,]+)\.(\d\d)/g)].reduce((sum, found) => sum + Number(found[1].replace(/,/g, "")) * 100 + Number(found[2]), 0);
+const money = (cents: number) => `$${Math.floor(cents / 100)}.${String(cents % 100).padStart(2, "0")}`;
 
 /**
- * Lists of open times, and the server's own clock. They move with the time of day whatever else
- * happens, so they are left out of every comparison, by name.
+ * The only places that may differ between two readings by themselves: each is one exact field of
+ * one read, named here by the read's label and the field's path. Nothing else is left out of a
+ * comparison, and no field is left out because of its name alone (the home screen's count
+ * `toAnswer.times` is compared like every other number).
+ *   clock   the server's own clock, sent so that a screen can count down from it
+ *   times   a list of open times, which moves as the day goes on
+ *   number  a number the server makes afresh at every reading; it must keep its shape
  */
-const MOVES = new Set(["serverNow", "starts", "times"]);
+const MOVES: Array<{ label: string; path: RegExp; kind: "clock" | "times" | "number" }> = [
+  ...["calls to come", "past calls", "the call to come", "its room", "where it stands", "home", "available now"].map((label) => ({ label, path: /^serverNow$/, kind: "clock" as const })),
+  { label: "Maya's page", path: /^ask\.starts(\[\d+\])?$/, kind: "times" },
+  { label: "Maya's page", path: /^membership\.member\.times(\[\d+\](\.(startsAt|membersOnly))?)?$/, kind: "times" },
+  { label: "Ben's membership", path: /^join\.times\.starts(\[\d+\])?$/, kind: "times" },
+  { label: "hosting/earnings", path: /^box\.collect\.id$/, kind: "number" },
+  { label: "Ben's membership", path: /^(join|resume)\.requestId$/, kind: "number" },
+  { label: "booking as a member", path: /^requestKey$/, kind: "number" },
+  { label: "a refund", path: /^payments\[\d+\]\.giveBack\.requestId$/, kind: "number" },
+];
+/** Which of the named places this one is ("Maya: home > serverNow"), or nothing. */
+const moveOf = (place: string) => {
+  const [key, path] = place.split(" > ");
+  const label = key.slice(key.indexOf(": ") + 2);
+  return MOVES.find((move) => move.label === label && move.path.test(path ?? ""));
+};
 /** Every place where two answers differ, each as a path into the answer ("box.waiting.words[0]"). */
 function differences(before: unknown, after: unknown, path = ""): string[] {
   if (before === after) return [];
@@ -185,7 +205,7 @@ function differences(before: unknown, after: unknown, path = ""): string[] {
     return Array.from({ length: Math.max(before.length, after.length) }, (_, at) => differences(before[at], after[at], `${path}[${at}]`)).flat();
   }
   if (isThing(before) && isThing(after)) {
-    return [...new Set([...Object.keys(before), ...Object.keys(after)])].flatMap((key) => (MOVES.has(key) ? [] : differences(before[key], after[key], path ? `${path}.${key}` : key)));
+    return [...new Set([...Object.keys(before), ...Object.keys(after)])].flatMap((key) => differences(before[key], after[key], path ? `${path}.${key}` : key));
   }
   return [path || "(the whole answer)"];
 }
@@ -234,6 +254,7 @@ async function main() {
   const C = await import("../src/lib/contributions/charge");
   const { TIP_WORDING_VERSION } = await import("../src/lib/contributions/tip-rules");
   const { CONTRIBUTION_WORDING_VERSION } = await import("../src/lib/contributions/wording");
+  const { DELETE_WORDS } = await import("../src/lib/profiles/delete-words");
   const pays = schema.contributionPayments;
   const months = schema.membershipMonths;
 
@@ -454,8 +475,8 @@ async function main() {
     const [touchable] = await db.select({ id: schema.phoneNotices.id }).from(schema.phoneNotices).where(and(eq(schema.phoneNotices.userId, maya.id), eq(schema.phoneNotices.kind, "new_message")));
     maya.notice = touchable?.id ?? null;
 
-    // Maya's project exists already, and is empty: no diary post, and no amount suggested, so it takes nothing yet.
-    const project = await startProject({ hostId: maya.id, name: PROJECT, description: "Told on the website only.", now: new Date() });
+    // Maya has no project yet. It is made after the first reading, with the other hidden things: if a project by
+    // itself added a link, changed a count or wrote a notification, the first reading must not already hold it.
 
     // Maya is "available now" (pretended: the row her phone would have written), and stays so while this runs.
     await db.update(schema.hostCalendars).set({ availableUntil: new Date(Date.now() + 2 * HOUR), availableSeenAt: new Date(), availablePeriod: randomUUID(), availablePlace: `app:${PLACE}` }).where(eq(schema.hostCalendars.userId, maya.id));
@@ -535,14 +556,26 @@ async function main() {
       }
       return reading;
     }
-    /** What differs between two readings, as "who: what > where". `leftOut` are places known to be made afresh at every reading. */
-    function compare(first: Reading, later: Reading, leftOut: Set<string>): string[] {
+    /** What differs between two readings, as "who: what > where". Only the places named in MOVES are left out. */
+    function compare(first: Reading, later: Reading): string[] {
       return [...first].flatMap(([key, kept]) => {
         const again = later.get(key);
         if (!again) return [`${key} > (not asked again)`];
         if (again.status !== kept.status) return [`${key} > the status went from ${kept.status} to ${again.status}`];
-        return differences(kept.body, again.body).map((path) => `${key} > ${path}`).filter((place) => !leftOut.has(place));
+        return differences(kept.body, again.body).map((path) => `${key} > ${path}`).filter((place) => !moveOf(place));
       });
+    }
+    /**
+     * The named places that hold a number made afresh: wherever one of them holds something, in either reading, it
+     * must be a number of that shape. Gives back the places where it is not.
+     */
+    function badNumbers(first: Reading, later: Reading): string[] {
+      return [...first].flatMap(([key, kept]) =>
+        differences(kept.body, later.get(key)?.body)
+          .map((path) => `${key} > ${path}`)
+          .filter((place) => moveOf(place)?.kind === "number")
+          .filter((place) => [kept.body, later.get(key)?.body].some((body) => typeof at(body, place.split(" > ")[1]) !== "string" || !UUID.test(at(body, place.split(" > ")[1]) as string))),
+      );
     }
 
     // ------------------------------------------------------------------------
@@ -554,12 +587,15 @@ async function main() {
     const first = await readAll();
     for (const operation of listed) {
       const mine = examples.filter((example) => example.operation === operation);
+      // The reader the list names for this very operation: a picture counts only where the list says "picture",
+      // and everywhere else only fields that the named reader takes.
+      const wantsPicture = APP_OPERATIONS.find((one) => operationName(one) === operation)?.reader === "picture";
       const real: string[] = [];
       const told: string[] = [];
       for (const example of mine) {
         for (const [name] of people) {
           const kept = first.get(`${name}: ${example.label}`)!;
-          const whole = kept.status === 200 && (kept.picture ? (kept.body as { kind?: string; bytes?: number }).kind === "image/jpeg" && ((kept.body as { bytes?: number }).bytes ?? 0) > 0 : readers.get(operation)?.(kept.body) === true);
+          const whole = kept.status === 200 && (wantsPicture ? kept.picture && (kept.body as { kind?: string }).kind === "image/jpeg" && ((kept.body as { bytes?: number }).bytes ?? 0) > 0 : !kept.picture && readers.get(operation)?.(kept.body) === true);
           if (whole) real.push(name);
           told.push(`${name} ${kept.status}${kept.status === 200 && !whole ? " (the app's reader does not take it)" : ""}`);
         }
@@ -572,19 +608,11 @@ async function main() {
     check("Ben's own words are in the conversation, for him and for Maya", [`Ben: the conversation`, `Maya: the conversation`].every((key) => JSON.stringify(first.get(key)?.body ?? "").includes(BEN_WROTE)));
 
     // ------------------------------------------------------------------------
-    console.log("\n3. The same again, with nothing in between: what the server makes afresh at every reading");
+    console.log("\n3. The same again, with nothing in between: only the named places may differ by themselves");
     const control = await readAll();
-    const afresh = new Set(compare(first, control, new Set()));
-    console.log(`       ${afresh.size} place(s) differ between two readings with nothing in between; they are left out below:`);
-    for (const place of afresh) console.log(`         ${place}`);
-    const valueAt = (reading: Reading, place: string) => {
-      const [key, path] = place.split(" > ");
-      return at(reading.get(key)?.body, path);
-    };
-    /** A place that holds a number made afresh must still hold one of the same shape. */
-    const shapesHold = (later: Reading) => [...afresh].filter((place) => typeof valueAt(first, place) === "string" && UUID.test(valueAt(first, place) as string) && !(typeof valueAt(later, place) === "string" && UUID.test(valueAt(later, place) as string)));
-    check("each of them is a number or a moment of the server's own, never a sentence", [...afresh].every((place) => !/words|title|line|intro|said|name|label/i.test(place.split(" > ")[1] ?? "")), [...afresh]);
-    check("a number made afresh keeps its shape", shapesHold(control).length === 0, shapesHold(control));
+    const byThemselves = compare(first, control);
+    check("two readings with nothing in between are the same, but for the places named at the top of this script (the server's clock, open times, numbers made afresh)", byThemselves.length === 0, byThemselves);
+    check("a number made afresh keeps its shape", badNumbers(first, control).length === 0, badNumbers(first, control));
 
     // ------------------------------------------------------------------------
     console.log("\n4. The hidden things happen, and are seen to have happened");
@@ -598,7 +626,9 @@ async function main() {
     await C.syncPayment(tip.paymentId, new Date());
     await C.takePayment(tip.paymentId, (await contributionPayment(tip.paymentId)).takeAt ?? new Date());
 
-    // Maya now suggests an amount, so her project takes contributions; Ben starts one of $10.00 a month, the same way.
+    // Only now does Maya start her project, and suggest an amount so that it takes contributions; Ben starts one of
+    // $10.00 a month, the same way as the tip.
+    const project = await startProject({ hostId: maya.id, name: PROJECT, description: "Told on the website only.", now: new Date() });
     await changeSuggested({ hostId: maya.id, projectId: project.id, once: [], monthly: ["10"], now: new Date() });
     const monthly = await S.startContribution({ contributorId: ben.id, projectId: project.id, kind: "monthly", amount: "10", requestKey: randomUUID(), agreed: true, wordingVersion: CONTRIBUTION_WORDING_VERSION, now: new Date() });
     await S.payNow({ paymentId: monthly.paymentId, contributorId: ben.id });
@@ -622,30 +652,41 @@ async function main() {
     console.log("\n5. Silence on the phones, and the second reading, compared with the first field for field");
     for (const [name, who] of people) check(`${name}'s phone was written nothing new`, (await noticesOf(who)) === noticesBefore.get(name), `${noticesBefore.get(name)} before, ${await noticesOf(who)} after`);
     const second = await readAll();
-    const changed = compare(first, second, afresh);
+    const changed = compare(first, second);
     const elsewhere = changed.filter((place) => !place.startsWith(`${EARNINGS} > `) && !place.startsWith(`${DELETING} > `));
     check("every answer is what it was: the same fields, numbers, counts, links and refusals (Maya's earnings apart, on her earnings screen and on the screen before deleting)", elsewhere.length === 0, elsewhere);
-    check("a number made afresh still has its shape", shapesHold(second).length === 0, shapesHold(second));
+    check("a number made afresh still has its shape", badNumbers(first, second).length === 0, badNumbers(first, second));
     check("Ben's own words are still there, unchanged", [`Ben: the conversation`, `Maya: the conversation`].every((key) => JSON.stringify(second.get(key)?.body ?? "").includes(BEN_WROTE)));
 
-    // The one difference that is allowed: Maya's earnings.
+    // The one difference that is allowed: Maya's earnings. Neither of Ben's two amounts is ready to collect yet. So
+    // what is ready must stand exactly as it was, and what is not ready yet must have grown by exactly one line, in
+    // exactly these words. A line that also named Ben, or money counted as ready, fails here.
     const earnedBefore = first.get(EARNINGS)?.body as AppEarnings | undefined;
     const earnedAfter = second.get(EARNINGS)?.body as AppEarnings | undefined;
-    const total = (page: AppEarnings | undefined) => centsIn(flat(page?.box?.ready)) + centsIn(flat(page?.box?.waiting?.words));
     const moved = changed.filter((place) => place.startsWith(`${EARNINGS} > `)).map((place) => place.split(" > ")[1]);
-    check("Maya's earnings did change (her money is counted in full)", moved.length > 0);
-    check("only her totals changed: what is ready, what is not ready yet, and the button that goes with them", moved.every((path) => /^(box\.(ready|waiting|collect|why)\b|none$)/.test(path)), moved);
-    check(`her totals grew by exactly Ben's two amounts (${expected} cents)`, total(earnedAfter) - total(earnedBefore) === expected, `${total(earnedBefore)} before, ${total(earnedAfter)} after`);
-    const earnedWords = JSON.stringify(earnedAfter ?? "");
-    check("the words that came with them say \"other earnings\"", /other earnings/i.test(earnedWords));
-    check("and nothing else: no word about a project, a contribution, a diary or a tip", !FORBIDDEN.test(earnedWords), earnedWords.match(new RegExp(`.{0,60}(${FORBIDDEN.source}).{0,60}`, "i"))?.[0]);
+    const waitingLines = (page: AppEarnings | undefined) => page?.box?.waiting?.lines ?? [];
+    const readyBefore = centsIn(flat(earnedBefore?.box?.ready));
+    const waitingBefore = centsIn(flat(earnedBefore?.box?.waiting?.words));
+    const newLines = waitingLines(earnedAfter).filter((line) => !waitingLines(earnedBefore).some((old) => JSON.stringify(old) === JSON.stringify(line)));
+    check("Maya's earnings changed, and only in what is not ready yet", moved.length > 0 && moved.every((path) => /^box\.waiting\b/.test(path)), moved);
+    check("what is ready stands exactly as it was, words and amount", JSON.stringify(earnedAfter?.box?.ready) === JSON.stringify(earnedBefore?.box?.ready) && centsIn(flat(earnedAfter?.box?.ready)) === readyBefore, flat(earnedAfter?.box?.ready));
+    check(`what is not ready yet says exactly its new total: "Not ready yet: ${money(waitingBefore + expected)}"`, flat(earnedAfter?.box?.waiting?.words) === `Not ready yet: ${money(waitingBefore + expected)}`, flat(earnedAfter?.box?.waiting?.words));
+    check(
+      `it has exactly one new line, which reads exactly "Other earnings, ${money(expected)}: not ready yet" and opens nothing; every line that was there is still there`,
+      newLines.length === 1 && flat(newLines[0].words) === `Other earnings, ${money(expected)}: not ready yet` && newLines[0].callId === null && newLines[0].dispute === null && waitingLines(earnedAfter).length === waitingLines(earnedBefore).length + 1,
+      waitingLines(earnedAfter).map((line) => flat(line.words)),
+    );
     // The same money is on one more screen: the one before deleting an account says what she has not collected yet,
     // as two true totals (plans/45-phone-apps/19-deleting-your-account.md). Only that sentence, and the way to her
-    // earnings that comes with it, may differ there.
-    const sentenceOf = (reading: Reading) => (reading.get(DELETING)?.body as { earnings?: string | null } | undefined)?.earnings ?? "";
+    // earnings that comes with it, may differ there; and the sentence is held to its exact words, each total by itself.
+    type Deleting = { earnings?: string | null; toEarnings?: string | null };
+    const deletingBefore = first.get(DELETING)?.body as Deleting | undefined;
+    const deletingAfter = second.get(DELETING)?.body as Deleting | undefined;
+    const uncollected = (ready: number, waiting: number) => (ready + waiting > 0 ? DELETE_WORDS.earnings(money(ready), money(waiting)) : null);
     const movedThere = changed.filter((place) => place.startsWith(`${DELETING} > `)).map((place) => place.split(" > ")[1]);
     check("on the screen before deleting, only the sentence about her uncollected earnings changed", movedThere.length > 0 && movedThere.every((path) => path === "earnings" || path === "toEarnings"), movedThere);
-    check(`its totals grew by exactly Ben's two amounts too (${expected} cents)`, allCentsIn(sentenceOf(second)) - allCentsIn(sentenceOf(first)) === expected, `${allCentsIn(sentenceOf(first))} before, ${allCentsIn(sentenceOf(second))} after`);
+    check("before, that sentence said exactly what was ready and what was not (or was not there, with nothing uncollected)", (deletingBefore?.earnings ?? null) === uncollected(readyBefore, waitingBefore), deletingBefore?.earnings);
+    check("after, it names the same amount as ready and the new amount as not ready yet, in the website's own sentence and no other word", (deletingAfter?.earnings ?? null) === uncollected(readyBefore, waitingBefore + expected) && deletingAfter?.toEarnings === DELETE_WORDS.toEarnings, deletingAfter?.earnings);
 
     // What no answer of the second reading may hold, wherever it stands. (People's own words are theirs: the two
     // conversations are looked at without Ben's sentence.)
@@ -667,15 +708,16 @@ async function main() {
     console.log("\n6. The website's own tip switch, off and on, while the apps' tip switch is off");
     await setSwitches({ tipsOff: true });
     const whileOff = await readAll();
-    check("with tips switched off on the website, every answer is what it was", compare(second, whileOff, afresh).length === 0, compare(second, whileOff, afresh));
+    check("with tips switched off on the website, every answer is what it was", compare(second, whileOff).length === 0, compare(second, whileOff));
     await setSwitches({ tipsOff: false });
     const whileOn = await readAll();
-    check("and with tips switched on again", compare(second, whileOn, afresh).length === 0, compare(second, whileOn, afresh));
+    check("and with tips switched on again", compare(second, whileOn).length === 0, compare(second, whileOn));
     for (const [name, who] of people) check(`${name}'s phone was still written nothing new`, (await noticesOf(who)) === noticesBefore.get(name));
 
     // ------------------------------------------------------------------------
     console.log("\nNot played here. Each of these is proven by its own script; the guard is whole only when they are green on the same code:");
-    for (const [what, where] of PROVEN_ELSEWHERE) console.log(`   - ${what}\n       npx tsx scripts/<name>.ts for: ${where}`);
+    for (const [what, commands] of PROVEN_ELSEWHERE) console.log(`   - ${what}\n${commands.map((command) => `       ${command}`).join("\n")}`);
+    console.log("     (Each needs what its own top says: the checking database in DATABASE_URL, and --app=<address> where the app is not on port 3000.)");
     const changes = APP_OPERATIONS.filter((operation) => operation.does === "change");
     console.log(`   - the ${changes.length} operations that change something, each by the script the list names: ${[...new Set(changes.map((operation) => operation.playedBy))].sort().join(", ")}`);
   } finally {

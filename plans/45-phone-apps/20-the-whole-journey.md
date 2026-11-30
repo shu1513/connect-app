@@ -850,10 +850,23 @@ Each point is taken with the smallest change that makes the step prove what it s
 
 ## As built: the code (30 November 2026)
 
-What section 2 names is built, except the walk and what waits for parts 19 to 19c. **The new
-check script was written and type-checked, and has not been run yet:** it needs the checking
-database, the running website and the Stripe test key, which the reviewer has. Its first run,
-and what it finds, is written here afterwards, with "On the phones".
+What section 2 names is built, except the walk and what waits for parts 19b and 19c.
+
+**The runs so far (by the reviewer, against the test website and Stripe's test mode):**
+
+- `app-sweep-check`: its first run passed, **72 checks**, none failed. No example had to be
+  corrected.
+- `tip-check --payouts`: passed, **151 checks**.
+
+Both runs were made before Astra's look at the code. That look changed both scripts (the
+section at the end says how); the changed scripts are type-checked and **have not been run
+again yet**. The sweep's count of checks changes with them, and `tip-check --payouts` gains
+two. The next run's numbers are written here when it is made.
+
+**Not walked on a phone yet:** the screens of part 16b (money owed back) and part 16c (a bank
+dispute) have never been opened on a phone; they were checked only through the app's
+addresses. Part 16 was not looked at on the iPhone, and part 17b not either. The walk of
+section 3 is still to do, and "On the phones" is written after it.
 
 **The files.**
 
@@ -872,11 +885,12 @@ and what it finds, is written here afterwards, with "On the phones".
 1. *The phones are registered through the app's own address,* inside each person's own
    sign-in, not with `phone-probe`. One read, "a touched notification", only answers the
    phone of the sign-in that asks, and a probe's phone belongs to a made-up sign-in.
-2. *A control reading.* Section 2 names two things that may differ by themselves (a number
-   made afresh, a moment that moves). The script finds them itself: it reads everything
-   twice with nothing in between, prints each place that differs, and leaves those places
-   out afterwards (a number among them must keep its shape). The lists of open times and
-   the server's clock are left out by name, because they can move later in the run too.
+2. *A second reading with nothing in between.* Everything is read twice before anything
+   happens, and the two readings must be the same. Only the places the script names, each
+   one exact field of one read, may differ by themselves: the server's clock, the lists of
+   open times, and four numbers the server makes afresh. *(The first version left out
+   whatever differed between those two readings, and every field called `times`. Astra's
+   look at the code put that right; see the end.)*
 3. *The frozen readers go to `mobile/src/oldest-copy/`,* not `mobile/oldest-copy/`. A few
    readers find shared files of the server by a path that counts folders upwards, so the
    copy must sit at the same depth as `mobile/src/lib/`.
@@ -886,12 +900,9 @@ and what it finds, is written here afterwards, with "On the phones".
 5. *The website's tip switch is turned off and then on again,* and everything is read after
    each turn: two readings, both equal to the second.
 
-**What the script's first run may still have to settle.** Each read needs a working example,
-and the examples were written from the other parts' scripts without a database to try them
-on. If one of them is not answered for real, the script says which read, and what each of
-the three people was answered. The likeliest to need a correction: "asking Maya for a call
-now" (she is marked "available now" by a row written for the run), the connection record,
-and the change to her membership.
+**The working examples held.** Each read needs a working example, and the examples were
+written from the other parts' scripts without a database to try them on. On the first run
+every one of them was answered for real.
 
 **Checked:** `npx next typegen`, `npx tsc --noEmit`, `npx eslint` on the new files, and
 `npx vitest run` (100 files, 1,492 tests) all pass; in `mobile/`: `npx tsc --noEmit`,
@@ -916,3 +927,50 @@ the app was changed.
 Parts 19b and 19c are still not on `main`: their paragraph in the record, and step 23 of the
 walk, still wait. Their plans on `main` name no new address for the app; if one is added
 after all, the test on GitHub fails until the list has it.
+
+## Astra's look at the code (30 November 2026): "ready with changes", worked in
+
+Astra's finding in one sentence: the two runs passed, but the sweep could still pass with a
+leak. Every point is taken, each with the smallest change. Nothing on the server and nothing
+in the app was changed. **The changed scripts have not been run again yet.**
+
+1. *The first reading was taken after Maya's project existed.* A project that by itself added
+   a link, changed a count or wrote a notification would have been in the first reading
+   already, and so gone unseen. Maya now has no project until after the first reading. The
+   order of the hidden things is: Ben's tip; Maya starts her project and suggests an amount;
+   Ben's monthly contribution; the diary post. (This replaces "Maya's project exists
+   already, empty" in section 2.)
+2. *Too much was left out of the comparison.* Every field called `times` was skipped, the
+   home screen's count of waiting requests among them, and so was almost anything that
+   differed between two readings with nothing in between. Now only exact fields are left
+   out, each named with its read: the server's clock on seven reads, the open times on a
+   host's page and on a membership's invitation, and four numbers made afresh (the collect
+   button's, a membership's two, a member's booking, a refund form's). Two readings with
+   nothing in between must be the same but for those. If the server has another field that
+   moves by itself, the next run fails and names it, and it is added by name.
+3. *Maya's earnings were checked too loosely.* An "Other earnings" line that also named Ben,
+   or money that moved from "not ready yet" to "ready", passed as long as the sum was right.
+   Now, on her earnings screen: only what is not ready yet may change; what is ready must be
+   word for word what it was; the new total must read exactly "Not ready yet: $…"; and
+   there must be exactly one new line, exactly "Other earnings, $…: not ready yet", that
+   opens nothing. On the screen before deleting: the sentence must be the website's own
+   sentence, with the same ready amount and the new not-ready amount, each by itself.
+4. *A picture could count for a screen.* Any picture counted as a real answer, whatever was
+   asked. Now a picture counts only for the one read the list marks as a picture; every
+   other read needs fields that its own named reader takes.
+5. *The address test could miss a route.* It read only files called `route.ts` and only
+   `export function`. Now it reads every kind of route file (`route.js` and the others) and
+   `export const GET` too, and it **fails** on any export it cannot read for certain (a list
+   in braces, a star, a default, an unknown name). A way of asking can no longer be missed
+   in silence. It has a small test of its own for each of those forms.
+6. *"A collection of nothing but a tip writes no notification" was not really proven.* The
+   check in `tip-check` asked the rule directly; it would still pass if the sender stopped
+   asking that rule. `tip-check --payouts` now plays it through the helper's own two
+   rounds: a host whose only earnings are one tip has not collected for 12 months, Connect
+   collects for her, she is told by message, and no row is written for her phone. Two new
+   checks, and one more line in that script's clean-up.
+7. *The records.* The real numbers are written in (72 and 151, above). The build plan no
+   longer says that every part since the iPhone build was looked at on both phones; parts
+   16b and 16c were on neither.
+8. *Smaller:* at its end the sweep now prints each companion script as a line that can be
+   run as it stands, with `--payouts` where its cases need it.
