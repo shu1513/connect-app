@@ -7418,20 +7418,22 @@ one was opened for it in Stripe's test area, the way `abroad-check` opens its ow
 
 **Checks (30 November 2026, all on the scratch database and Stripe's test area).**
 
-- New: `scripts/report-picture-check.ts`, 45 checks, "All checks passed." It needs no Stripe.
+- New: `scripts/report-picture-check.ts`, 46 checks after Astra's look (45 before), "All checks
+  passed." It needs no Stripe.
   Only the reporter can add a picture, a stranger and the reported person cannot, and their
   file is not even read; a file that is no picture is refused; the copy that is kept is a JPEG
   with nothing hidden in it; a second one is refused; a closed report takes none; the two
   reasons and a diary post take none, the five other reasons do; the picture stays while the
-  report is open, is still there 29 days after closing and is gone after 30, also through
-  `runRetention` itself; it goes with its report. Through the running website, with people the
+  report is open, is still there 29 days after closing and is gone after 30; it goes with its
+  report. (That the hourly clean-up calls this step is a unit test; see Astra's point 7.) Through the running website, with people the
   script signs up: the report form is pressed and leads to the report's page with the thank-you
   and the picture form; the upload from another website is refused, from the reported person
   and a stranger "not found"; the reporter's upload is taken and a second is refused; nobody
   logged in, a stranger, the reported person, the reporter and an admin without the second
   step cannot load the picture, staff can, and staff's card shows it; and a report sent the
   phone app's way answers with the button and the report's page.
-- Grown: `scripts/stand-in-check.ts`, 133 checks (100 before), "All checks passed." New parts
+- Grown: `scripts/stand-in-check.ts`, 136 checks after Astra's look (133 before it, 100 before
+  this part), "All checks passed." New parts
   10 and 11, with staff's buttons pressed through the page's own forms: an account taken off
   (the photo from it goes, the host is emailed, the last one hides the page, nothing moves by
   itself); the box before the identity check (without the tick nothing starts and nothing is
@@ -7445,14 +7447,75 @@ one was opened for it in Stripe's test area, the way `abroad-check` opens its ow
   (85, with four new checks for the box and the new notice), `retention-check` (13),
   `verified-check` (30), `accounts-check` (219), `photo-check` (293), `safety-check` (83),
   `conversation-check` (169), and, from throwaway copies that also accept the scratch
-  database, `app-hosting-check` (81), `app-delete-check` (208), `app-room-check` (86),
-  `app-booking-check` (199, with three new checks for the tick sent the app's way) and
-  `app-conversations-check` (152).
-- Unit tests: 103 files, 1,555 tests passed, among them new ones for which reports take a
+  database, `app-hosting-check` (82 after Astra's look), `app-delete-check` (208),
+  `app-room-check` (86), `app-booking-check` (200 after Astra's look, with four new checks for
+  the tick sent the app's way) and `app-conversations-check` (152).
+- Unit tests: 103 files, 1,556 tests passed, among them new ones for which reports take a
   picture, the box's words, the link to Stripe, and that the documents in effect hold the
   sentences this part relies on. Lint and the type check are clean.
 - The phone app (`mobile/`): the type check and lint are clean; 28 test files, 334 tests
   passed, with new ones for the button's answer and the tick's sentence.
+
+**Astra's look at the code (30 November 2026).** "Request changes", seven points, and its word
+on the automatic security scan of part 1. The builder read each against the code and decided.
+
+Taken, each in its smallest form:
+
+- *"The ID check was done by someone else" pressed from a page left open* (point 1). True: the
+  form named only the host. If one admin had set the check aside and the creator had passed
+  her own check since, another admin's old page would have suspended her page for good and set
+  her own check aside. The form now names the passed check staff were looking at. If that is
+  no longer her passed check, nothing at all is done, and staff are told to reload. Only that
+  one check is set aside.
+- *"Take this account off this profile" could take another account off* (point 3). True: when a
+  host connects another Instagram or TikTok account, her line for that network keeps its
+  number. The form now also names the account as staff saw it, and nothing is taken off when
+  the name has changed. This is how the bio-code buttons on the same page already work.
+- *A paused host could not tick the box* (point 4). True, and it met two of the founder's rules
+  head on: the app pauses a host at the second report, and staff may only open her ID picture
+  at Stripe once she has accepted the new notice. The box, and only the box, is now also for a
+  paused account, on the website and in the app. Her pause stays as it is. A closed account
+  still cannot.
+- *An upload lost the "Block" button* (point 5). True: after a block that needed another try,
+  the report's page has both the picture form and "Block", and the upload led back to the
+  page without the button. The upload now carries the mark on.
+- *A copy of the phone app from before the box was told to tick a box it does not have*
+  (point 6). The start of a check now answers "please update" when the app says nothing about
+  the box, and keeps the tick's sentence for an app that sends "not ticked".
+- *The new check ran the whole hourly clean-up* (half of point 7). On the shared test database
+  that could empty or delete another session's aged test rows before its owner looked. The
+  script now only calls the deleting step for its own reports. That the hourly clean-up calls
+  that step is a unit test instead (`src/lib/retention.test.ts`).
+
+Not taken, with the reason:
+
+- *The two steps of point 1 in one database step, and approval reading the ID result under the
+  profile's lock.* The order is on purpose: the page is suspended first, so it is hidden
+  whatever becomes of the rest, and the same button finishes a press that stopped half way.
+  The approval's look at the ID result a moment before its lock is older code and two admins
+  in the same instant.
+- *An earlier unfinished check of the manager's could still pass after the set-aside* (point 2).
+  Retiring those attempts would close nothing: the manager holds the login and can start a
+  fresh check with his own ID at any time. What keeps him out is that a suspended page stays
+  suspended until staff approve it by hand, with the name on the ID in front of them. If a
+  check of his passes again, staff press the same button again. Written down under "What is
+  open".
+- *The check empties the counts of sign-ups and logins* (the other half of point 7). More than
+  thirty check scripts in this folder empty the whole table of counts; this one empties two
+  kinds. The script's heading now says so.
+- *The automatic scan of part 1: take "Someone else took my call" only within about 48 hours
+  of the call, and count only recent calls toward the pause.* Not taken, and Astra says the
+  same. The plan lists "a time limit for making this report" under "Not built", and the
+  pause at the second customer is the founder's rule. A cut-off would turn away an honest
+  customer who reports late. Each of the two must have been in a call with a price together
+  with the host; staff are emailed about every such report and can lift the pause; and the
+  count starts afresh after a lifted pause. That two customers who lie together can pause a
+  host is in the plan under "What this cannot stop".
+
+Checks after these changes, each "All checks passed.": `report-picture-check` (46),
+`stand-in-check` (136), `app-booking-check` (200), `app-hosting-check` (82), `agreements-check`
+(85), `accounts-check` (219), `conversation-check` (169). Unit tests: 103 files, 1,556 tests.
+Lint and the type check are clean. Nothing in `mobile/` was touched.
 
 **Check scripts that had to follow.** `agreements-check` named the first version by its date in
 several places and now asks which version is in effect. `app-booking-check` sends the tick.
@@ -7483,6 +7546,10 @@ were not run again: this part does not change what they exercise.
 - A page hidden by "Take this account off this profile" keeps its booked calls, memberships
   and contributions. If staff want those ended, they suspend the page.
 - A host who never ticks the box keeps hosting; staff then have no link to her ID check.
+- After "The ID check was done by someone else", the person who holds the login can pass a
+  check again with their own ID (a fresh one, or an older attempt that was never finished).
+  The page stays suspended until staff approve it, and staff see the name on the ID; they
+  press the button again if it is the manager's.
 - "The ID check was done by someone else" leaves the account with whoever holds its login.
   The creator takes the check on that same account. Moving a page to another login is not
   built.

@@ -25,6 +25,9 @@ export async function POST(request: Request) {
   const sent: unknown = await request.json().catch(() => null);
   const given = (sent !== null && typeof sent === "object" ? sent : {}) as { agreements?: unknown; own?: unknown };
   const shown = shownFrom(given.agreements ?? null);
+  // A copy of the app from before the box does not send `own` at all, and has no box to tick: it is told to update,
+  // not to tick a box it cannot show.
+  if (given.own === undefined) return refuse("update_needed");
   try {
     // `own: true`: the box above the button was ticked. Anything else starts nothing.
     const body: AppIdentityStart = { url: await startIdentityFor(asked.person!, shown, given.own === true) };

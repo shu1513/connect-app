@@ -332,6 +332,7 @@ export default async function AdminPeoplePage(props: PageProps<"/admin/people">)
                 .map((account) => (
                   <form key={account.id} action={takeAccountOffAction} className="mt-2 flex flex-wrap items-center gap-2">
                     <input type="hidden" name="id" value={account.id} />
+                    <input type="hidden" name="nameKey" value={account.nameKey} />
                     <a href={account.url} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">
                       {isNetwork(account.network) ? NETWORKS[account.network].label : account.network} @{account.nameKey}
                     </a>
@@ -346,6 +347,7 @@ export default async function AdminPeoplePage(props: PageProps<"/admin/people">)
               {identity.get(profile.userId)?.passed && (
                 <form action={identityAsideAction} className="mt-2 flex flex-wrap items-center gap-2">
                   <input type="hidden" name="userId" value={profile.userId} />
+                  <input type="hidden" name="seenIdentity" value={identity.get(profile.userId)?.checkId ?? ""} />
                   <span>Identity confirmed. Name on the ID: {identity.get(profile.userId)?.verifiedName ?? "(not given)"}.</span>
                   <label className="flex items-center gap-1">
                     <input type="checkbox" name="sure" /> I am sure

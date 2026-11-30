@@ -162,15 +162,19 @@ export async function saveIdentityResult(writer: Pick<typeof db, "update">, chec
 /**
  * "The ID check was done by someone else" (plans/62-stand-in-hosts.md, decision 22): staff set this person's
  * passed check aside. From then on they have not passed, the check does not count as a used try, and they can
- * take the check again. Written in the admins' record in the same step. Returns how many checks were set aside
- * (none when the person had not passed). Suspending the page is the caller's next step.
+ * take the check again. Written in the admins' record in the same step. Suspending the page is the caller's step.
+ *
+ * `checkId` is the passed check staff were looking at: only that one is set aside. Returns how many were (none
+ * when it is no longer this person's passed check: a page left open must never set aside a check that the
+ * person customers see has passed since).
  */
-export async function setIdentityAside(input: { userId: string; adminId: string }): Promise<number> {
+export async function setIdentityAside(input: { userId: string; adminId: string; checkId: string }): Promise<number> {
+  if (!/^[0-9a-f-]{36}$/i.test(input.checkId)) return 0;
   return db.transaction(async (tx) => {
     const aside = await tx
       .update(schema.identityChecks)
       .set({ status: SET_ASIDE })
-      .where(and(eq(schema.identityChecks.userId, input.userId), eq(schema.identityChecks.status, "verified"), eq(schema.identityChecks.adult, true)))
+      .where(and(eq(schema.identityChecks.id, input.checkId), eq(schema.identityChecks.userId, input.userId), eq(schema.identityChecks.status, "verified"), eq(schema.identityChecks.adult, true)))
       .returning({ id: schema.identityChecks.id });
     if (aside.length > 0) await recordAdminAction({ adminId: input.adminId, action: "identity check set aside", targetUserId: input.userId, targetId: aside[0].id, detail: "Staff found that someone else did this identity check." }, tx);
     return aside.length;

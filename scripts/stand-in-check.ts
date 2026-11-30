@@ -64,14 +64,14 @@ const noticeOf = (to: string) => new URL(to, BASE).searchParams.get("notice") ??
 /**
  * Presses a form of one of our pages the way a browser without scripts does: the page is read, the form that holds
  * every one of `marks` is found, and its hidden fields (among them the one that names the form's step) are sent back
- * with `fields`.
+ * with `fields`. A field given here replaces the page's hidden one of the same name: what a page left open would send.
  */
 async function press(path: string, marks: string[], fields: Record<string, string>, jar: Jar) {
   const page = await send(path, { jar });
   const form = (page.text.match(/<form[\s\S]*?<\/form>/g) ?? []).find((one) => marks.every((mark) => one.includes(mark)));
   if (!form) throw new Error(`No form with ${marks.join(" and ")} on ${path} (status ${page.status}).`);
   const data = new FormData();
-  for (const [, name, , value] of form.matchAll(/<input type="hidden" name="([^"]+)"( value="([^"]*)")?\/>/g)) data.append(name, (value ?? "").replace(/&amp;/g, "&"));
+  for (const [, name, , value] of form.matchAll(/<input type="hidden" name="([^"]+)"( value="([^"]*)")?\/>/g)) if (!(name in fields)) data.append(name, (value ?? "").replace(/&amp;/g, "&"));
   for (const [name, value] of Object.entries(fields)) data.append(name, value);
   return send(path, { form: data, jar });
 }
@@ -727,6 +727,9 @@ async function main() {
       check('staff\'s page lists each confirmed account of the host with "Take this account off this profile"', people.includes(`name="id" value="${insta.id}"`) && people.includes(`name="id" value="${tubeAgain.id}"`) && words(people).includes("Take this account off this profile"));
       const unsure = await press("/admin/people", [`value="${insta.id}"`], {}, staffJar);
       check("without the tick nothing is taken off", noticeOf(unsure.to) === "Tick the box to take an account off a profile. Nothing was changed." && (await accountsOf(host.id)).length === 2);
+      // A page left open: the host has connected another account on the same line since (the line keeps its number).
+      const stale = await press("/admin/people", [`value="${insta.id}"`], { sure: "on", nameKey: `si${RUN}before` }, staffJar);
+      check("a page that shows another name than the line has now takes nothing off", /it has changed\. Nothing was changed/.test(noticeOf(stale.to)) && (await accountsOf(host.id)).length === 2 && (await emailsTo(host.email, "An account was taken off your Connect profile")).length === 0, noticeOf(stale.to));
       const first = await press("/admin/people", [`value="${insta.id}"`], { sure: "on" }, staffJar);
       const afterFirst = await accountsOf(host.id);
       check("with it, the account's line is deleted, and the page stays up: one confirmed account is left", noticeOf(first.to) === `Instagram @${insta.nameKey} was taken off the profile, and the host was emailed.` && afterFirst.length === 1 && afterFirst[0].network === "youtube" && (await profileOf(host.id)).status === "approved" && (await P.publicProfile(handle)) !== null, noticeOf(first.to));
@@ -734,16 +737,16 @@ async function main() {
       const mail = await emailsTo(host.email, "An account was taken off your Connect profile");
       check("the host is emailed which account, and that she can confirm it again", mail.length === 1 && mail[0].includes(`Instagram @${insta.nameKey}`) && mail[0].includes("you can confirm it again on your Hosting page") && !mail[0].includes("your page is not shown"));
       check("it is written in the admins' record", (await actionsOn(host.id, "social account taken off")) === 1);
-      check("the same press again changes nothing", /no longer confirmed/.test((await refused(P.takeAccountOff({ id: insta.id, by: admin.id }))) ?? "") && (await accountsOf(host.id)).length === 1);
+      check("the same press again changes nothing", /no longer confirmed/.test((await refused(P.takeAccountOff({ id: insta.id, nameKey: insta.nameKey, by: admin.id }))) ?? "") && (await accountsOf(host.id)).length === 1);
 
-      const last = await P.takeAccountOff({ id: tubeAgain.id, by: admin.id });
+      const last = await P.takeAccountOff({ id: tubeAgain.id, nameKey: tubeAgain.nameKey, by: admin.id });
       check('the last confirmed account: the page goes back to "pending", which hides it', last.hidden && (await accountsOf(host.id)).length === 0 && (await profileOf(host.id)).status === "pending" && (await P.publicProfile(handle)) === null);
       const lastMail = await emailsTo(host.email, "An account was taken off your Connect profile");
       check("and the host is told that her page is not shown until an account is confirmed again", lastMail.length === 2 && lastMail.some((body) => body.includes("your page is not shown until an account is confirmed again")));
       // An account that was only typed, never confirmed, is not staff's to take off.
       await P.addSocialName(host.id, "youtube", `si${RUN}tube`);
       const [typed] = await accountsOf(host.id);
-      check("the account can be added again by whoever controls it, and an account that is not confirmed cannot be taken off", typed?.confirmedAt === null && /no longer confirmed/.test((await refused(P.takeAccountOff({ id: typed.id, by: admin.id }))) ?? "") && (await accountsOf(host.id)).length === 1);
+      check("the account can be added again by whoever controls it, and an account that is not confirmed cannot be taken off", typed?.confirmedAt === null && /no longer confirmed/.test((await refused(P.takeAccountOff({ id: typed.id, nameKey: typed.nameKey, by: admin.id }))) ?? "") && (await accountsOf(host.id)).length === 1);
       // Nothing moves by itself: the account that was taken off belongs to nobody until someone proves it.
       const other = await hostPerson("o10");
       check("nothing moved to anyone else by itself", (await accountsOf(other.id)).length === 0 && (await db.select().from(schema.socialAccounts).where(and(eq(schema.socialAccounts.nameKey, insta.nameKey), eq(schema.socialAccounts.network, "instagram")))).length === 0);
@@ -799,7 +802,12 @@ async function main() {
       check("for a host who has not agreed to the new notice, the card says so and has no link to Stripe", !before.includes("dashboard.stripe.com") && words(before).includes("do not open the picture of the identity check at Stripe"));
       const hosting = (await send("/host", { jar: tomJar })).text;
       check("her Hosting page asks for the new notice in its box, with the one tick", hosting.includes("data-host-box") && hosting.includes(`data-agreement="identity-check-notice@${noticeNow}"`) && words(hosting).includes("our team may look at your ID picture at Stripe"));
-      await P.answerHostBox(tom.id, { sellerKind: "private", agreements: Object.fromEntries((await A.hostBoxAgreements(tom.id, new Date())).map((one) => [one.name, one.version])) });
+      // The app pauses a host at the second such report. She must still be able to tick the box, or staff could never look.
+      await db.update(schema.user).set({ pausedAt: new Date(), pausedReason: "a check" }).where(eq(schema.user.id, tom.id));
+      const boxed = await press("/host", ["data-agreement=", 'name="sellerKind"'], { sellerKind: "private", hostAgreement: "on" }, tomJar);
+      const stillPaused = (await userOf(tom.id)).pausedAt !== null;
+      await db.update(schema.user).set({ pausedAt: null, pausedReason: null }).where(eq(schema.user.id, tom.id));
+      check("a paused host can tick the box all the same, and stays paused", noticeOf(boxed.to) === "Thank you. That is saved." && stillPaused, noticeOf(boxed.to));
       check("once she has ticked it, the card has the link again", (await A.holdsIdentityNotice(tom.id, new Date())) && (await cardOf()).includes(`href="${stripeIdentityUrl(started.stripeSessionId)}"`));
 
       // "The ID check was done by someone else" (decision 22).
@@ -826,8 +834,11 @@ async function main() {
       await db.update(schema.identityChecks).set({ status: "verified", adult: true, verifiedName: "Mia Creator", checkedAt: new Date() }).where(eq(schema.identityChecks.id, checks[1].id));
       await P.decideProfile({ userId: tom.id, decision: "approved", by: admin.id, seen: { displayName: "Mia Cooks", about: "" } });
       check("once she has passed herself, staff approve the page by hand, and it is up again", (await I.identityState(tom.id)).verifiedName === "Mia Creator" && (await profileOf(tom.id)).status === "approved" && (await P.publicProfile(handle)) !== null);
+      // A page left open from before: it still names the check that was set aside. It must not touch her own check or her page.
+      const old = await press("/admin/people", [`name="userId" value="${tom.id}"`, "The ID check was done by someone else"], { sure: "on", seenIdentity: started.id }, staffJar);
+      check("a page left open from before her own check changes nothing: her check stays passed and her page stays up", /changed while you were looking at it\. Nothing was changed/.test(noticeOf(old.to)) && (await I.identityState(tom.id)).verifiedName === "Mia Creator" && (await profileOf(tom.id)).status === "approved" && (await emailsTo(tom.email, "Your Connect host page has been suspended")).length === 1, noticeOf(old.to));
       const none = await hostPerson("n11");
-      check("for a host with no passed check, nothing is set aside", (await I.setIdentityAside({ userId: none.id, adminId: admin.id })) === 0 && (await actionsOn(none.id, "identity check set aside")) === 0);
+      check("for a host with no passed check, nothing is set aside", (await I.setIdentityAside({ userId: none.id, adminId: admin.id, checkId: randomUUID() })) === 0 && (await I.setIdentityAside({ userId: none.id, adminId: admin.id, checkId: checks[1].id })) === 0 && (await actionsOn(none.id, "identity check set aside")) === 0);
     }
   } catch (error) {
     // Said here, before the clean-up: an error of the clean-up must not hide what went wrong.

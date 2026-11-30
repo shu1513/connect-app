@@ -14,7 +14,7 @@ import { formatMoney } from "@/lib/payments/access";
 import { MAX_PRICE_PER_15_CENTS } from "@/lib/payments/pricing";
 import { confirmSocialName, decideProfile, ProfileError, rejectSocialName, setTopPrice, takeAccountOff } from "@/lib/profiles/profiles";
 import { recordAdminAction } from "@/lib/safety/audit";
-import { setIdentityAside } from "@/lib/safety/identity";
+import { identityState, setIdentityAside } from "@/lib/safety/identity";
 import { requireAdmin } from "@/lib/session";
 
 function back(text: string): never {
@@ -74,7 +74,8 @@ export async function takeAccountOffAction(formData: FormData) {
   if (formData.get("sure") !== "on") back("Tick the box to take an account off a profile. Nothing was changed.");
   let notice: string;
   try {
-    const { account, hidden } = await takeAccountOff({ id: String(formData.get("id") ?? ""), by: admin.id });
+    // The name staff were looking at goes along: a host who has connected another account on the same line since keeps it.
+    const { account, hidden } = await takeAccountOff({ id: String(formData.get("id") ?? ""), nameKey: String(formData.get("nameKey") ?? ""), by: admin.id });
     notice = `${account} was taken off the profile, and the host was emailed.${hidden ? " It was the page's last confirmed account, so the page is hidden: it waits for approval again once an account is confirmed." : ""}`;
   } catch (error) {
     notice = problem(error);
@@ -90,20 +91,27 @@ const CHECK_BY_SOMEONE_ELSE = "The identity check for this page was done by some
  * page is suspended first, with the step that exists, so it is hidden whatever becomes of the rest; then the passed
  * check is set aside, so the check can be taken again. When the person customers see has passed it, staff approve
  * the page by hand. If it stops half way, the same button is pressed again: a page that is suspended already stays so.
+ *
+ * The form names the passed check staff were looking at. If that is no longer the person's passed check (another
+ * admin set it aside, and perhaps the person customers see has passed since), nothing at all is done: a page left
+ * open must not suspend her page or set her own check aside.
  */
 export async function identityAsideAction(formData: FormData) {
   const admin = await requireAdmin();
   if (formData.get("sure") !== "on") back("Tick the box to set an identity check aside. Nothing was changed.");
   const userId = String(formData.get("userId") ?? "");
+  const checkId = String(formData.get("seenIdentity") ?? "");
   let notice: string;
   try {
+    const now = await identityState(userId);
+    if (!now.passed || now.checkId !== checkId) throw new ProfileError("The identity result changed while you were looking at it. Nothing was changed. Reload the page and check it again.");
     await decideProfile({ userId, decision: "suspended", by: admin.id, reason: { ruleKey: "impersonation", note: CHECK_BY_SOMEONE_ELSE } });
     await recordAdminAction({ adminId: admin.id, action: "profile suspended", targetUserId: userId });
-    const aside = await setIdentityAside({ userId, adminId: admin.id });
+    const aside = await setIdentityAside({ userId, adminId: admin.id, checkId });
     notice =
       (aside > 0
         ? "The identity check is set aside and the profile is suspended. The host was emailed the reason. The check can be taken again; approve the page once the person customers see has passed it."
-        : "The profile is suspended, and the host was emailed the reason. There was no passed identity check to set aside.") + (await endBookingsWords(userId));
+        : "The profile is suspended, and the host was emailed the reason. But the identity check was not set aside: it changed meanwhile. Reload the page and look again.") + (await endBookingsWords(userId));
   } catch (error) {
     notice = problem(error);
   }

@@ -2,8 +2,10 @@ import { describe, expect, it, vi } from "vitest";
 
 // The dates only: what is emptied and deleted is covered by scripts/retention-check.ts.
 vi.mock("@/db", () => ({ db: {}, schema: { emailOutbox: {} } }));
+vi.mock("@/lib/safety/report-picture", () => ({ deleteOldReportPictures: vi.fn(async () => 0) }));
 
-import { emailCutoff, loginCutoff, monthsBefore } from "./retention";
+import { deleteOldReportPictures } from "@/lib/safety/report-picture";
+import { emailCutoff, loginCutoff, monthsBefore, runRetention } from "./retention";
 
 const at = (iso: string) => new Date(iso);
 
@@ -28,5 +30,18 @@ describe("the end dates", () => {
     const now = at("2028-03-31T12:00:00.000Z");
     monthsBefore(now, 1);
     expect(now.toISOString()).toBe("2028-03-31T12:00:00.000Z");
+  });
+});
+
+// plans/62-stand-in-hosts.md, part 2, decision 16: the picture added to a report is deleted by the clean-up that exists.
+describe("the hourly round", () => {
+  it("also deletes old report pictures, whatever became of the steps before it", async () => {
+    // (There is no database in this test: the four steps before it fail, and each is passed over, as the round promises.)
+    const quiet = vi.spyOn(console, "error").mockImplementation(() => {});
+    const now = at("2026-12-31T00:00:00.000Z");
+    await runRetention(now);
+    expect(deleteOldReportPictures).toHaveBeenCalledWith(now);
+    expect(quiet).toHaveBeenCalledTimes(4);
+    quiet.mockRestore();
   });
 });

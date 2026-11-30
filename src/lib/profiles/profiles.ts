@@ -123,9 +123,9 @@ export function sellerKindOf(profile: { sellerKind: string | null }): SellerKind
 }
 
 /** Reads the person with their line locked and refuses a closed or paused account. For steps that write for a host. */
-async function openPersonIn(tx: Parameters<Parameters<typeof db.transaction>[0]>[0], userId: string): Promise<void> {
+async function openPersonIn(tx: Parameters<Parameters<typeof db.transaction>[0]>[0], userId: string, options: { alsoPaused?: boolean } = {}): Promise<void> {
   const [person] = await tx.select({ closedAt: schema.user.closedAt, pausedAt: schema.user.pausedAt }).from(schema.user).where(eq(schema.user.id, userId)).for("update");
-  if (!person || person.closedAt || person.pausedAt) throw new ProfileError("Your account cannot do this at the moment.");
+  if (!person || person.closedAt || (person.pausedAt && !options.alsoPaused)) throw new ProfileError("Your account cannot do this at the moment.");
 }
 
 /**
@@ -297,6 +297,10 @@ export async function setTopPrice(input: { userId: string; topPricePer15Cents: n
  * A host from before the Host Agreement existed, or one asked to accept a new version, answers the box at
  * the top of her Hosting page (plans/46, decision 8): the tick, and business or private. The same tick accepts
  * a new Identity Check Notice, for a host who passed the check under an earlier one.
+ *
+ * A paused host may answer it too (a closed account may not): the app pauses a host at the second report that
+ * someone else took her call, and staff may only look at her ID picture at Stripe once she has accepted the notice
+ * (plans/62-stand-in-hosts.md, decisions 5 and 19). Accepting changes nothing about the pause.
  */
 export async function answerHostBox(userId: string, input: { sellerKind: string; agreements: Shown | null }): Promise<void> {
   if (!input.agreements) throw new ProfileError("Please tick the box to accept the Host Agreement.");
@@ -304,7 +308,7 @@ export async function answerHostBox(userId: string, input: { sellerKind: string;
   const agreements = input.agreements;
   try {
     await db.transaction(async (tx) => {
-      await openPersonIn(tx, userId);
+      await openPersonIn(tx, userId, { alsoPaused: true });
       const [profile] = await tx.select({ userId: schema.hostProfiles.userId }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, userId)).for("update");
       if (!profile) throw new ProfileError("You do not have a host profile yet.");
       // The clock is read with both locks held, as applying does it: an answer that waited across the midnight a new
@@ -845,9 +849,12 @@ export async function removeSocialName(userId: string, id: string): Promise<void
  * photo taken from it. The rule that keeps one confirmed account does not hold here: if it was the last one, an
  * approved page goes back to "pending", which hides it, until an account is confirmed and staff approve it again.
  * The host is emailed, and it is written in the admins' record, all in one step. Nothing moves to anyone else by itself.
+ *
+ * `nameKey` is the account's name as staff saw it. A host's line for a network keeps its number when she connects
+ * another account there, so the name is part of what is asked for: if it has changed, nothing is taken off.
  */
-export async function takeAccountOff(input: { id: string; by: string }): Promise<{ account: string; hidden: boolean }> {
-  const GONE = "That account is no longer confirmed on a profile. Nothing was changed.";
+export async function takeAccountOff(input: { id: string; nameKey: string; by: string }): Promise<{ account: string; hidden: boolean }> {
+  const GONE = "That account is no longer confirmed on a profile, or it has changed. Nothing was changed. Reload the page and look again.";
   if (!/^[0-9a-f-]{36}$/i.test(input.id)) throw new ProfileError(GONE);
   return db.transaction(async (tx) => {
     const [found] = await tx.select({ userId: schema.socialAccounts.userId }).from(schema.socialAccounts).where(eq(schema.socialAccounts.id, input.id));
@@ -856,7 +863,7 @@ export async function takeAccountOff(input: { id: string; by: string }): Promise
     const { profile } = await lockedProfile(tx, found.userId);
     const [taken] = await tx
       .delete(schema.socialAccounts)
-      .where(and(eq(schema.socialAccounts.id, input.id), isNotNull(schema.socialAccounts.confirmedAt)))
+      .where(and(eq(schema.socialAccounts.id, input.id), eq(schema.socialAccounts.nameKey, input.nameKey), isNotNull(schema.socialAccounts.confirmedAt)))
       .returning({ network: schema.socialAccounts.network, nameKey: schema.socialAccounts.nameKey });
     if (!taken) throw new ProfileError(GONE);
     // A photo taken from this account goes with it (plans/29).

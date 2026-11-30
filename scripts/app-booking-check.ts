@@ -703,8 +703,11 @@ async function main() {
       check("it has exactly the parts the app knows, and is not kept on the way", keys(before.body) === "button,notice,own,passed,pending,small,title,tries,words" && keys(before.body?.notice) === "agree,blocks,href,name,open,title,version" && String(before.reply.headers["cache-control"]).includes("no-store"));
       // The box above the button (plans/62-stand-in-hosts.md, part 2, decision 23): "I am doing this check myself, with my own ID."
       check("it has the sentence of the box that must be ticked first, and the notice in effect holds that sentence", before.body?.own === "I am doing this check myself, with my own ID. If I host calls, I am the person customers will see on them. If someone else manages my page, they must hand this step to me." && (textOf("identity-check-notice", due.version) ?? "").replace(/\s+/g, " ").includes(before.body.own));
+      // A copy of the app from before the box sends no `own` at all, and has no box to tick: it is told to update.
+      const fromBefore = await asApp("/api/app/identity/start", { jar: fresh.jar, body: { agreements: agreed } });
+      check("a copy of the app from before the box is told to update, and nothing is started or written down", refusal(fromBefore) === "update_needed" && (await db.select().from(schema.identityChecks).where(eq(schema.identityChecks.userId, fresh.id))).length === 0 && (await acceptedLines()).length === 0, `${fromBefore.status} ${fromBefore.text.slice(0, 120)}`);
       for (const [label, body] of [
-        ["without the tick", { agreements: agreed }],
+        ["without the tick", { agreements: agreed, own: false }],
         ["with a tick that is not a plain yes", { agreements: agreed, own: "true" }],
       ] as const) {
         const tried = await asApp("/api/app/identity/start", { jar: fresh.jar, body });

@@ -28,7 +28,8 @@ export async function POST(request: Request, ctx: RouteContext<"/api/report/[ref
   // 1. Only from Connect's own page: another website cannot send an upload through a logged-in person's browser.
   if (!fromThisSite(request.headers)) return new Response("Not allowed.", { status: 403, headers: { "cache-control": "no-store" } });
   const reference = referenceOf((await ctx.params).reference);
-  const page = `/report/saved/${reference}`;
+  // Back to the report's page, with its "Block" button if the page that sent the upload had one.
+  const page = `/report/saved/${reference}${new URL(request.url).searchParams.get("block") === "1" ? "?block=1" : ""}`;
 
   // 2. Anyone who may use the app, a paused person too: they can report, so they can add the picture.
   const user = await getUser();

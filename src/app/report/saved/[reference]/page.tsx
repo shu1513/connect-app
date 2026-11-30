@@ -38,6 +38,8 @@ export default async function ReportSavedPage(props: PageProps<"/report/saved/[r
   const notice = readNotice(`/report/saved/${reference}`, query);
   // The picture: a form while the report is open and has none; nothing at all for the two reasons that take none.
   const picture = await reportPictureState(user.id, reference);
+  // The "Block" button is asked for in the address. An upload carries that on, so the button is still there afterwards.
+  const block = query.block === "1";
 
   return (
     <SitePage className="mx-auto w-full max-w-xl px-4 py-12">
@@ -47,7 +49,7 @@ export default async function ReportSavedPage(props: PageProps<"/report/saved/[r
       </p>
       {picture === "may_add" && (
         // A plain form to an address of its own: a picture does not fit into the app's ordinary forms.
-        <form method="post" action={`/api/report/${reference}/picture`} encType="multipart/form-data" className="mt-6 text-sm" data-report-picture="form">
+        <form method="post" action={`/api/report/${reference}/picture${block ? "?block=1" : ""}`} encType="multipart/form-data" className="mt-6 text-sm" data-report-picture="form">
           <h2 className="font-semibold">{REPORT_PICTURE_WORDS.title}</h2>
           <p className="mt-1 opacity-70">{REPORT_PICTURE_WORDS.words}</p>
           <label className="mt-2 block">
@@ -64,7 +66,7 @@ export default async function ReportSavedPage(props: PageProps<"/report/saved/[r
           {REPORT_PICTURE_WORDS.has}
         </p>
       )}
-      {query.block === "1" && (
+      {block && (
         <form action={blockReportedAction} className="mt-6 text-sm">
           <input type="hidden" name="reference" value={reference} />
           <p className="opacity-70">{REPORT_WORDS.receiptBlock}</p>

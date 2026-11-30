@@ -709,6 +709,19 @@ What the builder chose where the plan left room, and where the code's reality wa
   to the pictures; and the sentence a customer reads when a host only takes people with a
   confirmed ID ("Stripe's own pages, which we never see").
 
+Changed after Astra's look at the code (30 November 2026; what was taken and what was not is in
+`docs/module-record.md`):
+
+- **Staff's two buttons name what staff saw.** "The ID check was done by someone else" names
+  the passed check, and "Take this account off this profile" names the account. If either has
+  changed since the page was opened, nothing is done.
+- **A paused host can still tick the box** on her Hosting page, on the website and in the app,
+  so that staff may look at her ID picture after the second report has paused her.
+- **The "Block" button stays on the report's page through an upload.**
+- **A copy of the app from before the box** is told to update when it starts a check.
+- **The picture check script no longer runs the whole hourly clean-up;** a unit test shows
+  that the clean-up calls the deleting step.
+
 Not done by hand: the walk in a browser and on the Android test phone (report in the app,
 press the button, add a picture in the phone's browser, see it on staff's card). The scripts
 send the report the app's way, press the website's own forms, upload through the upload

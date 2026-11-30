@@ -243,6 +243,14 @@ async function main() {
     check("a host who has not said \"business or private\" is asked in the box", owing.box?.title === "Two things we need from you" && owing.seller.chosen === null);
     check("the box without the tick: refused", said(await step(hana, "box", { sellerKind: "private", agreed: false, agreements: owing.agreements })) === "refused: Please tick the box to accept the Host Agreement.");
     check("answered: saved, and the box is gone", said(await step(hana, "box", { sellerKind: "private", agreed: true, agreements: owing.agreements.map(({ name, version }) => ({ name, version })) })) === HOSTING_WORDS.boxSaved && (await read(hana)).box === null && (await profileOf(hana)).sellerKind === "private");
+    // plans/62-stand-in-hosts.md, part 2: the box alone is also for a paused account (a host paused after a report must still be able to accept the new Identity Check Notice).
+    check("a paused host can still answer the box, and can change nothing else", await (async () => {
+      await db.update(schema.user).set({ pausedAt: new Date(), pausedReason: "a check" }).where(eq(schema.user.id, hana.id));
+      const box = await step(hana, "box", { sellerKind: "private", agreed: true, agreements: owing.agreements.map(({ name, version }) => ({ name, version })) });
+      const elsewhere = await step(hana, "hidden", { hidden: true });
+      await db.update(schema.user).set({ pausedAt: null, pausedReason: null }).where(eq(schema.user.id, hana.id));
+      return said(box) === HOSTING_WORDS.boxSaved && refusal(elsewhere) === "paused" && (await profileOf(hana)).hidden === false;
+    })());
     check("someone with no profile cannot answer the box", said(await step(other, "box", { sellerKind: "private", agreed: true, agreements: owing.agreements.map(({ name, version }) => ({ name, version })) })) === "refused: You do not have a host profile yet.");
 
     // ----------------------------------------------------------------------

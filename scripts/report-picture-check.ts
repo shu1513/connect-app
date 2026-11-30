@@ -1,7 +1,8 @@
 /**
  * Testing tool: the one picture a reporter may add to a report (plans/62-stand-in-hosts.md, part 2,
  * decisions 13 to 17), against the local database and the running app. It makes its own people
- * and reports, touches nobody else's, needs no Stripe, and removes what it made.
+ * and reports, touches nobody else's, needs no Stripe, and removes what it made. (Like the other
+ * checks that log in, it empties this computer's counts of sign-ups and logins.)
  *
  * What it proves: only the reporter can add a picture, only one, only while the report is open;
  * a report for "Someone under 18" or "Nudity or sexual content" takes none; what is kept is
@@ -85,7 +86,6 @@ async function main() {
   if ((await fetch(`${BASE}/login`).catch(() => null))?.status !== 200) throw new Error(`The app is not running at ${BASE}.`);
   const { db, schema } = await import("../src/db");
   const P = await import("../src/lib/safety/report-picture");
-  const { runRetention } = await import("../src/lib/retention");
   const { REPORT_WORDS } = await import("../src/lib/safety/report-words");
 
   const lines = readFileSync("test-accounts.local.md", "utf8").split("\n");
@@ -205,14 +205,14 @@ async function main() {
       check("30 days after, it is deleted, and the report itself stays", (await P.deleteOldReportPictures(new Date(), only)) === 1 && !(await pictureOf(one.id)) && (await db.select().from(schema.reports).where(eq(schema.reports.id, one.id))).length === 1);
       check("staff are then handed nothing", (await P.reportPictureForStaff(one.reference)) === null);
 
-      // The hourly clean-up that exists is what does it (by the real clock, as the helper runs it).
+      // (That the hourly clean-up calls this step is a unit test, src/lib/retention.test.ts: the clean-up itself is
+      // not run here, because it would go through everybody's rows.)
       const two = await report(fan.id, host.id, "other");
       await P.addReportPicture({ reporterId: fan.id, reference: two.reference, read: file });
       await db.update(schema.reports).set({ status: "closed", closedAt: new Date(Date.now() - 31 * DAY) }).where(eq(schema.reports.id, two.id));
       const three = await report(fan.id, host.id, "other");
       await P.addReportPicture({ reporterId: fan.id, reference: three.reference, read: file });
-      await runRetention(new Date());
-      check("the clean-up that runs every hour deletes it, and leaves the picture of an open report", !(await pictureOf(two.id)) && Boolean(await pictureOf(three.id)));
+      check("with two of this run's reports named, only the one that is due goes: the picture of an open report stays", (await P.deleteOldReportPictures(new Date(), { reportIds: [two.id, three.id] })) === 1 && !(await pictureOf(two.id)) && Boolean(await pictureOf(three.id)));
       await db.delete(schema.reports).where(eq(schema.reports.id, three.id));
       check("a picture goes with its report", !(await pictureOf(three.id)));
     }
@@ -241,6 +241,9 @@ async function main() {
       check("the reported person and a stranger: not found, and nothing is kept", (await upload(reference, host.jar, picture)).status === 404 && (await upload(reference, stranger.jar, picture)).status === 404 && !(await pictureOf(reportId)));
       const wrongField = await upload(reference, fan.jar, picture, { field: "file" });
       check("a form without exactly one picture is refused in a sentence", wrongField.status === 303 && noticeOf(wrongField.to) === "Please choose one picture." && !(await pictureOf(reportId)), noticeOf(wrongField.to));
+      // A page that has its "Block" button keeps it through an upload, also one that is refused.
+      const kept = await send(`/api/report/${reference}/picture?block=1`, { form: (() => { const data = new FormData(); data.append("file", new Blob([new Uint8Array(picture)], { type: "image/png" }), "screenshot.png"); return data; })(), jar: fan.jar });
+      check('an upload from a page with the "Block" button leads back to a page that still has it', kept.to.startsWith(`/report/saved/${reference}?block=1&`) && (await send(kept.to, { jar: fan.jar })).text.includes("data-block-reported") && (await send(`/report/saved/${reference}?block=1`, { jar: fan.jar })).text.includes(`action="/api/report/${reference}/picture?block=1"`), kept.to.slice(0, 60));
       const done = await upload(reference, fan.jar, picture);
       check("the reporter's upload is taken: back to the report's page, which says so", done.status === 303 && done.to.startsWith(`/report/saved/${reference}?`) && noticeOf(done.to) === P.REPORT_PICTURE_WORDS.added && Boolean(await pictureOf(reportId)), `${done.status} ${noticeOf(done.to)}`);
       const after = await send(`/report/saved/${reference}`, { jar: fan.jar });
