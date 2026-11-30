@@ -233,8 +233,8 @@ async function stillSo(row: Pick<PhoneNotice, "kind" | "userId" | "aboutId" | "v
         return Boolean(dispute) && dispute.hostId === row.userId && canChoose(dispute, now) && (await mayWriteAbout(db, dispute));
       }
       if (row.variant === "debt") {
-        const [debt] = await db.select({ hostId: schema.hostDebts.hostId, paymentId: schema.hostDebts.paymentId }).from(schema.hostDebts).where(eq(schema.hostDebts.id, row.aboutId));
-        return Boolean(debt) && debt.hostId === row.userId && (await debtMayReachApps(db, debt));
+        const [debt] = await db.select({ hostId: schema.hostDebts.hostId, paymentId: schema.hostDebts.paymentId, disputeId: schema.hostDebts.disputeId }).from(schema.hostDebts).where(eq(schema.hostDebts.id, row.aboutId));
+        return Boolean(debt) && debt.hostId === row.userId && (await debtMayNotify(db, debt));
       }
       if (row.variant === "collection") {
         const [collection] = await db.select({ hostId: schema.collections.hostId }).from(schema.collections).where(eq(schema.collections.id, row.aboutId));
@@ -270,7 +270,7 @@ const IS_A_CALL = ["card", "member_call"];
  * May a message "From Connect" about this money also make a notification (decision 2a)? Yes for a
  * call, paid by card or with a member's time. For a membership month itself only while memberships
  * are fully on for the apps. Never for a contribution or a tip, whatever the sentence leaves unsaid.
- * (Money a host owes back has a test of its own, `debtMayReachApps` below.)
+ * (Money a host owes back has a test of its own, `debtMayNotify` below.)
  */
 export async function mayWriteAbout(reader: Pick<typeof db, "select">, money: { paymentId?: string | null; monthId?: string | null }): Promise<boolean> {
   if (money.paymentId) {
@@ -282,9 +282,9 @@ export async function mayWriteAbout(reader: Pick<typeof db, "select">, money: { 
 }
 
 /**
- * May money a host owes back (a take-back) reach the phone apps at all? The one test for all of it
+ * May money a host owes back (a take-back) be shown in the phone apps? The one test for showing it
  * (plans/45-phone-apps/16b-money-owed-back.md): an entry on her earnings screen, the take-back's own
- * screen, her objection, writing the notification about it, and opening one that was touched.
+ * screen, and her objection. (A notification about it asks more: `debtMayNotify` below.)
  *
  * It asks for the kind of the share the take-back was written for. A call's (paid by card or with
  * a member's time) and a membership month's own pass. A contribution's or a tip's never does, and
@@ -298,6 +298,26 @@ export async function mayWriteAbout(reader: Pick<typeof db, "select">, money: { 
 export async function debtMayReachApps(reader: Pick<typeof db, "select">, debt: { paymentId: string }): Promise<boolean> {
   const [share] = await reader.select({ kind: schema.payments.kind }).from(schema.payments).where(eq(schema.payments.id, debt.paymentId));
   return Boolean(share) && NAMED_KINDS.includes(share.kind);
+}
+
+/**
+ * May a message "From Connect" about this take-back also make a notification, be handed to her
+ * phone, and be opened from there (plan 12, decision 2a)? Only for one the apps show at all. And
+ * for money of a membership month only while memberships are fully on for the apps: that is the
+ * founder's rule for every notification about a month's money.
+ *
+ * Whether it is a month's money is read from the dispute itself, not from the share: a lost
+ * dispute over a month can stand behind a member's call and the month's expired time, and both
+ * follow the month's rule alike. A member's call that Connect refunded has no such dispute: it is
+ * a call, in every position of the switch.
+ */
+export async function debtMayNotify(reader: Pick<typeof db, "select">, debt: { paymentId: string; disputeId: string | null }): Promise<boolean> {
+  const [share] = await reader.select({ kind: schema.payments.kind }).from(schema.payments).where(eq(schema.payments.id, debt.paymentId));
+  if (!share || !NAMED_KINDS.includes(share.kind)) return false;
+  const [dispute] = debt.disputeId ? await reader.select({ monthId: schema.disputes.monthId }).from(schema.disputes).where(eq(schema.disputes.id, debt.disputeId)) : [];
+  // (A month's expired time is the month's own money, whatever the take-back came from.)
+  const aboutMonth = Boolean(dispute?.monthId) || share.kind === "member_expired";
+  return aboutMonth ? membershipsFullyOnForApps(reader) : true;
 }
 
 /** The same for a collection: it held at least one share the apps may point to. One of nothing but other earnings makes no notification. */

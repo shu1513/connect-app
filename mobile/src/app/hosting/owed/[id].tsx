@@ -43,11 +43,11 @@ function OneOwed({ id }: { id: string }) {
 
   /**
    * Asks how this take-back stands. `afresh` when the screen comes to the front: what was shown before is taken
-   * down while the answer is on its way. `afterPress`: if Connect cannot be reached now, the screen is left as it
-   * is ("kept"), so that what she typed stays in its box in front of her. Gives back what was read, or null.
+   * down while the answer is on its way. `afterPress`: if Connect cannot be reached now, the screen is left alone
+   * and "not reached" is given back, so that the press decides what becomes of it. Gives back what was read, or null.
    */
   const read = useCallback(
-    async (afresh = false, afterPress = false): Promise<AppOwed | null | "kept"> => {
+    async (afresh = false, afterPress = false): Promise<AppOwed | null | "not reached"> => {
       const mine = ++newest.current;
       if (afresh) {
         setPage(null);
@@ -60,7 +60,7 @@ function OneOwed({ id }: { id: string }) {
         setProblem(null);
         return answer.data;
       }
-      if (afterPress && !answer.ok && answer.code === "unreachable") return "kept";
+      if (afterPress && !answer.ok && answer.code === "unreachable") return "not reached";
       // What was shown before may no longer be so: it is not left standing as if it were.
       setPage(null);
       setProblem(answer.ok ? UNREACHABLE : answer.message);
@@ -89,7 +89,13 @@ function OneOwed({ id }: { id: string }) {
     const answer = await ask<AppOwedObjected>(`${path}/object`, { body: { objection: text } });
     // Whatever came back, or nothing: what the server now says is what the screen shows.
     const now = await read(false, true);
-    const after = afterObjecting(answer, now === "kept" || Boolean(now?.object), UNREACHABLE);
+    const after = afterObjecting(answer, now === "not reached" ? "not reached" : now?.object ? "box" : "no box", UNREACHABLE);
+    // Connect has her objection, and how things stand now could not be read: the old screen, with its day and its
+    // box, is taken down. The confirmation is said, and the screen offers to try reading again.
+    if (now === "not reached" && !after.keepScreen) {
+      setPage(null);
+      setProblem(UNREACHABLE);
+    }
     if (!after.keepText) setText("");
     // Said once the screen shows how things stand now, and only on the visit the press was made in.
     if (still()) setSaid(after.said);

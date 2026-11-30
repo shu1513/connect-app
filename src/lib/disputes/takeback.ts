@@ -44,7 +44,7 @@ import { splitAfterRefunds } from "@/lib/payments/pricing";
 import { stripe } from "@/lib/payments/stripe";
 import { SUPPORT_EMAIL } from "@/lib/terms";
 import { lockForPayment, lockShare } from "@/lib/contributions/locks";
-import { debtMayReachApps, queueConnectWrote } from "@/lib/notifications/phone-notices";
+import { debtMayNotify, queueConnectWrote } from "@/lib/notifications/phone-notices";
 import { aboutOwner, disputePath, ownerOf, peopleFor, type Only, type Owner } from "./record";
 import { outcomeOf } from "./status";
 import { againstBank, canAnswer, canCancel, canHold, canObject, canSettle, CONFIRM_WITHIN_MS, dueDay, dueToTake, leftAfterRefunds, OBJECTION, OPEN, owedCents, paidBackCents, refundOwes, repaidOutsideStanding, RESERVED, roomOn, stateBeforeTaking, TAKEABLE, takebackLabel, tellFounderOfRefusals, toGiveBackCents } from "./takeback-rules";
@@ -204,9 +204,9 @@ async function tellHost(tx: Tx, debt: HostDebt, cause: Cause, what: string, word
   const told = words(telling.facts("host", telling.people.host));
   const key = `takeback:${debt.id}:${what}:host:${telling.people.host.id}`;
   const written = await tell(tx, { to: telling.people.host, key, subject: told.subject, text: told.text, path: pathOf(debt, cause) });
-  // Her phones too, for the notice itself and for our answer to her objection, and only for a take-back the apps show
-  // (plan 45, part 12, decision 2a; part 16b: the one test the app's list and screen ask too).
-  if (written && ON_PHONES.test(what) && (await debtMayReachApps(tx, debt))) await queueConnectWrote(tx, { to: telling.people.host.id, key, cause: "debt", aboutId: debt.id });
+  // Her phones too, for the notice itself and for our answer to her objection: only for a take-back the apps show, and
+  // for a membership month's money only while memberships are fully on for the apps (plan 45, part 12, decision 2a).
+  if (written && ON_PHONES.test(what) && (await debtMayNotify(tx, debt))) await queueConnectWrote(tx, { to: telling.people.host.id, key, cause: "debt", aboutId: debt.id });
   // The email that pairs with the message is written under the same key (messages.ts).
   const [email] = await tx.select({ id: schema.emailOutbox.id }).from(schema.emailOutbox).where(eq(schema.emailOutbox.dedupeKey, key));
   return email?.id ?? null;

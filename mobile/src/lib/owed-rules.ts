@@ -34,18 +34,21 @@ export function isOwed(value: unknown): value is AppOwed {
 }
 
 /**
- * What the screen does after a press of "I think this is wrong", once it has read the take-back
- * again. `boxStill`: that reading still offers the box.
+ * What the screen does after a press of "I think this is wrong", once it has tried to read the
+ * take-back again. `reread`: that reading still offers the box, no longer offers it, or did not
+ * reach Connect. `keepScreen` only matters in that last case: may the screen stay as it was, with
+ * its box, or must it be taken down (the screen then offers to try reading again)?
  *
- *   - The server took it: its sentence is said, and what she typed is no longer needed.
- *   - The server refused: its own sentence is said as it is, and what she typed stays.
+ *   - The server took it: its sentence is said, and what she typed is no longer needed. If the
+ *     reading did not reach Connect, the old screen must not stay: its day and its box are no
+ *     longer true, and she must not be offered a second objection.
+ *   - The server refused: its own sentence is said as it is, and what she typed stays, in its box.
  *   - No answer that can be read came back: the press may or may not have been taken. If the box
- *     is gone, the screen itself now says where things stand, and nothing more is said. If the box
- *     is still there, it was not taken: that Connect could not be reached is said, and what she
- *     typed stays.
+ *     is gone, the screen itself now says where things stand, and nothing more is said. Otherwise
+ *     that Connect could not be reached is said, and what she typed stays, in its box.
  */
-export function afterObjecting(answer: Answer<{ said?: unknown }>, boxStill: boolean, unreachable: string): { said: string | null; keepText: boolean } {
-  if (answer.ok && isWords(answer.data?.said)) return { said: answer.data.said, keepText: false };
-  if (!answer.ok && answer.code !== "unreachable") return { said: answer.message, keepText: true };
-  return { said: boxStill ? unreachable : null, keepText: true };
+export function afterObjecting(answer: Answer<{ said?: unknown }>, reread: "box" | "no box" | "not reached", unreachable: string): { said: string | null; keepText: boolean; keepScreen: boolean } {
+  if (answer.ok && isWords(answer.data?.said)) return { said: answer.data.said, keepText: false, keepScreen: false };
+  if (!answer.ok && answer.code !== "unreachable") return { said: answer.message, keepText: true, keepScreen: true };
+  return { said: reread === "no box" ? null : unreachable, keepText: true, keepScreen: true };
 }

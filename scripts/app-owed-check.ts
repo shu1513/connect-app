@@ -16,8 +16,9 @@
  *              money moves); each take-back and the state it is in; a payout account under a
  *              number Stripe does not know; a pause; the founder (one of this run's people).
  *
- * The taking itself is the website's, and `owed-check` tries it at Stripe. Nothing here asks
- * Stripe for anything, but the app needs the Stripe test key: without it there is no earnings box.
+ * The taking itself is the website's, and `owed-check` tries it at Stripe. No money moves here.
+ * Each reading of the earnings asks Stripe about a made-up payout account, which Stripe does not
+ * know; so the app needs the Stripe test key, and without it there is no earnings box at all.
  *
  * It makes its own people (email "appowed-<run>-<name>@example.test") and removes them and what
  * they made at the end; the founder's switches are put back exactly as they were found. Like the
@@ -97,6 +98,8 @@ function plain(path: string, options: { body?: unknown; headers?: Record<string,
 const asCookie = (jar: Jar) => [...jar].map(([name, value]) => `${name}=${value}`).join("; ");
 /** Everything the three addresses answered in this run, a refusal too, to be read at the end for what the apps must not have. */
 const answered: Array<{ path: string; text: string }> = [];
+/** The three addresses, and no other: an address that does not exist is answered by the framework's own page, which is no answer of the app. */
+const INTENDED = /^\/api\/app\/hosting\/(earnings|owed\/[^/]+(\/object)?)$/;
 /** A request the way the phone app sends it: to the door with its sign-in in the app's own header, to the login tool as the kit does. */
 async function asApp(path: string, options: { body?: unknown; jar?: Jar } = {}): Promise<Reply> {
   const kept = options.jar?.size ? asCookie(options.jar) : null;
@@ -108,7 +111,7 @@ async function asApp(path: string, options: { body?: unknown; jar?: Jar } = {}):
     if (kept) headers.cookie = kept;
   }
   const reply = await plain(path, { ...options, headers });
-  if (path === "/api/app/hosting/earnings" || path.startsWith("/api/app/hosting/owed/")) answered.push({ path, text: reply.text });
+  if (INTENDED.test(path)) answered.push({ path, text: reply.text });
   return reply;
 }
 /** A request the way a browser on our own site sends it. */
@@ -118,6 +121,8 @@ function asBrowser(path: string, options: { body?: unknown; jar?: Jar } = {}): P
   return plain(path, { ...options, headers });
 }
 const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+/** Two answers that cannot be told apart: the same status and the same words. */
+const same = (a: Reply, b: Reply) => a.status === b.status && a.text === b.text;
 const refusal = (reply: Reply) => (reply.json as Refusal | null)?.error?.code ?? `no code, status ${reply.status}`;
 /** What a refusal said, or what an accepted press said. */
 const said = (reply: Reply) => (reply.status === 200 ? ((reply.json as { said?: string } | null)?.said ?? "no sentence") : `refused: ${(reply.json as Refusal | null)?.error?.message ?? reply.status}`);
@@ -315,9 +320,12 @@ async function main() {
     check("nobody signed in is refused at all three addresses", refusal(await asApp("/api/app/hosting/earnings")) === "not_signed_in" && refusal(await get(null, told.id)) === "not_signed_in" && refusal(await object(null, told.id, "This is wrong, I think.")) === "not_signed_in");
     check("a number that is not one: not found, read and objected to", refusal(await get(maya, "not-a-number")) === "not_found" && refusal(await object(maya, "not-a-number", "This is wrong, I think.")) === "not_found");
     check("one that does not exist: not found, read and objected to", refusal(await get(maya, unknown)) === "not_found" && refusal(await object(maya, unknown, "This is wrong, I think.")) === "not_found");
+    const HIS = "This one is not mine, but I object to it anyway.";
     const others = await get(olga, told.id);
-    const othersPress = await object(olga, told.id, "This one is not mine, but I object to it anyway.");
-    check("somebody else's take-back: the same \"Not found.\", read and objected to, and nothing changed", others.text === (await get(maya, unknown)).text && refusal(othersPress) === "not_found" && (await rowOf(told.id)).status === "told" && (await rowOf(told.id)).objection === null, `${others.text} / ${othersPress.text}`);
+    const othersPress = await object(olga, told.id, HIS);
+    check("somebody else's take-back answers exactly as one that does not exist, read and objected to: the same status and the same words", same(others, await get(olga, unknown)) && same(othersPress, await object(olga, unknown, HIS)) && refusal(others) === "not_found" && refusal(othersPress) === "not_found", `${others.status} ${others.text} / ${othersPress.status} ${othersPress.text}`);
+    const untouched = await rowOf(told.id);
+    check("and Maya's take-back is as it was: no objection, still told, no day", untouched.objection === null && untouched.objectedAt === null && untouched.status === "told" && untouched.dueAt === null, untouched);
     check("one that was written as \"nothing owed\": not found, read and objected to", refusal(await get(maya, nothing.id)) === "not_found" && refusal(await object(maya, nothing.id, "This is wrong, I think.")) === "not_found" && (await rowOf(nothing.id)).status === "nothing");
     check("another address under it does not exist", [404, 405].includes((await asApp(`${OWED(told.id)}/cancel`, { jar: maya.jar, body: {} })).status));
 
@@ -367,7 +375,8 @@ async function main() {
     check("it is held: no day any more, and her words are saved for the website", held.status === "objected" && held.dueAt === null && held.objection === HERS && held.objectedAt !== null);
     const hostTold = await db.select().from(schema.messages).where(and(eq(schema.messages.userId, maya.id), like(schema.messages.key, `takeback:${told.id}:objected:host:%`)));
     const foundersTold = await db.select().from(schema.emailOutbox).where(like(schema.emailOutbox.dedupeKey, `takeback:${told.id}:objected:founder:%`));
-    check("she is told once, and each founder gets an email with her words", hostTold.length === 1 && foundersTold.some((mail) => mail.to === boss.email && mail.body.includes(HERS)), `${hostTold.length} message(s), ${foundersTold.length} email(s)`);
+    const admins = await db.select({ email: schema.user.email }).from(schema.admins).innerJoin(schema.user, eq(schema.user.id, schema.admins.userId));
+    check("she is told once, and every admin gets one email with her words (this run's founder among them), and nobody else does", hostTold.length === 1 && foundersTold.length === admins.length && admins.some((admin) => admin.email === boss.email) && admins.every((admin) => foundersTold.filter((mail) => mail.to === admin.email && mail.body.includes(HERS)).length === 1), `${hostTold.length} message(s), ${foundersTold.length} email(s), ${admins.length} admin(s)`);
     const twice = await object(maya, told.id, "I object once more, with other words this time.");
     const after = await rowOf(told.id);
     check("sent twice: one objection, and the second press is told so", said(twice) === "refused: We already have your objection. Nothing is taken until we have answered you." && after.objection === HERS && after.objectedAt?.getTime() === held.objectedAt?.getTime(), said(twice));
@@ -462,50 +471,77 @@ async function main() {
     const MONTH = `a payment for ${ben.name}'s membership with you (month 2)`;
     const [callPage, expiredPage] = [await one(mona, forCall), await one(mona, forExpired)];
     check("both are named as the membership month, the share of the member's call too, and neither as a call", [callPage, expiredPage].every((shown) => lines(shown)[0] === `The dispute ${ben.name}'s bank had opened over ${MONTH} is lost: the bank decided for the customer and took the money back from Connect. You had already collected your share of that payment.` && !lines(shown).join(" ").includes("your call")) && lines(expiredPage)[1].startsWith("$40.00: from ["), `${lines(callPage)[0]} / ${lines(expiredPage)[0]}`);
-    check("the one test says yes for both shares, and no for money the apps never name", (await P.debtMayReachApps(db, { paymentId: callShareOfMonth.id })) && (await P.debtMayReachApps(db, { paymentId: expiredShare.id })) && !(await P.debtMayReachApps(db, { paymentId: await otherShare(mona, gil, "tip") })));
-
-    // Her phone: the answer to an objection makes "Connect has written to you.", for the month's expired time too.
-    const phone = await phoneProbe(mona.id);
-    probes.push(phone);
-    check("(she objects to the take-back for the expired time in the app, and a founder answers)", said(await object(mona, forExpired, "Ben used his membership, the month was real.")) === W.objectionTaken && (await answerObjection({ debtId: forExpired, adminId: boss.id, answer: TYPED.answer })) === true);
-    const wrote = await phone.wrote();
-    check("her phone is told once about the answer, also while the switch is \"use only\": only \"Connect has written to you.\"", wrote.length === 1 && wrote[0].variant === "debt" && wrote[0].aboutId === forExpired && JSON.stringify(await phone.sent()) === JSON.stringify(["Connect has written to you."]), JSON.stringify(wrote).slice(0, 300));
-    check("touched, it leads to the screen of that take-back", JSON.stringify(await phone.opened(wrote[0]?.id ?? "")) === JSON.stringify({ screen: "owed", id: forExpired }));
-    // A notification that names somebody else's take-back, and one about a tip, lead nowhere and are not sent.
-    await P.queueConnectWrote(db, { to: mona.id, key: `appowed-${RUN}-not-hers`, cause: "debt", aboutId: lost });
-    const tipOfMona = await refundDebt(mona, (await db.select({ id: schema.payments.id }).from(schema.payments).innerJoin(pays, eq(pays.id, schema.payments.contributionPaymentId)).innerJoin(schema.contributions, eq(schema.contributions.id, pays.contributionId)).where(eq(schema.contributions.hostId, mona.id)))[0].id, boss);
-    await P.queueConnectWrote(db, { to: mona.id, key: `appowed-${RUN}-a-tip`, cause: "debt", aboutId: tipOfMona.id });
-    const more = (await phone.wrote()).slice(1);
-    check("one that names somebody else's take-back, and one about a tip: neither is sent, and touched they lead nowhere", more.length === 2 && (await phone.sent()).length === 0 && (await phone.opened(more[0].id)) === null && (await phone.opened(more[1].id)) === null);
-    await db.delete(debts).where(eq(debts.id, tipOfMona.id));
+    check("the test for showing says yes for both shares, and no for money the apps never name", (await P.debtMayReachApps(db, { paymentId: callShareOfMonth.id })) && (await P.debtMayReachApps(db, { paymentId: expiredShare.id })) && !(await P.debtMayReachApps(db, { paymentId: await otherShare(mona, gil, "tip") })));
 
     // A member's call that Connect refunded is a call: it is named as one.
     const memberRefund = await refundDebt(mona, callShareOfMonth.id, boss, { dueAt: due });
     const asCall = await one(mona, memberRefund.id);
     check("a member's call that Connect refunded: named as a call, with its time as a moment, and never as a membership", JSON.stringify(asCall.lines[0]) === JSON.stringify([`Connect has given ${ben.name} `, { bold: "$20.00" }, ` back for ${WHAT}`, { time: memberCallAt.toISOString() }, ". You had already collected your share of that payment, so the money came from Connect."]) && !lines(asCall).join(" ").includes("membership") && asCall.object !== null, asCall.lines[0]);
+
+    // Her phone. A notification about a membership month's money is made, handed over and opened only while
+    // memberships are fully on for the apps (part 12), for both shares of the disputed month alike.
+    const phone = await phoneProbe(mona.id);
+    probes.push(phone);
+    const ofMonth = { call: { paymentId: callShareOfMonth.id, disputeId: monthDispute }, expired: { paymentId: expiredShare.id, disputeId: monthDispute } };
+    /** She objects in the app, and a founder answers: the answer is one of the two messages that can reach her phone. */
+    const objectedAndAnswered = async (id: string, words: string) => said(await object(mona, id, words)) === W.objectionTaken && (await answerObjection({ debtId: id, adminId: boss.id, answer: TYPED.answer })) === true;
+    const leadsTo = async (noticeId: string) => JSON.stringify(await phone.opened(noticeId));
+    const ONE = JSON.stringify(["Connect has written to you."]);
+
+    check("while the switch is \"use only\": the rule for a notification says no for both shares of the month, and yes for the member's call that Connect refunded", !(await P.debtMayNotify(db, ofMonth.call)) && !(await P.debtMayNotify(db, ofMonth.expired)) && (await P.debtMayNotify(db, { paymentId: callShareOfMonth.id, disputeId: null })));
+    check("(she objects to the take-back for the member's call of that month, and a founder answers)", await objectedAndAnswered(forCall, "Ben had his call, and the month was real."));
+    check("no notification is written for it: it is the month's money, the share of a call too", (await phone.wrote()).length === 0);
+    // One written for each share all the same (as if the switch had been turned down since it was written).
+    await P.queueConnectWrote(db, { to: mona.id, key: `appowed-${RUN}-down-call`, cause: "debt", aboutId: forCall });
+    await P.queueConnectWrote(db, { to: mona.id, key: `appowed-${RUN}-down-expired`, cause: "debt", aboutId: forExpired });
+    const down = await phone.wrote();
+    check("one that was written for each share all the same is not handed to her phone, and touched it leads nowhere", down.length === 2 && [forCall, forExpired].every((id) => down.some((row) => row.aboutId === id)) && (await phone.sent()).length === 0 && (await phone.opened(down[0].id)) === null && (await phone.opened(down[1].id)) === null);
+    check("(she objects to the take-back for the refunded member's call, and a founder answers)", await objectedAndAnswered(memberRefund.id, "That call took place in full, as it was booked."));
+    const aboutRefund = (await phone.wrote()).filter((row) => row.aboutId === memberRefund.id);
+    check("the refunded member's call is a call: her phone is told once, also while the switch is \"use only\", and touched it leads to its screen", aboutRefund.length === 1 && aboutRefund[0].variant === "debt" && JSON.stringify(await phone.sent()) === ONE && (await leadsTo(aboutRefund[0].id)) === JSON.stringify({ screen: "owed", id: memberRefund.id }), JSON.stringify(aboutRefund).slice(0, 300));
+
+    await setSwitches({ appMemberships: "on" });
+    check("with memberships fully on for the apps: the rule says yes for both shares of the month", (await P.debtMayNotify(db, ofMonth.call)) && (await P.debtMayNotify(db, ofMonth.expired)));
+    check("the two notifications from before, touched now, lead to the screens of their take-backs", (await leadsTo(down[0].id)) === JSON.stringify({ screen: "owed", id: down[0].aboutId }) && (await leadsTo(down[1].id)) === JSON.stringify({ screen: "owed", id: down[1].aboutId }));
+    check("(she objects to the take-back for the expired time, and a founder answers)", await objectedAndAnswered(forExpired, "Ben used his membership, and the month was real."));
+    const aboutExpired = (await phone.wrote()).filter((row) => row.aboutId === forExpired && row.eventKey.includes(":answered:host:"));
+    await P.queueConnectWrote(db, { to: mona.id, key: `appowed-${RUN}-up-call`, cause: "debt", aboutId: forCall });
+    check("now the answer about the expired time makes a notification, and one about each share is handed to her phone; touched, it leads to its screen", aboutExpired.length === 1 && JSON.stringify(await phone.sent()) === JSON.stringify(["Connect has written to you.", "Connect has written to you."]) && (await leadsTo(aboutExpired[0]?.id ?? "")) === JSON.stringify({ screen: "owed", id: forExpired }), JSON.stringify(aboutExpired).slice(0, 300));
+    // A notification that names somebody else's take-back, and one about a tip, are never sent and lead nowhere, whatever the switch.
+    await P.queueConnectWrote(db, { to: mona.id, key: `appowed-${RUN}-not-hers`, cause: "debt", aboutId: lost });
+    const tipOfMona = await refundDebt(mona, (await db.select({ id: schema.payments.id }).from(schema.payments).innerJoin(pays, eq(pays.id, schema.payments.contributionPaymentId)).innerJoin(schema.contributions, eq(schema.contributions.id, pays.contributionId)).where(eq(schema.contributions.hostId, mona.id)))[0].id, boss);
+    await P.queueConnectWrote(db, { to: mona.id, key: `appowed-${RUN}-a-tip`, cause: "debt", aboutId: tipOfMona.id });
+    const more = (await phone.wrote()).filter((row) => row.eventKey === `appowed-${RUN}-not-hers` || row.eventKey === `appowed-${RUN}-a-tip`);
+    check("one that names somebody else's take-back, and one about a tip: neither is sent, and touched they lead nowhere", more.length === 2 && (await phone.sent()).length === 0 && (await phone.opened(more[0].id)) === null && (await phone.opened(more[1].id)) === null);
+    await db.delete(debts).where(eq(debts.id, tipOfMona.id));
     await switchesBack();
 
     // ----------------------------------------------------------------------
     console.log("\n6. What no answer holds: a tip, a contribution, and a list with both mixed in");
-    const tipShare = await otherShare(tia, gil, "tip");
-    const projectShare = await otherShare(tia, gil, { project: `Tia's River Diary ${RUN}` });
     hidden.push("River Diary");
-    const aboutTip = await refundDebt(tia, tipShare, boss, { dueAt: due });
-    const aboutProject = await refundDebt(tia, projectShare, boss, { dueAt: due });
-    const notFound = (await get(tia, unknown)).text;
-    check("a host who owes back only for a tip and for a contribution: no list at all", (await list(tia)) === null);
-    check("asked for by number, each looks exactly like one that does not exist", (await get(tia, aboutTip.id)).text === notFound && (await get(tia, aboutProject.id)).text === notFound, notFound);
-    const tipPress = await object(tia, aboutTip.id, "This tip was mine to keep, I think.");
-    const projectPress = await object(tia, aboutProject.id, "x");
-    check("an objection to either is refused as \"not found\", before its text is looked at, and the rows are unchanged", refusal(tipPress) === "not_found" && projectPress.text === tipPress.text && (await rowOf(aboutTip.id)).status === "told" && (await rowOf(aboutTip.id)).objection === null && (await rowOf(aboutProject.id)).status === "told", `${tipPress.text} / ${projectPress.text}`);
+    // Olga owes back only for a tip and for a contribution.
+    await refundDebt(olga, await otherShare(olga, gil, "tip"), boss, { dueAt: due });
+    await refundDebt(olga, await otherShare(olga, gil, { project: `Olga's River Diary ${RUN}` }), boss, { dueAt: due });
+    check("a host who owes back only for a tip and for a contribution: no list at all", (await list(olga)) === null);
+    // Tia owes back for a call. Then, beside it, for a tip and for a contribution.
     const tiasCall = await callShare(tia, ben);
     const aboutCall = await refundDebt(tia, tiasCall.paymentId, boss, { status: "settled", settledAt: new Date(now.getTime() - DAY), repaidCents: 1238 });
-    const beside = await list(tia);
-    check("beside one about a call: the list has that one entry, and nothing counts the others", beside?.entries.length === 1 && beside.entries[0].id === aboutCall.id, beside);
+    const alone = await list(tia);
+    check("(Tia's list has one entry, about her call)", alone?.entries.length === 1 && alone.entries[0].id === aboutCall.id, alone);
+    const tipShare = await otherShare(tia, gil, "tip");
+    const aboutTip = await refundDebt(tia, tipShare, boss, { dueAt: due });
+    const aboutProject = await refundDebt(tia, await otherShare(tia, gil, { project: `Tia's River Diary ${RUN}` }), boss, { dueAt: due });
+    check("with one about a tip and one about a contribution beside it, her whole list is exactly what it was: nothing counts the others", JSON.stringify(await list(tia)) === JSON.stringify(alone), await list(tia));
+    const MINE = "This money was mine to keep, I think.";
+    const missing = await get(tia, unknown);
+    check("asked for by number, each answers exactly as one that does not exist: the same status and the same words", refusal(missing) === "not_found" && same(await get(tia, aboutTip.id), missing) && same(await get(tia, aboutProject.id), missing), `${missing.status} ${missing.text}`);
+    const missingPress = await object(tia, unknown, MINE);
+    check("an objection to either answers exactly as one to a take-back that does not exist, also when its text is too short: the text is not looked at", refusal(missingPress) === "not_found" && same(await object(tia, aboutTip.id, MINE), missingPress) && same(await object(tia, aboutProject.id, MINE), missingPress) && same(await object(tia, aboutProject.id, "x"), await object(tia, unknown, "x")), `${missingPress.status} ${missingPress.text}`);
+    const kept = [await rowOf(aboutTip.id), await rowOf(aboutProject.id)];
+    check("and both rows are as they were: no objection, still told, the same day", kept.every((row) => row.objection === null && row.objectedAt === null && row.status === "told" && row.dueAt?.getTime() === due.getTime()), kept.map((row) => `${row.status} ${row.objection} ${row.dueAt?.toISOString()}`).join(" / "));
     // Ten newer ones about tips are settled after the call's: the latest ten that are over would all be tips.
     for (let i = 0; i < 10; i++) await refundDebt(tia, tipShare, boss, { status: "settled", settledAt: now, repaidCents: 1238 });
-    const mixed = await list(tia);
-    check("after ten newer settled ones about tips, the call's entry is still in the list, alone", mixed?.entries.length === 1 && mixed.entries[0].id === aboutCall.id, mixed);
+    check("after ten newer settled ones about tips, her whole list is still exactly what it was", JSON.stringify(await list(tia)) === JSON.stringify(alone), await list(tia));
 
     // ----------------------------------------------------------------------
     console.log("\n7. What no answer of this run holds");

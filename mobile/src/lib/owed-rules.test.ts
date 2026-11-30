@@ -47,23 +47,32 @@ describe("money a host owes back, in the app", () => {
 
   it("after a press: the server's sentence when it took the objection, and what she typed is no longer kept", () => {
     const taken = "We have your objection. Nothing is taken until a person at Connect has answered you.";
-    expect(afterObjecting({ ok: true, data: { said: taken } }, false, UNREACHABLE)).toEqual({ said: taken, keepText: false });
+    expect(afterObjecting({ ok: true, data: { said: taken } }, "no box", UNREACHABLE)).toEqual({ said: taken, keepText: false, keepScreen: false });
+  });
+
+  it("the press was taken, and then the reading did not reach Connect: the old screen with its box does not stay, and the confirmation is said", () => {
+    const taken = "We have your objection. Nothing is taken until a person at Connect has answered you.";
+    expect(afterObjecting({ ok: true, data: { said: taken } }, "not reached", UNREACHABLE)).toEqual({ said: taken, keepText: false, keepScreen: false });
   });
 
   it("after a press that was refused: the server's own sentence, and what she typed stays", () => {
     const short = "Please say in a sentence or two why you think this is wrong.";
-    expect(afterObjecting({ ok: false, code: "not_valid", message: short }, true, UNREACHABLE)).toEqual({ said: short, keepText: true });
+    expect(afterObjecting({ ok: false, code: "not_valid", message: short }, "box", UNREACHABLE)).toEqual({ said: short, keepText: true, keepScreen: true });
+    // Also when the reading after it did not reach Connect: she can put her text right in the box that is still there.
+    expect(afterObjecting({ ok: false, code: "not_valid", message: short }, "not reached", UNREACHABLE)).toEqual({ said: short, keepText: true, keepScreen: true });
     const already = "We already have your objection. Nothing is taken until we have answered you.";
-    expect(afterObjecting({ ok: false, code: "not_valid", message: already }, false, UNREACHABLE)).toEqual({ said: already, keepText: true });
+    expect(afterObjecting({ ok: false, code: "not_valid", message: already }, "no box", UNREACHABLE)).toEqual({ said: already, keepText: true, keepScreen: true });
   });
 
   it("after a press with no answer: said only while the box is still offered, and what she typed stays", () => {
     const lost = { ok: false as const, code: "unreachable" as const, message: UNREACHABLE };
-    expect(afterObjecting(lost, true, UNREACHABLE)).toEqual({ said: UNREACHABLE, keepText: true });
+    expect(afterObjecting(lost, "box", UNREACHABLE)).toEqual({ said: UNREACHABLE, keepText: true, keepScreen: true });
+    // The reading got no answer either: the screen stays as it was, with her text in its box.
+    expect(afterObjecting(lost, "not reached", UNREACHABLE)).toEqual({ said: UNREACHABLE, keepText: true, keepScreen: true });
     // The box is gone: the objection was taken after all, and the screen itself says where things stand.
-    expect(afterObjecting(lost, false, UNREACHABLE)).toEqual({ said: null, keepText: true });
+    expect(afterObjecting(lost, "no box", UNREACHABLE)).toEqual({ said: null, keepText: true, keepScreen: true });
     // An answer that says nothing is no answer.
-    expect(afterObjecting({ ok: true, data: {} }, true, UNREACHABLE)).toEqual({ said: UNREACHABLE, keepText: true });
-    expect(afterObjecting({ ok: true, data: { said: "" } }, false, UNREACHABLE)).toEqual({ said: null, keepText: true });
+    expect(afterObjecting({ ok: true, data: {} }, "box", UNREACHABLE)).toEqual({ said: UNREACHABLE, keepText: true, keepScreen: true });
+    expect(afterObjecting({ ok: true, data: { said: "" } }, "no box", UNREACHABLE)).toEqual({ said: null, keepText: true, keepScreen: true });
   });
 });

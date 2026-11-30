@@ -751,12 +751,79 @@ payment number, no email address but the support address, no link.
 It needs the always-on helper stopped: the helper would act on the made-up take-backs and
 disputes.
 
-**Checked by the reviewer:** to be filled in by the reviewer (`app-owed-check`, and unchanged
-and green: `owed-check` with its one changed line, `app-earnings-check`,
-`dispute-takeback-check`, `dispute-answers-check`, `disputes-check`, `payments-check` with
-`--payouts`, `contribution-check`, `tip-check`, `member-calls-check`, `app-notices-check`).
+**Checked by the reviewer (30 November 2026),** on a freshly started test website:
 
-**On the phones:** to be filled in by the reviewer (the list on the earnings screen; the
-screen of one take-back with its day; the phone offline while the objection is sent, with the
-text still there; the screen after the objection; our answer; taken; a touched notification
-opening the screen).
+- `scripts/app-owed-check.ts`: 77 checks, all pass. (Its first run had one failure, from the
+  script's own search for the four words reading a page of the framework; that is fixed, see
+  "Astra's look at the code" below.)
+- Green: `app-earnings-check` (64), `owed-check` (158), `disputes-check` (72),
+  `app-notices-check` (70).
+- Lint, the type check and the unit tests, website and app: passed.
+
+**On the phones: not walked.** The test accounts owe no money back, and making some takes
+refunds through the website's own steps. The check script covers what the screens are
+answered (the list, one take-back, the objection) through the app's own addresses. To be
+walked when a test host owes something back.
+
+## Astra's look at the code (30 November 2026)
+
+Astra read the finished code and said "ready with changes". The list, the amounts, what stays
+private, whose take-back it is, and the website's pages were found sound. Two things had to
+be put right, and five smaller ones in the check script. All are taken. **Where this section
+and the sections above disagree, this section wins.**
+
+**Taken, the two that had to be put right**
+
+1. *A notification about a membership month went out while memberships were not fully on.* Ben
+   disputes month two of his membership with Mona, and the bank decides for him. Mona had
+   collected one share for his call and one for his expired time. She sees both entries in
+   her app and can object to both, in every position of the apps' switch; that stays as
+   built. But the first build also let both entries ring her phone while the switch stood at
+   "use only" or "off". The founder's rule for notifications (part 12) is: about a month's
+   money only while memberships are fully on for the apps. **Now** a notification has a test
+   of its own, `debtMayNotify`, asked when it is written, when it is handed to her phone, and
+   when she touches it. It reads from the dispute itself whether the dispute is over a month.
+   If it is, both shares wait for "on", the share of the member's call too. A member's call
+   that Connect refunded has no such dispute: it is a call and rings her phone in every
+   position, as before. This replaces the last point under number 4 of "Astra's check of
+   the code-level plan", and the builder's first choice under "As built"
+   (`src/lib/notifications/phone-notices.ts`, `src/lib/disputes/takeback.ts`).
+2. *The old box stayed after Connect had her objection.* Maya presses "I think this is wrong".
+   Connect answers "We have your objection", and then her phone loses its connection before
+   the app can read the take-back again. The screen kept the old day and the old box, emptied
+   her text, and let her type a second objection. **Now**, when the press was taken and the
+   reading after it does not reach Connect, the old screen is taken down. Maya reads "We have
+   your objection. Nothing is taken until a person at Connect has answered you." and, under
+   it, that Connect cannot be reached, with "Try again". Nothing else changes: when it is
+   not known whether her objection arrived, or when Connect refused it (too short, say), the
+   box stays with her text in it (`mobile/src/app/hosting/owed/[id].tsx`,
+   `mobile/src/lib/owed-rules.ts`, with a test for exactly "the press was taken, the reading
+   was not reached").
+
+**Taken, the smaller ones (all in `scripts/app-owed-check.ts`)**
+
+- *The last look at every answer read a page that was no answer of the app.* The script asks
+  an address that does not exist (".../cancel"), and the framework answers that with a page of
+  its own, which holds the word "project" in a file name. That is what failed the reviewer's
+  first run (66 passed, 1 failed). The script now keeps the answers of the three addresses
+  only, their refusals included.
+- *"Each founder gets an email"* passed if only this run's founder got one. It now compares
+  the emails with the admins: one for each, with Maya's words, and none for anybody else.
+- *"Looks like one that does not exist"* compared only parts of the answers. Now the status
+  and the words are compared with the same request for a take-back that does not exist, for
+  somebody else's take-back and for the two about a tip and a contribution. Afterwards each
+  row is checked: no objection, the same state, the same day.
+- *"Nothing counts the others"* looked only at the one entry's number. Now Tia's whole list is
+  kept before the take-backs about a tip and a contribution are added, and compared with her
+  whole list after, and again after ten newer ones about tips.
+- *The description said that nothing asks Stripe for anything.* Each reading of the earnings
+  asks Stripe about the made-up payout account. It now says that no money moves.
+- For point 1 above the script tries both shares of the month with the switch at "use only"
+  (no notification written; one written all the same is not handed over and leads nowhere)
+  and at "on" (written, handed over, leads to the screen), and the refunded member's call at
+  "use only" (rings, and leads to its screen).
+
+**Checked after these changes:** the type check, the lint of the changed files and the unit
+tests, website and app, pass (the numbers are in the builder's report). `app-owed-check` was
+changed and not run by the builder; the reviewer runs it again.
+
