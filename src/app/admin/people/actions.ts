@@ -41,8 +41,9 @@ export async function decideProfileAction(formData: FormData) {
       // The rule and the facts, for "declined" and "suspended": the host is told them (plans/46, decision 11).
       reason: decision === "approved" ? undefined : { ruleKey: String(formData.get("ruleKey") ?? ""), note: String(formData.get("reasonNote") ?? "") },
       // What the founder had on screen when deciding. The passed identity check goes along as the page showed it,
-      // also when it showed none: an approval then needs a fresh look at the page.
-      seen: { displayName: String(formData.get("seenName") ?? ""), about: String(formData.get("seenAbout") ?? ""), identityCheckId: formData.has("seenIdentity") ? String(formData.get("seenIdentity")) : undefined },
+      // also when it showed none, and also when the form does not say (a page from before the field): an approval
+      // then needs a fresh look at the page.
+      seen: { displayName: String(formData.get("seenName") ?? ""), about: String(formData.get("seenAbout") ?? ""), identityCheckId: String(formData.get("seenIdentity") ?? "") },
     });
     await recordAdminAction({ adminId: admin.id, action: `profile ${decision}`, targetUserId: String(formData.get("userId") ?? "") });
     notice = { approved: "The profile is approved and public.", declined: "The profile was declined.", suspended: "The profile is suspended and no longer public." }[decision];

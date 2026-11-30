@@ -7432,8 +7432,8 @@ one was opened for it in Stripe's test area, the way `abroad-check` opens its ow
   logged in, a stranger, the reported person, the reporter and an admin without the second
   step cannot load the picture, staff can, and staff's card shows it; and a report sent the
   phone app's way answers with the button and the report's page.
-- Grown: `scripts/stand-in-check.ts`, 140 checks after Astra's two rounds (133 before them, 100
-  before this part), "All checks passed." New parts
+- Grown: `scripts/stand-in-check.ts`, 141 checks after Astra's three rounds (133 before them,
+  100 before this part), "All checks passed." New parts
   10 and 11, with staff's buttons pressed through the page's own forms: an account taken off
   (the photo from it goes, the host is emailed, the last one hides the page, nothing moves by
   itself); the box before the identity check (without the tick nothing starts and nothing is
@@ -7550,6 +7550,29 @@ passed checks set aside one after the other), `accounts-check` (219), `agreement
 Unit tests: 103 files, 1,556 tests. Lint and the type check are clean. Nothing in `mobile/`
 was touched.
 
+**Astra's third round (30 November 2026):** "request changes", two points, both in the
+second round's changes.
+
+Taken:
+
+- *An "Approve" form that does not say which ID result it showed* (a page from before the
+  field existed) was let through without the comparison. It now gets the same answer as a
+  page that showed no passed check: reload and look again. One line.
+
+Not taken, with the reason:
+
+- *Set the check aside only when every request and call could be ended.* When a call cannot
+  be cancelled by itself, staff are told so in the same message, with how many, and to cancel
+  those by hand: exactly what every suspension says. Holding the set-aside back for that
+  would leave the manager's check counting as passed until staff come back, and add one more
+  half-way state to a button that has two already. The second round's promise stands as it
+  was meant: a press that stops half way can be made again. Written down under "What is
+  open".
+
+Checks after this change: `stand-in-check`, 141 checks (one new: an approval from a form that
+does not name the ID result is refused), "All checks passed." Unit tests: 103 files, 1,556
+tests. Lint and the type check are clean.
+
 **Check scripts that had to follow.** `agreements-check` named the first version by its date in
 several places and now asks which version is in effect. `app-booking-check` sends the tick.
 `app-room-check` and `app-conversations-check` expect the new part of the thank-you.
@@ -7583,6 +7606,9 @@ were not run again: this part does not change what they exercise.
   check again with their own ID (a fresh one, or an older attempt that was never finished).
   The page stays suspended until staff approve it, and staff see the name on the ID; they
   press the button again if it is the manager's.
+- If one of a host's future calls cannot be cancelled by itself when "The ID check was done by
+  someone else" is pressed, the check is set aside all the same, and staff are told to cancel
+  that call by hand, as after every suspension. The button is then gone for that host.
 - "Take this account off this profile" goes by the account's name as staff saw it. If that
   very name has moved to another account at the network, and the host has connected it since
   staff opened the page, an old page's button takes that one off.

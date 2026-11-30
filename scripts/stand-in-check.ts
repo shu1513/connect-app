@@ -65,14 +65,15 @@ const noticeOf = (to: string) => new URL(to, BASE).searchParams.get("notice") ??
  * Presses a form of one of our pages the way a browser without scripts does: the page is read, the form that holds
  * every one of `marks` is found, and its hidden fields (among them the one that names the form's step) are sent back
  * with `fields`. A field given here replaces the page's hidden one of the same name: what a page left open would send.
+ * A field given as null is left out altogether.
  */
-async function press(path: string, marks: string[], fields: Record<string, string>, jar: Jar) {
+async function press(path: string, marks: string[], fields: Record<string, string | null>, jar: Jar) {
   const page = await send(path, { jar });
   const form = (page.text.match(/<form[\s\S]*?<\/form>/g) ?? []).find((one) => marks.every((mark) => one.includes(mark)));
   if (!form) throw new Error(`No form with ${marks.join(" and ")} on ${path} (status ${page.status}).`);
   const data = new FormData();
   for (const [, name, , value] of form.matchAll(/<input type="hidden" name="([^"]+)"( value="([^"]*)")?\/>/g)) if (!(name in fields)) data.append(name, (value ?? "").replace(/&amp;/g, "&"));
-  for (const [name, value] of Object.entries(fields)) data.append(name, value);
+  for (const [name, value] of Object.entries(fields)) if (value !== null) data.append(name, value);
   return send(path, { form: data, jar });
 }
 /** A page's words as a person reads them: no tags, the few marks React writes for quotes put back. */
@@ -837,6 +838,8 @@ async function main() {
       await db.update(schema.identityChecks).set({ status: "verified", adult: true, verifiedName: "Mia Creator", checkedAt: new Date() }).where(eq(schema.identityChecks.id, checks[1].id));
       const unseen = await press("/admin/people", approveRow, { decision: "approved", seenIdentity: "" }, staffJar);
       check("staff cannot approve on an ID result their page never showed", words(rowBefore).includes("Identity not confirmed: this profile cannot be approved until it is.") && /identity result changed while you were looking at it/.test(noticeOf(unseen.to)) && (await profileOf(tom.id)).status === "suspended", noticeOf(unseen.to));
+      const silent = await press("/admin/people", approveRow, { decision: "approved", seenIdentity: null }, staffJar);
+      check("nor from a form that does not say which result it showed", /identity result changed while you were looking at it/.test(noticeOf(silent.to)) && (await profileOf(tom.id)).status === "suspended", noticeOf(silent.to));
       const rowNow = (await send("/admin/people", { jar: staffJar })).text;
       const approved = await press("/admin/people", approveRow, { decision: "approved" }, staffJar);
       check('the page then shows whose ID passed, beside "Approve", and the approval goes through', words(rowNow).includes("Identity confirmed. Name on the ID: Mia Creator.") && noticeOf(approved.to) === "The profile is approved and public.", noticeOf(approved.to));
