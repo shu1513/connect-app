@@ -93,6 +93,10 @@ export async function startIdentityCheck(user: { id: string; email: string }, re
 
 /** Asks Stripe how this person's checks stand and records the answer. */
 export async function refreshIdentity(userId: string): Promise<IdentityState> {
+  // An account its owner deleted is asked about no more (plans/45-phone-apps/19c): its checks are being removed at
+  // Stripe and here, and a name read now would come back after it was removed. The mark never comes off.
+  const [person] = await db.select({ deletedAt: schema.user.deletedByOwnerAt }).from(schema.user).where(eq(schema.user.id, userId));
+  if (person?.deletedAt) return identityState(userId);
   const open = await db
     .select()
     .from(schema.identityChecks)
@@ -152,11 +156,16 @@ export async function refreshPendingIdentityChecks(): Promise<void> {
   const pending = await db
     .select({ userId: schema.identityChecks.userId })
     .from(schema.identityChecks)
+    .innerJoin(schema.user, eq(schema.user.id, schema.identityChecks.userId))
     .where(
-      or(
-        eq(schema.identityChecks.status, "processing"),
-        and(eq(schema.identityChecks.status, "started"), gt(schema.identityChecks.createdAt, new Date(Date.now() - 2 * 24 * 3_600_000))),
-        and(eq(schema.identityChecks.status, "verified"), isNull(schema.identityChecks.adult)),
+      and(
+        // Never an account its owner deleted: see refreshIdentity.
+        isNull(schema.user.deletedByOwnerAt),
+        or(
+          eq(schema.identityChecks.status, "processing"),
+          and(eq(schema.identityChecks.status, "started"), gt(schema.identityChecks.createdAt, new Date(Date.now() - 2 * 24 * 3_600_000))),
+          and(eq(schema.identityChecks.status, "verified"), isNull(schema.identityChecks.adult)),
+        ),
       ),
     )
     .groupBy(schema.identityChecks.userId)

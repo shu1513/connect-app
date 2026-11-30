@@ -95,8 +95,14 @@ export type ProofFacts = {
   stage: Stage;
   /** The bank's reason, in Stripe's word. */
   bankReason: string;
-  customer: { name: string; email: string; since: Date };
-  hostName: string;
+  /**
+   * The customer's account. For a customer who deleted their account and whose details are removed
+   * (plans/45-phone-apps/19c-wiping-an-account.md) only the day of the deletion: Connect no longer holds the
+   * name or the address, and the proof says so in their place.
+   */
+  customer: { name: string; email: string; since: Date } | { deletedOn: Date };
+  /** Null for a host who deleted her account and whose name is removed: the proof then says "the host". */
+  hostName: string | null;
   /** What was taken, what of it has been refunded, and when it was taken. */
   chargedCents: number;
   refundedCents: number;
@@ -112,8 +118,9 @@ export type ProofFacts = {
 /** What Stripe passes on to the bank. Only text: the fields that fit a service delivered over the internet. */
 export type Proof = {
   product_description: string;
-  customer_name: string;
-  customer_email_address: string;
+  /** Both left out for a customer whose details are removed. */
+  customer_name?: string;
+  customer_email_address?: string;
   service_date?: string;
   access_activity_log?: string;
   refund_policy_disclosure?: string;
@@ -136,6 +143,9 @@ const plain = (name: string | null | undefined, instead: string): string => {
   return clean && !LINKISH.test(clean) ? clean.slice(0, 120) : instead;
 };
 
+/** The host, as the proof names her: by her shown name; "the host" once her details are removed. Never what stands in a removed name's place. */
+const hostOf = (facts: ProofFacts): string => (facts.hostName === null ? "the host" : plain(facts.hostName, "a host"));
+
 /** As many lines of the room's record as a bank will read (and as Stripe's field holds). */
 const MOST_VISITS = 60;
 
@@ -151,7 +161,7 @@ function activity(visits: Visit[]): string {
 }
 
 function callSentences(facts: ProofFacts, call: CallFacts): { what: string; service: string; cancel?: { rule: string; rebuttal?: string }; refund?: string } {
-  const booked = `a private one-to-one video call with ${plain(facts.hostName, "a host")}, booked on Connect for ${at(call.startsAt)} to ${at(call.endsAt)} at ${money(call.pricePer15Cents)} per 15 minutes (${money(call.bookedCents)} for the booked time)`;
+  const booked = `a private one-to-one video call with ${hostOf(facts)}, booked on Connect for ${at(call.startsAt)} to ${at(call.endsAt)} at ${money(call.pricePer15Cents)} per 15 minutes (${money(call.bookedCents)} for the booked time)`;
   const customerJoined = call.visits.some((visit) => visit.who === "customer");
   const hostJoined = call.visits.some((visit) => visit.who === "host");
   const paysFor = call.billing === "together" ? "the time the host and the customer were in the call together" : "the time the host was in the call room during the booked time";
@@ -215,7 +225,7 @@ function callSentences(facts: ProofFacts, call: CallFacts): { what: string; serv
 
 function monthSentences(facts: ProofFacts, month: MonthFacts): { what: string; service: string; cancel: { rule: string; rebuttal?: string } } {
   const period = month.startsAt && month.endsAt ? ` for ${day(month.startsAt)} to ${day(month.endsAt)}` : "";
-  const what = `month ${month.number} of a membership with ${plain(facts.hostName, "a host")} on Connect: ${month.includedMinutes} minutes of private video calls with this host${period}, at ${money(month.pricePer15Cents)} per 15 minutes`;
+  const what = `month ${month.number} of a membership with ${hostOf(facts)} on Connect: ${month.includedMinutes} minutes of private video calls with this host${period}, at ${money(month.pricePer15Cents)} per 15 minutes`;
   const service =
     `A membership is a monthly payment for call time with one host. ` +
     (month.agreedAt ? `The customer agreed to this membership and its monthly renewal on ${at(month.agreedAt)}. ` : "") +
@@ -225,7 +235,7 @@ function monthSentences(facts: ProofFacts, month: MonthFacts): { what: string; s
 }
 
 function giftSentences(facts: ProofFacts, gift: GiftFacts): { what: string; service: string } {
-  const host = plain(facts.hostName, "a host");
+  const host = hostOf(facts);
   const what = gift.tip
     ? `a tip the customer chose to give ${host} on Connect${gift.callStartsAt ? ` after their video call of ${at(gift.callStartsAt)}` : ""}`
     : `a contribution the customer chose to make to ${gift.projectName && plain(gift.projectName, "") ? `"${plain(gift.projectName, "")}"` : "a project"}, a project of ${host} on Connect${gift.monthly ? ` (payment ${gift.number} of a monthly contribution)` : ""}`;
@@ -239,7 +249,10 @@ function giftSentences(facts: ProofFacts, gift: GiftFacts): { what: string; serv
 
 /** The opening of the letter: what answers the bank's stated reason, said first. */
 function opening(facts: ProofFacts): string {
-  const account = `The payment was made from the Connect account of ${plain(facts.customer.name, "the customer")} (${facts.customer.email}), which was opened on ${day(facts.customer.since)}.`;
+  const account =
+    "deletedOn" in facts.customer
+      ? `The payment was made from a Connect account. The customer deleted their Connect account on ${day(facts.customer.deletedOn)}; Connect no longer holds their name or email address.`
+      : `The payment was made from the Connect account of ${plain(facts.customer.name, "the customer")} (${facts.customer.email}), which was opened on ${day(facts.customer.since)}.`;
   const earlier = facts.earlierPayments > 0 ? ` The same account made ${facts.earlierPayments} earlier payment${facts.earlierPayments === 1 ? "" : "s"} on Connect for which Connect has no dispute on record.` : "";
   switch (facts.bankReason) {
     case "fraudulent":
@@ -282,8 +295,8 @@ export function proofFrom(facts: ProofFacts): Proof {
     .join("\n\n");
   const proof: Proof = {
     product_description: `Connect is a website for private, paid, one-to-one video calls with hosts. This payment: ${parts.what}.`,
-    customer_name: plain(facts.customer.name, "the customer"),
-    customer_email_address: facts.customer.email,
+    // The two named fields are there only while Connect holds the customer's details.
+    ...("deletedOn" in facts.customer ? {} : { customer_name: plain(facts.customer.name, "the customer"), customer_email_address: facts.customer.email }),
     uncategorized_text: facts.stage === "question" ? [opening(facts), `What was paid for: ${parts.what}. ${charged}${refunded}`, parts.service, agreements].filter(Boolean).join("\n\n") : letter,
   };
   if (about.kind === "call") {

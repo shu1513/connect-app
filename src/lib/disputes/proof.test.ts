@@ -26,10 +26,12 @@ const call: CallFacts = {
   refundRequest: null,
 };
 
+const ben = { name: "Ben Buyer", email: "ben@example.test", since: at("2026-06-01T09:00:00Z") };
+
 const facts: ProofFacts = {
   stage: "chargeback",
   bankReason: "fraudulent",
-  customer: { name: "Ben Buyer", email: "ben@example.test", since: at("2026-06-01T09:00:00Z") },
+  customer: ben,
   hostName: "Ana Host",
   chargedCents: 1333,
   refundedCents: 0,
@@ -230,7 +232,7 @@ describe("what the proof never says", () => {
   });
 
   it("puts plain words in place of a name that holds a link, a web address or an email address", () => {
-    const linked = proofFrom({ ...facts, hostName: "Ana https://example.com/ana", customer: { ...facts.customer, name: "Ben www.ben.example" } });
+    const linked = proofFrom({ ...facts, hostName: "Ana https://example.com/ana", customer: { ...ben, name: "Ben www.ben.example" } });
     expect(linked.product_description).toContain("video call with a host,");
     expect(linked.customer_name).toBe("the customer");
     const project = proofFrom({ ...facts, hostName: "mail me: ana@example.test", about: { ...gift, projectName: "See anasite.com" } });
@@ -256,5 +258,45 @@ describe("what the proof never says", () => {
     expect(short).toContain("The host joined at");
     const withTerms = proofFrom({ ...facts, stage: "question", accepted: [{ title: "Payment Terms", version: "2027-01-01", at: at("2027-01-02T08:00:00Z") }] });
     expect(withTerms.uncategorized_text).toContain("the Payment Terms, version 2027-01-01");
+  });
+});
+
+describe("the proof after a person's details were removed (plans/45, part 19c)", () => {
+  const gone = { deletedOn: at("2027-03-02T15:00:00Z") };
+  const sentence = "The customer deleted their Connect account on 2027-03-02; Connect no longer holds their name or email address.";
+  const kinds: ProofFacts[] = [facts, { ...facts, about: month }, { ...facts, about: gift }, { ...facts, stage: "question" }, { ...facts, bankReason: "product_not_received" }];
+
+  it("only the customer removed: no name, no address, neither of the two named fields, and the sentence in their place; the host is still named", () => {
+    for (const one of kinds) {
+      const proof = proofFrom({ ...one, customer: gone });
+      expect("customer_name" in proof).toBe(false);
+      expect("customer_email_address" in proof).toBe(false);
+      expect(proof.uncategorized_text).toContain(sentence);
+      expect(text(proof)).not.toMatch(/Ben Buyer|ben@example\.test|opened on|A deleted account/);
+      expect(text(proof)).toContain("Ana Host");
+    }
+    // What the account did before is still said: it names nobody.
+    expect(proofFrom({ ...facts, customer: gone }).uncategorized_text).toContain("The same account made 3 earlier payments on Connect");
+  });
+
+  it("only the host removed: she is \"the host\", and the customer's real name and address are in it", () => {
+    for (const one of kinds) {
+      const proof = proofFrom({ ...one, hostName: null });
+      expect(proof.customer_name).toBe("Ben Buyer");
+      expect(proof.customer_email_address).toBe("ben@example.test");
+      expect(text(proof)).not.toMatch(/Ana Host|A deleted account|(with|of|give) a host\b/);
+    }
+    expect(proofFrom({ ...facts, hostName: null }).product_description).toContain("a private one-to-one video call with the host, booked on Connect");
+    expect(proofFrom({ ...facts, hostName: null, about: month }).product_description).toContain("month 2 of a membership with the host on Connect");
+    expect(proofFrom({ ...facts, hostName: null, about: { ...gift, projectName: null } }).product_description).toContain("a contribution the customer chose to make to a project, a project of the host on Connect");
+    expect(proofFrom({ ...facts, hostName: null, about: { ...gift, tip: true, projectName: null } }).product_description).toContain("a tip the customer chose to give the host on Connect");
+  });
+
+  it("both removed: nothing that names either, and never what stands in a removed name's place", () => {
+    for (const one of kinds) {
+      const proof = proofFrom({ ...one, customer: gone, hostName: null, about: one.about.kind === "contribution" ? { ...one.about, projectName: null } : one.about });
+      expect(text(proof)).not.toMatch(/Ben Buyer|ben@example\.test|Ana Host|A record|A deleted/);
+      expect(proof.uncategorized_text).toContain(sentence);
+    }
   });
 });

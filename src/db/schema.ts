@@ -51,6 +51,13 @@ export const user = pgTable("user", {
    * comes off: the founder's "Open again" refuses an account that has it.
    */
   deletedByOwnerAt: timestamp("deleted_by_owner_at", { withTimezone: true }),
+  /**
+   * For an account its owner deleted (plans/45-phone-apps/19c): when the helper's first round removed their details.
+   * From then on only what a case that is still open needs is kept (their name and address among it).
+   */
+  wipedAt: timestamp("wiped_at", { withTimezone: true }),
+  /** When nothing was kept for a case any more and Stripe had confirmed: the name and the address went then, and the last email was written. */
+  wipeFinishedAt: timestamp("wipe_finished_at", { withTimezone: true }),
   /** Set when the founder pauses the account: it can log in and look, but not book, host or join calls. */
   pausedAt: timestamp("paused_at", { withTimezone: true }),
   pausedReason: text("paused_reason"),
@@ -1761,7 +1768,11 @@ export const ledgerEntries = pgTable(
   ],
 );
 
-/** Messages from Stripe, saved as received. The ID is Stripe's own, so repeats are ignored. */
+/**
+ * Messages from Stripe, saved as received. The ID is Stripe's own, so repeats are ignored. The text (`payload`) is
+ * emptied in the write that marks a message as handled: it repeats people's details, and only a message that still
+ * has to be handled is ever read again (plans/45-phone-apps/19c).
+ */
 export const stripeEvents = pgTable("stripe_events", {
   id: text("id").primaryKey(),
   type: text("type").notNull(),

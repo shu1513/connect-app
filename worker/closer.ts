@@ -2,7 +2,8 @@
  * The always-on helper. It closes rooms. Beside that, in loops of their own, it
  * does the payment and booking work that has to happen on a schedule (see
  * src/lib/payments/jobs.ts), writes reminders, sends what is in the outbox,
- * has the pictures of diaries checked, and decides the follows after calls.
+ * has the pictures of diaries checked, decides the follows after calls, and removes
+ * the details of people who deleted their account.
  *
  * Every few seconds it looks for calls past their closing time and makes sure
  * nobody is left in the room. It keeps watching each call for a while after
@@ -51,6 +52,8 @@ async function main() {
   const { runRetention } = await import("../src/lib/retention");
   const { runAutoPauses } = await import("../src/lib/safety/auto-pause");
   const { collectUncollected, rerunUnfinishedTries, tellOfCollections } = await import("../src/lib/payments/uncollected");
+  const { wipeDeletedAccounts } = await import("../src/lib/profiles/wiping");
+  const { nextWipeRoundAfter } = await import("../src/lib/profiles/delete-words");
 
   const closesAt = sql`${schema.calls.endsAt} + make_interval(secs => ${CLOSE_LATE_SECONDS})`;
   // Counted from when the room was actually closed, in case this helper was down at the scheduled time.
@@ -264,6 +267,27 @@ async function main() {
     await tellOfCollections().catch((error) => console.error("[uncollected] telling hosts what was sent failed; will retry", error));
   }
 
+  /**
+   * The details of a person who deleted their own account are removed (plans/45-phone-apps/19c), in a loop of its
+   * own: it asks Stripe to remove ID pictures and saved cards, and that must never delay closing a room or the money
+   * work. Once a day at a fixed hour, and when the helper starts: every such account from 29 days after its deletion
+   * gets a round, until nothing is kept for it any more. (A fixed hour, not a day after the last round ended: the
+   * promise to the person is counted in days.) A round that could not even start is tried again in ten minutes.
+   * (Without Stripe's key the round still runs: what Stripe has to confirm then simply stays open.)
+   */
+  let nextWipeRoundAt = 0;
+  async function wipePass() {
+    if (Date.now() < nextWipeRoundAt) return;
+    try {
+      await wipeDeletedAccounts(new Date());
+      nextWipeRoundAt = nextWipeRoundAfter(new Date()).getTime();
+    } catch (error) {
+      nextWipeRoundAt = Date.now() + UNCOLLECTED_ROUND_AGAIN_MS;
+      // Never the error itself: a database error can carry the statement's values.
+      console.error(`[wiping] the daily round failed (${error instanceof Error ? error.name : "unknown error"}); it is tried again in ten minutes`);
+    }
+  }
+
   /** Sending emails runs beside the main pass, so a slow sending service never delays closing a room or the money work. */
   async function sendPass() {
     await deliverEmails(new Date()).catch((error) => console.error("[email] delivery failed; will retry", error));
@@ -302,6 +326,7 @@ async function main() {
     await uncollectedPass();
     await uncollectedRerunPass();
     await uncollectedTellPass();
+    await wipePass();
     await autoPauseRound;
     process.exit(0);
   }
@@ -322,7 +347,7 @@ async function main() {
       await sleep();
     }
   }
-  await Promise.all([loop("closer", tick), loop("jobs", pass), loop("reminders", remindPass), loop("email", sendPass), loop("phone notices", phonePass), loop("connection tests", testPass), loop("pictures", picturePass), loop("follows", followPass), loop("disputes", disputePass), loop("notices", noticePass), loop("uncollected", uncollectedPass), loop("uncollected tries", uncollectedRerunPass), loop("uncollected notices", uncollectedTellPass)]);
+  await Promise.all([loop("closer", tick), loop("jobs", pass), loop("reminders", remindPass), loop("email", sendPass), loop("phone notices", phonePass), loop("connection tests", testPass), loop("pictures", picturePass), loop("follows", followPass), loop("disputes", disputePass), loop("notices", noticePass), loop("uncollected", uncollectedPass), loop("uncollected tries", uncollectedRerunPass), loop("uncollected notices", uncollectedTellPass), loop("wiping", wipePass)]);
   // A round of pauses that is under way is finished before the helper exits.
   await autoPauseRound;
   process.exit(0);

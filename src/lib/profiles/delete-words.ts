@@ -11,6 +11,26 @@ import type { Part } from "@/lib/booking/book-words";
 
 const time = (at: Date): Part => ({ time: at.toISOString() });
 
+/**
+ * The promise: a deleted account's details are removed within this many days (part 19c; the builder's number, for
+ * the lawyer). The helper's round runs once a day, so it takes an account from a day earlier (`WIPE_FROM_DAYS`):
+ * someone who deletes at noon is then still inside the promise.
+ */
+export const WIPE_WITHIN_DAYS = 30;
+export const WIPE_FROM_DAYS = WIPE_WITHIN_DAYS - 1;
+/**
+ * The round runs at this hour of every day (UTC), and once when the helper starts. A fixed time of day, not "a day
+ * after the last round ended": a round that took an hour would otherwise push every later one back, and the day the
+ * promise leaves would be used up.
+ */
+export const WIPE_ROUND_HOUR_UTC = 3;
+/** The next moment of that hour after this one. */
+export function nextWipeRoundAfter(now: Date): Date {
+  const next = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), WIPE_ROUND_HOUR_UTC));
+  if (next.getTime() <= now.getTime()) next.setUTCDate(next.getUTCDate() + 1);
+  return next;
+}
+
 export const DELETE_WORDS = {
   title: "Delete your account",
   /** The way to the page: the last line of the account page, and of the "18 and terms" step. */
@@ -53,13 +73,16 @@ export const DELETE_WORDS = {
   // ---- For every host alike, after the sentences for everyone: she can still object once she can no longer sign in (part 19b).
   objectLater: (supportEmail: string) => `After deleting you can still tell us that you think a take-back is wrong: write to ${supportEmail} from the account's email address.`,
 
-  // ---- What is removed, and when. (Part 19c, which does the removing, gives these their final words.)
+  // ---- What is removed, and when: what the helper's daily round really does (part 19c, src/lib/profiles/wiping.ts).
   wiped: [
-    "Within 30 days we remove your name, your email address, your photo and what you wrote.",
-    "Records of your calls and payments are kept without your name, as the privacy page says.",
-    "If money of yours or a bank dispute is still open then, your name, your email address and the records of that payment are kept until it is closed.",
+    `Within ${WIPE_WITHIN_DAYS} days we remove your name, your email address, your photo, your sign-ins and what you wrote.`,
+    // "A payment you were part of", not "money of yours": a host's take-back after a customer's refund is open on the
+    // customer's payment too, and keeps his name and address until it is settled (wiping.ts).
+    "If a payment you were part of still has something open then (money on its way, a bank dispute, or money owed back after a refund), we keep your name, your email address and the records of that payment until it is closed, and remove the rest.",
+    "Records of calls and payments are kept without your name. Reports, and a picture we had to remove and report, are kept for as long as the privacy page says.",
     // Two things kept apart (part 19b): the cards go, the payout account stays.
     "Your saved cards are removed at Stripe. A payout account at Stripe stays open, so that money can still reach you.",
+    "An email tells you when your details are removed.",
   ],
 
   // ---- The form.
@@ -92,7 +115,7 @@ export const DELETE_WORDS = {
  * The email at the lock, written straight to the person's address in the same database step. It
  * says what the screen said, in the past tense, and gives the account's own number as a reference
  * to name when writing to support later. It says the photo is deleted only when one was. (The second
- * email it promises, when the details are removed, is part 19c's: the switch stays off until that is merged.)
+ * email it promises is `removedEmail`, below.)
  *
  * A host also reads what happens to earnings she left, in general words with no amounts, and how to
  * object to a take-back now that she cannot sign in (part 19b).
@@ -117,9 +140,27 @@ export function deletedEmail(input: {
         ? "Earnings you had not collected are sent to your payout account at Stripe by themselves once they are ready, without the collection charge. An email tells you each time. " +
           `You can still tell us that you think a take-back is wrong: write to ${input.supportEmail} from the account's email address.\n\n`
         : "") +
-      "Your details are removed within 30 days. If money of yours or a bank dispute is still open then, your name, your email address and the records of that payment are kept until it is closed. A second email tells you when we have finished removing your details.\n\n" +
+      `Your details are removed within ${WIPE_WITHIN_DAYS} days. If a payment you were part of still has something open then (money on its way, a bank dispute, or money owed back after a refund), your name, your email address and the records of that payment are kept until it is closed. A second email tells you when we have finished removing your details.\n\n` +
       "Your saved cards are removed at Stripe. A payout account at Stripe stays open, so that money can still reach you.\n\n" +
       `If you write to us about this account, name this reference: ${input.reference}\n\n` +
+      `—\nConnect · questions: ${input.supportEmail}`,
+  };
+}
+
+/**
+ * The second and last email (part 19c): written in the step that removes the name and the address, to the address as
+ * it was, once. It names nobody: by then the name is gone. It says what was removed, what is kept and for how long,
+ * and the reference the first email gave.
+ */
+export function removedEmail(input: { reference: string; supportEmail: string }): { subject: string; text: string } {
+  return {
+    subject: "Your details have been removed from Connect",
+    text:
+      "Hello,\n\n" +
+      "You deleted your Connect account. We have now removed your details: your name, your email address, your photo, your sign-ins and what you wrote. Your saved cards are removed at Stripe. If you did an ID check, Stripe has been asked to remove its pictures, which can take Stripe a few days.\n\n" +
+      "What is kept: records of calls and payments, without your name, for as long as the law asks for them. Reports, and a picture we had to remove and report, are kept for as long as the privacy page says. A payout account at Stripe stays open; Stripe keeps what it must under its own duties.\n\n" +
+      "This is the last email from Connect to this address. We do not keep the address.\n\n" +
+      `If you write to us about this, name this reference: ${input.reference}\n\n` +
       `—\nConnect · questions: ${input.supportEmail}`,
   };
 }

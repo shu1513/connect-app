@@ -602,6 +602,48 @@ async function writeRefundDebt(refundId: string, now: Date): Promise<void> {
 // 2. The bank decided the other way after all
 // ---------------------------------------------------------------------------
 
+/** The take-backs whose lost dispute Stripe now shows as won and that are not settled for that yet: what `settleChanged` works through. */
+async function changedToSettle(only?: Only): Promise<Array<{ debt: HostDebt; dispute: Dispute }>> {
+  // Still open; or ended with something to put right: money she paid back (taken, by hand, or outside the app), or a
+  // cost of Connect's that a waiver or a settlement had booked.
+  const toPutRight = and(inArray(debts.status, ["taken", "settled", "cancelled"]), isNull(debts.leftoverToldAt), or(eq(debts.status, "taken"), gt(debts.costBookedCents, 0), gt(debts.byHandCents, 0), gt(debts.repaidCents, 0)));
+  return db
+    .select({ debt: debts, dispute: schema.disputes })
+    .from(debts)
+    .innerJoin(schema.disputes, eq(schema.disputes.id, debts.disputeId))
+    .where(and(eq(schema.disputes.outcome, "won"), or(inArray(debts.status, [...OPEN]), toPutRight), only ? inArray(debts.disputeId, only.disputeIds) : undefined));
+}
+
+/** Refunds that failed at Stripe after all and could not be undone at that moment (money was moving on their payment). */
+async function refundsToUndo(only?: Only): Promise<Array<{ id: string; paymentId: string; failure: string | null }>> {
+  return db
+    .select({ id: schema.refunds.id, paymentId: schema.refunds.paymentId, failure: schema.refunds.failure })
+    .from(schema.refunds)
+    .where(and(isNotNull(schema.refunds.undoPendingAt), eq(schema.refunds.status, "done"), only ? inArray(schema.refunds.id, only.refundIds ?? []) : undefined));
+}
+
+/**
+ * For the removing of a deleted person's details (plans/45-phone-apps/19c-wiping-an-account.md): what the helper's
+ * pass still has to write down about these disputes and refunds, said by the pass's own selections and by nothing
+ * else. Each line names the share's payment. While a payment is on this list, what follows from it (a take-back, a
+ * line "owed by hand") may still have to reach the two people of that payment, so their details are kept.
+ *
+ * One line can stay on this list for good: a member's time given back after the host collected, whose pay-back to
+ * the member's card can never be sent because a lost bank dispute froze its month (`refundStands` waits for that
+ * pay-back, so the pass never looks at the refund). The wipe leaves that one out by itself (profiles/wiping.ts).
+ */
+export async function leftForThePass(only: Only): Promise<Array<{ paymentId: string; why: string; /** For a refund the pass has not looked at yet: that refund. */ refundId?: string }>> {
+  const left: Array<{ paymentId: string; why: string; refundId?: string }> = [];
+  for (const { paymentId } of await sharesWithoutRow(only)) left.push({ paymentId, why: "a bank dispute was lost, and what the host owes back for it is not worked out yet" });
+  const unlooked = await refundsWithoutRow(only);
+  if (unlooked.length > 0) {
+    for (const refund of await db.select({ id: schema.refunds.id, paymentId: schema.refunds.paymentId }).from(schema.refunds).where(inArray(schema.refunds.id, unlooked))) left.push({ paymentId: refund.paymentId, refundId: refund.id, why: "a refund was given after the host had collected, and what she owes back for it is not worked out yet" });
+  }
+  for (const { debt } of await changedToSettle(only)) left.push({ paymentId: debt.paymentId, why: "a bank changed its decision on a dispute, and the take-back for it is not put right yet" });
+  for (const refund of await refundsToUndo(only)) left.push({ paymentId: refund.paymentId, why: "a refund failed at Stripe after all and is not undone in the books yet" });
+  return left;
+}
+
 /**
  * A lost dispute that Stripe now shows as won. A take-back that only has its notice is called off
  * by itself. One that is being taken is left alone until its action is finished, and is then either
@@ -609,15 +651,7 @@ async function writeRefundDebt(refundId: string, now: Date): Promise<void> {
  * app: the founder and the host are told, once.
  */
 async function settleChanged(now: Date, only?: Only): Promise<void> {
-  // Still open; or ended with something to put right: money she paid back (taken, by hand, or outside the app), or a
-  // cost of Connect's that a waiver or a settlement had booked.
-  const toPutRight = and(inArray(debts.status, ["taken", "settled", "cancelled"]), isNull(debts.leftoverToldAt), or(eq(debts.status, "taken"), gt(debts.costBookedCents, 0), gt(debts.byHandCents, 0), gt(debts.repaidCents, 0)));
-  const rows = await db
-    .select({ debt: debts, dispute: schema.disputes })
-    .from(debts)
-    .innerJoin(schema.disputes, eq(schema.disputes.id, debts.disputeId))
-    .where(and(eq(schema.disputes.outcome, "won"), or(inArray(debts.status, [...OPEN]), toPutRight), only ? inArray(debts.disputeId, only.disputeIds) : undefined));
-  for (const { debt, dispute } of rows) {
+  for (const { debt, dispute } of await changedToSettle(only)) {
     await db
       .transaction(async (tx) => {
         await lockPayment(tx, debt.paymentId);
@@ -1896,7 +1930,7 @@ export async function takeBackPass(now: Date, only?: Only): Promise<void> {
       .catch((error) => log(`could not work out what is owed for refund ${refundId}`, error));
   }
   // A refund that failed after all and could not be undone at that moment (money was moving on its payment).
-  for (const waiting of await db.select({ id: schema.refunds.id, failure: schema.refunds.failure }).from(schema.refunds).where(and(isNotNull(schema.refunds.undoPendingAt), eq(schema.refunds.status, "done"), only ? inArray(schema.refunds.id, only.refundIds ?? []) : undefined))) {
+  for (const waiting of await refundsToUndo(only)) {
     await undoFailedRefund(waiting.id, waiting.failure ?? "Stripe says it failed.", now).catch((error) => log(`could not undo refund ${waiting.id}, which failed at Stripe after all`, error));
   }
   await settleChanged(now, only);

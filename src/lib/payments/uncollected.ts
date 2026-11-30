@@ -301,7 +301,7 @@ export async function tellOfTry(tryId: string, now: Date = new Date()): Promise<
     const view = await viewOfCollection(collection, tx);
     // A share that only carries the charge has no cents "being checked", and is unanswered all the same.
     if (view.unanswered > 0 && now.getTime() - collection.acceptedAt.getTime() < TELL_ANYWAY_AFTER_MS) return false;
-    const [host] = await tx.select({ id: schema.user.id, email: schema.user.email, deletedAt: schema.user.deletedByOwnerAt }).from(schema.user).where(eq(schema.user.id, tried.hostId));
+    const [host] = await tx.select({ id: schema.user.id, email: schema.user.email, deletedAt: schema.user.deletedByOwnerAt, removedAt: schema.user.wipeFinishedAt }).from(schema.user).where(eq(schema.user.id, tried.hostId));
     const [profile] = await tx.select({ country: schema.hostProfiles.country }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, tried.hostId));
     const money = (cents: number) => (cents > 0 ? formatMoney(cents) : null);
     const told = uncollectedWords({
@@ -315,9 +315,9 @@ export async function tellOfTry(tryId: string, now: Date = new Date()): Promise<
     });
     const key = `uncollected:${tried.id}:host:${host.id}`;
     if (host.deletedAt) {
-      // (Part 19c: once her details are removed, the address on her row is a made-up one. From then on nothing is
-      // sent here, and the try is still marked as told.)
-      await queueEmail(tx, { to: host.email, key, subject: told.subject, text: `${told.text}\n\n—\nConnect · questions: ${SUPPORT_EMAIL}` });
+      // Once her details are removed (part 19c, src/lib/profiles/wiping.ts) the address on her row is a made-up one
+      // that no email can reach: from then on nothing is written here, and the try is still marked as told.
+      if (!host.removedAt) await queueEmail(tx, { to: host.email, key, subject: told.subject, text: `${told.text}\n\n—\nConnect · questions: ${SUPPORT_EMAIL}` });
     } else {
       const written = await tell(tx, { to: host, key, subject: told.subject, text: told.text, path: "/host" });
       // Her phones too, unless the collection held nothing the apps may point to (plan 45, part 12, decision 2a).

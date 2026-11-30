@@ -26,6 +26,7 @@ import { MEMBER_BOOK_WORDS, MEMBER_WORDS, payBackState, standingWords } from "@/
 import { ACCOUNT_PAUSE, isFrozen, monthTotalCents } from "@/lib/membership/rules";
 import { agreementBox, agreementSentences, MEMBERSHIP_WORDING_VERSION } from "@/lib/membership/wording";
 import { sellerLine } from "@/lib/profiles/profiles";
+import { shownName } from "./host-membership";
 import { mayInApp, type MembershipStep } from "./rules";
 import type { AppMemberBook, AppMembership, AppMembershipAgree, AppMembershipList, AppMemberships, AppPart, AppSure } from "./types";
 
@@ -51,11 +52,15 @@ export async function membershipListFor(person: { id: string }, position: AppMem
   return {
     title: MEMBER_WORDS.listTitle,
     empty: mine.length === 0 ? MEMBER_WORDS.listEmpty : null,
-    memberships: mine.map((membership) => ({ id: membership.id, title: MEMBER_WORDS.appName(names.get(membership.hostId) ?? MEMBER_WORDS.yourHost), standing: standingWords(membership) })),
+    // (A name that is an email address is never shown in the app: plain words stand in for it.)
+    memberships: mine.map((membership) => ({ id: membership.id, title: MEMBER_WORDS.appName(shownName(names.get(membership.hostId) ?? null) ?? MEMBER_WORDS.yourHost), standing: standingWords(membership) })),
   };
 }
 
 const sure = (title: string, words: AppPart[], yes: string): AppSure => ({ title, words, yes, no: MEMBER_WORDS.sureNo });
+
+/** The host's name as the app may be sent it: a name with an email address in it is never shown, and plain words stand in for it. */
+const hostNameOf = (page: Pick<MembershipPage, "hostName">): string => shownName(page.hostName) ?? MEMBER_WORDS.yourHost;
 
 /** What the membership is, with the sentences a person agrees to and their version: the same for joining and for resuming. */
 function agreement(hostName: string, regularPer15Cents: number, pricePer15Cents: number, minutes: number): Pick<AppMembershipAgree, "terms" | "sentences" | "box" | "wording" | "requestId"> {
@@ -81,7 +86,8 @@ const SHEET = { givenUp: MEMBER_WORDS.sheetGivenUp, failed: MEMBER_WORDS.sheetFa
  * (src/lib/membership/fourteen-days.ts, ownFourteenDays), never the app's.
  */
 function fourteenWords(page: MembershipPage): AppPart[] | null {
-  const { fourteen, running, hostName } = page;
+  const { fourteen, running } = page;
+  const hostName = hostNameOf(page);
   return fourteen?.lastDay && running ? [`${MEMBER_WORDS.fourteenFor(fourteen.lastDay, fourteen.asked)} `, ...MEMBER_WORDS.fourteenWhat(hostName, running.held)] : null;
 }
 
@@ -91,7 +97,8 @@ function fourteenWords(page: MembershipPage): AppPart[] | null {
  * by the address for what it asks: the two never differ.
  */
 export function sureFor(page: MembershipPage, step: "cancel" | "cancel-now" | "cancel-14-days" | "accept-offer" | "decline-offer"): AppSure | null {
-  const { membership, current, started, running, hostName } = page;
+  const { membership, current, started, running } = page;
+  const hostName = hostNameOf(page);
   if (step === "cancel-now") return running?.cancelNowUntil ? sure(MEMBER_WORDS.sureCancelNowTitle, MEMBER_WORDS.cancelNowWhat(running.cancelNowUntil), MEMBER_WORDS.cancelNow) : null;
   if (step === "cancel-14-days") {
     // The question says everything the explanation beside the button says: it ends the membership for good.
@@ -119,7 +126,8 @@ export function sureFor(page: MembershipPage, step: "cancel" | "cancel-now" | "c
 export async function membershipPageFor(person: { id: string; paused: boolean }, membershipId: string, position: AppMemberships, now: Date, notice: string | null = null): Promise<AppMembership | null> {
   const page = await gatherMembership(person.id, membershipId, now);
   if (!page || !shownInApp(page.membership, position)) return null;
-  const { membership, months, host, hostName, open, current, started, running, nextCents } = page;
+  const { membership, months, host, open, current, started, running, nextCents } = page;
+  const hostName = hostNameOf(page);
   const may = (step: MembershipStep) => mayInApp(position, step);
   /** A step that starts or brings back something to pay is for someone who may act, as at every address. */
   const mayStart = (step: MembershipStep) => may(step) && !person.paused;
@@ -339,7 +347,7 @@ export async function memberBookFor(person: { id: string }, host: { userId: stri
   if (!Number.isInteger(minutes) || minutes <= 0) return gone;
   const page = await gatherMemberBook(person, host, minutes, startsAt, now);
   if (page.kind === "gone") return gone;
-  const name = host.displayName;
+  const name = shownName(host.displayName) ?? MEMBER_WORDS.yourHost;
   if (page.kind === "confirm_id") return { kind: "confirm_id", title: CONFIRM_ID_FIRST.title, words: CONFIRM_ID_FIRST.words("host", name), small: CONFIRM_ID_FIRST.small(name), button: CONFIRM_ID_FIRST.button };
   const { view } = page;
   const held = view.month.status === "held";

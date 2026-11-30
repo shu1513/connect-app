@@ -7,7 +7,8 @@ import { handleStripeEvent } from "@/lib/payments/stripe-events";
  * The inbox for Stripe's messages. Same pattern as the attendance log: check
  * the message is genuine, save it, and only then reply "ok".
  *
- * If handling a saved message fails, the always-on helper tries it again.
+ * If handling a saved message fails, the always-on helper tries it again: until then the message
+ * keeps its text. Once it is handled, the text is removed.
  */
 export async function POST(request: Request) {
   const secret = process.env.STRIPE_WEBHOOK_SECRET;
@@ -34,7 +35,9 @@ export async function POST(request: Request) {
 
   try {
     await handleStripeEvent(event as never);
-    await db.update(schema.stripeEvents).set({ processedAt: new Date() }).where(eq(schema.stripeEvents.id, event.id));
+    // A handled message keeps its number and its kind, so that a repeat is still recognised, and no longer its text
+    // (plans/45-phone-apps/19c): the text repeats people's details, and nothing reads it once the message is handled.
+    await db.update(schema.stripeEvents).set({ processedAt: new Date(), payload: "" }).where(eq(schema.stripeEvents.id, event.id));
   } catch (error) {
     // It is saved. The always-on helper will handle it; Stripe does not need to send it again.
     console.error(`[payments] could not handle Stripe message ${event.id} yet`, error);

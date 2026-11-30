@@ -323,6 +323,13 @@ export async function queueLowerPriceEmail(tx: Writer, membership: Membership, i
   });
 }
 
+/**
+ * The key of the emails about one offer of less time. The membership's own number comes first: the offer's number is
+ * cleared from the membership once the offer is answered or taken back, and an email that names the other person must
+ * still be found when one of the two has their details removed (profiles/wiping.ts looks for the membership's number).
+ */
+const offerKey = (membership: Pick<Membership, "id">, offerId: string): string => `${membership.id}:${offerId}`;
+
 /** The host cuts her hours and offers this member less time instead of a pause. */
 export async function queueLessTimeOfferEmail(tx: Writer, membership: Membership, input: { offerId: string; offeredMinutes: number; minutesNow: number; pricePer15Cents: number; answerBy: Date }): Promise<void> {
   const found = await peopleOf(tx, membership);
@@ -331,7 +338,7 @@ export async function queueLessTimeOfferEmail(tx: Writer, membership: Membership
   const monthly = (minutes: number) => money((input.pricePer15Cents * minutes) / 15);
   const told = await queueEmail(tx, {
     to: member.email,
-    key: `membership-offer:${input.offerId}`,
+    key: `membership-offer:${offerKey(membership, input.offerId)}`,
     subject: `${hostName} offers you less time instead of a pause`,
     text:
       `Hi ${member.name},\n\n${hostName} is cutting the hours. ${hostName} offers you ${timeWords(input.offeredMinutes)} a month instead of ${timeWords(input.minutesNow)}, at your same price. You would pay ${monthly(input.offeredMinutes)} a month instead of ${monthly(input.minutesNow)}, from your next month on ${whenFor(member, input.answerBy)}. Answer before then.\n\n` +
@@ -339,7 +346,7 @@ export async function queueLessTimeOfferEmail(tx: Writer, membership: Membership
       `The smaller time stays, also if ${hostName} adds hours again later; to get more time you would need a new invitation, or to come back after a pause on the terms at that time.\n\n${memberPage(membership)}?offer=${input.offerId}\n`,
   });
   // Without an answer the membership pauses when the month ends: once for each offer, until its time to answer is over.
-  if (told) await needsYouNotice(tx, membership, { key: `membership-offer:${input.offerId}`, variant: `offer:${input.offerId}`, expiresAt: input.answerBy });
+  if (told) await needsYouNotice(tx, membership, { key: `membership-offer:${offerKey(membership, input.offerId)}`, variant: `offer:${input.offerId}`, expiresAt: input.answerBy });
 }
 
 /** What became of an offer of less time. To both. */
@@ -359,8 +366,8 @@ export async function queueLessTimeOutcomeEmail(tx: Writer, membership: Membersh
     taken_back_kept: `You took back the offer of less time to ${member.name}. Their membership goes on with the time they had.`,
     taken_back_paused: `You took back the offer of less time to ${member.name}. Their membership is paused when their paid month ends.`,
   }[input.outcome];
-  await queueEmail(tx, { to: member.email, key: `membership-offer-outcome:${input.offerId}:member`, subject: `Your membership with ${hostName}: the offer of less time`, text: `Hi ${member.name},\n\n${toMember}\n\n${memberPage(membership)}\n` });
-  await queueEmail(tx, { to: host.email, key: `membership-offer-outcome:${input.offerId}:host`, subject: `${member.name} and your offer of less time`, text: `Hi ${host.name},\n\n${toHost}\n\n${appUrl()}/host#membership\n` });
+  await queueEmail(tx, { to: member.email, key: `membership-offer-outcome:${offerKey(membership, input.offerId)}:member`, subject: `Your membership with ${hostName}: the offer of less time`, text: `Hi ${member.name},\n\n${toMember}\n\n${memberPage(membership)}\n` });
+  await queueEmail(tx, { to: host.email, key: `membership-offer-outcome:${offerKey(membership, input.offerId)}:host`, subject: `${member.name} and your offer of less time`, text: `Hi ${host.name},\n\n${toHost}\n\n${appUrl()}/host#membership\n` });
 }
 
 /** The host switched her membership off: this member keeps the month they paid for, and is paused when it ends unless it is on again and they keep it. */

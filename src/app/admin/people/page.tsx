@@ -8,6 +8,7 @@ import { formatMoney } from "@/lib/payments/access";
 import { hostCountryName } from "@/lib/profiles/countries";
 import { languageNames } from "@/lib/profiles/languages";
 import { photosForAdmin } from "@/lib/profiles/photo";
+import { removalState, type RemovalState } from "@/lib/profiles/wiping";
 import { INSTAGRAM_PHOTO, INSTAGRAM_SIGN_IN, refusedBioChecks } from "@/lib/profiles/profiles";
 import { isNetwork, NETWORKS } from "@/lib/profiles/social";
 import { identityState } from "@/lib/safety/identity";
@@ -55,11 +56,15 @@ export default async function AdminPeoplePage(props: PageProps<"/admin/people">)
       )
       .orderBy(asc(schema.socialAccounts.claimedAt)),
     db
-      .select({ id: schema.user.id, name: schema.user.name, email: schema.user.email, closedAt: schema.user.closedAt, deletedByOwnerAt: schema.user.deletedByOwnerAt })
+      .select({ id: schema.user.id, name: schema.user.name, email: schema.user.email, closedAt: schema.user.closedAt, deletedByOwnerAt: schema.user.deletedByOwnerAt, wipedAt: schema.user.wipedAt, wipeFinishedAt: schema.user.wipeFinishedAt })
       .from(schema.user)
       .where(isNotNull(schema.user.closedAt))
       .orderBy(desc(schema.user.closedAt)),
   ]);
+  // For an account its owner deleted: whether its details are removed yet, and if not, what is still open (plans/45-phone-apps/19c).
+  const removal = new Map<string, RemovalState>();
+  const now = new Date();
+  for (const person of closed) if (person.deletedByOwnerAt) removal.set(person.id, await removalState({ ...person, deletedByOwnerAt: person.deletedByOwnerAt }, now));
   const identity = new Map<string, Awaited<ReturnType<typeof identityState>>>();
   for (const { profile } of profiles) identity.set(profile.userId, await identityState(profile.userId));
   // Automatic checks of a bio that failed because a network did not accept our own key or permission.
@@ -492,7 +497,7 @@ export default async function AdminPeoplePage(props: PageProps<"/admin/people">)
                 {person.deletedByOwnerAt ? (
                   // Deleted by the person themselves (plans/45-phone-apps/19): never opened again. The reference is the one their email names.
                   <span className="opacity-70" data-deleted-by-owner>
-                    deleted by its owner, reference {person.id}
+                    deleted by its owner, reference {person.id}. <Wiped state={removal.get(person.id)} />
                   </span>
                 ) : (
                   <form action={reopenAccountAction}>
@@ -508,5 +513,38 @@ export default async function AdminPeoplePage(props: PageProps<"/admin/people">)
         </>
       )}
     </SitePage>
+  );
+}
+
+/**
+ * Whether a deleted account's details are removed (plans/45-phone-apps/19c): "wiped on [day]"; or "not wiped yet",
+ * with what is still open for the person. While something is open, their name, their address and that payment's
+ * records are kept, and the rest is gone.
+ */
+function Wiped({ state }: { state: RemovalState | undefined }) {
+  if (!state) return null;
+  if (state.finishedAt) {
+    return (
+      <span data-wiped="finished">
+        Wiped on <LocalTime iso={state.finishedAt.toISOString()} />.
+      </span>
+    );
+  }
+  return (
+    <span data-wiped="open">
+      Not wiped yet
+      {state.startedAt ? (
+        <>
+          {" "}
+          (the first round ran on <LocalTime iso={state.startedAt.toISOString()} />; the name, the address and what is listed here are still kept)
+        </>
+      ) : (
+        <>
+          {" "}
+          (the helper takes it from <LocalTime iso={state.from.toISOString()} />)
+        </>
+      )}
+      {state.reasons.length > 0 ? `: ${state.reasons.join("; ")}.` : "."}
+    </span>
   );
 }

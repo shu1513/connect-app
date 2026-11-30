@@ -58,6 +58,13 @@ export type OnlyThese = { emailKeyLike: string; userIds: string[]; codeLike: str
 const mail = schema.emailOutbox;
 /** How many rows one round changes at most; the helper comes back within the hour. */
 const PER_ROUND = 2000;
+/**
+ * What emptying an email writes: that it was sent, its kind and its times stay, and nothing that says who it was to
+ * or about. (Also used where a deleted person's details are removed: src/lib/profiles/wiping.ts.)
+ */
+export const emptiedEmail = () => ({ to: "", subject: "", body: "", headers: null, lastError: null, providerId: null, dedupeKey: sql`case when ${mail.dedupeKey} is null then null else ${EMPTIED_KEY} || ${mail.id}::text end` });
+/** An email that still has something to remove. An email with no key of its own (a login link) has none to replace. */
+export const notEmptiedYet = () => or(ne(mail.to, ""), ne(mail.subject, ""), ne(mail.body, ""), isNotNull(mail.headers), isNotNull(mail.lastError), isNotNull(mail.providerId), sql`${mail.dedupeKey} not like ${`${EMPTIED_KEY}%`}`);
 
 /**
  * Empties the emails whose two years are over. Returns how many were emptied in this round.
@@ -73,15 +80,14 @@ export async function emptyOldEmails(now: Date, only?: OnlyThese): Promise<numbe
         // Never one that is waiting to be sent or being sent.
         inArray(mail.status, ["sent", "failed"]),
         sql`coalesce(${mail.sentAt}, ${mail.createdAt}) < ${cutoff}::timestamptz`,
-        // Something is still to remove. An email with no key of its own (a login link) has none to replace.
-        or(ne(mail.to, ""), ne(mail.subject, ""), ne(mail.body, ""), isNotNull(mail.headers), isNotNull(mail.lastError), isNotNull(mail.providerId), sql`${mail.dedupeKey} not like ${`${EMPTIED_KEY}%`}`),
+        notEmptiedYet(),
         only ? like(mail.dedupeKey, only.emailKeyLike) : undefined,
       ),
     )
     .limit(PER_ROUND);
   const emptied = await db
     .update(mail)
-    .set({ to: "", subject: "", body: "", headers: null, lastError: null, providerId: null, dedupeKey: sql`case when ${mail.dedupeKey} is null then null else ${EMPTIED_KEY} || ${mail.id}::text end` })
+    .set(emptiedEmail())
     // Asked again in the writing itself: an email that went back to waiting in between is left alone.
     .where(and(inArray(mail.id, due), inArray(mail.status, ["sent", "failed"])))
     .returning({ id: mail.id });
