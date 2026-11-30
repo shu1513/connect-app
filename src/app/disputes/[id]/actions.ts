@@ -2,6 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { chooseAnswer, ChoiceError } from "@/lib/disputes/choose";
+import { OWED_WORDS } from "@/lib/disputes/owed-words";
 import { allowPayingAgain } from "@/lib/disputes/paying";
 import { answerObjection, cancelDebt, DebtError, holdDebt, objectToDebt, sendNoticeAgain } from "@/lib/disputes/takeback";
 import { withNotice } from "@/lib/notice";
@@ -67,7 +68,7 @@ export async function objectAction(formData: FormData) {
   try {
     if (!DEBT_ID.test(debtId)) throw new DebtError("This is not one of your take-backs.");
     await objectToDebt({ debtId, disputeId: id, hostId: user.id, objection: String(formData.get("objection") ?? "") });
-    notice = "We have your objection. Nothing is taken until a person at Connect has answered you.";
+    notice = OWED_WORDS.objectionTaken;
   } catch (error) {
     if (!(error instanceof DebtError)) console.error("[disputes] an objection to a take-back failed", error);
     notice = error instanceof DebtError ? error.message : "Something went wrong. Nothing was changed. Please try again.";

@@ -65,7 +65,6 @@ export const EARNINGS_WORDS = {
   notConfirmedApp: 'We could not confirm what happened. Look at the time of "Your last collection" below: if it is from just now, your collection was made and you do not need to press again.',
   no: "Not now",
   toPayouts: "Getting paid: your payout account",
-  news: "There is news about one of your past payments. See your messages on the website.",
   statement: "Your yearly statement is on the website.",
 } as const;
 

@@ -448,7 +448,7 @@ async function main() {
       await pass(whole.id);
       const debt = await debtOf(whole.id);
       const owedWrote = await phone.wrote();
-      check("the notice also reaches her phone, once, and says only \"Connect has written to you.\"", owedWrote.length === 1 && owedWrote[0].variant === "debt" && owedWrote[0].aboutId === debt.id && owedWrote[0].eventKey.includes(":owed:host:") && JSON.stringify(await phone.sent()) === JSON.stringify(["Connect has written to you."]) && (await phone.opened(owedWrote[0].id))?.screen === "wrote", JSON.stringify(owedWrote).slice(0, 200));
+      check("the notice also reaches her phone, once, and says only \"Connect has written to you.\"; touched, it opens the app's screen of this take-back", owedWrote.length === 1 && owedWrote[0].variant === "debt" && owedWrote[0].aboutId === debt.id && owedWrote[0].eventKey.includes(":owed:host:") && JSON.stringify(await phone.sent()) === JSON.stringify(["Connect has written to you."]) && JSON.stringify(await phone.opened(owedWrote[0].id)) === JSON.stringify({ screen: "owed", id: debt.id }), JSON.stringify(owedWrote).slice(0, 200));
       check("her share lost all of it, and she owes only what was really sent to her (the charge for collecting is not asked back)", whole.hostOwesCents === sent.sentCents + 100 && debt?.status === "told" && debt.amountCents === sent.sentCents, `${whole.hostOwesCents} lost, ${debt?.amountCents} owed, ${sent.sentCents} sent`);
       const other = await person("another host");
       const notHers = await said(objectToDebt({ debtId: debt.id, hostId: other.id, objection: "This is not right at all, I think." }));

@@ -11,7 +11,6 @@ import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { disputePagesOf } from "@/lib/disputes/pages";
-import { hasDebtAbout } from "@/lib/disputes/takeback";
 import { formatMoney } from "@/lib/payments/access";
 import { collectEarnings, disputeMessageWaiting, lastCollectionOf, NOT_VALID, unsentEarnings, wouldCollect } from "@/lib/payments/collect";
 import { collectWords, EARNINGS_WORDS as W, fromWords, lastCollectionWords, readyWords, waitingWords } from "@/lib/payments/earnings-words";
@@ -21,7 +20,8 @@ import { PAYOUT_WORDS } from "@/lib/payments/payout-words";
 import { stripeConfigured } from "@/lib/payments/stripe";
 import { STARTED_BY_CONNECT } from "@/lib/payments/uncollected-words";
 import { HOME_COUNTRY } from "@/lib/profiles/countries";
-import { disputedShown, NAMED_KINDS, refusalForApp, sharesShown } from "./earnings-shown";
+import { disputedShown, refusalForApp, sharesShown } from "./earnings-shown";
+import { owedListFor } from "./owed";
 import type { AppEarnings, AppPart } from "./types";
 
 /** What the signed-in person's earnings screen shows. The person is the one who is signed in, and nobody else's money is read. */
@@ -96,8 +96,8 @@ export async function earningsFor(userId: string, now: Date = new Date()): Promi
             ...(tooSoon && !would ? [" ", ...again] : []),
           ]
         : null,
-      // Money owed back, or taken back, about a call or a member's time: one sentence, and the details stay on the website.
-      news: (await hasDebtAbout(userId, NAMED_KINDS)) ? W.news : null,
+      // Money owed back, or taken back, about a call or a member's time: the website's list, under her last collection (part 16b).
+      owed: await owedListFor(userId),
       after: abroad ? W.afterAbroad : W.afterHome,
     },
     statement: profile ? W.statement : null,

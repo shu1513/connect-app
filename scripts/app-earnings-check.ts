@@ -362,9 +362,9 @@ async function main() {
     console.log("\n2. Reading: what is ready, what is not, and why (a payout account Stripe cannot be asked about)");
     await unknownAccount(nora, true);
     const empty = await read(nora);
-    check("nothing earned: \"Ready to collect: $0.00\" with no caption, no reason, no button, nothing waiting, no last collection, no news", flat(empty.box?.ready) === "Ready to collect: $0.00" && empty.box?.why === null && empty.box.collect === null && empty.box.waiting === null && empty.box.last === null && empty.box.news === null && empty.none === null && empty.toPayouts === null, empty.box);
+    check("nothing earned: \"Ready to collect: $0.00\" with no caption, no reason, no button, nothing waiting, no last collection, nothing owed back", flat(empty.box?.ready) === "Ready to collect: $0.00" && empty.box?.why === null && empty.box.collect === null && empty.box.waiting === null && empty.box.last === null && empty.box.owed === null && empty.none === null && empty.toPayouts === null, empty.box);
     check("Stripe could not be asked about this account, and the screen says that it shows what was last known", empty.lastKnown === PAYOUT_WORDS.lastKnown);
-    check("the box has these parts and no other; the rules are the website's paragraph, and Stripe paying her bank is said under it", Object.keys(empty.box ?? {}).sort().join(",") === "after,collect,last,news,ready,rules,waiting,why" && empty.box?.rules.join("|") === W.rules && empty.box.after === W.afterHome);
+    check("the box has these parts and no other; the rules are the website's paragraph, and Stripe paying her bank is said under it", Object.keys(empty.box ?? {}).sort().join(",") === "after,collect,last,owed,ready,rules,waiting,why" && empty.box?.rules.join("|") === W.rules && empty.box.after === W.afterHome);
     const quarter = await callShare(nora, sam, { share: 25 });
     const small = await read(nora);
     check("exactly 25 cents ready: said as not more than the charge, and no button", flat(small.box?.ready) === "Ready to collect: $0.25 (from 1 call)" && flat(small.box?.why) === W.tooLittle && small.box?.collect === null, small.box);
@@ -415,21 +415,23 @@ async function main() {
     check("no address of the app answers with a statement", [statementGet, statementPost, statementOwn].every((reply) => reply.status === 404 || reply.status === 405), `${statementGet.status} ${statementPost.status} ${statementOwn.status}`);
 
     // ----------------------------------------------------------------------
-    console.log("\n4. Money owed back: one sentence, only about a call or a member's time");
+    console.log("\n4. Money owed back: the list of part 16b, only about a call or a member's time (its own check is app-owed-check)");
     await unknownAccount(dana, true);
     const danaCall = await callShare(dana, sam, { readyAt: soon });
     const danaTip = await otherShare(dana, gil, { tipFor: await freeCall(dana, gil) }, { share: 500, readyAt: soon });
     hidden.push(danaCall.paymentId, danaTip.paymentId, danaTip.contributionPaymentId);
-    check("none: no sentence", (await read(dana)).box?.news === null);
+    check("none: no list", (await read(dana)).box?.owed === null);
     await owedBack(dana, danaTip.paymentId, "settled");
-    check("only for a tip: no sentence", (await read(dana)).box?.news === null);
+    check("only for a tip: no list", (await read(dana)).box?.owed === null);
     await owedBack(dana, danaCall.paymentId, "cancelled");
-    check("for a call, and called off before anything was taken: no sentence, as the website's list has no entry", (await read(dana)).box?.news === null);
+    check("for a call, and called off before anything was taken: no list, as the website's list has no entry", (await read(dana)).box?.owed === null);
     await owedBack(dana, danaCall.paymentId, "settled");
-    const owes = await read(dana);
-    check("for a call: the one sentence, and nothing more (no amount, no day, no link)", owes.box?.news === W.news && W.news === "There is news about one of your past payments. See your messages on the website.", owes.box?.news);
+    const owes = (await read(dana)).box?.owed;
+    check("for a call: the website's heading and one entry, in the website's sentence, with the words of the way to its screen", owes?.title === "Money you owe back, or that was taken back" && owes.entries.length === 1 && flat(owes.entries[0].words) === "$1.00 was settled with Connect outside the app. Nothing more is owed for it." && owes.entries[0].read === "Read about this", owes);
+    check("the list has these parts and no other: no count and no sum", Object.keys(owes ?? {}).sort().join(",") === "entries,title" && Object.keys(owes?.entries[0] ?? {}).sort().join(",") === "id,read,words");
     for (let i = 0; i < 10; i++) await owedBack(dana, danaTip.paymentId, "settled");
-    check("ten newer entries about tips are settled after it: the sentence is still there", (await read(dana)).box?.news === W.news);
+    const still = (await read(dana)).box?.owed;
+    check("ten newer entries about tips are settled after it: the call's entry is still there, alone", still?.entries.length === 1 && still.entries[0].id === owes?.entries[0].id, still);
 
     // ----------------------------------------------------------------------
     console.log("\n5. A collection Connect started, with a share still being checked (written into the database)");

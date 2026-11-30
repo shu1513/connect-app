@@ -3,10 +3,12 @@ import { eq } from "drizzle-orm";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { LocalTime } from "@/components/local-time";
+import { OwedParts } from "@/components/owed-parts";
 import { SitePage } from "@/components/site-page";
 import { warm } from "@/components/warm-ui";
 import { db, schema } from "@/db";
 import type { Dispute } from "@/db/schema";
+import { disputeEntryWords, disputeOverpaidWords, leftoverWords, OWED_WORDS } from "@/lib/disputes/owed-words";
 import { disputeForViewer } from "@/lib/disputes/pages";
 import { aboutOwner, ownerOf } from "@/lib/disputes/record";
 import { canChoose, planFor, stopsPaying } from "@/lib/disputes/rules";
@@ -317,50 +319,51 @@ export default async function DisputePage(props: PageProps<"/disputes/[id]">) {
             {takeBacks.map((debt) => (
               <li key={debt.id} data-take-back={debt.status}>
                 <p>
-                  {/* What was first owed. Where a reversal made by hand has paid part of it, what is left is said after it. */}
-                  <span className="font-medium">{formatMoney(debt.amountCents + debt.byHandCents)}</span>
-                  {debt.byHandCents > 0 &&
-                    (["told", "objected", "answered"].includes(debt.status)
-                      ? ` (of which ${formatMoney(debt.byHandCents)} was already taken by a person at Connect, and ${formatMoney(debt.amountCents)} is still owed)`
-                      : ` (of which ${formatMoney(debt.byHandCents)} was taken by a reversal a person at Connect made at Stripe)`)}
-                  {(debt.status === "told" || debt.status === "answered") &&
-                    (debt.dueAt ? (
-                      <>
-                        {asHost ? ": from " : debt.status === "answered" ? ": the objection was answered. From " : ": the host was told. From "}
-                        <LocalTime iso={debt.dueAt.toISOString()} />
-                        {asHost ? ", Connect asks Stripe to take it back from your Stripe balance. Until then nothing is taken." : " the app asks Stripe to take it back."}
-                      </>
-                    ) : debt.status === "answered" ? (
-                      asHost ? (
-                        ": we have answered your objection. Connect asks Stripe to take it back, not before 3 days after our answer reached you by email."
-                      ) : (
-                        ": the objection was answered. It gets its day once the answer's email has arrived (3 days after that, and not before the first day)."
-                      )
-                    ) : asHost ? (
-                      ": Connect asks Stripe to take it back from your Stripe balance, not before 14 days after our email about it reached you. Until then nothing is taken."
-                    ) : (
-                      ": the host was told. It gets its day once the notice's email has arrived (14 days after that)."
-                    ))}
-                  {debt.status === "objected" && (asHost ? ": you told us this is wrong. Nothing is taken until we have answered you." : ": the host objected. Nothing is taken until you have decided.")}
-                  {debt.status === "taking" && ": Stripe is being asked to take it back now."}
-                  {/* A day only for what the app itself took: what a person at Connect took by hand has its own day at Stripe. */}
-                  {debt.status === "taken" && debt.takenAt && debt.amountCents > 0 && (
+                  {asHost ? (
+                    // The host's side (what was first owed, what was already taken by hand, where it stands) is in the shared words; the founder's stays here.
+                    <OwedParts parts={disputeEntryWords(debt, formatMoney)} />
+                  ) : (
                     <>
-                      : taken back{debt.byHandCents > 0 ? `, the last ${formatMoney(debt.amountCents)}` : ""} on <LocalTime iso={debt.takenAt.toISOString()} />.
+                      {/* What was first owed. Where a reversal made by hand has paid part of it, what is left is said after it. */}
+                      <span className="font-medium">{formatMoney(debt.amountCents + debt.byHandCents)}</span>
+                      {debt.byHandCents > 0 &&
+                        (["told", "objected", "answered"].includes(debt.status)
+                          ? ` (of which ${formatMoney(debt.byHandCents)} was already taken by a person at Connect, and ${formatMoney(debt.amountCents)} is still owed)`
+                          : ` (of which ${formatMoney(debt.byHandCents)} was taken by a reversal a person at Connect made at Stripe)`)}
+                      {(debt.status === "told" || debt.status === "answered") &&
+                        (debt.dueAt ? (
+                          <>
+                            {debt.status === "answered" ? ": the objection was answered. From " : ": the host was told. From "}
+                            <LocalTime iso={debt.dueAt.toISOString()} />
+                            {" the app asks Stripe to take it back."}
+                          </>
+                        ) : debt.status === "answered" ? (
+                          ": the objection was answered. It gets its day once the answer's email has arrived (3 days after that, and not before the first day)."
+                        ) : (
+                          ": the host was told. It gets its day once the notice's email has arrived (14 days after that)."
+                        ))}
+                      {debt.status === "objected" && ": the host objected. Nothing is taken until you have decided."}
+                      {debt.status === "taking" && ": Stripe is being asked to take it back now."}
+                      {/* A day only for what the app itself took: what a person at Connect took by hand has its own day at Stripe. */}
+                      {debt.status === "taken" && debt.takenAt && debt.amountCents > 0 && (
+                        <>
+                          : taken back{debt.byHandCents > 0 ? `, the last ${formatMoney(debt.amountCents)}` : ""} on <LocalTime iso={debt.takenAt.toISOString()} />.
+                        </>
+                      )}
+                      {debt.status === "taken" && (!debt.takenAt || debt.amountCents === 0) && ": taken back."}
+                      {debt.status === "cancelled" && ": called off. Nothing is taken."}
+                      {/* What Connect carries is what the books hold for it now: nothing, once the bank has decided the other way. */}
+                      {debt.status === "settled" &&
+                        (debt.leftoverToldAt
+                          ? `: it had been settled outside the app. ${formatMoney(debt.repaidCents ?? 0)} was paid back, and the rest was let go.`
+                          : `: settled outside the app. ${formatMoney(debt.repaidCents ?? 0)} was paid back${debt.costBookedCents > 0 ? `, and Connect carries the remaining ${formatMoney(debt.costBookedCents)}` : ""}. Nothing more is owed for it.`)}
                     </>
                   )}
-                  {debt.status === "taken" && (!debt.takenAt || debt.amountCents === 0) && ": taken back."}
-                  {debt.status === "cancelled" && ": called off. Nothing is taken."}
-                  {/* What Connect carries is what the books hold for it now: nothing, once the bank has decided the other way. */}
-                  {debt.status === "settled" &&
-                    (debt.leftoverToldAt
-                      ? `: it had been settled outside the app. ${formatMoney(debt.repaidCents ?? 0)} was paid back, and the rest was let go.`
-                      : `: settled outside the app. ${formatMoney(debt.repaidCents ?? 0)} was paid back${debt.costBookedCents > 0 ? `, and Connect carries the remaining ${formatMoney(debt.costBookedCents)}` : ""}. Nothing more is owed for it.`)}
                 </p>
                 {debt.overpaidCents > 0 && (
                   <p className="mt-1 opacity-80" data-overpaid>
                     {asHost
-                      ? `${formatMoney(debt.overpaidCents)} was taken from your Stripe balance on top of this. That money is yours: a person at Connect gives it back to you.`
+                      ? disputeOverpaidWords(formatMoney(debt.overpaidCents))
                       : `${formatMoney(debt.overpaidCents)} was taken on top of this by a reversal made by hand at Stripe: send it back to the host.`}
                   </p>
                 )}
@@ -372,14 +375,14 @@ export default async function DisputePage(props: PageProps<"/disputes/[id]">) {
                 )}
                 {debt.answer && debt.status === "answered" && (
                   <p className="mt-1 whitespace-pre-wrap opacity-80" data-answer-to-objection>
-                    {asHost ? "Our answer: " : "Your answer: "}
+                    {asHost ? OWED_WORDS.ourAnswer : "Your answer: "}
                     {debt.answer}
                   </p>
                 )}
                 {(debt.status === "told" || debt.status === "answered") && !debt.dueAt && debt.noticeProblemToldAt && (
                   <p className="mt-1 opacity-80" data-not-delivered>
                     {asHost
-                      ? "We could not reach you by email about this, so nothing is taken for now. Please check the email address of your account, or write to us."
+                      ? OWED_WORDS.notDelivered
                       : "The email about this did not reach the host, or its delivery was never confirmed, so nothing is taken. Send it again (once the host's address works), or cancel the take-back."}
                   </p>
                 )}
@@ -394,14 +397,14 @@ export default async function DisputePage(props: PageProps<"/disputes/[id]">) {
                 )}
                 {(debt.status === "told" || debt.status === "answered") && debt.dueAt && debt.dueAt <= now && debt.refusedAt && (
                   <p className="mt-1 opacity-80" data-refused>
-                    {asHost ? "Stripe could not take it back yet. It is tried again once a day." : `Stripe refused the last try${debt.refusal ? `: ${debt.refusal}` : "."} The app tries again once a day.`}
+                    {asHost ? OWED_WORDS.refused : `Stripe refused the last try${debt.refusal ? `: ${debt.refusal}` : "."} The app tries again once a day.`}
                   </p>
                 )}
                 {debt.leftoverToldAt && toGiveBackCents(debt) > 0 && (
                   <p className="mt-1 opacity-80" data-leftover>
                     {/* The amount she really paid back, whichever way: never the row's own number, which can be nothing. */}
                     {asHost
-                      ? `The bank has since let the payment stand. A person at Connect gives the ${formatMoney(toGiveBackCents(debt))} you paid back to you again.`
+                      ? leftoverWords(formatMoney(toGiveBackCents(debt)))
                       : `The bank has since decided the other way. The app does not give anything back by itself: send ${formatMoney(toGiveBackCents(debt))} to the host by hand.`}
                   </p>
                 )}
@@ -410,11 +413,11 @@ export default async function DisputePage(props: PageProps<"/disputes/[id]">) {
                     <input type="hidden" name="dispute" value={dispute.id} />
                     <input type="hidden" name="debt" value={debt.id} />
                     <label className="block">
-                      If you think this is wrong, tell us why. Nothing is taken until a person at Connect has answered you.
+                      {OWED_WORDS.objectLabel}
                       <textarea name="objection" required minLength={10} maxLength={2000} rows={3} className="mt-1 block w-full rounded border border-neutral-400 p-2" />
                     </label>
                     <button type="submit" className={button}>
-                      I think this is wrong
+                      {OWED_WORDS.objectButton}
                     </button>
                   </form>
                 )}
@@ -469,7 +472,7 @@ export default async function DisputePage(props: PageProps<"/disputes/[id]">) {
           </ul>
           {asHost && takeBacks.some((debt) => debt.status === "answered") && (
             <p className="mt-3 opacity-70">
-              If you still think this is wrong, write to{" "}
+              {OWED_WORDS.writeToStill}{" "}
               <a href={`mailto:${SUPPORT_EMAIL}`} className="underline underline-offset-2">
                 {SUPPORT_EMAIL}
               </a>

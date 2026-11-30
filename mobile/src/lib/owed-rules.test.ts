@@ -1,0 +1,69 @@
+import type { AppOwed, AppOwedList } from "../../../src/lib/app-door/types";
+import { afterObjecting, isOwed, isOwedList } from "./owed-rules";
+
+const ID = "0b7e1d0e-6f6f-4b0e-9d2c-3a1f5c7e9a11";
+const UNREACHABLE = "Cannot reach Connect. Check your connection and try again.";
+const list = (over: Partial<AppOwedList> = {}): AppOwedList => ({
+  title: "Money you owe back, or that was taken back",
+  entries: [{ id: ID, words: ["$12.38 is owed back: you had collected your share of a payment that Connect then refunded. Connect asks Stripe to take it from your Stripe balance from ", { time: "2026-12-14T18:00:00.000Z" }, "."], read: "Read about this" }],
+  ...over,
+});
+const owed = (over: Partial<AppOwed> = {}): AppOwed => ({
+  id: ID,
+  title: "Money owed back after a refund",
+  lines: [
+    ["Connect has given Ben ", { bold: "$20.00" }, " back for the payment for your call with Ben on ", { time: "2026-11-23T20:00:00.000Z" }, ". You had already collected your share of that payment, so the money came from Connect."],
+    ["From ", { time: "2026-12-14T18:00:00.000Z" }, ", Connect asks Stripe to take it back from your Stripe balance. Until then nothing is taken."],
+  ],
+  write: null,
+  object: { label: "If you think this is wrong, tell us why. Nothing is taken until a person at Connect has answered you.", button: "I think this is wrong", min: 10, max: 2000 },
+  ...over,
+});
+
+describe("money a host owes back, in the app", () => {
+  it("a whole list is taken", () => {
+    expect(isOwedList(list())).toBe(true);
+    expect(isOwedList(list({ entries: [...list().entries, { id: ID, words: ["$4.00 is being taken back now."], read: "Read about this" }] }))).toBe(true);
+  });
+
+  it("a list that is not whole is not taken: no heading, no entry, or an entry without its number, its sentence or its link's words", () => {
+    for (const broken of [null, [], "x", {}, { ...list(), title: "" }, { ...list(), entries: [] }, { ...list(), entries: "one" }]) expect(isOwedList(broken)).toBe(false);
+    const [entry] = list().entries;
+    for (const part of [{ id: "12" }, { id: "../x" }, { words: [] }, { words: "owed" }, { words: [{ time: "not a moment" }] }, { read: "" }, { read: 3 }]) expect(isOwedList({ ...list(), entries: [{ ...entry, ...part }] })).toBe(false);
+  });
+
+  it("a whole take-back is taken: with the box, without it, and with the line about writing to Connect", () => {
+    expect(isOwed(owed())).toBe(true);
+    expect(isOwed(owed({ object: null }))).toBe(true);
+    expect(isOwed(owed({ object: null, write: "If you think this is wrong, write to support@connect.example." }))).toBe(true);
+  });
+
+  it("a take-back that is not whole is treated as not reached", () => {
+    for (const broken of [null, [], "x", {}, { ...owed(), id: "7" }, { ...owed(), title: "" }, { ...owed(), lines: [] }, { ...owed(), lines: [[]] }, { ...owed(), lines: ["a sentence"] }, { ...owed(), lines: [[{ bold: 3 }]] }, { ...owed(), write: "" }, { ...owed(), write: undefined }, { ...owed(), object: undefined }])
+      expect(isOwed(broken)).toBe(false);
+    const box = owed().object!;
+    for (const part of [{ label: "" }, { button: "" }, { min: "10" }, { max: null }, { min: -1 }, { min: 3000 }]) expect(isOwed({ ...owed(), object: { ...box, ...part } })).toBe(false);
+  });
+
+  it("after a press: the server's sentence when it took the objection, and what she typed is no longer kept", () => {
+    const taken = "We have your objection. Nothing is taken until a person at Connect has answered you.";
+    expect(afterObjecting({ ok: true, data: { said: taken } }, false, UNREACHABLE)).toEqual({ said: taken, keepText: false });
+  });
+
+  it("after a press that was refused: the server's own sentence, and what she typed stays", () => {
+    const short = "Please say in a sentence or two why you think this is wrong.";
+    expect(afterObjecting({ ok: false, code: "not_valid", message: short }, true, UNREACHABLE)).toEqual({ said: short, keepText: true });
+    const already = "We already have your objection. Nothing is taken until we have answered you.";
+    expect(afterObjecting({ ok: false, code: "not_valid", message: already }, false, UNREACHABLE)).toEqual({ said: already, keepText: true });
+  });
+
+  it("after a press with no answer: said only while the box is still offered, and what she typed stays", () => {
+    const lost = { ok: false as const, code: "unreachable" as const, message: UNREACHABLE };
+    expect(afterObjecting(lost, true, UNREACHABLE)).toEqual({ said: UNREACHABLE, keepText: true });
+    // The box is gone: the objection was taken after all, and the screen itself says where things stand.
+    expect(afterObjecting(lost, false, UNREACHABLE)).toEqual({ said: null, keepText: true });
+    // An answer that says nothing is no answer.
+    expect(afterObjecting({ ok: true, data: {} }, true, UNREACHABLE)).toEqual({ said: UNREACHABLE, keepText: true });
+    expect(afterObjecting({ ok: true, data: { said: "" } }, false, UNREACHABLE)).toEqual({ said: null, keepText: true });
+  });
+});

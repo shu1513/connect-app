@@ -1351,6 +1351,8 @@ export type AppNoticeOpened =
   | { screen: "results"; id: string }
   | { screen: "membership"; id: string }
   | { screen: "wrote"; words: string }
+  /** Money she owes back: the screen of that one take-back. */
+  | { screen: "owed"; id: string }
   /** A time a host keeps for this person: the booking screen for that very kept time. */
   | { screen: "kept"; handle: string; id: string }
   /** A host's page. */
@@ -1487,8 +1489,8 @@ export type AppEarningsLine = { words: AppPart[]; callId: string | null };
  * right now, or nothing); `collect` (only when a press would be taken: the collection's number,
  * made for this reading, the sentence with the amounts, the two buttons' words, and what to say
  * when no answer to a press comes back); `waiting` (what is not ready yet, line by line); `last`
- * (what her last collection really did); `news` (one sentence when there is something about a
- * past payment to read on the website); `after` (Stripe pays her bank).
+ * (what her last collection really did); `owed` (money she owes back, or that was taken back: the
+ * list of part 16b, or nothing); `after` (Stripe pays her bank).
  */
 export type AppEarnings = {
   title: string;
@@ -1502,7 +1504,7 @@ export type AppEarnings = {
     collect: { id: string; words: string; button: string; no: string; notKnown: string } | null;
     waiting: { words: AppPart[]; lines: AppEarningsLine[] } | null;
     last: AppPart[] | null;
-    news: string | null;
+    owed: AppOwedList | null;
     after: string;
   } | null;
   /** Where the yearly statement is: the same line for every host, whatever she earned. */
@@ -1510,6 +1512,35 @@ export type AppEarnings = {
 };
 /** What a press of "Collect earnings" answers when it was not refused: the sentence to show. The app then reads everything again. */
 export type AppEarningsCollected = { said: string };
+
+// ---------------------------------------------------------------------------
+// Money a host owes back (plans/45-phone-apps/16b-money-owed-back.md)
+// ---------------------------------------------------------------------------
+
+/**
+ * The list on the earnings screen: money she owes back, or that was taken back, about a call or a
+ * member's time. Each entry is the website's sentence for it, the take-back's number to open its
+ * screen, and the words of the way there. There is no count and no sum: each entry carries its
+ * own amount.
+ */
+export type AppOwedList = { title: string; entries: Array<{ id: string; words: AppPart[]; read: string }> };
+
+/**
+ * One take-back, for its own screen: the website's paragraphs about it, in the website's order.
+ * `write` is the line with Connect's support address, where the website shows it. `object` is
+ * there only while the server would take an objection: the box's label, the button's words, and
+ * how short and how long the text may be (the server judges it). Never in it: what a person at
+ * Connect typed, and what she wrote herself.
+ */
+export type AppOwed = {
+  id: string;
+  title: string;
+  lines: AppPart[][];
+  write: string | null;
+  object: { label: string; button: string; min: number; max: number } | null;
+};
+/** What a press of "I think this is wrong" answers when it was taken: the sentence to show. The app then reads the take-back again. */
+export type AppOwedObjected = { said: string };
 
 // ---------------------------------------------------------------------------
 // A host's hours and rules (plans/45-phone-apps/15-a-hosts-hours.md)

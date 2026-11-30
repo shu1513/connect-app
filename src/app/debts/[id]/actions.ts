@@ -1,6 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { OWED_WORDS } from "@/lib/disputes/owed-words";
 import { answerObjection, cancelDebt, countHandReversal, DebtError, holdDebt, objectToDebt, sendNoticeAgain, settleOutside } from "@/lib/disputes/takeback";
 import { withNotice } from "@/lib/notice";
 import { requireAdmin, requireUser } from "@/lib/session";
@@ -30,7 +31,7 @@ export async function objectDebtAction(formData: FormData) {
   let notice: string;
   try {
     await objectToDebt({ debtId: id, hostId: user.id, objection: String(formData.get("objection") ?? "") });
-    notice = "We have your objection. Nothing is taken until a person at Connect has answered you.";
+    notice = OWED_WORDS.objectionTaken;
   } catch (error) {
     notice = said(error, "an objection to a take-back");
   }
