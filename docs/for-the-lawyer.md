@@ -1389,3 +1389,74 @@ against the sender. The plan is `plans/60-message-word-filter.md`.
   open-source parts)?**
 - **Saying what is refused.** The Community Rules already forbid hate, harassment and sexual
   content. **Must they or the Terms also say that a message with certain words is not sent?**
+
+## 34. Stand-in hosts: someone else takes a creator's calls (new, plan 62, 30 November 2026)
+
+The plan is `plans/62-stand-in-hosts.md`. It has four parts, each built by itself; this section
+grows with each part. **Part 1 is built** (the report, the money, the pause). Connect is not
+open to real people yet.
+
+**What part 1 does.** An example: Mia has a YouTube channel, and Tom is her manager. Lena, a
+fan, books "Mia" and gets Tom on the call. Lena can now report "Someone else took my call".
+Only the customer of a call can choose this, only for a call whose record shows her and the
+host in the room at the same moment, and once for each call. Staff are emailed at once.
+
+**Part 1, point 1: the money waits on the customer's word alone.** In the same step that saves
+Lena's report, her money for that call that is still on hold is marked "under review", so
+nothing is charged. Staff then press one of two buttons:
+
+- "Someone else took this call": the hold is let go, or, if the money had already been taken,
+  all of it is given back, and the host owes back what she had already collected of it (the
+  rules of sections 20 and 21, as for every refund Connect decides after a collection). Lena is
+  emailed "You are not charged for this call."
+- "The host took this call": the call is charged as usual. Lena is emailed that.
+
+If staff press neither by the cut-off that already exists for money under review (3 days after
+the call's end, or 1 day before the card hold runs out, whichever comes first), the hold is let
+go and **Lena is never charged**, although nobody found that she was right. Money that was
+already taken when she reported, or was on its way to her bank at that moment, stays taken
+until staff decide: the cut-off gives nothing back by itself. The questions:
+
+- **May Connect hold back a host's pay for a call on one customer's word, and let it go for
+  good when no person looked in time?** The Host Agreement draft does not say this yet.
+- **What must the host be told, and when?** Today her page for that call says only "Connect is
+  looking into this call. Nothing is charged or paid until that is decided." She is not told
+  who reported or why, and gets no email about the report. If staff confirm a stand-in, the
+  note on the call and the reason of a refund say that Connect found that someone other than
+  the host took the call. She has no form to object to the report or to staff's decision; she
+  can write to Connect. (Only when money she had already collected is taken back does she get
+  the notice and the objection of section 20.)
+- **Should the words a customer agrees to when booking name this exception?** They say today
+  what a call costs; the exception only ever lowers what he pays, so the builder left them as
+  they are.
+- This is the one exception to "a report does not change what a call is charged" (section 25,
+  plan 57). **Is it a problem that one reason is treated differently from "Pretending to be
+  someone else", which holds no money?**
+
+**Part 1, point 2: a host is paused on two reports, with no person deciding and no warning.**
+When a second, different customer makes such a report about the same host (each from a call
+with a price that he was really in with her), the app pauses her account at once, with
+everything a pause does (section 26 and 27: her calls still to come are cancelled at no charge,
+her memberships and monthly contributions are paused). Reports that staff closed as "The host
+took this call" do not count; reports staff confirmed do. She is emailed that "customers told
+us that someone other than you took their calls", never who or how many, and that a person
+looks at it if she writes in. Staff are emailed and can lift the pause. The other pause by
+reports needs 5 people and has a share test (section 26); this one needs 2 and has none.
+**Is a pause at two reports, made by the app alone and with no warning first, allowed, also for
+a host in the United Kingdom or the European Union (the rules about a platform restricting a
+business user, and about decisions made only by a machine)? What must the email say?** Two
+customers who lie together can pause a host until staff lift it.
+
+**Part 1, point 3: a host's own report about the customer changes nothing here.** For the other
+pause by reports, a report does not count when the two reported each other (section 26). For
+this reason it does, in both rules: Tom could otherwise cancel Lena's report by reporting
+Lena. So Lena's open report counts toward the pause at two customers (if her call had a
+price), and it also counts toward the pause at five reporters like any other report (if she
+had a really paid call with the host in the 90 days), whatever the host reported about her.
+Once staff have closed it, only a report they confirmed still counts, and only toward the
+pause at two. **Is it fair,
+and safe, that a host cannot answer such a report with one of her own?**
+
+*(Parts 2, 3 and 4 add their points here when they are built: the still picture sent with a
+report, staff looking at the ID picture at Stripe, the tick before the ID check, taking an
+account off a page, approval with no person, the heading, and the face check.)*

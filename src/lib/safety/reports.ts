@@ -10,6 +10,7 @@ import { letGoAll } from "@/lib/contributions/ending";
 import { and, desc, eq, gt, isNotNull, isNull, or, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { errorSummary, queueEmail } from "@/lib/email";
+import { lockMonthsOfCall } from "@/lib/membership/locks";
 import { RULES, SUPPORT_EMAIL } from "@/lib/terms";
 import { endRequestsAndCallsOf } from "@/lib/profiles/closing";
 import { photosOf } from "@/lib/profiles/photo";
@@ -20,9 +21,12 @@ import { publicPost } from "@/lib/projects/posts";
 import { linksOf } from "@/lib/projects/rules";
 import { hasBlocked } from "@/lib/follows/follows";
 import { recordAdminAction } from "./audit";
+import { AUTO_PAUSE, AUTO_PAUSE_WORDS } from "./auto-pause-rules";
 import { block } from "./blocks";
 import { keepMessages, type KeptSummary, keptSummaries, MessageGoneError, reportableMessage } from "./kept-messages";
 import { type ReportBlock, type ReportedBack, REPORT_TEXT_MAX } from "./report-words";
+import { chargeAsUsual, giveCallBack, holdMoneyForStandIn, standInRefusal, standInReporters } from "./stand-in";
+import { STAND_IN, STAND_IN_CONFIRMED, STAND_IN_NOT_CONFIRMED, STAND_IN_WORDS } from "./stand-in-words";
 
 export class ReportError extends Error {}
 
@@ -32,6 +36,9 @@ export const REPORT_REASONS = [
   { key: "under18", label: "Someone under 18", urgent: true },
   { key: "threats", label: "Harassment or threats", urgent: true },
   { key: "offsite", label: "Asked to pay outside Connect", urgent: false },
+  // Only for the customer of a call he was in together with the host (plans/62-stand-in-hosts.md, part 1): everyone
+  // else is not shown it (`reportReasonsFor`, report-form.ts), and the server refuses it. The one reason that holds money.
+  { key: STAND_IN, label: "Someone else took my call", urgent: true },
   { key: "other", label: "Something else", urgent: false },
 ] as const;
 export type ReportReason = (typeof REPORT_REASONS)[number]["key"];
@@ -114,6 +121,8 @@ export type ReportOutcome = {
   reportedId: string;
   block: ReportBlock;
   callsNotCancelled: number;
+  /** For a report "Someone else took my call": whether money of the call now waits for staff, and whether some was taken already. Null for every other report. */
+  standIn: { waits: boolean; taken: boolean } | null;
 };
 
 /**
@@ -123,21 +132,38 @@ export type ReportOutcome = {
  * Urgent reports email every admin at once.
  *
  * No report touches money, whoever made it and whoever ended the call: a report is about safety
- * (plans/57-a-report-is-not-about-money.md).
+ * (plans/57-a-report-is-not-about-money.md). With one exception, made on purpose: "Someone else
+ * took my call" (plans/62-stand-in-hosts.md, part 1). In the report's own step it marks the call's
+ * money that is on hold for review, so nothing is charged while staff look; and a second such
+ * report about a host, from a different customer, pauses her at once.
  */
 export async function createReport(input: { reporterId: string; context: string; contextId: string; reason: string; text: string; now: Date }): Promise<ReportOutcome> {
   const reason = REPORT_REASONS.find((r) => r.key === input.reason);
   if (!reason) throw new ReportError("Choose a reason.");
   const text = input.text.replace(/\s+/g, " ").trim();
   if (text.length > TEXT_MAX) throw new ReportError(`Please keep it under ${TEXT_MAX} characters.`);
+  const standIn = reason.key === STAND_IN;
+  if (standIn && input.context !== "call") throw new ReportError(STAND_IN_WORDS.notForYou);
   const { reportedId, snapshot } = await reportedPersonFor(input.reporterId, input.context, input.contextId);
   if (reportedId === input.reporterId) throw new ReportError("You cannot report yourself.");
   const [profile] = await db.select().from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, reportedId));
   const full = { ...snapshot, profile: profile ? { displayName: profile.displayName, handle: profile.handle, about: profile.about } : null };
 
+  let money: ReportOutcome["standIn"] = null;
   const report = await db.transaction(async (tx) => {
     // One reporter at a time, so many reports sent at the same moment cannot slip past the daily limit together.
     await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`reports:${input.reporterId}`}))`);
+    // "Someone else took my call": the call's months and its row are held from here on, as the step that takes the
+    // money holds them, so the report comes before the money is taken or after it, never in the middle. Who may
+    // make it is decided here, with those held: only the call's customer, once, who was in the room with the host.
+    let callId: string | null = null;
+    if (standIn) {
+      await lockMonthsOfCall(tx, input.contextId);
+      const [call] = await tx.select().from(schema.calls).where(eq(schema.calls.id, input.contextId)).for("update");
+      const refusal = call ? await standInRefusal(tx, input.reporterId, call, input.now) : STAND_IN_WORDS.notForYou;
+      if (refusal) throw new ReportError(refusal);
+      callId = call.id;
+    }
     const [{ today }] = await tx
       .select({ today: sql<number>`count(*)::int` })
       .from(schema.reports)
@@ -148,8 +174,11 @@ export async function createReport(input: { reporterId: string; context: string;
     if (marksPictures) await lockPost(tx, input.contextId);
     const [row] = await tx
       .insert(schema.reports)
-      .values({ reporterId: input.reporterId, reportedId, context: input.context, contextId: input.contextId, reason: reason.key, text, urgent: reason.urgent, snapshot: JSON.stringify(full) })
+      // (Such a report names its call by the call's own id, however the id was spelled when it was sent: it is found again by it.)
+      .values({ reporterId: input.reporterId, reportedId, context: input.context, contextId: callId ?? input.contextId, reason: reason.key, text, urgent: reason.urgent, snapshot: JSON.stringify(full) })
       .returning();
+    // The money of that call waits: what is on hold is marked for review, with a sentence that names this report.
+    if (callId) money = await holdMoneyForStandIn(tx, callId, row.reference);
     // "Someone under 18" about a post: its pictures are kept away from the everyday checkers while the report is open.
     if (marksPictures) await markSuspectedByReport(tx, input.contextId, input.now);
     // A report made from a message: the stretch of the conversation that is kept with it, in this same step. If
@@ -171,20 +200,43 @@ export async function createReport(input: { reporterId: string; context: string;
     }
     return row;
   });
-  if (input.context === "post") return { reference: report.reference, reportedId, block: "none", callsNotCancelled: 0 };
+  if (input.context === "post") return { reference: report.reference, reportedId, block: "none", callsNotCancelled: 0, standIn: null };
+  // A second customer with such a report pauses the host at once (decision 8). The report is saved whatever
+  // becomes of this: staff were emailed in its own step, and the next such report counts again.
+  if (standIn) await pauseForStandIns(reportedId).catch((error) => console.error(`[safety] counting the reports that someone else took a call, after R-${report.reference}, ran into an error (${errorSummary(error)})`));
   // The report is saved. The block that follows can stumble by itself, and the reporter is then told what is
   // true, with the report's number, in place of "something went wrong" (which made people report twice).
   // Blocking saves the block first and cleans up afterwards, so after an error the block may well be there.
   try {
     const { callsNotCancelled } = await block({ blockerId: input.reporterId, blockedId: reportedId, now: input.now });
-    return { reference: report.reference, reportedId, block: "done", callsNotCancelled };
+    return { reference: report.reference, reportedId, block: "done", callsNotCancelled, standIn: money };
   } catch (error) {
     console.error(`[safety] the block after report R-${report.reference} ran into an error (${errorSummary(error)})`);
     const stands = await hasBlocked(input.reporterId, reportedId).catch(() => null);
     // A block that stands after an error was saved before the step got to the calls still to come: whether those
     // were cancelled is not known, and is not called done.
-    return { reference: report.reference, reportedId, block: stands === null ? "unknown" : stands ? "done_unsure" : "not_done", callsNotCancelled: 0 };
+    return { reference: report.reference, reportedId, block: stands === null ? "unknown" : stands ? "done_unsure" : "not_done", callsNotCancelled: 0, standIn: money };
   }
+}
+
+/**
+ * The pause at the second report "Someone else took my call" (plans/62-stand-in-hosts.md, part 1, decision 8):
+ * counted right after such a report is saved, and counted again inside the pause's own step. The host is told in
+ * general words, never who or how many; staff get the email and can lift the pause, as with every pause the app makes.
+ */
+async function pauseForStandIns(hostId: string): Promise<void> {
+  const [host] = await db.select({ name: schema.user.name, email: schema.user.email, from: schema.user.autoPauseFrom }).from(schema.user).where(eq(schema.user.id, hostId));
+  if (!host || (await standInReporters(hostId)) < AUTO_PAUSE.standInReporters) return;
+  const words = AUTO_PAUSE_WORDS.standIn;
+  await pauseByItself({
+    userId: hostId,
+    expectedFrom: host.from,
+    stillTrue: async (tx) => (await standInReporters(hostId, tx)) >= AUTO_PAUSE.standInReporters,
+    reason: words.reason,
+    because: words.because,
+    founder: { subject: words.founderSubject, text: words.founderText(host, pausedListUrl()), alreadyText: words.founderAlready(host, pausedListUrl()) },
+    key: `paused:${hostId}:by-itself:stand-in:${host.from?.getTime() ?? 0}`,
+  });
 }
 
 /** Everything the founder needs to judge a report. */
@@ -222,7 +274,11 @@ export async function openReports() {
   return out;
 }
 
-export async function closeReport(input: { reportId: string; adminId: string; note: string }): Promise<void> {
+/**
+ * Closes a report with staff's note and tells the reporter. `found`: what the reporter is told was found, in
+ * place of "we cannot say what the action was" (only the two decisions on "Someone else took my call" say it).
+ */
+export async function closeReport(input: { reportId: string; adminId: string; note: string; found?: string }): Promise<void> {
   await db.transaction(async (tx) => {
     // A report for "someone under 18" about a post: the post's lock first, so that two such reports closed at the
     // same moment, or one closed while another is made, cannot both go by what was true before.
@@ -240,18 +296,51 @@ export async function closeReport(input: { reportId: string; adminId: string; no
       .where(and(eq(schema.reports.id, input.reportId), eq(schema.reports.status, "open")))
       .returning();
     if (!report) throw new ReportError("That report is already closed.");
+    // "Someone else took my call" is only ever closed by one of its two decisions, so its money is never left
+    // hanging (plans/62-stand-in-hosts.md, part 1, decision 5). Thrown inside the step: nothing is closed.
+    if (report.reason === STAND_IN && input.found === undefined) throw new ReportError("This report is closed with one of its two decisions, not with a note.");
     if (marksPictures) await liftSuspectedByReport(tx, report.contextId, new Date());
     const [reporter] = await tx.select().from(schema.user).where(eq(schema.user.id, report.reporterId));
     if (reporter) {
       await queueEmail(tx, {
         to: reporter.email,
         subject: `Your report R-${report.reference} has been looked at`,
-        text: `Hi ${reporter.name},\n\nThank you for your report R-${report.reference}. We have looked at it and taken the action we thought right. For privacy we cannot say what that was.\n\nIf anything else happens, please report it again.`,
+        text: `Hi ${reporter.name},\n\nThank you for your report R-${report.reference}. ${input.found ?? "We have looked at it and taken the action we thought right. For privacy we cannot say what that was."}\n\nIf anything else happens, please report it again.`,
         key: `report-closed:${report.id}`,
       });
     }
     await recordAdminAction({ adminId: input.adminId, action: "report closed", targetUserId: report.reportedId, targetId: report.id, detail: input.note }, tx);
   });
+}
+
+/**
+ * Staff's two decisions on a report "Someone else took my call" (plans/62-stand-in-hosts.md, part 1, decision 5).
+ * Each settles the money first and then closes the report, with a fixed note and an email that tells the
+ * customer what was found. If the money cannot be settled right now, the report stays open and the button is
+ * pressed again: every step of the money passes over what is already done.
+ *
+ * "Someone else took this call": every hold of the call is let go and money already taken is given back in full.
+ * Nothing else follows by itself (decision 7): Pause and Suspend stay staff's own buttons. The closed report
+ * still counts toward the pause at a second such report.
+ */
+export async function someoneElseTookCall(input: { reportId: string; adminId: string }): Promise<void> {
+  const report = await openStandIn(input.reportId);
+  await giveCallBack({ callId: report.contextId, adminId: input.adminId, now: new Date() });
+  await closeReport({ ...input, note: STAND_IN_CONFIRMED, found: STAND_IN_WORDS.emailConfirmed });
+}
+
+/** "The host took this call": the review mark of this report comes off, and the helper takes the money as for every call. */
+export async function hostTookCall(input: { reportId: string; adminId: string }): Promise<void> {
+  const report = await openStandIn(input.reportId);
+  const { charged } = await chargeAsUsual(report.contextId, report.reference);
+  await closeReport({ ...input, note: STAND_IN_NOT_CONFIRMED, found: charged ? STAND_IN_WORDS.emailCharged : STAND_IN_WORDS.emailNothingLeft });
+}
+
+async function openStandIn(reportId: string) {
+  const [report] = /^[0-9a-f-]{36}$/i.test(reportId) ? await db.select().from(schema.reports).where(eq(schema.reports.id, reportId)) : [];
+  if (!report || report.reason !== STAND_IN) throw new ReportError("Report not found.");
+  if (report.status !== "open") throw new ReportError("That report is already closed.");
+  return report;
 }
 
 /** A reminder of the rules, by email. */

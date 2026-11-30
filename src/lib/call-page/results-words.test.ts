@@ -94,6 +94,21 @@ describe("a charge that is still to be taken", () => {
     expect(words.toBe).toEqual({ label: "To be used from the membership", amount: "nothing", after: [", on ", { time: takeAt.toISOString() }, ". Nothing is used before then, and what is not used comes back."] });
   });
 
+  it("money that waits because the customer reported that someone else took the call: each reads it in their own words (plan 62)", () => {
+    const reviewReason = "A customer reported that someone else took this call (R-123).";
+    const waits = (role: ReceiptInput["role"], payment: Partial<Payment> = {}) => receiptWords(input({ role, waiting: { cents: 1333, takeAt, decided: false, askedFor: false } }, { ...held, needsReview: true, reviewReason, ...payment }));
+    expect(waits("customer").headline).toBe("$40.00 is held. You told us that someone else took this call. Nothing is charged while Connect looks into it.");
+    expect(waits("host").headline).toBe("$40.00 is held. Connect is looking into this call. Nothing is charged or paid until that is decided.");
+    // The host is never told who reported, or why.
+    expect(waits("host").headline).not.toMatch(/report|someone else|R-123/i);
+    expect(waits("admin").headline).toContain("(R-123)");
+    expect(waits("customer", { kind: "member_call" }).headline).toBe("$40.00 of membership time is set aside. You told us that someone else took this call. Nothing is charged while Connect looks into it.");
+    // Nothing is promised about when it is taken, as for every charge under review.
+    expect(waits("customer").toBe).toBeNull();
+    // A review for another reason reads as it always did.
+    expect(receiptWords(input({ role: "customer" }, { ...held, needsReview: true, reviewReason: "The host has a \"connected\" message with no matching \"disconnected\"." })).headline).toBe("$40.00 is held. This call's record needs review, so nothing is charged until the review is decided.");
+  });
+
   it("promises nothing while the charge is under review, or its month is frozen", () => {
     const waiting = { cents: 1333, takeAt, decided: false, askedFor: false };
     expect(receiptWords(input({ waiting }, { ...held, needsReview: true })).toBe).toBeNull();

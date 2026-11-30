@@ -9,7 +9,8 @@ import { errorSummary } from "@/lib/email";
 import { recordAdminAction } from "@/lib/safety/audit";
 import { keptMessagesFor } from "@/lib/safety/kept-messages";
 import type { KeptState } from "./kept-state";
-import { closeReport, liftPause, pauseAccount, ReportError, warn } from "@/lib/safety/reports";
+import { MoneyError, OutcomeUnknownError } from "@/lib/payments/operations";
+import { closeReport, hostTookCall, liftPause, pauseAccount, ReportError, someoneElseTookCall, warn } from "@/lib/safety/reports";
 import { stopSwitchesFrom } from "@/lib/safety/switch-form";
 import { turnAppMemberships } from "@/lib/membership/app-switch";
 import { setSwitches } from "@/lib/safety/switches";
@@ -37,6 +38,38 @@ export async function closeReportAction(formData: FormData) {
     await closeReport({ reportId: String(formData.get("reportId") ?? ""), adminId: admin.id, note: String(formData.get("note") ?? "").trim() });
   } catch (error) {
     notice = problem(error);
+  }
+  back(notice);
+}
+
+/**
+ * Staff's decision on a report "Someone else took my call" (plans/62-stand-in-hosts.md, part 1, decision 5): one of
+ * two buttons, and either closes the report. If the call's money cannot be settled right now, nothing is closed,
+ * and the same button is pressed again.
+ */
+export async function standInDecisionAction(formData: FormData) {
+  const admin = await requireAdmin();
+  const input = { reportId: String(formData.get("reportId") ?? ""), adminId: admin.id };
+  const found = formData.get("found");
+  // Only the two decisions: anything else changes nothing (it must never be read as "the host took this call").
+  if (found !== "someone_else" && found !== "the_host") back("That form is no longer valid. Reload the page and try again.");
+  const confirmed = found === "someone_else";
+  let notice = confirmed
+    ? "The report is closed. The customer is not charged for this call: what was on hold was let go, and what had been taken is on its way back. The customer has been told."
+    : // (Nothing is said here about the charge: if the cut-off had passed, nothing is charged, and the customer's email says so.)
+      "The report is closed, and the customer has been emailed what you found.";
+  try {
+    if (confirmed) await someoneElseTookCall(input);
+    else await hostTookCall(input);
+  } catch (error) {
+    if (error instanceof MoneyError) notice = `${error.message} The report is still open. Press the button again once that is cleared.`;
+    else if (error instanceof OutcomeUnknownError) notice = "A money step of this call is still being confirmed with Stripe. The report is still open. Please press the button again in a minute.";
+    else if (error instanceof ReportError) notice = error.message;
+    else {
+      // The money is settled before the report is closed, so "nothing was changed" may not be true here.
+      console.error("[admin] a decision on a stand-in report failed", error);
+      notice = "Something went wrong, and the decision may be only partly done. Look at the report: if it is still open, press the same button again.";
+    }
   }
   back(notice);
 }

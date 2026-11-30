@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { reportedBackWords, reportNotice } from "./report-words";
+import { STAND_IN_WORDS, standInReferenceOf, standInReviewReason } from "./stand-in-words";
 
 describe("what a reporter reads after a report was saved", () => {
   it("a report about a post, and a report whose block went through: the usual thank-you, no receipt", () => {
@@ -40,6 +41,46 @@ describe("what a reporter reads after a report was saved", () => {
     for (const block of ["none", "done", "done_unsure", "not_done", "unknown"] as const) {
       for (const callsNotCancelled of [0, 2]) expect(reportNotice({ reference: 1, block, callsNotCancelled }).notice).not.toMatch(/below|button|press/i);
     }
+  });
+});
+
+describe("the report that someone else took the call (plan 62)", () => {
+  const base = { reference: 123, block: "done" as const, callsNotCancelled: 0 };
+  it("the thank-you says that the money waits, after the usual thank-you with the report's number", () => {
+    const said = reportNotice(base, STAND_IN_WORDS.thanks({ waits: true, taken: false }));
+    expect(said.notice).toBe(`${reportNotice(base).notice} You are not charged for this call while we look into it. We will email you what we found.`);
+    expect(said.notice).toContain("R-123");
+    expect(said.needsReceipt).toBe(false);
+  });
+  it("money that was already taken stays taken until staff decide, and the thank-you says so", () => {
+    const taken = STAND_IN_WORDS.thanks({ waits: false, taken: true });
+    expect(taken).toBe("This call was already charged. If we find that someone else took it, you get the money back. We will email you what we found.");
+    // Part taken, part on hold: what was taken is what is said. Nothing claims "you are not charged".
+    expect(STAND_IN_WORDS.thanks({ waits: true, taken: true })).toBe(taken);
+    expect(taken).not.toContain("You are not charged");
+  });
+  it("a call with no money on hold and none taken promises nothing about money", () => {
+    expect(STAND_IN_WORDS.thanks({ waits: false, taken: false })).toBe("We will email you what we found.");
+  });
+  it("the receipt with its Block button is still decided by the block alone", () => {
+    expect(reportNotice({ ...base, block: "not_done" }, STAND_IN_WORDS.thanks({ waits: true, taken: false })).needsReceipt).toBe(true);
+  });
+  it("the sentence on a payment that waits names the report, and is read back to its number", () => {
+    expect(standInReviewReason(123)).toBe("A customer reported that someone else took this call (R-123).");
+    expect(standInReferenceOf(standInReviewReason(123))).toBe(123);
+    // A payment that was under review already keeps its own reason after the sentence, and is still found.
+    expect(standInReferenceOf(`${standInReviewReason(123)} The host has a "connected" message with no matching "disconnected".`)).toBe(123);
+    for (const other of [null, undefined, "", "check", "The call's record changed after it was charged.", "A customer reported that someone else took this call (R-x)."]) expect(standInReferenceOf(other)).toBeNull();
+  });
+  it("the call's page: the customer reads what he told us, the host only that Connect is looking, never who or why", () => {
+    expect(STAND_IN_WORDS.waiting("customer", 5)).toBe("You told us that someone else took this call. Nothing is charged while Connect looks into it.");
+    expect(STAND_IN_WORDS.waiting("host", 5)).toBe("Connect is looking into this call. Nothing is charged or paid until that is decided.");
+    expect(STAND_IN_WORDS.waiting("host", 5)).not.toMatch(/report|customer|someone else|R-5/i);
+    expect(STAND_IN_WORDS.waiting("admin", 5)).toContain("R-5");
+  });
+  it("who may not choose the reason is told why, in one sentence", () => {
+    expect(STAND_IN_WORDS.notForYou).toBe("This reason is for a call you were in together with the host.");
+    expect(STAND_IN_WORDS.already(7)).toContain("R-7");
   });
 });
 

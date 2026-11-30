@@ -145,6 +145,12 @@ describe("a report is about safety, not about money (plans/57)", () => {
     expect(reportNotice({ ...base, block: "not_done" }, END_WORDS.thanksNoMoney("no")).needsReceipt).toBe(true);
     expect(reportNotice(base, END_WORDS.thanksNoMoney("no")).needsReceipt).toBe(false);
   });
+  it("the one exception (plan 62): where he may report that someone else took the call, the sentence says that this one report makes the money wait", () => {
+    expect(END_WORDS.reportNoMoneyBut).toBe("A report does not change what this call is charged, with one exception: if you report that someone else took your call, you are not charged while Connect looks into it.");
+    // It starts as the plain sentence does, and promises no lower bill for any other report.
+    expect(END_WORDS.reportNoMoneyBut.startsWith(END_WORDS.reportNoMoney.slice(0, -1))).toBe(true);
+    expect(END_WORDS.reportNoMoneyBut).not.toMatch(/lower|only for the time|refund/i);
+  });
   it("a refund is named only while one can be asked for, now or once the booked time is over, in one sentence for the website and the app", () => {
     expect(END_WORDS.thanksNoMoney("no")).not.toMatch(/refund/i);
     expect(END_WORDS.thanksNoMoney("now")).toBe("A report does not change what this call is charged. If something went wrong on this call, you can ask for a refund on its results page.");

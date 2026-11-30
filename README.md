@@ -141,6 +141,12 @@ Testing tools:
   nothing about the charge, that a refund can still be asked for, and the screen with
   "Report", "Block" and "Neither". Needs the app running (`--app=<address>` if not on port 3000) and
   `test-accounts.local.md` in the folder it is run from.
+- `npx tsx scripts/stand-in-check.ts` runs the report "Someone else took my call" (plans/62, part 1):
+  who may choose it, that the call's money waits (with real holds in the Stripe sandbox), staff's two
+  decisions, the cut-off when nobody decides, a report after the charge, the pause at the second
+  customer, a member's call, and what the form, the call's page and staff's pages say. Needs the app
+  running (`--app=<address>` if not on port 3000), the test admin set up as above, and
+  `test-accounts.local.md` in the folder it is run from.
 - `npx tsx scripts/accounts-check.ts` runs real sign-up and profile journeys against the app running
   on this computer: confirming an email, resetting and changing a password, attempt limits, handles,
   host approval, social media names, and closing an account. It removes the accounts it made.

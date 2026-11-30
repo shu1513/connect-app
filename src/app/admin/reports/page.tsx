@@ -4,17 +4,21 @@ import { desc, eq, inArray, isNotNull } from "drizzle-orm";
 import Link from "next/link";
 import { LocalTime } from "@/components/local-time";
 import { db, schema } from "@/db";
+import { formatDuration } from "@/lib/format";
+import { formatMoney } from "@/lib/payments/access";
 import { readNotice } from "@/lib/notice";
 import { photoStates } from "@/lib/profiles/photo";
 import { unansweredRequests } from "@/lib/refunds/requests";
 import { AUTO_PAUSE } from "@/lib/safety/auto-pause-rules";
 import { reportedBackWords } from "@/lib/safety/report-words";
 import { openReports, REPORT_REASONS } from "@/lib/safety/reports";
+import { standInCard } from "@/lib/safety/stand-in";
+import { STAND_IN, STAND_IN_WORDS } from "@/lib/safety/stand-in-words";
 import { switches } from "@/lib/safety/switches";
 import { RULES } from "@/lib/terms";
 import { requireAdmin } from "@/lib/session";
 import { decideProfileAction, closeAccountAction } from "../people/actions";
-import { accountDeletionAction, appSwitchesAction, closeReportAction, liftPauseAction, membershipsSwitchAction, pauseAction, switchesAction, warnAction } from "./actions";
+import { accountDeletionAction, appSwitchesAction, closeReportAction, liftPauseAction, membershipsSwitchAction, pauseAction, standInDecisionAction, switchesAction, warnAction } from "./actions";
 import { SitePage } from "@/components/site-page";
 import { KeptMessages } from "./kept-messages";
 
@@ -52,6 +56,10 @@ export default async function AdminReportsPage(props: PageProps<"/admin/reports"
       }
     }),
   );
+  // "Someone else took my call" (plans/62-stand-in-hosts.md, part 1, decision 11): the time the two were in the call
+  // together and where the call's money stands, worked out now, when the card is opened.
+  const opened = new Date();
+  const standIns = new Map(await Promise.all(reports.filter(({ report }) => report.reason === STAND_IN).map(async ({ report }) => [report.id, await standInCard(report.contextId, opened)] as const)));
   const requests = await unansweredRequests();
   const people = requests.length > 0 ? await db.select({ id: schema.user.id, name: schema.user.name }).from(schema.user) : [];
   const nameOf = new Map(people.map((person) => [person.id, person.name]));
@@ -138,8 +146,9 @@ export default async function AdminReportsPage(props: PageProps<"/admin/reports"
             };
             // The two have reported each other: said, so the reader knows the story has two sides (plans/51, decision 26).
             const bothWays = reportedBackWords(reportedBack, { reporter: reporterName, reported: reported?.name ?? "the person reported" });
+            const standIn = report.reason === STAND_IN ? (standIns.get(report.id) ?? null) : null;
             return (
-              <li key={report.id} className={`rounded border p-4 text-sm ${report.urgent ? "border-red-600" : "border-neutral-400"}`}>
+              <li key={report.id} id={`R-${report.reference}`} className={`rounded border p-4 text-sm ${report.urgent ? "border-red-600" : "border-neutral-400"}`}>
                 <p className="font-medium">
                   {report.urgent && <span className="mr-2 rounded bg-red-600 px-2 py-0.5 text-xs text-white">URGENT</span>}
                   R-{report.reference}: {REPORT_REASONS.find((r) => r.key === report.reason)?.label ?? report.reason}, made from {CONTEXT_LABEL[report.context] ?? report.context},{" "}
@@ -219,8 +228,30 @@ export default async function AdminReportsPage(props: PageProps<"/admin/reports"
                     {!snapshot.call.safetyEndedAt
                       ? ""
                       : snapshot.call.endedNowBy
-                        ? `. The ${snapshot.call.endedNowBy === "host" ? "host" : "customer"} ended it with "End call now"; its money settles by itself.`
+                        ? // (Not "its money settles by itself" where the money waits for this report's decision.)
+                          `. The ${snapshot.call.endedNowBy === "host" ? "host" : "customer"} ended it with "End call now"${report.reason === STAND_IN ? "." : "; its money settles by itself."}`
                         : ". It was ended with \"End call and report\"; its charge is on your review list."}
+                  </p>
+                )}
+                {standIn && (
+                  <p className="mt-1 font-medium" data-stand-in>
+                    In the call together, in its booked time: {formatDuration(standIn.togetherSeconds)}
+                    {!standIn.final ? " so far (the call's record is not final yet)" : !standIn.addsUp ? " (the call's record does not add up: read it)" : ""}.{" "}
+                    {standIn.decideBy ? (
+                      <>
+                        The customer&apos;s money waits for your decision until <LocalTime iso={standIn.decideBy.toISOString()} />. After that it is let go and nothing{" "}
+                        {standIn.takenCents > 0 ? "more " : ""}is charged.
+                      </>
+                    ) : standIn.letGoOn ? (
+                      <>
+                        The money was let go on <LocalTime iso={standIn.letGoOn.toISOString()} />. Your decision now only closes the report.
+                      </>
+                    ) : standIn.takenCents > 0 ? null : (
+                      "No money waits for this call."
+                    )}
+                    {/* Said whatever else is true: money that was taken has no cut-off, also when another hold of the call still waits. */}
+                    {standIn.takenCents > 0 && ` ${formatMoney(standIn.takenCents)} was already taken. It stays taken until you decide: "${STAND_IN_WORDS.buttonConfirmed}" gives all of it back.`}{" "}
+                    A report of the host about this customer changes nothing here.
                   </p>
                 )}
                 {snapshot.booking?.id && !snapshot.call?.id && (
@@ -308,16 +339,43 @@ export default async function AdminReportsPage(props: PageProps<"/admin/reports"
                     </form>
                   )}
                 </div>
-                <form action={closeReportAction} className="mt-3 flex flex-wrap items-end gap-2">
-                  <input type="hidden" name="reportId" value={report.id} />
-                  <label className="flex-1">
-                    Your note (kept with the report)
-                    <input name="note" required className={`${field} block w-full`} />
-                  </label>
-                  <button type="submit" className="rounded bg-blue-600 px-3 py-1.5 font-medium text-white">
-                    Close this report
-                  </button>
-                </form>
+                {report.reason === STAND_IN ? (
+                  // One of two decisions closes this report, so its money is never left hanging: there is no plain "Close".
+                  <div className="mt-3" data-stand-in-decision>
+                    <p className="opacity-70">
+                      Your decision closes the report, and the customer is emailed what you found. &quot;{STAND_IN_WORDS.buttonConfirmed}&quot;: the customer is not charged, the host is
+                      paid nothing, and money already taken is given back in full. &quot;{STAND_IN_WORDS.buttonNotConfirmed}&quot;: the call is charged as usual. Pausing or suspending the
+                      host stays your own step, above.
+                    </p>
+                    <div className="mt-2 flex flex-wrap gap-2">
+                      <form action={standInDecisionAction}>
+                        <input type="hidden" name="reportId" value={report.id} />
+                        <input type="hidden" name="found" value="someone_else" />
+                        <button type="submit" className="rounded bg-blue-600 px-3 py-1.5 font-medium text-white">
+                          {STAND_IN_WORDS.buttonConfirmed}
+                        </button>
+                      </form>
+                      <form action={standInDecisionAction}>
+                        <input type="hidden" name="reportId" value={report.id} />
+                        <input type="hidden" name="found" value="the_host" />
+                        <button type="submit" className={button}>
+                          {STAND_IN_WORDS.buttonNotConfirmed}
+                        </button>
+                      </form>
+                    </div>
+                  </div>
+                ) : (
+                  <form action={closeReportAction} className="mt-3 flex flex-wrap items-end gap-2">
+                    <input type="hidden" name="reportId" value={report.id} />
+                    <label className="flex-1">
+                      Your note (kept with the report)
+                      <input name="note" required className={`${field} block w-full`} />
+                    </label>
+                    <button type="submit" className="rounded bg-blue-600 px-3 py-1.5 font-medium text-white">
+                      Close this report
+                    </button>
+                  </form>
+                )}
               </li>
             );
           })}
@@ -328,7 +386,8 @@ export default async function AdminReportsPage(props: PageProps<"/admin/reports"
       <p className="mt-1 text-sm opacity-70">
         An account is paused by the app itself when {AUTO_PAUSE.reporters} different people who had a paid call with it report it within {AUTO_PAUSE.withinDays} days (and they are at
         least 1 in {AUTO_PAUSE.oneIn} of the people it had paid calls with in that time), or when its average rating from paid calls is {AUTO_PAUSE.lowAverage.toFixed(1)} or lower from{" "}
-        {AUTO_PAUSE.minRaters} or more people, at least {AUTO_PAUSE.warnDays} days after a warning email. A pause, by hand or by the app, pauses the account&apos;s memberships: each
+        {AUTO_PAUSE.minRaters} or more people, at least {AUTO_PAUSE.warnDays} days after a warning email, or at once when {AUTO_PAUSE.standInReporters} different customers report that
+        someone else took their call with a host, each a call with a price. A pause, by hand or by the app, pauses the account&apos;s memberships: each
         member is paid back the time they had not used, and can resume once the pause is lifted. Its monthly contributions wait too, and carry on by themselves after the lift. Lifting a pause is a fresh start: reports and ratings from before no longer count toward
         a pause by the app.
       </p>

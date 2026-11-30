@@ -15,6 +15,7 @@ import { currentSplit } from "@/lib/payments/actions";
 import { unsentEarnings } from "@/lib/payments/collect";
 import { decisionDeadline } from "@/lib/payments/rules";
 import { isDecided, moneyPlan } from "@/lib/payments/take";
+import { standInReferenceOf } from "@/lib/safety/stand-in-words";
 import { requireAdmin } from "@/lib/session";
 import { refundAction } from "../calls/[id]/actions";
 import { chargeReviewed, finalCollection, releaseReviewed } from "./actions";
@@ -132,7 +133,8 @@ export default async function AdminPage(props: PageProps<"/admin">) {
       <h2 className="mt-8 text-lg font-semibold">Waiting for your decision ({waiting.length})</h2>
       <p className="mt-1 text-sm opacity-70">
         These calls have an incomplete record, so nothing was charged. Choose an amount or release the hold. If nothing is
-        decided by the deadline, the hold is released and nothing is charged.
+        decided by the deadline, the hold is released and nothing is charged. A call is also listed here, whatever its record
+        says, when its customer reported that someone else took it: that one is decided on its report.
       </p>
       {waiting.length === 0 ? (
         <p className="mt-3 text-sm opacity-70">Nothing is waiting.</p>
@@ -166,24 +168,33 @@ export default async function AdminPage(props: PageProps<"/admin">) {
                   See the call&apos;s record
                 </Link>
               </p>
-              <div className="mt-3 flex flex-wrap items-end gap-4">
-                <form action={chargeReviewed} className="flex items-end gap-2">
-                  <input type="hidden" name="paymentId" value={payment.id} />
-                  <label>
-                    Charge (US dollars, up to {formatMoney(payment.bookedCents)})
-                    <input name="amount" type="number" min={0.5} max={payment.bookedCents / 100} step="0.01" required className={field} />
-                  </label>
-                  <button type="submit" className="rounded bg-blue-600 px-3 py-1.5 font-medium text-white">
-                    Charge
-                  </button>
-                </form>
-                <form action={releaseReviewed}>
-                  <input type="hidden" name="paymentId" value={payment.id} />
-                  <button type="submit" className="rounded border border-neutral-500 px-3 py-1.5">
-                    Release the hold, charge nothing
-                  </button>
-                </form>
-              </div>
+              {standInReferenceOf(payment.reviewReason) !== null ? (
+                // Held because a customer reported that someone else took the call: decided on that report, with its two buttons.
+                <p className="mt-3">
+                  <Link href={`/admin/reports#R-${standInReferenceOf(payment.reviewReason)}`} className="inline-flex min-h-11 items-center font-medium underline underline-offset-2">
+                    Decide on report R-{standInReferenceOf(payment.reviewReason)}
+                  </Link>
+                </p>
+              ) : (
+                <div className="mt-3 flex flex-wrap items-end gap-4">
+                  <form action={chargeReviewed} className="flex items-end gap-2">
+                    <input type="hidden" name="paymentId" value={payment.id} />
+                    <label>
+                      Charge (US dollars, up to {formatMoney(payment.bookedCents)})
+                      <input name="amount" type="number" min={0.5} max={payment.bookedCents / 100} step="0.01" required className={field} />
+                    </label>
+                    <button type="submit" className="rounded bg-blue-600 px-3 py-1.5 font-medium text-white">
+                      Charge
+                    </button>
+                  </form>
+                  <form action={releaseReviewed}>
+                    <input type="hidden" name="paymentId" value={payment.id} />
+                    <button type="submit" className="rounded border border-neutral-500 px-3 py-1.5">
+                      Release the hold, charge nothing
+                    </button>
+                  </form>
+                </div>
+              )}
             </li>
           ))}
         </ul>

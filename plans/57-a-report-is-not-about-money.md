@@ -190,3 +190,22 @@ hand in the test database: $40 on hold, 20 minutes of its booked time still to r
   that the two test people can go on being used.)
 
 The website shows the same sentences from the same words; the check script reads them there.
+
+## One exception, made on purpose (30 November 2026, plan 62)
+
+This plan's rule stands: a report is about safety, not about money. On 30 November 2026 the
+founder made **one exception** to it, in `plans/62-stand-in-hosts.md` (part 1): the report
+"Someone else took my call".
+
+An example. Lena books Mia and gets Tom, Mia's manager, on the call. Lena did not get what she
+paid for, so this one report holds her money: nothing is charged for that call while Connect
+looks into it. Staff then press one of two buttons. "Someone else took this call": Lena is
+never charged, and gets her money back if it was already taken. "The host took this call":
+Lena is charged as usual. If nobody decides by the cut-off that exists for money under review,
+the hold is let go and Lena is not charged.
+
+Every other reason stays exactly as this plan left it: the report is saved, blocks, reaches the
+team, and changes nothing about what the call is charged. The sentence "A report does not
+change what this call is charged." now ends, for a customer who may make that one report, with
+"..., with one exception: if you report that someone else took your call, you are not charged
+while Connect looks into it."

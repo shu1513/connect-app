@@ -912,7 +912,7 @@ export type AppBlocked = { notice: string };
 /** The report form (the website's, without reports about diary posts, which the app does not have). */
 export type AppReportForm = {
   title: string;
-  /** Said only when true: the call really was ended with the call's button. */
+  /** The line at the top. That the call was ended is said only when true (it really was ended with the call's button); for a customer, what a report means for the call's money comes with it, or alone. */
   stopped: string | null;
   words: string;
   /**

@@ -11,6 +11,7 @@ import { collectForClosedHost, lastCollectionOf } from "@/lib/payments/collect";
 import { reviewChargeLimitCents } from "@/lib/payments/pricing";
 import { MoneyError, OutcomeUnknownError } from "@/lib/payments/operations";
 import { recordAdminAction } from "@/lib/safety/audit";
+import { standInReferenceOf } from "@/lib/safety/stand-in-words";
 import { requireAdmin } from "@/lib/session";
 
 function back(notice: string): never {
@@ -34,6 +35,11 @@ async function reviewedPayment(formData: FormData) {
     .innerJoin(schema.calls, eq(schema.calls.id, schema.payments.callId))
     .where(eq(schema.payments.id, paymentId));
   if (!row) back("Payment not found.");
+  // Money that waits because a customer reported that someone else took the call is decided on that report, with its
+  // two buttons (plans/62-stand-in-hosts.md, part 1). The list no longer offers "Charge" or "Release" for it; a page
+  // that was drawn before the report came still could.
+  const report = standInReferenceOf(row.payment.reviewReason);
+  if (report !== null) back(`This payment waits for report R-${report}. Decide it there, under "Reports and safety".`);
   return { ...row, admin };
 }
 

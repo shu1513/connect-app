@@ -16,6 +16,7 @@ import { countedUpTo, type CountedRating, RATING, shownAverage, type ShownAverag
 import { SUPPORT_EMAIL } from "@/lib/terms";
 import { AUTO_PAUSE, AUTO_PAUSE_WORDS, ratingsPause, ratingsWarn, reportsPause, warnedLongEnough } from "./auto-pause-rules";
 import { pauseByItself, pausedListUrl } from "./reports";
+import { STAND_IN } from "./stand-in-words";
 
 const DAY_MS = 24 * 3_600_000;
 type Reader = Pick<typeof db, "select" | "execute">;
@@ -54,6 +55,10 @@ const since90 = (now: Date) => new Date(now.getTime() - AUTO_PAUSE.withinDays * 
  * team has closed it, its reporter had a really paid call with the account in those 90 days and
  * has an account that is not closed, and the account has no open report of its own about that
  * reporter from those 90 days. Accounts that are paused, closed or an admin's are left out.
+ *
+ * A report "Someone else took my call" counts here like any other, with one difference: a report
+ * of the host's own about that customer does not take it out (plans/62-stand-in-hosts.md, part 1,
+ * decision 9). That reason also has a pause of its own, at the second customer (reports.ts).
  */
 const countedRows = (now: Date, only?: string) => sql`
     select r.reported_id, r.reporter_id, reported.auto_pause_from
@@ -69,11 +74,11 @@ const countedRows = (now: Date, only?: string) => sql`
       and reporter.closed_at is null
       and (reported.auto_pause_from is null or r.created_at > reported.auto_pause_from)
       and not exists (select 1 from "admins" a where a.user_id = r.reported_id)
-      and not exists (
+      and (r.reason = ${STAND_IN} or not exists (
         select 1 from "reports" back
         where back.reporter_id = r.reported_id and back.reported_id = r.reporter_id
           and back.status = 'open' and back.created_at > ${since90(now)}::timestamptz
-      )
+      ))
       and exists (
         select 1 from "calls" c
         where c.cancelled_at is null
