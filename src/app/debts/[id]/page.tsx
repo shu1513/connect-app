@@ -7,8 +7,8 @@ import { SitePage } from "@/components/site-page";
 import { warm } from "@/components/warm-ui";
 import type { Refund } from "@/db/schema";
 import { byHandWords, fellAwayWords, overpaidWords, OWED_WORDS, refundedWords, refundSumWords, standingWords, titleWords } from "@/lib/disputes/owed-words";
-import { debtForPage, handReversalsOpen, pageOfDebt } from "@/lib/disputes/takeback";
-import { paidBackCents, toGiveBackCents } from "@/lib/disputes/takeback-rules";
+import { debtForPage, handReversalsOpen, isGiftDebt, pageOfDebt } from "@/lib/disputes/takeback";
+import { canHold, paidBackCents, toGiveBackCents } from "@/lib/disputes/takeback-rules";
 import { readNotice } from "@/lib/notice";
 import { formatMoney } from "@/lib/payments/access";
 import { getSignedIn, isAdminSession, requireUser } from "@/lib/session";
@@ -63,6 +63,8 @@ export default async function DebtPage(props: PageProps<"/debts/[id]">) {
   const paid = paidBackCents(debt);
   const giveBack = toGiveBackCents(debt);
   const now = new Date();
+  // A take-back for a tip or a contribution is never called off: Connect does not carry those.
+  const gift = asFounder && (await isGiftDebt(debt));
   const button = "rounded border border-neutral-500 px-4 py-2 text-sm font-medium";
   const box = "mt-1 block w-full rounded border border-neutral-400 p-2";
   const waitingForDay = (debt.status === "told" || debt.status === "answered") && !debt.dueAt;
@@ -187,7 +189,7 @@ export default async function DebtPage(props: PageProps<"/debts/[id]">) {
                     From <LocalTime iso={debt.dueAt.toISOString()} />, the app asks Stripe to take it back.
                   </>
                 ) : debt.noticeProblemToldAt ? (
-                  "The email about this is not confirmed as delivered to the host, so nothing is taken. Send it again (once the host's address works), or call it off."
+                  `The email about this is not confirmed as delivered to the host, so nothing is taken. Send it again (once the host's address works)${gift ? "." : ", or call it off."}`
                 ) : debt.status === "answered" ? (
                   "The objection was answered. It gets its day once the answer's email has arrived."
                 ) : (
@@ -215,6 +217,12 @@ export default async function DebtPage(props: PageProps<"/debts/[id]">) {
           <p className="mt-2 whitespace-pre-wrap opacity-80" data-objection>
             {asHost ? "What you wrote: " : "What the host wrote: "}
             {debt.objection}
+          </p>
+        )}
+        {/* An objection that came by email and was entered while it was being taken, or after: the founder's own note, with when the email arrived. */}
+        {asFounder && debt.objection && debt.objectedAt && (debt.status === "taking" || debt.status === "taken") && !debt.answeredAt && (
+          <p className="mt-2 whitespace-pre-wrap opacity-80" data-objection-entered>
+            The host objected by email, which arrived <LocalTime iso={debt.objectedAt.toISOString()} />: {debt.objection}
           </p>
         )}
         {debt.answer && debt.status === "answered" && (
@@ -318,16 +326,25 @@ export default async function DebtPage(props: PageProps<"/debts/[id]">) {
             </button>
           </form>
         )}
-        {asFounder && refund && debt.status === "told" && (
+        {asFounder && refund && canHold(debt) && (
           <form action={holdDebtAction} className="mt-4 max-w-md space-y-2" data-hold-take-back>
             <input type="hidden" name="debt" value={debt.id} />
             {view}
             <label className="block">
-              The host objected by email? Note what they said. Nothing is taken until you have decided. (Also hold it here BEFORE you reverse anything by hand at Stripe for this take-back: otherwise the app and you can take the same money in the same minute.)
+              {debt.status === "told"
+                ? "The host objected by email? Note what they said. Nothing is taken until you have decided. (Also hold it here BEFORE you reverse anything by hand at Stripe for this take-back: otherwise the app and you can take the same money in the same minute.)"
+                : debt.status === "taking"
+                  ? "The host objected by email? Note what they said. Stripe is being asked for this money right now: nothing is sent to Stripe again, and what happens next depends on Stripe's answer."
+                  : 'The host objected by email? Note what they said. If the email arrived before the money was taken, this goes onto the list "Owed by hand" for you to look at.'}
               <input type="text" name="note" maxLength={2000} className={box} />
             </label>
+            <label className="block">
+              When the host&apos;s email arrived ({user.timeZone ?? "UTC"} time). This is what counts, not when you read it.
+              {/* To the second: a taking half a minute after her email must not count as before it. */}
+              <input name="arrivedAt" type="datetime-local" step="1" required className={box} />
+            </label>
             <button type="submit" className={button}>
-              Hold it: the host objected
+              {debt.status === "told" ? "Hold it: the host objected" : "Enter the objection"}
             </button>
           </form>
         )}
@@ -358,13 +375,19 @@ export default async function DebtPage(props: PageProps<"/debts/[id]">) {
                 Record as settled
               </button>
             </form>
-            <form action={cancelDebtAction} className="mt-4" data-cancel-take-back>
-              <input type="hidden" name="debt" value={debt.id} />
-            {view}
-              <button type="submit" className={button}>
-                Call it off (Connect carries {formatMoney(debt.amountCents)})
-              </button>
-            </form>
+            {gift ? (
+              <p className="mt-4 opacity-80" data-not-called-off>
+                This one is for a tip or a contribution, so it cannot be called off, and it can only be recorded as settled once the host has paid all of it back: Connect does not carry those.
+              </p>
+            ) : (
+              <form action={cancelDebtAction} className="mt-4" data-cancel-take-back>
+                <input type="hidden" name="debt" value={debt.id} />
+                {view}
+                <button type="submit" className={button}>
+                  Call it off (Connect carries {formatMoney(debt.amountCents)})
+                </button>
+              </form>
+            )}
           </>
         )}
       </div>

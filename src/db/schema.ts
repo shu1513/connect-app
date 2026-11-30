@@ -2879,6 +2879,56 @@ export const hostDebts = pgTable(
 );
 
 /**
+ * Money a person at Connect has to pay somebody by hand (plans/45-phone-apps/19b-settling-money.md, the fourth
+ * revision). A plain list of things to do: the app moves no money for these, works nothing out and matches nothing.
+ *
+ * One line is written by the step that already works the amount out and emails the founder "this one needs you", in
+ * that same database step, under a key of the event, the person and the reason: so the step run twice, or two admins
+ * getting two emails, still give one line. The founder closes each line with one button and a note. While a line that
+ * names a person is not closed, that person's details are kept (part 19c).
+ */
+export const owedByHand = pgTable(
+  "owed_by_hand",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    /** Who is owed. */
+    personId: text("person_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    /**
+     * taken_on_top: a reversal made by hand took it from a host on top of a take-back that had ended.
+     * fell_away: she had paid it back for a take-back whose cause then fell away (the bank decided the other way, or
+     * the refund failed after all). share_not_sent: her share of a payment that was never sent to her, because she
+     * collected while a refund that later failed had made it smaller. taken_too_much: too much was taken for a later
+     * refund. refund_failed: a customer's refund that failed at Stripe after Connect had counted it as paid.
+     * objection_in_time: taken from a host although her objection had arrived before; to look at, and to give back if
+     * she is right (the amount is what was taken, not what is owed).
+     */
+    reason: text("reason").notNull(),
+    /** The amount as the app told it to the founder, to read. Nothing is worked out from it. */
+    amountCents: integer("amount_cents").notNull(),
+    /** What it is about: the share's payment, and the take-back or the refund where there is one. */
+    paymentId: uuid("payment_id").references(() => payments.id, { onDelete: "cascade" }),
+    debtId: uuid("debt_id").references(() => hostDebts.id, { onDelete: "cascade" }),
+    refundId: uuid("refund_id").references(() => refunds.id, { onDelete: "cascade" }),
+    /** The event, the person and the reason: each such amount is on the list once. */
+    key: text("key").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    /** Closed by the founder: when, by whom, and the note ("paid by bank transfer on 3 December", or "nothing is owed"). */
+    closedAt: timestamp("closed_at", { withTimezone: true }),
+    closedBy: text("closed_by").references(() => user.id),
+    closedNote: text("closed_note"),
+  },
+  (t) => [
+    uniqueIndex("owed_by_hand_key_uq").on(t.key),
+    // The open lines of one person: what part 19c asks before it removes that person's details.
+    index("owed_by_hand_open_idx").on(t.personId).where(sql`${t.closedAt} is null`),
+    check("owed_by_hand_reason", sql`${t.reason} in ('taken_on_top', 'fell_away', 'share_not_sent', 'taken_too_much', 'refund_failed', 'objection_in_time')`),
+    check("owed_by_hand_amount", sql`${t.amountCents} >= 0`),
+  ],
+);
+
+/**
  * What the founder said a reversal was for that somebody made by hand at Stripe on a host's transfer
  * (plans/46-part-3-money-owed.md). One reversal can pay several take-backs, so each line counts a part of it. While a
  * reversal has a part that no line counts, the app takes nothing more from that transfer by itself: it cannot know
@@ -3025,6 +3075,7 @@ export type Conversation = typeof conversations.$inferSelect;
 export type ConversationMessage = typeof conversationMessages.$inferSelect;
 export type HandReversalCount = typeof handReversalCounts.$inferSelect;
 export type HostDebt = typeof hostDebts.$inferSelect;
+export type OwedByHand = typeof owedByHand.$inferSelect;
 export type Collection = typeof collections.$inferSelect;
 export type UncollectedTry = typeof uncollectedTries.$inferSelect;
 export type Call = typeof calls.$inferSelect;

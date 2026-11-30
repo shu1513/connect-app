@@ -91,7 +91,8 @@ export async function releaseReviewed(formData: FormData) {
 
 /**
  * A host whose account is closed cannot log in to collect. The founder runs a final collection
- * for them: the same rules and the same record as a host's own press, to the host's own payout account.
+ * for them: the same record as a host's own press, to the host's own payout account, and without the
+ * collection charge (the Host Agreement, section 7.7).
  */
 export async function finalCollection(formData: FormData) {
   const admin = await requireAdmin();

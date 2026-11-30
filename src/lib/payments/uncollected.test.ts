@@ -65,6 +65,11 @@ describe("the next try after one that was written down", () => {
     expect(nextTryAt(null)).toBeNull();
     expect(nextTryAt(at("2027-11-21T10:00:00Z"))).toEqual(at("2027-11-28T10:00:00Z"));
   });
+
+  it("is a day later for a host who deleted her account", () => {
+    expect(nextTryAt(null, true)).toBeNull();
+    expect(nextTryAt(at("2027-11-21T10:00:00Z"), true)).toEqual(at("2027-11-22T10:00:00Z"));
+  });
 });
 
 describe("what the host is told", () => {
@@ -118,6 +123,31 @@ describe("what the host is told", () => {
   it("tells a host in another country that Stripe turns the dollars into her own money", () => {
     const told = uncollectedWords({ ...nothing, sent: "$79.75", charge: "$0.25", abroad: true });
     expect(told.text).toContain("If your bank account is not in US dollars, Stripe turns the dollars into your own money when it pays your bank, at its exchange rate of that moment.");
+  });
+
+  it("a host who deleted her account: its own opening, no charge named when none was taken, and no line that sends her to a page", () => {
+    const sent = uncollectedWords({ ...nothing, sent: "$29.36", deleted: true });
+    expect(sent.subject).toBe("We sent you your earnings: $29.36");
+    expect(sent.text.startsWith("You deleted your Connect account. This is about earnings you had not collected.\n\nSent to your Stripe payout account: $29.36, in US dollars.")).toBe(true);
+    expect(sent.text).toContain("Stripe pays what it received to your bank account.");
+    for (const one of [sent, uncollectedWords({ ...nothing, notSent: "$29.36", deleted: true }), uncollectedWords({ ...nothing, checking: "$29.36", deleted: true }), uncollectedWords({ ...nothing, sent: "$10.00", notSent: "$5.00", checking: "$2.00", deleted: true })]) {
+      expect(one.text).not.toMatch(/12 months|Hosting page|Collect earnings|collection charge|sign in|log in/i);
+      // Totals only: nothing about where the money came from.
+      expect(one.text).not.toMatch(/project|contribut|diary|\btips?\b/i);
+    }
+  });
+
+  it("a host who deleted her account is never told \"sent\" for what Stripe has not confirmed", () => {
+    const checking = uncollectedWords({ ...nothing, checking: "$29.36", deleted: true });
+    expect(checking.subject).toBe("We are sending you your earnings");
+    expect(checking.text).toContain("Nothing is confirmed as sent yet.");
+    expect(checking.text).toContain("Still being checked: $29.36. We have no clear answer from Stripe for it yet.");
+    expect(checking.text).not.toContain("Sent to your Stripe payout account");
+    const notSent = uncollectedWords({ ...nothing, notSent: "$29.36", deleted: true });
+    expect(notSent.subject).toBe("We tried to send you your earnings");
+    expect(notSent.text).toContain("Nothing was sent.\nNot sent in this collection: $29.36.\nWe try again by ourselves. You do not need to do anything.");
+    // A collection begun before she deleted can carry a charge, and then it is named.
+    expect(uncollectedWords({ ...nothing, sent: "$29.11", charge: "$0.25", deleted: true }).text).toContain("The collection charge that was taken: $0.25.");
   });
 
   it("has a sentence for her Hosting page", () => {

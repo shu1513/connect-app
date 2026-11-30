@@ -554,6 +554,13 @@
       "when": 1796024162604,
       "tag": "0078_account_deletion",
       "breakpoints": true
+    },
+    {
+      "idx": 79,
+      "version": "7",
+      "when": 1796027743348,
+      "tag": "0079_owed_by_hand",
+      "breakpoints": true
     }
   ]
 }

@@ -39,7 +39,9 @@ export default async function AdminPage(props: PageProps<"/admin">) {
     .innerJoin(schema.calls, eq(schema.calls.id, schema.payments.callId))
     .orderBy(desc(schema.calls.startsAt))
     .limit(200);
-  const people = await db.select({ id: schema.user.id, name: schema.user.name, closedAt: schema.user.closedAt }).from(schema.user);
+  const people = await db.select({ id: schema.user.id, name: schema.user.name, closedAt: schema.user.closedAt, deletedByOwnerAt: schema.user.deletedByOwnerAt }).from(schema.user);
+  // An account its owner deleted has no button: the helper sends what she left.
+  const deletedByOwner = new Set(people.filter((p) => p.deletedByOwnerAt).map((p) => p.id));
   const nameOf = new Map(people.map((p) => [p.id, p.name]));
   const closed = new Set(people.filter((p) => p.closedAt).map((p) => p.id));
 
@@ -323,7 +325,7 @@ export default async function AdminPage(props: PageProps<"/admin">) {
       <h2 className="mt-10 text-lg font-semibold">Earned and not yet collected ({formatMoney(uncollectedTotal)})</h2>
       <p className="mt-1 text-sm opacity-70">
         Hosts collect their earnings themselves, so nothing is sent until a host presses the button. This is every host&apos;s money that
-        has been charged and not sent yet, less our fee. A host whose account is closed cannot log in: run a final collection for them here.
+        has been charged and not sent yet, less our fee. A host whose account is closed cannot log in: run a final collection for them here. It sends every ready cent, without the collection charge. For a host who deleted her own account the helper does that by itself, once a day.
       </p>
       {uncollected.size === 0 ? (
         <p className="mt-3 text-sm opacity-70">Nothing is waiting to be collected.</p>
@@ -347,7 +349,8 @@ export default async function AdminPage(props: PageProps<"/admin">) {
                   <td className="py-1.5 pr-3 text-right tabular-nums">{formatMoney(row.readyCents)}</td>
                   <td className="py-1.5 pr-3">{row.oldestReady ? <LocalTime iso={row.oldestReady.toISOString()} /> : "—"}</td>
                   <td className="py-1.5">
-                    {closed.has(hostId) && (
+                    {deletedByOwner.has(hostId) && "Deleted by its owner: the helper sends it"}
+                    {closed.has(hostId) && !deletedByOwner.has(hostId) && (
                       <form action={finalCollection}>
                         <input type="hidden" name="hostId" value={hostId} />
                         <input type="hidden" name="collectionId" value={randomUUID()} />

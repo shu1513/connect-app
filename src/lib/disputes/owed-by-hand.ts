@@ -1,0 +1,98 @@
+/**
+ * "Owed by hand": money a person at Connect has to pay somebody outside the app
+ * (plans/45-phone-apps/19b-settling-money.md, the fourth revision).
+ *
+ * A plain list of things to do, and nothing more. The app moves no money for these, adds nothing
+ * up and matches nothing. A line is written by the step that already works the amount out and
+ * tells the founder "this one needs you" (takeback.ts), in that same database step. The founder
+ * closes each line with one button and a note.
+ *
+ * The one rule that hangs on it: while a line that names a person is not closed, that person's
+ * details are not removed (part 19c asks `openOwedByHandOf`).
+ */
+import { and, asc, desc, eq, isNotNull, isNull } from "drizzle-orm";
+import { db, schema } from "@/db";
+import type { OwedByHand } from "@/db/schema";
+import type { Tx } from "@/lib/payments/operations";
+import { recordAdminAction } from "@/lib/safety/audit";
+
+const owed = schema.owedByHand;
+
+export type OwedReason = "taken_on_top" | "fell_away" | "share_not_sent" | "taken_too_much" | "refund_failed" | "objection_in_time";
+
+/** Why each line is on the list, as the founder reads it. */
+export const OWED_REASONS: Record<OwedReason, string> = {
+  taken_on_top: "taken from the host by hand on top of a take-back that had ended: to give back to the host",
+  fell_away: "the host paid this back for a take-back that then turned out not to be owed: to give back to the host",
+  share_not_sent: "the host collected while a refund that later failed had made her share smaller: never sent to her, to send to the host",
+  taken_too_much: "too much was taken from the host for a later refund: to give back to the host",
+  refund_failed: "a refund that failed at Stripe after it had been counted as paid: the customer did not get it",
+  objection_in_time: "taken after an objection made in time: to look at, and to give back by hand if she is right",
+};
+
+export class OwedError extends Error {}
+
+/**
+ * Writes one line, in the caller's own database step. `event` names what happened (a take-back, a refund, a reversal);
+ * with the person and the reason it is the line's key, so the same amount is on the list once, however often the step
+ * runs. An amount of nothing is not written, except for an objection: that line is about looking, not about a sum.
+ */
+export async function writeOwedByHand(
+  tx: Tx,
+  item: { personId: string; reason: OwedReason; amountCents: number; event: string; paymentId?: string | null; debtId?: string | null; refundId?: string | null },
+): Promise<void> {
+  if (item.amountCents <= 0 && item.reason !== "objection_in_time") return;
+  await tx
+    .insert(owed)
+    .values({ personId: item.personId, reason: item.reason, amountCents: Math.max(0, item.amountCents), paymentId: item.paymentId ?? null, debtId: item.debtId ?? null, refundId: item.refundId ?? null, key: `${item.reason}:${item.event}:${item.personId}` })
+    .onConflictDoNothing();
+}
+
+/**
+ * The founder closes a line: it was paid by hand, or (for an objection) nothing is owed. The note says which. Written
+ * on the line and in the record of the founder's actions, in one step. False when the line is not there or is closed.
+ */
+export async function closeOwedByHand(input: { itemId: string; adminId: string; note: string; now?: Date }): Promise<boolean> {
+  const note = input.note.replace(/\r\n/g, "\n").trim();
+  if (note.length < 3) throw new OwedError("Write a short note first: how it was paid, or why nothing is owed.");
+  if (note.length > 2000) throw new OwedError("Please keep the note under 2,000 characters.");
+  return db.transaction(async (tx) => {
+    const [closed] = await tx
+      .update(owed)
+      .set({ closedAt: input.now ?? new Date(), closedBy: input.adminId, closedNote: note })
+      .where(and(eq(owed.id, input.itemId), isNull(owed.closedAt)))
+      .returning();
+    if (!closed) return false;
+    await recordAdminAction({ adminId: input.adminId, action: "owed by hand: closed", targetUserId: closed.personId, targetId: closed.id, detail: note }, tx);
+    return true;
+  });
+}
+
+/** A line as the founder's list shows it: with the person's name, and Stripe's number of the refund it is about, where it has one. */
+export type OwedLine = OwedByHand & { personName: string; /** Stripe's number of the refund ("re_…"), which tells two refunds of the same amount to the same person apart. */ refundRef: string | null };
+
+/** For the founder's list: every open line, the oldest first, and the latest that were closed. */
+export async function owedByHandForFounder(closedShown = 20): Promise<{ open: OwedLine[]; closed: OwedLine[] }> {
+  const read = (reader: Pick<typeof db, "select">, where: ReturnType<typeof isNull>) =>
+    reader
+      .select({ item: owed, personName: schema.user.name, refundRef: schema.refunds.stripeRefundId })
+      .from(owed)
+      .innerJoin(schema.user, eq(schema.user.id, owed.personId))
+      .leftJoin(schema.refunds, eq(schema.refunds.id, owed.refundId))
+      .where(where);
+  // Both lists in one picture: a line that is closed between two separate reads would be shown in both.
+  const [open, closed] = await db.transaction(
+    async (tx) => [await read(tx, isNull(owed.closedAt)).orderBy(asc(owed.createdAt)), await read(tx, isNotNull(owed.closedAt)).orderBy(desc(owed.closedAt)).limit(closedShown)] as const,
+    { isolationLevel: "repeatable read", accessMode: "read only" },
+  );
+  const flat = (row: { item: OwedByHand; personName: string; refundRef: string | null }): OwedLine => ({ ...row.item, personName: row.personName, refundRef: row.refundRef });
+  return { open: open.map(flat), closed: closed.map(flat) };
+}
+
+/**
+ * The open lines that name this person. For part 19c: while there is one, that person's name and address, and the
+ * records of the payment the line is about, are kept.
+ */
+export async function openOwedByHandOf(personId: string, reader: Pick<typeof db, "select"> = db): Promise<OwedByHand[]> {
+  return reader.select().from(owed).where(and(eq(owed.personId, personId), isNull(owed.closedAt))).orderBy(asc(owed.createdAt));
+}

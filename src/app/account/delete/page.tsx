@@ -9,7 +9,7 @@ import type { Part } from "@/lib/booking/book-words";
 import { readNotice } from "@/lib/notice";
 import { formatMoney } from "@/lib/payments/access";
 import { DELETE_WORDS as W } from "@/lib/profiles/delete-words";
-import { earningsSentence, happensNow, hasPassword, whatDeletingDoes } from "@/lib/profiles/deleting";
+import { earningsSentence, generalSentences, happensNow, hasPassword, whatDeletingDoes } from "@/lib/profiles/deleting";
 import { switches } from "@/lib/safety/switches";
 import { getSignedIn } from "@/lib/session";
 import { SUPPORT_EMAIL } from "@/lib/terms";
@@ -116,7 +116,7 @@ export default async function DeleteAccountPage(props: PageProps<"/account/delet
       )}
 
       <ul className="mt-4 list-disc space-y-2 pl-5 text-sm opacity-80">
-        {[...W.general, ...W.wiped].map((sentence) => (
+        {[...generalSentences(what), ...W.wiped].map((sentence) => (
           <li key={sentence}>{sentence}</li>
         ))}
       </ul>

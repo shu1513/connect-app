@@ -9,6 +9,11 @@
  * with no clear answer yet is named as still being checked, and never as sent. Nothing is said
  * about what is hers afterwards: a refund or a bank dispute can change a share by the time she
  * reads this, and her Hosting page shows how it stands.
+ *
+ * The same sentences are used for a host who deleted her account
+ * (plans/45-phone-apps/19b-settling-money.md), with an opening of its own and with no line that
+ * sends her to a page: she can no longer sign in. It names a collection charge only when one was
+ * really taken (a collection begun before she deleted can carry one; one begun after it never does).
  */
 
 export type UncollectedFacts = {
@@ -24,20 +29,24 @@ export type UncollectedFacts = {
   checkingCharge: string | null;
   /** Her host profile is in another country than the United States, so her bank is probably not paid in US dollars. */
   abroad: boolean;
+  /** She deleted her account: the email opens with that, and sends her to no page. */
+  deleted?: boolean;
 };
 
 export function uncollectedWords(facts: UncollectedFacts): { subject: string; text: string } {
   const open = Boolean(facts.checking || facts.checkingCharge);
   const lines: string[] = [];
   lines.push(
-    "You had not collected your earnings on Connect for more than 12 months. When that happens, Connect starts the collection for you, so that your money does not stay with us. It is the same collection your own button makes, under the same rules.",
+    facts.deleted
+      ? "You deleted your Connect account. This is about earnings you had not collected."
+      : "You had not collected your earnings on Connect for more than 12 months. When that happens, Connect starts the collection for you, so that your money does not stay with us. It is the same collection your own button makes, under the same rules.",
     "",
   );
   if (facts.sent) {
     lines.push(`Sent to your Stripe payout account: ${facts.sent}, in US dollars.`);
     if (facts.charge) lines.push(`The collection charge that was taken: ${facts.charge}. The amount above is what was sent after it.`);
   } else if (open) lines.push("Nothing is confirmed as sent yet.");
-  else lines.push("Nothing was sent, and no collection charge was taken.");
+  else lines.push(facts.deleted ? "Nothing was sent." : "Nothing was sent, and no collection charge was taken.");
   if (facts.notSent) lines.push(`Not sent in this collection: ${facts.notSent}.`);
   if (facts.checking) {
     lines.push(
@@ -46,7 +55,9 @@ export function uncollectedWords(facts: UncollectedFacts): { subject: string; te
   } else if (facts.checkingCharge) {
     lines.push(`Still being checked: a collection charge of ${facts.checkingCharge}. We do not know yet whether it is taken.`);
   }
-  if (facts.notSent || open) lines.push('"Your earnings" on your Hosting page shows what is yours to collect now.');
+  if (facts.deleted) {
+    if (facts.notSent) lines.push("We try again by ourselves. You do not need to do anything.");
+  } else if (facts.notSent || open) lines.push('"Your earnings" on your Hosting page shows what is yours to collect now.');
   if (facts.sent || facts.checking) {
     lines.push(
       "",
@@ -55,7 +66,7 @@ export function uncollectedWords(facts: UncollectedFacts): { subject: string; te
         : "Stripe pays what it received to your bank account.",
     );
   }
-  lines.push("", 'You can collect your earnings yourself, once in 24 hours, with "Collect earnings" on your Hosting page.');
+  if (!facts.deleted) lines.push("", 'You can collect your earnings yourself, once in 24 hours, with "Collect earnings" on your Hosting page.');
   return {
     subject: facts.sent ? `We sent you your earnings: ${facts.sent}` : open ? "We are sending you your earnings" : "We tried to send you your earnings",
     text: lines.join("\n"),

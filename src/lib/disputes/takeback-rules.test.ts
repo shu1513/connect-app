@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { AFTER_ANSWER_MS, againstBank, paidBackCents, repaidOutsideStanding, toGiveBackCents, canAnswer, canCancel, canHold, canObject, canSettle, dueDay, dueToTake, leftAfterRefunds, NOTICE_MS, OPEN, owedCents, refundOwes, RESERVED, RETRY_MS, roomOn, stateBeforeTaking, TAKEABLE, takebackLabel, TELL_FOUNDER_AFTER_MS, tellFounderOfRefusals } from "./takeback-rules";
+import { AFTER_ANSWER_MS, againstBank, paidBackCents, repaidOutsideStanding, toGiveBackCents, canAnswer, canCancel, canHold, canObject, canSettle, objectedInTime, objectionOpen, takenWhileObjected, dueDay, dueToTake, leftAfterRefunds, NOTICE_MS, OPEN, owedCents, refundOwes, RESERVED, RETRY_MS, roomOn, stateBeforeTaking, TAKEABLE, takebackLabel, TELL_FOUNDER_AFTER_MS, tellFounderOfRefusals } from "./takeback-rules";
 
 const at = (iso: string) => new Date(iso);
 const NOW = at("2027-02-01T12:00:00Z");
@@ -134,7 +134,38 @@ describe("objecting", () => {
     expect(canAnswer({ status: "objected" })).toBe(true);
     for (const status of ["told", "answered", "taking", "taken", "cancelled"]) expect(canAnswer({ status })).toBe(false);
     expect(canHold({ status: "told" })).toBe(true);
-    for (const status of ["objected", "answered", "taking", "taken", "cancelled"]) expect(canHold({ status })).toBe(false);
+    for (const status of ["objected", "answered", "cancelled", "waiting", "settled", "nothing"]) expect(canHold({ status })).toBe(false);
+  });
+
+  it("an objection that came by email can also be entered while it is being taken or after it was taken, once", () => {
+    const day13 = new Date("2026-12-13T09:00:00Z");
+    for (const status of ["taking", "taken"]) {
+      expect(canHold({ status, objectedAt: null })).toBe(true);
+      // One is on record already (entered before, or answered and then taken): not a second time.
+      expect(canHold({ status, objectedAt: day13 })).toBe(false);
+    }
+  });
+
+  it("an objection holds only while it is not answered, and is in time only before Stripe's own time on the reversal", () => {
+    const day13 = new Date("2026-12-13T09:00:00Z");
+    expect(objectionOpen({ objectedAt: null, answeredAt: null })).toBe(false);
+    expect(objectionOpen({ objectedAt: day13, answeredAt: null })).toBe(true);
+    // Answered: the objection's time stays on the row, and it holds nothing a second time.
+    expect(objectionOpen({ objectedAt: day13, answeredAt: new Date("2026-12-14T09:00:00Z") })).toBe(false);
+    expect(objectedInTime(day13, new Date("2026-12-14T08:00:00Z"))).toBe(true);
+    expect(objectedInTime(day13, day13)).toBe(false);
+    expect(objectedInTime(new Date("2026-12-14T08:00:01Z"), new Date("2026-12-14T08:00:00Z"))).toBe(false);
+  });
+
+  it("a reversal by hand counts as taken while her objection stood by its own time, also when it is counted after the answer", () => {
+    const [objected, taken, answered] = [new Date("2026-12-13T09:00:00Z"), new Date("2026-12-13T09:05:00Z"), new Date("2026-12-13T09:10:00Z")];
+    expect(takenWhileObjected({ objectedAt: objected, answeredAt: null }, taken)).toBe(true);
+    // Answered at 09:10 and counted later still: it was taken at 09:05, before the answer.
+    expect(takenWhileObjected({ objectedAt: objected, answeredAt: answered }, taken)).toBe(true);
+    // Taken after the answer, or before the objection, or with no objection at all: not.
+    expect(takenWhileObjected({ objectedAt: objected, answeredAt: answered }, new Date("2026-12-13T09:11:00Z"))).toBe(false);
+    expect(takenWhileObjected({ objectedAt: objected, answeredAt: null }, new Date("2026-12-13T08:59:00Z"))).toBe(false);
+    expect(takenWhileObjected({ objectedAt: null, answeredAt: null }, taken)).toBe(false);
   });
 
   it("goes back to where it stood when Stripe does not take it: answered stays answered", () => {

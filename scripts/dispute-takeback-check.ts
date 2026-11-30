@@ -644,7 +644,7 @@ async function main() {
       const byMail = await collectedThenLost(host, await person("customer"));
       await pass(NOW, byMail.disputeId);
       let third = await debtOf(byMail.disputeId);
-      check("the founder holds a take-back for an objection that came by email", (await holdDebt({ debtId: third.id, adminId: admin, note: "She wrote to support on Monday: the customer was happy." })) === true && (await debtOf(byMail.disputeId)).status === "objected");
+      check("the founder holds a take-back for an objection that came by email", (await holdDebt({ debtId: third.id, adminId: admin, note: "She wrote to support on Monday: the customer was happy." })) === "held" && (await debtOf(byMail.disputeId)).status === "objected");
       await passOnly(new Date(third.dueAt!.getTime() + RETRY_MS), byMail.disputeId);
       check("held: nothing is taken at its day", (await debtOf(byMail.disputeId)).status === "objected" && (await transferAt(byMail.transferId)).amount_reversed === 0);
       check("one that is held cannot be held again", (await holdDebt({ debtId: third.id, adminId: admin, note: "again" })) === false);
@@ -778,6 +778,8 @@ async function main() {
       await db.delete(schema.messages).where(or(...keys.map((key) => like(schema.messages.key, key))));
       await db.delete(schema.emailOutbox).where(or(...keys.map((key) => like(schema.emailOutbox.dedupeKey, key))));
       if (mine.length > 0) await db.delete(schema.adminActions).where(inArray(schema.adminActions.targetId, mine.map((row) => row.id)));
+      // And the lines this run's take-backs put on "Owed by hand": an open one would keep its test host's details for ever (part 19c asks them).
+      if (mine.length > 0) await db.delete(schema.owedByHand).where(inArray(schema.owedByHand.debtId, mine.map((row) => row.id)));
       // Nothing of this run is left for the helper to act on later.
       await db.update(debts).set({ status: "cancelled", cancelledAt: new Date() }).where(and(inArray(debts.disputeId, made), inArray(debts.status, ["told", "objected", "answered"])));
       await db.delete(schema.emailSuppressions).where(like(schema.emailSuppressions.address, `takebackcheck-${RUN}-%`));

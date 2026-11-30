@@ -167,9 +167,14 @@ export function splitAfterRefunds(input: {
  * charge is taken once, from the largest share, and is never more than that
  * share: it is never spread over several. Null when 25 cents or less is ready
  * in total, because then there is nothing worth collecting.
+ *
+ * `noCharge`, for a closed account (the Host Agreement, section 7.7: "we send what is due to your
+ * payout account without the collection charge"): every share is sent whole, the charge on each
+ * is zero, and any total above nothing counts.
  */
 export function collectionAmounts(
   shares: Array<{ id: string; shareCents: number }>,
+  options: { noCharge?: boolean } = {},
 ): Array<{ id: string; amountCents: number; payoutFeeCents: number }> | null {
   let total = 0;
   let largest: { id: string; shareCents: number } | undefined;
@@ -178,6 +183,7 @@ export function collectionAmounts(
     total += share.shareCents;
     if (!largest || share.shareCents > largest.shareCents) largest = share;
   }
+  if (options.noCharge) return total > 0 ? shares.map((share) => ({ id: share.id, amountCents: share.shareCents, payoutFeeCents: 0 })) : null;
   if (!largest || total <= PAYOUT_FEE_CENTS) return null;
   const carrier = largest;
   return shares.map((share) => {
