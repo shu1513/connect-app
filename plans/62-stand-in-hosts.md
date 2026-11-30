@@ -144,7 +144,10 @@ and the founder can change any of it.
    *A detail for the builder:* the counting rule skips a connection that is still open
    (`src/lib/attendance/calc.ts:129-136`), and a fan often reports seconds after "End call now",
    before the room's last messages are in. So "were they together" is a small function of its
-   own that counts an open connection as lasting until now, with tests.
+   own that counts an open connection as lasting until now, with tests. This can let a fan
+   through who never met the host, when the host's "disconnected" arrives late. That is accepted:
+   refusing or waiting would turn away the honest fan who reports right after the call. Staff's
+   card then shows no time together (decision 11). One test shows this case.
 3. **The money waits. (founder)** In the report's own step, every payment of that call that is on
    hold and not under review already is marked for review, with one fixed sentence that names
    the report ("A customer reported that someone else took this call (R-123)."). The step holds
@@ -165,9 +168,11 @@ and the founder can change any of it.
      looked into it. This call is charged as usual."
    - **(builder)** A plain "Close" is not offered for this reason, so the money is never left
      hanging. No box for typing an amount.
-6. **Undecided by the cut-off: never charged. (founder)** Nothing new to build: the helper lets
-   the hold go. The report stays open, and its card then says "The money was let go on [day].
-   Your decision now only closes the report."
+6. **A hold that is undecided by the cut-off is let go: never charged. (founder)** Nothing new to
+   build: the helper lets the hold go. The report stays open, and its card then says "The money
+   was let go on [day]. Your decision now only closes the report." Money that was already taken,
+   or was on its way when the report came, has no cut-off: it stays taken until staff decide
+   (decision 4).
 7. **Nothing else follows from "Someone else took this call" by itself. (builder)** Pause and
    Suspend stay staff's own buttons on the same card.
 8. **A second fan pauses the host at once. (founder)** Right after such a report is saved, the
@@ -250,8 +255,8 @@ and the founder can change any of it.
 15. **Staff only. (founder)** The picture is Connect's clean copy (`makeCopy`). Only an admin's
     page can load it. It is never compared with a face by a machine.
 16. **Deleted 30 days after the report is closed. (the founder asked for a set number; 30 is the
-    builder's)** Long enough for a host to object and for staff to look again. The daily
-    clean-up that exists does it (`src/lib/retention.ts`).
+    builder's)** Long enough for a host to object and for staff to look again. The
+    clean-up that exists does it, about once an hour (`runRetention`, `src/lib/retention.ts:143`).
 17. **The phone app. (founder)** The black-out stays. The app's thank-you gets one button, "Add a
     picture on the website", which opens that page in the phone's browser. She logs in there if
     the browser does not know her yet.
@@ -292,6 +297,7 @@ and the founder can change any of it.
 - **Database:** one table `report_pictures` (the report, who sent it, the bytes, when). It goes
   with its report.
 - `src/lib/safety/report-picture.ts` (new): take one in, hand it to an admin, delete old ones.
+- `src/lib/retention.ts:143-149`: `runRetention` also calls "delete old ones".
   It reuses `makeCopy`, `takePlace` and `readOnePicture`.
 - `src/app/api/report/[reference]/picture/route.ts` (new),
   `src/app/report/saved/[reference]/page.tsx`, `src/app/report/actions.ts:35` (leads there).
