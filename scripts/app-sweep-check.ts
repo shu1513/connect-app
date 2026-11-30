@@ -178,7 +178,8 @@ const money = (cents: number) => `$${Math.floor(cents / 100)}.${String(cents % 1
  * one read, named here by the read's label and the field's path. Nothing else is left out of a
  * comparison, and no field is left out because of its name alone (the home screen's count
  * `toAnswer.times` is compared like every other number).
- *   clock   the server's own clock, sent so that a screen can count down from it
+ *   clock   the server's own clock, sent so that a screen can count down from it, and one deadline
+ *           that is counted from the moment of the reading
  *   times   a list of open times, which moves as the day goes on
  *   number  a number the server makes afresh at every reading; it must keep its shape
  */
@@ -191,6 +192,12 @@ const MOVES: Array<{ label: string; path: RegExp; kind: "clock" | "times" | "num
   { label: "Ben's membership", path: /^(join|resume)\.requestId$/, kind: "number" },
   { label: "booking as a member", path: /^requestKey$/, kind: "number" },
   { label: "a refund", path: /^payments\[\d+\]\.giveBack\.requestId$/, kind: "number" },
+  // The once-only key of a request, made with each summary (`newRequestKey` in src/lib/app-door/booking.ts and now.ts).
+  { label: "asking Maya for a time", path: /^requestKey$/, kind: "number" },
+  { label: "asking Maya for a call now", path: /^requestKey$/, kind: "number" },
+  // "You will have an answer by …": 24 hours from the moment of the reading (`answerDeadline`, counted from `now`).
+  // Exactly that one moment, in the second point of the summary; the other moments there hang on the call's start.
+  { label: "asking Maya for a time", path: /^points\[1\]\[1\]\.time$/, kind: "clock" },
 ];
 /** Which of the named places this one is ("Maya: home > serverNow"), or nothing. */
 const moveOf = (place: string) => {
