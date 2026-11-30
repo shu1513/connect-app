@@ -336,6 +336,8 @@ async function main() {
     const steps: Array<() => Promise<unknown>> = [
       () => db.delete(schema.collectionItems).where(inArray(schema.collectionItems.collectionId, db.select({ id: schema.collections.id }).from(schema.collections).where(inArray(schema.collections.hostId, ids)))),
       () => db.delete(schema.collections).where(inArray(schema.collections.hostId, ids)),
+      // The helper's own tries to collect for a host of ours (the collection Connect starts after 12 months).
+      () => db.delete(schema.uncollectedTries).where(inArray(schema.uncollectedTries.hostId, ids)),
       // Take-backs of these shares, the emails about them, and the shares' own refund lines go before the shares (plan 50, part 1).
       async () => {
         if (shares.length === 0) return;
@@ -608,6 +610,33 @@ async function main() {
             await tipHostsPhone.remove();
             const about = debt ? await TB.debtForPage(debt.id, "host", { timeZone: null }) : null;
             check("its page says what it is about: a tip for that call", /^a tip for the call on /.test(about?.what ?? ""), about?.what);
+          }
+          // Plans/45, part 20: a collection that Connect starts itself, of nothing but a tip. Another host, whose only
+          // earnings are one tip, has not collected for 12 months (pretended: the helper's round is run for her alone,
+          // with a clock a year ahead), and takes over the test payout account for it. Played through the helper's own
+          // two rounds, the one that collects and the one that tells her: so it is the sender that is proven to write
+          // nothing for her phone, and not only the rule it asks.
+          {
+            const { collectUncollected, followUpUncollected } = await import("../src/lib/payments/uncollected");
+            const nia = await asHost(await quiet("Nia"), "Nia");
+            const lone = await heldTip(nia);
+            await take(lone.paymentId);
+            const loneShare = await shareOf(lone.paymentId);
+            await give(host.id, nia.id);
+            try {
+              const niasPhone = await phoneProbe(nia.id);
+              const yearOn = new Date(loneShare.transferDueAt!.getTime() + 367 * DAY);
+              await collectUncollected(yearOn, { hostIds: [nia.id] });
+              await followUpUncollected(yearOn, { hostIds: [nia.id] });
+              const [started] = await db.select().from(schema.collections).where(eq(schema.collections.hostId, nia.id));
+              const toldOfIt = await db.select().from(schema.messages).where(and(eq(schema.messages.userId, nia.id), like(schema.messages.key, "uncollected:%")));
+              const loneSent = await shareOf(lone.paymentId);
+              check("after 12 months Connect itself collects for a host whose only earnings are a tip: it is sent, and she is told by message", started?.startedAs === "helper" && loneSent.transferStatus === "sent" && toldOfIt.length === 1, `${started?.startedAs} ${loneSent.transferStatus} ${toldOfIt.length} message(s)`);
+              check("the helper wrote nothing for her phone: a collection of nothing but a tip makes no notification", (await niasPhone.wrote()).length === 0, await niasPhone.wrote());
+              await niasPhone.remove();
+            } finally {
+              await give(nia.id, host.id);
+            }
           }
         } finally {
           await give(host.id, seeded.id);

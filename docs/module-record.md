@@ -6665,3 +6665,190 @@ corrections: an account is paused in the middle of the step.)
 
 **For the lawyer** (`docs/for-the-lawyer.md`, section 29): a kept time is booked without a second
 yes from the host at that moment.
+
+## The phone apps, parts 09a to 20: the whole build (plan 45, 27 to 30 November 2026)
+
+**What it is.** The iPhone and Android apps, built from one set of code in `mobile/`, on the same
+server and the same database as the website. Parts 01 to 09 have their own sections above. From
+part 09a on, each part wrote what was built into its own plan, under "As built", and nothing
+here. This section is the one record of the rest: it says what was decided and points to each
+part. The rulebook is `plans/45-phone-apps-the-build.md`; the parts are in `plans/45-phone-apps/`.
+**Part 19 (deleting an account: the request and the lock) is merged; parts 19b and 19c (settling
+the money, and the wiping) are being built when this is written,** and their paragraph is added
+here when they are merged. Part 20's walk on the phones is still to do, and is written into part
+20's plan.
+
+**What was decided.**
+
+- *The rule for the apps* (the founder, 20 and 27 November: "keep the first reading"). Nothing in
+  the apps is about a project, a contribution, a diary or a tip: no screen, sentence, link, entry
+  or notification. A host's money from them is counted in full on her earnings screen as "Other
+  earnings", a group without a name. A thing about a call is shown as it truly is. Words a person
+  at Connect typed freely are not sent to the apps.
+- *The switches,* turned on the founder's page without a new app version: memberships in the apps
+  (on, use only, off; born off), tips in the apps (born off; no tip screen is built), "available
+  now", messages (born on), and the oldest version of the app still allowed. A thing that is off
+  is not shown and is refused by the server. Part 19 added one more, for the website and the
+  apps together: "Delete my account", born off.
+- *The founder's own decisions on the way:* a notification "Connect has written to you." and a
+  bank dispute's own page in the apps (27 November); "Other" minutes for more time, asked from 2
+  minutes before the end (28 November); a time kept for one person stays in the apps (29
+  November); a link from the app to a project's page waits for the court's ruling in the Apple
+  case (27 November).
+
+**What was built, part by part.** Each line names the pull request; the part's plan has "As
+built", what was tried on the phones, and the reviews.
+
+- **09a**, what was already built, put right (#126): plan 51's "End call now" screens walked on
+  a phone; six faults put right, three of them words about a project that reached a phone.
+- **The iPhone app builds** (#127): Stripe's kit needs dynamic frameworks.
+- **09b**, during the call (#128, and "Other" minutes in #130): a locked phone, connection
+  grades, more time, the chat.
+- **09c**, the connection check (#129): the app's check sends the camera's picture and starts
+  only when pressed.
+- **10**, after a call (#131), and **10b**, refunds (#134).
+- **11**, "available now" (#135): its first step only. A period has a name and the place that
+  started it, on the website too. "Available now" on a locked phone is not built.
+- **12**, notifications (#139, #140, #141): the rows, the sending loop, the phone's side. Nothing
+  is really delivered until the founder's accounts exist.
+- **13**, memberships for a member (#136); **13c**, "Cancel within 14 days" (#137); **13b**, a
+  host's memberships (#138).
+- **14**, becoming a host (#142, #143, #144): the profile, social accounts by hand, the photo.
+- **14b**, outside pages (#145): the payout account from the app; for proving an account by
+  signing in, the server's half only.
+- **15**, a host's hours (#146); **15b**, a time kept for one person (#147).
+- **16**, a host's earnings (#148); **16b**, money owed back (#149); **16c**, a bank dispute's
+  screen (#151).
+- **17**, contacts and following (#150); **17b**, messages between two people (#153).
+- **18**, the account page (#152).
+- **19**, deleting your own account, the first of three parts (#154). See the paragraph below.
+- **20**, the whole journey: the sweep that keeps projects and tips out of the apps
+  (`scripts/app-sweep-check.ts`), the list of everything the app can ask
+  (`src/lib/app-door/addresses.ts`, held by a test on GitHub), the rule "an answer may only
+  grow" in `mobile/README.md`, and this section. The sweep's first run passed 72 checks, and
+  `tip-check --payouts` passed 151, both before Astra's look at the code; the scripts as
+  changed after that look had not been run again when this was written.
+
+**Part 19: deleting your own account, the request and the lock (#154).** Written from the plan's
+last revision and the merged code; the plan (`plans/45-phone-apps/19-deleting-your-account.md`)
+had no "As built" section of its own when this was written.
+
+- *What it is.* A person deletes their own account, on the website (`/account/delete`, which
+  can also be read signed out, as the page Google asks for) and in the app (a screen reached from
+  Account and from the "18 and terms" step). Both stores require it. **Nobody sees it yet:** it
+  sits behind the founder's switch "Delete my account", which is born off and stays off until
+  parts 19b and 19c are merged and the lawyer has answered.
+- *The one idea.* Deleting is the founder's own closing of an account, done by the person
+  themselves, with one more mark that never comes off (`deleted_by_owner_at`). So every gate that
+  refuses a closed account refuses this one, and the founder's "Open again" refuses it too. Much
+  of what the plan first wanted to do differently from a closing was not built: every coming call
+  is cancelled at no charge, as the Terms (24.1) say, and nothing is worked out per call; a
+  person who deletes during a call is put out of it, and is told so before the press.
+- *Who can, and how.* Whoever is signed in with a confirmed email address, a paused account and
+  one whose terms are out of date included. The account is always the one that is signed in:
+  nothing sent can name another. The press needs the tick "I understand that this cannot be
+  undone", the password, and the code of a second step where the account has one. An admin's
+  account is refused.
+- *What the screen says.* What happens now (calls cancelled, memberships ended, signed out
+  everywhere), what is removed later, and sentences that are the same for everyone about debts,
+  deadlines and bank disputes. For a membership still inside its 14 days it shows the
+  membership's own words and the way to its page; the deletion asks nothing in the member's
+  name. In the app a host reads her uncollected earnings as two true totals, with nothing that
+  says what they came from, and no debt or dispute is listed there.
+- *Reviews.* Astra read the plans of the three parts together and said "not ready" three times,
+  then found part 19 ready; each revision is at the end of the plan. Its points for this part:
+  the account must be chosen by the server alone, a second step must be asked for, someone with
+  old terms must still be able to delete, and the 14 days must be said in the membership's own
+  words.
+- *Checks.* `scripts/app-delete-check.ts`, and part 20's sweep reads the screen as one of the
+  app's reads.
+- *Not in this part:* a deleted host's last earnings (part 19b) and the removal of a person's
+  details about 30 days later, with its second email (part 19c).
+- *For the lawyer* (`docs/for-the-lawyer.md`): whether "cancelled at no charge" is the wording
+  to keep when a customer deletes shortly before a call.
+
+**What the reviewers found.** Astra read every plan before it was built and every part's code
+after; CodeRabbit read each pull request, and where its limit was reached the builder's own
+reading stood in its place and said so on the pull request. Each plan ends with the points, what
+was taken and what was not. In short:
+
+- *09a:* five looks at the code, "not ready" each time, narrower each time; the looking was
+  ended when what was left was older behaviour of the website. *09b:* two looks. *09c:* "not
+  ready", four points and six smaller.
+- *10, 10b, 11:* "not ready" at the first look each (five, six and eight points). Most were
+  about a screen after a slow or lost answer.
+- *12:* the plan and each of its three pieces "not ready" at first: retries, a look before each
+  sending, a phone's registration tied to its sign-in.
+- *13:* "not ready", ten points. *13c:* "ready". *13b:* "not ready", six points (a pause must
+  name the offer its row showed).
+- *14:* its three pieces "not ready", then twice "ready with changes". *14b:* "ready with
+  changes"; proving an account by signing in is not switched on in the app, because a plain test
+  address cannot prove the hand-over to the app.
+- *15:* "not ready", six points (a change that would touch a member is refused under the
+  calendar's lock). *15b, 16, 16b, 16c, 17:* "ready with changes".
+- *17b:* the plan twice, the code-level plan (five points) and the code (six points): a send
+  whose answer was lost, and what a report's receipt may do.
+- *18:* five points on the plan, four fixes in the code.
+- *20:* the plan, "ready with changes": a check must prove that the hidden thing really
+  happened, and compare what the phones are told before and after, not search for words. The
+  code, "ready with changes": the sweep could still pass with a leak (the first reading was
+  taken after the project existed, too many fields were left out of the comparison, the
+  host's earnings were checked only as a sum), and the address test could miss a route.
+- *The plans themselves* (27 November): five rounds, in which the builder first let the rule
+  for the apps grow into "a phone must behave as if the other money did not exist". That was
+  withdrawn; the account is in the build plan.
+
+**What could not be tried.** A real camera and microphone; two real phones in two places; a
+phone call coming in during a call; headphones; a weak mobile connection; a notification that
+really arrives, on a locked screen, with its sound; the iPhone's screen reader; Stripe's own
+pages inside the Android test phone's browser until its first-use screen was passed; proving a
+TikTok or Instagram account from the app (it needs Connect's real address and the apps' real
+identities); and what Apple and Google say to memberships and to messages, which only their
+review shows. **Part 16b's and part 16c's screens have not been walked on a phone:** they were
+built and checked through the app's addresses only. Part 16 and part 17b were not looked at on
+the iPhone. Part 20's walk, which is still to do, covers these.
+
+**Where the app is not the website,** as it stands after part 18:
+
+- *Left out to keep the 4.9%:* projects, wholly; tips; and memberships while their switch is off.
+- *The founder's tools, on the website only:* the admin pages.
+- *On the website and in email only:* messages "From Connect" (the phone says "Connect has
+  written to you." for a few kinds); the yearly statement (the app says where it is); everything
+  about a contribution or a tip, money owed back and bank disputes about them included.
+- *Opened on the website from the app:* the legal documents, the Host Agreement among them. The
+  one exception is the Identity Check Notice, whose text is shown inside the app.
+- *Said in the app as "done on Connect's website for now":* proving a TikTok or Instagram account
+  by signing in, and a host's photo taken from TikTok.
+- *Not built:* signing in with Google; sharing the phone's own screen in a call; "available now"
+  on a locked phone; Apple Pay and Google Pay (a decision for the founder).
+- *Built, not switched on:* notifications.
+
+**The builders' own choices that nobody has confirmed.** The small ones about wording and layout
+are in each plan under "The builder's choices (small, unconfirmed)" (parts 15b, 16, 16b, 16c, 17,
+17b and 18). These are the ones that change what a person can do or is told:
+
+- *Part 06:* a customer can have at most 5 paid requests at the card step at one time, and can
+  start at most 20 in 24 hours, on the website too.
+- *Part 09a:* a call that cannot go ahead (one of its two people may no longer act, or the host's
+  page is suspended) is cancelled free before its start, whoever cancels, on the website too.
+- *Part 09c:* the connection check starts only when pressed.
+- *Part 12:* a notification names nobody and nothing; the only choice a person has is the
+  reminders switch that exists, and the phone's own settings.
+- *Part 13b:* in "use only" and in "off" a host still sees her members and can pause or end each
+  one. A host's copy of the email "the membership has ended" no longer names a member's bank
+  dispute.
+- *Part 13c:* the last day of the 14 days is written as a day "(UTC)"; showing it as a moment in
+  the reader's own time is proposed, not built.
+- *Part 14:* the Host Agreement is opened on the website and accepted in the app with its name
+  and version; the yes before a first photo is kept on the phone only.
+- *Part 16b:* a notification about a membership month's take-back is made in every position of
+  the membership switch.
+- *Part 17:* a paused person sees nobody as "available now" in the app.
+- *Part 17b:* "Messages" as a fifth place at the bottom; the alert "You have a new message.",
+  on at first, with a switch of the person's own; the apps' own switch for messages, born on.
+- *Part 18:* the reminders switch also stops the phone's reminders, and the app says so in a
+  sentence of its own.
+
+**For the founder and the lawyer.** The list of what stands between this build and the two
+stores, with who can do each point, is in `plans/45-phone-apps/20-the-whole-journey.md`, "The
+list for the founder, brought up to date". The lawyer's points are in `docs/for-the-lawyer.md`.

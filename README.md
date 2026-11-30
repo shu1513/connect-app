@@ -144,6 +144,25 @@ Testing tools:
 - `npx tsx scripts/accounts-check.ts` runs real sign-up and profile journeys against the app running
   on this computer: confirming an email, resetting and changing a password, attempt limits, handles,
   host approval, social media names, and closing an account. It removes the accounts it made.
+- The phone apps have their own tools, one for each part of plan 45: `scripts/app-…-check.ts`
+  (`app-door-check`, `app-booking-check`, `app-room-check`, `app-earnings-check` and the others).
+  Each asks the app running on this computer the way the phone app does, through the addresses under
+  `/api/app/`. They empty the attempt limits and turn the founder's switches, so each only runs
+  against a database made for checking (`DATABASE_URL` must name one that ends in `_check`), with the
+  app running on that same database; the top of each script says what else it needs.
+- `npx tsx scripts/app-sweep-check.ts` is the guard that keeps projects, diaries, contributions and
+  tips out of the phone apps. It reads everything the app can read as three people, lets a tip, a
+  monthly contribution and a diary post really happen, and reads everything again: no phone is
+  written anything, and nothing an app is sent changes, except the host's earnings total (as "other
+  earnings"). It needs a `_check` database, the app running on it, the Stripe test key, and the
+  always-on helper stopped. **Run it after any change to the app's addresses** (`src/app/api/app`,
+  `src/lib/app-door`) **and after any change to what makes payments or writes notifications and
+  emails** (`src/lib/payments`, `src/lib/contributions`, `src/lib/notifications`,
+  `src/lib/follows`): that is where something about a project or a tip could start to reach a phone.
+  At its end it names the other scripts that prove the cases it does not play itself (`tip-check`
+  and `payments-check` with `--payouts`); the guard is whole only when those are green on the same
+  code. On GitHub only its list is checked: `src/lib/app-door/addresses.ts` must name every
+  operation under `/api/app/` (`addresses.test.ts`), so a new address cannot be left out of it.
 
 ## How changes get in
 
