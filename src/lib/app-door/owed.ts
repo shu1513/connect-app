@@ -40,6 +40,7 @@ import { lostWords } from "@/lib/disputes/takeback-words";
 import { debtMayReachApps } from "@/lib/notifications/phone-notices";
 import { formatMoney } from "@/lib/payments/access";
 import { SUPPORT_EMAIL } from "@/lib/terms";
+import { disputeLinksFor } from "./disputes";
 import { NAMED_KINDS } from "./earnings-shown";
 import type { AppOwed, AppOwedList, AppPart } from "./types";
 
@@ -141,6 +142,8 @@ export async function owedFor(person: { id: string; timeZone: string | null }, i
     title: titleWords(debt.refundId !== null),
     lines,
     write: write ? `${write} ${SUPPORT_EMAIL}.` : null,
+    // After a lost bank dispute: the way to that dispute's own screen, if it is hers and one the app shows (part 16c).
+    dispute: debt.disputeId ? ((await disputeLinksFor(person.id, [debt.disputeId])).get(debt.disputeId) ?? null) : null,
     object: canObject(debt) ? { label: W.objectLabel, button: W.objectButton, min: OBJECTION.min, max: OBJECTION.max } : null,
   };
 }

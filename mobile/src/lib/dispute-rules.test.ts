@@ -1,0 +1,120 @@
+import type { AppDispute, AppDisputeList } from "../../../src/lib/app-door/types";
+import { afterChoosing, isDispute, isDisputeLink, isDisputeList, sameDisputeId } from "./dispute-rules";
+
+const ID = "du_1TomsDispute";
+const DEBT = "0b7e1d0e-6f6f-4b0e-9d2c-3a1f5c7e9a11";
+const UNREACHABLE = "Cannot reach Connect. Check your connection and try again.";
+const ABOUT = "Tom's bank has opened a dispute over the payment for your call with Tom on Thursday, December 3 at 2:00 PM EST.";
+const list = (over: Partial<AppDisputeList> = {}): AppDisputeList => ({ title: "Bank disputes", entries: [{ id: ID, about: ABOUT, amount: "$40.00", where: "The bank is waiting for an answer." }], ...over });
+/** Tom's dispute as Hana's screen is sent it while she may choose. */
+const dispute = (over: Partial<AppDispute> = {}): AppDispute => ({
+  id: ID,
+  title: "A bank dispute",
+  about: ABOUT,
+  facts: [
+    { label: "Amount", words: ["$40.00"] },
+    { label: "The bank's reason", words: ["the cardholder says they did not make this payment"] },
+    { label: "Opened", words: [{ time: "2026-12-20T19:20:00.000Z" }] },
+    { label: "Where it stands", words: ["The bank is waiting for an answer."] },
+  ],
+  choose: {
+    title: "What should Connect do?",
+    words: ["Choose by ", { time: "2026-12-21T19:20:00.000Z" }, ". If you do not choose by then, Connect fights it. Your first choice stands: it cannot be changed afterwards."],
+    options: [
+      { choice: "fight", label: "Fight it", words: "Connect sends the bank its record of this payment." },
+      { choice: "give_back", label: "Give the money back", words: "Connect tells the bank that it does not contest the dispute." },
+    ],
+    no: "Not now",
+  },
+  answered: [],
+  means: [{ words: "While this is open, the money for this payment cannot be collected.", earnings: null }],
+  write: "If you think something here is wrong, write to support@connect.example.",
+  takeBacks: null,
+  ...over,
+});
+
+describe("a host's bank disputes in the app", () => {
+  it("a dispute's number is letters, digits and underscores, and nothing else reaches a screen's address", () => {
+    for (const good of [ID, "dp_1Qabc", "du_0000000000000000"]) expect(sameDisputeId(good)).toBe(good);
+    for (const bad of [undefined, null, 7, "", "du", "du 1", "../x", "du_1/choose", ["du_1TomsDispute"], "x".repeat(81)]) expect(sameDisputeId(bad)).toBe("");
+  });
+
+  it("a whole list is taken, and one that is not whole is not", () => {
+    expect(isDisputeList(list())).toBe(true);
+    for (const broken of [null, [], "x", {}, { ...list(), title: "" }, { ...list(), entries: [] }, { ...list(), entries: "one" }]) expect(isDisputeList(broken)).toBe(false);
+    const [entry] = list().entries;
+    for (const part of [{ id: "../x" }, { id: 7 }, { about: "" }, { amount: null }, { where: "" }]) expect(isDisputeList({ ...list(), entries: [{ ...entry, ...part }] })).toBe(false);
+  });
+
+  it("a way to a dispute's screen is its number and the words of the way there", () => {
+    expect(isDisputeLink({ id: ID, read: "Read about this dispute" })).toBe(true);
+    for (const broken of [null, ID, {}, { id: ID }, { id: ID, read: "" }, { id: "du 1", read: "Read about this dispute" }]) expect(isDisputeLink(broken)).toBe(false);
+  });
+
+  it("a whole dispute is taken: while she may choose, afterwards, with a word that leads to her earnings, and with take-backs", () => {
+    expect(isDispute(dispute())).toBe(true);
+    expect(isDispute(dispute({ choose: null, answered: [["You chose: fight it."], ["Connect sent the bank its record of this payment", " on ", { time: "2026-12-21T19:25:00.000Z" }, "."]] }))).toBe(true);
+    expect(isDispute(dispute({ choose: null, means: [{ words: "This dispute no longer holds the money for this payment back. Your ", earnings: { link: "earnings", after: " show when it can be collected." } }] }))).toBe(true);
+    expect(isDispute(dispute({ choose: null, takeBacks: { title: "Money Connect takes back", words: "You had collected your share of this payment before the bank decided for the customer.", entries: [{ id: DEBT, amount: "$12.38", read: "Read about this" }] } }))).toBe(true);
+  });
+
+  it("a dispute that is not whole is treated as not reached", () => {
+    for (const broken of [
+      null,
+      [],
+      "x",
+      {},
+      { ...dispute(), id: "../x" },
+      { ...dispute(), title: "" },
+      { ...dispute(), about: "" },
+      { ...dispute(), write: null },
+      { ...dispute(), facts: [] },
+      { ...dispute(), facts: [{ label: "Amount" }] },
+      { ...dispute(), facts: [{ label: "", words: ["$40.00"] }] },
+      { ...dispute(), facts: [{ label: "Opened", words: [{ time: "yesterday" }] }] },
+      { ...dispute(), answered: "You chose: fight it." },
+      { ...dispute(), answered: [[]] },
+      { ...dispute(), means: [{ words: "" }] },
+      { ...dispute(), means: [{ words: "x", earnings: "earnings" }] },
+      { ...dispute(), means: [{ words: "x", earnings: { link: "" , after: "." } }] },
+      { ...dispute(), means: [{ words: "x" }] },
+      { ...dispute(), choose: undefined },
+      { ...dispute(), takeBacks: undefined },
+      { ...dispute(), takeBacks: { title: "Money Connect takes back", words: "x", entries: [] } },
+      { ...dispute(), takeBacks: { title: "Money Connect takes back", words: "x", entries: [{ id: "12", amount: "$12.38", read: "Read about this" }] } },
+      { ...dispute(), takeBacks: { title: "Money Connect takes back", words: "x", entries: [{ id: DEBT, amount: "", read: "Read about this" }] } },
+    ])
+      expect(isDispute(broken)).toBe(false);
+  });
+
+  it("the buttons are only taken with everything they need, and with no choice but the two", () => {
+    const choose = dispute().choose!;
+    for (const part of [{ title: "" }, { words: [] }, { no: "" }, { options: [] }, { options: "two" }, { options: [{ ...choose.options[0], choice: "refund" }] }, { options: [{ ...choose.options[0], label: "" }] }, { options: [{ ...choose.options[0], words: 3 }] }])
+      expect(isDispute({ ...dispute(), choose: { ...choose, ...part } })).toBe(false);
+  });
+
+  it("after a press that was saved: the server's sentence", () => {
+    const saved = "Saved. Connect sends the bank its record of this payment.";
+    expect(afterChoosing({ ok: true, data: { said: saved } }, "no buttons", UNREACHABLE)).toEqual({ said: saved, keepScreen: false });
+  });
+
+  it("the press was saved, and then the reading did not reach Connect: the old screen with its buttons does not stay, and the confirmation is said", () => {
+    const saved = "Saved. Connect tells the bank that it does not contest this dispute.";
+    expect(afterChoosing({ ok: true, data: { said: saved } }, "not reached", UNREACHABLE)).toEqual({ said: saved, keepScreen: false });
+  });
+
+  it("after a press that was refused: the server's own sentence, as it is", () => {
+    const over = "There is nothing to choose here any more: the time to choose is over, or the bank is no longer waiting for an answer.";
+    expect(afterChoosing({ ok: false, code: "not_valid", message: over }, "no buttons", UNREACHABLE)).toEqual({ said: over, keepScreen: true });
+    expect(afterChoosing({ ok: false, code: "not_found", message: "Not found." }, "not reached", UNREACHABLE)).toEqual({ said: "Not found.", keepScreen: true });
+  });
+
+  it("no answer came back: if the buttons are gone, the screen says what was chosen and nothing more is said; otherwise that Connect could not be reached", () => {
+    const lost = { ok: false as const, code: "unreachable" as const, message: UNREACHABLE };
+    expect(afterChoosing(lost, "no buttons", UNREACHABLE)).toEqual({ said: null, keepScreen: true });
+    expect(afterChoosing(lost, "buttons", UNREACHABLE)).toEqual({ said: UNREACHABLE, keepScreen: true });
+    expect(afterChoosing(lost, "not reached", UNREACHABLE)).toEqual({ said: UNREACHABLE, keepScreen: true });
+    // An answer that cannot be read is no answer.
+    expect(afterChoosing({ ok: true, data: {} }, "buttons", UNREACHABLE)).toEqual({ said: UNREACHABLE, keepScreen: true });
+  });
+});

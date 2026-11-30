@@ -16,6 +16,7 @@ const owed = (over: Partial<AppOwed> = {}): AppOwed => ({
     ["From ", { time: "2026-12-14T18:00:00.000Z" }, ", Connect asks Stripe to take it back from your Stripe balance. Until then nothing is taken."],
   ],
   write: null,
+  dispute: null,
   object: { label: "If you think this is wrong, tell us why. Nothing is taken until a person at Connect has answered you.", button: "I think this is wrong", min: 10, max: 2000 },
   ...over,
 });
@@ -36,6 +37,11 @@ describe("money a host owes back, in the app", () => {
     expect(isOwed(owed())).toBe(true);
     expect(isOwed(owed({ object: null }))).toBe(true);
     expect(isOwed(owed({ object: null, write: "If you think this is wrong, write to support@connect.example." }))).toBe(true);
+  });
+
+  it("one after a lost bank dispute carries the way to that dispute's screen, whole or not at all", () => {
+    expect(isOwed(owed({ dispute: { id: "du_1TomsDispute", read: "Read about this dispute" } }))).toBe(true);
+    for (const broken of [undefined, "du_1TomsDispute", {}, { id: "du_1TomsDispute" }, { id: "du_1TomsDispute", read: "" }, { id: "../x", read: "Read about this dispute" }, { id: 7, read: "Read about this dispute" }]) expect(isOwed({ ...owed(), dispute: broken })).toBe(false);
   });
 
   it("a take-back that is not whole is treated as not reached", () => {

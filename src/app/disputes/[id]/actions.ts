@@ -3,13 +3,12 @@
 import { redirect } from "next/navigation";
 import { chooseAnswer, ChoiceError } from "@/lib/disputes/choose";
 import { OWED_WORDS } from "@/lib/disputes/owed-words";
+import { DISPUTE_WORDS } from "@/lib/disputes/page-words";
+import { DISPUTE_ID } from "@/lib/disputes/pages";
 import { allowPayingAgain } from "@/lib/disputes/paying";
 import { answerObjection, cancelDebt, DebtError, holdDebt, objectToDebt, sendNoticeAgain } from "@/lib/disputes/takeback";
 import { withNotice } from "@/lib/notice";
 import { requireAdmin, requireUser } from "@/lib/session";
-
-/** Stripe's own ids for disputes, and nothing else: the id goes into a page address. */
-const DISPUTE_ID = /^[A-Za-z0-9_]{5,80}$/;
 
 /**
  * The host's two buttons on a dispute's page: "Fight it" and "Give the money back" (plans/47,
@@ -25,10 +24,10 @@ export async function chooseAction(formData: FormData) {
   let notice: string;
   try {
     await chooseAnswer({ disputeId: id, by: user.id, choice });
-    notice = choice === "give_back" ? "Saved. Connect tells the bank that it does not contest this dispute." : "Saved. Connect sends the bank its record of this payment.";
+    notice = choice === "give_back" ? DISPUTE_WORDS.savedGiveBack : DISPUTE_WORDS.savedFight;
   } catch (error) {
     if (!(error instanceof ChoiceError)) console.error("[disputes] a host's choice failed", error);
-    notice = error instanceof ChoiceError ? error.message : "Something went wrong. Nothing was changed. Please try again.";
+    notice = error instanceof ChoiceError ? error.message : DISPUTE_WORDS.wrong;
   }
   redirect(withNotice(page, notice));
 }

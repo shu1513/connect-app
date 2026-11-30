@@ -10,12 +10,15 @@
 import type { AppAsk, AppCall, AppHome } from "../../../src/lib/app-door/types";
 import { CALENDAR, daysInView, hostedTotal, hoursToDraw, inLanes, minuteOfDay, parseDay, segmentsOf } from "../../../src/lib/home/calendar";
 import { dayOf } from "../../../src/lib/home/rules";
+import { isDisputeId } from "./phone-notice-rules";
 
 const isThing = (value: unknown): value is Record<string, unknown> => value !== null && typeof value === "object" && !Array.isArray(value);
 const isText = (value: unknown): value is string => typeof value === "string";
 const isMoment = (value: unknown): value is string => isText(value) && !Number.isNaN(Date.parse(value));
 
 const isTextOrNull = (value: unknown): value is string | null => value === null || typeof value === "string";
+// (A part of a sentence is drawn by what it carries: stressed words where it has "bold", else a moment.)
+const isSentence = (value: unknown): boolean => Array.isArray(value) && value.length > 0 && value.every((part) => isText(part) || (isThing(part) && ("bold" in part ? isText(part.bold) : isMoment(part.time))));
 const isListOf = (value: unknown, each: (item: Record<string, unknown>) => boolean): boolean => Array.isArray(value) && value.every((item) => isThing(item) && each(item));
 
 function isCall(value: unknown): value is AppCall {
@@ -36,6 +39,8 @@ export function isHome(data: unknown): data is AppHome {
   if (!Array.isArray(data.calls) || !data.calls.every(isCall)) return false;
   if (data.next !== null && !(isThing(data.next) && isText(data.next.id) && isMoment(data.next.opensAt) && typeof data.next.notPaid === "boolean")) return false;
   if (data.noCall !== null && !isText(data.noCall)) return false;
+  // The line about a bank dispute that waits for her choice: its sentence, and the dispute's number to open its screen.
+  if (data.dispute !== null && !(isThing(data.dispute) && isDisputeId(data.dispute.id) && isSentence(data.dispute.words))) return false;
   const calendar = data.calendar;
   if (!isThing(calendar) || typeof calendar.shown !== "boolean" || typeof calendar.cut !== "boolean" || typeof calendar.most !== "number") return false;
   // The day in view is a real calendar day, or none (today): anything else would break the laying out.

@@ -9,7 +9,7 @@
  */
 import type { AppOwed, AppOwedList, AppPart } from "../../../src/lib/app-door/types";
 import type { Answer } from "./api-rules";
-import { isUuid } from "./phone-notice-rules";
+import { isDisputeId, isUuid } from "./phone-notice-rules";
 
 const isThing = (value: unknown): value is Record<string, unknown> => value !== null && typeof value === "object" && !Array.isArray(value);
 const isWords = (value: unknown): value is string => typeof value === "string" && value !== "";
@@ -28,6 +28,8 @@ export function isOwedList(value: unknown): value is AppOwedList {
 export function isOwed(value: unknown): value is AppOwed {
   if (!isThing(value) || !isUuid(value.id) || !isWords(value.title) || !Array.isArray(value.lines) || value.lines.length === 0 || !value.lines.every(isSentence)) return false;
   if (!(value.write === null || isWords(value.write))) return false;
+  // The way to the dispute's own screen, for one after a lost bank dispute: the dispute's number and the words of the way there.
+  if (!(value.dispute === null || (isThing(value.dispute) && isDisputeId(value.dispute.id) && isWords(value.dispute.read)))) return false;
   const { object } = value;
   // The box is only drawn with its label, its button's words and the two lengths.
   return object === null || (isThing(object) && isWords(object.label) && isWords(object.button) && isCount(object.min) && isCount(object.max) && object.min <= object.max);

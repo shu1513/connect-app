@@ -77,6 +77,7 @@ function Opened() {
           <Stack.Screen name="hosting/payouts" />
           <Stack.Screen name="hosting/earnings" />
           <Stack.Screen name="hosting/owed/[id]" />
+          <Stack.Screen name="hosting/disputes/[id]" />
           <Stack.Screen name="hosting/calendar" />
           {/* A person's two lists: the people they have had calls with, and the hosts they follow. */}
           <Stack.Screen name="contacts" />

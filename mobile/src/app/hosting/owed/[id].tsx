@@ -7,7 +7,7 @@ import { sameId } from "@/lib/book-rules";
 import { useWatch } from "@/lib/here";
 import { useOpening } from "@/lib/opening";
 import { afterObjecting, isOwed } from "@/lib/owed-rules";
-import { BackLink, Button, Field, Loading, Notice, Page, Problem, Title, Words } from "@/ui/pieces";
+import { BackLink, Button, Field, Loading, Notice, Page, Problem, TextLink, Title, Words } from "@/ui/pieces";
 import { Sentence } from "@/ui/sentence";
 
 /**
@@ -124,6 +124,8 @@ function OneOwed({ id }: { id: string }) {
             <Sentence key={index} parts={line} />
           ))}
           {page.write ? <Words soft>{page.write}</Words> : null}
+          {/* After a lost bank dispute: the way to that dispute's own screen (part 16c). */}
+          {page.dispute ? <TextLink label={page.dispute.read} onPress={() => router.push({ pathname: "/hosting/disputes/[id]", params: { id: page.dispute!.id } })} /> : null}
           {page.object ? (
             <>
               <Field label={page.object.label} value={text} onChangeText={setText} multiline maxLength={page.object.max} editable={!sending} />

@@ -264,6 +264,12 @@ export type AppHome = {
   followed: { total: number; hosts: Array<{ name: string; handle: string | null; available: boolean; photoId: string | null }> };
   /** Null for a paused person. `made`: whether today's have been made (if not, the app asks for that once the page is up). */
   suggested: { day: string; made: boolean; shownFirst: number; why: string; hosts: AppSuggestedHost[] } | null;
+  /**
+   * For a host, while a bank dispute waits for her choice: the one line that says so, with the moment her time ends,
+   * and the dispute's number to open its screen. With two such disputes it is the one whose time ends first. Null
+   * otherwise. Only ever about a call's payment or a membership's month.
+   */
+  dispute: { id: string; words: AppPart[] } | null;
   /** The last line of the page. */
   takeCalls: boolean;
   /** How often the app asks again while the page is in front. */
@@ -1354,6 +1360,8 @@ export type AppNoticeOpened =
   | { screen: "wrote"; words: string }
   /** Money she owes back: the screen of that one take-back. */
   | { screen: "owed"; id: string }
+  /** A bank dispute that waits for her choice: the screen of that one dispute. */
+  | { screen: "dispute"; id: string }
   /** A time a host keeps for this person: the booking screen for that very kept time. */
   | { screen: "kept"; handle: string; id: string }
   /** A host's page. */
@@ -1471,10 +1479,12 @@ export type AppHostingPayoutsStart = { url: string };
 
 /**
  * One line of what is not ready yet: a call, expired member time, or everything else together as
- * "Other earnings". `callId` only on a call's line, so that the app can open that call's results;
- * nothing leads anywhere from another line.
+ * "Other earnings". `callId` only on a call's line, so that the app can open that call's results.
+ * `dispute` only on a call's or a month's line that a bank dispute holds back, and only when that
+ * dispute is her own and one the app shows: the way to its screen (part 16c). Nothing leads
+ * anywhere from "Other earnings".
  */
-export type AppEarningsLine = { words: AppPart[]; callId: string | null };
+export type AppEarningsLine = { words: AppPart[]; callId: string | null; dispute: AppDisputeLink | null };
 
 /**
  * What the website's earnings box tells a host, for the app's screen "Your earnings". Every amount
@@ -1491,7 +1501,8 @@ export type AppEarningsLine = { words: AppPart[]; callId: string | null };
  * made for this reading, the sentence with the amounts, the two buttons' words, and what to say
  * when no answer to a press comes back); `waiting` (what is not ready yet, line by line); `last`
  * (what her last collection really did); `owed` (money she owes back, or that was taken back: the
- * list of part 16b, or nothing); `after` (Stripe pays her bank).
+ * list of part 16b, or nothing); `disputes` (her bank disputes: the short list of part 16c, or
+ * nothing); `after` (Stripe pays her bank).
  */
 export type AppEarnings = {
   title: string;
@@ -1506,6 +1517,7 @@ export type AppEarnings = {
     waiting: { words: AppPart[]; lines: AppEarningsLine[] } | null;
     last: AppPart[] | null;
     owed: AppOwedList | null;
+    disputes: AppDisputeList | null;
     after: string;
   } | null;
   /** Where the yearly statement is: the same line for every host, whatever she earned. */
@@ -1530,7 +1542,8 @@ export type AppOwedList = { title: string; entries: Array<{ id: string; words: A
  * One take-back, for its own screen: the website's paragraphs about it, in the website's order.
  * `write` is the line with Connect's support address, where the website shows it. `object` is
  * there only while the server would take an objection: the box's label, the button's words, and
- * how short and how long the text may be (the server judges it). Never in it: what a person at
+ * how short and how long the text may be (the server judges it). `dispute`, for one after a lost
+ * bank dispute: the way to that dispute's screen (part 16c). Never in it: what a person at
  * Connect typed, and what she wrote herself.
  */
 export type AppOwed = {
@@ -1538,6 +1551,7 @@ export type AppOwed = {
   title: string;
   lines: AppPart[][];
   write: string | null;
+  dispute: AppDisputeLink | null;
   object: { label: string; button: string; min: number; max: number } | null;
 };
 /** What a press of "I think this is wrong" answers when it was taken: the sentence to show. The app then reads the take-back again. */
@@ -1614,6 +1628,55 @@ export type AppFollowing = {
   emails: { note: string; accountOff: string | null; online: string; between: string; and: string; anyTime: string; save: string; hours: AppNumberChoice[] } | null;
   hosts: AppFollowedHost[];
 };
+
+// ---------------------------------------------------------------------------
+// A host's bank disputes (plans/45-phone-apps/16c-a-bank-disputes-page.md)
+// ---------------------------------------------------------------------------
+
+/**
+ * The way from another screen to a bank dispute's own screen: the dispute's number, and the words
+ * of the way there. Only ever sent for a dispute that is the signed-in host's own and that the app
+ * shows. The number is Stripe's; the app uses it as the screen's address and never shows it.
+ */
+export type AppDisputeLink = { id: string; read: string };
+
+/**
+ * The short list on the earnings screen: her bank disputes that have not ended, and the latest
+ * few that have. Each entry is the dispute's number to open its screen, the opening sentence, the
+ * amount and where it stands. There is no count and no sum.
+ */
+export type AppDisputeList = { title: string; entries: Array<{ id: string; about: string; amount: string; where: string }> };
+
+/**
+ * One bank dispute, for its own screen: what the website's page tells the host, and nothing of
+ * what it tells the founder.
+ *
+ * `about` is the opening sentence. `facts` are the four labelled lines (the amount, the bank's
+ * reason, when it was opened, where it stands). `choose` is there only while the server would
+ * take a choice at the moment of reading: the heading, the sentence with the moment her time
+ * ends, the two choices each with its button's words and its paragraph, and the words of "not
+ * now". `answered` says what was chosen and what became of the answer to the bank. `means` are the
+ * paragraphs about her money; in one of them a word leads to her earnings screen (`earnings`: the
+ * word, and what follows it). `write` is the line with Connect's support address. `takeBacks` is
+ * there when money is taken back from her for this dispute: each entry opens part 16b's screen.
+ *
+ * Never in it: what was sent to the bank, the bank's deadline, the last error, whether it is a
+ * dispute about the card network's rules by name, anything about the customer's right to pay,
+ * anybody's account number, and no email address but Connect's support address.
+ */
+export type AppDispute = {
+  id: string;
+  title: string;
+  about: string;
+  facts: Array<{ label: string; words: AppPart[] }>;
+  choose: { title: string; words: AppPart[]; options: Array<{ choice: "fight" | "give_back"; label: string; words: string }>; no: string } | null;
+  answered: AppPart[][];
+  means: Array<{ words: string; earnings: { link: string; after: string } | null }>;
+  write: string;
+  takeBacks: { title: string; words: string; entries: Array<{ id: string; amount: string; read: string }> } | null;
+};
+/** What a press of "Fight it" or "Give the money back" answers when it was saved: the sentence to show. The app then reads the dispute again. */
+export type AppDisputeChosen = { said: string };
 
 // ---------------------------------------------------------------------------
 // A host's hours and rules (plans/45-phone-apps/15-a-hosts-hours.md)
