@@ -14,9 +14,15 @@ import { SERVER } from "./config";
  * which is what the step that accepts them links to.
  */
 const READABLE = /^\/(rules|terms|payment-terms|privacy|host-agreement|copyright|identity-notice)(\?version=[0-9A-Za-z-]+)?$/;
+/**
+ * The one page that does need the website's sign-in: the page of a report, where its reporter adds a picture
+ * (plans/62-stand-in-hosts.md, part 2, decision 17). The person logs in there if the browser does not know them;
+ * the page shows a report only to the person who made it, so a browser signed in as somebody else gets "not found".
+ */
+const REPORT_PAGE = /^\/report\/saved\/[0-9]{1,12}$/;
 
 export function isWebsitePage(page: string): boolean {
-  return READABLE.test(page);
+  return READABLE.test(page) || REPORT_PAGE.test(page);
 }
 
 export async function openWebsite(page: string): Promise<void> {

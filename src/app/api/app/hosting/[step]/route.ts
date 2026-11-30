@@ -20,16 +20,17 @@ const NO_PROFILE = "You do not have a host profile yet.";
  *   POST /api/app/hosting/cancel-rule    { minutes }
  *   POST /api/app/hosting/verified-only  { on: true | false }
  *
- * For an account that is not paused, as on the website. What only the website's form itself
+ * For an account that is not paused, as on the website; the box alone is also for a paused one (a host paused
+ * after a report must still be able to accept the new Identity Check Notice). What only the website's form itself
  * checked (a required field, a length, a plain yes or no) is checked here too, before anything is
  * tidied: a missing value never unhides a page or switches a rule. A step that was done answers
  * with the sentence the website shows after it; a refusal is the shared function's own sentence.
  */
 export async function POST(request: Request, context: { params: Promise<{ step: string }> }) {
-  const asked = await appRequest(request, "active");
+  const { step } = await context.params;
+  const asked = await appRequest(request, step === "box" ? "member" : "active");
   if (asked instanceof Response) return asked;
   const me = asked.person!;
-  const { step } = await context.params;
   const sent = ((await request.json().catch(() => null)) ?? {}) as Record<string, unknown>;
   const done = (said: string) => answer({ said } satisfies AppHostingDone);
   try {

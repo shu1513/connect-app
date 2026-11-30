@@ -1393,8 +1393,9 @@ against the sender. The plan is `plans/60-message-word-filter.md`.
 ## 34. Stand-in hosts: someone else takes a creator's calls (new, plan 62, 30 November 2026)
 
 The plan is `plans/62-stand-in-hosts.md`. It has four parts, each built by itself; this section
-grows with each part. **Part 1 is built** (the report, the money, the pause). Connect is not
-open to real people yet.
+grows with each part. **Parts 1 and 2 are built** (the report, the money, the pause; then the
+picture, the new versions of five documents, staff's tools and the tick). Connect is not open
+to real people yet.
 
 **What part 1 does.** An example: Mia has a YouTube channel, and Tom is her manager. Lena, a
 fan, books "Mia" and gets Tom on the call. Lena can now report "Someone else took my call".
@@ -1457,9 +1458,96 @@ Once staff have closed it, only a report they confirmed still counts, and only t
 pause at two. **Is it fair,
 and safe, that a host cannot answer such a report with one of her own?**
 
-*(Parts 2, 3 and 4 add their points here when they are built: the still picture sent with a
-report, staff looking at the ID picture at Stripe, the tick before the ID check, taking an
-account off a page, approval with no person, the heading, and the face check.)*
+**What part 2 does.** Lena, after her report, is shown the report's own page. There she can add
+one picture, for example a screenshot she took of the call with Tom. Staff put three things
+side by side: Lena's picture, Mia's public accounts, and the picture of the identity check at
+Stripe. Staff have two new buttons: one takes a confirmed social account off a host's page, the
+other sets a passed identity check aside. And before anyone starts an identity check, they tick
+a box that they are doing it themselves. New drafts of five documents say all this: the Terms
+of Service (7.2), the Community Rules (rule 7), the Host Agreement (4.8), the Privacy Policy
+and the Identity Check Notice. They are named 2026-11-30.
+
+**Part 2, point 1: one still picture of a call may be sent to Connect.** Until now all three
+documents forbade any picture of a call. They now allow "one still picture of a call, without
+sound", sent "only to Connect with a report", and say that the other person on a call may send
+one too. A customer or a host can add it, to any report about a person. It cannot be added to
+a report for "Someone under 18" or "Nudity or sexual content". Connect keeps its own clean copy
+(no place, no camera details), only staff can load it, the person it shows is not shown it, and
+no machine compares it with a face. The questions:
+
+- **Is the wording in the three documents right, and is it enough that the Terms tell each
+  person that the other may send such a picture?** Or must the other person be told at the
+  moment, or agree, where the law on recording a private conversation needs everyone's consent
+  (the picture has no sound)?
+- **The phone apps black out screenshots of a call, the website cannot.** So a customer on the
+  website can take the picture and one in the app cannot, without a second device. Is that a
+  problem of equal treatment, or of what the documents promise?
+- **May Connect keep and look at a picture of a person who never agreed to it** (the host, or
+  the stand-in, or the customer when a host reports), under the privacy laws of the United
+  Kingdom and the European Union? The draft Privacy Policy names "keeping people safe" as the
+  ground.
+
+**Part 2, point 2: the picture is kept until 30 days after the report is closed.** Then the
+hourly clean-up deletes it; the report itself stays. The 30 days are the builder's number: long
+enough for a host to object and for staff to look again. **Is 30 days defensible, and should it
+be longer where a dispute or a police request is likely?** And: **what must staff do when a
+picture shows something illegal?** The two reasons that take no picture keep most of that
+away, but a reporter can still choose another reason and upload such a picture. There is no
+"remove and report" step for a report's picture as there is for a diary picture or a photo:
+staff can only close the report and let the 30 days run. No checking
+service sees these pictures.
+
+**Part 2, point 3: staff may look at a host's ID picture in Stripe's dashboard.** Only after a
+report "Someone else took my call", and only through a plain link to Stripe's own page: Connect
+fetches and stores nothing, and a person compares by eye. The earlier Identity Check Notice
+said "Connect never receives, sees or stores" the pictures; the new one says "never receives or
+stores", and names this one look, for hosts only. The Privacy Policy said the same in three
+places and was changed with it. The questions:
+
+- **Is the new notice enough, and is a look by a person at a face picture "biometric"
+  processing anywhere** (Illinois, Texas, Washington, the United Kingdom, the European Union),
+  although no measurement is made by Connect?
+- **Hosts who passed the check under the earlier notice.** They are asked to accept the new
+  notice in the box on their Hosting page, with the same tick as the new Host Agreement. Until
+  a host has done so, staff's page shows no link to Stripe and tells staff not to open her
+  picture there. **Is that the right rule, and what if a host never ticks?** Nothing is taken
+  from her for that today.
+- **Does Stripe's own agreement allow Connect's staff to use the dashboard for this
+  comparison?** (The founder's side: Stripe's keeping time for these pictures.)
+
+**Part 2, point 4: the tick before the identity check.** An unticked box above the button: "I
+am doing this check myself, with my own ID. If I host calls, I am the person customers will see
+on them. If someone else manages my page, they must hand this step to me." Without the tick no
+check starts. The sentence is part of the notice, and each check's own line keeps the notice's
+version. **Is this enough to hold a manager to it, and to act against a page when it turns out
+to be untrue?** The Host Agreement (2.5) already says that a host takes every call herself.
+
+**Part 2, point 5: two things staff do on their own judgment.**
+
+- "Take this account off this profile": a confirmed social account is deleted from a host's
+  page, with a photo taken from it. If it was her last confirmed account, the page is hidden
+  until one is confirmed again. She is emailed which account, and that she can confirm it again
+  or answer the email.
+- "The ID check was done by someone else": the passed check is set aside and the page is
+  suspended, with everything a suspension does (her memberships and contributions end, her
+  future calls are cancelled at no charge). She is emailed the rule ("No pretending to be
+  someone else") and the reason, and where to write. The check can be taken again, and staff
+  approve the page by hand afterwards.
+
+**Is each allowed on staff's judgment alone, with an email afterwards and no hearing first,
+also for a host in the United Kingdom or the European Union (the rules about a platform
+restricting a business user: reasons, notice, a way to complain)?** There is no form to object
+with; she can write to Connect.
+
+**Part 2, point 6: the new drafts took effect on the day they were written.** They follow
+drafts, so no 30 days of notice ran, and everyone is asked to accept the Terms and the
+Community Rules again at their next visit. Once versions are published, a change like this one
+needs the 30 days (the Terms, section 23.2; the Host Agreement, 19.2), or a stated reason for
+the hurry.
+
+*(Parts 3 and 4 add their points here when they are built: approval with no person, the
+heading, and the face check.)*
+
 ## 35. Small points from the walk of the phone apps (new, plan 61, 30 November 2026)
 
 **"Sign in", not "log in".** The website and the apps now say "Sign in" and "Sign out"

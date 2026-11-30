@@ -144,9 +144,15 @@ Testing tools:
 - `npx tsx scripts/stand-in-check.ts` runs the report "Someone else took my call" (plans/62, part 1):
   who may choose it, that the call's money waits (with real holds in the Stripe sandbox), staff's two
   decisions, the cut-off when nobody decides, a report after the charge, the pause at the second
-  customer, a member's call, and what the form, the call's page and staff's pages say. Needs the app
-  running (`--app=<address>` if not on port 3000), the test admin set up as above, and
+  customer, a member's call, and what the form, the call's page and staff's pages say; and part 2's
+  staff tools: the three things to compare on staff's card, "Take this account off this profile",
+  "The ID check was done by someone else", and the box that is ticked before an identity check. Needs
+  the app running (`--app=<address>` if not on port 3000), the test admin set up as above, and
   `test-accounts.local.md` in the folder it is run from.
+- `npx tsx scripts/report-picture-check.ts` runs the one picture a reporter may add to a report
+  (plans/62, part 2): who can add it, only one, only while the report is open, not for two reasons,
+  who can load it, that it is gone 30 days after the report is closed, and the report's own page
+  with the thank-you. Needs the app running and the test admin, as above; no Stripe.
 - `npx tsx scripts/accounts-check.ts` runs real sign-up and profile journeys against the app running
   on this computer: confirming an email, resetting and changing a password, attempt limits, handles,
   host approval, social media names, and closing an account. It removes the accounts it made.

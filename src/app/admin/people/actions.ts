@@ -12,8 +12,9 @@ import { lockPhotoAsFounder, recordPhotoReportMade, removePhotoAsFounder } from 
 import { ContributionError, readSum } from "@/lib/contributions/rules";
 import { formatMoney } from "@/lib/payments/access";
 import { MAX_PRICE_PER_15_CENTS } from "@/lib/payments/pricing";
-import { confirmSocialName, decideProfile, ProfileError, rejectSocialName, setTopPrice } from "@/lib/profiles/profiles";
+import { confirmSocialName, decideProfile, ProfileError, rejectSocialName, setTopPrice, takeAccountOff } from "@/lib/profiles/profiles";
 import { recordAdminAction } from "@/lib/safety/audit";
+import { identityState, setIdentityAside } from "@/lib/safety/identity";
 import { requireAdmin } from "@/lib/session";
 
 function back(text: string): never {
@@ -39,24 +40,91 @@ export async function decideProfileAction(formData: FormData) {
       by: admin.id,
       // The rule and the facts, for "declined" and "suspended": the host is told them (plans/46, decision 11).
       reason: decision === "approved" ? undefined : { ruleKey: String(formData.get("ruleKey") ?? ""), note: String(formData.get("reasonNote") ?? "") },
-      // What the founder had on screen when deciding.
-      seen: { displayName: String(formData.get("seenName") ?? ""), about: String(formData.get("seenAbout") ?? ""), identityCheckId: String(formData.get("seenIdentity") ?? "") || undefined },
+      // What the founder had on screen when deciding. The passed identity check goes along as the page showed it,
+      // also when it showed none, and also when the form does not say (a page from before the field): an approval
+      // then needs a fresh look at the page.
+      seen: { displayName: String(formData.get("seenName") ?? ""), about: String(formData.get("seenAbout") ?? ""), identityCheckId: String(formData.get("seenIdentity") ?? "") },
     });
     await recordAdminAction({ adminId: admin.id, action: `profile ${decision}`, targetUserId: String(formData.get("userId") ?? "") });
     notice = { approved: "The profile is approved and public.", declined: "The profile was declined.", suspended: "The profile is suspended and no longer public." }[decision];
-    if (decision === "suspended") {
-      // The profile is suspended from here on. What happens to its bookings is reported separately.
-      try {
-        const failed = await endBookingsOfSuspendedHost(String(formData.get("userId") ?? ""), new Date());
-        notice +=
-          failed === 0
-            ? " Their waiting requests have ended and their future calls were cancelled at no charge."
-            : ` ${failed} of their future calls could not be cancelled automatically. Please cancel those by hand.`;
-      } catch (error) {
-        console.error("[admin] could not end the bookings of a suspended host", error);
-        notice += " But their waiting requests and future calls could not be ended automatically. Please check them and end them by hand.";
-      }
-    }
+    if (decision === "suspended") notice += await endBookingsWords(String(formData.get("userId") ?? ""));
+  } catch (error) {
+    notice = problem(error);
+  }
+  back(notice);
+}
+
+/** The profile is suspended from here on. What happens to its bookings is reported separately. */
+async function endBookingsWords(userId: string): Promise<string> {
+  try {
+    const failed = await endBookingsOfSuspendedHost(userId, new Date());
+    return failed === 0
+      ? " Their waiting requests have ended and their future calls were cancelled at no charge."
+      : ` ${failed} of their future calls could not be cancelled automatically. Please cancel those by hand.`;
+  } catch (error) {
+    console.error("[admin] could not end the bookings of a suspended host", error);
+    return " But their waiting requests and future calls could not be ended automatically. Please check them and end them by hand.";
+  }
+}
+
+/**
+ * "Take this account off this profile" (plans/62-stand-in-hosts.md, part 2, decision 21). Behind a tick box: the
+ * account's line is deleted, and a page whose last confirmed account it was is hidden.
+ */
+export async function takeAccountOffAction(formData: FormData) {
+  const admin = await requireAdmin();
+  if (formData.get("sure") !== "on") back("Tick the box to take an account off a profile. Nothing was changed.");
+  let notice: string;
+  try {
+    // The name staff were looking at goes along: a host who has connected another account on the same line since keeps it.
+    const { account, hidden } = await takeAccountOff({ id: String(formData.get("id") ?? ""), nameKey: String(formData.get("nameKey") ?? ""), by: admin.id });
+    notice = `${account} was taken off the profile, and the host was emailed.${hidden ? " It was the page's last confirmed account, so the page is hidden: it waits for approval again once an account is confirmed." : ""}`;
+  } catch (error) {
+    notice = problem(error);
+  }
+  back(notice);
+}
+
+/** What the host is told when her identity check is set aside: the rule is "No pretending to be someone else". */
+const CHECK_BY_SOMEONE_ELSE = "The identity check for this page was done by someone other than the person customers see on its calls. That person must pass the identity check themselves before the page can be shown again.";
+
+/**
+ * "The ID check was done by someone else" (plans/62-stand-in-hosts.md, part 2, decision 22). Behind a tick box. The
+ * page is suspended first, with the step that exists, so it is hidden whatever becomes of the rest; then the passed
+ * check is set aside, so the check can be taken again. When the person customers see has passed it, staff approve
+ * the page by hand. If it stops half way, the same button is pressed again: a page that is suspended already stays
+ * so. The check is set aside last, after her requests and calls are ended, because the button is only there, and
+ * only works, while the check still counts as passed.
+ *
+ * The form names the passed check staff were looking at. If that is no longer the person's passed check (another
+ * admin set it aside, and perhaps the person customers see has passed since), nothing at all is done: a page left
+ * open must not suspend her page or set her own check aside.
+ */
+export async function identityAsideAction(formData: FormData) {
+  const admin = await requireAdmin();
+  if (formData.get("sure") !== "on") back("Tick the box to set an identity check aside. Nothing was changed.");
+  const userId = String(formData.get("userId") ?? "");
+  const checkId = String(formData.get("seenIdentity") ?? "");
+  let notice: string;
+  try {
+    const now = await identityState(userId);
+    if (!now.passed || now.checkId !== checkId) throw new ProfileError("The identity result changed while you were looking at it. Nothing was changed. Reload the page and check it again.");
+    // A page that is suspended already stays as it is: no second email goes out, and the reason the host was told
+    // stays the earlier one. Staff are told that, so that they write to the host themselves.
+    const [before] = await db.select({ status: schema.hostProfiles.status }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, userId));
+    const told = before?.status === "suspended" ? "The page was suspended already, so the host was not emailed again: write to them that the identity check must be taken again." : "The host was emailed the reason.";
+    await decideProfile({ userId, decision: "suspended", by: admin.id, reason: { ruleKey: "impersonation", note: CHECK_BY_SOMEONE_ELSE } });
+    await recordAdminAction({ adminId: admin.id, action: "profile suspended", targetUserId: userId });
+    const bookings = await endBookingsWords(userId);
+    const aside = await setIdentityAside({ userId, adminId: admin.id, checkId });
+    // Someone who started a second check while the first was still being looked at can have passed twice.
+    const another = aside > 0 && (await identityState(userId)).passed;
+    notice =
+      (aside === 0
+        ? `The profile is suspended. ${told} But the identity check was not set aside: it changed meanwhile. Reload the page and look again.`
+        : another
+          ? `The identity check is set aside and the profile is suspended. ${told} This person has another passed check, so the check cannot be taken again yet: reload the page, look at the name on it, and press the button again if it is not the person customers see.`
+          : `The identity check is set aside and the profile is suspended. ${told} The check can be taken again; approve the page once the person customers see has passed it.`) + bookings;
   } catch (error) {
     notice = problem(error);
   }

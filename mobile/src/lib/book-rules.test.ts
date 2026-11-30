@@ -242,13 +242,17 @@ describe("what the card sheet is given", () => {
 describe("where an identity check stands", () => {
   it("takes the answer, and refuses one with a part missing", () => {
     const notice = { name: "identity-check-notice", version: "2026-11-20", title: "Identity Check Notice", href: "/identity-notice?version=2026-11-20", open: "open it on its own page", blocks: [{ t: "paragraph", c: [{ t: "text", v: "…" }] }], agree: "By pressing the button you agree." };
-    const identity = { passed: false, pending: true, title: "Confirm who you are", words: ["…"], button: "I agree, start a new check at Stripe", tries: "2 of 3 tries left", notice, small: "…" };
+    const identity = { passed: false, pending: true, title: "Confirm who you are", words: ["…"], button: "I agree, start a new check at Stripe", tries: "2 of 3 tries left", notice, own: "I am doing this check myself, with my own ID.", small: "…" };
     // The button is the agreement to the notice: one without the other is no answer.
     expect(isIdentity({ ...identity, notice: null })).toBe(false);
     expect(isIdentity({ ...identity, notice: { ...notice, blocks: [] } })).toBe(false);
     expect(isIdentity({ ...identity, button: null, tries: null, notice: null })).toBe(true);
     expect(isIdentity({ ...identity, button: null, tries: null, notice: "…" })).toBe(false);
     expect(isIdentity(identity)).toBe(true);
+    // The box that is ticked before a check: a button without its sentence is no answer; with no button it is not needed.
+    expect(isIdentity({ ...identity, own: null })).toBe(false);
+    expect(isIdentity({ ...identity, own: " " })).toBe(false);
+    expect(isIdentity({ ...identity, button: null, tries: null, notice: null, own: null })).toBe(true);
     expect(isIdentity({ ...identity, button: null, tries: null })).toBe(true);
     expect(isIdentity({ ...identity, passed: "yes" })).toBe(false);
     expect(isIdentity({ ...identity, words: "…" })).toBe(false);

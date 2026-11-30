@@ -500,7 +500,7 @@ export const identityChecks = pgTable(
       .notNull()
       .references(() => user.id),
     stripeSessionId: text("stripe_session_id").notNull().unique(),
-    /** started, processing, verified, failed or canceled. */
+    /** started, processing, verified, failed, canceled or set_aside (staff found that someone else did a passed check: plans/62-stand-in-hosts.md, decision 22). */
     status: text("status").notNull().default("started"),
     adult: boolean("adult"),
     verifiedName: text("verified_name"),
@@ -3081,6 +3081,23 @@ export const reportConversations = pgTable("report_conversations", {
   olderLeftOut: integer("older_left_out").notNull().default(0),
   /** The kept messages, oldest first, as text (JSON): each with its number, its writer, its time and its exact words. */
   messages: text("messages").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+/**
+ * The one picture a reporter may add to a report after it is sent (plans/62-stand-in-hosts.md, part 2,
+ * decisions 13 to 16): Connect's own clean copy of it, for staff only. One for each report, which is what
+ * the key says. It goes with its report, and is deleted 30 days after the report is closed
+ * (`deleteOldReportPictures` in src/lib/safety/report-picture.ts, run by the hourly clean-up).
+ */
+export const reportPictures = pgTable("report_pictures", {
+  reportId: uuid("report_id")
+    .primaryKey()
+    .references(() => reports.id, { onDelete: "cascade" }),
+  /** Who sent it: always the report's own reporter. */
+  uploadedBy: text("uploaded_by")
+    .notNull()
+    .references(() => user.id),
+  bytes: bytea("bytes").notNull(),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 export type ReportConversation = typeof reportConversations.$inferSelect;

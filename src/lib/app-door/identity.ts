@@ -11,7 +11,7 @@ import { acceptIdentityNotice, type Shown } from "@/legal/accept";
 import { parse } from "@/legal/parse";
 import { currentVersion, linkFor, textOf, versionHref } from "@/legal/registry";
 import { publicAppUrl } from "@/lib/payments/hosts";
-import { identityState, refreshIdentity, startIdentityCheck } from "@/lib/safety/identity";
+import { IdentityError, identityState, refreshIdentity, startIdentityCheck } from "@/lib/safety/identity";
 import { IDENTITY_TRIES } from "@/lib/safety/identity-rules";
 import { IDENTITY_WORDS } from "@/lib/safety/identity-words";
 import type { AppIdentity } from "./types";
@@ -42,6 +42,7 @@ export async function identityFor(person: { id: string }): Promise<AppIdentity |
     pending: state.pending,
     title: IDENTITY_WORDS.title,
     words: state.passed ? [IDENTITY_WORDS.passed] : [IDENTITY_WORDS.what, ...(state.pending ? [IDENTITY_WORDS.pending] : []), ...(state.triesLeft === 0 ? [IDENTITY_WORDS.noTries] : [])],
+    own: canStart ? IDENTITY_WORDS.own : null,
     button: canStart ? IDENTITY_WORDS.button(state.pending) : null,
     tries: canStart ? IDENTITY_WORDS.tries(state.triesLeft) : null,
     notice: current
@@ -64,8 +65,12 @@ export async function identityFor(person: { id: string }): Promise<AppIdentity |
  * agreement to the Identity Check Notice is written down first, in the version the app showed, and only then is
  * Stripe asked for a check. Throws AgreementError when the notice shown is not the one in effect (nothing is
  * written, nothing is started), and IdentityError with the sentence to show.
+ *
+ * `own`: the box above the button was ticked ("I am doing this check myself, with my own ID": plans/62-stand-in-hosts.md,
+ * decision 23). Without it nothing is written and nothing is started.
  */
-export async function startIdentityFor(person: { id: string; email: string }, shown: Shown): Promise<string> {
+export async function startIdentityFor(person: { id: string; email: string }, shown: Shown, own: boolean): Promise<string> {
+  if (!own) throw new IdentityError(IDENTITY_WORDS.ownNeeded);
   const noticeVersion = await acceptIdentityNotice({ userId: person.id, shown, now: new Date() });
   return startIdentityCheck(person, `${publicAppUrl()}${IDENTITY_DONE_PATH}`, noticeVersion);
 }

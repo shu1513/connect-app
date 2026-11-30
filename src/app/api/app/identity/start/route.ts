@@ -13,6 +13,8 @@ import { IDENTITY_WORDS } from "@/lib/safety/identity-words";
  * When the check is over, Stripe sends the person to one fixed page of Connect's that anyone may
  * open; the result is only ever read by GET /api/app/identity. A paused account starts no check
  * (the website sends a paused person away from its page for the check as well).
+ *
+ *   POST /api/app/identity/start   { agreements: [{ name, version }], own: true }
  */
 export async function POST(request: Request) {
   const asked = await appRequest(request, "active");
@@ -21,9 +23,14 @@ export async function POST(request: Request) {
   // Pressing the button is the agreement to it; a request that does not name it, or names an older version, starts
   // nothing and writes nothing (the app then shows the notice again).
   const sent: unknown = await request.json().catch(() => null);
-  const shown = shownFrom(sent !== null && typeof sent === "object" ? (sent as { agreements?: unknown }).agreements : null);
+  const given = (sent !== null && typeof sent === "object" ? sent : {}) as { agreements?: unknown; own?: unknown };
+  const shown = shownFrom(given.agreements ?? null);
+  // A copy of the app from before the box does not send `own` at all, and has no box to tick: it is told to update,
+  // not to tick a box it cannot show.
+  if (given.own === undefined) return refuse("update_needed");
   try {
-    const body: AppIdentityStart = { url: await startIdentityFor(asked.person!, shown) };
+    // `own: true`: the box above the button was ticked. Anything else starts nothing.
+    const body: AppIdentityStart = { url: await startIdentityFor(asked.person!, shown, given.own === true) };
     return answer(body);
   } catch (error) {
     const known = error instanceof IdentityError || error instanceof AgreementError;

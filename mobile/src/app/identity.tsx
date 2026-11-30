@@ -10,7 +10,7 @@ import { useWatch } from "@/lib/here";
 import { useOpening } from "@/lib/opening";
 import { openOutside, openWebsite } from "@/lib/website";
 import { LegalText } from "@/ui/legal-text";
-import { BackLink, Button, Card, Heading, Loading, Notice, Page, Problem, TextLink, Title, Words } from "@/ui/pieces";
+import { BackLink, Button, Card, Heading, Loading, Notice, Page, Problem, TextLink, Tick, Title, Words } from "@/ui/pieces";
 
 /** How long the app waits, after one answer has come, before it asks again while Stripe is still looking at a check. */
 const PENDING_SECONDS = 5;
@@ -26,6 +26,9 @@ const PENDING_SECONDS = 5;
  * (plans/46-agreements-live.md, decision 9). Pressing the button is the person's agreement to it:
  * the app says which version it showed, and the server writes that down before Stripe is asked for
  * anything. If the notice has changed meanwhile, nothing is started and the new one is shown.
+ *
+ * Above the button is an unticked box (plans/62-stand-in-hosts.md, part 2, decision 23): "I am doing this check
+ * myself, with my own ID." Without the tick no check is started: the button says so, and the server refuses too.
  */
 export default function IdentityScreen() {
   const { refresh: askOpening } = useOpening();
@@ -34,6 +37,8 @@ export default function IdentityScreen() {
   const [problem, setProblem] = useState<string | null>(null);
   const [said, setSaid] = useState<string | null>(null);
   const [starting, setStarting] = useState(false);
+  /** The box above the button. It never outlives a press: it is ticked afresh for every check that is started. */
+  const [own, setOwn] = useState(false);
   const [pulling, setPulling] = useState(false);
   /** The question that is on its way, if one is: there is never a second one beside it. */
   const flight = useRef<Promise<void> | null>(null);
@@ -108,11 +113,16 @@ export default function IdentityScreen() {
     // The notice on the screen at this press is the one agreed to. Without one there is nothing to press.
     const notice = state?.notice;
     if (busy.current || !notice) return;
+    if (!own) {
+      setSaid("Please tick the box first.");
+      return;
+    }
     busy.current = true;
     const still = watch();
     setStarting(true);
     setSaid(null);
-    const answer = await ask<AppIdentityStart>("/api/app/identity/start", { body: { agreements: [{ name: notice.name, version: notice.version }] } });
+    const answer = await ask<AppIdentityStart>("/api/app/identity/start", { body: { agreements: [{ name: notice.name, version: notice.version }], own: true } });
+    setOwn(false);
     if (answer.ok && isStripeCheckPage(answer.data.url)) {
       // Only Stripe's own page is ever opened here, whatever the answer says. And only on the screen it was asked
       // from, for the person who asked: an answer that comes after they have left this screen, or after somebody
@@ -148,6 +158,7 @@ export default function IdentityScreen() {
           <LegalText blocks={state.notice.blocks} />
         </Card>
       ) : null}
+      {state.button && state.notice && state.own ? <Tick label={state.own} checked={own} onChange={setOwn} /> : null}
       {state.button && state.notice ? <Words>{state.notice.agree}</Words> : null}
       {said ? <Notice>{said}</Notice> : null}
       {state.button && state.notice ? <Button label={state.button} busy={starting} onPress={() => void start()} /> : null}

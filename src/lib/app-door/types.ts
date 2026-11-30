@@ -602,6 +602,8 @@ export type AppIdentity = {
   title: string;
   /** What to say, paragraph by paragraph. */
   words: string[];
+  /** The sentence of the box that must be ticked before a check is started ("I am doing this check myself, with my own ID."); null when none can be started. */
+  own: string | null;
   /** The label of the button that starts a check; null when none can be started. */
   button: string | null;
   /** "2 of 3 tries left"; null when it does not matter. */
@@ -937,7 +939,16 @@ export type AppReportForm = {
  * (POST /api/app/report/saved/[reference]/block, which answers `AppBlocked`). Null, or missing in
  * an answer to an older copy's eyes, when all went as it should.
  */
-export type AppReportSent = { notice: string; receipt: { reference: number; words: string; button: string } | null };
+export type AppReportSent = {
+  notice: string;
+  receipt: { reference: number; words: string; button: string } | null;
+  /**
+   * "Add a picture on the website" (plans/62-stand-in-hosts.md, part 2, decision 17): the button's label and the
+   * page of the report on the website, which the app opens in the phone's browser. Null, or missing, for a report
+   * that takes no picture.
+   */
+  picture: { button: string; href: string } | null;
+};
 
 /**
  * One payment of a call as its results show it: the call's own, or one for time added during the
@@ -1438,7 +1449,11 @@ export type AppHosting = {
   paused: string | null;
   /** "Getting started", while a step is still to do. */
   start: { title: string; intro: string; steps: AppHostingStep[]; onWebsite: string } | null;
-  /** The Host Agreement as it is accepted today: opened on the website, and sent back with its version. */
+  /**
+   * The Host Agreement as it is accepted today: opened on the website, and sent back with its version. For a host
+   * who passed the identity check under an earlier Identity Check Notice, the notice in effect is in the list too:
+   * the box's one tick accepts both.
+   */
   agreements: AppAgreement[];
   coming: AppHostingComing[];
   /** A host who still owes the agreement or "business or private" is asked in a box. */

@@ -12,6 +12,11 @@
  * nothing; a member's call both ways; that any other reason still costs exactly what it did; and
  * what the form, the call's page and staff's pages say.
  *
+ * Part 2 of the plan: staff's card with the three things to compare; "Take this account off this
+ * profile" (the last one hides the page); "The ID check was done by someone else" (the page is
+ * suspended, the check can be taken again, and the old result does not come back from Stripe);
+ * and the box that must be ticked before an identity check.
+ *
  * Needs: the app running, the test accounts (npm run seed, then scripts/secure-test-admin.ts), and
  * test-accounts.local.md in this folder.
  * Usage: npx tsx scripts/stand-in-check.ts [--app=http://localhost:3000]
@@ -19,7 +24,7 @@
 import { config } from "dotenv";
 config({ path: ".env.local", quiet: true });
 
-import { randomUUID } from "node:crypto";
+import { randomBytes, randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { and, eq, inArray, like, or, sql, type SQLWrapper } from "drizzle-orm";
 import { CARD_CONSENT_VERSION } from "../src/lib/booking/rules";
@@ -39,11 +44,11 @@ function check(label: string, ok: boolean, detail = "") {
 }
 
 type Jar = Map<string, string>;
-async function send(path: string, options: { method?: string; body?: unknown; jar?: Jar } = {}) {
+async function send(path: string, options: { method?: string; body?: unknown; form?: FormData; jar?: Jar } = {}) {
   const headers: Record<string, string> = { origin: BASE };
   if (options.body !== undefined) headers["content-type"] = "application/json";
   if (options.jar?.size) headers.cookie = [...options.jar].map(([k, v]) => `${k}=${v}`).join("; ");
-  const response = await fetch(`${BASE}${path}`, { method: options.method ?? (options.body !== undefined ? "POST" : "GET"), headers, body: options.body !== undefined ? JSON.stringify(options.body) : undefined, redirect: "manual" });
+  const response = await fetch(`${BASE}${path}`, { method: options.method ?? (options.body !== undefined || options.form ? "POST" : "GET"), headers, body: options.form ?? (options.body !== undefined ? JSON.stringify(options.body) : undefined), redirect: "manual" });
   for (const cookie of response.headers.getSetCookie()) {
     const [pair, ...attrs] = cookie.split(";");
     const at = pair.indexOf("=");
@@ -52,7 +57,24 @@ async function send(path: string, options: { method?: string; body?: unknown; ja
     if (!value || attrs.some((a) => /max-age=0/i.test(a))) options.jar?.delete(name);
     else options.jar?.set(name, value);
   }
-  return { status: response.status, text: await response.text() };
+  return { status: response.status, text: await response.text(), to: response.headers.get("location") ?? "" };
+}
+/** The sentence a redirect carries to its page. */
+const noticeOf = (to: string) => new URL(to, BASE).searchParams.get("notice") ?? "";
+/**
+ * Presses a form of one of our pages the way a browser without scripts does: the page is read, the form that holds
+ * every one of `marks` is found, and its hidden fields (among them the one that names the form's step) are sent back
+ * with `fields`. A field given here replaces the page's hidden one of the same name: what a page left open would send.
+ * A field given as null is left out altogether.
+ */
+async function press(path: string, marks: string[], fields: Record<string, string | null>, jar: Jar) {
+  const page = await send(path, { jar });
+  const form = (page.text.match(/<form[\s\S]*?<\/form>/g) ?? []).find((one) => marks.every((mark) => one.includes(mark)));
+  if (!form) throw new Error(`No form with ${marks.join(" and ")} on ${path} (status ${page.status}).`);
+  const data = new FormData();
+  for (const [, name, , value] of form.matchAll(/<input type="hidden" name="([^"]+)"( value="([^"]*)")?\/>/g)) if (!(name in fields)) data.append(name, (value ?? "").replace(/&amp;/g, "&"));
+  for (const [name, value] of Object.entries(fields)) if (value !== null) data.append(name, value);
+  return send(path, { form: data, jar });
 }
 /** A page's words as a person reads them: no tags, the few marks React writes for quotes put back. */
 const words = (html: string) => html.replace(/<!--.*?-->/g, "").replace(/<[^>]+>/g, " ").replace(/&quot;/g, '"').replace(/&#x27;/g, "'").replace(/&amp;/g, "&").replace(/\s+/g, " ");
@@ -77,6 +99,12 @@ async function main() {
   const { stripe } = await import("../src/lib/payments/stripe");
   const { formatDuration } = await import("../src/lib/format");
   const { setSwitches, switches } = await import("../src/lib/safety/switches");
+  const P = await import("../src/lib/profiles/profiles");
+  const I = await import("../src/lib/safety/identity");
+  const A = await import("../src/legal/accept");
+  const { currentVersion } = await import("../src/legal/versions");
+  const { IDENTITY_WORDS } = await import("../src/lib/safety/identity-words");
+  const { stripeIdentityUrl } = await import("../src/lib/safety/stand-in-words");
   type CallRow = typeof schema.calls.$inferSelect;
   type Person = { id: string; name: string; email: string };
 
@@ -90,6 +118,8 @@ async function main() {
 
   const now = new Date();
   const made: string[] = [];
+  /** People of part 11 who signed up through the website, so that they can log in. */
+  const signedUp: string[] = [];
   const fakeHeld: string[] = [];
   /** Payments written down as charged in our own record only (part 6). Closed again at the end, also when a part stops half way. */
   const fakeCharged: string[] = [];
@@ -653,6 +683,186 @@ async function main() {
         await closePretend();
       }
     }
+
+    // ======================================================================
+    // Part 2 of the plan: staff's tools
+    // ======================================================================
+    const login = async (email: string, password: string) => {
+      const jar: Jar = new Map();
+      const answer = await send("/api/auth/sign-in/email", { body: { email, password }, jar });
+      if (answer.status !== 200) throw new Error(`Could not log in as ${email}: ${answer.status}`);
+      return jar;
+    };
+    await db.delete(schema.rateLimit).where(or(like(schema.rateLimit.key, "%/sign-in/email"), like(schema.rateLimit.key, "%/sign-up/email")));
+    const staffJar = await login("admin@test.local", passwordOf("admin@test.local"));
+    if ((await send("/api/auth/two-factor/verify-totp", { body: { code: totpCode(adminSecret), trustDevice: false }, jar: staffJar })).status !== 200) throw new Error("The admin's second login step was refused.");
+    const confirmedAccount = async (userId: string, network: string, nameKey: string, providerAccountId: string | null = null) =>
+      (await db.insert(schema.socialAccounts).values({ userId, network, nameTyped: nameKey, nameKey, url: `https://example.test/${network}/${nameKey}`, code: `connect-${randomUUID().slice(0, 10)}`, codeExpiresAt: new Date(Date.now() + DAY), claimedAt: new Date(), confirmedAt: new Date(), providerAccountId }).returning())[0];
+    const profileOf = async (id: string) => (await db.select().from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, id)))[0];
+    const accountsOf = (id: string) => db.select().from(schema.socialAccounts).where(eq(schema.socialAccounts.userId, id));
+    const checksOf = (id: string) => db.select().from(schema.identityChecks).where(eq(schema.identityChecks.userId, id)).orderBy(schema.identityChecks.createdAt);
+    const actionsOn = async (id: string, action: string) => (await db.select().from(schema.adminActions).where(and(eq(schema.adminActions.targetUserId, id), eq(schema.adminActions.action, action)))).length;
+    const refused = async (attempt: Promise<unknown>) => {
+      try {
+        await attempt;
+        return null;
+      } catch (error) {
+        return error instanceof Error ? error.message : String(error);
+      }
+    };
+    const noticeNow = currentVersion("identity-check-notice", new Date()).version;
+
+    // ----------------------------------------------------------------------
+    console.log("\n10. Take this account off this profile");
+    {
+      const host = await hostPerson("h10");
+      const handle = `si${RUN}h10`;
+      const insta = await confirmedAccount(host.id, "instagram", `si${RUN}insta`, `ig-${RUN}`);
+      const tube = await confirmedAccount(host.id, "youtube", `si${RUN}tube`);
+      // Her photo was taken from the Instagram account.
+      await db.insert(schema.hostPhotos).values({ userId: host.id, network: "instagram", sourceNameKey: insta.nameKey, sourceAccountId: `ig-${RUN}`, sha256: `standin-${RUN}`, bytes: Buffer.from([255, 216, 255]), takenAt: new Date(), checkedBy: "a check", rulesVersion: "a check", width: 1, height: 1, byteLength: 3 });
+      check("the host herself cannot remove her last confirmed account (the rule that exists)", (await P.removeSocialName(host.id, tube.id).then(() => P.removeSocialName(host.id, insta.id)).then(() => null, (error: Error) => error.message)) === P.LAST_CONFIRMED_ACCOUNT && (await accountsOf(host.id)).length === 1);
+      // (That took the YouTube account away, as she may. It is confirmed again for what follows.)
+      const tubeAgain = await confirmedAccount(host.id, "youtube", `si${RUN}tube`);
+      const people = (await send("/admin/people", { jar: staffJar })).text;
+      check('staff\'s page lists each confirmed account of the host with "Take this account off this profile"', people.includes(`name="id" value="${insta.id}"`) && people.includes(`name="id" value="${tubeAgain.id}"`) && words(people).includes("Take this account off this profile"));
+      const unsure = await press("/admin/people", [`value="${insta.id}"`], {}, staffJar);
+      check("without the tick nothing is taken off", noticeOf(unsure.to) === "Tick the box to take an account off a profile. Nothing was changed." && (await accountsOf(host.id)).length === 2);
+      // A page left open: the host has connected another account on the same line since (the line keeps its number).
+      const stale = await press("/admin/people", [`value="${insta.id}"`], { sure: "on", nameKey: `si${RUN}before` }, staffJar);
+      check("a page that shows another name than the line has now takes nothing off", /it has changed\. Nothing was changed/.test(noticeOf(stale.to)) && (await accountsOf(host.id)).length === 2 && (await emailsTo(host.email, "An account was taken off your Connect profile")).length === 0, noticeOf(stale.to));
+      const first = await press("/admin/people", [`value="${insta.id}"`], { sure: "on" }, staffJar);
+      const afterFirst = await accountsOf(host.id);
+      check("with it, the account's line is deleted, and the page stays up: one confirmed account is left", noticeOf(first.to) === `Instagram @${insta.nameKey} was taken off the profile, and the host was emailed.` && afterFirst.length === 1 && afterFirst[0].network === "youtube" && (await profileOf(host.id)).status === "approved" && (await P.publicProfile(handle)) !== null, noticeOf(first.to));
+      check("the photo that was taken from that account went with it", (await db.select().from(schema.hostPhotos).where(eq(schema.hostPhotos.userId, host.id))).length === 0);
+      const mail = await emailsTo(host.email, "An account was taken off your Connect profile");
+      check("the host is emailed which account, and that she can confirm it again", mail.length === 1 && mail[0].includes(`Instagram @${insta.nameKey}`) && mail[0].includes("you can confirm it again on your Hosting page") && !mail[0].includes("your page is not shown"));
+      check("it is written in the admins' record", (await actionsOn(host.id, "social account taken off")) === 1);
+      check("the same press again changes nothing", /no longer confirmed/.test((await refused(P.takeAccountOff({ id: insta.id, nameKey: insta.nameKey, by: admin.id }))) ?? "") && (await accountsOf(host.id)).length === 1);
+
+      const last = await P.takeAccountOff({ id: tubeAgain.id, nameKey: tubeAgain.nameKey, by: admin.id });
+      check('the last confirmed account: the page goes back to "pending", which hides it', last.hidden && (await accountsOf(host.id)).length === 0 && (await profileOf(host.id)).status === "pending" && (await P.publicProfile(handle)) === null);
+      const lastMail = await emailsTo(host.email, "An account was taken off your Connect profile");
+      check("and the host is told that her page is not shown until an account is confirmed again", lastMail.length === 2 && lastMail.some((body) => body.includes("your page is not shown until an account is confirmed again")));
+      // An account that was only typed, never confirmed, is not staff's to take off.
+      await P.addSocialName(host.id, "youtube", `si${RUN}tube`);
+      const [typed] = await accountsOf(host.id);
+      check("the account can be added again by whoever controls it, and an account that is not confirmed cannot be taken off", typed?.confirmedAt === null && /no longer confirmed/.test((await refused(P.takeAccountOff({ id: typed.id, nameKey: typed.nameKey, by: admin.id }))) ?? "") && (await accountsOf(host.id)).length === 1);
+      // Nothing moves by itself: the account that was taken off belongs to nobody until someone proves it.
+      const other = await hostPerson("o10");
+      check("nothing moved to anyone else by itself", (await accountsOf(other.id)).length === 0 && (await db.select().from(schema.socialAccounts).where(and(eq(schema.socialAccounts.nameKey, insta.nameKey), eq(schema.socialAccounts.network, "instagram")))).length === 0);
+    }
+
+    // ----------------------------------------------------------------------
+    console.log("\n11. The box before the identity check, and \"The ID check was done by someone else\"");
+    {
+      // A person who can log in: signed up through the website, then confirmed and welcomed straight in the database.
+      const email = `standincheck-${RUN}-tom@example.test`;
+      const password = randomBytes(12).toString("base64url");
+      await send("/api/auth/sign-up/email", { body: { name: "Check tom", email, password, callbackURL: "/welcome" } });
+      const [row] = await db.select().from(schema.user).where(eq(schema.user.email, email));
+      if (!row) throw new Error(`Could not sign up ${email}.`);
+      made.push(row.id);
+      signedUp.push(row.id);
+      await db.update(schema.user).set({ emailVerified: true, adultConfirmedAt: now, termsAcceptedAt: now, termsVersion: TERMS_VERSION, timeZone: "America/New_York" }).where(eq(schema.user.id, row.id));
+      const tom: Person = { id: row.id, name: "Check tom", email };
+      const tomJar = await login(email, password);
+      const handle = `si${RUN}tom`;
+      await db.insert(schema.hostProfiles).values({ userId: tom.id, handle, handleKey: handle, displayName: "Mia Cooks", pricePer15Cents: 2000, status: "pending", usConfirmedAt: now, sellerKind: "private" });
+      await confirmedAccount(tom.id, "youtube", `si${RUN}mia`);
+
+      // The box above the button (decision 23).
+      const page = (await send("/identity", { jar: tomJar })).text;
+      check("the identity page has the unticked box with its sentence, above the button", /<input type="checkbox"[^>]*name="own"/.test(page) && !/<input type="checkbox"[^>]*checked[^>]*name="own"/.test(page) && words(page).includes(IDENTITY_WORDS.own));
+      check("and no longer says that Connect never sees the photos", !words(page).includes("We never see or keep the photos") && words(page).includes("our team may look at your ID picture at Stripe"));
+      const unticked = await press("/identity", ['name="own"'], {}, tomJar);
+      check("without the tick no check is started, and nothing is written down", noticeOf(unticked.to) === IDENTITY_WORDS.ownNeeded && (await checksOf(tom.id)).length === 0 && (await db.select().from(schema.agreementAcceptances).where(eq(schema.agreementAcceptances.userId, tom.id))).length === 0, noticeOf(unticked.to));
+      const ticked = await press("/identity", ['name="own"'], { own: "on" }, tomJar);
+      const [started] = await checksOf(tom.id);
+      check("with it, the check starts at Stripe, and its own line holds the version of the notice that has the sentence", ticked.status === 303 && /^https:\/\/verify\.stripe\.com\//.test(ticked.to) && started?.status === "started" && started.noticeVersion === noticeNow, `${ticked.status} ${ticked.to.slice(0, 40)}`);
+
+      // Tom's check passes (written into our own record, as the other checks do it), and staff approve the page.
+      await db.update(schema.identityChecks).set({ status: "verified", adult: true, verifiedName: "Tom Manager", checkedAt: new Date() }).where(eq(schema.identityChecks.id, started.id));
+      await P.decideProfile({ userId: tom.id, decision: "approved", by: admin.id, seen: { displayName: "Mia Cooks", about: "" } });
+      check("with the check passed and an account confirmed, the page is up", (await I.identityState(tom.id)).passed && (await P.publicProfile(handle)) !== null);
+
+      // Staff's card of a report "Someone else took my call" about this host: the three things to compare (decision 20).
+      const lena = await person("lena");
+      const [filed] = await db.insert(schema.reports).values({ reporterId: lena.id, reportedId: tom.id, context: "call", contextId: randomUUID(), reason: STAND_IN, text: "That was not Mia.", urgent: true, snapshot: "{}" }).returning();
+      await db.insert(schema.reportPictures).values({ reportId: filed.id, uploadedBy: lena.id, bytes: Buffer.from([255, 216, 255]) });
+      const cardOf = async () => {
+        const list = (await send("/admin/reports", { jar: staffJar })).text;
+        return list.slice(list.indexOf(`id="R-${filed.reference}"`)).split("</li>")[0];
+      };
+      const card = await cardOf();
+      check("staff's card shows the reporter's picture and links to the host's confirmed accounts", card.includes(`src="/api/report/${filed.reference}/picture"`) && card.includes(`href="https://example.test/youtube/si${RUN}mia"`) && words(card).includes(`YouTube @si${RUN}mia`));
+      check('it has "Open this host\'s ID check in Stripe", a plain link built from the check\'s Stripe number', card.includes(`href="${stripeIdentityUrl(started.stripeSessionId)}"`) && words(card).includes("Open this host's ID check in Stripe") && words(card).includes("The host has agreed to the Identity Check Notice that allows this look."));
+      // A host who passed under the earlier notice has not agreed to this look yet: no link, until she ticks the box on her Hosting page (decision 19).
+      await db.delete(schema.agreementAcceptances).where(and(eq(schema.agreementAcceptances.userId, tom.id), eq(schema.agreementAcceptances.document, "identity-check-notice")));
+      const before = await cardOf();
+      check("for a host who has not agreed to the new notice, the card says so and has no link to Stripe", !before.includes("dashboard.stripe.com") && words(before).includes("do not open the picture of the identity check at Stripe"));
+      const hosting = (await send("/host", { jar: tomJar })).text;
+      check("her Hosting page asks for the new notice in its box, with the one tick", hosting.includes("data-host-box") && hosting.includes(`data-agreement="identity-check-notice@${noticeNow}"`) && words(hosting).includes("our team may look at your ID picture at Stripe"));
+      // The app pauses a host at the second such report. She must still be able to tick the box, or staff could never look.
+      await db.update(schema.user).set({ pausedAt: new Date(), pausedReason: "a check" }).where(eq(schema.user.id, tom.id));
+      const boxed = await press("/host", ["data-agreement=", 'name="sellerKind"'], { sellerKind: "private", hostAgreement: "on" }, tomJar);
+      const stillPaused = (await userOf(tom.id)).pausedAt !== null;
+      await db.update(schema.user).set({ pausedAt: null, pausedReason: null }).where(eq(schema.user.id, tom.id));
+      check("a paused host can tick the box all the same, and stays paused", noticeOf(boxed.to) === "Thank you. That is saved." && stillPaused, noticeOf(boxed.to));
+      check("once she has ticked it, the card has the link again", (await A.holdsIdentityNotice(tom.id, new Date())) && (await cardOf()).includes(`href="${stripeIdentityUrl(started.stripeSessionId)}"`));
+
+      // "The ID check was done by someone else" (decision 22).
+      const people = (await send("/admin/people", { jar: staffJar })).text;
+      check('staff\'s page has "The ID check was done by someone else" for this host', people.includes(`name="userId" value="${tom.id}"`) && words(people).includes("The ID check was done by someone else"));
+      const unsure = await press("/admin/people", [`name="userId" value="${tom.id}"`, "The ID check was done by someone else"], {}, staffJar);
+      check("without the tick nothing is changed", noticeOf(unsure.to) === "Tick the box to set an identity check aside. Nothing was changed." && (await I.identityState(tom.id)).passed && (await profileOf(tom.id)).status === "approved");
+      const pressed = await press("/admin/people", [`name="userId" value="${tom.id}"`, "The ID check was done by someone else"], { sure: "on" }, staffJar);
+      const state = await I.identityState(tom.id);
+      check("with it, the check is set aside and the page is suspended in the same press", noticeOf(pressed.to).startsWith("The identity check is set aside and the profile is suspended.") && (await checksOf(tom.id))[0].status === I.SET_ASIDE && (await profileOf(tom.id)).status === "suspended" && (await P.publicProfile(handle)) === null, noticeOf(pressed.to));
+      check("it no longer counts as passed, nor as a used try", !state.passed && state.checkId === null && state.triesLeft === I.IDENTITY_TRIES && !(await I.verifiedAmong([tom.id])).has(tom.id));
+      const told = await emailsTo(tom.email, "Your Connect host page has been suspended");
+      check("the host is emailed why: the check was done by someone other than the person customers see", told.length === 1 && told[0].includes("The identity check for this page was done by someone other than the person customers see on its calls."));
+      check("both steps are in the admins' record", (await actionsOn(tom.id, "identity check set aside")) === 1 && (await actionsOn(tom.id, "profile suspended")) === 1);
+      // Stripe is asked how her checks stand: the check that was set aside is not read again.
+      await I.refreshIdentity(tom.id);
+      const late = await I.saveIdentityResult(db, started.id, { status: "verified", adult: true, verifiedName: "Tom Manager", checkedAt: new Date() });
+      check("the old result does not come back: not when Stripe is asked again, and not from an answer that arrives late", !late && (await checksOf(tom.id))[0].status === I.SET_ASIDE && !(await I.identityState(tom.id)).passed);
+      check("staff cannot approve the page while nobody has passed", /has not passed the identity check yet/.test((await refused(P.decideProfile({ userId: tom.id, decision: "approved", by: admin.id, seen: { displayName: "Mia Cooks", about: "" } }))) ?? "") && (await profileOf(tom.id)).status === "suspended");
+      // The creator takes the check herself, on the same account.
+      const again = await press("/identity", ['name="own"'], { own: "on" }, tomJar);
+      const checks = await checksOf(tom.id);
+      check("the check can be taken again", /^https:\/\/verify\.stripe\.com\//.test(again.to) && checks.length === 2 && checks[1].status === "started" && checks[0].status === I.SET_ASIDE);
+      // A page of staff's that was opened before she passed shows no ID result beside "Approve".
+      const approveRow = [`name="userId" value="${tom.id}"`, 'value="approved"'];
+      const rowBefore = (await send("/admin/people", { jar: staffJar })).text;
+      await db.update(schema.identityChecks).set({ status: "verified", adult: true, verifiedName: "Mia Creator", checkedAt: new Date() }).where(eq(schema.identityChecks.id, checks[1].id));
+      const unseen = await press("/admin/people", approveRow, { decision: "approved", seenIdentity: "" }, staffJar);
+      check("staff cannot approve on an ID result their page never showed", words(rowBefore).includes("Identity not confirmed: this profile cannot be approved until it is.") && /identity result changed while you were looking at it/.test(noticeOf(unseen.to)) && (await profileOf(tom.id)).status === "suspended", noticeOf(unseen.to));
+      const silent = await press("/admin/people", approveRow, { decision: "approved", seenIdentity: null }, staffJar);
+      check("nor from a form that does not say which result it showed", /identity result changed while you were looking at it/.test(noticeOf(silent.to)) && (await profileOf(tom.id)).status === "suspended", noticeOf(silent.to));
+      const rowNow = (await send("/admin/people", { jar: staffJar })).text;
+      const approved = await press("/admin/people", approveRow, { decision: "approved" }, staffJar);
+      check('the page then shows whose ID passed, beside "Approve", and the approval goes through', words(rowNow).includes("Identity confirmed. Name on the ID: Mia Creator.") && noticeOf(approved.to) === "The profile is approved and public.", noticeOf(approved.to));
+      check("once she has passed herself, staff approve the page by hand, and it is up again", (await I.identityState(tom.id)).verifiedName === "Mia Creator" && (await profileOf(tom.id)).status === "approved" && (await P.publicProfile(handle)) !== null);
+      // A page left open from before: it still names the check that was set aside. It must not touch her own check or her page.
+      const old = await press("/admin/people", [`name="userId" value="${tom.id}"`, "The ID check was done by someone else"], { sure: "on", seenIdentity: started.id }, staffJar);
+      check("a page left open from before her own check changes nothing: her check stays passed and her page stays up", /changed while you were looking at it\. Nothing was changed/.test(noticeOf(old.to)) && (await I.identityState(tom.id)).verifiedName === "Mia Creator" && (await profileOf(tom.id)).status === "approved" && (await emailsTo(tom.email, "Your Connect host page has been suspended")).length === 1, noticeOf(old.to));
+      // Someone who started a second check while the first was still being looked at can have passed twice.
+      const twice = await hostPerson("t11");
+      await db.insert(schema.identityChecks).values([
+        { userId: twice.id, stripeSessionId: `vs_standincheck_${RUN}_a`, status: "verified", adult: true, verifiedName: "Tom First", checkedAt: new Date(), createdAt: new Date(Date.now() - DAY) },
+        { userId: twice.id, stripeSessionId: `vs_standincheck_${RUN}_b`, status: "verified", adult: true, verifiedName: "Tom Second", checkedAt: new Date() },
+      ]);
+      const asideForm = [`name="userId" value="${twice.id}"`, "The ID check was done by someone else"];
+      const one = await press("/admin/people", asideForm, { sure: "on" }, staffJar);
+      const left = await I.identityState(twice.id);
+      check("with two passed checks, staff are told that another one remains, and not that the check can be taken again", noticeOf(one.to).includes("The host was emailed the reason.") && noticeOf(one.to).includes("This person has another passed check") && !noticeOf(one.to).includes("The check can be taken again") && left.passed && left.verifiedName === "Tom First" && (await profileOf(twice.id)).status === "suspended", noticeOf(one.to).slice(0, 200));
+      const two = await press("/admin/people", asideForm, { sure: "on" }, staffJar);
+      check("the second press finds the page suspended already: staff are told that no second email went out", noticeOf(two.to).includes("The page was suspended already, so the host was not emailed again") && !noticeOf(two.to).includes("The host was emailed the reason.") && (await emailsTo(twice.email, "Your Connect host page has been suspended")).length === 1, noticeOf(two.to).slice(0, 200));
+      check("the same button, pressed again from the page as it is now, sets that one aside too", noticeOf(two.to).includes("The check can be taken again") && !(await I.identityState(twice.id)).passed && (await actionsOn(twice.id, "identity check set aside")) === 2, noticeOf(two.to).slice(0, 120));
+      const none = await hostPerson("n11");
+      check("for a host with no passed check, nothing is set aside", (await I.setIdentityAside({ userId: none.id, adminId: admin.id, checkId: randomUUID() })) === 0 && (await I.setIdentityAside({ userId: none.id, adminId: admin.id, checkId: checks[1].id })) === 0 && (await actionsOn(none.id, "identity check set aside")) === 0);
+    }
   } catch (error) {
     // Said here, before the clean-up: an error of the clean-up must not hide what went wrong.
     console.error(error);
@@ -666,6 +876,18 @@ async function main() {
     for (const { id } of left) await releasePayment({ paymentId: id, note: "Released by the stand-in check." }).catch(() => null);
     await db.delete(schema.messages).where(inArray(schema.messages.userId, ids));
     await db.delete(schema.emailOutbox).where(like(schema.emailOutbox.to, `standincheck-${RUN}-%`));
+    // Part 2: the checks begun at Stripe are cancelled there; the accounts, photos, checks and agreement lines of this run go.
+    for (const one of await db.select({ stripeSessionId: schema.identityChecks.stripeSessionId }).from(schema.identityChecks).where(inArray(schema.identityChecks.userId, ids))) {
+      if (one.stripeSessionId.startsWith("vs_1")) await stripe().identity.verificationSessions.cancel(one.stripeSessionId).catch(() => null);
+    }
+    await db.delete(schema.identityChecks).where(inArray(schema.identityChecks.userId, ids));
+    await db.delete(schema.agreementAcceptances).where(inArray(schema.agreementAcceptances.userId, ids));
+    await db.delete(schema.socialAccounts).where(inArray(schema.socialAccounts.userId, ids));
+    await db.delete(schema.hostPhotos).where(inArray(schema.hostPhotos.userId, ids));
+    if (signedUp.length > 0) {
+      await db.delete(schema.session).where(inArray(schema.session.userId, signedUp));
+      await db.delete(schema.verification).where(like(schema.verification.identifier, `%standincheck-${RUN}-%`));
+    }
     // The emails to the test admin about this run's reports and pauses.
     const mine = await db.select({ id: schema.reports.id, reference: schema.reports.reference }).from(schema.reports).where(or(inArray(schema.reports.reporterId, ids), inArray(schema.reports.reportedId, ids)));
     for (const one of mine) await db.delete(schema.emailOutbox).where(like(schema.emailOutbox.dedupeKey, `report:${one.id}:%`));

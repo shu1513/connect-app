@@ -74,3 +74,11 @@ export const STAND_IN_WORDS = {
   buttonConfirmed: "Someone else took this call",
   buttonNotConfirmed: "The host took this call",
 } as const;
+
+/** Where one identity check is shown in Stripe's dashboard: in its test area unless Connect runs with a live key. */
+export function stripeIdentityUrl(stripeSessionId: string, live: boolean = isLiveKey(process.env.STRIPE_SECRET_KEY)): string {
+  return `https://dashboard.stripe.com/${live ? "" : "test/"}identity/verification-sessions/${encodeURIComponent(stripeSessionId)}`;
+}
+
+/** Every key that is not a test key is a live one, a restricted live key ("rk_live_…") too: what src/lib/payments/stripe.ts goes by. */
+export const isLiveKey = (key: string | undefined): boolean => Boolean(key) && !key!.includes("_test_");

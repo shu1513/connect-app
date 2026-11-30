@@ -105,7 +105,7 @@ export function cardTermsWords(totalCents: number): string {
 export const CONFIRM_ID_FIRST = {
   title: "One thing first",
   words: (reason: "free" | "host", hostName: string) =>
-    `${reason === "free" ? "Before your first free call, please confirm who you are" : `${hostName} only takes calls from people who have confirmed their ID. Please confirm who you are`}: a photo of your ID and a selfie on Stripe's own pages, which we never see. It takes a couple of minutes and is needed once.`,
+    `${reason === "free" ? "Before your first free call, please confirm who you are" : `${hostName} only takes calls from people who have confirmed their ID. Please confirm who you are`}: a photo of your ID and a selfie on Stripe's own pages. We never receive the photos. It takes a couple of minutes and is needed once.`,
   small: (hostName: string) => `${hostName} will see only that your ID is confirmed, never your ID or the name on it.`,
   button: "Confirm who I am",
 } as const;

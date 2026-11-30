@@ -873,7 +873,8 @@ async function main() {
       const form = await page(`/report?message=${place}`, olga.jar);
       check("the link leads to the report form, for that message", his.html.includes(`/report?message=${place}`) && form.status === 200 && form.html.includes('name="context" value="message"') && form.html.includes(`value="${messagePlaceText(quiet, theirs.at(-1)!)}"`));
       const made = await createReport({ reporterId: olga.id, context: "message", contextId: messagePlaceText(quiet, theirs.at(-1)!), reason: "other", text: "", now: new Date() });
-      const receipt = await page(`/report/saved/${made.reference}`, olga.jar);
+      // (The page has its "Block" button when the block that follows a report did not go through cleanly; the report's own step then leads to this address.)
+      const receipt = await page(`/report/saved/${made.reference}?block=1`, olga.jar);
       check("the reporter can open the receipt of her report, with its number and a Block button that names only the report", receipt.status === 200 && receipt.html.includes(`data-report-receipt="${made.reference}"`) && receipt.words.includes(`R-${made.reference}`) && receipt.html.includes("data-block-reported") && receipt.html.includes(`name="reference" value="${made.reference}"`) && !receipt.html.includes(hana.id));
       check("nobody else can, and a number that is no report gives Not found", (await page(`/report/saved/${made.reference}`, hana.jar)).status === 404 && (await page(`/report/saved/${made.reference}`, cory.jar)).status === 404 && (await page("/report/saved/999999999", olga.jar)).status === 404 && (await page("/report/saved/x", olga.jar)).status === 404);
       check("the receipt needs a login", [302, 303, 307].includes((await page(`/report/saved/${made.reference}`)).status));

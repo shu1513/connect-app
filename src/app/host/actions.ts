@@ -149,9 +149,12 @@ export async function saveProfile(formData: FormData) {
   back(notice);
 }
 
-/** The box at the top of the Hosting page: a host accepts the Host Agreement and says business or private (plans/46, decision 8). */
+/**
+ * The box at the top of the Hosting page: a host accepts the Host Agreement and says business or private (plans/46, decision 8).
+ * Also for a paused account, the one step on this page that is: see `answerHostBox`.
+ */
 export async function answerHostBoxAction(formData: FormData) {
-  const user = await requireActiveUser();
+  const user = await requireUser();
   let notice: string;
   try {
     await answerHostBox(user.id, { sellerKind: String(formData.get("sellerKind") ?? ""), agreements: formData.get("hostAgreement") === "on" ? readShown(formData.get("shown")) : null });

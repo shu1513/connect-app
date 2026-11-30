@@ -9,7 +9,7 @@ import { useWatch } from "@/lib/here";
 import { useOpening } from "@/lib/opening";
 import { isStart } from "@/lib/opening-rules";
 import { blockSent } from "@/lib/requests-fresh";
-import { isBlocked, isReportForm, isReportSent, receiptOf, reportPlace } from "@/lib/room-rules";
+import { isBlocked, isReportForm, isReportSent, pictureOf, receiptOf, reportPlace } from "@/lib/room-rules";
 import { openWebsite } from "@/lib/website";
 import { BackLink, Button, Card, Field, Loading, Notice, Page, Problem, Title, Words } from "@/ui/pieces";
 import { type, useColors } from "@/ui/theme";
@@ -23,6 +23,10 @@ import { type, useColors } from "@/ui/theme";
  * When that block did not go through cleanly, the thank-you comes with a receipt: the report's number
  * stays in the sentence, and a "Block" button blocks the person that report was about, or tries again
  * (plans/45-phone-apps/17b-messages-between-two-people.md, decision 14). It never makes a second report.
+ *
+ * The thank-you also has "Add a picture on the website" (plans/62-stand-in-hosts.md, part 2, decision 17): it
+ * opens the report's own page in the phone's browser, where one picture can be added. The app itself takes no
+ * picture, and a call's screen stays blacked out for screenshots.
  *
  * "Done" leads on from where the report was made (`afterReport`): after a report about a call to that
  * call's results, where it can still be rated (plans/45-phone-apps/10-after-a-call.md, decision 3a);
@@ -50,7 +54,7 @@ function ReportForm({ from, quote }: { from: ReturnType<typeof reportPlace>; quo
   const [text, setText] = useState("");
   const [sending, setSending] = useState(false);
   const [said, setSaid] = useState<string | null>(null);
-  const [done, setDone] = useState<{ notice: string; receipt: AppReportSent["receipt"] } | null>(null);
+  const [done, setDone] = useState<{ notice: string; receipt: AppReportSent["receipt"]; picture: AppReportSent["picture"] } | null>(null);
   /** The "Block" button of a receipt: what it answered, and whether it or "Done" is under way. */
   const [blocked, setBlocked] = useState<string | null>(null);
   const [after, setAfter] = useState<"block" | "done" | null>(null);
@@ -103,7 +107,7 @@ function ReportForm({ from, quote }: { from: ReturnType<typeof reportPlace>; quo
     // without a fresh reading, whatever becomes of the answer.
     blockSent();
     const answer = await ask<AppReportSent>("/api/app/report", { body: { place, id: placeId, reason: reason ?? "", text } });
-    if (answer.ok && isReportSent(answer.data)) setDone({ notice: answer.data.notice, receipt: receiptOf(answer.data) });
+    if (answer.ok && isReportSent(answer.data)) setDone({ notice: answer.data.notice, receipt: receiptOf(answer.data), picture: pictureOf(answer.data) });
     // Not taken, in the form's own sentence; or not reached. What was typed stays.
     else setSaid(answer.ok ? UNREACHABLE : answer.message);
     busy.current = false;
@@ -166,9 +170,11 @@ function ReportForm({ from, quote }: { from: ReturnType<typeof reportPlace>; quo
 
   if (done) {
     const receipt = done.receipt;
+    const picture = done.picture;
     return (
       <Page>
         <Notice>{done.notice}</Notice>
+        {picture ? <Button label={picture.button} kind="plain" disabled={after !== null} onPress={() => void openWebsite(picture.href)} /> : null}
         {receipt ? (
           <>
             <Words soft>{receipt.words}</Words>

@@ -45,15 +45,22 @@ export type DocumentVersion = {
 export const NOTICE_DAYS = 30;
 
 const first = (): DocumentVersion[] => [{ version: "2026-11-20", effectiveFrom: "2026-11-20", addedOn: "2026-11-20", draft: true, summary: "" }];
+/**
+ * The second draft of five documents (plans/62-stand-in-hosts.md, part 2, decision 18): one still picture of a call
+ * may be sent to Connect with a report, and staff may look at a host's ID picture at Stripe after a report that
+ * someone else took a call. A draft follows a draft, so it takes effect on the day it is added: nothing was in force.
+ */
+const second = (summary: string): DocumentVersion[] => [...first(), { version: "2026-11-30", effectiveFrom: "2026-11-30", addedOn: "2026-11-30", draft: true, summary }];
+const ONE_PICTURE = "You may now take one still picture of a call and send it only to Connect with a report.";
 
 export const DOCUMENTS: Record<DocumentName, { title: string; path: string; versions: DocumentVersion[] }> = {
-  "terms-of-service": { title: "Terms of Service", path: "/terms", versions: first() },
+  "terms-of-service": { title: "Terms of Service", path: "/terms", versions: second(`Section 7.2: ${ONE_PICTURE} Not for a report about someone under 18 or about nudity or sexual content. Only our staff see it, and it is deleted 30 days after the report is closed.`) },
   "payment-terms": { title: "Payment Terms", path: "/payment-terms", versions: first() },
-  "community-rules": { title: "Community Rules", path: "/rules", versions: first() },
-  "host-agreement": { title: "Host Agreement", path: "/host-agreement", versions: first() },
-  "privacy-policy": { title: "Privacy Policy", path: "/privacy", versions: first() },
+  "community-rules": { title: "Community Rules", path: "/rules", versions: second(`Rule 7: ${ONE_PICTURE}`) },
+  "host-agreement": { title: "Host Agreement", path: "/host-agreement", versions: second(`Section 4.8: ${ONE_PICTURE} A customer may send us such a picture of a call with you.`) },
+  "privacy-policy": { title: "Privacy Policy", path: "/privacy", versions: second("A picture you add to a report: what it is, that only our staff see it, and that it is deleted 30 days after the report is closed. And that our staff may look at a host's ID picture at Stripe when a customer reports that someone else took that host's call.") },
   "copyright-policy": { title: "Copyright and Content Complaints Policy", path: "/copyright", versions: first() },
-  "identity-check-notice": { title: "Identity Check Notice", path: "/identity-notice", versions: first() },
+  "identity-check-notice": { title: "Identity Check Notice", path: "/identity-notice", versions: second("Section 3: our staff may look at a host's ID pictures at Stripe when a customer reports that someone else took a call of that host. Section 6: before the check you tick a box that you are doing it yourself, with your own ID.") },
 };
 
 export function isDocumentName(name: string): name is DocumentName {

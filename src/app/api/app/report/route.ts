@@ -5,6 +5,7 @@ import { isUuid } from "@/lib/booking/rules";
 import { errorSummary } from "@/lib/email";
 import { messagePlace } from "@/lib/safety/kept-messages";
 import { sendReportFor } from "@/lib/safety/report-form";
+import { REPORT_PICTURE_WORDS, takesPicture } from "@/lib/safety/report-picture";
 import { REPORT_WORDS } from "@/lib/safety/report-words";
 import { ReportError, REQUEST_NOT_FOUND } from "@/lib/safety/reports";
 
@@ -57,7 +58,10 @@ export async function POST(request: Request) {
     const { notice, receipt, reference } = await sendReportFor(asked.person!.id, { context: given.place, contextId: given.id, reason: given.reason, text: typeof given.text === "string" ? given.text : "" }, new Date());
     // Where the website would show its receipt (the block that follows a report did not go through cleanly), the
     // app gets the same: the report's number, and the words of the button that blocks the person it was about.
-    const body: AppReportSent = { notice, receipt: receipt ? { reference, words: REPORT_WORDS.receiptBlock, button: REPORT_WORDS.receiptBlockButton } : null };
+    // And the button "Add a picture on the website", which opens the report's own page in the phone's browser
+    // (plans/62-stand-in-hosts.md, part 2, decision 17). Not for the two reasons that take no picture.
+    const picture = takesPicture({ context: given.place, reason: given.reason }) ? { button: REPORT_PICTURE_WORDS.onWebsite, href: `/report/saved/${reference}` } : null;
+    const body: AppReportSent = { notice, receipt: receipt ? { reference, words: REPORT_WORDS.receiptBlock, button: REPORT_WORDS.receiptBlockButton } : null, picture };
     return answer(body);
   } catch (error) {
     // Not taken, in the form's own sentence ("Choose a reason.", "Call not found.", the day's limit).

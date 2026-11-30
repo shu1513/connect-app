@@ -10,9 +10,10 @@ import { readNotice } from "@/lib/notice";
 import { photoStates } from "@/lib/profiles/photo";
 import { unansweredRequests } from "@/lib/refunds/requests";
 import { AUTO_PAUSE } from "@/lib/safety/auto-pause-rules";
+import { REPORT_PICTURE_DAYS, reportsWithPicture } from "@/lib/safety/report-picture";
 import { reportedBackWords } from "@/lib/safety/report-words";
 import { openReports, REPORT_REASONS } from "@/lib/safety/reports";
-import { standInCard } from "@/lib/safety/stand-in";
+import { standInCard, standInCompare } from "@/lib/safety/stand-in";
 import { STAND_IN, STAND_IN_WORDS } from "@/lib/safety/stand-in-words";
 import { switches } from "@/lib/safety/switches";
 import { RULES } from "@/lib/terms";
@@ -60,6 +61,10 @@ export default async function AdminReportsPage(props: PageProps<"/admin/reports"
   // together and where the call's money stands, worked out now, when the card is opened.
   const opened = new Date();
   const standIns = new Map(await Promise.all(reports.filter(({ report }) => report.reason === STAND_IN).map(async ({ report }) => [report.id, await standInCard(report.contextId, opened)] as const)));
+  // Part 2, decision 20: the three things to compare. The picture the reporter added (any report about a person may
+  // have one), the host's confirmed accounts, and a link to her identity check in Stripe's own dashboard.
+  const withPicture = await reportsWithPicture(reports.map(({ report }) => report.id));
+  const compares = new Map(await Promise.all(reports.filter(({ report }) => report.reason === STAND_IN).map(async ({ report }) => [report.id, await standInCompare(report.reportedId, opened)] as const)));
   const requests = await unansweredRequests();
   const people = requests.length > 0 ? await db.select({ id: schema.user.id, name: schema.user.name }).from(schema.user) : [];
   const nameOf = new Map(people.map((person) => [person.id, person.name]));
@@ -147,6 +152,7 @@ export default async function AdminReportsPage(props: PageProps<"/admin/reports"
             // The two have reported each other: said, so the reader knows the story has two sides (plans/51, decision 26).
             const bothWays = reportedBackWords(reportedBack, { reporter: reporterName, reported: reported?.name ?? "the person reported" });
             const standIn = report.reason === STAND_IN ? (standIns.get(report.id) ?? null) : null;
+            const compare = report.reason === STAND_IN ? (compares.get(report.id) ?? null) : null;
             return (
               <li key={report.id} id={`R-${report.reference}`} className={`rounded border p-4 text-sm ${report.urgent ? "border-red-600" : "border-neutral-400"}`}>
                 <p className="font-medium">
@@ -253,6 +259,57 @@ export default async function AdminReportsPage(props: PageProps<"/admin/reports"
                     {standIn.takenCents > 0 && ` ${formatMoney(standIn.takenCents)} was already taken. It stays taken until you decide: "${STAND_IN_WORDS.buttonConfirmed}" gives all of it back.`}{" "}
                     A report of the host about this customer changes nothing here.
                   </p>
+                )}
+                {withPicture.has(report.id) && (
+                  <div className="mt-2" data-report-picture>
+                    <p className="opacity-70">
+                      The reporter added this picture. Only staff see it. It is deleted {REPORT_PICTURE_DAYS} days after the report is closed, and is never matched with a face by a
+                      machine.
+                    </p>
+                    <a href={`/api/report/${report.reference}/picture`} target="_blank" rel="noopener noreferrer">
+                      {/* eslint-disable-next-line @next/next/no-img-element -- the framework's picture component would make and keep copies of its own */}
+                      <img src={`/api/report/${report.reference}/picture`} alt="The picture the reporter added" className="mt-1 max-h-80 max-w-full rounded border border-neutral-400" />
+                    </a>
+                  </div>
+                )}
+                {compare && (
+                  <div className="mt-2" data-stand-in-compare>
+                    <p className="font-medium">To compare: {withPicture.has(report.id) ? "the reporter's picture above" : "the reporter's picture, if one is added (none yet)"}, the host&apos;s public accounts, and the picture of the host&apos;s identity check at Stripe.</p>
+                    <p className="mt-1">
+                      Confirmed accounts:{" "}
+                      {compare.accounts.length === 0
+                        ? "none."
+                        : compare.accounts.map((account, index) => (
+                            <span key={account.url}>
+                              {index > 0 && ", "}
+                              <a href={account.url} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">
+                                {account.label}
+                              </a>
+                            </span>
+                          ))}
+                    </p>
+                    <p className="mt-1">
+                      {!compare.idCheckUrl ? (
+                        "This host has no passed identity check."
+                      ) : compare.agreed ? (
+                        <>
+                          The host has agreed to the Identity Check Notice that allows this look.{" "}
+                          <a href={compare.idCheckUrl} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2" data-id-check-link>
+                            Open this host&apos;s ID check in Stripe
+                          </a>
+                        </>
+                      ) : (
+                        "The host has not agreed to the new Identity Check Notice yet (the box on the Hosting page): do not open the picture of the identity check at Stripe."
+                      )}
+                    </p>
+                    <p className="mt-1 opacity-70">
+                      If the page is run by someone else:{" "}
+                      <Link href="/admin/people#stand-in" className="underline underline-offset-2">
+                        take an account off the profile, or set the identity check aside
+                      </Link>
+                      .
+                    </p>
+                  </div>
                 )}
                 {snapshot.booking?.id && !snapshot.call?.id && (
                   <p className="mt-1">

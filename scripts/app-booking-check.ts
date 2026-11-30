@@ -693,15 +693,27 @@ async function main() {
       const acceptedLines = () => db.select().from(schema.agreementAcceptances).where(and(eq(schema.agreementAcceptances.userId, fresh.id), eq(schema.agreementAcceptances.document, "identity-check-notice")));
       // Pressing the button is the agreement, and the app must say which notice it showed.
       for (const [label, body] of [
-        ["without saying which notice it showed", {}],
-        ["naming an older version of the notice", { agreements: [{ name: "identity-check-notice", version: "2020-01-01" }] }],
-        ["naming another document", { agreements: [{ name: "terms-of-service", version: due.version }] }],
+        ["without saying which notice it showed", { own: true }],
+        ["naming an older version of the notice", { own: true, agreements: [{ name: "identity-check-notice", version: "2020-01-01" }] }],
+        ["naming another document", { own: true, agreements: [{ name: "terms-of-service", version: due.version }] }],
       ] as const) {
         const tried = await asApp("/api/app/identity/start", { jar: fresh.jar, body });
         check(`a check is not started ${label}: refused in the website's sentence, with no check of this person's and no line of agreement written down`, refusal(tried) === "not_valid" && sentence(tried) === "These documents have changed since this page was opened. Please read them again." && (await db.select().from(schema.identityChecks).where(eq(schema.identityChecks.userId, fresh.id))).length === 0 && (await acceptedLines()).length === 0, `${tried.status} ${tried.text.slice(0, 120)}`);
       }
-      check("it has exactly the parts the app knows, and is not kept on the way", keys(before.body) === "button,notice,passed,pending,small,title,tries,words" && keys(before.body?.notice) === "agree,blocks,href,name,open,title,version" && String(before.reply.headers["cache-control"]).includes("no-store"));
-      const started = await asApp("/api/app/identity/start", { jar: fresh.jar, body: { agreements: agreed } });
+      check("it has exactly the parts the app knows, and is not kept on the way", keys(before.body) === "button,notice,own,passed,pending,small,title,tries,words" && keys(before.body?.notice) === "agree,blocks,href,name,open,title,version" && String(before.reply.headers["cache-control"]).includes("no-store"));
+      // The box above the button (plans/62-stand-in-hosts.md, part 2, decision 23): "I am doing this check myself, with my own ID."
+      check("it has the sentence of the box that must be ticked first, and the notice in effect holds that sentence", before.body?.own === "I am doing this check myself, with my own ID. If I host calls, I am the person customers will see on them. If someone else manages my page, they must hand this step to me." && (textOf("identity-check-notice", due.version) ?? "").replace(/\s+/g, " ").includes(before.body.own));
+      // A copy of the app from before the box sends no `own` at all, and has no box to tick: it is told to update.
+      const fromBefore = await asApp("/api/app/identity/start", { jar: fresh.jar, body: { agreements: agreed } });
+      check("a copy of the app from before the box is told to update, and nothing is started or written down", refusal(fromBefore) === "update_needed" && (await db.select().from(schema.identityChecks).where(eq(schema.identityChecks.userId, fresh.id))).length === 0 && (await acceptedLines()).length === 0, `${fromBefore.status} ${fromBefore.text.slice(0, 120)}`);
+      for (const [label, body] of [
+        ["without the tick", { agreements: agreed, own: false }],
+        ["with a tick that is not a plain yes", { agreements: agreed, own: "true" }],
+      ] as const) {
+        const tried = await asApp("/api/app/identity/start", { jar: fresh.jar, body });
+        check(`a check is not started ${label}: refused in the website's sentence, with no check and no line of agreement written down`, refusal(tried) === "not_valid" && sentence(tried) === "Please tick the box first: this check must be your own, with your own ID." && (await db.select().from(schema.identityChecks).where(eq(schema.identityChecks.userId, fresh.id))).length === 0 && (await acceptedLines()).length === 0, `${tried.status} ${tried.text.slice(0, 120)}`);
+      }
+      const started = await asApp("/api/app/identity/start", { jar: fresh.jar, body: { agreements: agreed, own: true } });
       const url = (started.json as AppIdentityStart | null)?.url ?? "";
       const checks = await db.select().from(schema.identityChecks).where(eq(schema.identityChecks.userId, fresh.id));
       check("starting it answers with Stripe's own page, and the check is this person's", started.status === 200 && keys(started.json) === "url" && new URL(url).protocol === "https:" && new URL(url).hostname.endsWith(".stripe.com") && checks.length === 1 && checks[0].status === "started", `${started.status} ${keys(started.json)}`);
@@ -727,7 +739,7 @@ async function main() {
       await db.update(schema.identityChecks).set({ status: "verified", adult: true }).where(eq(schema.identityChecks.userId, fresh.id));
       const passed = await read(fresh.jar);
       check("passed: it says so, and offers nothing more", passed.body?.passed === true && passed.body.words.length === 1 && passed.body.words[0] === "Done. Your identity is confirmed." && passed.body.button === null && passed.body.tries === null && passed.body.notice === null);
-      check("a check cannot be started again after passing", sentence(await asApp("/api/app/identity/start", { jar: fresh.jar, body: { agreements: agreed } })) === "You have already passed the identity check.");
+      check("a check cannot be started again after passing", sentence(await asApp("/api/app/identity/start", { jar: fresh.jar, body: { agreements: agreed, own: true } })) === "You have already passed the identity check.");
       const s = await summary(maya.handle, nextFree(), fresh.jar);
       check("and the summary of a free call now opens for them", s.body?.kind === "ok");
       // Out of tries.
@@ -736,11 +748,11 @@ async function main() {
       // (Their checks are not at Stripe, so asking Stripe about them fails, and what is known stays.)
       const out = await read(spent.jar);
       check("out of tries: it says to write to us, and offers no button", out.body?.passed === false && out.body.button === null && out.body.tries === null && out.body.notice === null && out.body.words.includes("You have used all 3 tries. Please write to us."), JSON.stringify(out.body).slice(0, 200));
-      check("and none can be started", sentence(await asApp("/api/app/identity/start", { jar: spent.jar, body: { agreements: agreed } })) === "You have used all your tries. Please write to us.");
+      check("and none can be started", sentence(await asApp("/api/app/identity/start", { jar: spent.jar, body: { agreements: agreed, own: true } })) === "You have used all your tries. Please write to us.");
       // A paused account (an "under 18" result pauses it) is told so, and is offered no check.
       await db.update(schema.user).set({ pausedAt: now }).where(eq(schema.user.id, spent.id));
       check("a paused account is told that it is paused, not where the check stands", refusal((await read(spent.jar)).reply) === "paused");
-      check("and a paused account starts no check", refusal(await asApp("/api/app/identity/start", { jar: spent.jar, body: { agreements: agreed } })) === "paused");
+      check("and a paused account starts no check", refusal(await asApp("/api/app/identity/start", { jar: spent.jar, body: { agreements: agreed, own: true } })) === "paused");
       await db.update(schema.user).set({ pausedAt: null }).where(eq(schema.user.id, spent.id));
       // Cancel the open check at Stripe, so nothing of this run stays open there.
       await stripe().identity.verificationSessions.cancel(checks[0].stripeSessionId).catch(() => undefined);

@@ -80,6 +80,10 @@ export default async function IdentityPage(props: PageProps<"/identity">) {
                 </p>
                 <LegalText blocks={noticeBlocks} />
               </section>
+              <label className="mt-3 flex items-start gap-2 text-sm" data-identity-own>
+                <input type="checkbox" name="own" required className="mt-1" />
+                <span>{IDENTITY_WORDS.own}</span>
+              </label>
               <p className="mt-3 text-sm">
                 {IDENTITY_WORDS.agree}
               </p>

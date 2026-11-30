@@ -61,7 +61,7 @@ async function main() {
       check("with the versions in effect it answers that it is done", first === "done");
       const lines = await linesOf(ann.id);
       const after = await userNow(ann.id);
-      check("finishing sign-up writes one line for each of the three documents, as a sign-up", lines.length === 3 && lines.every((line) => line.occasion === "sign_up" && line.version === "2026-11-20") && lines.map((line) => line.document).sort().join() === "community-rules,payment-terms,terms-of-service", JSON.stringify(lines.map((l) => [l.document, l.version, l.occasion])));
+      check("finishing sign-up writes one line for each of the three documents, as a sign-up", lines.length === 3 && lines.every((line) => line.occasion === "sign_up" && line.version === shownNow("sign_up", now)[line.document]) && lines.map((line) => line.document).sort().join() === "community-rules,payment-terms,terms-of-service", JSON.stringify(lines.map((l) => [l.document, l.version, l.occasion])));
       check("and the stamp, the moment, 18 or older and the time zone on the person's own line, in the same step", after.termsVersion === R.generalStamp(now) && after.termsAcceptedAt?.getTime() === now.getTime() && after.adultConfirmedAt?.getTime() === now.getTime() && after.timeZone === "America/New_York");
       check("every line carries the same moment", lines.every((line) => line.acceptedAt.getTime() === now.getTime()));
 
@@ -82,6 +82,8 @@ async function main() {
       const now = new Date();
       await A.acceptGeneralAgreements({ userId: bob.id, shown: shownNow("sign_up"), timeZone: "UTC", now });
       const before = R.generalStamp(now);
+      // The versions in effect before the made-up one: what an old page showed.
+      const shownBefore = shownNow("sign_up", now);
       const day = (offsetDays: number) => new Date(now.getTime() + offsetDays * DAY).toISOString().slice(0, 10);
       const versions = R.DOCUMENTS["terms-of-service"].versions;
       const texts = R.TEXTS["terms-of-service"];
@@ -90,16 +92,16 @@ async function main() {
       versions.push(next);
       texts[next.version] = "# Terms of Service\n\nA version made up for this check.";
       try {
-        check("a version whose day has not come changes nothing yet: the stamp stays, and it is named as coming", R.generalStamp(now) === before && R.comingVersion("terms-of-service", now)?.version === "2099-01-01" && R.currentVersion("terms-of-service", now).version === "2026-11-20");
+        check("a version whose day has not come changes nothing yet: the stamp stays, and it is named as coming", R.generalStamp(now) === before && R.comingVersion("terms-of-service", now)?.version === "2099-01-01" && R.currentVersion("terms-of-service", now).version === shownBefore["terms-of-service"]);
         // Its day is today. (The first version's own day is the day these documents were written, so a day before that would not do.)
         next.effectiveFrom = day(0);
         check("from its day the stamp is another one, so the person is asked again", R.generalStamp(now) !== before && (await userNow(bob.id)).termsVersion === before);
-        check("the versions the old page showed are refused now", (await A.acceptGeneralAgreements({ userId: bob.id, shown: { "terms-of-service": "2026-11-20", "payment-terms": "2026-11-20", "community-rules": "2026-11-20" }, timeZone: "UTC", now })) === "changed");
+        check("the versions the old page showed are refused now", (await A.acceptGeneralAgreements({ userId: bob.id, shown: shownBefore, timeZone: "UTC", now })) === "changed");
         const later = new Date(now.getTime() + 60_000);
         await A.acceptGeneralAgreements({ userId: bob.id, shown: shownNow("sign_up", later), timeZone: "UTC", now: later });
         const lines = await linesOf(bob.id);
         const added = lines.filter((line) => line.version === "2099-01-01");
-        check("accepting it adds one line for the new version, as a new version, and keeps the three old lines with their moment", lines.length === 4 && added.length === 1 && added[0].document === "terms-of-service" && added[0].occasion === "new_version" && lines.filter((line) => line.version === "2026-11-20").every((line) => line.acceptedAt.getTime() === now.getTime() && line.occasion === "sign_up"));
+        check("accepting it adds one line for the new version, as a new version, and keeps the three old lines with their moment", lines.length === 4 && added.length === 1 && added[0].document === "terms-of-service" && added[0].occasion === "new_version" && lines.filter((line) => line.version !== "2099-01-01").every((line) => line.acceptedAt.getTime() === now.getTime() && line.occasion === "sign_up"));
         const after = await userNow(bob.id);
         check("the stamp is the new one, and the day they first said 18 or older stays", after.termsVersion === R.generalStamp(later) && after.adultConfirmedAt?.getTime() === now.getTime() && after.termsAcceptedAt?.getTime() === later.getTime());
       } finally {
@@ -134,6 +136,22 @@ async function main() {
       const oldLines = await linesOf(old.id);
       check("answering it writes her line and her answer", oldLines.length === 1 && oldLines[0].occasion === "host_new_version" && (await A.holdsHostAgreement(old.id, new Date())) && (await profileOf(old.id))?.sellerKind === "private");
 
+      // A host who passed the identity check under an earlier Identity Check Notice (plans/62-stand-in-hosts.md, part 2,
+      // decision 19): the box asks her for the notice in effect too, and one tick accepts both.
+      const earlier = await person("earlier");
+      await db.insert(schema.hostProfiles).values({ userId: earlier.id, handle: `ag${RUN}earlier`, handleKey: `ag${RUN}earlier`, displayName: "Earlier Host", pricePer15Cents: 2000, status: "approved", usConfirmedAt: new Date() });
+      await P.answerHostBox(earlier.id, { sellerKind: "private", agreements: shownNow("hosting") });
+      const noticeNow = R.currentVersion("identity-check-notice", new Date()).version;
+      const boxNames = async (id: string) => (await A.hostBoxAgreements(id, new Date())).map((one) => `${one.name}@${one.version}`).join();
+      check("a host who never passed the identity check owes no notice: her box names the Host Agreement only", !(await A.owesIdentityNotice(earlier.id, new Date())) && (await boxNames(earlier.id)) === `host-agreement@${shownNow("hosting")["host-agreement"]}`);
+      await db.insert(schema.identityChecks).values({ userId: earlier.id, stripeSessionId: `vs_agreecheck_${randomUUID()}`, status: "verified", adult: true, noticeVersion: "2026-11-20" });
+      await db.insert(schema.agreementAcceptances).values({ userId: earlier.id, document: "identity-check-notice", version: "2026-11-20", occasion: "identity_check", acceptedAt: new Date() });
+      check("once she has passed under an earlier notice, she owes the one in effect, and her box names both documents", (await A.owesIdentityNotice(earlier.id, new Date())) && !(await A.holdsIdentityNotice(earlier.id, new Date())) && (await boxNames(earlier.id)) === `host-agreement@${shownNow("hosting")["host-agreement"]},identity-check-notice@${noticeNow}`);
+      check("a box that did not show the notice in effect is refused, and nothing is written", (await refusal(P.answerHostBox(earlier.id, { sellerKind: "business", agreements: shownNow("hosting") }))) === A.STALE_AGREEMENTS && (await refusal(P.answerHostBox(earlier.id, { sellerKind: "business", agreements: { ...shownNow("hosting"), "identity-check-notice": "2026-11-20" } }))) === A.STALE_AGREEMENTS && (await A.owesIdentityNotice(earlier.id, new Date())) && (await profileOf(earlier.id))?.sellerKind === "private");
+      await P.answerHostBox(earlier.id, { sellerKind: "private", agreements: { ...shownNow("hosting"), "identity-check-notice": noticeNow } });
+      const noticeLines = (await linesOf(earlier.id)).filter((line) => line.document === "identity-check-notice" && line.version === noticeNow);
+      check("one tick for both: the notice's line is written, and she owes nothing more", noticeLines.length === 1 && noticeLines[0].occasion === "host_new_version" && (await A.holdsIdentityNotice(earlier.id, new Date())) && !(await A.owesIdentityNotice(earlier.id, new Date())));
+
       console.log("\n4. The reason for a decision");
       check("declining without a rule and a sentence is refused", /Choose the rule/.test((await refusal(P.decideProfile({ userId: cara.id, decision: "declined", by: decider.id }))) ?? "") && /Choose the rule/.test((await refusal(P.decideProfile({ userId: cara.id, decision: "declined", by: decider.id, reason: { ruleKey: "impersonation", note: "  " } }))) ?? "") && (await profileOf(cara.id))?.status === "pending");
       await P.decideProfile({ userId: cara.id, decision: "declined", by: decider.id, reason: { ruleKey: "impersonation", note: "The name on the page is not the name on the confirmed account." } });
@@ -159,11 +177,11 @@ async function main() {
       check("a page that showed no notice, or an older one, starts nothing", (await refusal(A.acceptIdentityNotice({ userId: dan.id, shown: {}, now }))) === A.STALE_AGREEMENTS && (await refusal(A.acceptIdentityNotice({ userId: dan.id, shown: { "identity-check-notice": "2020-01-01" }, now }))) === A.STALE_AGREEMENTS && (await linesOf(dan.id)).length === 0);
       const version = await A.acceptIdentityNotice({ userId: dan.id, shown: { "identity-check-notice": R.currentVersion("identity-check-notice", now).version }, now });
       const lines = await linesOf(dan.id);
-      check("agreeing to the notice writes its line and gives back the version for the check's own line", version === "2026-11-20" && lines.length === 1 && lines[0].document === "identity-check-notice" && lines[0].occasion === "identity_check" && lines[0].acceptedAt.getTime() === now.getTime());
+      check("agreeing to the notice writes its line and gives back the version for the check's own line", version === R.currentVersion("identity-check-notice", now).version && lines.length === 1 && lines[0].document === "identity-check-notice" && lines[0].occasion === "identity_check" && lines[0].acceptedAt.getTime() === now.getTime());
       await A.acceptIdentityNotice({ userId: dan.id, shown: { "identity-check-notice": version }, now: new Date(now.getTime() + 1000) });
       check("a second check under the same notice keeps the first line as it is", (await linesOf(dan.id)).length === 1 && (await linesOf(dan.id))[0].acceptedAt.getTime() === now.getTime());
       await db.insert(schema.identityChecks).values({ userId: dan.id, stripeSessionId: `vs_agreecheck_${randomUUID()}`, status: "started", noticeVersion: version });
-      check("and each check's own line can hold the version it was started under", (await db.select().from(schema.identityChecks).where(eq(schema.identityChecks.userId, dan.id)))[0].noticeVersion === "2026-11-20");
+      check("and each check's own line can hold the version it was started under", (await db.select().from(schema.identityChecks).where(eq(schema.identityChecks.userId, dan.id)))[0].noticeVersion === version);
     }
 
     console.log("\n6. Closing an account with a reason");
@@ -384,7 +402,7 @@ async function main() {
         // In the page's own source an apostrophe or an ampersand is written differently; the first words are enough.
         const firstWords = title.split(" ").slice(0, 2).join(" ");
         const heading = /<h1[^>]*>([^<]*)<\/h1>/.exec(page.text)?.[1] ?? "";
-        check(`${path} shows the ${title} in its heading, says it is a draft, and names its version`, page.status === 200 && heading.startsWith(firstWords) && page.text.includes("Draft. Not in force yet.") && page.text.includes('data-legal-version="2026-11-20"'), `${page.status} "${heading}"`);
+        check(`${path} shows the ${title} in its heading, says it is a draft, and names its version`, page.status === 200 && heading.startsWith(firstWords) && page.text.includes("Draft. Not in force yet.") && page.text.includes(`data-legal-version="${R.currentVersion(name, new Date()).version}"`), `${page.status} "${heading}"`);
       }
       const pinned = await get("/terms?version=2026-11-20");
       const unknown = await get("/terms?version=1999-01-01");

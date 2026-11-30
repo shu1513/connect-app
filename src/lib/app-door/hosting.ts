@@ -9,7 +9,7 @@
  */
 import { eq } from "drizzle-orm";
 import { db, schema } from "@/db";
-import { acceptedHostAgreementBefore, holdsHostAgreement, type Shown } from "@/legal/accept";
+import { acceptedHostAgreementBefore, holdsHostAgreement, hostBoxAgreements, type Shown } from "@/legal/accept";
 import { comingVersions, dayInWords } from "@/legal/notices";
 import { agreementsToAccept, versionHref } from "@/legal/versions";
 import { hoursAndTimeOff } from "@/lib/booking/calendar";
@@ -47,10 +47,14 @@ export async function hostingFor(person: { id: string; name: string; paused: boo
   ]);
   const sellerKind = profile ? sellerKindOf(profile) : null;
   const holdsAgreement = profile ? await holdsHostAgreement(person.id, now) : true;
-  const boxNeeded = Boolean(profile) && (!holdsAgreement || sellerKind === null);
+  // What is accepted with a tick: by someone who applies, the Host Agreement; in a host's box, also the Identity
+  // Check Notice in effect if she passed the check under an earlier one (plans/62-stand-in-hosts.md, decision 19).
+  const agreements = profile ? await hostBoxAgreements(person.id, now) : agreementsToAccept("hosting", now);
+  const owesNotice = agreements.some((one) => one.name === "identity-check-notice");
+  const boxNeeded = Boolean(profile) && (!holdsAgreement || sellerKind === null || owesNotice);
   const agreementOnly = Boolean(profile) && !holdsAgreement && sellerKind !== null;
 
-  const boxWords = boxNeeded ? hostBoxWords({ agreementOnly, acceptedBefore: agreementOnly ? await acceptedHostAgreementBefore(person.id) : false }) : null;
+  const boxWords = boxNeeded ? hostBoxWords({ agreementOnly, acceptedBefore: agreementOnly ? await acceptedHostAgreementBefore(person.id) : false, notice: !owesNotice ? undefined : holdsAgreement && sellerKind !== null ? "only" : "also" }) : null;
 
   const steps = gettingStarted({
     status: profile?.status ?? null,
@@ -72,7 +76,7 @@ export async function hostingFor(person: { id: string; name: string; paused: boo
           steps: steps.map((step) => ({ key: step.key, done: step.done, words: step.text, note: step.key === "payouts" ? HOSTING_WORDS.payoutsLastKnown : (step.note ?? null), where: step.done ? null : (WHERE[step.key] ?? null) })),
           onWebsite: HOSTING_WORDS.onWebsite,
         },
-    agreements: agreementsToAccept("hosting", now).map(({ name, title, version, href }) => ({ name, title, version, href })),
+    agreements: agreements.map(({ name, title, version, href }) => ({ name, title, version, href })),
     // The Hosting page's own filter, in fixed words: the version's summary is free text and stays on the website.
     coming: comingVersions(now)
       .filter((one) => one.name === "host-agreement")
