@@ -43,8 +43,9 @@
  *       entered with the time it arrived; and the list "Owed by hand". The money rows are
  *       pretended; the helper's rounds are called for this run's own hosts only.
  *   10. with --payouts, on the test payout account of host@test.local (as app-earnings-check
- *       does): two real test charges; what she left is really sent to her, whole, in two
- *       rounds; 20 cents; the founder's final collection; and an objection while Stripe's
+ *       does): four real test charges for calls and one real tip; what she left is really sent
+ *       to her, whole, in two rounds; 20 cents (of a real charge; that her share of it is only
+ *       20 cents is pretended in our record); the founder's final collection; and an objection while Stripe's
  *       answer to a real take-back is out (real reversals of $1.00 on her real transfer).
  *       Without --payouts this section is skipped, and said to be.
  * For both, migration 0079 (the table "owed_by_hand") must be run on the check database too.
@@ -1115,15 +1116,27 @@ async function main() {
         const charged = await paymentById(payment.id);
         return { callId: call.id, paymentId: payment.id, chargeId: charged.stripeChargeId!, shareCents: currentSplit(charged).hostShareCents };
       };
-      /** A pretended share is given a real charge's number, so that Stripe can really send it (a charge can feed several transfers, up to its own amount). */
-      const fedBy = (paymentId: string, chargeId: string) => db.update(schema.payments).set({ stripeChargeId: chargeId }).where(eq(schema.payments.id, paymentId));
+      // Every share that is really sent here has a real charge of its own: Stripe sends a share only out of the charge it
+      // was paid with, under that charge's own group (the call's number, or the tip payment's). A pretended share that
+      // borrowed another call's charge was refused by Stripe.
+      /** Pretended, in our record only: of a real charge, the host's share is 20 cents and the rest is Connect's fee. The 20 cents are then really sent out of that charge. */
+      const shareOfTwentyCents = async (paymentId: string) => {
+        const charged = await paymentById(paymentId);
+        await db.update(schema.payments).set({ originalHostShareCents: 20, originalFeeCents: charged.chargedCents! - 20, transferDueAt: earlier }).where(eq(schema.payments.id, paymentId));
+      };
+      /** Pretended: a free call these two had two days ago, both in it for 20 minutes. A tip can be given for it. */
+      const hadACall = async (host: Person, customer: Person) => {
+        const startsAt = new Date(Math.floor((now.getTime() - 2 * DAY) / 1000) * 1000 - ++shares * HOUR);
+        const endsAt = new Date(startsAt.getTime() + 30 * MINUTE);
+        const [call] = await db.insert(schema.calls).values({ hostId: host.id, customerId: customer.id, startsAt, endsAt, roomName: `appdel-${randomUUID()}`, pricePer15Cents: 0, closedAt: new Date(endsAt.getTime() + MINUTE) }).returning();
+        await db.insert(schema.bookings).values({ hostId: host.id, customerId: customer.id, startsAt, endsAt, lengthMinutes: 30, breakMinutes: 5, pricePer15Cents: 0, totalCents: 0, freeCancelMinutes: 0, stage: "accepted", requestKey: randomUUID(), callId: call.id });
+        for (const who of [host.id, customer.id]) {
+          const event = (type: string, minutes: number) => ({ provider: "livekit", providerEventId: `EV_${randomUUID()}`, callId: call.id, type, roomSessionId: "RM_appdel", participantIdentity: who, participantSessionId: `PA_${who.slice(-6)}_${call.id.slice(0, 6)}`, providerTime: new Date(startsAt.getTime() + minutes * MINUTE), payload: "{}" });
+          await db.insert(schema.attendanceEvents).values([event("participant_joined", 0), event("participant_left", 20)]);
+        }
+        return call.id;
+      };
 
-      // A third real charge, of another host's call, whose only use is to feed the pretended tip below: a tip is $2.00
-      // or more, and a call's own charge has only its fee (95 cents) left over after the host's share.
-      const feed = await newPerson("feed");
-      await asHost(feed, "Feed");
-      await lend(feed.id);
-      const feeder = await realCharge(feed, 10);
       const sol = await newPerson("sol");
       await asHost(sol, "Sol");
       await lend(sol.id);
@@ -1132,12 +1145,26 @@ async function main() {
       // One call's share and a tip are ready; the second call's share is not ready for two more days.
       await db.update(schema.payments).set({ transferDueAt: earlier }).where(eq(schema.payments.id, one.paymentId));
       await db.update(schema.payments).set({ transferDueAt: later }).where(eq(schema.payments.id, two.paymentId));
-      const TIP = 200;
-      const tip = await otherShare(sol, payer, { tipFor: one.callId }, { share: TIP, readyAt: earlier });
-      await fedBy(tip.paymentId, feeder.chargeId);
+      // Real: a tip of $5.00 for a call they had, paid on a test card and taken, as scripts/app-earnings-check.ts makes
+      // one; that its 7 days have passed is pretended.
+      await setSwitches({ tipsOff: false });
+      const T = await import("../src/lib/contributions/tip-start");
+      const S = await import("../src/lib/contributions/start");
+      const C = await import("../src/lib/contributions/charge");
+      const { TIP_WORDING_VERSION } = await import("../src/lib/contributions/tip-rules");
+      const startedTip = await T.startTip({ customerId: payer.id, callId: await hadACall(sol, payer), amount: "5.00", requestKey: randomUUID(), wordingVersion: TIP_WORDING_VERSION, now: new Date() });
+      await S.payNow({ paymentId: startedTip.paymentId, contributorId: payer.id });
+      const tipPayment = async () => (await db.select().from(pays).where(eq(pays.id, startedTip.paymentId)))[0];
+      await stripe().paymentIntents.confirm((await tipPayment()).stripePaymentIntentId!, { payment_method: "pm_card_visa", return_url: "https://example.com/return" });
+      await C.syncPayment(startedTip.paymentId, new Date());
+      await C.takePayment(startedTip.paymentId, (await tipPayment()).takeAt!);
+      const [tipShare] = await db.select().from(schema.payments).where(eq(schema.payments.contributionPaymentId, startedTip.paymentId));
+      await db.update(schema.payments).set({ transferDueAt: earlier }).where(eq(schema.payments.id, tipShare.id));
+      const tip = { paymentId: tipShare.id };
+      const TIP = currentSplit(await paymentById(tipShare.id)).hostShareCents;
       const readyCents = one.shareCents + TIP;
       const solPage = await read(sol);
-      check("(two real charges of $12.38 for the host; one and a tip are ready, one is not)", one.shareCents === 1238 && two.shareCents === 1238 && solPage.earnings === W.earnings(formatMoney(readyCents), formatMoney(two.shareCents), true), solPage.earnings);
+      check("(two real charges of $12.38 for the host and a real tip of $5.00; one call's share and the tip are ready, the other share is not)", one.shareCents === 1238 && two.shareCents === 1238 && TIP === 500 && solPage.earnings === W.earnings(formatMoney(readyCents), formatMoney(two.shareCents), true), solPage.earnings);
       const solPress = await right(sol);
       check("she deletes her account", isDeleteDone(solPress.json) && (await isDeleted(sol)));
 
@@ -1169,8 +1196,8 @@ async function main() {
       const nora = await newPerson("nora");
       await asHost(nora, "Nora");
       await lend(nora.id);
-      const small = await paymentOfCall(await callShare(nora, payer, { share: 20, readyAt: earlier }));
-      await fedBy(small.id, one.chargeId);
+      const small = await paymentById((await realCharge(nora, 10)).paymentId);
+      await shareOfTwentyCents(small.id);
       await deleteAsOwner(nora);
       await round(nora, new Date());
       const smallNow = await paymentById(small.id);
@@ -1180,8 +1207,8 @@ async function main() {
       const fran = await newPerson("fran");
       await asHost(fran, "Fran");
       await lend(fran.id);
-      const frans = await paymentOfCall(await callShare(fran, payer, { share: 20, readyAt: earlier }));
-      await fedBy(frans.id, two.chargeId);
+      const frans = await paymentById((await realCharge(fran, 10)).paymentId);
+      await shareOfTwentyCents(frans.id);
       await closing.closeAccount({ userId: fran.id, by: payer.id });
       await round(fran, new Date());
       const finalId = randomUUID();
