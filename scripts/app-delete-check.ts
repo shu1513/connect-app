@@ -187,7 +187,10 @@ async function main() {
   const withStripe = Boolean(process.env.STRIPE_SECRET_KEY?.startsWith("sk_test_"));
 
   const { DELETE_WORDS: W } = await import("../src/lib/profiles/delete-words");
-  const { triesKey, WRONG_TRIES } = await import("../src/lib/profiles/deleting");
+  // The count of wrong tries, as src/lib/profiles/deleting.ts keeps it: its key in the login tool's counter table, and
+  // how many an hour allows. Written out here: that file reads pages that are for the server only, so a tool cannot load it.
+  const triesKey = (userId: string) => `delete-account:${userId}`;
+  const WRONG_TRIES = 5;
   const closing = await import("../src/lib/profiles/closing");
   const B = await import("../src/lib/booking/bookings");
   const { createPaymentForCall } = await import("../src/lib/payments/hold");

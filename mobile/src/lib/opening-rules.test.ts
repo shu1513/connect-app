@@ -48,13 +48,14 @@ describe("what the app shows when it opens", () => {
 
   it("the switches the server sends are still read, each of them", () => {
     // The app needs them (a thing that is off is not shown). Nothing prints them on a screen any more.
-    expect(isStart({ ...start, switches: { memberships: "use_only", tips: true, availableNow: false, accountDeletion: true } })).toBe(true);
-    // An answer of a server that says nothing about messages yet is still whole: the app then shows no Messages.
-    expect(isStart({ ...start, switches: { memberships: "on", tips: false, availableNow: true, accountDeletion: false } })).toBe(true);
-    expect(isStart({ ...start, switches: { memberships: "on", availableNow: true, accountDeletion: false } })).toBe(false);
-    expect(isStart({ ...start, switches: { memberships: "on", tips: false, accountDeletion: false } })).toBe(false);
-    // "Delete my account" is shown only when the server says, in so many words, that it is on.
-    expect(isStart({ ...start, switches: { memberships: "on", tips: false, availableNow: true, messages: true } })).toBe(false);
+    expect(isStart({ ...start, switches: { memberships: "use_only", tips: true, availableNow: false } })).toBe(true);
+    // An answer of a server that says nothing about messages or about deleting an account yet is still whole: the
+    // app opens, and shows no Messages and no "Delete my account".
+    expect(isStart({ ...start, switches: { memberships: "on", tips: false, availableNow: true } })).toBe(true);
+    expect(isStart({ ...start, switches: { memberships: "on", tips: false, availableNow: true, messages: true } })).toBe(true);
+    expect(isStart({ ...start, switches: { memberships: "on", tips: false, availableNow: true, accountDeletion: true } })).toBe(true);
+    expect(isStart({ ...start, switches: { memberships: "on", availableNow: true } })).toBe(false);
+    expect(isStart({ ...start, switches: { memberships: "on", tips: false } })).toBe(false);
   });
 
   it("tells a paused person where the reason is and where to write, and never a reason itself", () => {

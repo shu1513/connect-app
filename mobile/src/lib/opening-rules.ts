@@ -27,7 +27,7 @@ const isThing = (value: unknown): value is Record<string, unknown> => value !== 
 export function isStart(data: unknown): data is AppStart {
   if (!isThing(data) || typeof data.updateNeeded !== "boolean" || typeof data.termsVersion !== "string" || typeof data.supportEmail !== "string") return false;
   const switches = data.switches;
-  if (!isThing(switches) || typeof switches.tips !== "boolean" || typeof switches.availableNow !== "boolean" || typeof switches.accountDeletion !== "boolean") return false;
+  if (!isThing(switches) || typeof switches.tips !== "boolean" || typeof switches.availableNow !== "boolean") return false;
   if (switches.memberships !== "on" && switches.memberships !== "use_only" && switches.memberships !== "off") return false;
   const me = data.me;
   if (me === null) return true;

@@ -1,5 +1,5 @@
-import type { AppDeleteAccount } from "../../../src/lib/app-door/types";
-import { forFront, isDeleteAccount, isDeleteDone, keepForFront } from "./delete-rules";
+import type { AppDeleteAccount, AppStart } from "../../../src/lib/app-door/types";
+import { deletionOn, forFront, isDeleteAccount, isDeleteDone, keepForFront } from "./delete-rules";
 
 const whole: AppDeleteAccount = {
   title: "Delete your account",
@@ -18,6 +18,15 @@ const whole: AppDeleteAccount = {
 };
 
 describe("the screen before deleting an account", () => {
+  it("\"Delete my account\" is in the app only when the server says so in so many words; a missing switch counts as off", () => {
+    const start = (switches: unknown) => ({ updateNeeded: false, switches, me: null, termsVersion: "2026-11-rules", supportEmail: "support@connect.example" }) as AppStart;
+    expect(deletionOn(start({ memberships: "off", tips: false, availableNow: true }))).toBe(false);
+    expect(deletionOn(start({ memberships: "off", tips: false, availableNow: true, accountDeletion: false }))).toBe(false);
+    expect(deletionOn(start({ memberships: "off", tips: false, availableNow: true, accountDeletion: "on" }))).toBe(false);
+    expect(deletionOn(start({ memberships: "off", tips: false, availableNow: true, accountDeletion: true }))).toBe(true);
+    expect(deletionOn(null)).toBe(false);
+  });
+
   it("reads a whole answer: with and without a line about the 14 days, earnings, and a code", () => {
     expect(isDeleteAccount(whole)).toBe(true);
     expect(isDeleteAccount({ ...whole, fourteen: [], earnings: null, toEarnings: null })).toBe(true);

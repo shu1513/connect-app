@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { AppWelcome, AppWelcomeDone } from "../../../../src/lib/app-door/types";
 import { ask } from "@/lib/api";
 import { UNREACHABLE } from "@/lib/api-rules";
-import { DELETE_LINK } from "@/lib/delete-rules";
+import { DELETE_LINK, deletionOn } from "@/lib/delete-rules";
 import { useOpening } from "@/lib/opening";
 import { gotThrough } from "@/lib/opening-rules";
 import { openWebsite } from "@/lib/website";
@@ -45,7 +45,7 @@ function phoneTimeZone(): string | null {
 export default function Welcome() {
   const { opening, refresh, leave } = useOpening();
   const name = opening.kind === "ready" ? (opening.start.me?.name ?? "") : "";
-  const deletion = opening.kind === "ready" && opening.start.switches.accountDeletion;
+  const deletion = opening.kind === "ready" && deletionOn(opening.start);
   const [step, setStep] = useState<AppWelcome | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
   const [adult, setAdult] = useState(false);

@@ -8,10 +8,19 @@
  * may delete. The app shows the server's sentences as they come and sends the tick, the password
  * and (where asked for) the code.
  */
-import type { AppDeleteAccount, AppDeleteDone, AppPart } from "../../../src/lib/app-door/types";
+import type { AppDeleteAccount, AppDeleteDone, AppPart, AppStart } from "../../../src/lib/app-door/types";
 
 /** The name of the button that leads to the screen, on the Account screen and on the "18 and terms" step. Shown only while the server says it is switched on. */
 export const DELETE_LINK = "Delete my account";
+
+/**
+ * Whether "Delete my account" is in the app right now: only when the opening answer says so in so
+ * many words. A server that does not send the switch yet has no addresses for deleting either, so
+ * a missing switch counts as off: the app opens as always, and shows no button.
+ */
+export function deletionOn(start: AppStart | null): boolean {
+  return (start?.switches as { accountDeletion?: unknown } | undefined)?.accountDeletion === true;
+}
 
 const isThing = (value: unknown): value is Record<string, unknown> => value !== null && typeof value === "object" && !Array.isArray(value);
 const isWords = (value: unknown): value is string => typeof value === "string" && value !== "";

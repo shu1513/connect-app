@@ -44,7 +44,7 @@ export type AppSwitches = {
    * decision 3). A copy of the app that finds no such field shows no Messages.
    */
   messages: boolean;
-  /** "Delete my account" (plans/45-phone-apps/19): the button is shown only while this is on. */
+  /** "Delete my account" (plans/45-phone-apps/19): the button is shown only while this is on. A copy of the app that finds no such field shows no button. */
   accountDeletion: boolean;
 };
 
