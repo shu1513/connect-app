@@ -12,9 +12,9 @@ collect the money (what she earned or tips) the money should just sit with us un
 collects."
 
 That is the rule now. An example: Hana earns $80 in January, tips included, and never presses
-"Collect earnings". In March two years later her $80 is still there, under "Your earnings", and
-it is sent on the day she presses. Nothing is sent before, and nothing is taken from it for
-waiting.
+"Collect earnings". In March two years later her $80 is still there, under "Your earnings".
+On the day she presses, $79.75 is sent: the $80 less the usual 25 cents for a collection.
+Nothing is sent before, and nothing is taken from it for waiting.
 
 Two cases still send money without a press, because in both the host can no longer press:
 

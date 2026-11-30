@@ -618,7 +618,7 @@ async function main() {
           // payout account for it. The helper's own follow-up round then tells her: so it is the sender that is
           // proven to write nothing for her phone, and not only the rule it asks.
           {
-            const { followUpUncollected } = await import("../src/lib/payments/uncollected");
+            const { collectUncollected, followUpUncollected } = await import("../src/lib/payments/uncollected");
             const nia = await asHost(await quiet("Nia"), "Nia");
             const lone = await heldTip(nia);
             await take(lone.paymentId);
@@ -626,6 +626,14 @@ async function main() {
             await give(host.id, nia.id);
             try {
               const niasPhone = await phoneProbe(nia.id);
+              // First the rule of today: the helper's daily round, with the tip more than a year old, sends nothing.
+              const yearOn = new Date(loneShare.transferDueAt!.getTime() + 367 * DAY);
+              await collectUncollected(yearOn, { hostIds: [nia.id] });
+              await followUpUncollected(yearOn, { hostIds: [nia.id] });
+              const waiting = await shareOf(lone.paymentId);
+              const triesOfNia = await db.select().from(schema.uncollectedTries).where(eq(schema.uncollectedTries.hostId, nia.id));
+              const collectionsOfNia = await db.select().from(schema.collections).where(eq(schema.collections.hostId, nia.id));
+              check("a tip nobody collected for more than 12 months waits: the daily round sends nothing and writes no try", waiting.transferStatus !== "sent" && waiting.transferStatus === loneShare.transferStatus && triesOfNia.length === 0 && collectionsOfNia.length === 0, `${waiting.transferStatus} ${triesOfNia.length} try(s) ${collectionsOfNia.length} collection(s)`);
               const then = new Date(loneShare.transferDueAt!.getTime() + DAY);
               const [left] = await db.insert(schema.uncollectedTries).values({ hostId: nia.id, claimedAt: then, uncollectedSince: loneShare.transferDueAt! }).returning();
               await collectEarnings({ collectionId: left.id, hostId: nia.id, startedBy: null, now: then });

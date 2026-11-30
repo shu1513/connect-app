@@ -1344,7 +1344,10 @@ for a long time" are the builder's.)
   can be in 33 countries), what notice to the host comes first, and what has to be reported
   and to whom? Nothing of this is built: the app only keeps the money recorded and waiting.
 - **What counts as the host "touching" the money?** Signing in, taking a call, or only a
-  collection? The app knows each of these and can count from whichever the law names.
+  collection? Whether the app keeps the history needed to count from the one the law names
+  has not been checked, and for signing in it does not: login records are deleted, at the
+  latest 12 months after they ran out (section 19). Counting from sign-ins would have to be
+  built first.
 - **Holding other people's money.** Connect keeps what hosts have earned until they ask for
   it, possibly for years. Does holding it that long, rather than passing it on, change what
   Connect is in the eyes of the law on money transmission or on holding customer funds, or

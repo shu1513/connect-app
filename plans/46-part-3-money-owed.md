@@ -383,8 +383,10 @@ Everything else here is the builder's.
     `docs/legal/README.md`, section 7 ("To carry into the first published version"): Host
     Agreement 9.4 should say plainly that the usual way is asking Stripe to take the amount
     back out of what was sent, that the 14 days count from our email, and that she can object
-    with a button; 8.2 should say that after she has collected only Connect can refund; 7.7's
-    "[12]" becomes 12; Payment Terms 12.3 should name the late cancellation and the missed
+    with a button; 8.2 should say that after she has collected only Connect can refund; ~~7.7's
+    "[12]" becomes 12~~ *(no longer: since `plans/59-earnings-wait-for-the-host.md`, 30 November
+    2026, section 7.7 has no 12 months at all and must not get them back: earnings wait until
+    the host collects them)*; Payment Terms 12.3 should name the late cancellation and the missed
     call beside "time you used".
 
 ## The parts (one pull request each, in this order)

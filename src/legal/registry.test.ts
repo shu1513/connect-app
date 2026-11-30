@@ -30,6 +30,19 @@ describe("the list of legal documents", () => {
     expect(blanksIn(textOf("host-agreement", "2026-11-20")!)).toContain("[STATE]");
   });
 
+  // plans/59-earnings-wait-for-the-host.md: no version in effect or coming may promise to send a host's earnings
+  // after some months. They wait until she collects them.
+  it("the Host Agreement, section 7.7, says that earnings wait for the host, and names no months", () => {
+    const now = new Date();
+    for (const v of [currentVersion("host-agreement", now), comingVersion("host-agreement", now)]) {
+      if (!v) continue;
+      const text = textOf("host-agreement", v.version)!.replace(/\s+/g, " ");
+      const section = text.slice(text.indexOf("7.7 **"), text.indexOf("## 8."));
+      expect(section).toContain("While your account is open, we do not send them to you ourselves: they wait until you collect them.");
+      expect(section).not.toMatch(/months|\[\d+\]/);
+    }
+  });
+
   it("links between the documents lead to their pages", () => {
     expect(linkFor("payment-terms.md")).toEqual({ href: "/payment-terms", outside: false });
     expect(linkFor("https://stripe.com/privacy")).toEqual({ href: "https://stripe.com/privacy", outside: true });
