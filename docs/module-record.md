@@ -7066,3 +7066,47 @@ now written in letters that make no word: a random id can spell a refused word b
 
 **What was not tried.** The check scripts were not run in this build, and the box was not
 tried in a browser or on a phone.
+## One time zone on a screen: a bank dispute, a take-back and a host's earnings (plan 58, 30 November 2026)
+
+**What it is.** On the phone's screen of one bank dispute the call's time stood in the time zone
+saved on the account ("2:15 AM EST", a sentence the server writes) and "Opened" and "Choose by"
+in the phone's own zone ("PST"). The founder decided on 30 November 2026 that every time on that
+screen is in the account's own zone, the one the website and the emails use, with the zone's
+short name. The plan is `plans/58-one-time-zone-on-a-screen.md`.
+
+**What was built.**
+
+- *The phone's screens of one bank dispute, of one take-back, and of a host's earnings.* The
+  server writes every time out for the account's zone, with the writer the emails use
+  (`whenFor`): "Tuesday, December 1 at 2:15 AM EST". The app is sent words where it was sent a
+  moment, so nothing in `mobile/` changed but comments, and an installed app shows the new
+  words at once. (`src/lib/app-door/account-time.ts`, new; `disputes.ts`, `owed.ts`,
+  `earnings.ts` and `earnings-shown.ts` beside it.)
+- *The website's page of one bank dispute and of one take-back,* for the host and for the
+  founder: the same, where the browser used to write every time but the call's in its own zone
+  (`src/app/disputes/[id]/page.tsx`, `src/app/debts/[id]/page.tsx`,
+  `src/components/owed-parts.tsx`).
+- *After Astra's check:* the founder's box "When the host's email arrived" on those two pages is
+  named and read in the same zone the page writes its times in (`zoneFor` in
+  `src/lib/booking/emails.ts`; an account without a saved zone was read as UTC there and shown
+  New York time beside it). "What was sent to the bank" stays word for word as it was sent, in
+  UTC, and its heading now says so.
+- *Left as they were,* because nothing is mixed there: the line about a waiting dispute on the
+  phone's home screen (the phone's zone, like the rest of that screen) and the website's Hosting
+  page (the browser's zone throughout).
+
+**Whose choices.** The founder's: one zone on the dispute's screen, and that it is the
+account's. The builder's, unconfirmed: that the times read as in the emails, with the weekday
+("Tuesday, December 1 at 2:15 AM EST") and not in the short form the phone used ("Dec 1, 2:15
+AM"); that the phone's take-back screen, which was all in the phone's zone and mixed nothing,
+now reads in the account's zone like the two screens that lead to it; that the whole earnings
+screen changed and not only its two lists; and that the website's take-back page was put right
+with the dispute's page.
+
+**How it is checked.** `app-disputes-check` reads a dispute's screen with New York and then with
+Los Angeles saved on the account: every time must be in that zone, and none may be left for the
+phone to write. `app-owed-check` and `app-earnings-check` expect the written times, and the unit
+test of the earnings lines was brought in line. The type check, the lint and that unit test pass.
+The three scripts were changed and not run by the builder; the reviewer runs them.
+
+**For the lawyer.** Nothing new: no deadline moves, only the zone a moment is written in.

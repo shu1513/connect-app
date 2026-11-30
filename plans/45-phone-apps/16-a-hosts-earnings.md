@@ -716,3 +716,11 @@ letters (never the error itself, which from Stripe can carry a whole account).
 **What the reviewer should do.** Stop the test website, start it again, and run
 `app-earnings-check --payouts` once more. If the same checks still fail, the log line now
 says why.
+
+## Changed on 30 November 2026: one time zone on the screen (plan 58)
+
+"Times travel as moments" no longer holds for this screen. Since part 16c its list of bank
+disputes names a call's time in the account's zone, while every other line was in the phone's
+zone. By `plans/58-one-time-zone-on-a-screen.md` the server now writes every time on the
+earnings screen out for the time zone saved on her account, in the emails' words. Everything
+else in this plan stays as built.

@@ -2,6 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { momentIn } from "@/lib/booking/calendar";
+import { zoneFor } from "@/lib/booking/emails";
 import { OWED_WORDS } from "@/lib/disputes/owed-words";
 import { answerObjection, cancelDebt, countHandReversal, DebtError, holdDebt, objectToDebt, sendNoticeAgain, settleOutside } from "@/lib/disputes/takeback";
 import { heldNotice } from "@/lib/disputes/takeback-words";
@@ -46,7 +47,8 @@ export async function holdDebtAction(formData: FormData) {
   const { id, page } = debtOf(formData, "/admin");
   let notice: string;
   try {
-    const arrivedAt = momentIn(admin.timeZone ?? "UTC", String(formData.get("arrivedAt") ?? ""));
+    // Read in the very zone the page writes its times in and names beside the box: a time copied from the page means the same moment.
+    const arrivedAt = momentIn(zoneFor(admin), String(formData.get("arrivedAt") ?? ""));
     notice = heldNotice(await holdDebt({ debtId: id, adminId: admin.id, note: String(formData.get("note") ?? ""), arrivedAt: arrivedAt ?? new Date(Number.NaN) }));
   } catch (error) {
     notice = said(error, "entering an objection");

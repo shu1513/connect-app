@@ -19,6 +19,9 @@ import { Sentence } from "@/ui/sentence";
  * phone. Whenever this screen comes to the front it asks the server afresh. A press sends the
  * number that came with the button, says what the server answered, and reads everything again:
  * what stands on the screen afterwards is whatever that reading says.
+ *
+ * Every time on it comes written out by the server, for the time zone saved on her account and
+ * naming that zone: the screen has one zone (plans/58-one-time-zone-on-a-screen.md).
  */
 export default function HostEarningsScreen() {
   const { refresh: askOpening } = useOpening();
