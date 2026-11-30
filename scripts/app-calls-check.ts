@@ -367,7 +367,8 @@ async function main() {
       check("once Stripe says the money is held, the page moves on to the room", held.status === 200 && page.state === "room" && page.pay === null && (await paymentOf(id)).status === "held", `${held.status} ${page.state}`);
       // What is held is said to the customer in one line, in the app and on the website; the host is not told it (plans/63-three-small-decisions.md).
       const HELD_LINE = "$13.33 is held on your card. You are charged after the call.";
-      // (The website hands the line to its countdown, which is drawn in the browser: it is looked for in everything the page sends.)
+      // (The website hands the line to its countdown, which is drawn in the browser, and this tool has no browser: the line is
+      // looked for in what the page sends to that countdown. That it stands on the screen is looked at by eye.)
       const heldWeb = await asBrowser(`/calls/${id}`, { jar: cust.jar });
       const hostWeb = await asBrowser(`/calls/${id}`, { jar: host.jar });
       check("the customer's page then says what is held, in one line, in the app and on the website", JSON.stringify(page.words) === JSON.stringify([HELD_LINE]) && page.small === null && heldWeb.status === 200 && heldWeb.text.includes(HELD_LINE), JSON.stringify(page.words));

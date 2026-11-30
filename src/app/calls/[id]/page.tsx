@@ -136,16 +136,9 @@ export default async function CallPage(props: PageProps<"/calls/[id]">) {
           pricePer15Cents={call.pricePer15Cents}
           billing={call.billing}
           wholeBookingSaid={page.wholeBookingSaid}
-          whileWaiting={
-            about?.text ? (
-              <AboutCustomer name={other?.name ?? "this customer"} text={about.text} />
-            ) : page.heldWords ? (
-              // The customer, once the hold is in place: what is held, under the countdown (plans/63-three-small-decisions.md).
-              <p className="mt-2 text-sm opacity-70" data-held>
-                {page.heldWords}
-              </p>
-            ) : null
-          }
+          whileWaiting={about?.text ? <AboutCustomer name={other?.name ?? "this customer"} text={about.text} /> : null}
+          // The customer, once the hold is in place: what is held, under the countdown, until the booked start (plans/63-three-small-decisions.md).
+          heldWords={page.heldWords}
         />
         </>
       )}

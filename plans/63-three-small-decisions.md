@@ -42,7 +42,8 @@ call", and his card is held. The call's page now tells him:
 > **$40.00 is held on your card. You are charged after the call.**
 
 - On the website the line stands under the countdown ("The room opens in …") and stays there
-  on the camera check, until he joins.
+  on the camera check, until he joins or the booked start comes, whichever is first. A page
+  left open past the start drops the line by itself.
 - In the app it stands above the countdown.
 - Only Cory reads it. Hana's page does not say it.
 - The amount is the real one of his call.
@@ -111,7 +112,26 @@ No legal text changed, so `docs/for-the-lawyer.md` is untouched.
 - On the website the line sits under the countdown, not at the top of the page.
 - The fold begins above six lines (the website's number), and the button's two names: "Show
   all 30 lines" and "Hide the list".
-- The list is closed again each time the screen is opened.
+- The list is closed when the screen is first opened. If Hana opens it, looks at one payment
+  and comes back, it is still open.
+
+## After the review (30 November 2026)
+
+Taken:
+
+- A camera check left open past the booked start kept the hold line. The website's call room
+  now hides it at the start, by its own clock (`heldWords` in `src/app/calls/[id]/call-room.tsx`).
+- The sentence about the folded list now says "closed when the screen is first opened".
+- The check of the website's line: seeing it on the screen needs a real browser, which the
+  check scripts do not have, so that was not simple. The check still looks for the line in what
+  the page sends to its countdown, and its note now says so. To look at by eye.
+
+Declined:
+
+- *Repairing memberships that were resumed before this change:* only test accounts have them;
+  nothing is live yet.
+- *Hiding the line on paid "Available now" calls:* the sentence is true there too, and the
+  reason for it, reassurance, holds.
 
 ## To check
 
@@ -119,4 +139,5 @@ The check scripts that cover this were brought in line and **not run** (as asked
 `membership-check` (after "Resume", and after a second one, "since" is still the first
 joining) and `app-calls-check` (after the hold the customer's page says the line, in the app
 and on the website, and the host's page does not). The folded list has unit tests only; it
-should be looked at on a phone with more than six lines.
+should be looked at on a phone with more than six lines. The hold line on the website should be
+looked at in a browser: that it stands under the countdown, and that it goes at the booked start.

@@ -7792,8 +7792,9 @@ resumed before this change were not repaired (test accounts only). No migration.
 your card. You are charged after the call." `gatherCallPage` decides it once, as `heldWords`:
 the customer, a call paid by card, the payment "held", the page in the state "room", and the
 booked start not yet reached (time added during a call is held on its own). The website's page
-hands it to the call room's waiting slot, so it stands under the countdown and on the camera
-check. The app is sent it as the page's `words`, which the call's screen already draws above
+hands it to the call room (`heldWords`), which draws it under the countdown and on the camera
+check and hides it at the booked start by its own clock, so a page left open drops it too (a
+point of the review). The app is sent it as the page's `words`, which the call's screen already draws above
 the countdown: no change in the app, and installed copies show it. The host is never sent it.
 
 **A long "Not ready yet" list is folded in the app.** With more than six lines
