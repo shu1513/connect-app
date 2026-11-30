@@ -6673,9 +6673,8 @@ server and the same database as the website. Parts 01 to 09 have their own secti
 part 09a on, each part wrote what was built into its own plan, under "As built", and nothing
 here. This section is the one record of the rest: it says what was decided and points to each
 part. The rulebook is `plans/45-phone-apps-the-build.md`; the parts are in `plans/45-phone-apps/`.
-**Part 19 (deleting an account: the request and the lock) is merged; parts 19b and 19c (settling
-the money, and the wiping) are being built when this is written,** and their paragraph is added
-here when they are merged. Part 20's walk on the phones was begun on 30 November 2026 (money
+**Every part of plan 45 is merged,** the three parts of deleting an account among them (19, 19b
+and 19c; their paragraphs are below). Part 20's walk on the phones was begun on 30 November 2026 (money
 owed back, a bank dispute, and deleting an account); the rest is still to do. It is written into
 part 20's plan, under "As walked".
 
@@ -6722,13 +6721,15 @@ built", what was tried on the phones, and the reviews.
   screen (#151).
 - **17**, contacts and following (#150); **17b**, messages between two people (#153).
 - **18**, the account page (#152).
-- **19**, deleting your own account, the first of three parts (#154). See the paragraph below.
+- **19**, deleting your own account: the request and the lock (#154); **19b**, settling the
+  money (#155); **19c**, removing the person's details (#157). See the three paragraphs below.
 - **20**, the whole journey: the sweep that keeps projects and tips out of the apps
   (`scripts/app-sweep-check.ts`), the list of everything the app can ask
   (`src/lib/app-door/addresses.ts`, held by a test on GitHub), the rule "an answer may only
   grow" in `mobile/README.md`, and this section. The sweep's first run passed 72 checks, and
-  `tip-check --payouts` passed 151, both before Astra's look at the code; the scripts as
-  changed after that look had not been run again when this was written.
+  `tip-check --payouts` passed 151, both before Astra's look at the code. After the changes that
+  look asked for, `tip-check --payouts` passed 153; and with every part merged the sweep passes
+  72 again (it has part 19's screen among its reads now).
 
 **Part 19: deleting your own account, the request and the lock (#154).** Written from the plan's
 last revision and the merged code; the plan (`plans/45-phone-apps/19-deleting-your-account.md`)
@@ -6738,7 +6739,7 @@ had no "As built" section of its own when this was written.
   can also be read signed out, as the page Google asks for) and in the app (a screen reached from
   Account and from the "18 and terms" step). Both stores require it. **Nobody sees it yet:** it
   sits behind the founder's switch "Delete my account", which is born off and stays off until
-  parts 19b and 19c are merged and the lawyer has answered.
+  the lawyer has answered (parts 19b and 19c are merged since).
 - *The one idea.* Deleting is the founder's own closing of an account, done by the person
   themselves, with one more mark that never comes off (`deleted_by_owner_at`). So every gate that
   refuses a closed account refuses this one, and the founder's "Open again" refuses it too. Much
@@ -6767,6 +6768,86 @@ had no "As built" section of its own when this was written.
   details about 30 days later, with its second email (part 19c).
 - *For the lawyer* (`docs/for-the-lawyer.md`): whether "cancelled at no charge" is the wording
   to keep when a customer deletes shortly before a call.
+
+**Part 19b: settling the money when a person has deleted their account (#155).** Written from the
+plan's last revision (`plans/45-phone-apps/19b-settling-money.md`), section 30 of the lawyer's
+file and the merged code. Still behind the switch that is off.
+
+- *A host's last earnings reach her without her.* Maya deletes her account with $29.36 ready and
+  $31.16 not ready yet. Once a day the helper sends what is ready to her own payout account at
+  Stripe. Nobody signs in and nobody at Connect presses anything. No collection charge is taken,
+  and 25 cents or less is sent too, as the Host Agreement (7.7) says. She is told by email each
+  time, only of what Stripe has confirmed. Her own press, and the founder's button, are refused
+  for an account its owner deleted.
+- *Money that cannot be sent* (a payout account never finished, a bank dispute holding the
+  share) stays in the books as owed to her, and is tried again every day. Her payout account at
+  Stripe is left open; the app never closes it.
+- *Money she owes back does not go away.* A take-back runs on as before: the notice by email,
+  14 days from its arrival, then the taking at Stripe. She can no longer press "I think this is
+  wrong", so she writes to support, and the founder enters her email on the take-back's page
+  **with the day and time it arrived**; that moment counts. Money taken after an objection that
+  arrived in time is not given back by the app: it goes onto the founder's list.
+- *"Owed by hand".* A new list on the founder's debts page, one line for each amount the app has
+  worked out and cannot send by itself. The app moves no money for these and works nothing out:
+  the founder pays by hand and closes the line with a note.
+- *The founder's choices (30 November 2026).* A debt that first begins after a host's details
+  are removed is carried by Connect: the founder calls it off, and nothing of hers is kept "just
+  in case". The founder's own "final collection" for an account the founder closed no longer
+  takes the 25 cents either. The earlier rule stands (26 November): Connect never pays for a tip
+  or a contribution, so a take-back for one of those is never called off, also after a wipe.
+- *Reviews.* Astra read the plan four times with parts 19 and 19c ("not ready" three times, then
+  "ready with changes"); the last revision made the plan smaller, not bigger.
+- *For the lawyer:* section 30. How long unsent money may be kept; whether her payout account
+  and her email address may be kept while something is open; whether an email to support is a
+  fit way to object; who should carry a debt that begins after she has left.
+
+**Part 19c: removing a person's details (#157).** Written from the plan's last revision
+(`plans/45-phone-apps/19c-wiping-an-account.md`), section 31 of the lawyer's file and the merged
+code (`src/lib/profiles/wiping.ts`). Still behind the switch that is off.
+
+- *When.* Ben deletes his account on 1 December. His screen and his email promise that his
+  details are removed within 30 days. The helper looks once a day and takes an account from 29
+  days after the deletion, so the first removal always starts inside the promise.
+- *What goes at that first round, always.* His sign-ins and password, his photo, a host's page
+  and hours, follows, notes, blocks he made, the messages he wrote, requests that never became
+  a call, the note he typed when booking, the texts of refund requests, the name on his ID, a
+  project's words and pictures, and the text of every email to him or filed under a record of
+  his. Stripe is asked to delete his saved cards and what an ID check collected.
+- *What stays, without his name.* The records of calls and money, reports, the founder's record
+  of actions, ratings as rows, acceptances of the legal documents, and the marks that the
+  account is closed and was deleted by its owner. The other person of a past call sees "A
+  deleted account". When nothing is kept any more, his name and email address are emptied and a
+  last email says so, once.
+- *What holds a wipe.* While something of his is open, three things are kept until it is
+  closed, and only these: his name and email address; the records of that one payment or call;
+  and, for a host with an open bank dispute, her shown name. Each case lets go by itself.
+  "Open" is: a payment not finished (a hold, a refund on its way); a host's earnings not yet
+  sent, any cent; a collection Stripe has not answered; money a host owes back that is not
+  settled; a bank dispute; a refund request with no answer; a membership month not finished; a
+  request to cancel within 14 days that is on record; an open line on "Owed by hand" that names
+  him; what the helper still has to write down after a refund or a lost dispute; and a tip's or
+  a contribution's payment marked for Connect to settle by hand (nothing in the app clears that
+  mark). A case about a payment keeps the details of both of its people.
+- *The founder's choices (30 November 2026).* A membership month that a lost bank dispute froze
+  for good does not count as open. A debt that begins after the wipe is Connect's (part 19b).
+- *Not built, on purpose.* The end dates far away (3 years for reports and pauses, 7 years for
+  money records; nothing reaches them before 2029, and they wait for the lawyer's numbers).
+  Anything that recognises a person who comes back with the same email address: the address is
+  freed, and it gets a new, empty account. A bank dispute that arrives after the wipe is
+  answered with a proof that has no name of his and says that the account was deleted.
+- *Reviews.* Astra read the plan four times with parts 19 and 19b, then the code. After its
+  look at the code the sentence on the screen and in the email was widened, so that it is true
+  for a customer whose details are kept for a host's take-back on his payment.
+- *For the lawyer:* sections 4 and 31. Whether 30 days may be promised; what must be erased
+  after all and how long each kept thing may stay; a longest time for an open case; the proof
+  without a name; a returning person. **The founder turns the switch on only after a lawyer has
+  looked at sections 4, 30 and 31.**
+
+**Checks for the three parts together, on the merged code.** `app-delete-check`: 230 passed, with
+payouts and real test money at Stripe. Beside it: `dispute-takeback-check` 124, `payments-check`
+185, `refunds-check` 114, `app-refunds-check` 60, and part 20's sweep, `app-sweep-check`, 72.
+On a phone, the request and the lock were walked (part 20's plan, "As walked"); the two wipes
+were not yet.
 
 **What the reviewers found.** Astra read every plan before it was built and every part's code
 after; CodeRabbit read each pull request, and where its limit was reached the builder's own
