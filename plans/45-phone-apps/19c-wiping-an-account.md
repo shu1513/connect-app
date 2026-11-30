@@ -755,3 +755,41 @@ part. **Where this disagrees with anything above, this wins.**
 - *The proof during a partial wipe:* Maya on day 31 with her dispute still open: the proof
   names her by the shown name that was kept. After the dispute has closed and that name is
   cleared, a new dispute over another of her payments says "the host".
+
+### Revised a fourth and last time after Astra's fourth check (30 November 2026)
+
+Astra: "ready with changes". This is the last revision of the plan; after it the part is
+built. **Where this disagrees with anything above, this wins.**
+
+1. *The lost month is a narrow exception, not a new rule.* The wipe keeps the ordinary
+   check, "a membership month that is not finished is open". Left out is only a month that
+   nothing but a lost bank dispute holds open. A month the website has marked for you to
+   settle (Stripe took a wrong amount, say) stays open until you have settled it, and a
+   refund already sent to Stripe is followed to its end as before. Point 1 of the third
+   revision is replaced by this.
+2. *The wipe also waits for what the helper already knows it must put right.* Maya paid
+   $30 back and the bank then changed its decision, shortly before her wipe. Until the
+   helper has recorded what follows, nothing else protects her address. So a person is
+   also open while the helper's own pass has one of these waiting about them: a take-back
+   whose cause changed and is not settled yet (`settleChanged`), or a refund marked to be
+   undone (`undoPendingAt`). The helper's existing selections are asked; no new rule.
+3. *An open "Owed by hand" item holds the wipe of the person it names* (part 19b, fourth
+   revision, point 2). That is the whole rule; no amounts are compared.
+4. *An old message is found by its own key too.* Maya's take-back message is two years
+   old and still names Ben. The clean-up by age has already emptied its email and replaced
+   that email's key, so the message cannot be found through the email. The round therefore
+   also looks on "Messages" directly, for the keys of Ben's own records (the take-back, the
+   refund, the dispute, the booking, the membership), and replaces what it finds with
+   "This message was removed."
+5. *Smaller:* the proof during a partial wipe stays as the third revision has it: Maya's
+   kept shown name while her dispute is open, "the host" once that name is cleared.
+
+**Before the switch is turned on,** one more line for the list above: the older "pay by
+hand" emails are carried over into items (part 19b).
+
+**What changes in "How it is tried".** An ordinary month with a wrong amount taken holds
+Ben's wipe until it is settled; a month lost to the bank does not. A changed bank decision
+that the helper has not settled yet, and a refund marked to be undone, each hold the wipe
+until the helper has recorded the result. Maya's two-year-old message that names Ben,
+whose email was already emptied by age, reads "This message was removed." afterwards; an
+old message of hers about another customer is untouched.

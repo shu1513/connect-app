@@ -580,3 +580,48 @@ for a later refund: a line. A tip's refund that failed after she collected less:
 Every one of these appears once, also when the step runs twice. An objection and $20 taken
 on top on one debt: "nothing is owed" closes only the first, and $20 paid closes only the
 second. A new refund to Ben that goes through closes his line.
+
+### Revised a fourth and last time after Astra's fourth check (30 November 2026)
+
+Astra: "ready with changes"; part 19 is ready, and both recommendations are safe. This is
+the last revision of the plan; after it the part is built. **Where this disagrees with
+anything above, this wins.** It makes the third revision simpler, not bigger.
+
+1. *An objection while Stripe's answer is missing: wait, do not decide early.* Maya objects
+   an hour after a request to Stripe whose answer is missing. Stripe shows no reversal yet,
+   but the first request can still go through. So: from the moment her objection is
+   recorded, nothing is sent to Stripe again. The debt stays as it is ("being taken"). It
+   becomes "objected" only when the helper's search made after its existing 24-hour wait
+   finds no reversal. If a reversal turns up, it is booked, and the item of point 2 is
+   written.
+2. *"Owed by hand" is a plain list of things for you to do. It is not a set of sums.* The
+   third revision's amounts paid, part payments and closing by itself are withdrawn. The
+   one rule: **while an item that names a person is not closed, that person's wipe
+   waits.**
+   - *An item* is one line: who is owed, why, which refund or take-back it is about, and
+     the amount as the app told it to you, to read. It is written where the existing step
+     works the amount out, before the emails go out, under a key of the event, the person
+     and the reason. So one failed refund that leaves Ben owed his refund and Maya owed
+     her $30 gives two items, and two admins getting two emails still give one of each.
+   - *You close each item yourself,* with one button and a note, on the "Owed by hand"
+     section of your debts list. That is written on the item and in your record of actions.
+     For an objection made in time the note may be "nothing is owed".
+   - *Nothing is worked out or matched by the app.* Ben has two failed $30 refunds on one
+     payment: two items, and you close each when you have paid it. If Maya was repaid after
+     an objection and the bank later overturns that same take-back, the step that tells you
+     so writes a new item, and you decide what is still owed.
+3. *Smaller:* for an objection entered after the money was taken, Stripe's time is fetched
+   with the reversal's number saved on the debt; Connect's own time on the debt is when it
+   booked it.
+
+**Before the switch is turned on** (added to the list in part 19c): the builder goes once
+through the older "this one needs you" emails of these kinds and writes an item for each;
+you close the ones you have already paid.
+
+**What changes in "How it is tried".** An objection an hour after a request with no
+answer: nothing is sent again, the debt is not yet "objected"; after the 24 hours, with no
+reversal found, it is; with one found, it is taken and an item is written. One failed
+refund with two people owed: two items, also with two admins. Two failed refunds on one
+payment: two items, closed one at a time. An open item holds that person's wipe; closing
+it lets the wipe go on. The cases about part payments and a refund closing a line by
+itself are dropped.
