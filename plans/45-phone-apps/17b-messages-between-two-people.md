@@ -810,3 +810,334 @@ overtaken, and a line that named no address for a touched alert.
   https://support.google.com/googleplay/android-developer/answer/10787469
 - Expo, sending notifications (the fields for one line per conversation):
   https://docs.expo.dev/push-notifications/sending-notifications/
+
+## Read against the code on the day it is built (30 November 2026): the code-level plan
+
+Read against `main` after pull request 148 (part 16), and against part 17's own code-level
+plan on its branch (part 17 is built just before this part). **Where this section and the plan
+above disagree, this section wins.** One migration (two columns, no new table). One new
+package in the app, so both test apps are built again.
+
+**For the founder, in plain words.** Cory is a customer. He had a call with his host, Hana.
+He opens "Messages" in the app, sees Hana's name with "New" beside it, opens the conversation,
+reads, and writes back. Whether he may write, and every sentence he reads, is decided by the
+same code as on the website. The app only shows it. What Connect itself wrote to him ("From
+Connect" on the website) is not in the app.
+
+### 1. What the day's code changes in the plan's decisions
+
+1. *Much more is built than the plan knew.* The plan says parts 01 to 09 are built and the
+   build is paused. Today parts 01 to 16 are built, part 17 comes just before this one, and
+   the pause was lifted on 27 November. So everything the plan left "to whichever part comes
+   second" is built here: "Write to Hana" on the page after a call (part 10) and on Contacts
+   (part 17), the member's way to book (part 13), and the notification (part 12). Only the
+   apps' own rules page (part 18) is still missing.
+2. *Every address asks for "member"; none asks for "active".* The brief for this section asked
+   for "member" to read and "active" to do. The website does it another way, on purpose: a
+   paused person may still read, report, block and move the switch, and when he presses Send
+   the rules themselves answer. Say Cory's account is paused. On the website he reads "Your
+   account is paused, so you cannot write. You can still read this conversation." With
+   "active" the app would say the gate's bare "Your account is paused." instead, and would
+   take "Block" and his switch away from him. That would be a rule of the app's own, so this
+   section follows the website and the plan's decision 4 (question 1).
+3. *A member's way to book counts now.* Decision 13 said it must wait for part 13. Part 13 is
+   built. If Hana's page is hidden from the public and Cory is her member, he gets the button
+   "Book a time with Hana" whenever the apps' membership switch lets him book (the test her
+   page in the app already uses, `mayInApp`). Where it does not, he gets no button and reads
+   "This conversation is closed.", as part 13's decision 12 says.
+4. *The notification is simpler than decision 19, and hangs on part 12 as it was built.*
+   Part 12's writer writes one row for each event and never changes a row afterwards. So each
+   saved message writes its own row, and the look before sending drops every row but the one
+   for the newest message. For Cory the result is the same: one alert for a burst of messages.
+   Two things of decision 19 are **not built**: the second number that lets a newer alert take
+   an older one's place on the phone, and "no banner while the app is in front". Part 12's
+   alert carries only its own id, so the phone cannot tell a message's alert from another
+   one. In their place: a message's alert waits 10 seconds before it is looked at. If Cory has
+   the conversation open, he has been shown the message by then and gets no alert (question
+   2).
+5. *The app has no safe source of random numbers today.* Its own code uses the phone's plain
+   random numbers in four places, for things where a clash does no harm. A message's key must
+   never clash (decision 9). So Expo's small package for safe random numbers (`expo-crypto`)
+   is added, at the version Expo names for this release, read in its documentation on the day.
+6. *The shared words file is there already.* `src/lib/conversations/words.ts` holds most
+   sentences since plan 49. Only the ones still written inside the website's page, box and
+   actions move (the list is in section 2).
+7. *How the app names a contact is settled by part 17:* a mark only the server can make, never
+   a person's id. "Write to Hana's customer" from Contacts names him by that mark.
+8. *An iPhone simulator exists now* (part 12 was walked on it). The walk is on both phones.
+9. *There is no earnings list in this part.* The brief asked how the website's earnings list is
+   kept out and what the totals then say. Messages have no such list and no amount (that was
+   part 16). What stands in its place is the number on "Messages"; see "What is left out".
+
+Everything else in decisions 1 to 21 stands as written.
+
+### 2. The build, file by file
+
+**`src/lib/conversations/words.ts` (there already; it grows, with a test).** These sentences
+move into it word for word. The website's pages then read them from there, and nothing a
+person sees on the website changes.
+
+- From the conversation's page: "Show earlier messages", "These are older messages. Back to
+  the latest", "No messages yet.", "No messages remain. Messages are deleted 12 months after
+  they were sent.", "You" (above one's own message) and "Read the rules".
+- From the box: "Send", "Sending…", "We could not confirm that this was sent. Press Send
+  again: it will not be sent twice." and "What you wrote was not sent. You can still copy it."
+- From the actions: "Done. They can write to you only around a call you booked with them.",
+  "Done. They can write to you again." and "You cannot write to this person right now."
+- From the Messages page: "Messages", "Conversations" and "New".
+- **Said by the app only,** in a group of their own: "You have no conversations yet. You can
+  write to someone from a call you have with them."; "You can write to Hana again around your
+  next call." (decision 13); "This may be out of date. Connect cannot be reached right now.";
+  "Tell me about new messages on my phone"; and "To reach Connect, write to [address]."
+- **Stays written in the website's pages:** "All messages", the sentence for a login that ran
+  out while typing, and everything of "From Connect".
+
+The test pins each moved sentence, and looks through the whole file for "project",
+"contribut", "diary" and "tip". It must find none.
+
+**Small shared functions, so the website and the app cannot differ.** None changes what the
+website does.
+
+- Putting a refused message into words moves out of `src/app/conversations/actions.ts` into
+  `read.ts`. The website's action and the door both call it. The door's only own sentence is
+  the one for "book again".
+- `bookHrefFor` in `read.ts` is split so that it says which way it found: the ordinary one, or
+  the member's. The website uses either; the door asks the apps' switch about the member's.
+- The question "does a message Cory has not been shown lie before this number?" becomes a
+  function of its own in `read.ts`, for the page and for the "shown" address.
+- "Does a call between the two still stand after a block?" is today written inside the
+  request's answer (`src/lib/app-door/booking.ts`). It becomes one function both answers ask.
+- "Block the person this report was about" moves from the website's action into
+  `src/lib/safety/report-form.ts`.
+
+**`src/lib/app-door/conversations.ts` (new) and its answer types in `types.ts`.** It calls
+the website's own functions (`conversationsOf`, `newConversationCount`, `viewFor`,
+`openConversation`, `sendMessage`, `markShownUpTo`, `setMuted`, `block`) and builds each
+answer field by field.
+
+- `AppConversations`, the list: the title; for each conversation its id, the other person's
+  name, the time of the latest message and "New" or nothing; the sentence for an empty list;
+  Cory's own switch for alerts (its words and whether it is on); the line with Connect's
+  address.
+- `AppConversationCount`: one number.
+- `AppConversation`, one conversation: exactly the fields of decision 6. In short: the id and
+  Hana's name; the messages (number, mine or not, time, words); "Show earlier messages" with
+  the number to ask for; "Back to the latest"; the sentence when there are no messages; the
+  box (label, longest length, "Send", "Sending…", the line "Calls and payments for them stay
+  on Connect.") or the sentence why Cory cannot write; the booking button (its words and
+  Hana's public page name); Cory's switch for Hana (words, explanation, the position a press
+  sets); "Block" with its question; the word "Report"; the stretch that may be reported as
+  shown; the three sentences for when the server cannot be reached; how often to ask again
+  (5 seconds); and what was just done.
+- `AppMessageSent`: "sent", the key Cory's phone just sent, and the message's number.
+- `AppConversationOpened`: the conversation's id, after "Write to".
+
+The website's function hands the door more than the app may have: both people's ids, the
+facts the rules decided by, the rules' own name for a refusal, the other person's "shown"
+mark, each message's writer id and key. The door copies named fields only, so none of these
+can travel by accident. "Mine or not" is worked out on the server.
+
+**The addresses** (all through the gate, all "member", all refused with "This is not available
+in the app right now." while the apps' switch for messages is off):
+
+- `GET /api/app/conversations`: the list.
+- `GET /api/app/conversations/count`: the number.
+- `POST /api/app/conversations`: "Write to". It names a call, or a contact's mark from part
+  17. It answers the conversation's id, or "You cannot write to this person right now."
+- `GET /api/app/conversations/[id]` (with `from`): one conversation. A stretch that holds
+  nothing is answered with the latest one.
+- `POST /api/app/conversations/[id]/send`: the words and the key. It answers "sent", or the
+  refusal's sentence. If the server stumbles, it answers with no sentence at all (decision
+  18).
+- `POST /api/app/conversations/[id]/shown`: "from A to B", checked as decision 8 says.
+- `POST /api/app/conversations/[id]/mute`: the position to set. Only for the customer of that
+  conversation; for anyone else "not found".
+- `POST /api/app/conversations/[id]/block`: blocks the other person. Who that is, the server
+  knows from the conversation.
+- `POST /api/app/conversations/alerts`: Cory's own switch for alerts.
+- Someone else's conversation, one that does not exist and a step with an unknown name are
+  all "not found".
+
+**What grows elsewhere on the server.** Answers that copies of the app already read only get
+new fields.
+
+- *The apps' switch:* one new column beside the other apps' switches, born on; a tick box on
+  the founder's page; a new field `messages` in what the app is told on opening.
+- *"Write to Hana"* as a new field in three answers, each on the website's own condition and
+  only while the apps' switch is on: an accepted request (`booking.ts`), the page after a call
+  (`results.ts`), and a host's past customer on Contacts (part 17's `people.ts`). Not on a
+  request whose details are withheld: there is no name to say.
+- *The report form* (`src/lib/app-door/report.ts` and its address): a fourth place, a message.
+  The thank-you grows by the receipt (the report's number and the words of its "Block"
+  button) where the website would show its receipt. A new address,
+  `POST /api/app/report/saved/[reference]/block`, gated like the report form. Neither is
+  under the apps' switch.
+- *One migration,* the next free number: the apps' switch, and Cory's own switch for alerts
+  (one column on the person, on at first).
+
+**The notification** (part 12's base, as built):
+
+- `src/lib/notifications/phone-words.ts`: a new kind with the fixed words "You have a new
+  message.", and a third Android channel, "Messages".
+- `src/lib/conversations/send.ts`: one call to part 12's writer, beside the line that saves
+  the message, in the same database step. To the other person, not to be looked at for 10
+  seconds. Nothing is written where an earlier press is only answered again, or where a
+  message is refused. It is the only change to `sendMessage`.
+- `src/lib/notifications/phone-notices.ts`, the look before sending: the message is still
+  there; it is still the newest one the other person wrote in that conversation; Cory has
+  not been shown it; no block stands between the two; messages are on for the apps; Cory's
+  own switch is on. (That the phone is still Cory's, signed in and his account open is part
+  12's own look.)
+- Touched, it leads to the conversation: a new screen name, "conversation", in the answer of
+  `/api/app/phones/notice`. Only for the person the alert was written for, on that phone,
+  while the conversation is his and messages are on for the apps. It opens also when he has
+  read the message elsewhere meanwhile.
+
+**The app.**
+
+- `mobile/src/app/(tabs)/messages.tsx`: the fifth place, between Calls and Account, with the
+  list. It is there only when the opening answer says messages are on; a copy that finds no
+  such field shows no Messages. Whether the bottom bar's kit can show a number, and can leave
+  a place out, is read in its documentation first (decision 2 says what to do if not).
+- `mobile/src/app/conversations/[id].tsx`: one conversation.
+- `mobile/src/lib/conversation-rules.ts` (with tests): the shape checks, and the few things
+  the app decides by itself (decisions 7 to 9): when a key is kept and when a new one is
+  made, one send at a time, one reading at a time, "shown" only for a screen in front.
+- Small changes: the "Write to" button on a request, on the page after a call and on
+  Contacts; the report form (the fourth place, the receipt with "Block", and where "Done"
+  leads); the opening answer's shape check; the notification code (the new channel, the new
+  screen name, and asking for permission after a first sent message).
+
+The steps on the conversation's screen:
+
+1. Cory touches "Messages". He sees Hana with "New", and the number 1 on the place.
+2. He opens the conversation. The newest message is at the bottom. Once it is on the screen
+   and in front, the app reports the stretch as shown, and the number drops.
+3. While the screen is in front the app asks again 5 seconds after each answer.
+4. He types and presses "Send". The app makes the key, the button waits, and only "sent" with
+   that same key empties the box. Then the conversation is read afresh.
+5. No answer comes: "We could not confirm that this was sent. Press Send again: it will not be
+   sent twice." The words and the key stay.
+6. The rules refuse: the server's sentence, and his words stay in the box.
+7. He can no longer write: the sentence why, and "Book a time with Hana" where there is a way.
+   The button opens her page in the app.
+8. "Show earlier messages" asks for an older stretch; "Back to the latest" returns.
+9. "Report" beside a message of Hana's opens the report form. "Done" leads back here.
+10. "Block Hana" asks first. The switch "Stop messages from Hana between calls" is one press.
+11. The server says no (signed out, the copy too old, messages off for the apps, not found):
+    everything is taken off the screen at once.
+
+**What is left out, and how.** Nothing about a project, a contribution, a diary or a tip is in
+any answer of this part.
+
+- *The second list.* The website's Messages page has two lists: conversations, and "From
+  Connect". A notice "From Connect" can be about a contribution or a tip. The door reads the
+  first list only and never calls the function that reads the second.
+- *What the number then says.* There is no earnings list and no total here. The one number is
+  the number on "Messages". On the website it also counts unread notices from Connect; in
+  the app it counts conversations only. Say Hana wrote to Cory, and two notices from Connect
+  wait for him, one of them about a contribution. The website shows 3. The app shows 1. Each
+  number is true for the list under it.
+- *The rules page* speaks about projects and tips. Until part 18 the app shows the line "Calls
+  and payments for them stay on Connect." without the link "Read the rules" (question 4).
+- *The booking button* opens Hana's page in the app, which part 05 already builds without her
+  project.
+- *Blocking* from a conversation also ends a membership and any contribution between the two,
+  as every block does. The app's sentence says what it says today: requests and calls.
+- *The report form* has no reason about a diary, and the app's address still refuses a report
+  about a diary post.
+- *What a person types is theirs.* If Hana writes "I posted in my diary", Cory reads it, in
+  the app as on the website. No word of a message is searched or changed (plan 49, and
+  decision 21). The rule is kept for everything Connect itself says (question 3).
+
+**The order: three pieces, three pull requests.** First the server (words, shared functions,
+the door, the addresses, the switch, the report's fourth place, the check script). Then the
+app. Then the notification.
+
+### 3. How it is tried
+
+**`scripts/app-conversations-check.ts` (new),** asking as the app does, with its own people,
+removed at the end, and the founder's switches put back as they were found. The plan's "How
+it is tried" lists the cases one by one. In short, with what this section changes:
+
+- *Each refusal:* no app header; nobody signed in; email not confirmed; terms not accepted; a
+  copy too old; the apps' switch off (every address refused, the website untouched, a report
+  from a message still taken); someone else's conversation and one that does not exist (the
+  same answer); a closed account. **A paused Cory is not refused by the gate:** he reads,
+  moves his switch and blocks, and his Send is answered with the rules' own sentence, the
+  website's.
+- *Each step:* the list in the website's order with the number; one conversation in every
+  state the rules know, with the website's sentence (except decision 13's); "Write to" from a
+  request, from the page after a call and from Contacts, and from someone else's call
+  (refused, nothing made); a message sent; the same key and words again (one message, the
+  first answer); the same key with other words; every limit, too long, empty; an answer
+  thrown away and the send made again; "shown" with a good stretch, a gap before it, a B past
+  the last message, numbers that are none; the switch on and off, twice the same way; block,
+  with a call that could not be cancelled; a report from a message with its kept copy, each
+  outcome after it, the receipt and its "Block"; the booking button for an ordinary offer,
+  for a member in each position of the membership switch, and for nobody.
+- *What no answer holds:* each answer is compared field by field with its type. None holds a
+  person's id, an account name where a host name belongs, the other person's mark, the
+  rules' name for a refusal, or a key other than the sender's own. A host blocked by her
+  customer and one switched off by him get answers alike field for field. And for the rule of
+  the apps: Cory also contributes to Hana's project, tipped her, and has an unread notice
+  from Connect about the contribution. His list holds the one conversation, his number is 1,
+  and no answer of the whole run holds the project's name or one of the words "project",
+  "contribut", "diary", "tip" (the script's own test messages use none of them).
+- *What copies of the app already read:* today's shape checks of the app, as they are at the
+  commit this part starts from, are run over the grown answers (opening, a request, the page
+  after a call, Contacts, a report). Each must still take them.
+
+**`scripts/app-notices-check.ts` grows** by the new kind: one row for each saved message and
+phone, not due for 10 seconds; of three quick messages only the newest is sent; a message
+from the website writes a row too; nothing is sent once Cory was shown it, after the message
+was deleted, across a block in either direction, with his own switch off, with the apps'
+switch off, or after he signed out; the same press again writes no row, and a refused message
+writes none; the words hold no name and no word of the message; touched by its owner it opens
+the conversation, also after the message was read; touched as the conversation's other
+person, or from another phone, it opens nothing.
+
+**Unit tests:** the words file (each moved sentence to the letter, and none of the four
+words); the conversation rules' own tests, unchanged; the notification's words; the app's
+`conversation-rules` (with a stand-in for the server that can lose one answer after saving).
+
+**The website's own checks, unchanged and green:** `conversation-check`, `journey-check`,
+`safety-check`. **The app's checks that read a grown answer, green:** `app-door-check`,
+`app-booking-check`, `app-results-check` and part 17's own script. Lint, the type check and
+the unit tests, website and app.
+
+**On the phones,** Android test phone and iPhone simulator, with pictures. Cory is on the
+phone, Hana on the website.
+
+- The list and its number; Hana writes, and her message is on Cory's screen within seconds.
+- Cory answers; Hana sees it.
+- A conversation whose 7 days are over: the sentence, and the button to Hana's page.
+- Cory's switch; "Block"; a report from a message, then the founder's page with the kept copy;
+  the receipt once, from a prepared case.
+- A send with the connection cut: "We could not confirm…", then "Send" again.
+- The phone locked with the conversation open, a message from Hana, and the website still
+  showing it as new for Cory.
+- "Write to" from an accepted request, from the page after a call, and from Contacts.
+- The founder's switch off: the place "Messages" is gone after the app comes to the front.
+- A notification the phone makes itself, to see how "You have a new message." looks, and a
+  touch on a real row's id that opens the conversation.
+
+A notification that really arrives cannot be tried until the founder's Apple and Google
+accounts exist.
+
+### 4. Questions for the checker
+
+1. The brief asked for "active" on every press. This section asks for "member" everywhere,
+   because the website lets a paused person block, report and move his switch, and answers
+   his Send with the rules' own sentence. Is that right, or should a press of a paused person
+   stop at the gate?
+2. The notification: one row for each message, a wait of 10 seconds, and "only the newest is
+   sent", in place of decision 19's one moving row, the second number and "no banner at the
+   front". Is anything lost that matters before real delivery exists? Can an alert be lost
+   altogether this way?
+3. The rule of the apps is kept for everything Connect says, and a person's own words are
+   left as written. Is that the right reading of "nothing about a project, a contribution, a
+   diary or a tip reaches the app"?
+4. The app's report form already opens the website's rules page today. Should the
+   conversation's line do the same until part 18, or stay without the link, as decision 6
+   says?
