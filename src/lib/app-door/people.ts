@@ -1,0 +1,215 @@
+/**
+ * "People you have talked to" and "Hosts you follow", for the phone app
+ * (plans/45-phone-apps/17-contacts-and-following.md): what the website's two pages show, from the
+ * website's own functions and with the website's own sentences (src/lib/people/people-words.ts).
+ *
+ * Both answers are built field by field. Never sent: an account id of anyone, an email address
+ * (also not one that a person saved as their name), a membership's id, the choice about emails
+ * for diary posts, and a host's note to anyone but that host. Nothing of a project, a
+ * contribution, a diary or a tip is read here at all.
+ *
+ * A person is named to the app by a mark (mark.ts). A step finds whom a mark stands for by
+ * making the marks of the asker's own list again, as it is at that moment, and comparing. So a
+ * step can only ever reach someone on the asker's own list.
+ */
+import "server-only";
+import { WAITING_WORDS } from "@/lib/booking/waiting-words";
+import { followEmailsOf } from "@/lib/follows/emails";
+import { followedHosts } from "@/lib/follows/follows";
+import { FOLLOW, followEmailsOn, inListOrder } from "@/lib/follows/rules";
+import { invitingFor } from "@/lib/membership/access";
+import { contactsOf, NOTE_MAX, type Contact } from "@/lib/people/contacts";
+import { appEmailNote, CONTACTS_WORDS, FOLLOWING_WORDS, HOUR_NAMES, membershipStanding, NAMELESS } from "@/lib/people/people-words";
+import { mayActWith } from "@/lib/safety/may-act";
+import { shownName } from "./host-membership";
+import { markFor } from "./mark";
+import { mayInApp } from "./rules";
+import type { AppContact, AppContacts, AppFollowing, AppMemberships, AppSwitches } from "./types";
+
+type Asker = { id: string; timeZone: string | null; paused: boolean };
+
+/** The marks, each for one thing only. The one for an invitation holds that very invitation, so a later one has another mark. */
+const contactKey = (askerId: string, otherId: string) => markFor("contact", askerId, otherId);
+const followedKey = (followerId: string, hostId: string) => markFor("followed", followerId, hostId);
+const invitationMark = (hostId: string, customerId: string, membershipId: string, inviteId: string | null) => markFor("invitation", hostId, customerId, membershipId, inviteId ?? "");
+
+/**
+ * A person's name as the app is sent it, decided once: every heading, button and title is made
+ * from this. A name with an email address in it is not shown (part 13b's rule); the person is
+ * then called by what they were to the asker.
+ */
+function named(name: string, role: keyof typeof NAMELESS): { name: string; inWords: string } {
+  const known = shownName(name);
+  return known ? { name: known, inWords: known } : { name: NAMELESS[role].name, inWords: NAMELESS[role].inWords };
+}
+
+// ---------------------------------------------------------------------------
+// People you have talked to
+// ---------------------------------------------------------------------------
+
+/**
+ * The Contacts screen. `position` is the apps' switch for memberships: an open invitation and the
+ * two buttons about inviting are only there while memberships are fully on for the apps, and
+ * never for a paused host; that someone is a member, a paused member, or joining is said in
+ * every position. `said`: what a step just did.
+ */
+export async function contactsFor(person: Asker, position: AppMemberships, now: Date, said: string | null = null): Promise<AppContacts> {
+  const contacts = await contactsOf(person.id, now);
+  // For a host: who she can invite, and where each invitation or membership stands. Only her own.
+  const inviting = contacts.some((contact) => contact.wasMyCustomer) ? await invitingFor(person.id) : null;
+  const sells = mayInApp(position, "host_sell");
+  return {
+    title: CONTACTS_WORDS.title,
+    intro: CONTACTS_WORDS.intro,
+    none: contacts.length === 0 ? CONTACTS_WORDS.none : null,
+    said,
+    people: contacts.map((contact): AppContact => {
+      const shown = named(contact.name, contact.wasMyCustomer ? "customer" : "host");
+      const standing = inviting && contact.wasMyCustomer ? membershipStanding(inviting.byCustomer.get(contact.userId) ?? null, inviting.canInvite, now) : null;
+      let membership: AppContact["membership"] = null;
+      if (standing?.kind === "invited") {
+        if (sells) {
+          membership = {
+            words: [`${CONTACTS_WORDS.invitedBefore} `, { time: standing.expiresAt.toISOString() }, CONTACTS_WORDS.invitedAfter],
+            takeBack: person.paused ? null : { label: CONTACTS_WORDS.takeBack, invitation: invitationMark(person.id, contact.userId, standing.membershipId, standing.inviteId) },
+          };
+        }
+      } else if (standing && standing.kind !== "invite") {
+        membership = { words: [standing.kind === "joining" ? CONTACTS_WORDS.joining : standing.kind === "member" ? CONTACTS_WORDS.member : CONTACTS_WORDS.pausedMember], takeBack: null };
+      }
+      return {
+        key: contactKey(person.id, contact.userId),
+        name: shown.name,
+        calls: [`${CONTACTS_WORDS.calls(contact.calls)} `, { time: contact.lastCallAt.toISOString() }],
+        page: contact.hostHandle ? { handle: contact.hostHandle, label: CONTACTS_WORDS.theirPage } : null,
+        membership,
+        invite: standing?.kind === "invite" && sells && !person.paused ? CONTACTS_WORDS.invite(shown.inWords) : null,
+        // Her notepad, only about someone who was her customer in a call that took place: where the website has its note box.
+        note: contact.wasMyCustomer ? { title: WAITING_WORDS.noteTitle(shown.inWords), hint: WAITING_WORDS.noteHint, text: contact.note, max: NOTE_MAX, save: WAITING_WORDS.noteSave, notSaved: WAITING_WORDS.noteNotSaved } : null,
+      };
+    }),
+  };
+}
+
+/** The person on the asker's own list, as it is now, that this mark stands for; null when it stands for nobody there. */
+export async function contactByKey(askerId: string, key: string, now: Date): Promise<Contact | null> {
+  return (await contactsOf(askerId, now)).find((contact) => contactKey(askerId, contact.userId) === key) ?? null;
+}
+
+/**
+ * The invitation a "Take the invitation back" button was shown for, if that very invitation is
+ * still the open one: its membership row and its own id, both for the taking back, which
+ * compares them once more with the row locked. Null otherwise. A screen left open since an
+ * earlier invitation carries that one's mark, and can never take a later invitation back.
+ */
+export async function openInvitationByMark(hostId: string, customerId: string, mark: unknown, now: Date): Promise<{ membershipId: string; inviteId: string | null } | null> {
+  if (typeof mark !== "string") return null;
+  const { canInvite, byCustomer } = await invitingFor(hostId);
+  const standing = membershipStanding(byCustomer.get(customerId) ?? null, canInvite, now);
+  return standing?.kind === "invited" && invitationMark(hostId, customerId, standing.membershipId, standing.inviteId) === mark ? { membershipId: standing.membershipId, inviteId: standing.inviteId } : null;
+}
+
+// ---------------------------------------------------------------------------
+// Hosts you follow
+// ---------------------------------------------------------------------------
+
+/**
+ * The Following screen. The list is the website's own. Two things are asked once more before they
+ * are sent: a next call, and "Available now" with its "Call now", are only there while the two
+ * may still act with each other (no block either way, neither account paused or closed); and
+ * "Available now" follows the apps' own switch. The list is then put in the website's order by
+ * what it really shows, so that something withheld cannot move a host up. Hosts who are shown
+ * alike (the same group, the same name) stand in the order of their marks, never in the order
+ * the website's reading handed them over: that order still knows the call that was withheld.
+ *
+ * The part about emails is only there while such emails are on for the whole site. The choice
+ * about diary posts is in the website's reading and is never copied from it.
+ */
+export async function followingFor(person: Asker, switches: AppSwitches, now: Date, said: string | null = null): Promise<AppFollowing> {
+  const followed = await followedHosts(person.id, now);
+  const may = await mayActWith(
+    person.id,
+    followed.map((host) => host.hostId),
+  );
+  const emailsOn = followEmailsOn();
+  const accountOn = emailsOn && followed.length > 0 ? await followEmailsOf(person.id) : true;
+  const hosts = inListOrder(
+    followed
+      .map((host) => {
+        const acts = may.has(host.hostId);
+        const nextCall = acts ? host.nextCall : null;
+        return { ...named(host.name, "host"), key: followedKey(person.id, host.hostId), host, available: switches.availableNow && host.available && Boolean(host.handle) && acts, nextCall, nextCallAt: nextCall?.startsAt ?? null };
+      })
+      // By mark first: the ordering after it keeps this order wherever it finds two hosts equal.
+      .sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : 0)),
+  );
+  return {
+    title: FOLLOWING_WORDS.title,
+    intro: FOLLOWING_WORDS.intro,
+    none: followed.length === 0 ? { words: FOLLOWING_WORDS.none, find: FOLLOWING_WORDS.findHost } : null,
+    said,
+    refreshSeconds: FOLLOW.refreshSeconds,
+    labels: { available: FOLLOWING_WORDS.available, callNow: FOLLOWING_WORDS.callNow, unfollow: FOLLOWING_WORDS.unfollow, contacts: FOLLOWING_WORDS.toContacts },
+    emails:
+      emailsOn && followed.length > 0
+        ? {
+            note: appEmailNote(person.timeZone),
+            // Their own switch for these emails is off: said, and the choices for each host stay there to change.
+            accountOff: accountOn ? null : `${FOLLOWING_WORDS.accountOff}${FOLLOWING_WORDS.accountOffAfter}`,
+            online: FOLLOWING_WORDS.whenAvailable,
+            between: FOLLOWING_WORDS.onlyBetween,
+            and: FOLLOWING_WORDS.and,
+            anyTime: FOLLOWING_WORDS.anyTime,
+            save: FOLLOWING_WORDS.save,
+            hours: HOUR_NAMES.map(({ hour, label }) => ({ value: hour * 60, words: label })),
+          }
+        : null,
+    hosts: hosts.map(({ key, host, name, inWords, available, nextCall }) => ({
+      key,
+      name,
+      handle: host.handle,
+      available,
+      notTaking: host.handle ? null : FOLLOWING_WORDS.notTaking,
+      nextCall: nextCall ? { id: nextCall.id, words: [`${FOLLOWING_WORDS.nextCall} `, { time: nextCall.startsAt.toISOString() }, "."], label: FOLLOWING_WORDS.goToCall } : null,
+      // The tick and the hours for "available now", and nothing else of the line.
+      emails: emailsOn ? { title: FOLLOWING_WORDS.emailsAbout(inWords), tellOnline: host.tellOnline, from: host.hoursFrom, to: host.hoursTo } : null,
+    })),
+  };
+}
+
+/** The host on the asker's own list of followed hosts, as it is now, that this mark stands for: her id for the step, or null. */
+export async function followedByKey(followerId: string, key: string, now: Date): Promise<string | null> {
+  return (await followedHosts(followerId, now)).find((host) => followedKey(followerId, host.hostId) === key)?.hostId ?? null;
+}
+
+/** A choice of emails as the app may send it: the tick for "available now", and the hours (minutes of the day; null: any time). */
+export type ChoicesGiven = { tellOnline?: boolean; hours?: { from: number; to: number } | null };
+
+/**
+ * Reads what the app sent as a choice of emails about one host: `{ tellOnline?, hours? }`. One
+ * reading for both addresses that save such a choice (a host's page, part 05; the list, part 17).
+ *
+ * Only these two things are read. A choice about diary posts is not among them: sent alone it
+ * leaves nothing to save and is refused, and sent beside a real choice it is simply not read. So
+ * the choice a person made on the website is never touched from the app.
+ *
+ * `problem`: why it cannot be used, in the sentence to show; null where the door's plain "that
+ * could not be used" is the answer.
+ */
+export function readChoices(sent: unknown): { given: ChoicesGiven } | { problem: string | null } {
+  const from = (sent !== null && typeof sent === "object" ? sent : {}) as { tellOnline?: unknown; hours?: unknown };
+  if (from.tellOnline !== undefined && typeof from.tellOnline !== "boolean") return { problem: null };
+  let hours: { from: number; to: number } | null | undefined;
+  if (from.hours === undefined) hours = undefined;
+  else if (from.hours === null) hours = null;
+  else {
+    const { from: start, to: end } = from.hours as { from?: unknown; to?: unknown };
+    const whole = (n: unknown): n is number => typeof n === "number" && Number.isInteger(n) && n >= 0 && n < 1440 && n % 60 === 0;
+    // Two different full hours, as the website's form allows.
+    if (!whole(start) || !whole(end) || start === end) return { problem: FOLLOWING_WORDS.hoursWrong };
+    hours = { from: start, to: end };
+  }
+  if (from.tellOnline === undefined && hours === undefined) return { problem: null };
+  // Only what was sent is handed on.
+  return { given: { ...(from.tellOnline === undefined ? {} : { tellOnline: from.tellOnline }), ...(hours === undefined ? {} : { hours }) } };
+}

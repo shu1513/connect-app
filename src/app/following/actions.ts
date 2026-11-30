@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { saveChoices } from "@/lib/follows/emails";
 import { follow, FollowError, unfollow } from "@/lib/follows/follows";
 import { EMAILS, readHours } from "@/lib/follows/rules";
+import { FOLLOWING_WORDS } from "@/lib/people/people-words";
 import { withNotice } from "@/lib/notice";
 import { safeNext } from "@/lib/safe-next";
 import { requireActiveUser, requireUser } from "@/lib/session";
@@ -34,12 +35,12 @@ export async function followAction(formData: FormData) {
 /** Ends the person's own follow of a host, or says "Don't follow" before there is one. A paused person can do this too. */
 export async function unfollowAction(formData: FormData) {
   const user = await requireUser();
-  let notice = "Done. You do not follow them, and a call will not change that. You can follow them again from their page.";
+  let notice: string = FOLLOWING_WORDS.unfollowed;
   try {
     await unfollow({ followerId: user.id, hostId: String(formData.get("hostId") ?? ""), now: new Date() });
   } catch (error) {
     console.error("[follows] could not unfollow", error);
-    notice = "Something went wrong. Nothing was changed. Please try again.";
+    notice = FOLLOWING_WORDS.wentWrong;
   }
   redirect(withNotice(backTo(formData), notice));
 }
@@ -47,7 +48,7 @@ export async function unfollowAction(formData: FormData) {
 function problem(error: unknown): string {
   if (error instanceof FollowError) return error.message;
   console.error("[follows] could not save the choice of emails", error);
-  return "Something went wrong. Nothing was changed. Please try again.";
+  return FOLLOWING_WORDS.wentWrong;
 }
 
 /**
@@ -58,8 +59,8 @@ function problem(error: unknown): string {
 export async function saveChoicesAction(formData: FormData) {
   const user = await requireUser();
   const hours = readHours(String(formData.get("from") ?? ""), String(formData.get("to") ?? ""));
-  let notice = "Your choice of emails was saved.";
-  if (hours === false) notice = "Choose both hours, and two different ones, or leave both on \"any time\". Nothing was changed.";
+  let notice: string = FOLLOWING_WORDS.choicesSaved;
+  if (hours === false) notice = FOLLOWING_WORDS.hoursWrong;
   else {
     try {
       await saveChoices({ followerId: user.id, hostId: String(formData.get("hostId") ?? ""), tellOnline: formData.get("online") === "on", tellPosts: formData.get("posts") === "on", hours, now: new Date() });

@@ -4,6 +4,7 @@ import type { Part } from "@/lib/booking/book-words";
 import { gatherHostMembership, MEMBERSHIP_TIMES, type HostMember } from "@/lib/membership/host-page";
 import { HOST_WORDS } from "@/lib/membership/host-words";
 import { MEMBERSHIP, timeWords } from "@/lib/membership/rules";
+import { CONTACTS_WORDS } from "@/lib/people/people-words";
 import { endMemberAction, pauseMemberAction, takeBackOfferAction, undoPauseAction } from "./membership-actions";
 
 const field = "mt-1 rounded border border-neutral-400 bg-transparent px-3 py-2";
@@ -95,7 +96,7 @@ export async function MembershipPart(props: { hostId: string; regularPricePer15C
         <p className="mt-4 text-sm">
           {HOST_WORDS.invitations(page.invitations)}{" "}
           <Link href="/contacts" className="underline underline-offset-2">
-            See them, or take one back
+            {CONTACTS_WORDS.seeInvitations}
           </Link>
         </p>
       )}

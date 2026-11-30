@@ -45,7 +45,7 @@ function isMemberRow(row: unknown): row is AppHostMember {
 /** Whether an answer really is a host's membership and her members, with the parts the screen reads. */
 export function isHostMembership(data: unknown): data is AppHostMembership {
   if (!isThing(data) || !isLabel(data.title) || !isTextOrNull(data.closed) || !isText(data.notKnown) || !isLabel(data.lookAgain) || !isTextOrNull(data.notice)) return false;
-  if (!Array.isArray(data.lines) || !data.lines.every((line) => isThing(line) && isSentence(line.words))) return false;
+  if (!Array.isArray(data.lines) || !data.lines.every((line) => isThing(line) && isSentence(line.words) && (line.contacts === undefined || isLabel(line.contacts)))) return false;
   const { change, members } = data;
   if (change !== null) {
     if (!isThing(change) || !isLabel(change.button) || !isText(change.small)) return false;

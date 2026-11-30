@@ -36,6 +36,9 @@ export default function AccountPlace() {
         <Button label="Ask again" kind="plain" onPress={askAgain} />
       </Card>
       {/* A person's own memberships: always here, whatever is switched on for the apps (plans/45-phone-apps/13-memberships.md, decision 2). */}
+      {/* A person's two lists, as the website has them in its top line (plans/45-phone-apps/17-contacts-and-following.md). */}
+      <Button label="Hosts you follow" kind="plain" onPress={() => router.push("/following")} />
+      <Button label="People you have talked to" kind="plain" onPress={() => router.push("/contacts")} />
       <Button label="Your memberships" kind="plain" onPress={() => router.push("/memberships")} />
       {/* A host's own membership and her members, for someone with a host profile: there whatever is switched on for the apps, so that she can always see whom she takes payments from, and stop (plans/45-phone-apps/13b-a-hosts-memberships.md). */}
       {/* Hosting, for everyone: a host's profile and rules, and where someone who is not a host applies (plans/45-phone-apps/14-becoming-a-host.md). */}

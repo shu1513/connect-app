@@ -6,13 +6,14 @@ import type { Membership as MembershipRow } from "@/db/schema";
 import { invitingFor } from "@/lib/membership/access";
 import { readNotice } from "@/lib/notice";
 import { contactsOf, NOTE_MAX } from "@/lib/people/contacts";
+import { CONTACTS_WORDS, membershipStanding } from "@/lib/people/people-words";
 import { requireUser } from "@/lib/session";
 import { conversationsOn } from "@/lib/safety/switches";
 import { SitePage } from "@/components/site-page";
 import { WriteTo } from "@/components/write-to";
 import { inviteAction, takeBackInviteAction } from "./actions";
 
-export const metadata: Metadata = { title: "People you have talked to" };
+export const metadata: Metadata = { title: CONTACTS_WORDS.title };
 
 export const dynamic = "force-dynamic";
 
@@ -29,8 +30,8 @@ export default async function ContactsPage(props: PageProps<"/contacts">) {
 
   return (
     <SitePage className="mx-auto w-full max-w-2xl px-4 py-10">
-      <h1 className="text-2xl font-semibold">People you have talked to</h1>
-      <p className="mt-2 text-sm opacity-70">Everyone you have had a call with. Someone you have blocked, or who has blocked you, is not listed.</p>
+      <h1 className="text-2xl font-semibold">{CONTACTS_WORDS.title}</h1>
+      <p className="mt-2 text-sm opacity-70">{CONTACTS_WORDS.intro}</p>
 
       {notice && (
         <p role="status" className="mt-4 rounded border border-neutral-400 p-3 text-sm">
@@ -39,19 +40,19 @@ export default async function ContactsPage(props: PageProps<"/contacts">) {
       )}
 
       {contacts.length === 0 ? (
-        <p className="mt-6 text-sm opacity-70">Nobody yet. People appear here after a call you were both in.</p>
+        <p className="mt-6 text-sm opacity-70">{CONTACTS_WORDS.none}</p>
       ) : (
         <ul className="mt-6 space-y-4">
           {contacts.map((contact) => (
             <li key={contact.userId} className="rounded border border-neutral-400 p-4 text-sm">
               <p className="text-base font-medium">{contact.name}</p>
               <p className="mt-1 opacity-70">
-                {contact.calls} {contact.calls === 1 ? "call" : "calls"}, the last on <LocalTime iso={contact.lastCallAt.toISOString()} />
+                {CONTACTS_WORDS.calls(contact.calls)} <LocalTime iso={contact.lastCallAt.toISOString()} />
               </p>
               {contact.hostHandle && (
                 <p className="mt-2">
                   <Link href={`/h/${contact.hostHandle}`} className="inline-flex min-h-11 items-center underline underline-offset-2">
-                    Their page: book another call
+                    {CONTACTS_WORDS.theirPage}
                   </Link>
                 </p>
               )}
@@ -77,33 +78,34 @@ export default async function ContactsPage(props: PageProps<"/contacts">) {
  * and there is nothing between the two.
  */
 function Membership(props: { link: MembershipRow | null; canInvite: boolean; customerId: string; name: string; now: Date }) {
-  const { link, now } = props;
   const button = "rounded border border-neutral-500 px-3 py-1.5 text-sm";
-  const invited = link?.status === "invited" && link.inviteExpiresAt && link.inviteExpiresAt > now ? link : null;
-  if (invited) {
+  // Which of these it is, is chosen in one place, which the phone app asks too.
+  const standing = membershipStanding(props.link, props.canInvite, props.now);
+  if (!standing) return null;
+  if (standing.kind === "invited") {
     return (
       <div className="mt-3">
         <p>
-          Invited to your membership. The invitation runs out on <LocalTime iso={invited.inviteExpiresAt!.toISOString()} />, and holds a place until then.
+          {CONTACTS_WORDS.invitedBefore} <LocalTime iso={standing.expiresAt.toISOString()} />
+          {CONTACTS_WORDS.invitedAfter}
         </p>
         <form action={takeBackInviteAction} className="mt-2">
-          <input type="hidden" name="membershipId" value={invited.id} />
+          <input type="hidden" name="membershipId" value={standing.membershipId} />
           <button type="submit" className={button}>
-            Take the invitation back
+            {CONTACTS_WORDS.takeBack}
           </button>
         </form>
       </div>
     );
   }
-  if (link?.status === "joining") return <p className="mt-3">Is joining your membership right now.</p>;
-  if (link?.status === "active" || link?.status === "unpaid") return <p className="mt-3">A member of yours.</p>;
-  if (link?.status === "paused") return <p className="mt-3">A paused member of yours. They can resume by themselves; no invitation is needed.</p>;
-  if (!props.canInvite) return null;
+  if (standing.kind === "joining") return <p className="mt-3">{CONTACTS_WORDS.joining}</p>;
+  if (standing.kind === "member") return <p className="mt-3">{CONTACTS_WORDS.member}</p>;
+  if (standing.kind === "paused") return <p className="mt-3">{CONTACTS_WORDS.pausedMember}</p>;
   return (
     <form action={inviteAction} className="mt-3">
       <input type="hidden" name="customerId" value={props.customerId} />
       <button type="submit" className={button}>
-        Invite {props.name} to your membership
+        {CONTACTS_WORDS.invite(props.name)}
       </button>
     </form>
   );

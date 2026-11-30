@@ -1,5 +1,5 @@
 import { router, useFocusEffect } from "expo-router";
-import { useCallback, useRef, useState } from "react";
+import { Fragment, useCallback, useRef, useState } from "react";
 import { Alert, AppState, StyleSheet, View } from "react-native";
 import type { AppHostMember, AppHostMembership, AppSure } from "../../../../src/lib/app-door/types";
 import { ask } from "@/lib/api";
@@ -9,7 +9,7 @@ import { useWatch } from "@/lib/here";
 import { localTime } from "@/lib/home-rules";
 import { afterStep, formKey, isHostMembership, staysAfter, timeBeside, timeChosen, typedFrom, type Typed } from "@/lib/host-membership-rules";
 import { useOpening } from "@/lib/opening";
-import { BackLink, Button, Card, Field, Heading, Loading, Notice, Page, Problem, Tick, Title, Words } from "@/ui/pieces";
+import { BackLink, Button, Card, Field, Heading, Loading, Notice, Page, Problem, TextLink, Tick, Title, Words } from "@/ui/pieces";
 import { Sentence } from "@/ui/sentence";
 
 const PATH = "/api/app/host/membership";
@@ -202,7 +202,17 @@ export default function HostMembershipScreen() {
       {unsure ? <Button label={page.lookAgain} kind="plain" onPress={() => void read()} /> : null}
 
       {page.closed ? <Words soft>{page.closed}</Words> : null}
-      {page.lines.map((line, index) => (line.alert ? <Notice key={index}>{plainWords(line.words, (iso) => localTime(iso))}</Notice> : <Sentence key={index} parts={line.words} soft={line.soft === true} />))}
+      {page.lines.map((line, index) =>
+        line.alert ? (
+          <Notice key={index}>{plainWords(line.words, (iso) => localTime(iso))}</Notice>
+        ) : (
+          <Fragment key={index}>
+            <Sentence parts={line.words} soft={line.soft === true} />
+            {/* Beside the count of her open invitations: the way to her list of people, where they are seen and taken back. */}
+            {line.contacts ? <TextLink label={line.contacts} onPress={() => router.push("/contacts")} /> : null}
+          </Fragment>
+        ),
+      )}
 
       {change && typed ? (
         <Card>

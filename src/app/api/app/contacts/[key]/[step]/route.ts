@@ -1,0 +1,81 @@
+import { answer, appRequest, refuse } from "@/lib/app-door/gate";
+import { contactByKey, contactsFor, openInvitationByMark } from "@/lib/app-door/people";
+import { mayInApp } from "@/lib/app-door/rules";
+import { switchesForApps } from "@/lib/app-door/start";
+import type { AppNoteSaved } from "@/lib/app-door/types";
+import { WAITING_WORDS } from "@/lib/booking/waiting-words";
+import { invite, takeBackInvitation } from "@/lib/membership/join";
+import { MembershipError } from "@/lib/membership/rules";
+import { NoteError, saveHostNote } from "@/lib/people/contacts";
+import { CONTACTS_WORDS } from "@/lib/people/people-words";
+
+/**
+ * A host's steps with one person on "People you have talked to", from the phone app
+ * (plans/45-phone-apps/17-contacts-and-following.md), on the very functions the website's page
+ * uses:
+ *
+ *   POST /api/app/contacts/[key]/note       { text, shown }    her private note about them
+ *   POST /api/app/contacts/[key]/invite     {}                 invite them to her membership
+ *   POST /api/app/contacts/[key]/take-back  { invitation }     take the invitation back
+ *
+ * `key` is the mark the list sent for the person. The host is whoever is signed in, never
+ * something that was sent. A note can be saved by a paused host too, as on the website; inviting
+ * and taking back are for an account that is not paused, and only while memberships are fully on
+ * for the apps.
+ *
+ * Every step is only for someone who was her CUSTOMER in a call that took place: where the
+ * website's page has its note box and its buttons. That is asked before the function underneath
+ * is called, so someone who was only ever her host can neither be noted about nor invited, and a
+ * refusal of the function underneath never tells her anything about such a person.
+ *
+ * A note answers with the note as it is now stored. The other two answer with the list read
+ * again and the website's sentence for what was done.
+ */
+export async function POST(request: Request, context: { params: Promise<{ key: string; step: string }> }) {
+  const { key, step } = await context.params;
+  const inviting = step === "invite" || step === "take-back";
+  const asked = await appRequest(request, inviting ? "active" : "member");
+  if (asked instanceof Response) return asked;
+  if (!inviting && step !== "note") return refuse("not_found");
+  const me = asked.person!;
+  // The apps' switch as the founder's own memberships switch leaves it, and THE rule, before anyone is looked up.
+  const position = switchesForApps(asked.switches).memberships;
+  if (inviting && !mayInApp(position, "host_sell")) return refuse("switched_off");
+  const now = new Date();
+  const contact = await contactByKey(me.id, key, now);
+  if (!contact || !contact.wasMyCustomer) return refuse("not_found");
+  const sent: unknown = await request.json().catch(() => null);
+
+  if (step === "note") {
+    const given = (sent !== null && typeof sent === "object" ? sent : {}) as { text?: unknown; shown?: unknown };
+    if (typeof given.text !== "string" || (given.shown !== null && typeof given.shown !== "string")) return refuse("not_valid");
+    try {
+      // That the note is still the one the box was showing is decided there, in the same step as the writing.
+      const stored = await saveHostNote({ hostId: me.id, customerId: contact.userId, text: given.text, shown: given.shown, now });
+      const body: AppNoteSaved = { text: stored, words: WAITING_WORDS.noteSaved };
+      return answer(body);
+    } catch (error) {
+      if (error instanceof NoteError) return refuse("not_valid", `${error.message} ${WAITING_WORDS.noteNotSaved}`);
+      // Never the error itself: a database error carries the note that was typed. Only what kind of error it was.
+      console.error(`[contacts] could not save a note from the app's list (${error instanceof Error ? error.name : "unknown error"})`);
+      return refuse("not_valid", `Something went wrong. Please try again. ${WAITING_WORDS.noteNotSaved}`);
+    }
+  }
+
+  try {
+    if (step === "invite") await invite({ hostId: me.id, customerId: contact.userId, now });
+    else {
+      // Only the invitation the button was shown for. One that ran out, was answered, or was replaced by a newer one is not taken back.
+      const open = await openInvitationByMark(me.id, contact.userId, (sent as { invitation?: unknown } | null)?.invitation, now);
+      if (!open) return refuse("not_valid", CONTACTS_WORDS.invitationNotOpen);
+      // The invitation's own id goes along: the taking back compares it once more with the row locked, so an
+      // invitation that replaced this one in the meantime is not the one that ends.
+      const { membershipId, inviteId } = open;
+      await takeBackInvitation({ hostId: me.id, membershipId, inviteId, now });
+    }
+  } catch (error) {
+    if (!(error instanceof MembershipError)) console.error("[membership] an invitation step failed for the app", error);
+    return refuse("not_valid", error instanceof MembershipError ? error.message : CONTACTS_WORDS.wentWrong);
+  }
+  return answer(await contactsFor(me, position, new Date(), step === "invite" ? CONTACTS_WORDS.invited : CONTACTS_WORDS.takenBack));
+}

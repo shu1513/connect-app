@@ -1,0 +1,122 @@
+import type { AppContact, AppContacts, AppFollowedHost, AppFollowing } from "../../../src/lib/app-door/types";
+import { choicesBody, hourWords, isContacts, isFollowing, seeAllWords } from "./people-rules";
+
+const note = { title: "About Ben", hint: "Your private notes. Only you can see them.", text: "Likes mornings.", max: 5000, save: "Save", notSaved: "Nothing was saved. What you typed is still in the box." };
+const person = (over: Partial<AppContact> = {}): AppContact => ({
+  key: "mark-of-maya-and-ben",
+  name: "Ben",
+  calls: ["2 calls, the last on ", { time: "2026-11-28T18:00:00.000Z" }],
+  page: null,
+  membership: null,
+  invite: "Invite Ben to your membership",
+  note,
+  ...over,
+});
+const contacts = (over: Partial<AppContacts> = {}): AppContacts => ({ title: "People you have talked to", intro: "Everyone you have had a call with.", none: null, said: null, people: [person()], ...over });
+
+const hours = Array.from({ length: 24 }, (_, hour) => ({ value: hour * 60, words: `${hour % 12 === 0 ? 12 : hour % 12} ${hour < 12 ? "am" : "pm"}` }));
+const form = { note: "You can get an availability email from a host at most once in 20 hours.", accountOff: null, online: "When they are available now", between: "only between", and: "and", anyTime: "any time", save: "Save", hours };
+const host = (over: Partial<AppFollowedHost> = {}): AppFollowedHost => ({ key: "mark-of-ben-and-maya", name: "Maya", handle: "maya", available: false, notTaking: null, nextCall: null, emails: null, ...over });
+const following = (over: Partial<AppFollowing> = {}): AppFollowing => ({
+  title: "Hosts you follow",
+  intro: "Only you see this list.",
+  none: null,
+  said: null,
+  refreshSeconds: 60,
+  labels: { available: "Available now", callNow: "Call now", unfollow: "Unfollow", contacts: "People you have talked to" },
+  emails: null,
+  hosts: [host()],
+  ...over,
+});
+
+describe("people you have talked to, in the app", () => {
+  it("a whole answer is taken: a host's list, a customer's list, an empty list, and one that says what was just done", () => {
+    expect(isContacts(contacts())).toBe(true);
+    expect(isContacts(contacts({ people: [person({ name: "Maya Hours", page: { handle: "maya", label: "Their page: book another call" }, invite: null, note: null })] }))).toBe(true);
+    expect(isContacts(contacts({ people: [], none: "Nobody yet. People appear here after a call you were both in." }))).toBe(true);
+    expect(isContacts(contacts({ said: "Invited. They have 24 hours to join.", people: [person({ invite: null, membership: { words: ["Invited to your membership. The invitation runs out on ", { time: "2026-12-01T18:00:00.000Z" }, ", and holds a place until then."], takeBack: { label: "Take the invitation back", invitation: "mark-of-that-invitation" } } })] }))).toBe(true);
+    expect(isContacts(contacts({ people: [person({ invite: null, membership: { words: ["A member of yours."], takeBack: null }, note: { ...note, text: null } })] }))).toBe(true);
+  });
+
+  it("an answer that is not whole is treated as not reached", () => {
+    for (const broken of [null, [], "x", {}, { ...contacts(), title: "" }, { ...contacts(), intro: 3 }, { ...contacts(), said: undefined }, { ...contacts(), people: "nobody" }]) expect(isContacts(broken)).toBe(false);
+    // An empty list that does not say so.
+    expect(isContacts(contacts({ people: [], none: null }))).toBe(false);
+    for (const one of [
+      { ...person(), key: "" },
+      { ...person(), name: "" },
+      { ...person(), calls: [] },
+      { ...person(), calls: ["2 calls, the last on ", { time: "not a moment" }] },
+      { ...person(), invite: 3 },
+      { ...person(), page: { handle: "", label: "Their page" } },
+      { ...person(), page: "maya" },
+      { ...person(), membership: { words: [], takeBack: null } },
+      { ...person(), membership: { words: ["Invited."], takeBack: { label: "Take the invitation back", invitation: "" } } },
+      { ...person(), membership: { words: ["Invited."], takeBack: { label: "Take the invitation back" } } },
+      { ...person(), note: { ...note, max: 0 } },
+      { ...person(), note: { ...note, save: "" } },
+      { ...person(), note: { ...note, text: 5 } },
+    ]) expect(isContacts({ ...contacts(), people: [one] })).toBe(false);
+  });
+});
+
+describe("hosts you follow, in the app", () => {
+  it("a whole answer is taken: with and without the email choices, an empty list, a host by name only", () => {
+    expect(isFollowing(following())).toBe(true);
+    expect(isFollowing(following({ none: { words: "You do not follow anyone yet.", find: "Find a host" }, hosts: [] }))).toBe(true);
+    expect(
+      isFollowing(
+        following({
+          emails: { ...form, accountOff: "Emails about hosts are switched off for your account, so none are sent whatever is ticked." },
+          hosts: [
+            host({ available: true, nextCall: { id: "call-1", words: ["Your next call: ", { time: "2026-12-02T18:00:00.000Z" }, "."], label: "Go to the call" }, emails: { title: "Emails about Maya", tellOnline: true, from: 540, to: 1020 } }),
+            host({ key: "mark-of-ben-and-olga", name: "Olga", handle: null, notTaking: "Not taking calls at the moment.", emails: { title: "Emails about Olga", tellOnline: false, from: null, to: null } }),
+          ],
+        }),
+      ),
+    ).toBe(true);
+    expect(isFollowing(following({ said: "Your choice of emails was saved." }))).toBe(true);
+  });
+
+  it("an answer that is not whole is treated as not reached", () => {
+    for (const broken of [null, [], "x", {}, { ...following(), title: "" }, { ...following(), refreshSeconds: 0 }, { ...following(), refreshSeconds: "60" }, { ...following(), labels: { available: "Available now" } }, { ...following(), hosts: null }, { ...following(), none: { words: "Nobody." } }]) expect(isFollowing(broken)).toBe(false);
+    // Nobody on the list and no sentence for it, or the sentence beside someone on the list.
+    expect(isFollowing(following({ hosts: [] }))).toBe(false);
+    expect(isFollowing(following({ none: { words: "You do not follow anyone yet.", find: "Find a host" } }))).toBe(false);
+    expect(isFollowing(following({ emails: { ...form, hours: [] } }))).toBe(false);
+    expect(isFollowing(following({ emails: { ...form, hours: [{ value: 545, words: "9:05 am" }] } }))).toBe(false);
+    expect(isFollowing({ ...following(), emails: { ...form, save: "" } })).toBe(false);
+    for (const one of [
+      { ...host(), key: "" },
+      { ...host(), name: "" },
+      { ...host(), handle: "" },
+      { ...host(), available: "yes" },
+      // "Call now" with no page to open.
+      { ...host(), handle: null, available: true },
+      { ...host(), nextCall: { id: "", words: ["Your next call: "], label: "Go to the call" } },
+      { ...host(), nextCall: { id: "call-1", words: [], label: "Go to the call" } },
+      // A choice with no form to draw it in.
+      { ...host(), emails: { title: "Emails about Maya", tellOnline: true, from: null, to: null } },
+    ]) expect(isFollowing({ ...following(), hosts: [one] })).toBe(false);
+    for (const choice of [{ title: "Emails about Maya", tellOnline: "on", from: null, to: null }, { title: "Emails about Maya", tellOnline: true, from: 545, to: 600 }, { title: "", tellOnline: true, from: null, to: null }, { title: "Emails about Maya", tellOnline: true, from: 1440, to: 0 }]) {
+      expect(isFollowing({ ...following(), emails: form, hosts: [{ ...host(), emails: choice }] })).toBe(false);
+    }
+  });
+
+  it("what Save sends: the tick and the hours, and nothing else", () => {
+    expect(choicesBody({ tellOnline: true, from: 540, to: 1020 })).toEqual({ tellOnline: true, hours: { from: 540, to: 1020 } });
+    // Both on "any time" is "any time".
+    expect(choicesBody({ tellOnline: false, from: null, to: null })).toEqual({ tellOnline: false, hours: null });
+    // One hour without the other is sent as it stands: the server says what is wrong, in its own sentence.
+    expect(choicesBody({ tellOnline: true, from: 540, to: null })).toEqual({ tellOnline: true, hours: { from: 540, to: null } });
+    expect(Object.keys(choicesBody({ tellOnline: true, from: null, to: null })).sort()).toEqual(["hours", "tellOnline"]);
+  });
+
+  it("an hour by the server's name, and the way to the whole list in the website's words", () => {
+    expect(hourWords(hours, 540, "any time")).toBe("9 am");
+    expect(hourWords(hours, 0, "any time")).toBe("12 am");
+    expect(hourWords(hours, null, "any time")).toBe("any time");
+    expect(seeAllWords(7, 5)).toBe("See all 7");
+    expect(seeAllWords(3, 3)).toBe("See all");
+  });
+});

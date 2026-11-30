@@ -5,7 +5,8 @@ import type { AppHome, AppSuggestedHost } from "../../../src/lib/app-door/types"
 import { ask } from "@/lib/api";
 import type { Answer } from "@/lib/api-rules";
 import { localTime, ratingWords } from "@/lib/home-rules";
-import { Button, Card, Heading, usePageView, Words } from "@/ui/pieces";
+import { seeAllWords } from "@/lib/people-rules";
+import { Button, Card, Heading, TextLink, usePageView, Words } from "@/ui/pieces";
 import { Photo } from "@/ui/photo";
 import { type, useColors } from "@/ui/theme";
 
@@ -95,7 +96,7 @@ export function YourRequests({ requests }: { requests: AppHome["requests"] }) {
   );
 }
 
-/** "Hosts you follow": the first few, the available ones first. A host whose page is not open is a name only. */
+/** "Hosts you follow": the first few, the available ones first, and the way to the whole list. A host whose page is not open is a name only. */
 export function HostsYouFollow({ followed }: { followed: AppHome["followed"] }) {
   const colors = useColors();
   if (followed.total === 0) return null;
@@ -123,7 +124,8 @@ export function HostsYouFollow({ followed }: { followed: AppHome["followed"] }) 
           </View>
         </View>
       ))}
-      {followed.total > followed.hosts.length ? <Words soft>And {followed.total - followed.hosts.length} more.</Words> : null}
+      {/* The way to the whole list, there also when every host fits here, as on the website's home page. */}
+      <TextLink label={seeAllWords(followed.total, followed.hosts.length)} onPress={() => router.push("/following")} />
     </Card>
   );
 }

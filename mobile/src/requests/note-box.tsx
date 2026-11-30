@@ -2,7 +2,7 @@ import { useRef, useState } from "react";
 import { Text } from "react-native";
 import type { AppBooking, AppNoteSaved } from "../../../src/lib/app-door/types";
 import { ask } from "@/lib/api";
-import { UNREACHABLE } from "@/lib/api-rules";
+import { UNREACHABLE, type Answer } from "@/lib/api-rules";
 import { isNoteSaved } from "@/lib/book-rules";
 import { Button, Card, Field, Notice, Words } from "@/ui/pieces";
 import { type, useColors } from "@/ui/theme";
@@ -27,7 +27,7 @@ type Note = NonNullable<NonNullable<AppBooking["host"]>["note"]>;
  * than the box goes by, the box takes it in when nothing has been typed, and otherwise says that
  * the note was changed elsewhere and offers to take it in; what was typed stays until then.
  */
-export function NoteBox({ path, note, reading, onSettled }: { path: string; note: Note; reading: number; onSettled?: () => void }) {
+export function NoteBox({ path, note, reading, onSettled }: { path: string; note: Note; reading: number; /** Called once a save was answered, with that answer: a page can so tell a refusal that means "this person may not be here" from one about the note. */ onSettled?: (answer: Answer<unknown>) => void }) {
   const colors = useColors();
   /** The stored note as this box goes by it: what a save says it is replacing. */
   const [shown, setShown] = useState<string | null>(note.text);
@@ -72,7 +72,7 @@ export function NoteBox({ path, note, reading, onSettled }: { path: string; note
     setSaving(false);
     // Saved or refused, the page around this box reads the request again: what it knows of the note is then the
     // stored one, and after a refusal because the note was changed elsewhere, the box can offer that one.
-    onSettled?.();
+    onSettled?.(answer);
   }
 
   return (

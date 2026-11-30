@@ -1,0 +1,84 @@
+/**
+ * The plain logic of the app's two lists of people
+ * (plans/45-phone-apps/17-contacts-and-following.md): "People you have talked to" and "Hosts you
+ * follow". Checking the server's answer before a screen reads it, and putting together what a
+ * press sends. No phone in it, so it can be tested on its own.
+ *
+ * No rule is here: who is on a list, who may be invited, who is available, and every sentence are
+ * the server's.
+ */
+import type { AppContacts, AppFollowing, AppPart } from "../../../src/lib/app-door/types";
+
+const isThing = (value: unknown): value is Record<string, unknown> => value !== null && typeof value === "object" && !Array.isArray(value);
+const isText = (value: unknown): value is string => typeof value === "string";
+/** Words a button or a heading shows, and a mark that goes back to the server: never empty. */
+const isLabel = (value: unknown): value is string => typeof value === "string" && value !== "";
+const isTextOrNull = (value: unknown): value is string | null => value === null || typeof value === "string";
+const hasLabels = (value: unknown, keys: string[]): value is Record<string, unknown> => isThing(value) && keys.every((key) => isLabel(value[key]));
+// (A part is drawn by what it carries: stressed words where it has "bold", else a moment.)
+const isPart = (value: unknown): value is AppPart => isText(value) || (isThing(value) && ("bold" in value ? isText(value.bold) : isText(value.time) && !Number.isNaN(Date.parse(value.time))));
+const isSentence = (value: unknown): value is AppPart[] => Array.isArray(value) && value.length > 0 && value.every(isPart);
+/** Minutes of the day that are a whole hour, or null for "any time". */
+const isHourOrNull = (value: unknown): value is number | null => value === null || (typeof value === "number" && Number.isInteger(value) && value >= 0 && value < 1440 && value % 60 === 0);
+
+/** Whether the server's answer really is the list "People you have talked to", with the parts the screen reads. Anything else is treated as not reached. */
+export function isContacts(value: unknown): value is AppContacts {
+  if (!isThing(value) || !isLabel(value.title) || !isText(value.intro) || !isTextOrNull(value.none) || !isTextOrNull(value.said) || !Array.isArray(value.people)) return false;
+  // An empty list says so: a screen with nothing on it would look like one that did not load.
+  if (value.people.length === 0 && !isLabel(value.none)) return false;
+  return value.people.every((one) => {
+    if (!isThing(one) || !isLabel(one.key) || !isLabel(one.name) || !isSentence(one.calls) || !isTextOrNull(one.invite)) return false;
+    const { page, membership, note } = one;
+    if (page !== null && !hasLabels(page, ["handle", "label"])) return false;
+    if (membership !== null && !(isThing(membership) && isSentence(membership.words) && (membership.takeBack === null || hasLabels(membership.takeBack, ["label", "invitation"])))) return false;
+    // The note box is only drawn with everything it needs.
+    return note === null || (hasLabels(note, ["title", "save", "notSaved"]) && isText(note.hint) && isTextOrNull(note.text) && typeof note.max === "number" && note.max > 0);
+  });
+}
+
+/** Whether the server's answer really is the list "Hosts you follow", with the parts the screen reads. */
+export function isFollowing(value: unknown): value is AppFollowing {
+  if (!isThing(value) || !isLabel(value.title) || !isText(value.intro) || !isTextOrNull(value.said) || !Array.isArray(value.hosts)) return false;
+  if (typeof value.refreshSeconds !== "number" || !(value.refreshSeconds > 0)) return false;
+  if (!hasLabels(value.labels, ["available", "callNow", "unfollow", "contacts"])) return false;
+  const { none, emails } = value;
+  if (none !== null && !hasLabels(none, ["words", "find"])) return false;
+  // An empty list says so, and a list with someone on it does not say "you follow nobody".
+  if ((value.hosts.length === 0) !== (none !== null)) return false;
+  if (emails !== null) {
+    if (!hasLabels(emails, ["note", "online", "between", "and", "anyTime", "save"]) || !isTextOrNull(emails.accountOff)) return false;
+    if (!Array.isArray(emails.hours) || emails.hours.length === 0 || !emails.hours.every((hour) => isThing(hour) && isHourOrNull(hour.value) && hour.value !== null && isLabel(hour.words))) return false;
+  }
+  return value.hosts.every((host) => {
+    if (!isThing(host) || !isLabel(host.key) || !isLabel(host.name) || !isTextOrNull(host.handle) || host.handle === "" || typeof host.available !== "boolean" || !isTextOrNull(host.notTaking)) return false;
+    // "Call now" leads to her page: never offered for a host whose page the app was not sent.
+    if (host.available && host.handle === null) return false;
+    const { nextCall, emails: choice } = host;
+    if (nextCall !== null && !(hasLabels(nextCall, ["id", "label"]) && isSentence(nextCall.words))) return false;
+    // A host's own choice is only drawn with the words of the form, and the form only for hosts that carry a choice.
+    if (choice !== null && (emails === null || !(isThing(choice) && isLabel(choice.title) && typeof choice.tellOnline === "boolean" && isHourOrNull(choice.from) && isHourOrNull(choice.to)))) return false;
+    return true;
+  });
+}
+
+/** A choice of emails about one host as the form holds it: the tick, and the two hours (minutes of the day; null: any time). */
+export type EmailChoice = { tellOnline: boolean; from: number | null; to: number | null };
+
+/**
+ * What "Save" sends for one host's email choice. Both hours on "any time" is "any time". Anything
+ * else is sent as it stands, also one hour without the other: the server says what is wrong with
+ * it, in the website's sentence. Nothing else is ever sent from this form.
+ */
+export function choicesBody(choice: EmailChoice): { tellOnline: boolean; hours: { from: number | null; to: number | null } | null } {
+  return { tellOnline: choice.tellOnline, hours: choice.from === null && choice.to === null ? null : { from: choice.from, to: choice.to } };
+}
+
+/** The words of an hour as the server named it, or the server's "any time". */
+export function hourWords(hours: readonly { value: number; words: string }[], value: number | null, anyTime: string): string {
+  return value === null ? anyTime : (hours.find((hour) => hour.value === value)?.words ?? anyTime);
+}
+
+/** The home page's way to the whole list, as the website words it: "See all", or "See all 7" when not every host is shown. */
+export function seeAllWords(total: number, shown: number): string {
+  return total > shown ? `See all ${total}` : "See all";
+}
