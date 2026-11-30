@@ -933,15 +933,15 @@ async function main() {
       await closing.closeAccount({ userId: fern.id, by: payer.id });
       await round(fern, new Date());
       check("an account the founder closed is not the helper's: no try (the founder's final collection is for it)", (await triesOf(fern)).length === 0 && (await collectionsOf(fern)).length === 0);
-      const olga = await newPerson("olga");
-      await asHost(olga, "Olga");
-      await callShare(olga, payer, { share: 1238, readyAt: earlier });
-      await round(olga, new Date());
-      check("an open host with a share that is ready since an hour is not touched", (await triesOf(olga)).length === 0);
+      const opal = await newPerson("opal");
+      await asHost(opal, "Opal");
+      await callShare(opal, payer, { share: 1238, readyAt: earlier });
+      await round(opal, new Date());
+      check("an open host with a share that is ready since an hour is not touched", (await triesOf(opal)).length === 0);
       // Her own press still costs 25 cents. (Accepted only: the share is a pretended one, and nothing is sent.)
-      await db.update(schema.hostSettings).set({ stripeAccountId: `acct_appdel${RUN}olga`, payoutsReady: true }).where(eq(schema.hostSettings.userId, olga.id));
+      await db.update(schema.hostSettings).set({ stripeAccountId: `acct_appdel${RUN}opal`, payoutsReady: true }).where(eq(schema.hostSettings.userId, opal.id));
       const own = randomUUID();
-      await Collect.acceptCollection({ collectionId: own, hostId: olga.id, startedBy: olga.id });
+      await Collect.acceptCollection({ collectionId: own, hostId: opal.id, startedBy: opal.id });
       const ownItems = await itemsOf(own);
       check("an open host's own collection still carries the 25-cent charge", ownItems.length === 1 && ownItems[0].payoutFeeCents === 25 && ownItems[0].amountCents === 1238 - 25, ownItems);
       // The same acceptance asked without the charge: only for a closed account, and then 20 cents count and the books show no charge.
@@ -977,28 +977,28 @@ async function main() {
       check("once it has its answer, the helper tries", (await triesOf(una)).length === 1);
 
       // The email for a transfer that still has no answer after 26 hours never says "sent". By email only.
-      const tess = await newPerson("tess");
-      await asHost(tess, "Tess");
-      const open = await paymentOfCall(await callShare(tess, payer, { share: 2936, readyAt: earlier }));
-      await deleteAsOwner(tess);
+      const tova = await newPerson("tova");
+      await asHost(tova, "Tova");
+      const open = await paymentOfCall(await callShare(tova, payer, { share: 2936, readyAt: earlier }));
+      await deleteAsOwner(tova);
       const accepted = new Date(Date.now() - 27 * HOUR);
       const tryId = randomUUID();
-      const [sending] = await db.insert(schema.moneyOperations).values({ paymentId: open.id, kind: "transfer", label: `transfer:${open.id}:appdel-${RUN}`, params: JSON.stringify({ amountCents: 2936, payoutFeeCents: 0, destination: `acct_appdel${RUN}tess`, group: open.callId }), createdAt: accepted }).returning();
-      await db.insert(schema.collections).values({ id: tryId, hostId: tess.id, startedBy: null, acceptedAt: accepted });
+      const [sending] = await db.insert(schema.moneyOperations).values({ paymentId: open.id, kind: "transfer", label: `transfer:${open.id}:appdel-${RUN}`, params: JSON.stringify({ amountCents: 2936, payoutFeeCents: 0, destination: `acct_appdel${RUN}tova`, group: open.callId }), createdAt: accepted }).returning();
+      await db.insert(schema.collections).values({ id: tryId, hostId: tova.id, startedBy: null, acceptedAt: accepted });
       await db.insert(schema.collectionItems).values({ collectionId: tryId, paymentId: open.id, operationId: sending.id, amountCents: 2936, payoutFeeCents: 0 });
-      await db.insert(schema.uncollectedTries).values({ id: tryId, hostId: tess.id, claimedAt: accepted, uncollectedSince: accepted, outcome: "collected", endedAt: accepted });
+      await db.insert(schema.uncollectedTries).values({ id: tryId, hostId: tova.id, claimedAt: accepted, uncollectedSince: accepted, outcome: "collected", endedAt: accepted });
       const toldNow = await U.tellOfTry(tryId, new Date());
-      const told = await toldOfTry(tess, tryId);
-      check("she is told by email only, straight to her address: no entry under \"Messages\"", toldNow === true && told.email?.to === tess.email && told.message === false);
+      const told = await toldOfTry(tova, tryId);
+      check("she is told by email only, straight to her address: no entry under \"Messages\"", toldNow === true && told.email?.to === tova.email && told.message === false);
       check("a transfer still being checked is not called \"sent\"", told.email?.subject === "We are sending you your earnings" && Boolean(told.email?.body.startsWith("You deleted your Connect account. This is about earnings you had not collected.")) && told.email!.body.includes("Nothing is confirmed as sent yet.") && told.email!.body.includes("Still being checked: $29.36.") && !told.email!.body.includes("Sent to your Stripe payout account"), told.email?.body);
       check("the email asks her to sign in nowhere, names no charge, and has none of the words project, contribution, diary or tip", !/Hosting page|Collect earnings|collection charge|12 months|Read it in the app|\/messages/.test(told.email?.body ?? "x Hosting page") && !NOT_FOR_THE_APPS.test(`${told.email?.subject} ${told.email?.body}`), told.email?.body);
       check("told once: a second look writes nothing", (await U.tellOfTry(tryId, new Date())) === false);
 
       // ---- An objection that came by email, entered with the time it arrived (what needs no Stripe).
-      const [taken] = await db.update(schema.payments).set({ transferStatus: "sent", transferCents: 2936, payoutFeeCents: 0, stripeTransferId: `tr_appdel${RUN}tess` }).where(eq(schema.payments.id, (await paymentOfCall(await callShare(tess, payer, { share: 2936, readyAt: earlier }))).id)).returning();
+      const [taken] = await db.update(schema.payments).set({ transferStatus: "sent", transferCents: 2936, payoutFeeCents: 0, stripeTransferId: `tr_appdel${RUN}tova` }).where(eq(schema.payments.id, (await paymentOfCall(await callShare(tova, payer, { share: 2936, readyAt: earlier }))).id)).returning();
       const noticed = new Date(Date.now() - 16 * DAY);
       const [refundF] = await db.insert(schema.refunds).values({ paymentId: taken.id, amountCents: 500, decidedBy: payer.id, decidedAs: "admin", status: "done", stripeRefundId: `re_appdel${randomUUID()}`, finishedAt: noticed, afterCollection: true, hostOwesCents: 464, debtLookedAt: noticed }).returning();
-      const [debtF] = await db.insert(schema.hostDebts).values({ refundId: refundF.id, paymentId: taken.id, hostId: tess.id, stripeTransferId: taken.stripeTransferId!, amountCents: 464, status: "told", toldAt: noticed, dueAt: new Date(Date.now() - 2 * DAY), firstDueAt: new Date(Date.now() - 2 * DAY) }).returning();
+      const [debtF] = await db.insert(schema.hostDebts).values({ refundId: refundF.id, paymentId: taken.id, hostId: tova.id, stripeTransferId: taken.stripeTransferId!, amountCents: 464, status: "told", toldAt: noticed, dueAt: new Date(Date.now() - 2 * DAY), firstDueAt: new Date(Date.now() - 2 * DAY) }).returning();
       const debtNow = async (id: string) => (await db.select().from(schema.hostDebts).where(eq(schema.hostDebts.id, id)))[0];
       const future = await TB.holdDebt({ debtId: debtF.id, adminId: payer.id, note: "x", arrivedAt: new Date(Date.now() + HOUR) }).then(() => "entered", (error: Error) => (error instanceof TB.DebtError ? "refused" : `threw ${error.message}`));
       check("an arrival time in the future is refused, and nothing is held", future === "refused" && (await debtNow(debtF.id)).status === "told");
@@ -1009,7 +1009,7 @@ async function main() {
       check("one that is held cannot be entered a second time", (await TB.holdDebt({ debtId: debtF.id, adminId: payer.id, note: "again", arrivedAt: arrived })) === false);
       // Being taken, and Stripe then says no: with the objection on record it goes to "objected", not back to its notice.
       const [refundG] = await db.insert(schema.refunds).values({ paymentId: taken.id, amountCents: 300, decidedBy: payer.id, decidedAs: "admin", status: "done", stripeRefundId: `re_appdel${randomUUID()}`, finishedAt: noticed, afterCollection: true, hostOwesCents: 279, debtLookedAt: noticed }).returning();
-      const [debtG] = await db.insert(schema.hostDebts).values({ refundId: refundG.id, paymentId: taken.id, hostId: tess.id, stripeTransferId: taken.stripeTransferId!, amountCents: 279, status: "taking", toldAt: noticed, dueAt: new Date(Date.now() - 2 * DAY), firstDueAt: new Date(Date.now() - 2 * DAY) }).returning();
+      const [debtG] = await db.insert(schema.hostDebts).values({ refundId: refundG.id, paymentId: taken.id, hostId: tova.id, stripeTransferId: taken.stripeTransferId!, amountCents: 279, status: "taking", toldAt: noticed, dueAt: new Date(Date.now() - 2 * DAY), firstDueAt: new Date(Date.now() - 2 * DAY) }).returning();
       const paramsG = { debtId: debtG.id, transferId: taken.stripeTransferId!, amountCents: 279, labelled: true };
       const [takingG] = await db.insert(schema.moneyOperations).values({ paymentId: taken.id, kind: "take_back", label: `takeback:${debtG.id}:1`, params: JSON.stringify(paramsG) }).returning();
       const recorded = await TB.holdDebt({ debtId: debtG.id, adminId: payer.id, note: "Her email of yesterday.", arrivedAt: arrived });
@@ -1019,7 +1019,7 @@ async function main() {
       check("Stripe did not take it: the take-back is \"objected\" with no day, so there is no second try before the founder has decided", afterNo.status === "objected" && afterNo.dueAt === null && afterNo.refusal !== null, `${afterNo.status} ${afterNo.dueAt}`);
       // An objection that was answered holds nothing a second time: Stripe's "no" puts it back to "answered".
       const [refundH] = await db.insert(schema.refunds).values({ paymentId: taken.id, amountCents: 200, decidedBy: payer.id, decidedAs: "admin", status: "done", stripeRefundId: `re_appdel${randomUUID()}`, finishedAt: noticed, afterCollection: true, hostOwesCents: 186, debtLookedAt: noticed }).returning();
-      const [debtH] = await db.insert(schema.hostDebts).values({ refundId: refundH.id, paymentId: taken.id, hostId: tess.id, stripeTransferId: taken.stripeTransferId!, amountCents: 186, status: "taking", toldAt: noticed, objectedAt: new Date(Date.now() - 10 * DAY), objection: "It is wrong.", answer: "It is taken after all.", answeredAt: new Date(Date.now() - 9 * DAY), answeredBy: payer.id }).returning();
+      const [debtH] = await db.insert(schema.hostDebts).values({ refundId: refundH.id, paymentId: taken.id, hostId: tova.id, stripeTransferId: taken.stripeTransferId!, amountCents: 186, status: "taking", toldAt: noticed, objectedAt: new Date(Date.now() - 10 * DAY), objection: "It is wrong.", answer: "It is taken after all.", answeredAt: new Date(Date.now() - 9 * DAY), answeredBy: payer.id }).returning();
       const paramsH = { debtId: debtH.id, transferId: taken.stripeTransferId!, amountCents: 186, labelled: true };
       const [takingH] = await db.insert(schema.moneyOperations).values({ paymentId: taken.id, kind: "take_back", label: `takeback:${debtH.id}:1`, params: JSON.stringify(paramsH) }).returning();
       check("where an objection was answered before, no second one is entered while it is being taken", (await TB.holdDebt({ debtId: debtH.id, adminId: payer.id, note: "again", arrivedAt: arrived })) === false);
