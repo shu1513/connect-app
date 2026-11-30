@@ -154,7 +154,7 @@ async function main() {
   type Host = Person & { handle: string; displayName: string };
   const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
   const page = (path: string, who?: Person) => send(path, { jar: who?.jar });
-  const money = (cents: number) => `$${(cents / 100).toFixed(2)}`;
+  const money = (cents: number) => `$${(cents / 100).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ",")}`;
   const PM = async (id: string) => (await db.select().from(pays).where(eq(pays.id, id)))[0];
   const CO = async (id: string) => (await db.select().from(schema.contributions).where(eq(schema.contributions.id, id)))[0];
   const paymentsOf = (contributionId: string) => db.select().from(pays).where(eq(pays.contributionId, contributionId)).orderBy(pays.number);
@@ -762,7 +762,9 @@ async function main() {
     // The code of the two boxes only reads.
     const askCode = readFileSync("src/lib/projects/ask.ts", "utf8");
     const resultsCode = readFileSync("src/app/calls/[id]/results/page.tsx", "utf8");
-    const hostPageCode = readFileSync("src/app/h/[handle]/page.tsx", "utf8");
+    // The host's page asks through the one reading it shares with the phone app (src/lib/profiles/host-page.ts) since
+    // the apps' part 05: the one call is looked for there, and neither file may import the code that moves money.
+    const hostPageCode = readFileSync("src/app/h/[handle]/page.tsx", "utf8") + readFileSync("src/lib/profiles/host-page.ts", "utf8");
     const diaryCode = readFileSync("src/app/h/[handle]/project/diary.tsx", "utf8");
     check("the file behind the two boxes has no statement that writes, and does not name Stripe", !/\.(insert|update|delete|transaction|execute)\(/.test(askCode) && !/stripe/i.test(askCode.replace(/^\s*(\/\*\*|\*|\/\/).*$/gm, "")));
     check("each of the three pages asks that file for its box or line, and imports none of the code that starts, pays, stops or refunds a contribution", (resultsCode.match(/askAfterCall\(/g) ?? []).length === 1 && (hostPageCode.match(/contributionOf\(/g) ?? []).length === 1 && (diaryCode.match(/contributionOf\(/g) ?? []).length === 1 && !/from "@\/lib\/contributions\/(start|charge|monthly|refund|ending|switch|jobs)"/.test(resultsCode + hostPageCode + diaryCode));

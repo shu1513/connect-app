@@ -288,7 +288,9 @@ function Round({ icon, label, says, onPress, off = false, leave = false, disable
       <View style={[styles.round, leave ? styles.roundLeave : off ? styles.roundOff : null]}>
         <Ionicons name={icon} size={24} color={off && !leave ? "#1c1917" : "#ffffff"} />
       </View>
-      <Text numberOfLines={2} style={styles.label}>
+      {/* Six buttons share the width: at the phone's larger text sizes a name would break inside a word ("Cam era on"),
+          so these names keep their size. A screen reader says each name whatever its size. */}
+      <Text numberOfLines={2} allowFontScaling={false} style={styles.label}>
         {label}
       </Text>
     </Pressable>

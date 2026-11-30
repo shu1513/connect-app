@@ -372,16 +372,19 @@ async function main() {
       check("the website's page says the same of his rating", words(await page(fin.id, cust.jar)).includes(RESULTS_WORDS.rated(hostName, 4)));
 
       // Outside each condition: no stars are offered, and the step refuses in the rule's sentence.
-      const cannot = async (label: string, call: CallRow, state: "not_yet" | null, why: string) => {
+      // (`state`: what the answer says in the rating's place. A call that can no longer, or never, be rated keeps its
+      // own state and sentence, plans/61; one that was never to be rated, ended with the earlier button, has none.)
+      const saysWhy = { not_yet: RESULTS_WORDS.rateNotYet(true), too_late: RESULTS_WORDS.rateTooLate, never: RESULTS_WORDS.rateNever };
+      const cannot = async (label: string, call: CallRow, state: "not_yet" | "too_late" | "never" | null, why: string) => {
         const read = await results(call.id, cust.jar);
         const tried = await rate(call.id, cust.jar, 5);
-        check(label, read.reply.status === 200 && (state === null ? read.body?.rating === null : read.body?.rating?.state === "not_yet" && read.body.rating.words === RESULTS_WORDS.rateNotYet) && refusal(tried) === "not_valid" && sentence(tried) === why && (await ratingsOf(call.id)).length === 0, `${JSON.stringify(read.body?.rating)} / ${sentence(tried)}`);
+        check(label, read.reply.status === 200 && (state === null ? read.body?.rating === null : read.body?.rating?.state === state && read.body.rating.words === saysWhy[state]) && refusal(tried) === "not_valid" && sentence(tried) === why && (await ratingsOf(call.id)).length === 0, `${JSON.stringify(read.body?.rating)} / ${sentence(tried)}`);
       };
-      await cannot("a call that ended 8 days ago: too late", await pastCall(host, cust, { endedMinutesAgo: 8 * 24 * 60 }), null, "The 7 days to rate this call are over.");
-      await cannot("the two were together for under 2 minutes: never", await pastCall(host, cust, { host: [0, 60], customer: [0, 60] }), null, "This call cannot be rated.");
-      await cannot("the customer never came: never", await pastCall(host, cust, { customer: null }), null, "This call cannot be rated.");
+      await cannot("a call that ended 8 days ago: too late", await pastCall(host, cust, { endedMinutesAgo: 8 * 24 * 60 }), "too_late", "The 7 days to rate this call are over.");
+      await cannot("the two were together for under 2 minutes: never", await pastCall(host, cust, { host: [0, 60], customer: [0, 60] }), "never", "This call cannot be rated.");
+      await cannot("the customer never came: never", await pastCall(host, cust, { customer: null }), "never", "This call cannot be rated.");
       await cannot("its room is not written down as closed yet: not yet, and the answer says when", await pastCall(host, cust, { open: true }), "not_yet", "This call can be rated a few minutes after its booked end, once its record is final.");
-      await cannot("a call from the admin test page: never", await pastCall(host, cust, { source: "admin" }), null, "This call cannot be rated.");
+      await cannot("a call from the admin test page: never", await pastCall(host, cust, { source: "admin" }), "never", "This call cannot be rated.");
       const old = await pastCall(host, cust, { oldStop: true });
       await cannot('a call ended with the earlier button, "End call and report": never', old, null, "This call cannot be rated.");
       const oldRead = await results(old.id, cust.jar);
@@ -515,7 +518,7 @@ async function main() {
       check("while the money is still to be taken, its line says when and where the amount will be", waiting?.lines.includes(END_WORDS.moneyWhen) === true && !waiting.lines.includes(END_WORDS.moneyDone), JSON.stringify(waiting?.lines));
       const receipt = (await results(waits.id, cust.jar)).body?.receipts[0];
       const takeAt = new Date(waits.startsAt.getTime() + DAY + 3 * MINUTE).toISOString();
-      check("and the receipt there says what the record gives now, and when it is taken", receipt?.headline === "$40.00 is held on the customer's card. The charge is worked out after the call." && said(receipt.toBe) === `To be charged: $13.33, on ${takeAt}. Nothing is taken from the card before then.` && receipt.rows.length === 0, `${receipt?.headline} / ${said(receipt?.toBe)}`);
+      check("and the receipt there says what the record gives now, and when it is taken", receipt?.headline === "$40.00 is held on your card. The charge is worked out after the call." && said(receipt.toBe) === `To be charged: $13.33, on ${takeAt}. Nothing is taken from the card before then.` && receipt.rows.length === 0, `${receipt?.headline} / ${said(receipt?.toBe)}`);
       check("after he has rated, that screen no longer says he can", (await rate(custEnds.id, cust.jar, 3)).status === 200 && ((await asApp(`/api/app/calls/${custEnds.id}/ended`, { jar: cust.jar })).json as AppEndedScreen | null)?.rate === null);
     }
 
@@ -546,12 +549,12 @@ async function main() {
       check("it says who cancelled it and when, and that nothing was charged", reply.status === 200 && said(body?.cancelled) === said(RESULTS_WORDS.cancelled({ cancelledAt: gone.cancelledAt!, cancelledBy: "host", cancelledLate: false })) && body?.receipts[0].headline === "Nothing was charged for this call." && body.receipts[0].small.join() === "The call was cancelled." && body.receipts[0].rows.length === 0, `${said(body?.cancelled)} / ${body?.receipts[0]?.headline}`);
       check("it is not rated, and no follow comes from it", body?.rating === null && hers.body?.rating === null && body?.follow?.box === "offer");
       check("a cancelled call has no screen of three choices", refusal(await asApp(`/api/app/calls/${gone.id}/ended`, { jar: second.jar })) === "not_found" && body?.afterEnd === null && hers.body?.afterEnd === null);
-      check('so this screen offers the report form and "Block" itself, to both, with the question to ask first', body?.report?.label === REPORT_WORDS.reportPerson(hostName) && body.block?.label === BLOCK_WORDS.label(hostName) && body.block.sure === END_WORDS.blockWhat(hostName, { memberships: true }) && body.block.yes === BLOCK_WORDS.yes && body.block.no === BLOCK_WORDS.no && hers.body?.report?.label === REPORT_WORDS.reportPerson(second.name) && hers.body.block?.label === BLOCK_WORDS.label(second.name), JSON.stringify(body?.block));
+      check('so this screen offers the report form and "Block" itself, to both, with the question to ask first', body?.report?.label === REPORT_WORDS.reportPerson(hostName) && body.block?.label === BLOCK_WORDS.label(hostName) && body.block.sure === END_WORDS.blockWhat(hostName, { memberships: true }, "host") && body.block.yes === BLOCK_WORDS.yes && body.block.no === BLOCK_WORDS.no && hers.body?.report?.label === REPORT_WORDS.reportPerson(second.name) && hers.body.block?.label === BLOCK_WORDS.label(second.name), JSON.stringify(body?.block));
       check("that question names no contribution, and a membership only while memberships are on for the apps", !/contribution/i.test(body?.block?.sure ?? "contribution") && /membership/.test(body?.block?.sure ?? ""));
       await setSwitches({ appMemberships: "off" });
       const off = (await results(gone.id, second.jar)).body?.block?.sure;
       await setSwitches({ appMemberships: "on" });
-      check("with memberships off for the apps it names none", off === END_WORDS.blockWhat(hostName, { memberships: false }) && !/membership|contribution/i.test(off ?? "membership"), String(off));
+      check("with memberships off for the apps it names none", off === END_WORDS.blockWhat(hostName, { memberships: false }, "host") && !/membership|contribution/i.test(off ?? "membership"), String(off));
       check('before any block, he is offered "Book another call" on their earlier call', (await results(had.id, second.jar)).body?.bookAgain?.handle === handle);
 
       // The host reports him from the cancelled call: the form opens for it, and the report is taken.
@@ -568,6 +571,8 @@ async function main() {
       check('"Block" works from a cancelled call: the block stands', blocked.status === 200 && (blocked.json as { notice?: string }).notice === BLOCK_WORDS.done && Boolean(block), `${blocked.status} ${blocked.text.slice(0, 120)}`);
       const across = await results(had.id, second.jar);
       check('across a block "Book another call" is not offered, and his own block takes the follow box away', across.reply.status === 200 && across.body?.bookAgain === null && across.body.follow === null);
+      const hersAcross = await results(had.id, host.jar);
+      check('across a block "Write to" is offered to neither of the two (plans/61)', across.body?.write === null && hersAcross.reply.status === 200 && hersAcross.body?.write === null);
       check("both still read the results of their calls across the block", (await results(gone.id, host.jar)).reply.status === 200 && (await results(had.id, host.jar)).reply.status === 200 && (await results(gone.id, second.jar)).reply.status === 200);
     }
 

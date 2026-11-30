@@ -23,6 +23,7 @@ import { chosenLanguages } from "./languages";
 import { dropPhotoIfSourceGone } from "./photo-steps";
 import { isNetwork, NETWORKS, readSocialName, type Network } from "./social";
 import { tiktokSignInOn } from "./tiktok";
+import { moneyText } from "@/lib/format";
 
 /** A problem the person can fix. Its message is safe to show them. */
 export class ProfileError extends Error {}
@@ -216,7 +217,7 @@ export async function updateHostProfile(
     const floor = await memberPriceFloor(tx, userId);
     if (floor > 0 && details.pricePer15Cents < floor) {
       throw new ProfileError(
-        `Your regular price cannot be lower than your member price ($${(floor / 100).toFixed(2)} per 15 minutes). Lower the member price first. Your regular price can follow when the months at the old price have ended.`,
+        `Your regular price cannot be lower than your member price (${moneyText(floor)} per 15 minutes). Lower the member price first. Your regular price can follow when the months at the old price have ended.`,
       );
     }
     // A new name must be approved again, so an approved profile cannot be renamed into someone famous.
@@ -232,7 +233,7 @@ export async function updateHostProfile(
   });
 }
 
-const dollars = (cents: number): string => `$${(cents / 100).toFixed(2)}`;
+const dollars = moneyText;
 
 /**
  * The founder gives one host a top price of her own, changes it, or takes it away (plans/48).

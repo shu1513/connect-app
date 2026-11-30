@@ -256,15 +256,15 @@ describe("the price a host may set", () => {
   });
   it("is at most $1,000 for a host without a top price of her own", () => {
     expect(hostPriceProblem(100_000)).toBeNull();
-    expect(hostPriceProblem(100_001)).toBe("Your price can be at most $1000.00 per 15 minutes.");
-    expect(hostPriceProblem(250_000)).toMatch(/at most \$1000\.00/);
-    expect(hostPriceProblem(100_001, topPriceOf({ topPricePer15Cents: null }))).toMatch(/at most \$1000\.00/);
+    expect(hostPriceProblem(100_001)).toBe("Your price can be at most $1,000.00 per 15 minutes.");
+    expect(hostPriceProblem(250_000)).toMatch(/at most \$1,000\.00/);
+    expect(hostPriceProblem(100_001, topPriceOf({ topPricePer15Cents: null }))).toMatch(/at most \$1,000\.00/);
   });
   it("goes up to the top price the founder gave that one host, and no further", () => {
     const top = topPriceOf({ topPricePer15Cents: 200_000 });
     expect(hostPriceProblem(100_001, top)).toBeNull();
     expect(hostPriceProblem(200_000, top)).toBeNull();
-    expect(hostPriceProblem(200_001, top)).toBe("Your price can be at most $2000.00 per 15 minutes.");
+    expect(hostPriceProblem(200_001, top)).toBe("Your price can be at most $2,000.00 per 15 minutes.");
     expect(hostPriceProblem(499, top)).toMatch(/at least \$5\.00/);
   });
 });
@@ -288,7 +288,7 @@ describe("a top price of a host's own (plans/48)", () => {
     expect(topPriceProblem(50_000)).toMatch(/must be more than that/);
     expect(topPriceProblem(0)).toMatch(/must be more than that/);
     expect(topPriceProblem(-200_000)).toMatch(/must be more than that/);
-    expect(topPriceProblem(250_001)).toMatch(/highest top price a host can be given is \$2500\.00/);
+    expect(topPriceProblem(250_001)).toMatch(/highest top price a host can be given is \$2,500\.00/);
     expect(topPriceProblem(10_000_000)).toMatch(/highest top price/);
     expect(topPriceProblem(150_000.5)).toMatch(/in dollars/);
     expect(topPriceProblem(Number.NaN)).toMatch(/in dollars/);

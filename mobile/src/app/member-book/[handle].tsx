@@ -145,7 +145,7 @@ function OneSummary({ handle, time }: { handle: string; time: { start: string; l
       </Page>
     );
   }
-  if (!summary) return problem ? <Problem words={problem} onRetry={() => void load()} /> : <Loading />;
+  if (!summary) return problem ? <Problem words={problem} onRetry={() => void load()} onBack={back} /> : <Loading />;
   if (summary.kind === "gone") {
     return (
       <Page title={summary.title}>
@@ -168,7 +168,7 @@ function OneSummary({ handle, time }: { handle: string; time: { start: string; l
   return (
     <Page>
       {unsure ? null : <BackLink onBack={back} />}
-      <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>
+      <Text accessibilityRole="header" maxFontSizeMultiplier={1.5} style={[styles.title, { color: colors.text }]}>
         {shown.title}
       </Text>
       {problem ? <Notice>{problem}</Notice> : null}

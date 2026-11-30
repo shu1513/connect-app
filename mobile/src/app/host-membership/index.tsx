@@ -188,7 +188,7 @@ export default function HostMembershipScreen() {
       </Page>
     );
   }
-  if (!page) return problem ? <Problem words={problem} onRetry={() => void read()} /> : <Loading />;
+  if (!page) return problem ? <Problem words={problem} onRetry={() => void read()} onBack={back} /> : <Loading />;
   const { change, members } = page;
   const idle = busy === null;
   const at = (button: string, row: AppHostMember) => busy === `${button}:${row.id}`;

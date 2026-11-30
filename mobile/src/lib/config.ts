@@ -21,6 +21,13 @@ export const APP_SCHEME = typeof scheme === "string" && scheme !== "" ? scheme :
 export const PLATFORM: "android" | "ios" = Platform.OS === "ios" ? "ios" : "android";
 
 /**
+ * The app's page in this phone's store (Google Play or the App Store), from EXPO_PUBLIC_STORE_PAGE
+ * when the app is built. Empty while the app is in no store: "Please update" then says that the new
+ * version is not in the store yet, instead of offering a button that leads nowhere.
+ */
+export const STORE_PAGE = (process.env.EXPO_PUBLIC_STORE_PAGE ?? "").trim();
+
+/**
  * Whether this copy has the test screens (the kit check and "the look"). Always in the everyday
  * test build; in a build made the way a store build is made, only when it was built with
  * EXPO_PUBLIC_TEST_SCREENS=1 to try the kits there (see mobile/README.md). A build for a store is

@@ -778,10 +778,10 @@ async function main() {
       const future = await call({ hostId: hana.id, customerId: ben.id, startsInDays: 4 });
       const page = await pageOf(ben, withBen);
       const name = hana.displayName;
-      check("\"Block\" asks first in the app's own words: that she can no longer ask for calls or write, and that a membership ends", page.block?.label === `Block ${name}` && page.block.sure === END_WORDS.blockWhat(name, { memberships: true }) && page.block.sure.includes("write to you") && page.block.sure.includes("membership") && page.block.yes === BLOCK_WORDS.yes && page.block.no === BLOCK_WORDS.no);
+      check("\"Block\" asks first in the app's own words: that she can no longer ask for calls or write, and that a membership ends", page.block?.label === `Block ${name}` && page.block.sure === END_WORDS.blockWhat(name, { memberships: true }, "host") && page.block.sure.includes("write to you") && page.block.sure.includes("membership") && page.block.yes === BLOCK_WORDS.yes && page.block.no === BLOCK_WORDS.no);
       await setSwitches({ appMemberships: "off" });
       const withoutMemberships = (await pageOf(ben, withBen)).block?.sure ?? "";
-      check("with memberships off for the apps the question names no membership; it never names anything else that ends", withoutMemberships === END_WORDS.blockWhat(name, { memberships: false }) && !withoutMemberships.includes("membership") && !/contribut/i.test(`${withoutMemberships} ${page.block?.sure}`));
+      check("with memberships off for the apps the question names no membership; it never names anything else that ends", withoutMemberships === END_WORDS.blockWhat(name, { memberships: false }, "host") && !withoutMemberships.includes("membership") && !/contribut/i.test(`${withoutMemberships} ${page.block?.sure}`));
       await setSwitches({ appMemberships: "on" });
       const blocked = await post(ben, `/${withBen}/block`);
       const after = blocked.json as AppConversation;

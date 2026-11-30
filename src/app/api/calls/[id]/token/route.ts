@@ -9,7 +9,7 @@ import { enterCall } from "@/lib/video/enter";
  */
 export async function POST(_request: Request, ctx: RouteContext<"/api/calls/[id]/token">) {
   const user = await getUser();
-  if (!user) return Response.json({ error: "Please log in." }, { status: 401 });
+  if (!user) return Response.json({ error: "Please sign in." }, { status: 401 });
   const { id } = await ctx.params;
   const pass = await enterCall(user, id);
   if ("refused" in pass) return Response.json({ error: pass.refused.message }, { status: pass.refused.status });

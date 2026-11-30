@@ -7,7 +7,7 @@ const source = (path: string) => readFileSync(path, "utf8");
 describe("the account page, as the website and the app both say it", () => {
   it("the sentences the website's account page has always shown, to the letter", () => {
     expect([ACCOUNT_WORDS.title, ACCOUNT_WORDS.detailsTitle, ACCOUNT_WORDS.name, ACCOUNT_WORDS.zone, ACCOUNT_WORDS.save]).toEqual(["Your account", "Your details", "Your name", "Your time zone (used for the times in your emails)", "Save"]);
-    expect(emailWords("hana@example.test")).toBe("Email: hana@example.test. To change your email address, contact support.");
+    expect(emailWords("hana@example.test", "support@connect.example")).toBe("Email: hana@example.test. To change your email address, write to support@connect.example.");
     expect([ACCOUNT_WORDS.saved, ACCOUNT_WORDS.nameWrong, ACCOUNT_WORDS.zoneWrong]).toEqual(["Your details were saved.", "Your name must be 2 to 50 characters long.", "Please choose your time zone from the list."]);
     expect(ACCOUNT_WORDS.ratingsTitle).toBe("Your ratings");
     expect(ACCOUNT_WORDS.ratings).toBe(
@@ -18,12 +18,12 @@ describe("the account page, as the website and the app both say it", () => {
     expect(ACCOUNT_WORDS.idWhy).toBe("with a photo of your ID and a selfie. Hosts need it, and some hosts only take calls from people who have done it.");
     expect(ACCOUNT_WORDS.idSmall).toBe("Hosts you ask for a call can see that your ID is confirmed. They never see your ID or the name on it.");
     expect([ACCOUNT_WORDS.passwordTitle, ACCOUNT_WORDS.passwordCurrent, ACCOUNT_WORDS.passwordNew, ACCOUNT_WORDS.passwordButton]).toEqual(["Password", "Current password", "New password (at least 12 characters)", "Change password"]);
-    expect([ACCOUNT_WORDS.passwordWrong, ACCOUNT_WORDS.passwordChanged]).toEqual(["Your current password is not right.", "Your password was changed. Your other devices have been logged out."]);
+    expect([ACCOUNT_WORDS.passwordWrong, ACCOUNT_WORDS.passwordChanged]).toEqual(["Your current password is not right.", "Your password was changed. Your other devices have been signed out."]);
     expect(ACCOUNT_WORDS.noticesTitle).toBe("Notifications");
     expect(ACCOUNT_WORDS.notices).toBe("Emails about things that happen (an answer to a request, a cancellation, money, a report) are always sent. Reminders are up to you.");
     expect([ACCOUNT_WORDS.reminders, ACCOUNT_WORDS.remindersSaved]).toEqual(["Email me reminders before my calls and about requests", "Your notification choice was saved."]);
-    expect([ACCOUNT_WORDS.blockedTitle, ACCOUNT_WORDS.blockedNone, ACCOUNT_WORDS.unblock, ACCOUNT_WORDS.unblocked]).toEqual(["People you have blocked", "Nobody. You can block someone from a request or a call's page.", "Unblock", "Unblocked. They can ask you for calls again."]);
-    expect(ACCOUNT_WORDS.close).toBe("To close your account, contact support.");
+    expect([ACCOUNT_WORDS.blockedTitle, ACCOUNT_WORDS.blockedNone, ACCOUNT_WORDS.unblock, ACCOUNT_WORDS.unblocked]).toEqual(["People you have blocked", "Nobody. You can block someone from a request or a call's page.", "Unblock", "Unblocked. You can have calls with each other again."]);
+    expect(ACCOUNT_WORDS.close("support@connect.example")).toBe("To close your account, write to support@connect.example.");
     expect(ACCOUNT_LIMITS).toEqual({ nameMin: 2, nameMax: 50, passwordMin: 12, passwordMax: 128 });
   });
 
@@ -39,7 +39,7 @@ describe("the account page, as the website and the app both say it", () => {
     const onThePage = Object.keys(ACCOUNT_WORDS).filter((key) => !readElsewhere.includes(key));
     expect(onThePage.length).toBe(Object.keys(ACCOUNT_WORDS).length - readElsewhere.length);
     for (const key of onThePage) expect(page, key).toContain(`ACCOUNT_WORDS.${key}`);
-    expect(page).toContain("emailWords(user.email)");
+    expect(page).toContain("emailWords(user.email, SUPPORT_EMAIL)");
     expect(page).toContain("minLength={ACCOUNT_LIMITS.nameMin} maxLength={ACCOUNT_LIMITS.nameMax}");
     // The password form runs in the browser, and reads its words and limits from the same file.
     const form = source("src/components/auth-forms.tsx");
@@ -61,13 +61,13 @@ describe("the account page, as the website and the app both say it", () => {
   });
 
   it("says nothing about a project, a contribution, a diary, a tip, a membership, or hosts a person follows", () => {
-    const all = [...Object.values(ACCOUNT_WORDS), emailWords("hana@example.test")].join(" ").toLowerCase();
+    const all = [...Object.values(ACCOUNT_WORDS).map((words) => (typeof words === "function" ? words("support@connect.example") : words)), emailWords("hana@example.test", "support@connect.example")].join(" ").toLowerCase();
     for (const word of ["project", "contribut", "diary", " tip", "donat", "membership", "follow"]) expect(all, word).not.toContain(word);
   });
 
   it("the website's own lists of contributions and tips, and its switch for followed hosts, stay written in its page", () => {
     const page = source("src/app/account/page.tsx");
-    for (const piece of ["Projects you support", "Tips you gave", "Email me about hosts I follow, where I asked for it", "You log in with Google, so there is no password here."]) expect(page).toContain(piece);
+    for (const piece of ["Projects you support", "Tips you gave", "Email me about hosts I follow, where I asked for it", "You sign in with Google, so there is no password here."]) expect(page).toContain(piece);
   });
 });
 

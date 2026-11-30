@@ -18,20 +18,29 @@ export function ChatPanel({ words, lines, sending, bottom, onSend, onClose }: { 
   const [failed, setFailed] = useState(false);
   const list = useRef<ComponentRef<typeof ScrollView>>(null);
 
+  /** One sending at a time, whatever the bar above has been told so far. */
+  const busy = useRef(false);
   async function send() {
     const text = chatText(typed);
-    if (!text || sending) return;
+    if (!text || sending || busy.current) return;
+    busy.current = true;
     setFailed(false);
-    // What was typed stays in the box until it is known to be sent. Only that: what the person has written on meanwhile is kept.
+    // The box is emptied at the press: on an iPhone the keyboard can change what stands in it a moment later, and
+    // text left standing was sent a second time (plans/61-walk-findings.md). If it could not be sent it is put
+    // back, unless the person has written something new meanwhile.
     const sentFrom = typed;
-    if (await onSend(text)) setTyped((now) => (now === sentFrom ? "" : now));
-    else setFailed(true);
+    setTyped("");
+    if (!(await onSend(text))) {
+      setFailed(true);
+      setTyped((now) => (now === "" ? sentFrom : now));
+    }
+    busy.current = false;
   }
 
   return (
     <KeyboardAvoidingView behavior="padding" style={styles.panel}>
       <View style={styles.head}>
-        <Text accessibilityRole="header" style={styles.title}>
+        <Text accessibilityRole="header" maxFontSizeMultiplier={1.5} style={styles.title}>
           {words.chat}
         </Text>
         <Pressable accessibilityRole="button" accessibilityLabel={words.chatClose} onPress={onClose} hitSlop={8} style={styles.close}>

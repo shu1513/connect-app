@@ -108,7 +108,8 @@ export default function HostAccountsScreen() {
       {accounts.list.map((one) => (
         <Card key={one.id}>
           <Heading>{one.name}</Heading>
-          {one.lines.map((line, index) => (
+          {/* With a code: the first line ends in a colon and the code stands right under it; how long it holds comes after. */}
+          {one.lines.slice(0, one.code ? 1 : one.lines.length).map((line, index) => (
             <Sentence key={index} parts={line} />
           ))}
           {/* The code can be marked and copied, to be put into the account's bio. */}
@@ -117,6 +118,7 @@ export default function HostAccountsScreen() {
               {one.code}
             </Text>
           ) : null}
+          {one.code ? one.lines.slice(1).map((line, index) => <Sentence key={`after-${index}`} parts={line} />) : null}
           {one.ready ? <Button label={one.ready} busy={busy === `ready:${one.id}`} disabled={off} onPress={() => void step(`ready:${one.id}`, `/api/app/hosting/accounts/${one.id}/ready`, {})} /> : null}
           <Button label={one.remove} kind="plain" busy={busy === `remove:${one.id}`} disabled={off} onPress={() => remove(one)} />
         </Card>

@@ -122,7 +122,7 @@ export function LoginForm({ google, next }: { google: boolean; next: string }) {
 
   if (secondStep) {
     return (
-      <form onSubmit={onCode} className="mt-6 space-y-4">
+      <form method="post" onSubmit={onCode} className="mt-6 space-y-4">
         <p className="text-sm">One more step: enter the 6-digit code from your authenticator app, or one of your backup codes.</p>
         <label className="block text-sm">
           Code
@@ -144,7 +144,7 @@ export function LoginForm({ google, next }: { google: boolean; next: string }) {
           <OrDivider />
         </>
       )}
-      <form onSubmit={onSubmit} className="space-y-4">
+      <form method="post" onSubmit={onSubmit} className="space-y-4">
         <label className="block text-sm">
           Email
           <input name="email" type="email" autoComplete="username" required className={input} />
@@ -155,7 +155,7 @@ export function LoginForm({ google, next }: { google: boolean; next: string }) {
         </label>
         <Problem text={error} />
         <button type="submit" disabled={busy} className={primary}>
-          {busy ? "Logging in…" : "Log in"}
+          {busy ? "Signing in…" : "Sign in"}
         </button>
       </form>
       <p className="mt-4 text-sm">
@@ -207,7 +207,7 @@ export function SignUpForm({ google, next }: { google: boolean; next: string }) 
           <OrDivider />
         </>
       )}
-      <form onSubmit={onSubmit} className="space-y-4">
+      <form method="post" onSubmit={onSubmit} className="space-y-4">
         <label className="block text-sm">
           Your name
           <input name="name" type="text" autoComplete="name" required minLength={2} maxLength={50} className={input} />
@@ -231,7 +231,7 @@ export function SignUpForm({ google, next }: { google: boolean; next: string }) 
       <p className="mt-2 text-sm">
         Already have an account?{" "}
         <Link href={carrying("/login", next)} className="underline underline-offset-2">
-          Log in
+          Sign in
         </Link>
       </p>
     </div>
@@ -266,7 +266,7 @@ export function ResendConfirmationForm({ next }: { next: string }) {
     );
   }
   return (
-    <form onSubmit={onSubmit} className="mt-4 space-y-3">
+    <form method="post" onSubmit={onSubmit} className="mt-4 space-y-3">
       <label className="block text-sm">
         Your email
         <input name="email" type="email" autoComplete="username" required className={input} />
@@ -307,7 +307,7 @@ export function ForgotPasswordForm() {
     );
   }
   return (
-    <form onSubmit={onSubmit} className="mt-6 space-y-4">
+    <form method="post" onSubmit={onSubmit} className="mt-6 space-y-4">
       <label className="block text-sm">
         Your email
         <input name="email" type="email" autoComplete="username" required className={input} />
@@ -345,7 +345,7 @@ export function NewPasswordForm({ token }: { token: string }) {
   }
 
   return (
-    <form onSubmit={onSubmit} className="mt-6 space-y-4">
+    <form method="post" onSubmit={onSubmit} className="mt-6 space-y-4">
       <label className="block text-sm">
         New password (at least 12 characters)
         <input name="password" type="password" autoComplete="new-password" required minLength={12} maxLength={128} className={input} />
@@ -386,7 +386,7 @@ export function ChangePasswordForm() {
   }
 
   return (
-    <form onSubmit={onSubmit} className="mt-3 max-w-sm space-y-3">
+    <form method="post" onSubmit={onSubmit} className="mt-3 max-w-sm space-y-3">
       <label className="block text-sm">
         {ACCOUNT_WORDS.passwordCurrent}
         <input name="current" type="password" autoComplete="current-password" required className={input} />

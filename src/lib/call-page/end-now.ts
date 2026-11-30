@@ -14,7 +14,7 @@ import { getUser } from "@/lib/session";
  */
 export async function endNowResponse(callId: string): Promise<Response> {
   const user = await getUser();
-  if (!user) return Response.json({ error: "Please log in." }, { status: 401 });
+  if (!user) return Response.json({ error: "Please sign in." }, { status: 401 });
   const access = await callForParticipant(callId, user.id);
   if (!access) return Response.json({ error: "Call not found." }, { status: 404 });
   const outcome = await endCallNow({ call: access.call, by: user.id, now: new Date() });

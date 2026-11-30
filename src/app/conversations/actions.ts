@@ -21,7 +21,7 @@ export async function sendAction(_state: ComposerState, formData: FormData): Pro
   const refused = (error: string): ComposerState => ({ error, sentKey: null, draft });
   // Asked without sending the browser to the login page: someone whose login ran out while typing keeps their draft.
   const user = await getUser();
-  if (!user) return refused("You are not logged in any more. Copy what you typed, log in again, and then send it.");
+  if (!user) return refused("You are not signed in any more. Copy what you typed, sign in again, and then send it.");
   const conversationId = String(formData.get("conversationId") ?? "");
   const sendKey = String(formData.get("sendKey") ?? "");
   try {

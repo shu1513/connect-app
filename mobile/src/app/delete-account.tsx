@@ -7,6 +7,7 @@ import { isDeleteAccount, isDeleteDone, keepForFront } from "@/lib/delete-rules"
 import { useOpening, useStart } from "@/lib/opening";
 import { nobodySignedIn } from "@/lib/opening-rules";
 import { whereFor } from "@/lib/where-rules";
+import { sayOnHome } from "@/lib/home-word";
 import { BackLink, Button, Card, Field, Loading, Notice, Page, Problem, TextLink, Tick, Title, Words } from "@/ui/pieces";
 import { Sentence } from "@/ui/sentence";
 
@@ -97,6 +98,9 @@ export default function DeleteAccountScreen() {
         setPassword("");
         setCode("");
         setProblem(answer.message);
+        // Switched off while the screen was open: the screen closes under the person, so the screen they land on (Home, or
+        // the "18 and terms" step) says why, in the server's sentence (plans/61-walk-findings.md).
+        if (answer.code === "switched_off") sayOnHome(answer.message);
         // Any refusal but "that cannot be used" means this screen is no longer theirs: the opening question says where they belong.
         if (answer.code !== "not_valid") void askOpening();
         return;

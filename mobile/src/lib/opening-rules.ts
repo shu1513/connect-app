@@ -15,7 +15,20 @@ export type Opening =
   /** The server could not be reached: say so plainly, and offer to try again. */
   | { kind: "unreachable"; message: string };
 
+/** Said on the first screen when this phone was signed out without the person pressing "Sign out" here (a new password set elsewhere, say). */
+export const SIGNED_OUT_HERE = "You were signed out on this phone. Please sign in again.";
+
 export const PLEASE_UPDATE = "This version of the Connect app is too old. Please update the app to carry on.";
+
+/** The store of this kind of phone, by its name. */
+export function storeName(platform: "android" | "ios"): string {
+  return platform === "ios" ? "the App Store" : "Google Play";
+}
+
+/** Under "please update", while the app is in no store: one sentence that names the store and says the update is not there yet. */
+export function notInStoreYet(platform: "android" | "ios"): string {
+  return `The new version is not in ${storeName(platform)} yet.`;
+}
 
 const isThing = (value: unknown): value is Record<string, unknown> => value !== null && typeof value === "object" && !Array.isArray(value);
 
@@ -126,5 +139,9 @@ export function withDetails(now: Opening, id: string, details: { name: string; t
 }
 
 export function openingAfter(now: Opening, answer: Answer<AppStart>): Opening {
-  return now.kind === "ready" && !gotThrough(answer) ? now : openingFrom(answer);
+  if (now.kind === "ready" && !gotThrough(answer)) return now;
+  const next = openingFrom(answer);
+  // The same answer as before is the same thing: the question is asked whenever a place comes in front
+  // (plans/61-walk-findings.md), and an answer that changes nothing redraws nothing.
+  return now.kind === "ready" && next.kind === "ready" && JSON.stringify(now.start) === JSON.stringify(next.start) ? now : next;
 }

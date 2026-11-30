@@ -1,5 +1,5 @@
 import type { AppAsk, AppCall, AppHome } from "../../../src/lib/app-door/types";
-import { calendarView, clockWords, isHome, placeOf, ratingWords } from "./home-rules";
+import { calendarView, clockWords, isHome, placeOf, ratingWords, startLine } from "./home-rules";
 
 const call = (id: string, startsAt: string, minutes: number, more: Partial<AppCall> = {}): AppCall => ({
   id,
@@ -169,6 +169,19 @@ describe("small words", () => {
     expect(clockWords(272)).toBe("4:32");
     expect(clockWords(3872)).toBe("1:04:32");
     expect(clockWords(-5)).toBe("0:00");
+  });
+
+  it("the line under \"The room is open\": \"the booked start was\" only once the server's own time has reached the start (plans/61)", () => {
+    const start = Date.parse("2026-11-30T17:07:00Z");
+    const s = 1000;
+    // Before the start, by the phone's count from the server's time: a countdown.
+    expect(startLine(start, start - 120 * s, start - 96 * s)).toBe("The call starts in 1:36.");
+    // The phone's count has reached the start, but the answer on the screen was made before it: never "was just now".
+    expect(startLine(start, start - 120 * s, start)).toBe("The call starts now.");
+    expect(startLine(start, start - 120 * s, start + 40 * s)).toBe("The call starts now.");
+    // An answer the server made at or after the start: how long ago.
+    expect(startLine(start, start, start + 20 * s)).toBe("The booked start was just now.");
+    expect(startLine(start, start + 5 * s, start + 185 * s)).toBe("The booked start was 3 minutes ago.");
   });
 
   it("writes an average as the website does", () => {

@@ -1358,7 +1358,7 @@ async function main() {
     await held(big, { giver, amountCents: 60_000 });
     await held(big, { giver, amountCents: 60_000 });
     sent = await mail(admin, "over $1,000");
-    check("when one person's contributions to a host cross $1,000 in 30 days the founder is told, once", sent.length === 1 && sent[0].body.includes("$1200.00") && sent[0].body.includes("/admin/projects"));
+    check("when one person's contributions to a host cross $1,000 in 30 days the founder is told, once", sent.length === 1 && sent[0].body.includes("$1,200.00") && sent[0].body.includes("/admin/projects"));
 
     const all = await db.select().from(schema.emailOutbox).where(like(schema.emailOutbox.to, `contributioncheck-${RUN}-%`));
     check("no email calls a contribution a donation", all.length > 10 && all.every((email) => !/donat/i.test(email.body.replace(/not a donation to a charity/g, "")) && !/donat/i.test(email.subject)));
@@ -1495,7 +1495,7 @@ async function main() {
     check("under the line the founder is not told, and nothing is marked", (await mail(admin, "over $1,000")).length === 0 && !(await PM(b1.paymentId)).thirtyDayMark);
     const b2 = await held(big, { giver, amountCents: 60_000 });
     await C.syncPayment(b2.paymentId, new Date());
-    check("the founder is told once when a new hold crosses the line, however often the pair is counted afterwards", (await mail(admin, "over $1,000")).length === 1 && (await mail(admin, "over $1,000"))[0].body.includes("$1200.00"));
+    check("the founder is told once when a new hold crosses the line, however often the pair is counted afterwards", (await mail(admin, "over $1,000")).length === 1 && (await mail(admin, "over $1,000"))[0].body.includes("$1,200.00"));
     check("a payment that was taken before the line was crossed carries the mark too, so the founder's list shows it", (await PM(b1.paymentId)).thirtyDayMark && (await PM(b2.paymentId)).thirtyDayMark && (await shareOf(b1.paymentId)).transferDueAt?.getTime() === b1.at.getTime() + 30 * DAY);
     const giver2 = await person("giver");
     const c1 = await held(big, { giver: giver2, amountCents: 60_000 });

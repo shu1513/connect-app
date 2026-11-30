@@ -125,7 +125,8 @@ const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 const refusal = (reply: Reply) => (reply.json as Refusal | null)?.error?.code ?? `no code, status ${reply.status}`;
 /** A sentence that came in parts, as one line. A moment left for the phone to write would read as "[2026-12-01T18:30:00.000Z]": on these screens there is none, the server writes each time out. */
 const flat = (parts: AppPart[] | null | undefined) => (parts ?? []).map((part) => (typeof part === "string" ? part : "bold" in part ? part.bold : `[${part.time}]`)).join("");
-const money = (cents: number) => `$${Math.floor(cents / 100)}.${String(cents % 100).padStart(2, "0")}`;
+/** As the server writes an amount: with a mark at every thousand (plans/61). */
+const money = (cents: number) => `$${String(Math.floor(cents / 100)).replace(/\B(?=(\d{3})+(?!\d))/g, ",")}.${String(cents % 100).padStart(2, "0")}`;
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;

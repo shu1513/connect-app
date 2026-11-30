@@ -107,7 +107,7 @@ describe("a host's bank disputes in the app", () => {
     const over = "There is nothing to choose here any more: the time to choose is over, or the bank is no longer waiting for an answer.";
     expect(afterChoosing({ ok: false, code: "not_valid", message: over }, "no buttons", UNREACHABLE)).toBe(over);
     expect(afterChoosing({ ok: false, code: "not_valid", message: over }, "not reached", UNREACHABLE)).toBe(over);
-    expect(afterChoosing({ ok: false, code: "not_signed_in", message: "Please log in." }, "not reached", UNREACHABLE)).toBe("Please log in.");
+    expect(afterChoosing({ ok: false, code: "not_signed_in", message: "Please sign in." }, "not reached", UNREACHABLE)).toBe("Please sign in.");
   });
 
   it("no answer came back: with the buttons still offered, that Connect could not be reached; otherwise nothing more, because the screen says how things stand or that it cannot read them", () => {

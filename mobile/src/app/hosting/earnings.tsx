@@ -122,7 +122,8 @@ export default function HostEarningsScreen() {
                   // Asked once more, in the page, with the same sentence and its amounts.
                   <Card>
                     <Words>{box.collect.words}</Words>
-                    <Button label={box.collect.button} busy={sending} onPress={() => void collect(box.collect!.id, box.collect!.notKnown)} />
+                    <Words>Are you sure?</Words>
+                    <Button label={`Yes: ${box.collect.button}`} busy={sending} onPress={() => void collect(box.collect!.id, box.collect!.notKnown)} />
                     <Button label={box.collect.no} kind="plain" disabled={sending} onPress={() => setAsking(false)} />
                   </Card>
                 ) : (

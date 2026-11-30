@@ -262,7 +262,7 @@ async function main() {
       check("the host sees the same calls from her side, by the customer's name", hosted.body?.calls.length === 5 && hosted.body.calls[0].name === cust.name && hosted.body.calls[0].hosting === true);
       check("a stranger has none, and is told so", (await calls("coming", stranger.jar)).body?.calls.length === 0 && (await calls("coming", stranger.jar)).body?.empty === "You have no call coming up.");
       const past = await calls("past", cust.jar);
-      check("past calls: the ones that are over and the cancelled ones, the newest first", past.body?.kind === "past" && past.body.title === "Past calls" && past.body.calls.length === 2 && past.body.calls[0].id === called.call.id && past.body.calls[0].status === "Cancelled" && past.body.calls[1].id === over.call.id && past.body.calls[1].status === "Ended", JSON.stringify(past.body?.calls.map((c) => c.status)));
+      check("past calls: the ones that are over and the cancelled ones, the newest first", past.body?.kind === "past" && past.body.title === "Past calls" && past.body.calls.length === 2 && past.body.calls[0].id === called.call.id && past.body.calls[0].status === "Cancelled" && past.body.calls[1].id === over.call.id && past.body.calls[1].status === "Finished", JSON.stringify(past.body?.calls.map((c) => c.status)));
       check("a past call is never open, also one that was cancelled before its time", past.body?.calls.every((c) => c.open === false && c.finished === true) === true);
       check("the page after the last says there are no more", (await calls("past", cust.jar, "2")).body?.empty === "No more calls." && (await calls("past", stranger.jar)).body?.empty === "No past calls yet.");
       const web = await asBrowser("/calls", { jar: cust.jar });

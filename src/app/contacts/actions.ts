@@ -26,7 +26,7 @@ export async function saveNoteAction(state: NoteFormState, formData: FormData): 
   const refused = (error: string): NoteFormState => ({ error, saved: false, draft, shown });
   // Asked without sending the browser to the login page: someone whose login ran out while they were typing keeps their draft.
   const user = await getUser();
-  if (!user) return refused("You are not logged in any more. Copy what you typed, log in again, and then save it.");
+  if (!user) return refused("You are not signed in any more. Copy what you typed, sign in again, and then save it.");
   try {
     const stored = await saveHostNote({ hostId: user.id, customerId: String(formData.get("customerId") ?? ""), text: draft, shown, now: new Date() });
     return { error: null, saved: true, draft: stored ?? "", shown: stored };

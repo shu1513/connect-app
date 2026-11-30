@@ -4,8 +4,9 @@
  * tested on their own.
  */
 import { SUPPORT_EMAIL } from "@/lib/terms";
+import { moneyText } from "@/lib/format";
 
-const dollars = (cents: number): string => `$${(cents / 100).toFixed(2)}`;
+const dollars = moneyText;
 
 export function topPriceEmail(host: { name: string }, change: { topPricePer15Cents: number; priceWas: number }, url: string): { subject: string; text: string } {
   const top = dollars(change.topPricePer15Cents);

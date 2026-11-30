@@ -4,6 +4,8 @@
  * which calls stand side by side, and which hours are drawn. No database, and nothing that only a
  * browser or only a server has: the time zone and the first day of the week are handed in.
  */
+// (From this folder, which the phone app's bundler reads: never from a file outside it. See mobile/metro.config.js.)
+import { moneyText } from "./money";
 import { dayOf } from "./rules";
 
 export const CALENDAR = {
@@ -198,6 +200,5 @@ export function hostedTotal(calls: Array<{ hosting: boolean; finished: boolean; 
 
 /** Money as the rest of the site writes it (`formatMoney`: a dollar sign, the dollars, two places of cents), for the part that runs in the browser. */
 export function dollars(cents: number): string {
-  const abs = Math.abs(cents);
-  return (cents < 0 ? "-" : "") + "$" + Math.floor(abs / 100) + "." + String(abs % 100).padStart(2, "0");
+  return moneyText(cents);
 }

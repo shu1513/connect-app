@@ -166,7 +166,7 @@ function Results({ id }: { id: string }) {
       </Page>
     );
   }
-  if (!page) return problem ? <Problem words={problem} onRetry={() => void load()} /> : <Loading />;
+  if (!page) return problem ? <Problem words={problem} onRetry={() => void load()} onBack={back} /> : <Loading />;
 
   const { rating, follow, block } = page;
   const saying = (about: "rate" | "follow" | "block") => (said?.about === about ? <Notice>{said.words}</Notice> : null);
@@ -175,7 +175,7 @@ function Results({ id }: { id: string }) {
     <Page refreshing={pulling} onRefresh={() => void pull()}>
       <BackLink onBack={back} />
       <View>
-        <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>
+        <Text accessibilityRole="header" maxFontSizeMultiplier={1.5} style={[styles.title, { color: colors.text }]}>
           {page.title}
         </Text>
         <Text style={[styles.small, { color: colors.soft }]}>
@@ -196,7 +196,7 @@ function Results({ id }: { id: string }) {
                 {rating.choices.map((choice) => {
                   const chosen = stars === choice.stars;
                   return (
-                    <Pressable key={choice.stars} accessibilityRole="radio" accessibilityState={{ selected: chosen }} accessibilityLabel={choice.label} onPress={() => setStars(choice.stars)} style={styles.row}>
+                    <Pressable key={choice.stars} accessibilityRole="radio" accessibilityState={{ selected: chosen, checked: chosen }} accessibilityLabel={choice.label} onPress={() => setStars(choice.stars)} style={styles.row}>
                       <View style={[styles.dot, { borderColor: chosen ? colors.accent : colors.edge }]}>{chosen ? <View style={[styles.dotIn, { backgroundColor: colors.accent }]} /> : null}</View>
                       <Text style={[styles.words, { color: colors.text }]}>{choice.label}</Text>
                     </Pressable>
@@ -206,7 +206,7 @@ function Results({ id }: { id: string }) {
               <Button label={rating.send} busy={busy === "rate"} disabled={busy !== null || stars === null} onPress={() => askRate(rating)} />
             </>
           ) : rating ? (
-            <Words soft={rating.state === "not_yet"}>{rating.words}</Words>
+            <Words soft={rating.state !== "given"}>{rating.words}</Words>
           ) : null}
         </Card>
       ) : null}

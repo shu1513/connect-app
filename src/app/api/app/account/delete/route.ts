@@ -21,14 +21,15 @@ import { DELETE_WORDS } from "@/lib/profiles/delete-words";
 export async function GET(request: Request) {
   const asked = await appRequest(request, "confirmed");
   if (asked instanceof Response) return asked;
-  if (!asked.switches.accountDeletion) return refuse("switched_off");
+  if (!asked.switches.accountDeletion) return refuse("switched_off", DELETE_WORDS.off);
   return answer((await deleteAccountFor(asked.person!)) satisfies AppDeleteAccount);
 }
 
 export async function POST(request: Request) {
   const asked = await appRequest(request, "confirmed");
   if (asked instanceof Response) return asked;
-  if (!asked.switches.accountDeletion) return refuse("switched_off");
+  // Switched off while the screen was open: said with the sentence that nothing was deleted.
+  if (!asked.switches.accountDeletion) return refuse("switched_off", DELETE_WORDS.off);
   const sent = ((await request.json().catch(() => null)) ?? {}) as Record<string, unknown>;
   try {
     // (The gate has just read this very sign-in, so it is there.)

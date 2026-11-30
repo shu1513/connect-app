@@ -49,7 +49,7 @@ export default function MembershipsScreen() {
   }
 
   const back = () => (router.canGoBack() ? router.back() : router.replace("/"));
-  if (!list) return problem ? <Problem words={problem} onRetry={() => void load()} /> : <Loading />;
+  if (!list) return problem ? <Problem words={problem} onRetry={() => void load()} onBack={back} /> : <Loading />;
   return (
     <Page refreshing={pulling} onRefresh={() => void pull()}>
       <BackLink onBack={back} />

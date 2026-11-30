@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { AboutCustomer } from "@/components/about-customer";
 import { HostPhoto } from "@/components/host-photo";
 import { clockOf, NOW_WORDS } from "@/lib/booking/now-words";
+import { moneyText } from "@/lib/format";
 
 type Request = { id: string; customerName: string; customerRating: string; idConfirmed: boolean; about: string | null; photoId: string | null; lengthMinutes: number; totalCents: number; respondBy: string };
 /** `period`: the name of the period that runs. `mine`: this tab started it (only then does this page keep it alive, and end it by closing). */
@@ -36,9 +37,7 @@ function newPlace(): string {
 /** The device's clock, read when something happens (never while drawing). */
 const clock = () => Date.now();
 
-function money(cents: number): string {
-  return `$${(cents / 100).toFixed(2)}`;
-}
+const money = moneyText;
 
 function secondsLeft(iso: string, now: number): number {
   return Math.max(0, Math.round((new Date(iso).getTime() - now) / 1000));

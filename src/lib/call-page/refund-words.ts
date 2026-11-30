@@ -225,6 +225,8 @@ export function requestWords(input: RequestInput): RequestWords {
   const { role, names, request } = input;
   const host = names.host;
   const decidedBy = request.decidedAs === "admin" ? "Connect" : host;
+  // To the host who answered herself: "You answered", not her own name (plans/61-walk-findings.md).
+  const answeredBy = role === "host" && request.decidedAs !== "admin" ? "You" : decidedBy;
   const when: Part = { time: (request.decidedAt ?? request.askedAt).toISOString() };
   const waiting = request.status === "asked" && !input.answered;
   const open = waiting && !input.nothingAtStake && !input.beingDecided;
@@ -278,16 +280,16 @@ export function requestWords(input: RequestInput): RequestWords {
     decided:
       request.status === "answered"
         ? {
-            head: [`${decidedBy} answered on `, when, ":"],
+            head: [`${answeredBy} answered on `, when, ":"],
             lines: input.answers.map((a, index) => `${input.answers.length > 1 ? `Charge ${index + 1}: ` : ""}${REFUND_WORDS.answerLine(a.choice, a.maxCents)}`),
             small: 'The exact amounts are in the payment below. While it still says "held", the answer is being applied.',
           }
         : request.status === "declined"
-          ? { head: [`${decidedBy} answered on `, when, ": no refund."], lines: [], small: null }
+          ? { head: [`${answeredBy} answered on `, when, ": no refund."], lines: [], small: null }
           : request.status === "closed"
             ? { head: ["Connect closed this request on ", when, "."], lines: [], small: null }
             : null,
-    message: !request.message ? null : input.app && request.decidedAs === "admin" ? REFUND_WORDS.reasonElsewhere : `Message from ${decidedBy}: "${request.message}"`,
+    message: !request.message ? null : input.app && request.decidedAs === "admin" ? REFUND_WORDS.reasonElsewhere : `${answeredBy === "You" ? "Your message" : `Message from ${decidedBy}`}: "${request.message}"`,
     standing: standing(),
     answer:
       open && input.deciding && input.charges.length > 0

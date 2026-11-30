@@ -41,10 +41,14 @@ export const RESULTS_WORDS = {
   rateHint: (name: string) => `${name} never sees what you gave, and you never see what they gave. A rating cannot be changed afterwards. You have ${RATING.windowDays} days from the call.`,
   stars: (stars: number) => `${stars} ${stars === 1 ? "star" : "stars"}`,
   rateSend: "Send rating",
-  rateNotYet: "You can rate this call a few minutes after its booked end, once its record is final. Refresh this page then.",
+  /** `inApp`: the phone app has no refresh button, so it names what its screens have: pulling the page down (plans/61-walk-findings.md). */
+  rateNotYet: (inApp = false) => `You can rate this call a few minutes after its booked end, once its record is final. ${inApp ? "Pull this page down then." : "Refresh this page then."}`,
   /** The phone app asks once more before it sends a rating, because a rating is final. */
   rateSure: (name: string, stars: number) => `Give ${name} ${stars} ${stars === 1 ? "star" : "stars"}? A rating cannot be changed afterwards.`,
   rateNo: "Not yet",
+  /** A call whose time to rate has passed, and one that cannot be rated: said in the app, so that the promise to rate does not just disappear (plans/61-walk-findings.md). */
+  rateTooLate: "The time to rate this call is over.",
+  rateNever: "This call cannot be rated: the two of you were not in it together for long enough, or its record is not clear.",
   rateSaved: "Thank you. Your rating was saved. The other person never sees what you gave.",
   rateNotSaved: "Something went wrong. Your rating was not saved. Please try again.",
 
@@ -72,15 +76,15 @@ export const RESULTS_WORDS = {
   free: "This was a free call. Nothing is charged.",
 
   /** Where the call's record stands. */
-  record: (result: { status: "complete" | "in_progress" | "needs_review"; stillConnected: boolean }): { label: string; note: string } =>
+  record: (result: { status: "complete" | "in_progress" | "needs_review"; stillConnected: boolean }, inApp = false): { label: string; note: string } =>
     result.status === "complete"
       ? { label: "Complete", note: "The call is over and the record is consistent." }
       : result.status === "in_progress"
         ? {
             label: "Not final yet",
             note: result.stillConnected
-              ? "Someone is still connected. Totals appear once they disconnect. Refresh this page to update."
-              : "The call is still running or has only just ended. Refresh this page to update.",
+              ? `Someone is still connected. Totals appear once they disconnect. ${inApp ? "Pull this page down to update." : "Refresh this page to update."}`
+              : `The call is still running or has only just ended. ${inApp ? "Pull this page down to update." : "Refresh this page to update."}`,
           }
         : { label: "Needs review", note: "The record is incomplete or contradicts itself, so no totals are shown." },
   byHand: "A person at Connect looks at records like this one by hand.",
@@ -182,12 +186,16 @@ export function receiptWords(input: ReceiptInput): ReceiptWords {
           : `Used ${formatMoney(payment.chargedCents ?? 0)} of the ${formatMoney(payment.bookedCents)} set aside from the membership.`
     : payment.status === "awaiting_payment"
       ? extra
-        ? "The customer's card is being checked."
-        : "Waiting for the customer to confirm and pay."
+        ? input.role === "customer"
+          ? "Your card is being checked."
+          : "The customer's card is being checked."
+        : input.role === "customer"
+          ? "Waiting for you to confirm and pay."
+          : "Waiting for the customer to confirm and pay."
       : payment.status === "held"
         ? payment.needsReview
           ? `${formatMoney(payment.bookedCents)} is held. ${standIn !== null ? STAND_IN_WORDS.waiting(role, standIn) : "This call's record needs review, so nothing is charged until the review is decided."}`
-          : `${formatMoney(payment.bookedCents)} is held on the customer's card. The charge is worked out after the call.`
+          : `${formatMoney(payment.bookedCents)} is held on ${input.role === "customer" ? "your" : "the customer's"} card. The charge is worked out after the call.`
         : payment.status === "closed_uncharged"
           ? `Nothing was charged for ${extra ? "this extra time" : "this call"}.`
           : payment.loweredBy && payment.recordCents !== null

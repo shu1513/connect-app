@@ -8,6 +8,8 @@
  * nothing about a customer beyond what the home page's own rules hand a host.
  */
 import "server-only";
+import { eq } from "drizzle-orm";
+import { db, schema } from "@/db";
 import { gatherCallPage, type CallPage } from "@/lib/call-page/gather";
 import { APP_ROOM_WORDS } from "@/lib/call-page/room-words";
 import { END_WORDS } from "@/lib/call-page/end-words";
@@ -22,6 +24,15 @@ import type { AppCallPage, AppCalls } from "./types";
 /** How often the app asks again while a hold may land any second, and while a page can otherwise change by itself. */
 const FOLLOW_SECONDS = 3;
 const WATCH_SECONDS = 30;
+
+/**
+ * Whether a person's details have been removed after they deleted their account (their name then reads "A deleted
+ * account"). Nobody is left to report, block or write to, so the app offers none of the three (plans/61-walk-findings.md).
+ */
+export async function detailsRemoved(userId: string): Promise<boolean> {
+  const [row] = await db.select({ at: schema.user.wipeFinishedAt }).from(schema.user).where(eq(schema.user.id, userId));
+  return Boolean(row?.at);
+}
 
 /** The state's own sentence and the smaller one under it, in the website's words. */
 function stateWords(page: CallPage): Pick<AppCallPage, "words" | "small"> {
@@ -87,7 +98,8 @@ export async function callPageFor(person: { id: string }, callId: string, now: D
     // A call that is over, or was cancelled, leads to its results, as the website's page does.
     details: over ? { label: CALL_WORDS.details } : null,
     // Once the call is over, the two can still report or block each other: the screen that follows "End call now" does it.
-    afterEnd: state === "ended" ? { label: END_WORDS.reportOrBlock(page.otherName ?? (role === "host" ? "the customer" : "the host")) } : null,
+    // Not for someone whose details have been removed: there is nobody left to report or block.
+    afterEnd: state === "ended" && !(await detailsRemoved(role === "host" ? call.customerId : call.hostId)) ? { label: END_WORDS.reportOrBlock(page.otherName ?? (role === "host" ? "the customer" : "the host")) } : null,
     refreshSeconds: over ? null : page.follows ? FOLLOW_SECONDS : WATCH_SECONDS,
     notice,
   };

@@ -1,5 +1,5 @@
 import type { AppCalendar, AppCalendarCut } from "../../../src/lib/app-door/types";
-import { choicesOf, clockDate, clockOf, cutBody, dayWithClock, doneOf, hoursBody, isCalendar, stampDate, stampOf, stampWords, startPicks, wordsOf } from "./calendar-rules";
+import { choicesOf, clockDate, clockOf, clockRead, cutBody, dayWithClock, doneOf, hoursBody, isCalendar, stampDate, stampOf, stampWords, startPicks, wordsOf } from "./calendar-rules";
 
 const choice = (value: number, words: string) => ({ value, words });
 const calendar: AppCalendar = {
@@ -10,7 +10,7 @@ const calendar: AppCalendar = {
     title: "Your weekly hours",
     zoneWords: "Times are in your calendar's time zone (Europe/Berlin).",
     none: null,
-    list: [{ id: "h1", words: "Monday, 18:00 to 21:00", weekday: 1, from: "18:00", to: "21:00", membersOnly: false, tag: null, locked: null }],
+    list: [{ id: "h1", words: "Monday, 6:00 PM to 9:00 PM", weekday: 1, from: "18:00", to: "21:00", membersOnly: false, tag: null, locked: null }],
     days: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"],
     labels: { day: "Day", from: "From", to: "To", add: "Add hours", change: "Change these hours", save: "Save", remove: "Remove" },
     midnight: "To end at midnight, enter 00:00.",
@@ -41,7 +41,7 @@ const calendar: AppCalendar = {
 };
 const cut: AppCalendarCut = {
   title: "Fewer hours",
-  change: "The change: Monday, 09:00 to 10:00 is removed.",
+  change: "The change: Monday, 9:00 AM to 10:00 AM is removed.",
   lines: ["Your members need 2 hours a month."],
   heading: "Choose for each member",
   intro: "Everyone still fits.",
@@ -113,7 +113,8 @@ describe("times are taken as the hands stand, whatever zone the phone is in", ()
   });
 
   it("is written out for a person to read", () => {
-    expect(stampWords("2026-12-24T09:00")).toBe("Thu, Dec 24, 2026, 09:00");
+    expect(stampWords("2026-12-24T09:00")).toBe("Thu, Dec 24, 2026, 9:00 AM");
+    expect([clockRead("00:00"), clockRead("12:05"), clockRead("15:00"), clockRead("")]).toEqual(["12:00 AM", "12:05 PM", "3:00 PM", ""]);
     expect(stampWords("")).toBe("");
   });
 });

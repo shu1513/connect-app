@@ -6,7 +6,7 @@
  * the live pages read, and the host's answer as her page and the phone app send it.
  */
 import { randomUUID } from "node:crypto";
-import { and, asc, eq, gt, inArray, sql } from "drizzle-orm";
+import { and, asc, eq, gt, inArray, isNull, lte, or, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { accept, BookingError, bookingFor, decline, endInstantRequestsOfAbsentHosts, lockCalendars, offerOf } from "./bookings";
 import { tryHoldForAcceptedBooking } from "./jobs";
@@ -18,6 +18,7 @@ import { verifiedAmong } from "@/lib/safety/identity";
 import { block } from "@/lib/safety/blocks";
 import { mayActWith } from "@/lib/safety/may-act";
 import { isAvailableNow, NOW, startedHere } from "./now-rules";
+import { NOW_WORDS } from "./now-words";
 import { EMAILS, followEmailsOn } from "@/lib/follows/rules";
 
 /**
@@ -53,6 +54,15 @@ export async function setAvailableNow(input: { hostId: string; minutes: number |
     const offer = await offerOf(hostId);
     if (!offer) throw new BookingError("Your profile must be approved, with a calendar set up, before you can be available now.");
     if (!offer.canTakePaid) throw new BookingError("Finish your payout setup before you can be available now.");
+    // Not while a call of hers is under way, as host or as customer: she would be told she is available, and nobody
+    // would be offered "Call now" (plans/61-walk-findings.md). A call whose room is written down as closed is over,
+    // also before its booked end (both left early): it does not stand in the way.
+    const [underWay] = await db
+      .select({ id: schema.calls.id })
+      .from(schema.calls)
+      .where(and(or(eq(schema.calls.hostId, hostId), eq(schema.calls.customerId, hostId)), isNull(schema.calls.cancelledAt), isNull(schema.calls.safetyEndedAt), isNull(schema.calls.closedAt), lte(schema.calls.startsAt, now), gt(schema.calls.endsAt, now)))
+      .limit(1);
+    if (underWay) throw new BookingError(NOW_WORDS.callUnderWay);
   }
   const until = input.minutes === null ? null : new Date(now.getTime() + input.minutes * 60_000);
   // The followers who asked are told a minute after a host who was off switches on (plans/31). A host who is

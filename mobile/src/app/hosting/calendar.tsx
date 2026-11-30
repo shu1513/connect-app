@@ -1,5 +1,6 @@
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useRef, useState } from "react";
+import { Alert } from "react-native";
 import type { AppCalendar, AppCalendarCut, AppNumberChoice } from "../../../../src/lib/app-door/types";
 import { ask } from "@/lib/api";
 import { UNREACHABLE } from "@/lib/api-rules";
@@ -43,6 +44,8 @@ export default function HostCalendarScreen() {
   const [page, setPage] = useState<AppCalendar | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [said, setSaid] = useState<string | null>(null);
+  /** Which step the sentence answers. For the part "A time for one person", far down a long screen, it is said beside the button, not at the top (plans/61-walk-findings.md). */
+  const [saidFor, setSaidFor] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [pulling, setPulling] = useState(false);
   const [adding, setAdding] = useState<HoursForm>(emptyHours);
@@ -96,6 +99,7 @@ export default function HostCalendarScreen() {
     if (working.current) return;
     working.current = true;
     setBusy(key);
+    setSaidFor(key);
     const answer = await ask<unknown>(`/api/app/hosting/calendar/${name}`, { body });
     const done = answer.ok ? doneOf(answer.data) : null;
     if (done && "ask" in done && change) {
@@ -227,9 +231,11 @@ export default function HostCalendarScreen() {
     </>
   );
 
+  // What a press in "A time for one person" was answered with is said beside its button (where the form is shown).
+  const atKept = said !== null && saidFor !== null && saidFor.startsWith("kept") && !page.kept.none;
   return (
     <Page
-      said={said}
+      said={atKept ? null : said}
       refreshing={pulling}
       onRefresh={() => {
         if (busy) return;
@@ -240,7 +246,7 @@ export default function HostCalendarScreen() {
       <BackLink onBack={back} />
       <Title>{page.title}</Title>
       {page.paused ? <Notice>{page.paused}</Notice> : null}
-      {said ? <Notice>{said}</Notice> : null}
+      {said && !atKept ? <Notice>{said}</Notice> : null}
       {problem ? <Notice>{problem}</Notice> : null}
       <Words soft>{page.intro}</Words>
 
@@ -316,6 +322,7 @@ export default function HostCalendarScreen() {
             {page.kept.lengthStart !== null ? (
               <Chooser label={page.kept.labels.length} choices={page.kept.lengths} value={keeping.length ?? page.kept.lengthStart} open={open === "kept:length"} onToggle={() => toggle("kept:length")} onPick={(length) => (setKeeping({ ...keeping, length }), setOpen(null))} disabled={off_} />
             ) : null}
+            {atKept ? <Notice>{said}</Notice> : null}
             <Button
               label={page.kept.labels.keep}
               busy={busy === "kept"}
@@ -328,7 +335,18 @@ export default function HostCalendarScreen() {
         {page.kept.list.map((one) => (
           <Card key={one.id}>
             <Words>{one.words}</Words>
-            {off_ ? null : <TextLink label={`${page.kept.labels.remove} (${one.words})`} onPress={() => void step(`kept:${one.id}`, "kept-remove", { id: one.id })} />}
+            {off_ ? null : (
+              <TextLink
+                label={`${page.kept.labels.remove} (${one.words})`}
+                onPress={() =>
+                  // Asked first: removing cannot be taken back, and the person is told.
+                  Alert.alert(page.kept.labels.remove, `${one.words}\n\nThis time will no longer be kept, and the person is told.`, [
+                    { text: "Not now", style: "cancel" },
+                    { text: page.kept.labels.remove, style: "destructive", onPress: () => void step(`kept:${one.id}`, "kept-remove", { id: one.id }) },
+                  ])
+                }
+              />
+            )}
           </Card>
         ))}
       </Card>

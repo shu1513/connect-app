@@ -13,7 +13,7 @@ import { getUser } from "@/lib/session";
  */
 export async function POST(request: Request, ctx: RouteContext<"/api/bookings/[id]/answer">) {
   const user = await getUser();
-  if (!user) return Response.json({ error: "Please log in." }, { status: 401 });
+  if (!user) return Response.json({ error: "Please sign in." }, { status: 401 });
   const { id } = await ctx.params;
   if (!/^[0-9a-f-]{36}$/i.test(id)) return Response.json({ error: NOW_WORDS.notFound }, { status: 404 });
   const body = (await request.json().catch(() => ({}))) as { answer?: string };

@@ -267,7 +267,7 @@ async function main() {
       const sure = body?.host?.answer?.sure ?? [];
       check("how she answers: Accept, with the question to ask first, and Decline", body?.host?.answer?.kind === "booked" && body.host.answer.accept === "Accept" && body.host.answer.decline === "Decline" && sure[0] === "Accept a 30-minute call on " && typeof sure[1] === "object" && "time" in sure[1] && sure[1].time === sameTime.toISOString() && sure[2] === ", for free?" && body.host.answer.yes === "Accept" && body.host.answer.no === "Not now" && body.host.answer.elsewhere === null, JSON.stringify(sure));
       check("her own notepad about them, empty so far", body?.host?.note?.title === `About ${ann.name}` && body.host.note.text === null && body.host.note.max === NOTE_MAX && body.host.note.hint === "Your private notes. Only you can see them.");
-      check("she can block them, and is asked first", body?.block?.label === `Block ${ann.name}` && body.block.sure.startsWith(`${ann.name} will not be able to ask you for calls any more`) && body.block.yes === "Block");
+      check("she can block them, and is asked first", body?.block?.label === `Block ${ann.name}` && body.block.sure.startsWith(`${ann.name} and you will have no more calls with each other`) && body.block.yes === "Block");
       check("nothing that is the customer's to do is on her page", body?.takeBack === null && body.takeBackSure === null && body.card === null && body.waitingWords === null && body.refreshSeconds === 20);
       check("no account id and no email address travels", !reply.text.includes(ann.id) && !reply.text.includes(hana.id) && !reply.text.includes("@example.test"));
       // The customer of the same kind of request sees nothing of the host's part.
@@ -297,7 +297,9 @@ async function main() {
       const done = await step(annAsk.id, "accept", hana.jar);
       const page = done.json as AppBooking;
       const accepted = await row(annAsk.id);
-      check("the host accepts: the call is booked, and the answer is the request's page as it stands", done.status === 200 && page.stage === "accepted" && page.stageWords === "You accepted. The call is booked." && page.notice === "Accepted. The call is booked, and anyone else who asked for that time has been told." && page.host?.answer === null && page.call?.id === accepted.callId && page.hearBy === null, done.text.slice(0, 160));
+      // The page itself says "You accepted. The call is booked."; the notice beside it adds only what that does not say
+      // (plans/61: the two together said "accepted" twice).
+      check("the host accepts: the call is booked, and the answer is the request's page as it stands, with the notice that the others were told", done.status === 200 && page.stage === "accepted" && page.stageWords === "You accepted. The call is booked." && page.notice === "Anyone else who asked for that time has been told." && page.host?.answer === null && page.call?.id === accepted.callId && page.hearBy === null, done.text.slice(0, 160));
       const [call] = await db.select().from(schema.calls).where(eq(schema.calls.id, accepted.callId!));
       const passed = await row(benAsk.id);
       check("the call is made, both are taken for it, and the other person who asked for that time is told", call?.hostId === hana.id && call.customerId === ann.id && call.startsAt.getTime() === sameTime.getTime() && call.billing === "host" && (await busyOf(hana.id)).some((b) => b.bookingId === annAsk.id) && (await busyOf(ann.id)).some((b) => b.bookingId === annAsk.id) && passed.stage === "passed_over" && (await busyOf(ben.id)).length === 0);
@@ -430,7 +432,7 @@ async function main() {
       const done = await step(custAsk.id, "block", hana.jar);
       const page = done.json as AppBooking;
       const blocks = await db.select().from(schema.blocks).where(and(eq(schema.blocks.blockerId, hana.id), eq(schema.blocks.blockedId, cust.id)));
-      check("the host blocks the person asking: it is done, and their request has ended", done.status === 200 && blocks.length === 1 && page.notice === "Blocked. They cannot ask you for calls any more, and any requests or future calls between you have ended." && page.stage !== "waiting" && page.host?.answer === null && (await row(custAsk.id)).stage !== "waiting", done.text.slice(0, 200));
+      check("the host blocks the person asking: it is done, and their request has ended", done.status === 200 && blocks.length === 1 && page.notice === "Blocked. You will have no more calls with each other, and any requests or future calls between you have ended." && page.stage !== "waiting" && page.host?.answer === null && (await row(custAsk.id)).stage !== "waiting", done.text.slice(0, 200));
       // (Until part 09a her page kept the customer's name and said "This request has ended."; both are turned round.)
       check("from then on her page of it says nothing about them, not even the name", page.host?.known === false && page.host.words === null && page.host.note === null && page.host.customerName === "" && page.title === "A request for a call" && !done.text.includes(cust.name), done.text.slice(0, 200));
       check("it says that the request is no longer available (not that it was not answered in time), and does not offer to block again", page.stageWords === "This request is no longer available." && page.block === null && page.report === "Report this person", `${page.stageWords} ${JSON.stringify(page.block)}`);

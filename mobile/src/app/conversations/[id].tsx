@@ -334,7 +334,7 @@ function Conversation({ id }: { id: string }) {
                 </Text>
                 {/* A report is made from one message of the other person. Who it is about is worked out on the server, from the message. */}
                 {message.mine ? null : (
-                  <Pressable accessibilityRole="link" accessibilityLabel={`${page.report} this message`} hitSlop={8} onPress={() => router.push({ pathname: "/report", params: { message: messagePlaceText(page.id, message.number) } })} style={styles.report}>
+                  <Pressable accessibilityRole="link" accessibilityLabel={`${page.report} this message`} hitSlop={8} onPress={() => router.push({ pathname: "/report", params: { message: messagePlaceText(page.id, message.number), quote: message.words.slice(0, 300) } })} style={styles.report}>
                     <Text style={[styles.small, styles.reportWords, { color: colors.accent }]}>{page.report}</Text>
                   </Pressable>
                 )}

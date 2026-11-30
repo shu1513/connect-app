@@ -32,5 +32,7 @@ export const WAITING_WORDS = {
   noteSaved: "Saved.",
   noteNotSaved: "Nothing was saved. What you typed is still in the box.",
   accepted: "Accepted. The call is booked, and anyone else who asked for that time has been told.",
+  /** For the phone app, whose screen says "You accepted. The call is booked." itself: only what that does not say (plans/61-walk-findings.md). */
+  acceptedOthersTold: "Anyone else who asked for that time has been told.",
   declined: "Declined. The customer has been told.",
 } as const;

@@ -1,6 +1,6 @@
 import type { AppStart } from "../../../src/lib/app-door/types";
 import { UNREACHABLE } from "./api-rules";
-import { gotThrough, isStart, openingAfter, openingFrom, pausedWords, PLEASE_UPDATE, nobodySignedIn, signedOut, someoneSignedIn, withDetails, type Opening } from "./opening-rules";
+import { gotThrough, isStart, openingAfter, openingFrom, pausedWords, PLEASE_UPDATE, nobodySignedIn, signedOut, someoneSignedIn, notInStoreYet, storeName, withDetails, type Opening } from "./opening-rules";
 
 const start: AppStart = { updateNeeded: false, switches: { memberships: "on", tips: false, availableNow: true, messages: true, accountDeletion: false }, deleteAccountLabel: null, me: null, termsVersion: "2026-11-rules", supportEmail: "support@connect.example" };
 
@@ -72,7 +72,7 @@ describe("what the app shows when it opens", () => {
     expect(gotThrough({ ok: true, data: start })).toBe(true);
     expect(gotThrough({ ok: true, data: {} as never })).toBe(false);
     expect(gotThrough({ ok: false, code: "unreachable", message: UNREACHABLE })).toBe(false);
-    expect(gotThrough({ ok: false, code: "not_signed_in", message: "Please log in." })).toBe(true);
+    expect(gotThrough({ ok: false, code: "not_signed_in", message: "Please sign in." })).toBe(true);
     expect(someoneSignedIn({ ok: true, data: { ...start, me } })).toBe(true);
     expect(someoneSignedIn({ ok: true, data: start })).toBe(false);
     expect(someoneSignedIn({ ok: true, data: { me } as never })).toBe(false);
@@ -84,7 +84,7 @@ describe("what the app shows when it opens", () => {
     expect(nobodySignedIn({ ok: true, data: { ...start, updateNeeded: true } })).toBe(false);
     expect(nobodySignedIn({ ok: true, data: { me: null } as never })).toBe(false);
     expect(nobodySignedIn({ ok: false, code: "unreachable", message: UNREACHABLE })).toBe(false);
-    expect(nobodySignedIn({ ok: false, code: "not_signed_in", message: "Please log in." })).toBe(false);
+    expect(nobodySignedIn({ ok: false, code: "not_signed_in", message: "Please sign in." })).toBe(false);
   });
 
   it("shows nobody signed in the moment someone signs out, and keeps it so when Connect cannot be reached", () => {
@@ -114,7 +114,21 @@ describe("what the app shows when it opens", () => {
     // Half an answer counts as not getting through.
     expect(openingAfter(ready, { ok: true, data: {} as never })).toBe(ready);
     // A refusal is Connect's own word: the old, signed-in screens do not stay.
-    expect(openingAfter(ready, { ok: false, code: "not_signed_in", message: "Please log in." })).toEqual({ kind: "unreachable", message: "Please log in." });
+    expect(openingAfter(ready, { ok: false, code: "not_signed_in", message: "Please sign in." })).toEqual({ kind: "unreachable", message: "Please sign in." });
+  });
+
+  it("the same answer again is the same thing, so asking whenever a place comes in front redraws nothing (plans/61)", () => {
+    const ready = { kind: "ready", start } as const;
+    expect(openingAfter(ready, { ok: true, data: JSON.parse(JSON.stringify(start)) })).toBe(ready);
+    // A switch that was turned, or a pause, is a different answer.
+    const turned = { ...start, switches: { ...start.switches, availableNow: !start.switches.availableNow } };
+    expect(openingAfter(ready, { ok: true, data: turned })).toEqual({ kind: "ready", start: turned });
+  });
+
+  it("under \"please update\", while the app is in no store: one sentence that names the store and says the update is not there yet (plans/61)", () => {
+    expect(notInStoreYet("android")).toBe("The new version is not in Google Play yet.");
+    expect(notInStoreYet("ios")).toBe("The new version is not in the App Store yet.");
+    expect(storeName("ios")).toBe("the App Store");
   });
 });
 

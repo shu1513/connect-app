@@ -3,7 +3,8 @@ import { and, eq, inArray } from "drizzle-orm";
 import Link from "next/link";
 import { SitePage } from "@/components/site-page";
 import { db, schema } from "@/db";
-import { CalendarError, clockText, previewWeeklyHoursChange, type HoursChange } from "@/lib/booking/calendar";
+import { CalendarError, previewWeeklyHoursChange, type HoursChange } from "@/lib/booking/calendar";
+import { hoursLine, typedClockWords } from "@/lib/booking/calendar-words";
 import { hostMinutes } from "@/lib/membership/room";
 import { MEMBERSHIP, timeWords } from "@/lib/membership/rules";
 import { readNotice } from "@/lib/notice";
@@ -88,8 +89,8 @@ export default async function CutPage(props: PageProps<"/host/calendar/cut">) {
 
       <p className="mt-4 text-sm">
         The change:{" "}
-        {`${DAYS[removed.weekday - 1]}, ${clockText(removed.startMinute)} to ${clockText(removed.endMinute)}`}
-        {change.add ? ` becomes ${DAYS[change.add.weekday - 1] ?? "?"}, ${change.add.from} to ${change.add.to === "00:00" ? "24:00" : change.add.to}${change.add.membersOnly ? " (members only)" : ""}.` : " is removed."}
+        {hoursLine(removed)}
+        {change.add ? ` becomes ${DAYS[change.add.weekday - 1] ?? "?"}, ${typedClockWords(change.add.from)} to ${typedClockWords(change.add.to, true)}${change.add.membersOnly ? " (members only)" : ""}.` : " is removed."}
       </p>
 
       <ul className="mt-4 list-disc space-y-2 pl-5 text-sm">

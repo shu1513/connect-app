@@ -102,7 +102,7 @@ export const auth = betterAuth({
         to: user.email,
         kind: "notice",
         subject: `You already have a ${APP_NAME} account`,
-        text: `Someone tried to create a ${APP_NAME} account with this email address, but it already has one.\n\nIf this was you, log in instead. If you forgot your password, or never finished signing up, use "Forgot password" on the login page.\n\nIf this was not you, you can ignore this email.`,
+        text: `Someone tried to create a ${APP_NAME} account with this email address, but it already has one.\n\nIf this was you, sign in instead. If you forgot your password, or never finished signing up, use "Forgot password" on the sign-in page.\n\nIf this was not you, you can ignore this email.`,
       });
     },
   },

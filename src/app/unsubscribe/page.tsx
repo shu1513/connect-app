@@ -32,7 +32,7 @@ export default async function UnsubscribePage(props: PageProps<"/unsubscribe">) 
             : "Done. You will not get reminder emails any more. You can switch them back on from your account page."}
         </p>
       ) : done === "no" ? (
-        <p className="mt-4 text-sm">That link is not valid. Log in and change your choice on your account page instead.</p>
+        <p className="mt-4 text-sm">That link is not valid. Sign in and change your choice on your account page instead.</p>
       ) : (
         <form action={stop} className="mt-4 text-sm">
           <input type="hidden" name="token" value={value} />

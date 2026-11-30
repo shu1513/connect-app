@@ -9,7 +9,7 @@
  */
 import type { AppAsk, AppCall, AppHome } from "../../../src/lib/app-door/types";
 import { CALENDAR, daysInView, hostedTotal, hoursToDraw, inLanes, minuteOfDay, parseDay, segmentsOf } from "../../../src/lib/home/calendar";
-import { dayOf } from "../../../src/lib/home/rules";
+import { agoWords, dayOf } from "../../../src/lib/home/rules";
 import { isDisputeId } from "./phone-notice-rules";
 
 const isThing = (value: unknown): value is Record<string, unknown> => value !== null && typeof value === "object" && !Array.isArray(value);
@@ -133,7 +133,12 @@ export function phoneZone(): string {
 
 /** A moment as the website writes one: "Nov 20, 5:00 PM PST", in the phone's own zone and language. With `seconds`, to the second, for a call's record. */
 export function localTime(iso: string, options: { seconds?: boolean } = {}): string {
-  return new Date(iso).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit", ...(options.seconds ? { second: "2-digit" as const } : {}), timeZoneName: "short" });
+  const moment = new Date(iso);
+  // The day and the time are written apart and joined with a comma. Asked for both at once, an iPhone puts "at"
+  // between them ("Dec 1 at 6:55 PM"), which reads badly after "opens at" (plans/61-walk-findings.md).
+  const day = moment.toLocaleDateString(undefined, { month: "short", day: "numeric" });
+  const time = moment.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit", ...(options.seconds ? { second: "2-digit" as const } : {}), timeZoneName: "short" });
+  return `${day}, ${time}`;
 }
 /** Only the time of day: "5:00 PM PST". */
 export function timeOnly(iso: string): string {
@@ -163,6 +168,20 @@ export function clockWords(totalSeconds: number): string {
   const s = Math.max(0, Math.floor(totalSeconds));
   const pad = (n: number) => String(n).padStart(2, "0");
   return s >= 3600 ? `${Math.floor(s / 3600)}:${pad(Math.floor((s % 3600) / 60))}:${pad(s % 60)}` : `${Math.floor(s / 60)}:${pad(s % 60)}`;
+}
+
+/**
+ * The line under "The room is open": how long until the booked start, or how long ago it was
+ * (plans/61-walk-findings.md). All three are moments in milliseconds: the booked start, the
+ * server's own time when it made the answer on the screen, and "now" as the phone has counted on
+ * from there. "The booked start was …" is said only once the server's own time has reached the
+ * start: the phone's count alone is not believed for it. In between it says that the call starts
+ * now, and the screen asks the server again.
+ */
+export function startLine(startsAt: number, serverNow: number, now: number): string {
+  const untilStart = (startsAt - now) / 1000;
+  if (untilStart > 0) return `The call starts in ${clockWords(untilStart)}.`;
+  return serverNow >= startsAt ? `The booked start was ${agoWords(-untilStart)}.` : "The call starts now.";
 }
 
 // The website's own words for a countdown, for "how long ago", and for the calls before: read as they are.
