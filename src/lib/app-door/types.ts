@@ -1298,7 +1298,8 @@ export type AppHostMembership = {
   title: string;
   /** Memberships were never opened for this host: this sentence, and nothing else. Null otherwise. */
   closed: string | null;
-  lines: Array<{ words: AppPart[]; alert?: true; soft?: true }>;
+  /** `contacts`: on the line that counts her open invitations, the words of the way to her list of people, where they are seen and taken back. */
+  lines: Array<{ words: AppPart[]; alert?: true; soft?: true; contacts?: string }>;
   /**
    * The form that asks what a change would do: the tick, the price as it stands (as a person types
    * it, in dollars), the time as it stands and the times to choose from. What the host typed goes
@@ -1541,6 +1542,78 @@ export type AppOwed = {
 };
 /** What a press of "I think this is wrong" answers when it was taken: the sentence to show. The app then reads the take-back again. */
 export type AppOwedObjected = { said: string };
+
+// ---------------------------------------------------------------------------
+// Contacts and Following (plans/45-phone-apps/17-contacts-and-following.md)
+// ---------------------------------------------------------------------------
+
+/**
+ * One person on "People you have talked to". `key` is a mark the server made of the asker and this
+ * person together: it goes back as it came to name the person in a step, it is no account id, and
+ * it is of no use to anyone else.
+ *
+ * `calls`: "2 calls, the last on [moment]". `page`: their host page with the link's words, only for
+ * someone who was the asker's host and whose page is open now.
+ *
+ * The rest is only ever filled for a host, about someone who was her customer in a call that took
+ * place. `membership`: how the person stands with her membership, in one sentence; with
+ * `takeBack` for an open invitation she may take back (`invitation` is a mark of that very
+ * invitation, and goes back with the press). `invite`: the words of the button to invite them, or
+ * null. `note`: her private notepad about them, which nobody else is ever sent.
+ */
+export type AppContact = {
+  key: string;
+  name: string;
+  calls: AppPart[];
+  page: { handle: string; label: string } | null;
+  membership: { words: AppPart[]; takeBack: { label: string; invitation: string } | null } | null;
+  invite: string | null;
+  note: { title: string; hint: string; text: string | null; max: number; save: string; notSaved: string } | null;
+};
+
+/**
+ * The answer of GET /api/app/contacts, and of the steps "invite" and "take-back" (the list read
+ * again, with `said`: what was just done). `none`: said when nobody is on the list.
+ */
+export type AppContacts = { title: string; intro: string; none: string | null; said: string | null; people: AppContact[] };
+
+/**
+ * One host on "Hosts you follow". `key`: a mark, as on the list of contacts. `handle`: her page,
+ * while it is open to everyone; a host whose page is not open is a name only, and `notTaking` is
+ * said. `available`: "Available now" with "Call now". `nextCall`: the asker's next call with her,
+ * as a sentence with its moment, and the words of the way to it. `emails`: the asker's choice for
+ * "available now" about this host, with the hours as minutes of the day (null: any time); null
+ * while such emails are switched off for the whole site.
+ */
+export type AppFollowedHost = {
+  key: string;
+  name: string;
+  handle: string | null;
+  available: boolean;
+  notTaking: string | null;
+  nextCall: { id: string; words: AppPart[]; label: string } | null;
+  emails: { title: string; tellOnline: boolean; from: number | null; to: number | null } | null;
+};
+
+/**
+ * The answer of GET /api/app/following, and of the steps "unfollow" and "choices" (the list read
+ * again, with `said`). `none`: said when the person follows nobody, with the words of the way to
+ * the search. `emails`: what belongs to the email choices as a whole (the sentence about how many
+ * emails there can be, the sentence for someone who switched them off for their own account, the
+ * words of the form and the 24 hours to choose from); null while such emails are switched off for
+ * the whole site, and when nobody is followed. No diary, no project, no tip.
+ */
+export type AppFollowing = {
+  title: string;
+  intro: string;
+  none: { words: string; find: string } | null;
+  said: string | null;
+  /** How often the app asks again while the screen is in front. */
+  refreshSeconds: number;
+  labels: { available: string; callNow: string; unfollow: string; contacts: string };
+  emails: { note: string; accountOff: string | null; online: string; between: string; and: string; anyTime: string; save: string; hours: AppNumberChoice[] } | null;
+  hosts: AppFollowedHost[];
+};
 
 // ---------------------------------------------------------------------------
 // A host's hours and rules (plans/45-phone-apps/15-a-hosts-hours.md)

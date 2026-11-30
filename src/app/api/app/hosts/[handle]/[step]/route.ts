@@ -1,12 +1,14 @@
 import { eq } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { answer, appRequest, refuse } from "@/lib/app-door/gate";
+import { readChoices } from "@/lib/app-door/people";
 import type { AppFollowDone } from "@/lib/app-door/types";
 import { saveChoices } from "@/lib/follows/emails";
 import { follow, FollowError, unfollow } from "@/lib/follows/follows";
+import { FOLLOWING_WORDS } from "@/lib/people/people-words";
 import { handleProblem, tidyHandle } from "@/lib/profiles/handles";
 
-const WRONG = "Something went wrong. Nothing was changed. Please try again.";
+const WRONG = FOLLOWING_WORDS.wentWrong;
 
 /** The host a handle belongs to, whatever the state of her page: only ever used to end or adjust the asker's own following. */
 async function hostOf(typed: string): Promise<string | null> {
@@ -63,33 +65,21 @@ export async function POST(request: Request, ctx: RouteContext<"/api/app/hosts/[
     }
     // The very same answer whether or not there is such a host, and whatever the state of her page: the app
     // names hosts by their page's name, and an answer that differed would tell which names exist, hidden ones too.
-    const body: AppFollowDone = { words: "Done. You do not follow them, and a call will not change that. You can follow them again from their page.", follow: "ended" };
+    const body: AppFollowDone = { words: FOLLOWING_WORDS.unfollowed, follow: "ended" };
     return answer(body);
   }
 
-  // The choices.
-  const sent: unknown = await request.json().catch(() => null);
-  const given = (sent !== null && typeof sent === "object" ? sent : {}) as { tellOnline?: unknown; hours?: unknown };
-  if (given.tellOnline !== undefined && typeof given.tellOnline !== "boolean") return refuse("not_valid");
-  let hours: { from: number; to: number } | null | undefined;
-  if (given.hours === undefined) hours = undefined;
-  else if (given.hours === null) hours = null;
-  else {
-    const { from, to } = given.hours as { from?: unknown; to?: unknown };
-    const whole = (n: unknown): n is number => typeof n === "number" && Number.isInteger(n) && n >= 0 && n < 1440 && n % 60 === 0;
-    // Two different full hours, as the website's form allows.
-    if (!whole(from) || !whole(to) || from === to) return refuse("not_valid", 'Choose both hours, and two different ones, or leave both on "any time". Nothing was changed.');
-    hours = { from, to };
-  }
-  if (given.tellOnline === undefined && hours === undefined) return refuse("not_valid");
+  // The choices, read by the one reading the list "Hosts you follow" uses too (part 17).
+  const choice = readChoices(await request.json().catch(() => null));
+  if ("problem" in choice) return refuse("not_valid", choice.problem ?? undefined);
   try {
     // A name that is no host's is handed on as a host nobody can follow, so that it is answered by the very same
     // steps, in the same order and with the same sentences, as a host this person does not follow.
     // Only what was sent is handed on. The diary choice is never among it.
-    await saveChoices({ followerId: me.id, hostId: hostId ?? "no-such-host", ...(given.tellOnline === undefined ? {} : { tellOnline: given.tellOnline }), ...(hours === undefined ? {} : { hours }), now });
+    await saveChoices({ followerId: me.id, hostId: hostId ?? "no-such-host", ...choice.given, now });
   } catch (error) {
     if (!(error instanceof FollowError)) console.error("[follows] could not save the choice of emails", error);
     return refuse("not_valid", error instanceof FollowError ? error.message : WRONG);
   }
-  return answer({ words: "Your choice of emails was saved." });
+  return answer({ words: FOLLOWING_WORDS.choicesSaved });
 }

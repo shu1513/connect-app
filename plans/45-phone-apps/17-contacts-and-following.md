@@ -1,9 +1,11 @@
 # Phone apps, part 17: contacts, invitations, and the Following page
 
-**Status:** a plan only. Written 20 November 2026 by the builder alone. Part of plan 45. Astra
-checked it once ("ready with changes"); its points are worked in (the list is at the end).
-Brought up to date on 27 November 2026, after the website changed (that list is at the end
-too).
+**Status:** built on 30 November 2026 (see "As built" at the end); the reviewer's run of the
+check script and the walk on the phones are still to come. Written 20 November 2026 by the
+builder alone. Part of plan 45. Astra checked it once ("ready with changes"); its points are
+worked in (the list is at the end). Brought up to date on 27 November 2026, after the website
+changed (that list is at the end too). The code-level plan and Astra's check of it are of
+30 November 2026.
 
 ## For the founder: what this is
 
@@ -310,3 +312,270 @@ walks is removed after.
 4. *The app's own sentence about emails* (without "of each kind"). Is leaving those three
    words out right, or is it more care than the rule for the apps asks for, so that the
    website's sentence should be sent word for word?
+
+## Astra's check of the code-level plan (30 November 2026)
+
+Astra read the code-level plan above against the code and said **"ready with changes"**: the
+two lists can stand on the website's own rules, and six things in the plan had to be put
+right. All six are taken, the smaller points too, and the four questions are answered as
+Astra says. **Where this section and the code-level plan disagree, this section wins.**
+
+The people in the examples: Maya is a host. Ben has had calls with her as her customer, and
+he follows her.
+
+### What had to be put right
+
+1. **The server looks at who hosted the call before it takes a step on Contacts.** Ben has
+   called Maya as her customer, so Maya is on Ben's list. Ben is a host too, and Maya once
+   asked *him* for a call, which never took place. That old request alone would have been
+   enough for the note function to let Ben save a note about Maya, although the website gives
+   him no note box for her: in the calls that took place she was his host, never his
+   customer. So now: after the server has found the person a mark stands for, it asks "was
+   this person the asker's customer in a call that took place?" before it saves a note,
+   invites, or takes an invitation back. If not, the answer is "not found", the same as for a
+   mark that is nobody's. Because this comes first, a refused invitation can also never tell
+   Ben anything about Maya (such as whether her ID is confirmed).
+2. **"Take the invitation back" is tied to the invitation Maya was shown.** Maya invites Ben
+   on Monday and leaves that screen open on her phone. The invitation runs out. On Wednesday
+   she invites him again from the website. If she now presses "Take the invitation back" on
+   Monday's screen, Wednesday's invitation must not be taken back. So the button carries a
+   mark of its own, made of Maya, Ben and that one invitation. The server makes the mark
+   again from the invitation that is open now and compares: if it is another invitation,
+   nothing is taken back and Maya reads the website's sentence "This invitation was already
+   accepted, or is no longer open." No new table and no extra question.
+3. **A next call is only shown while it can still take place.** Ben follows Maya and has a
+   call with her tomorrow. Maya blocks Ben. His follow stays, on purpose (taking it away
+   would tell him), and so do his own email choices. But if the call could not be cancelled
+   yet, the website's list would still carry it as "Your next call". The app asks the
+   existing rule "may these two still act with each other?" (no block either way, neither
+   account paused or closed) before it sends the next call or shows "Available now" with
+   "Call now". And the app's list is put in order by what it really shows, so a call that is
+   withheld cannot move Maya to the top. The website's own list is not changed.
+4. **The diary tick: two different outcomes, checked apart.** Ben ticked "When they write in
+   their diary" on the website. When he presses **Save** in the app, that tick stays as it
+   was. When he presses **Unfollow** in the app, the website's own rule clears both ticks and
+   the hours, exactly as unfollowing on the website does; that is right, and the check script
+   expects it. (The plan's "still on after every step" was wrong.) And what the saving step
+   does with a diary field is said correctly now: a request that holds only a diary field is
+   refused, because it holds no choice the app has; a diary field beside a real choice is
+   simply not read. That is what part 05 does already, and the same code is used.
+5. **A name with an email address in it is put right once, before any label is made.** Ben
+   saved "Ben <ben@example.com>" as his name. Hiding it only in the heading would still show
+   the address in "Invite Ben <ben@example.com> to your membership" and in "About Ben
+   <ben@example.com>". So the server decides the shown name once (part 13b's rule) and makes
+   every label from it. Where the name cannot be shown, Maya reads "A customer", "Invite this
+   customer to your membership" and "About this customer". The same is done for a host's
+   name on both lists ("A host", "Emails about this host").
+6. **`membership-check` changes in more than one line.** That script counts the app's
+   addresses that may touch a membership as exactly two. The new address for Contacts is
+   added as a third, named for what it is. The checks of the two old addresses stay as they
+   are, and a new check looks at the new one: it only answers a press (never a reading),
+   inviting and taking back ask for an account that is not paused, and the apps' switch is
+   asked before anyone is looked up or anything is done.
+
+### The four questions
+
+1. **Marks for the Following steps.** The website never shows the page name of a host whose
+   page is hidden, so the app is not sent it either. One address takes both steps by mark; it
+   reads what was sent with the same code as part 05 and saves with the same functions. A
+   hidden host can still be unfollowed, and her email choice changed.
+2. **Open invitations and "Take the invitation back" stay behind "memberships fully on".** An
+   invitation nobody accepted runs out by itself and takes no money, so there is nothing to
+   stop. In the two other positions Maya is sent no invitation line and no button, and both
+   steps are refused. "A member of yours.", "A paused member of yours…" and "Is joining your
+   membership right now." are shown in every position. A paused Maya reads the lines and gets
+   no "Invite" and no "Take the invitation back" button.
+3. **Yes, part 13b's name rule** (point 5 above).
+4. **The app's sentence about emails is its own:** "You can get an availability email from a
+   host at most once in 20 hours, and at most 5 emails about hosts you follow in any 24
+   hours. The hours are in your own time zone (America/New York)." Both numbers come from the
+   same place as the website's. Neither says anything about what Ben was sent.
+
+### Smaller points, all taken
+
+- Part 05 built the *address* for the email choice; the host's page in the app has only
+  "Follow" and "Unfollow". The tick and the two hours are first shown by this part.
+- *The website's ways in and out are kept.* Home has "See all" under the hosts Ben follows
+  also when all of them fit ("See all 7" when they do not). An empty "Hosts you follow" has
+  "Find a host", which opens Search. And where Maya's membership screen says "2 open
+  invitations." it has the website's link "See them, or take one back", which opens
+  Contacts.
+- *Ben's own switch* ("no emails about hosts for my account") adds its sentence and leaves
+  the ticks and hours for each host there to change. The switch for the whole site takes the
+  whole email part away.
+- *The last call, the next call and the end of an invitation are sent as exact moments,* so
+  each phone writes them in its own time zone.
+- *The note box stays in the list, and "Write to Ben" waits for part 17b.* No second screen
+  for one contact, and no new way into messages here.
+
+### What Astra found right as it was
+
+- *The numbers and dates are about calls only.* "2 calls" counts calls that both joined and
+  that are over; a tip or a contribution changes neither the number nor the date. Neither
+  list reads earnings, a collection, a bank dispute or the payment news of part 16. So no
+  money filter is needed and the phone adds nothing up.
+- *Who may reach whom.* A mark is looked up in the asker's own list as it is now, so nobody
+  else can read Maya's note or change Ben's follows. A paused person keeps their past
+  contacts and notes.
+- *Copying named fields is enough to keep projects out.* The check script uses project and
+  diary texts that could not be there by chance and looks at what the server itself wrote
+  (fields, links, counts, dates). It does **not** forbid words inside Maya's own note: her
+  note is hers, and she may write "tip" or an address in it.
+
+## As built (30 November 2026)
+
+Built by the plan's builder, as the code-level plan says with Astra's changes. No new package
+and no migration.
+
+**For the founder, in plain words.** Maya is a host. Ben has had two calls with her, and he
+follows her.
+
+On her phone Maya opens Account and touches "People you have talked to". She sees Ben, with
+"2 calls, the last on" and the day and time on her own phone's clock. Under his name she can
+press "Invite Ben to your membership". The app then says "Invited. They have 24 hours to join,
+and a place is kept for them until then. They got an email, and see the invitation on your
+page.", and Ben's box now reads "Invited to your membership. The invitation runs out on …"
+with the button "Take the invitation back". She can also press "Your note": a box opens
+right there, she types "Likes mornings", presses "Save", and reads "Saved." Only Maya is ever
+sent that note.
+
+On his phone Ben opens "Hosts you follow" (from Account, or with "See all" on his Home). He
+sees Maya. If she is available he reads "Available now" with the button "Call now", which
+opens her page. If he has a call booked with her he reads "Your next call:" with its time and
+"Go to the call". Under her name is "Unfollow". The list looks again by itself every minute.
+In his "People you have talked to" Ben finds Maya too, with "Their page: book another call".
+He has no note box and no "Invite" for her: she was his host, not his customer.
+
+Two things the app never shows. Ben ticked "When they write in their diary" on the website:
+the app has no such tick, never sends it, and a "Save" in the app leaves it as it was. And if
+Ben also tipped Maya and gave to her project, his line still says "2 calls": these two lists
+count calls and nothing else.
+
+The tick "When they are available now" and its two hours are built, but they are not shown
+today: emails to followers are switched off for everyone until a postal address is set. On
+the day it is set they appear by themselves.
+
+**What was built**
+
+- `src/lib/people/people-words.ts` (new, with a test): the sentences of the website's two
+  pages and of what their buttons answer, the 24 hour names, and the one small rule "which
+  line about a membership does this person get". The website's Contacts page and its actions,
+  its Following page and its actions, and the link "See them, or take one back" on Hosting
+  read them from there, word for word. Also here: the app's own sentence about emails, and
+  what a person is called when their name may not be shown. The diary tick and the website's
+  sentence with "each kind" stay written in the website's page.
+- `src/lib/app-door/mark.ts` (new): the mark-maker, moved out of part 15b's file. Part 15b's
+  marks are exactly what they were.
+- `src/lib/app-door/people.ts` (new): both answers, built field by field from the website's
+  own functions; finding the person a mark stands for; finding the invitation a "Take back"
+  button was shown for; and the one reading of an email choice, which part 05's address
+  (`src/app/api/app/hosts/[handle]/[step]/route.ts`) now uses too.
+- `src/lib/app-door/types.ts`: `AppContact`, `AppContacts`, `AppFollowedHost`,
+  `AppFollowing`; and a line of a host's membership screen can carry the way to Contacts.
+- The addresses: `GET /api/app/contacts`, `POST /api/app/contacts/[key]/note | invite |
+  take-back`, `GET /api/app/following`, `POST /api/app/following/[key]/unfollow | choices`.
+- `src/lib/app-door/host-membership.ts`: the line "2 open invitations." carries the words of
+  the link to Contacts.
+- The app: `mobile/src/app/contacts.tsx` and `mobile/src/app/following.tsx` (the two
+  screens), `mobile/src/lib/people-rules.ts` (the check that an answer is whole, what "Save"
+  sends, "See all"; with a test), both screens entered in `mobile/src/app/_layout.tsx`, two
+  buttons on the Account screen, "See all" on Home (`mobile/src/home/sections.tsx`), and the
+  link beside the count of open invitations on a host's membership screen
+  (`mobile/src/app/host-membership/index.tsx`, `mobile/src/lib/host-membership-rules.ts`).
+- `scripts/app-people-check.ts` (new) and `scripts/membership-check.ts` (changed): see
+  "Checked" below.
+
+**How each of Astra's six points was built**
+
+1. *Who hosted the call:* the address for a host's steps finds the person by the mark and
+   then asks `wasMyCustomer`, before the note function, `invite` or `takeBackInvitation` is
+   called. If not: "not found", the same answer as for a mark that is nobody's.
+2. *"Take back" and the invitation Maya saw:* the button carries a mark made of Maya, Ben,
+   the membership row and that invitation's own number. Both are in it because a new
+   invitation is sometimes written into the same row (when the old one ran out and was not
+   tidied away yet). A press with an older mark, or with none, reads "This invitation was
+   already accepted, or is no longer open." and takes nothing back.
+3. *A next call that can no longer take place:* `followingFor` asks `mayActWith` once for the
+   whole list. Without a yes, a host gets no next call and no "Available now"; then the list
+   is put in the website's order (`inListOrder`) by what is shown.
+4. *The diary tick:* `readChoices` reads the tick for "available now" and the hours, and
+   nothing else. The check script looks at "Save" (the tick stays) and at "Unfollow" (every
+   choice about that host ends, as on the website) separately.
+5. *Names:* `named()` in the door module decides the name once with part 13b's `shownName`;
+   the heading, "Invite …", "About …" and "Emails about …" are all made from it.
+6. *`membership-check`:* the Contacts address is a third named list; the count of addresses
+   includes it; a new check reads its source for "only a press", the gate for an account that
+   is not paused, the apps' rule before anyone is looked up, and "was her customer" before
+   each function underneath.
+
+**The builder's choices (small, unconfirmed)**
+
+- What someone is called whose name holds an email address: "A customer" and "A host" as a
+  heading; "this customer" and "this host" inside a button or a title.
+- An old or missing mark for "Take back" is answered with the website's sentence, not with
+  "not found": Maya then reads what happened. "Not found" is for a person who is not on her
+  list.
+- The words that are the app's own: "Your note" and "Close your note" (to open and fold the
+  note box), "Change the first hour" and "Change the second hour", and "We could not tell
+  whether that was done. Look at what the screen shows now before you try again." when no
+  answer to a press comes back.
+- "Available now" and "Call now" are withheld together when the two may not act with each
+  other. So a paused Ben sees nobody as available in the app (the website still shows it to
+  him, and refuses on the host's page).
+- No "are you sure?" before "Invite", "Take the invitation back" or "Unfollow": the website
+  asks none either.
+- If Connect cannot be reached while a list is open, the list stays on the screen with a line
+  saying so (a half-typed note is not lost). If the sign-in has run out, the list is taken
+  down at once.
+- A choice of hours that was changed and not saved stays on the screen while the list reads
+  again every minute; a "Save" whose answer never came back clears it, so the screen shows
+  what the server has.
+
+**Not built here, as planned:** "Write to Ben" (part 17b adds it), the link "Switch them on"
+to the account page (part 18), and anything about the diary.
+
+**Checked by the builder**
+
+- The type check, website and app: passed.
+- Lint of every file changed or added (website), and `expo lint` (app): passed.
+- The website's unit tests: 1440 of 1440 passed, the 13 new ones among them.
+- The app's unit tests: 265 of 265 passed, the 6 new ones among them.
+- The new unit tests: every moved sentence to the letter; which membership line a person
+  gets, in each state; that the website's files read the sentences from the words file; that
+  the "no longer open" sentence is the one in the taking back itself; that the words file
+  holds nothing of a project, a contribution, a diary or a tip, and the diary tick is still
+  written in the website's own page; the reading of an email choice (a diary field alone is
+  refused, beside a real choice it is left out); that a mark differs with its purpose, its
+  people and its invitation, and is not made without the server's secret; the app's check of
+  both answers, what "Save" sends, and "See all".
+
+**The check script (written by the builder, to be run by the reviewer)**
+
+`scripts/app-people-check.ts` needs the shared test website, so the builder did not run it.
+Its cases: nobody signed in and a browser at each of the seven addresses; a step that does not
+exist; a mark that is nobody's; both lists in both roles (the right names, "2 calls" with the
+exact moment, a test call and a call only one joined not counted, only Ben has the way to
+Maya's page, only Maya has the note box); a name with an email address in it; a note saved,
+read back, changed, refused from an older copy, refused when too long, refused in the wrong
+form; a paused Maya (reads, saves a note, cannot invite or take back); another host with
+Maya's mark for Ben; Ben with his mark for Maya, where the note function alone would have let
+him; a mark of one list tried at the other; inviting and taking back in the two other
+positions of the apps' switch; inviting with her own membership off; an invitation made, run
+out, made again, and the old button tried (in a new row, and in the same row); the open
+invitation in the two other positions and for a paused Maya; Ben's list in the website's
+order, a hidden host by name only, a closed account not listed, "available now" switched off
+for the apps; Maya blocks Ben while their call still stands (no next call sent, the order by
+what is shown); a pause on either side; each refusal of an email choice; the email choices
+with emails off for everyone, or, where they are on, saved, "any time", his own account's
+switch, a paused Ben; "Save" leaves the diary tick and "Unfollow" ends every choice; and at
+the end: no part named for a project, a diary, a post, a contribution or a tip, none of their
+words or texts, no account id, no email address, no membership or invitation id, and Maya's
+note in nobody's answers but hers. The part that invites needs a Stripe test key on the test
+website and is skipped without one.
+
+**Checked by the reviewer:** to be filled in by the reviewer (the number of checks of
+`app-people-check`, and that `follow-check`, `follow-emails-check`, `ratings-check`,
+`home-check`, `membership-journey-check`, `app-hosts-check`, `app-calendar-check`,
+`app-host-membership-check` and `membership-check` are green).
+
+**On the phones:** to be filled in by the reviewer (the walk of section 3).

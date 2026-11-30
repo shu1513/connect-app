@@ -13,7 +13,6 @@
  * can keep one for, keeping one, removing one. Each person is sent as a choice the server made,
  * never as an account id.
  */
-import { createHmac } from "node:crypto";
 import { and, eq, inArray } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { ownBookingsTakingTime } from "@/lib/booking/bookings";
@@ -60,6 +59,7 @@ import { isCalendarZone } from "@/lib/booking/slots";
 import { hostMinutes, type Cut } from "@/lib/membership/room";
 import { MEMBERSHIP, timeWords } from "@/lib/membership/rules";
 import { timeZones } from "@/lib/time-zones";
+import { markFor } from "./mark";
 import { mayInApp } from "./rules";
 import type { AppCalendar, AppCalendarCut, AppCalendarDone, AppMemberships } from "./types";
 
@@ -67,13 +67,11 @@ type Host = { id: string; timeZone: string | null; paused: boolean };
 
 /**
  * A person a host can keep a time for, as the app is sent them: a mark only this server can make, of this host and
- * this person together. It names nobody to anyone else, and is of no use for another host. Without the server's
- * secret no mark is made at all: one made with an empty secret could be made by anybody.
+ * this person together. It names nobody to anyone else, and is of no use for another host. (How a mark is made,
+ * and that none is made without the server's secret, is in mark.ts. These marks are exactly what they were.)
  */
 function personKey(hostId: string, customerId: string): string {
-  const secret = process.env.BETTER_AUTH_SECRET;
-  if (!secret) throw new Error("BETTER_AUTH_SECRET is not set. Check .env.local.");
-  return createHmac("sha256", secret).update(`kept-for:${hostId}:${customerId}`).digest("base64url");
+  return markFor("kept-for", hostId, customerId);
 }
 
 /** May a change of hours made in the app touch members: their hours, a choice about them, an invitation? Only with memberships fully on for the apps. */

@@ -6,6 +6,7 @@ import { MembershipError } from "@/lib/membership/rules";
 import { withNotice } from "@/lib/notice";
 import type { NoteFormState } from "@/components/note-form-state";
 import { NoteError, saveHostNote } from "@/lib/people/contacts";
+import { CONTACTS_WORDS } from "@/lib/people/people-words";
 import { getUser, requireActiveUser } from "@/lib/session";
 
 /**
@@ -42,7 +43,7 @@ export async function saveNoteAction(state: NoteFormState, formData: FormData): 
 function membershipProblem(error: unknown): string {
   if (error instanceof MembershipError) return error.message;
   console.error("[membership] an invitation action failed", error);
-  return "Something went wrong. Nothing was changed. Please try again.";
+  return CONTACTS_WORDS.wentWrong;
 }
 
 /**
@@ -51,7 +52,7 @@ function membershipProblem(error: unknown): string {
  */
 export async function inviteAction(formData: FormData) {
   const user = await requireActiveUser();
-  let notice = "Invited. They have 24 hours to join, and a place is kept for them until then. They got an email, and see the invitation on your page.";
+  let notice: string = CONTACTS_WORDS.invited;
   try {
     await invite({ hostId: user.id, customerId: String(formData.get("customerId") ?? ""), now: new Date() });
   } catch (error) {
@@ -63,7 +64,7 @@ export async function inviteAction(formData: FormData) {
 /** The host takes an invitation back, until it is accepted. Only her own: `takeBackInvitation` checks whose it is. */
 export async function takeBackInviteAction(formData: FormData) {
   const user = await requireActiveUser();
-  let notice = "The invitation was taken back. Its place is free again, and they were told.";
+  let notice: string = CONTACTS_WORDS.takenBack;
   try {
     await takeBackInvitation({ hostId: user.id, membershipId: String(formData.get("membershipId") ?? ""), now: new Date() });
   } catch (error) {

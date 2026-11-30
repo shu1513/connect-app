@@ -1,0 +1,148 @@
+import { router, useFocusEffect } from "expo-router";
+import { Fragment, useCallback, useRef, useState } from "react";
+import type { AppContacts } from "../../../src/lib/app-door/types";
+import { ask } from "@/lib/api";
+import { UNREACHABLE } from "@/lib/api-rules";
+import { useWatch } from "@/lib/here";
+import { useOpening } from "@/lib/opening";
+import { isContacts } from "@/lib/people-rules";
+import { NoteBox } from "@/requests/note-box";
+import { BackLink, Button, Card, Heading, Loading, Notice, Page, Problem, TextLink, Title, Words } from "@/ui/pieces";
+import { Sentence } from "@/ui/sentence";
+
+const NOT_KNOWN = "We could not tell whether that was done. Look at what the screen shows now before you try again.";
+
+/**
+ * "People you have talked to" (plans/45-phone-apps/17-contacts-and-following.md): everyone this
+ * person has had a call with, as on the website's page. Under someone who was their host: the way
+ * to that host's page, to book again. A host has more under someone who was her customer: how the
+ * person stands with her membership, with "Invite" or "Take the invitation back" where the server
+ * offers one, and her private note, which opens in place.
+ *
+ * Who is on the list, what may be done with each person and every sentence are the server's. A
+ * person is named back to the server by the mark the list sent for them; the app is never sent
+ * an account id. Whenever the screen comes to the front it asks afresh.
+ */
+export default function ContactsScreen() {
+  const { refresh: askOpening } = useOpening();
+  const [page, setPage] = useState<AppContacts | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
+  const [said, setSaid] = useState<string | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [pulling, setPulling] = useState(false);
+  /** Counts the plain readings of the list: a note box looks at each new one once (requests/note-box.tsx). */
+  const [reading, setReading] = useState(0);
+  /** The people whose note box is open. */
+  const [notes, setNotes] = useState<string[]>([]);
+  const watch = useWatch();
+  /** Only the newest reading counts, and none that was begun before a step was answered. */
+  const newest = useRef(0);
+  const working = useRef(false);
+
+  const read = useCallback(async () => {
+    const mine = ++newest.current;
+    const answer = await ask<AppContacts>("/api/app/contacts");
+    if (mine !== newest.current) return;
+    if (answer.ok && isContacts(answer.data)) {
+      setPage(answer.data);
+      setProblem(null);
+      setReading((count) => count + 1);
+    } else if (!answer.ok && answer.code !== "unreachable") {
+      // The server no longer takes this person for who they were: nothing of the list stays on the screen.
+      setPage(null);
+      setProblem(answer.message);
+      void askOpening();
+    } else {
+      // Connect could not be reached. What is on the screen stays (a note may be half typed), with a line saying so.
+      setProblem(UNREACHABLE);
+    }
+  }, [askOpening]);
+
+  useFocusEffect(
+    useCallback(() => {
+      // What an earlier visit's press answered belongs to that visit.
+      setSaid(null);
+      void read();
+    }, [read]),
+  );
+
+  /** "Invite" or "Take the invitation back" for one person: the server's answer is the list read again, with its sentence. */
+  async function step(key: string, name: "invite" | "take-back", body: unknown) {
+    if (working.current) return;
+    working.current = true;
+    const still = watch();
+    setBusy(`${name}:${key}`);
+    setSaid(null);
+    const answer = await ask<AppContacts>(`/api/app/contacts/${key}/${name}`, { body });
+    // A reading that was under way when the button was pressed may be older than the step: it no longer counts.
+    newest.current++;
+    if (answer.ok && isContacts(answer.data)) {
+      setPage(answer.data);
+      setProblem(null);
+      if (still()) setSaid(answer.data.said);
+    } else {
+      // A refusal is the server's own sentence. No answer, or one that cannot be read, is "not known". Either way the list is read again.
+      const refused = !answer.ok && answer.code !== "unreachable";
+      if (refused && answer.code !== "not_valid") void askOpening();
+      await read();
+      if (still()) setSaid(refused ? answer.message : NOT_KNOWN);
+    }
+    working.current = false;
+    setBusy(null);
+  }
+
+  const back = () => (router.canGoBack() ? router.back() : router.replace("/"));
+  return (
+    <Page
+      said={said}
+      refreshing={pulling}
+      onRefresh={() => {
+        if (working.current) return;
+        setPulling(true);
+        void read().finally(() => setPulling(false));
+      }}
+    >
+      <BackLink onBack={back} />
+      <Title>{page?.title ?? "People you have talked to"}</Title>
+      {said ? <Notice>{said}</Notice> : null}
+      {page ? (
+        <>
+          <Words soft>{page.intro}</Words>
+          {problem ? <Notice>{problem}</Notice> : null}
+          {page.none ? <Words soft>{page.none}</Words> : null}
+          {page.people.map((one) => {
+            const noteOpen = notes.includes(one.key);
+            return (
+              <Fragment key={one.key}>
+                <Card>
+                  <Heading>{one.name}</Heading>
+                  <Sentence parts={one.calls} soft />
+                  {one.page ? <TextLink label={one.page.label} onPress={() => router.push({ pathname: "/h/[handle]", params: { handle: one.page!.handle } })} /> : null}
+                  {one.membership ? <Sentence parts={one.membership.words} /> : null}
+                  {one.membership?.takeBack ? (
+                    <Button
+                      label={one.membership.takeBack.label}
+                      kind="plain"
+                      busy={busy === `take-back:${one.key}`}
+                      disabled={busy !== null}
+                      // The mark of the invitation this button was shown for goes back with the press: a later invitation is never taken back by it.
+                      onPress={() => void step(one.key, "take-back", { invitation: one.membership!.takeBack!.invitation })}
+                    />
+                  ) : null}
+                  {one.invite ? <Button label={one.invite} kind="plain" busy={busy === `invite:${one.key}`} disabled={busy !== null} onPress={() => void step(one.key, "invite", {})} /> : null}
+                  {one.note ? <TextLink label={noteOpen ? "Close your note" : "Your note"} onPress={() => setNotes(noteOpen ? notes.filter((key) => key !== one.key) : [...notes, one.key])} /> : null}
+                </Card>
+                {/* Her private note about this person, in place: the same box as on a request and after a call. */}
+                {one.note && noteOpen ? <NoteBox path={`/api/app/contacts/${one.key}`} note={one.note} reading={reading} onSettled={() => void read()} /> : null}
+              </Fragment>
+            );
+          })}
+        </>
+      ) : problem ? (
+        <Problem words={problem} onRetry={() => void read()} />
+      ) : (
+        <Loading />
+      )}
+    </Page>
+  );
+}

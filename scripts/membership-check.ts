@@ -2089,9 +2089,13 @@ async function main() {
     // membership, and her steps with one member. Both call the host's steps, as the website's actions do. (The app's third address
     // for a host only reads her membership, through src/lib/app-door/host-membership.ts, and reaches none of this code: found here, it would be "elsewhere".)
     const hostsAppOwn = ["src/app/api/app/host/membership/change/route.ts", "src/app/api/app/host/membership/members/[id]/[step]/route.ts"];
+    // The phone app's address for a host's list of people (plans/45-phone-apps/17-contacts-and-following.md): inviting someone she has had a
+    // call with, and taking an invitation back, on the very functions the website's Contacts actions call. (Her private note is saved at
+    // that address too, and reaches none of this code.) It is named on its own and checked on its own, further down.
+    const hostsAppInvite = ["src/app/api/app/contacts/[key]/[step]/route.ts"];
     const membersOwn = ["src/app/h/[handle]/membership/actions.ts", "src/app/h/[handle]/membership/page.tsx", "src/app/memberships/[id]/actions.ts", "src/app/memberships/[id]/pay/page.tsx", "src/app/api/memberships/[id]/sync/route.ts", "src/app/api/app/memberships/[id]/[step]/route.ts"];
-    const elsewhere = uses.filter((file) => !hostsOwn.includes(file.path) && !hostsAppOwn.includes(file.path) && !membersOwn.includes(file.path)).map((file) => file.path);
-    check("only the host's and the member's own pages reach the code that changes a membership or pays for one", elsewhere.length === 0 && uses.length === hostsOwn.length + hostsAppOwn.length + membersOwn.length, { elsewhere, found: uses.map((file) => file.path) });
+    const elsewhere = uses.filter((file) => !hostsOwn.includes(file.path) && !hostsAppOwn.includes(file.path) && !hostsAppInvite.includes(file.path) && !membersOwn.includes(file.path)).map((file) => file.path);
+    check("only the host's and the member's own pages reach the code that changes a membership or pays for one", elsewhere.length === 0 && uses.length === hostsOwn.length + hostsAppOwn.length + hostsAppInvite.length + membersOwn.length, { elsewhere, found: uses.map((file) => file.path) });
     const actionsOf = (file: { text: string }) => file.text.split(/^export async function /m).slice(1);
     const actions = uses.filter((file) => file.text.startsWith("\"use server\""));
     // Each action that calls the membership code (not the page's older actions, such as saving a private note): a money function by
@@ -2119,10 +2123,12 @@ async function main() {
     const isRoute = (file: { path: string }) => file.path.endsWith("/route.ts");
     const starting = uses.filter((file) => !file.text.startsWith("\"use server\"") && !isRoute(file) && /import \{[^}]*\b(join|resume|payNow|intentFor|syncMonth|tryHold|takeMonth|takeNow|cancelNow|stopRenewal|undoStop|saveOffer|invite|saveMembership|pauseMember|undoPause|endMember|takeBackOffer)\b[^}]*\} from "@\/lib\/membership\//.test(file.text)).map((file) => file.path);
     const routes = uses.filter(isRoute);
-    // Every address found is one of four that are known by name: the two that ask Stripe, checked here as before, and the phone app's two for a host, checked next.
+    // Every address found is one of five that are known by name: the two that ask Stripe, checked here as before, the phone app's two for a
+    // host's membership, checked next, and its one for inviting from her list of people, checked after those.
     const hostRoutes = routes.filter((file) => hostsAppOwn.includes(file.path));
-    const askStripe = routes.filter((file) => !hostsAppOwn.includes(file.path));
-    check("no page that is only being opened can start a joining, a payment or a change, and the two addresses that ask Stripe (the website's and the phone app's) only answer a post", starting.length === 0 && askStripe.length === 2 && routes.length === askStripe.length + hostsAppOwn.length && askStripe.every((file) => /export async function POST\(/.test(file.text) && !/export async function (GET|PUT|PATCH|DELETE)\(/.test(file.text)), { starting, routes: routes.map((file) => file.path) });
+    const inviteRoutes = routes.filter((file) => hostsAppInvite.includes(file.path));
+    const askStripe = routes.filter((file) => !hostsAppOwn.includes(file.path) && !hostsAppInvite.includes(file.path));
+    check("no page that is only being opened can start a joining, a payment or a change, and the two addresses that ask Stripe (the website's and the phone app's) only answer a post", starting.length === 0 && askStripe.length === 2 && routes.length === askStripe.length + hostsAppOwn.length + hostsAppInvite.length && askStripe.every((file) => /export async function POST\(/.test(file.text) && !/export async function (GET|PUT|PATCH|DELETE)\(/.test(file.text)), { starting, routes: routes.map((file) => file.path) });
     // The phone app's two addresses for a host (plans/45-phone-apps/13b, second piece). Her steps with a member only answer a post. The address
     // for a change answers both, on purpose, and each half is checked for exactly what it is: its reading shows what a change would do and can
     // save nothing (it calls the reading alone, and no step and no money function); saving is its post, through the host's step. Every one of
@@ -2148,6 +2154,26 @@ async function main() {
         appHandlers.every(ruleFirst) &&
         hostRoutes.every((file) => !/sent\.hostId|get\("hostId"\)/.test(file.text) && !/export async function (PUT|PATCH|DELETE)\(/.test(file.text)),
       { routes: hostRoutes.map((file) => file.path), memberSteps: Object.keys(memberSteps), change: Object.keys(change), ruleFirst: appHandlers.map(ruleFirst) },
+    );
+    // The phone app's address for inviting from a host's list of people (plans/45-phone-apps/17-contacts-and-following.md). It only answers a
+    // post. Inviting and taking back ask the gate for an account that is not paused (her note alone is for a paused host too, as on the
+    // website). The one rule of the apps' switch is asked before anyone is looked up. The person is found on her own list by a mark, and must
+    // have been her customer in a call that took place, before any function underneath is called. The host is the one who is signed in.
+    const peopleSteps = handlersOf(inviteRoutes[0]);
+    const press = peopleSteps.POST ?? "";
+    const place = (piece: string | RegExp) => (typeof piece === "string" ? press.indexOf(piece) : press.search(piece));
+    const inOrder = (...pieces: Array<string | RegExp>) => pieces.every((piece, at) => place(piece) !== -1 && (at === 0 || place(pieces[at - 1]) < place(piece)));
+    const wasHerCustomer = 'if (!contact || !contact.wasMyCustomer) return refuse("not_found");';
+    check(
+      "the phone app's address for inviting from a host's list of people only answers a post; inviting and taking back ask for an account that is not paused; in its source the apps' rule stands before anyone is looked up, and that the person was her customer before a note is saved, an invitation made or one taken back (what it refuses is played by app-people-check); and it takes the host from the sign-in",
+      inviteRoutes.length === 1 &&
+        Object.keys(peopleSteps).join() === "POST" &&
+        !/export async function (GET|PUT|PATCH|DELETE)\(/.test(inviteRoutes[0].text) &&
+        inOrder('const inviting = step === "invite" || step === "take-back";', 'await appRequest(request, inviting ? "active" : "member")', 'if (inviting && !mayInApp(position, "host_sell")) return refuse("switched_off");', "contactByKey(me.id, key, now)", wasHerCustomer) &&
+        [/\bsaveHostNote\(\{ hostId: me\.id, customerId: contact\.userId,/, /\binvite\(\{ hostId: me\.id, customerId: contact\.userId, now \}\)/, /\bopenInvitationByMark\(me\.id, contact\.userId,/, /\btakeBackInvitation\(\{ hostId: me\.id, membershipId, now \}\)/].every((call) => inOrder(wasHerCustomer, call)) &&
+        inOrder(/\bopenInvitationByMark\(/, /\btakeBackInvitation\(/) &&
+        !/sent\.hostId|hostId: (sent|given)|get\("hostId"\)/.test(inviteRoutes[0].text),
+      { routes: inviteRoutes.map((file) => file.path), steps: Object.keys(peopleSteps) },
     );
   });
 

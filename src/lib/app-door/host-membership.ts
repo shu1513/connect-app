@@ -21,6 +21,7 @@ import { gatherHostMembership, gatherOfferChange, MEMBERSHIP_TIMES, type HostMem
 import { HOST_APP_WORDS, HOST_WORDS } from "@/lib/membership/host-words";
 import { MEMBER_WORDS } from "@/lib/membership/member-words";
 import { timeWords } from "@/lib/membership/rules";
+import { CONTACTS_WORDS } from "@/lib/people/people-words";
 import { stripeConfigured } from "@/lib/payments/stripe";
 import { mayInApp } from "./rules";
 import type { AppHostMember, AppHostMembership, AppHostOfferChange, AppHostPauseFor, AppMemberships, AppPart, AppSure } from "./types";
@@ -134,7 +135,8 @@ export function hostMembershipAnswer(page: HostMembershipPage, input: { position
     if (room) lines.push({ words: [HOST_WORDS.room(room.hoursMinutes, room.promisedMinutes, room.placesLeft)] });
     // Whether her payout account is ready was read from what is stored, with Stripe not asked: said as what was last known.
     if (page.cannotOffer) lines.push({ words: [page.cannotOffer === "payouts" ? HOST_APP_WORDS.payoutsLastKnown : HOST_WORDS.cannotOffer[page.cannotOffer]], soft: true });
-    if (page.invitations > 0) lines.push({ words: [HOST_WORDS.invitations(page.invitations)] });
+    // With the website's way to her list of people, where an invitation is seen and taken back.
+    if (page.invitations > 0) lines.push({ words: [HOST_WORDS.invitations(page.invitations)], contacts: CONTACTS_WORDS.seeInvitations });
   } else {
     // How her offer stands, and no more: no price and no time of it, no room, nothing about inviting or filling it.
     lines.push({ words: [offer?.on ? HOST_APP_WORDS.offerOn : offer ? HOST_APP_WORDS.offerOff : HOST_APP_WORDS.noOffer] });

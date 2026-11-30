@@ -1,0 +1,109 @@
+/**
+ * The sentences of "People you have talked to" and of "Hosts you follow", kept in one place so
+ * that the website's two pages and the phone app say the same
+ * (plans/45-phone-apps/17-contacts-and-following.md).
+ *
+ * Plain words and plain logic, with no database. The website's pages and their actions read
+ * from here; the app's door (src/lib/app-door/people.ts) does too. The one tick the apps do not
+ * have stays written in the website's own page, where the app's door cannot read it.
+ */
+import { EMAILS } from "@/lib/follows/rules";
+
+export const CONTACTS_WORDS = {
+  title: "People you have talked to",
+  intro: "Everyone you have had a call with. Someone you have blocked, or who has blocked you, is not listed.",
+  none: "Nobody yet. People appear here after a call you were both in.",
+  /** "2 calls, the last on": the moment of the last call follows. */
+  calls: (calls: number) => `${calls} ${calls === 1 ? "call" : "calls"}, the last on`,
+  theirPage: "Their page: book another call",
+  /** An open invitation: the moment it runs out stands between the two. */
+  invitedBefore: "Invited to your membership. The invitation runs out on",
+  invitedAfter: ", and holds a place until then.",
+  takeBack: "Take the invitation back",
+  joining: "Is joining your membership right now.",
+  member: "A member of yours.",
+  pausedMember: "A paused member of yours. They can resume by themselves; no invitation is needed.",
+  invite: (name: string) => `Invite ${name} to your membership`,
+  /** What the two buttons answer. */
+  invited: "Invited. They have 24 hours to join, and a place is kept for them until then. They got an email, and see the invitation on your page.",
+  takenBack: "The invitation was taken back. Its place is free again, and they were told.",
+  wentWrong: "Something went wrong. Nothing was changed. Please try again.",
+  /** For the app, when the invitation a "Take the invitation back" button was shown for is no longer the open one: the sentence the taking back itself refuses with (src/lib/membership/join.ts). */
+  invitationNotOpen: "This invitation was already accepted, or is no longer open.",
+  /** On a host's membership part of Hosting, beside the count of her open invitations: the way to this list. */
+  seeInvitations: "See them, or take one back",
+} as const;
+
+/** What a membership row must hold for the line about it to be chosen. */
+type Link = { id: string; status: string; inviteId: string | null; inviteExpiresAt: Date | null };
+
+/** Where one person stands with a host's membership, as her list of people says it. */
+export type MembershipStanding = { kind: "invited"; membershipId: string; inviteId: string | null; expiresAt: Date } | { kind: "joining" | "member" | "paused" | "invite" };
+
+/**
+ * For a host, about one person she was the host for: an open invitation with the moment it runs
+ * out; that the person is joining, is a member, or is a paused member; or that she can invite
+ * them. Null when she cannot invite (her membership is off, or memberships are not open for her)
+ * and there is nothing between the two. Written once, so the website's page and the app can
+ * never choose differently.
+ */
+export function membershipStanding(link: Link | null, canInvite: boolean, now: Date): MembershipStanding | null {
+  if (link?.status === "invited" && link.inviteExpiresAt && link.inviteExpiresAt > now) return { kind: "invited", membershipId: link.id, inviteId: link.inviteId, expiresAt: link.inviteExpiresAt };
+  if (link?.status === "joining") return { kind: "joining" };
+  if (link?.status === "active" || link?.status === "unpaid") return { kind: "member" };
+  if (link?.status === "paused") return { kind: "paused" };
+  return canInvite ? { kind: "invite" } : null;
+}
+
+export const FOLLOWING_WORDS = {
+  title: "Hosts you follow",
+  intro: 'Only you see this list. A host is shown as available while they have switched "Available now" on; this page looks again every minute.',
+  none: 'You do not follow anyone yet. Press "Follow" on a host\'s page, or have a call with them: after a call you follow the host.',
+  findHost: "Find a host",
+  available: "Available now",
+  callNow: "Call now",
+  notTaking: "Not taking calls at the moment.",
+  /** "Your next call: [the moment]. Go to the call" */
+  nextCall: "Your next call:",
+  goToCall: "Go to the call",
+  emailsAbout: (name: string) => `Emails about ${name}`,
+  whenAvailable: "When they are available now",
+  onlyBetween: "only between",
+  and: "and",
+  anyTime: "any time",
+  save: "Save",
+  unfollow: "Unfollow",
+  /** Said to someone who has switched these emails off for their own account, while they are on for everyone. */
+  accountOff: "Emails about hosts are switched off for your account",
+  accountOffAfter: ", so none are sent whatever is ticked.",
+  switchOn: "Switch them on",
+  /** The way from this list to the other one. */
+  toContacts: CONTACTS_WORDS.title,
+  /** What the buttons answer. */
+  unfollowed: "Done. You do not follow them, and a call will not change that. You can follow them again from their page.",
+  choicesSaved: "Your choice of emails was saved.",
+  hoursWrong: 'Choose both hours, and two different ones, or leave both on "any time". Nothing was changed.',
+  wentWrong: "Something went wrong. Nothing was changed. Please try again.",
+} as const;
+
+/** The 24 hours a follower can choose between, by name: "12 am", "1 am", up to "11 pm". */
+export const HOUR_NAMES = Array.from({ length: 24 }, (_, hour) => ({ hour, label: `${hour % 12 === 0 ? 12 : hour % 12} ${hour < 12 ? "am" : "pm"}` }));
+
+/** "The hours are in your own time zone (America/New York)." The zone is left out for someone who never chose one. */
+export const ownZoneWords = (timeZone: string | null) => `The hours are in your own time zone${timeZone ? ` (${timeZone.replace(/_/g, " ")})` : ""}.`;
+
+/**
+ * The app's own sentence about how many of these emails a person can get. The website's sentence
+ * speaks of "each kind" of email, and the apps have one kind only. Both numbers are the website's.
+ */
+export const appEmailNote = (timeZone: string | null) =>
+  `You can get an availability email from a host at most once in ${EMAILS.perHostHours} hours, and at most ${EMAILS.perDay} emails about hosts you follow in any 24 hours. ${ownZoneWords(timeZone)}`;
+
+/**
+ * What a person is called where their name may not be shown, because it holds an email address
+ * (src/lib/app-door/host-membership.ts, shownName): as a heading, and inside a button or a title.
+ */
+export const NAMELESS = {
+  customer: { name: "A customer", inWords: "this customer" },
+  host: { name: "A host", inWords: "this host" },
+} as const;
