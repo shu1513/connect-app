@@ -316,6 +316,7 @@ async function main() {
     return { handle, displayName: `${name} Hosts ${RUN}` };
   }
   let shares = 0;
+  const { chargeFor } = await import("../src/lib/contributions/tip-rules");
   /** Pretended: a 10-minute call these two had some days ago, its payment marked as charged in our record only. `share` is the host's share, `readyAt` when it can be collected. */
   async function callShare(host: Person, customer: Person, options: { share: number; readyAt: Date }) {
     const startsAt = new Date(Math.floor((now.getTime() - 3 * DAY) / 1000) * 1000 - ++shares * HOUR);
@@ -335,7 +336,9 @@ async function main() {
   /** Pretended: money the app only ever counts in, written straight into the database with a made-up charge number: a tip for a call, or a contribution to a project with this name. */
   async function otherShare(host: Person, giver: Person, what: { tipFor: string } | { project: string }, options: { share: number; readyAt: Date }) {
     const takenAt = new Date(now.getTime() - 8 * DAY - ++shares * MINUTE);
-    const amount = options.share + 46;
+    // A tip as the real tip code writes it (tip-start.ts): the host gets the whole tip, the customer pays the tip and the
+    // payment fee on top, and the database takes no tip under $2.00. A contribution's made-up fee stays 46 cents.
+    const amount = "tipFor" in what ? chargeFor(options.share) : options.share + 46;
     const ended = { hostId: host.id, contributorId: giver.id, amountCents: amount, status: "ended", endedAt: takenAt, endedHow: "paid", requestKey: randomUUID() };
     let contributionId: string;
     if ("tipFor" in what) {
@@ -348,7 +351,7 @@ async function main() {
     const [payment] = await db.insert(pays).values({ contributionId, number: 1, originKey: `appdel-${randomUUID()}`, amountCents: amount, feePercentBps: 0, feeFixedCents: 0, feeForeignCardBps: 0, stripeChargeId: charge, status: "taken", takenAt, takenCents: amount }).returning({ id: pays.id });
     const [share] = await db
       .insert(schema.payments)
-      .values({ kind: "contribution", contributionPaymentId: payment.id, coversFrom: takenAt, coversUntil: takenAt, pricePer15Cents: 0, bookedCents: amount, feePercentBps: 0, feeFixedCents: 0, feeForeignCardBps: 0, status: "charged", chargedCents: amount, chargedAt: takenAt, originalFeeCents: 46, originalHostShareCents: options.share, stripeChargeId: charge, transferStatus: "due", transferDueAt: options.readyAt })
+      .values({ kind: "contribution", contributionPaymentId: payment.id, coversFrom: takenAt, coversUntil: takenAt, pricePer15Cents: 0, bookedCents: amount, feePercentBps: 0, feeFixedCents: 0, feeForeignCardBps: 0, status: "charged", chargedCents: amount, chargedAt: takenAt, originalFeeCents: amount - options.share, originalHostShareCents: options.share, stripeChargeId: charge, transferStatus: "due", transferDueAt: options.readyAt })
       .returning({ id: schema.payments.id });
     return { paymentId: share.id };
   }
@@ -1115,6 +1118,12 @@ async function main() {
       /** A pretended share is given a real charge's number, so that Stripe can really send it (a charge can feed several transfers, up to its own amount). */
       const fedBy = (paymentId: string, chargeId: string) => db.update(schema.payments).set({ stripeChargeId: chargeId }).where(eq(schema.payments.id, paymentId));
 
+      // A third real charge, of another host's call, whose only use is to feed the pretended tip below: a tip is $2.00
+      // or more, and a call's own charge has only its fee (95 cents) left over after the host's share.
+      const feed = await newPerson("feed");
+      await asHost(feed, "Feed");
+      await lend(feed.id);
+      const feeder = await realCharge(feed, 10);
       const sol = await newPerson("sol");
       await asHost(sol, "Sol");
       await lend(sol.id);
@@ -1123,9 +1132,10 @@ async function main() {
       // One call's share and a tip are ready; the second call's share is not ready for two more days.
       await db.update(schema.payments).set({ transferDueAt: earlier }).where(eq(schema.payments.id, one.paymentId));
       await db.update(schema.payments).set({ transferDueAt: later }).where(eq(schema.payments.id, two.paymentId));
-      const tip = await otherShare(sol, payer, { tipFor: one.callId }, { share: 50, readyAt: earlier });
-      await fedBy(tip.paymentId, one.chargeId);
-      const readyCents = one.shareCents + 50;
+      const TIP = 200;
+      const tip = await otherShare(sol, payer, { tipFor: one.callId }, { share: TIP, readyAt: earlier });
+      await fedBy(tip.paymentId, feeder.chargeId);
+      const readyCents = one.shareCents + TIP;
       const solPage = await read(sol);
       check("(two real charges of $12.38 for the host; one and a tip are ready, one is not)", one.shareCents === 1238 && two.shareCents === 1238 && solPage.earnings === W.earnings(formatMoney(readyCents), formatMoney(two.shareCents), true), solPage.earnings);
       const solPress = await right(sol);
@@ -1138,7 +1148,7 @@ async function main() {
       const firstItems = firstCollection ? await itemsOf(firstCollection.id) : [];
       const [callNowSent, tipNowSent] = [await paymentById(one.paymentId), await paymentById(tip.paymentId)];
       check("the helper's round sends the call's share and the tip in one collection, written down as started by the helper", firstTry?.outcome === "collected" && firstCollection?.id === firstTry.id && firstCollection.startedBy === null && firstCollection.startedAs === "helper" && firstItems.length === 2 && firstItems.every((item) => item.status === "succeeded"), { firstTry, firstItems });
-      check("every cent is sent and the books show no charge: $12.38 arrives as $12.38", firstItems.every((item) => item.payoutFeeCents === 0) && callNowSent.transferStatus === "sent" && callNowSent.transferCents === 1238 && callNowSent.payoutFeeCents === 0 && tipNowSent.transferStatus === "sent" && tipNowSent.transferCents === 50 && (await db.select({ id: schema.ledgerEntries.id }).from(schema.ledgerEntries).where(and(inArray(schema.ledgerEntries.paymentId, [one.paymentId, tip.paymentId]), eq(schema.ledgerEntries.kind, "payout_fee")))).length === 0, `${callNowSent.transferCents} ${callNowSent.payoutFeeCents} ${tipNowSent.transferCents}`);
+      check("every cent is sent and the books show no charge: $12.38 arrives as $12.38", firstItems.every((item) => item.payoutFeeCents === 0) && callNowSent.transferStatus === "sent" && callNowSent.transferCents === 1238 && callNowSent.payoutFeeCents === 0 && tipNowSent.transferStatus === "sent" && tipNowSent.transferCents === TIP && (await db.select({ id: schema.ledgerEntries.id }).from(schema.ledgerEntries).where(and(inArray(schema.ledgerEntries.paymentId, [one.paymentId, tip.paymentId]), eq(schema.ledgerEntries.kind, "payout_fee")))).length === 0, `${callNowSent.transferCents} ${callNowSent.payoutFeeCents} ${tipNowSent.transferCents}`);
       const atStripe = await stripe().transfers.retrieve(callNowSent.stripeTransferId!);
       check("at Stripe: a transfer of $12.38 to her own payout account", atStripe.amount === 1238 && atStripe.destination === testAccount, `${atStripe.amount} ${atStripe.destination}`);
       await U.followUpUncollected(t0, { hostIds: [sol.id] });
