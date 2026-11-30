@@ -95,10 +95,11 @@ export const blocksWhileUnanswered = (acceptedAt: Date, now: Date): boolean => !
 /**
  * Whether a collection of hers without its answer stops a new one. For a host who deleted her account every such
  * collection does, however old: the 12-month collection leaves the ones older than 12 months out on purpose, and a
- * deletion's must never send on top of a transfer nobody has the answer for.
+ * deletion's must never send on top of a transfer nobody has the answer for. For her that includes a share that
+ * only carries the collection charge of a collection made before she deleted.
  */
 const unansweredStops = async (reader: Reader, hostId: string, now: Date, deleted: boolean): Promise<boolean> =>
-  (await unansweredCollectionsOf(reader, hostId)).some((acceptedAt) => deleted || blocksWhileUnanswered(acceptedAt, now));
+  (await unansweredCollectionsOf(reader, hostId, deleted)).some((acceptedAt) => deleted || blocksWhileUnanswered(acceptedAt, now));
 
 /** When the next try of a host may be written down, given her latest one: a week later, or a day later for a host who deleted her account. */
 export function nextTryAt(lastClaimedAt: Date | null, deleted = false): Date | null {

@@ -435,7 +435,7 @@ export default async function DisputePage(props: PageProps<"/disputes/[id]">) {
                     </label>
                     <label className="block">
                       When the host&apos;s email arrived ({user.timeZone ?? "UTC"} time). This is what counts, not when you read it.
-                      <input name="arrivedAt" type="datetime-local" required className="mt-1 block w-full rounded border border-neutral-400 p-2" />
+                      <input name="arrivedAt" type="datetime-local" step="1" required className="mt-1 block w-full rounded border border-neutral-400 p-2" />
                     </label>
                     <button type="submit" className={button}>
                       {debt.status === "told" ? "Hold it: the host objected" : "Enter the objection"}

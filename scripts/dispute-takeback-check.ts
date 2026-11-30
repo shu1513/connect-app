@@ -778,6 +778,8 @@ async function main() {
       await db.delete(schema.messages).where(or(...keys.map((key) => like(schema.messages.key, key))));
       await db.delete(schema.emailOutbox).where(or(...keys.map((key) => like(schema.emailOutbox.dedupeKey, key))));
       if (mine.length > 0) await db.delete(schema.adminActions).where(inArray(schema.adminActions.targetId, mine.map((row) => row.id)));
+      // And the lines this run's take-backs put on "Owed by hand": an open one would keep its test host's details for ever (part 19c asks them).
+      if (mine.length > 0) await db.delete(schema.owedByHand).where(inArray(schema.owedByHand.debtId, mine.map((row) => row.id)));
       // Nothing of this run is left for the helper to act on later.
       await db.update(debts).set({ status: "cancelled", cancelledAt: new Date() }).where(and(inArray(debts.disputeId, made), inArray(debts.status, ["told", "objected", "answered"])));
       await db.delete(schema.emailSuppressions).where(like(schema.emailSuppressions.address, `takebackcheck-${RUN}-%`));

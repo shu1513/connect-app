@@ -73,15 +73,18 @@ export type OwedLine = OwedByHand & { personName: string; /** Stripe's number of
 
 /** For the founder's list: every open line, the oldest first, and the latest that were closed. */
 export async function owedByHandForFounder(closedShown = 20): Promise<{ open: OwedLine[]; closed: OwedLine[] }> {
-  const read = (where: ReturnType<typeof isNull>) =>
-    db
+  const read = (reader: Pick<typeof db, "select">, where: ReturnType<typeof isNull>) =>
+    reader
       .select({ item: owed, personName: schema.user.name, refundRef: schema.refunds.stripeRefundId })
       .from(owed)
       .innerJoin(schema.user, eq(schema.user.id, owed.personId))
       .leftJoin(schema.refunds, eq(schema.refunds.id, owed.refundId))
       .where(where);
-  const open = await read(isNull(owed.closedAt)).orderBy(asc(owed.createdAt));
-  const closed = await read(isNotNull(owed.closedAt)).orderBy(desc(owed.closedAt)).limit(closedShown);
+  // Both lists in one picture: a line that is closed between two separate reads would be shown in both.
+  const [open, closed] = await db.transaction(
+    async (tx) => [await read(tx, isNull(owed.closedAt)).orderBy(asc(owed.createdAt)), await read(tx, isNotNull(owed.closedAt)).orderBy(desc(owed.closedAt)).limit(closedShown)] as const,
+    { isolationLevel: "repeatable read", accessMode: "read only" },
+  );
   const flat = (row: { item: OwedByHand; personName: string; refundRef: string | null }): OwedLine => ({ ...row.item, personName: row.personName, refundRef: row.refundRef });
   return { open: open.map(flat), closed: closed.map(flat) };
 }

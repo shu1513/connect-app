@@ -67,7 +67,8 @@ export default async function DebtsPage(props: PageProps<"/admin/debts">) {
       </Link>
       , after {debt.refundId ? "a refund" : "a lost bank dispute"}: {STATE[debt.status] ?? debt.status}
       {debt.leftoverToldAt && toGiveBackCents(debt) > 0 ? `; it has since turned out not to be owed: ${formatMoney(toGiveBackCents(debt))} to give back to the host${debt.excessToldCents > 0 ? ` (besides the ${formatMoney(debt.excessToldCents)} you were told about earlier)` : ""}` : ""}
-      {debt.overpaidCents > 0 ? `; ${formatMoney(debt.overpaidCents)} was taken on top of it by hand: to give back to the host` : ""}
+      {/* History only: whether it is still to give back is a line under "Owed by hand" (a taking from before that list existed has no line there). */}
+      {debt.overpaidCents > 0 ? `; ${formatMoney(debt.overpaidCents)} was taken on top of it by hand at some time (what is still to give back is under "Owed by hand" above)` : ""}
       {(debt.status === "told" || debt.status === "answered") &&
         (debt.dueAt ? (
           <>

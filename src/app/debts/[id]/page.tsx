@@ -340,7 +340,8 @@ export default async function DebtPage(props: PageProps<"/debts/[id]">) {
             </label>
             <label className="block">
               When the host&apos;s email arrived ({user.timeZone ?? "UTC"} time). This is what counts, not when you read it.
-              <input name="arrivedAt" type="datetime-local" required className={box} />
+              {/* To the second: a taking half a minute after her email must not count as before it. */}
+              <input name="arrivedAt" type="datetime-local" step="1" required className={box} />
             </label>
             <button type="submit" className={button}>
               {debt.status === "told" ? "Hold it: the host objected" : "Enter the objection"}
@@ -376,7 +377,7 @@ export default async function DebtPage(props: PageProps<"/debts/[id]">) {
             </form>
             {gift ? (
               <p className="mt-4 opacity-80" data-not-called-off>
-                This one is for a tip or a contribution, so it cannot be called off: Connect does not carry those.
+                This one is for a tip or a contribution, so it cannot be called off, and it can only be recorded as settled once the host has paid all of it back: Connect does not carry those.
               </p>
             ) : (
               <form action={cancelDebtAction} className="mt-4" data-cancel-take-back>

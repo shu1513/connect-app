@@ -54,7 +54,7 @@ import { debtMayNotify, queueConnectWrote } from "@/lib/notifications/phone-noti
 import { writeOwedByHand } from "./owed-by-hand";
 import { aboutOwner, disputePath, ownerOf, peopleFor, type Only, type Owner } from "./record";
 import { outcomeOf } from "./status";
-import { againstBank, canAnswer, canCancel, canHold, canObject, canSettle, CONFIRM_WITHIN_MS, dueDay, dueToTake, leftAfterRefunds, objectedInTime, OBJECTION, objectionOpen, OPEN, owedCents, paidBackCents, refundOwes, repaidOutsideStanding, RESERVED, roomOn, stateBeforeTaking, TAKEABLE, takebackLabel, tellFounderOfRefusals, toGiveBackCents } from "./takeback-rules";
+import { againstBank, canAnswer, canCancel, canHold, canObject, canSettle, CONFIRM_WITHIN_MS, dueDay, dueToTake, leftAfterRefunds, objectedInTime, OBJECTION, objectionOpen, OPEN, owedCents, paidBackCents, refundOwes, repaidOutsideStanding, RESERVED, roomOn, stateBeforeTaking, TAKEABLE, takebackLabel, takenWhileObjected, tellFounderOfRefusals, toGiveBackCents } from "./takeback-rules";
 import {
   answeredWords,
   cancelledWords,
@@ -1247,6 +1247,7 @@ export async function refuseTakeback(operation: { id: string; paymentId: string 
 
 /** Whether a take-back is about the share of a tip or a contribution. Connect never carries those (the founder's rule; plans/50-giving-back-after-collecting.md). */
 export const isGiftDebt = async (debt: Pick<HostDebt, "paymentId">): Promise<boolean> => (await ownerOfShare(db, debt.paymentId)).kind === "contribution";
+export const GIFT_NOT_SETTLED_SHORT = "A take-back for a tip or a contribution cannot be settled for less than is owed: Connect does not carry those. Nothing was changed.";
 export const GIFT_NOT_CARRIED = "A take-back for a tip or a contribution cannot be called off: Connect does not carry those. Nothing was changed.";
 
 /**
@@ -1284,6 +1285,8 @@ export async function cancelDebt(input: { debtId: string; adminId: string; dispu
  * bank account, say) and how. The books get that payment as paid back by the host, and only the rest, if any, as a
  * cost Connect carries. A reversal the founder made by hand at Stripe is NOT entered here: it is accounted for on
  * its own (countHandReversal), because Stripe already shows it. Possible while the take-back is open or waiting.
+ *
+ * For a tip or a contribution only a payment of all of it is recorded: there is no rest for Connect to carry.
  */
 export async function settleOutside(input: { debtId: string; adminId: string; repaidCents: number; note: string; disputeId?: string; now?: Date }): Promise<boolean> {
   const now = input.now ?? new Date();
@@ -1295,6 +1298,9 @@ export async function settleOutside(input: { debtId: string; adminId: string; re
     if (!found || (input.disputeId !== undefined && found.debt.disputeId !== input.disputeId) || !canSettle(found.debt)) return false;
     const { debt, dispute: cause } = found;
     if (!Number.isInteger(input.repaidCents) || input.repaidCents < 0 || input.repaidCents > debt.amountCents) throw new DebtError(`What the host paid back has to be between $0.00 and ${formatMoney(debt.amountCents)}.`);
+    // A tip or a contribution: what she did not pay back would be booked as Connect's cost, and Connect never carries
+    // those. Only a payment of all of it is recorded. (With the share's payment held, as everything in this step.)
+    if (input.repaidCents < debt.amountCents && (await ownerOfShare(tx, debt.paymentId)).kind === "contribution") throw new DebtError(`${GIFT_NOT_SETTLED_SHORT} It can be recorded once the host has paid back all ${formatMoney(debt.amountCents)}.`);
     const letGo = debt.amountCents - input.repaidCents;
     const why = debt.refundId ? `a refund given after collection (${debt.refundId})` : `a lost bank dispute (${debt.disputeId})`;
     const [settled] = await tx.update(debts).set({ status: "settled", repaidCents: input.repaidCents, settledNote: note, settledAt: now, dueAt: null, costBookedCents: debt.costBookedCents + letGo, updatedAt: now }).where(eq(debts.id, debt.id)).returning();
@@ -1859,7 +1865,8 @@ export async function countHandReversal(input: { debtId: string; adminId: string
         .returning();
       await freeSetAside(tx, debt.paymentId, debt.disputeId);
       // A reversal by hand that Stripe made after her objection had arrived, and before it was answered: to look at.
-      if (objectionOpen(debt) && objectedInTime(debt.objectedAt!, reversal.at)) await objectionLine(tx, debt, `${reversal.id}:${already}`, cents);
+      // Judged by Stripe's time of the reversal, so also when it is only counted after the answer.
+      if (takenWhileObjected(debt, reversal.at)) await objectionLine(tx, debt, `${reversal.id}:${already}`, cents);
       await tellHost(tx, after, cause, `hand:${reversal.id}:${already}`, (facts) => handCountedWords(facts, formatMoney(cents), left > 0 ? formatMoney(left) : null));
     } else if (input.as === "twice") {
       await addLedgerEntry(tx, { paymentId: debt.paymentId, kind: "host_takeback", amountCents: cents, stripeRef: reversal.id, note: `Taken from the host by a reversal made by hand at Stripe on top of take-back ${debt.id}, which had ended: owed back to the host.` });

@@ -1113,7 +1113,8 @@ charge is taken, and an amount of 25 cents or less is sent too: the Host Agreeme
 charge." The founder's own "final collection" for an account the founder closed now follows
 the same sentence (before, it took the 25 cents). For an account its owner deleted only the
 helper collects: the founder's button is refused there, and so is a press of her own that
-arrives after she has deleted. She is told by email each time, only of what
+arrives after she has deleted. A host's own press that arrives after the founder closed her
+account is refused as well, so a closed account never pays the 25 cents. She is told by email each time, only of what
 Stripe has confirmed.
 
 - Money that cannot be sent (her payout account was never finished, or a bank dispute holds
@@ -1159,6 +1160,8 @@ her address be kept apart for a limited time so that she can be reached?**
 **Not for a tip or a contribution.** The founder's earlier rule (26 November 2026) is that
 Connect never pays for a tip or a contribution. So a take-back for one of those is never
 called off, before or after a wipe: the app refuses it, and the page offers no such button.
+For the same reason it can be recorded as settled outside the app only when the host has paid
+all of it back; a part payment, whose rest Connect would carry, is refused.
 After a wipe such a take-back therefore stays open with nobody to tell: its notice cannot
 arrive, nothing is taken, and Connect does not book it as its own cost. **What may, or must,
 happen to it: may her address be kept for this case alone, or does the amount have to be

@@ -937,6 +937,8 @@ async function main() {
       await closing.closeAccount({ userId: fern.id, by: payer.id });
       await round(fern, new Date());
       check("an account the founder closed is not the helper's: no try (the founder's final collection is for it)", (await triesOf(fern)).length === 0 && (await collectionsOf(fern)).length === 0);
+      const fernOwn = await Collect.acceptCollection({ collectionId: randomUUID(), hostId: fern.id, startedBy: fern.id }).then(() => "accepted", (error: Error) => error.message);
+      check("her own press that arrives after the founder closed her account is refused: a closed account's money goes without the charge, by the founder's final collection", fernOwn === Collect.CLOSED_ACCOUNT && (await collectionsOf(fern)).length === 0, fernOwn);
       const opal = await newPerson("opal");
       await asHost(opal, "Opal");
       await callShare(opal, payer, { share: 1238, readyAt: earlier });
@@ -1101,6 +1103,9 @@ async function main() {
       const calledOff = await TB.cancelDebt({ debtId: giftDebt.id, adminId: adminA.id }).then((done) => `answered ${done}`, (error: Error) => (error instanceof TB.DebtError ? error.message : `threw ${error.message}`));
       const carried = await db.select({ id: schema.ledgerEntries.id }).from(schema.ledgerEntries).where(and(eq(schema.ledgerEntries.paymentId, gift.paymentId), eq(schema.ledgerEntries.kind, "connect_cost")));
       check("a take-back for a tip cannot be called off: it stays as it is, and nothing is booked as Connect's cost", calledOff === TB.GIFT_NOT_CARRIED && (await debtNow(giftDebt.id)).status === "told" && carried.length === 0, calledOff);
+      const settledShort = await TB.settleOutside({ debtId: giftDebt.id, adminId: adminA.id, repaidCents: 100, note: "She paid a part of it back." }).then((done) => `answered ${done}`, (error: Error) => (error instanceof TB.DebtError ? error.message : `threw ${error.message}`));
+      const carriedNow = await db.select({ id: schema.ledgerEntries.id }).from(schema.ledgerEntries).where(and(eq(schema.ledgerEntries.paymentId, gift.paymentId), eq(schema.ledgerEntries.kind, "connect_cost")));
+      check("nor settled for less than is owed: the rest would be Connect's cost, so nothing is recorded", settledShort.startsWith(TB.GIFT_NOT_SETTLED_SHORT) && (await debtNow(giftDebt.id)).status === "told" && carriedNow.length === 0, settledShort);
     }
 
     // ----------------------------------------------------------------------
@@ -1292,15 +1297,16 @@ async function main() {
       check("an objection that arrived after the money was taken is written down, and gives no line", eEntered === "late" && (await debtNow(e.debt.id)).objection === "Her email of today." && (await itemsOfDebt(e.debt.id)).length === 0, eEntered);
 
       // (f) Each taking is judged by Stripe's own time of it. $1.00 is taken by hand BEFORE her email arrives, and the
-      // founder counts it only afterwards; then the app takes the other $1.00 AFTER her email. One line, for that $1.00.
-      const [refundF] = await db.insert(schema.refunds).values({ paymentId: one.paymentId, amountCents: 216, decidedBy: payer.id, decidedAs: "admin", status: "done", stripeRefundId: `re_appdel${randomUUID()}`, finishedAt: anHourAgo(), afterCollection: true, hostOwesCents: 200, debtLookedAt: anHourAgo() }).returning();
-      const [debtF] = await db.insert(schema.hostDebts).values({ refundId: refundF.id, paymentId: one.paymentId, hostId: sol.id, stripeTransferId: transferId, amountCents: 200, status: "told", toldAt: new Date(Date.now() - 15 * DAY) }).returning();
+      // founder counts it only afterwards; then the app takes the other $1.50 AFTER her email. One line, for that $1.50.
+      // (Two different amounts: a line for the wrong taking could not pass.)
+      const [refundF] = await db.insert(schema.refunds).values({ paymentId: one.paymentId, amountCents: 270, decidedBy: payer.id, decidedAs: "admin", status: "done", stripeRefundId: `re_appdel${randomUUID()}`, finishedAt: anHourAgo(), afterCollection: true, hostOwesCents: 250, debtLookedAt: anHourAgo() }).returning();
+      const [debtF] = await db.insert(schema.hostDebts).values({ refundId: refundF.id, paymentId: one.paymentId, hostId: sol.id, stripeTransferId: transferId, amountCents: 250, status: "told", toldAt: new Date(Date.now() - 15 * DAY) }).returning();
       const byHand = await stripe().transfers.createReversal(transferId, { amount: 100 });
       await pause(5000);
       const herEmail = new Date();
       await pause(5000);
       const counted = await TB.countHandReversal({ debtId: debtF.id, adminId: payer.id, reversalId: byHand.id, as: "paid", cents: 100 });
-      const paramsF = { debtId: debtF.id, transferId, amountCents: 100, labelled: true };
+      const paramsF = { debtId: debtF.id, transferId, amountCents: 150, labelled: true };
       await db.update(schema.hostDebts).set({ status: "taking" }).where(eq(schema.hostDebts.id, debtF.id));
       const [operationF] = await db.insert(schema.moneyOperations).values({ paymentId: one.paymentId, kind: "take_back", label: `takeback:${debtF.id}:1`, params: JSON.stringify(paramsF), createdAt: anHourAgo() }).returning();
       await TB.reverseAtStripe(paramsF, operationF.label);
@@ -1308,7 +1314,7 @@ async function main() {
       const fEntered = await TB.holdDebt({ debtId: debtF.id, adminId: payer.id, note: "Her email, after the first dollar and before the second.", arrivedAt: herEmail });
       const fItems = await itemsOfDebt(debtF.id);
       const fNow = await debtNow(debtF.id);
-      check("$1.00 taken by hand before her email (counted after it) and $1.00 taken by the app after it: one line, for the $1.00 taken after", counted === true && fNow.status === "taken" && fNow.byHandCents === 100 && fEntered === "in_time" && fItems.length === 1 && fItems[0].amountCents === 100, `${counted} ${fNow.status} ${fNow.byHandCents} ${fEntered} ${JSON.stringify(fItems.map((item) => item.amountCents))}`);
+      check("$1.00 taken by hand before her email (counted after it) and $1.50 taken by the app after it: one line, for the $1.50 taken after", counted === true && fNow.status === "taken" && fNow.byHandCents === 100 && fNow.amountCents === 150 && fEntered === "in_time" && fItems.length === 1 && fItems[0].amountCents === 150, `${counted} ${fNow.status} ${fNow.byHandCents} ${fEntered} ${JSON.stringify(fItems.map((item) => item.amountCents))}`);
 
       await lend(seeded.id);
       check("host@test.local has the test payout account again", (await db.select().from(schema.hostSettings).where(eq(schema.hostSettings.userId, seeded.id)))[0]?.stripeAccountId === testAccount);
@@ -1350,6 +1356,20 @@ async function main() {
     if (withStripe) {
       // Nothing of this run stays open at Stripe: a hold that is still there is let go, and its test customers are removed.
       const { stripe } = await import("../src/lib/payments/stripe");
+      // What this run really sent to the test payout account is taken back, before the payments that carry the transfers'
+      // numbers are removed: whatever is left on each real transfer. (A made-up number of this tool's is no transfer.)
+      const sentTo = await db.select({ transferId: schema.payments.stripeTransferId }).from(schema.payments).where(inArray(schema.payments.id, paymentIds));
+      for (const transferId of new Set(sentTo.flatMap((row) => (row.transferId && !row.transferId.startsWith("tr_appdel") ? [row.transferId] : [])))) {
+        const takenBack = await stripe()
+          .transfers.retrieve(transferId)
+          .then(async (transfer) => {
+            const left = transfer.amount - transfer.amount_reversed;
+            if (left > 0) await stripe().transfers.createReversal(transferId, { amount: left });
+            return null;
+          })
+          .catch((error: Error) => error.message.slice(0, 160));
+        if (takenBack !== null) check(`what was left on the test transfer ${transferId} was taken back`, false, `reverse it by hand in Stripe's test dashboard (${takenBack})`);
+      }
       for (const month of theirMonths) {
         const intent = month.stripePaymentIntentId;
         if (!intent || (month.status !== "to_pay" && month.status !== "held")) continue;
@@ -1368,8 +1388,19 @@ async function main() {
         if (!removed) check(`the test customer ${one.stripeCustomerId} was removed at Stripe`, false, "remove it by hand in Stripe's test dashboard");
       }
     }
-    // The test payout account goes back to host@test.local before any of this run's hosts is removed.
-    if (seeded && holder && holder !== seeded.id) await quietly(lend(seeded.id));
+    // The test payout account goes back to host@test.local before any of this run's hosts is removed. If it cannot be
+    // given back, the host who holds it is kept, with her payout settings: the account's number is only there, and the
+    // next run finds her by them and gives it back (payoutAccountBack).
+    const kept: string[] = [];
+    if (seeded && holder && holder !== seeded.id) {
+      const stuck = holder;
+      await lend(seeded.id).catch((error: Error) => {
+        failures++;
+        kept.push(stuck);
+        console.log(` FAIL  the test payout account ${testAccount} could not be given back to host@test.local (${error.message.slice(0, 160)}). The person who holds it (${stuck}) and their payout settings are kept; give it back by hand, or run this tool again.`);
+      });
+    }
+    const gone = orNone(ids.filter((id) => !kept.includes(id)));
     // What part 19b's cases wrote. First the emails to the admins about this run's take-backs and refunds (they carry those numbers in their keys).
     const aboutIds = [...(await db.select({ id: schema.hostDebts.id }).from(schema.hostDebts).where(inArray(schema.hostDebts.hostId, ids))), ...(await db.select({ id: schema.refunds.id }).from(schema.refunds).where(inArray(schema.refunds.paymentId, paymentIds)))].map((row) => row.id);
     for (const id of aboutIds) await quietly(db.delete(schema.emailOutbox).where(like(schema.emailOutbox.dedupeKey, `%:${id}:%`)));
@@ -1411,11 +1442,11 @@ async function main() {
     await quietly(db.delete(schema.hostCalendars).where(inArray(schema.hostCalendars.userId, ids)));
     await quietly(db.delete(schema.hostPhotoTries).where(inArray(schema.hostPhotoTries.userId, ids)));
     await quietly(db.delete(schema.hostPhotos).where(inArray(schema.hostPhotos.userId, ids)));
-    await quietly(db.delete(schema.hostSettings).where(inArray(schema.hostSettings.userId, ids)));
+    await quietly(db.delete(schema.hostSettings).where(inArray(schema.hostSettings.userId, gone)));
     await quietly(db.delete(schema.hostProfiles).where(inArray(schema.hostProfiles.userId, ids)));
     await quietly(db.delete(schema.emailOutbox).where(like(schema.emailOutbox.to, `appdel-${RUN}-%`)));
     await quietly(db.delete(schema.rateLimit).where(inArray(schema.rateLimit.key, ids.map(triesKey))));
-    await quietly(db.delete(schema.user).where(inArray(schema.user.id, ids)));
+    await quietly(db.delete(schema.user).where(inArray(schema.user.id, gone)));
     await freshLimits();
   }
 

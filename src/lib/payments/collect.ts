@@ -263,6 +263,9 @@ export async function acceptCollection(input: CollectionInput): Promise<{ existi
     // every transfer without its answer, and tells her by email. So her own press that arrives after she deleted
     // (Stripe was being asked meanwhile) is refused, and so is the founder's final collection.
     if (person?.deletedAt && input.startedBy !== null) throw new MoneyError(DELETED_ACCOUNT);
+    // And her own press on an account the founder closed meanwhile is refused too: a closed account's money is sent
+    // without the charge (section 7.7), which is what the founder's final collection does.
+    if (person?.closedAt && input.startedBy === input.hostId) throw new MoneyError(CLOSED_ACCOUNT);
     const [host] = await tx.select().from(schema.hostSettings).where(eq(schema.hostSettings.userId, input.hostId)).for("update");
     // The moment of acceptance is read here, with the host's row locked, not when the press arrived:
     // the 24 hours until the next collection are counted from it.
@@ -632,14 +635,17 @@ export async function lastCollectionThrough(reader: Reader, hostId: string): Pro
  * When each collection of this host was accepted that has a share, for more than nothing, whose transfer has no
  * answer yet. Such a collection may turn out to have gone through: until it is answered, nobody can say that she
  * has not collected since then. (There are never many: an unanswered transfer is settled within about a day.)
+ *
+ * `chargeOnlyToo`, for a host who deleted her account: also a share that only carries the collection charge (nothing
+ * is sent for it) and has no answer yet. Her next collection waits for every transfer of hers without its answer.
  */
-export async function unansweredCollectionsOf(reader: Reader, hostId: string): Promise<Date[]> {
+export async function unansweredCollectionsOf(reader: Reader, hostId: string, chargeOnlyToo = false): Promise<Date[]> {
   const rows = await reader
     .select({ id: schema.collections.id, acceptedAt: schema.collections.acceptedAt })
     .from(schema.collections)
     .innerJoin(schema.collectionItems, eq(schema.collectionItems.collectionId, schema.collections.id))
     .innerJoin(schema.moneyOperations, eq(schema.moneyOperations.id, schema.collectionItems.operationId))
-    .where(and(eq(schema.collections.hostId, hostId), gt(schema.collectionItems.amountCents, 0), eq(schema.moneyOperations.status, "started")));
+    .where(and(eq(schema.collections.hostId, hostId), chargeOnlyToo ? undefined : gt(schema.collectionItems.amountCents, 0), eq(schema.moneyOperations.status, "started")));
   // (One line for each such share; the same collection's moment more than once changes nothing for who asks.)
   return rows.map((row) => row.acceptedAt);
 }

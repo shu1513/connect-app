@@ -83,6 +83,14 @@ export const canHold = (debt: { status: string; objectedAt?: Date | null }): boo
  * has answered it, so "has an objection" is never the question: an answered one holds nothing a second time.
  */
 export const objectionOpen = (debt: { objectedAt: Date | null; answeredAt: Date | null }): boolean => debt.objectedAt !== null && debt.answeredAt === null;
+/**
+ * Whether a taking that Stripe made at this moment came while her objection stood: after it had arrived, and before
+ * it was answered (or it is not answered yet). Judged by the moment of the taking, not by when the founder counts
+ * it: a reversal by hand made at 09:05, after her objection of 09:00 and before the answer of 09:10, is one, also
+ * when it is counted at 09:15.
+ */
+export const takenWhileObjected = (debt: { objectedAt: Date | null; answeredAt: Date | null }, takenAt: Date): boolean =>
+  debt.objectedAt !== null && debt.objectedAt.getTime() < takenAt.getTime() && (debt.answeredAt === null || takenAt.getTime() < debt.answeredAt.getTime());
 /** "In time": her objection arrived before the money was taken, by Stripe's own time on the reversal (not by when Connect learned of it). */
 export const objectedInTime = (objectedAt: Date, reversedAt: Date): boolean => objectedAt.getTime() < reversedAt.getTime();
 /** What a take-back goes back to when Stripe did not take it: where it stood before. (With an objection entered meanwhile and not answered it goes to "objected": takeback.ts, backToTold.) */
