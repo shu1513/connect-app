@@ -19,6 +19,7 @@ import { ownPaymentOf } from "@/lib/payments/own";
 import { owedFor } from "@/lib/payments/owed";
 import { splitCharge } from "@/lib/payments/pricing";
 import { readyToCollectAt, REVIEW_WINDOW_MS } from "@/lib/payments/rules";
+import { standInReferenceOf } from "@/lib/safety/stand-in-words";
 import { lockMonthsOfCall, type LockedMonth } from "./locks";
 import { canBookFrom, comeBack, finishIfSettled, spendSetAside } from "./months";
 import { afterTheWait, feeTermsFor, isFrozen, minutesCovered } from "./rules";
@@ -219,7 +220,11 @@ export async function settleCancelledMemberIn(tx: Tx, call: Pick<Call, "id" | "e
   if (!own || own.kind !== "member_call") return null;
   const payment = await lockPayment(tx, own.id);
   // Money that waits for the founder's review is only ever decided by the founder (or by the review's time limit).
-  if (payment.needsReview) return null;
+  // One exception: time that waits because the member reported that someone else took the call (plans/62-stand-in-hosts.md,
+  // part 1), on a call that is then cancelled at no charge. He can report from the room in the minutes before the
+  // booked start, and the block that follows his report cancels that call: its time comes back like any free
+  // cancellation's. (Left waiting, nothing would ever give it back: the review's time limit passes over a cancelled call.)
+  if (payment.needsReview && (call.cancelledLate || standInReferenceOf(payment.reviewReason) === null)) return null;
   const closed = call.cancelledLate
     ? await closeMemberPayment(tx, call, payment, { usedCents: payment.bookedCents, reason: "late_cancel", frozen: null, what: "late_cancel", hostCaused: "all" }, now)
     : await closeMemberPayment(tx, call, payment, { usedCents: 0, note: "The call was cancelled.", what: "cancelled", hostCaused: call.cancelledBy === "customer" ? "as_booked" : "all" }, now);

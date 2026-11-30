@@ -623,6 +623,21 @@ left room, and where the code's reality was followed:
 - **A report staged before the room's last messages are in (decision 2)** is played by the
   check script, with the late "disconnected" arriving afterwards.
 
+Changed after Astra's look at the code (30 November 2026; what was taken and what was not is in
+`docs/module-record.md`):
+
+- **Never charged after the cut-off, also when staff press late.** "The host took this call"
+  leaves a payment marked when its cut-off has passed; the helper lets it go.
+- **A payment that was under review already** (its record did not add up) gets the report's
+  sentence before its own reason, so the review list sends staff to the report. If staff find
+  it was the host, it goes back to its own review.
+- **A member who reports from the room before the booked start:** the block cancels that call
+  at no charge, and the time set aside comes back at once.
+- **A refund that Stripe answers with "failed"** keeps the report open. The server refuses a
+  plain "Close" for this reason.
+- **The check script moves its own calls into the past** and runs the helper by the real clock,
+  so it settles nobody else's test calls early.
+
 Not done by hand: the walk on the website and the Android test phone. The check script reads
 the form, the screen after the call, the call's page and staff's two pages through the running
 website as the test customer, the test host and the test admin; `app-room-check` sends the

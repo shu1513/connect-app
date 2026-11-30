@@ -16,9 +16,13 @@ export const STAND_IN = "stand_in";
  */
 export const standInReviewReason = (reference: number) => `A customer reported that someone else took this call (R-${reference}).`;
 
-/** The number of the report a payment waits for, or null when it waits for something else (or for nothing). */
+/**
+ * The number of the report a payment waits for, or null when it waits for something else (or for nothing).
+ * A payment that was under review already when the report came keeps its own reason after the sentence, so
+ * only the beginning is read.
+ */
 export function standInReferenceOf(reviewReason: string | null | undefined): number | null {
-  const found = /^A customer reported that someone else took this call \(R-(\d+)\)\.$/.exec(reviewReason ?? "");
+  const found = /^A customer reported that someone else took this call \(R-(\d+)\)\./.exec(reviewReason ?? "");
   return found ? Number(found[1]) : null;
 }
 

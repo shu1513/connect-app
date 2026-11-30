@@ -7000,7 +7000,8 @@ by the builder.
 
 **Checks (30 November 2026, all on the scratch database and Stripe's test area).**
 
-- New: `scripts/stand-in-check.ts`, 90 checks, "All checks passed." Real holds of $40.00: a
+- New: `scripts/stand-in-check.ts`, 98 checks after the review's changes (90 before), "All
+  checks passed." Real holds of $40.00: a
   report makes the hold wait; "someone else" lets it go at Stripe; "the host" takes $40.00 as
   usual; nobody decides and it is let go at the cut-off; a report after the charge, then
   "someone else", refunds $40.00 at Stripe; a customer who was never in the room with the host
@@ -7018,7 +7019,52 @@ by the builder.
   sentences, the receipt of a payment that waits and the pause's words. Lint and the type check
   are clean.
 
-**What was not tried.** The walk by hand on the website and on the Android test phone (end a
+**Astra's look at the code and the automatic security scan (30 November 2026).** Astra: "request
+changes", seven points. The builder read each against the code and decided.
+
+Taken, each in its smallest form:
+
+- *A decision a minute late could charge the customer after the cut-off* (Astra 1). True:
+  between the cut-off and the helper's next round, "The host took this call" took the mark off,
+  and the helper then took the money. Now a payment whose cut-off has passed stays marked, the
+  helper lets it go, and the customer's email says "Nothing is charged for this call."
+- *A hold that was under review already could be charged from the review list while the report
+  was open* (Astra 2). Now the report's sentence is put before the payment's own reason. The
+  review list then shows "Decide on report R-123" in place of "Charge", and if staff find it was
+  the host, the payment goes back to its own review with its own reason. The server still does
+  not refuse a "Charge" sent to it directly: the page no longer offers one.
+- *A refund Stripe answers with "failed" closed the report as given back* (Astra 3). Now the
+  report stays open and staff are told; the next press tries again. A refusal by Stripe, and an
+  answer that never came, already kept it open.
+- *A member's time could be left waiting for good* (Astra 4). True: a member in the room in the
+  minutes before the booked start reports, the block that follows cancels that call, and
+  nothing ever gave the time set aside back (the cancelling step passes over money under
+  review, and the cut-off passes over a cancelled call). Now a call cancelled at no charge
+  gives such time back at once (`settleCancelledMemberIn`). A card hold was let go already.
+- *A plain "Close" was still taken by the server for this reason* (half of Astra 6). Now
+  refused inside the closing step.
+- *The new check moved the clock for the whole database* (Astra 7). On the shared test
+  database that could settle another session's test calls days early. The script now moves its
+  own calls into the past and runs the helper by the real clock.
+
+Not taken, with the reason:
+
+- *A charge that was on its way when the report came, and then fails, can be tried again by
+  the helper* (Astra 5). Two rare things at the same moment. The plan says such a charge is
+  left alone and counts as taken; "Someone else took this call" still lets the hold go or
+  gives the money back.
+- *Staff who get "try again" from one button and then press the other* (the other half of
+  Astra 6). It needs a new place to keep the first decision; staff would be changing their own
+  mind. Written down under "What is open".
+- *The scan: count a report toward the pause only when its call was really paid.* Nobody can
+  enter the room of a call with a price without a hold placed (or membership time set aside),
+  and the report is only taken from someone who was in the room, so a call that was never paid
+  for cannot count. "Really charged" cannot be asked: this report is what keeps the call from
+  being charged. A higher line for new accounts would change the founder's rule (two different
+  customers pause at once).
+
+**What was not tried.** A refund that Stripe answers with "failed" (Stripe's test area has no
+card that does this at once). The walk by hand on the website and on the Android test phone (end a
 call, report with the new reason, read the thank-you and the call's page as both people):
 the scripts read those pages and send the report the app's way, but nobody looked at a screen.
 Staff's two buttons were pressed through their functions, not through the page's forms. The
@@ -7031,7 +7077,11 @@ throwaway copies that also accepted the builder's scratch database.
   until a third such report (staff were emailed about each report). The ten-minute round could
   count this too; it was left out as more machinery than the case is worth.
 - Two staff who press the two different buttons on the same report in the same second can
-  leave the money let go and the report closed as "The host took this call".
+  leave the money let go and the report closed as "The host took this call". The same if
+  "Someone else took this call" stops half way (one payment let go, another still being
+  confirmed with Stripe) and staff then press the other button instead of the same one again.
+- A charge that was already on its way to Stripe when the report came, and then fails, has no
+  review mark: the helper can try it again while the report is open.
 - A host is told nothing while Connect looks, and has no form to object with. The plan's open
   points 3, 4 and 5 (does a confirmed stand-in pause by itself, who decides at weekends, is the
   host told) are the founder's.

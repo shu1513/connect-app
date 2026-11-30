@@ -68,6 +68,8 @@ describe("the report that someone else took the call (plan 62)", () => {
   it("the sentence on a payment that waits names the report, and is read back to its number", () => {
     expect(standInReviewReason(123)).toBe("A customer reported that someone else took this call (R-123).");
     expect(standInReferenceOf(standInReviewReason(123))).toBe(123);
+    // A payment that was under review already keeps its own reason after the sentence, and is still found.
+    expect(standInReferenceOf(`${standInReviewReason(123)} The host has a "connected" message with no matching "disconnected".`)).toBe(123);
     for (const other of [null, undefined, "", "check", "The call's record changed after it was charged.", "A customer reported that someone else took this call (R-x)."]) expect(standInReferenceOf(other)).toBeNull();
   });
   it("the call's page: the customer reads what he told us, the host only that Connect is looking, never who or why", () => {

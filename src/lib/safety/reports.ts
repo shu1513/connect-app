@@ -296,6 +296,9 @@ export async function closeReport(input: { reportId: string; adminId: string; no
       .where(and(eq(schema.reports.id, input.reportId), eq(schema.reports.status, "open")))
       .returning();
     if (!report) throw new ReportError("That report is already closed.");
+    // "Someone else took my call" is only ever closed by one of its two decisions, so its money is never left
+    // hanging (plans/62-stand-in-hosts.md, part 1, decision 5). Thrown inside the step: nothing is closed.
+    if (report.reason === STAND_IN && input.found === undefined) throw new ReportError("This report is closed with one of its two decisions, not with a note.");
     if (marksPictures) await liftSuspectedByReport(tx, report.contextId, new Date());
     const [reporter] = await tx.select().from(schema.user).where(eq(schema.user.id, report.reporterId));
     if (reporter) {
