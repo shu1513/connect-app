@@ -1,7 +1,9 @@
+import { router } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { AppWelcome, AppWelcomeDone } from "../../../../src/lib/app-door/types";
 import { ask } from "@/lib/api";
 import { UNREACHABLE } from "@/lib/api-rules";
+import { deleteLink } from "@/lib/delete-rules";
 import { useOpening } from "@/lib/opening";
 import { gotThrough } from "@/lib/opening-rules";
 import { openWebsite } from "@/lib/website";
@@ -43,6 +45,7 @@ function phoneTimeZone(): string | null {
 export default function Welcome() {
   const { opening, refresh, leave } = useOpening();
   const name = opening.kind === "ready" ? (opening.start.me?.name ?? "") : "";
+  const toDelete = opening.kind === "ready" ? deleteLink(opening.start) : null;
   const [step, setStep] = useState<AppWelcome | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
   const [adult, setAdult] = useState(false);
@@ -186,6 +189,8 @@ export default function Welcome() {
           })
         }
       />
+      {/* Someone who came back only to delete their account does not have to accept new terms first (part 19). */}
+      {toDelete ? <TextLink label={toDelete} onPress={() => router.push("/delete-account")} /> : null}
     </Page>
   );
 }

@@ -761,7 +761,12 @@ async function main() {
       // What copies of the app already read: the app's own readers must still take the grown answers.
       const start = (await asApp("/api/app/start", { jar: cory.jar })).json;
       check("the app's readers of today still take the grown answers: on opening, a request, the page after a call", isStart(start) && isBooking(request) && isBooking(hers) && isResults(results) && isResults(cancelledResults));
-      check("the new fields are only these: the switch on opening, and \"Write to\" on a request and after a call", typeof (start as AppStart).switches.messages === "boolean" && keysOf((start as AppStart).switches) === "availableNow,memberships,messages,tips" && "write" in request && "write" in results);
+      // (Part 19, deleting your own account, added two fields to the opening answer since: its switch, and the name of its button.)
+      check(
+        "the new fields are only these: the switch on opening, and \"Write to\" on a request and after a call (and part 19's two on opening: its switch and its button's name)",
+        typeof (start as AppStart).switches.messages === "boolean" && keysOf((start as AppStart).switches) === "accountDeletion,availableNow,memberships,messages,tips" && keysOf(start) === "deleteAccountLabel,me,supportEmail,switches,termsVersion,updateNeeded" && "write" in request && "write" in results,
+        `${keysOf((start as AppStart).switches)} / ${keysOf(start)}`,
+      );
     }
 
     // ----------------------------------------------------------------------

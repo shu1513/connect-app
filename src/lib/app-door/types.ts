@@ -44,6 +44,8 @@ export type AppSwitches = {
    * decision 3). A copy of the app that finds no such field shows no Messages.
    */
   messages: boolean;
+  /** "Delete my account" (plans/45-phone-apps/19): the button is shown only while this is on. A copy of the app that finds no such field shows no button. */
+  accountDeletion: boolean;
 };
 
 /** Who is logged in, as the app needs it on opening. */
@@ -65,6 +67,12 @@ export type AppStart = {
   /** True when this copy of the app is too old: show "please update" and nothing else. */
   updateNeeded: boolean;
   switches: AppSwitches;
+  /**
+   * The name of the button that leads to "Delete your account" (plans/45-phone-apps/19), on the Account screen
+   * and on the "18 and terms" step; null while deleting is switched off. A copy of the app that finds no such
+   * field shows no button.
+   */
+  deleteAccountLabel: string | null;
   /** null when nobody is logged in. */
   me: AppPerson | null;
   /** The version of the terms in force, so the app can say which it is showing. */
@@ -1850,6 +1858,37 @@ export type AppAccount = {
 };
 /** A step of the Account screen that was done: the sentence the website shows after the same step. The app then reads the whole answer again. */
 export type AppAccountDone = { said: string };
+
+/**
+ * The screen before a person deletes their own account (plans/45-phone-apps/19-deleting-your-account.md),
+ * the answer of GET /api/app/account/delete. Every sentence is the server's, and the fields are the same
+ * for everyone. Nothing in it is about a debt, a bank dispute, or anything the apps do not have; a host's
+ * earnings are two true totals in one sentence, and nothing says what they came from.
+ *
+ * `now`: what happens at the press, sentence by sentence, in order. `fourteen`: for each of the person's
+ * own memberships that has something to say about "Cancel within 14 days": that membership's own words,
+ * the sentence that follows them here, and the membership's number where its screen is the way on.
+ * `earnings`: the one sentence for a host with earnings not yet collected, with the label of the button
+ * to her earnings screen; both null otherwise. `codeLabel`: only for an account with a second sign-in
+ * step, which then also sends a code. `noAnswer`: said by the app when no answer to the press came back.
+ */
+export type AppDeleteAccount = {
+  title: string;
+  lead: string;
+  now: AppPart[][];
+  fourteen: Array<{ words: AppPart[]; then: string; membershipId: string | null; open: string | null }>;
+  earnings: string | null;
+  toEarnings: string | null;
+  general: string[];
+  wiped: string[];
+  tick: string;
+  passwordLabel: string;
+  codeLabel: string | null;
+  button: string;
+  noAnswer: string;
+};
+/** The press went through: the account is deleted, and this is the sentence to show on the first screens. A refusal is the door's usual one, with its sentence. */
+export type AppDeleteDone = { done: true; said: string };
 
 /**
  * Messages between a host and a customer (plans/45-phone-apps/17b-messages-between-two-people.md).

@@ -14,7 +14,7 @@ import { switches } from "@/lib/safety/switches";
 import { RULES } from "@/lib/terms";
 import { requireAdmin } from "@/lib/session";
 import { decideProfileAction, closeAccountAction } from "../people/actions";
-import { appSwitchesAction, closeReportAction, liftPauseAction, membershipsSwitchAction, pauseAction, switchesAction, warnAction } from "./actions";
+import { accountDeletionAction, appSwitchesAction, closeReportAction, liftPauseAction, membershipsSwitchAction, pauseAction, switchesAction, warnAction } from "./actions";
 import { SitePage } from "@/components/site-page";
 import { KeptMessages } from "./kept-messages";
 
@@ -430,6 +430,21 @@ export default async function AdminReportsPage(props: PageProps<"/admin/reports"
         </label>
         <button type="submit" className={button}>
           Save the phone apps&apos; switches
+        </button>
+      </form>
+
+      <h2 className="mt-10 text-lg font-semibold">Deleting an account</h2>
+      <p className="mt-1 text-sm opacity-70">
+        On: a person can delete their own account, for good, on the website (at /account/delete) and in the apps. Off: nobody sees
+        &quot;Delete my account&quot;, and the server refuses a press. Keep this off until settling money and the wiping are built too (plan 45,
+        parts 19b and 19c). Your own &quot;Close an account&quot; is not touched by it.
+      </p>
+      <form action={accountDeletionAction} className="mt-2 space-y-2 text-sm">
+        <label className="flex items-center gap-2">
+          <input type="checkbox" name="accountDeletion" defaultChecked={current.accountDeletion} /> People can delete their own account
+        </label>
+        <button type="submit" className={button}>
+          Save
         </button>
       </form>
 

@@ -121,7 +121,7 @@ describe("the answers the app reads about messages", () => {
   });
 
   it("a missing switch on opening shows no Messages; only a plain yes shows it", () => {
-    const start = (switches: object): AppStart => ({ updateNeeded: false, switches: switches as AppStart["switches"], me: null, termsVersion: "2026-11-20", supportEmail: "support@connect.example" });
+    const start = (switches: object): AppStart => ({ updateNeeded: false, switches: switches as AppStart["switches"], deleteAccountLabel: null, me: null, termsVersion: "2026-11-20", supportEmail: "support@connect.example" });
     expect(messagesOn(start({ memberships: "off", tips: false, availableNow: true }))).toBe(false);
     expect(messagesOn(start({ memberships: "off", tips: false, availableNow: true, messages: false }))).toBe(false);
     expect(messagesOn(start({ memberships: "off", tips: false, availableNow: true, messages: "on" }))).toBe(false);

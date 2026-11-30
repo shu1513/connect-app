@@ -547,6 +547,13 @@
       "when": 1796019659299,
       "tag": "0077_app_messages",
       "breakpoints": true
+    },
+    {
+      "idx": 78,
+      "version": "7",
+      "when": 1796024162604,
+      "tag": "0078_account_deletion",
+      "breakpoints": true
     }
   ]
 }

@@ -194,7 +194,12 @@ export async function closeAccountAction(formData: FormData) {
 
 export async function reopenAccountAction(formData: FormData) {
   const admin = await requireAdmin();
-  await reopenAccount(String(formData.get("userId") ?? ""));
+  try {
+    await reopenAccount(String(formData.get("userId") ?? ""));
+  } catch (error) {
+    // An account its owner deleted is not opened again (plans/45-phone-apps/19).
+    back(problem(error));
+  }
   await recordAdminAction({ adminId: admin.id, action: "account reopened", targetUserId: String(formData.get("userId") ?? "") });
   back("The account is open again. If it had a host profile, that stays suspended until you approve it.");
 }

@@ -46,6 +46,11 @@ export const user = pgTable("user", {
   closedAt: timestamp("closed_at", { withTimezone: true }),
   /** Why the founder closed it, as the person was told by email (plans/46, decision 11). Empty for an account closed before that. */
   closedReason: text("closed_reason"),
+  /**
+   * Set, together with closedAt, when the person deleted the account themselves (plans/45-phone-apps/19). It never
+   * comes off: the founder's "Open again" refuses an account that has it.
+   */
+  deletedByOwnerAt: timestamp("deleted_by_owner_at", { withTimezone: true }),
   /** Set when the founder pauses the account: it can log in and look, but not book, host or join calls. */
   pausedAt: timestamp("paused_at", { withTimezone: true }),
   pausedReason: text("paused_reason"),
@@ -587,6 +592,12 @@ export const siteSwitches = pgTable("site_switches", {
    * own migration. From then on only the founder moves it.
    */
   conversationsOff: boolean("conversations_off").notNull().default(false),
+  /**
+   * "Delete my account", on the website and in the apps (plans/45-phone-apps/19). Born off: nobody sees the
+   * button, and the server refuses the press, until settling money (19b) and the wiping (19c) are built too.
+   * Only the founder turns it on.
+   */
+  accountDeletion: boolean("account_deletion").notNull().default(false),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
 

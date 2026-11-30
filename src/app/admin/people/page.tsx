@@ -55,7 +55,7 @@ export default async function AdminPeoplePage(props: PageProps<"/admin/people">)
       )
       .orderBy(asc(schema.socialAccounts.claimedAt)),
     db
-      .select({ id: schema.user.id, name: schema.user.name, email: schema.user.email, closedAt: schema.user.closedAt })
+      .select({ id: schema.user.id, name: schema.user.name, email: schema.user.email, closedAt: schema.user.closedAt, deletedByOwnerAt: schema.user.deletedByOwnerAt })
       .from(schema.user)
       .where(isNotNull(schema.user.closedAt))
       .orderBy(desc(schema.user.closedAt)),
@@ -489,12 +489,19 @@ export default async function AdminPeoplePage(props: PageProps<"/admin/people">)
                 <span>
                   {person.name}, {person.email}, closed <LocalTime iso={person.closedAt!.toISOString()} />
                 </span>
-                <form action={reopenAccountAction}>
-                  <input type="hidden" name="userId" value={person.id} />
-                  <button type="submit" className="underline underline-offset-2">
-                    Open again
-                  </button>
-                </form>
+                {person.deletedByOwnerAt ? (
+                  // Deleted by the person themselves (plans/45-phone-apps/19): never opened again. The reference is the one their email names.
+                  <span className="opacity-70" data-deleted-by-owner>
+                    deleted by its owner, reference {person.id}
+                  </span>
+                ) : (
+                  <form action={reopenAccountAction}>
+                    <input type="hidden" name="userId" value={person.id} />
+                    <button type="submit" className="underline underline-offset-2">
+                      Open again
+                    </button>
+                  </form>
+                )}
               </li>
             ))}
           </ul>

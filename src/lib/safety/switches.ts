@@ -37,6 +37,12 @@ export type Switches = {
    * been saved yet.
    */
   conversationsOff: boolean;
+  /**
+   * "Delete my account", on the website and in the apps (plans/45-phone-apps/19). Born off, and off
+   * also where no switch has been saved yet: nobody sees the button, and every press is refused,
+   * until the founder turns it on.
+   */
+  accountDeletion: boolean;
 };
 
 /** A saved position, read strictly: anything that is not one of the three words counts as "off", the safe side. */
@@ -72,6 +78,7 @@ export async function switches(reader: Pick<typeof db, "select"> = db): Promise<
     appConversations: row?.appConversations ?? true,
     // Messages are on unless the founder stopped them: no row yet means on, like the column's own default.
     conversationsOff: row?.conversationsOff ?? false,
+    accountDeletion: row?.accountDeletion ?? false,
   };
 }
 
@@ -95,6 +102,7 @@ export async function setSwitches(values: Partial<Switches>, writer: Pick<typeof
     ...(values.appOldestVersion !== undefined ? { appOldestVersion: values.appOldestVersion } : {}),
     ...(values.appConversations !== undefined ? { appConversations: values.appConversations } : {}),
     ...(values.conversationsOff !== undefined ? { conversationsOff: values.conversationsOff } : {}),
+    ...(values.accountDeletion !== undefined ? { accountDeletion: values.accountDeletion } : {}),
     updatedAt: new Date(),
   };
   await writer

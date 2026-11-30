@@ -7,7 +7,7 @@ vi.mock("@/db", () => ({ db: {}, schema: {} }));
 import type { Switches } from "@/lib/safety/switches";
 import { switchesForApps } from "./start";
 
-const all: Switches = { requestsOff: false, joiningOff: false, memberships: "everyone", membershipsHosts: [], projects: "everyone", projectsHosts: [], tipsOff: false, appMemberships: "on", appTips: false, appAvailableNow: true, appOldestVersion: "", appConversations: true, conversationsOff: true };
+const all: Switches = { requestsOff: false, joiningOff: false, memberships: "everyone", membershipsHosts: [], projects: "everyone", projectsHosts: [], tipsOff: false, appMemberships: "on", appTips: false, appAvailableNow: true, appOldestVersion: "", appConversations: true, conversationsOff: true, accountDeletion: false };
 
 describe("what is on for the phone apps", () => {
   it("tips reach the apps only when the website's own switch and the apps' switch are both on", () => {
@@ -25,6 +25,11 @@ describe("what is on for the phone apps", () => {
     expect(switchesForApps({ ...all, memberships: "off", appMemberships: "on" }).memberships).toBe("off");
     expect(switchesForApps({ ...all, appMemberships: "use_only" }).memberships).toBe("use_only");
     expect(switchesForApps({ ...all, memberships: "named", appMemberships: "on" }).memberships).toBe("on");
+  });
+
+  it("'Delete my account' is off for the apps until the founder switches it on", () => {
+    expect(switchesForApps(all).accountDeletion).toBe(false);
+    expect(switchesForApps({ ...all, accountDeletion: true }).accountDeletion).toBe(true);
   });
 
   it("'available now' is off in the apps while Connect takes no new requests", () => {

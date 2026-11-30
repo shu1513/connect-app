@@ -14,6 +14,10 @@ import { removeFromRoom } from "@/lib/video/livekit";
 import { deletePhotoInStep, stopTriesInStep } from "./photo-steps";
 import { ProfileError } from "./profiles";
 import { ownPaymentOn } from "@/lib/payments/own";
+import { deletedEmail } from "./delete-words";
+
+/** The reason stored on an account its owner deleted. A fixed sentence: nothing a person typed. */
+export const DELETED_BY_OWNER = "Deleted by its owner.";
 
 /**
  * The founder closes an account: it is logged out everywhere, cannot log in
@@ -33,8 +37,14 @@ export async function closeAccount(input: {
    * "close" buttons always give one. Without it nothing is sent, as before: only check scripts close that way.
    */
   reason?: string;
+  /**
+   * The person deleted the account themselves (plans/45-phone-apps/19): the same closing, with the mark that never
+   * comes off, a fixed reason, and the deletion's own email in place of the closing's. The founder's closing never passes it.
+   */
+  byOwner?: boolean;
 }): Promise<{ callsNotEnded: number }> {
   const now = new Date();
+  const reason = input.byOwner ? DELETED_BY_OWNER : input.reason;
   let endedMemberships: string[] = [];
   let givenUpPayments: string[] = [];
   await db.transaction(async (tx) => {
@@ -42,12 +52,13 @@ export async function closeAccount(input: {
     if (admin) throw new ProfileError("An admin account cannot be closed here.");
     const closed = await tx
       .update(schema.user)
-      .set({ closedAt: now, closedReason: input.reason ?? null, updatedAt: now })
+      .set({ closedAt: now, closedReason: reason ?? null, ...(input.byOwner ? { deletedByOwnerAt: now } : {}), updatedAt: now })
       .where(and(eq(schema.user.id, input.userId), isNull(schema.user.closedAt)))
       .returning({ id: schema.user.id, name: schema.user.name, email: schema.user.email });
     if (closed.length === 0) throw new ProfileError("That account was not found, or is already closed.");
     // Written straight to the person's address: the usual wrappers do not write to a closed account, and this is the one email about the closing.
-    if (input.reason) {
+    // (The email of a deletion by the owner is written at the end of this step, once it is known whether a photo was deleted.)
+    if (!input.byOwner && input.reason) {
       await queueEmail(tx, {
         to: closed[0].email,
         subject: "Your Connect account has been closed",
@@ -58,7 +69,7 @@ export async function closeAccount(input: {
     await tx.delete(schema.session).where(eq(schema.session.userId, input.userId));
     await tx
       .update(schema.hostProfiles)
-      .set({ status: "suspended", decidedBy: input.by, decidedAt: now, decidedReason: input.reason ? `Your account was closed. ${input.reason}` : null, updatedAt: now })
+      .set({ status: "suspended", decidedBy: input.by, decidedAt: now, decidedReason: reason ? `Your account was closed. ${reason}` : null, updatedAt: now })
       .where(eq(schema.hostProfiles.userId, input.userId));
     // Their memberships, as a host and as a member, end at once and for good, in this same step
     // (after the person and the profile, which is the order of locks everywhere).
@@ -67,7 +78,10 @@ export async function closeAccount(input: {
     givenUpPayments = await endContributionsOf(tx, input.userId, "closed", now);
     // Their photo is deleted, and a try at taking one that is under way writes nothing (plans/29). A locked photo is kept.
     await stopTriesInStep(tx, input.userId, now, "the account was closed");
-    await deletePhotoInStep(tx, input.userId);
+    const photoDeleted = await deletePhotoInStep(tx, input.userId);
+    if (input.byOwner) {
+      await queueEmail(tx, { to: closed[0].email, ...deletedEmail({ name: closed[0].name, reference: input.userId, supportEmail: SUPPORT_EMAIL, photoDeleted }), key: `account-deleted:${input.userId}` });
+    }
   });
   // The account is closed from here on, whatever happens next. First what keeps people safe (requests and
   // calls), then the money of the memberships that ended with it (the helper repeats that if it does not finish).
@@ -195,7 +209,18 @@ export async function finishPausesAndClosures(now: Date, only?: string): Promise
   }
 }
 
-/** Undoes a closure made by mistake. A host profile stays suspended until the founder approves it again. */
+/**
+ * Undoes a closure made by mistake. A host profile stays suspended until the founder approves it again.
+ * An account its owner deleted is never opened again (plans/45-phone-apps/19): what the deletion ended cannot
+ * be brought back, and its details are on their way out.
+ */
 export async function reopenAccount(userId: string): Promise<void> {
-  await db.update(schema.user).set({ closedAt: null, updatedAt: new Date() }).where(eq(schema.user.id, userId));
+  const opened = await db
+    .update(schema.user)
+    .set({ closedAt: null, updatedAt: new Date() })
+    .where(and(eq(schema.user.id, userId), isNull(schema.user.deletedByOwnerAt)))
+    .returning({ id: schema.user.id });
+  if (opened.length > 0) return;
+  const [person] = await db.select({ deleted: schema.user.deletedByOwnerAt }).from(schema.user).where(eq(schema.user.id, userId));
+  if (person?.deleted) throw new ProfileError("This account was deleted by its owner and cannot be opened again.");
 }

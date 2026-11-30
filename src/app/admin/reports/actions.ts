@@ -101,6 +101,18 @@ export async function keptMessagesAction(_state: KeptState, formData: FormData):
   }
 }
 
+/**
+ * "Delete my account", on the website and in the apps (plans/45-phone-apps/19): one switch for both,
+ * born off. While it is off nobody sees the button and the server refuses every press.
+ */
+export async function accountDeletionAction(formData: FormData) {
+  const admin = await requireAdmin();
+  const on = formData.get("accountDeletion") === "on";
+  await setSwitches({ accountDeletion: on });
+  await recordAdminAction({ adminId: admin.id, action: "account deletion switch set", detail: on ? "on" : "off" });
+  back(on ? "\"Delete my account\" is switched on, on the website and in the apps." : "\"Delete my account\" is switched off. Nobody sees the button, and a press is refused.");
+}
+
 /** The memberships switch: off, on for the hosts named by their handle, or on for everyone. */
 /**
  * The switches for the phone apps (plans/45-phone-apps/01-the-door.md). The server reads them for

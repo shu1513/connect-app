@@ -1,8 +1,9 @@
 import { Redirect, router } from "expo-router";
 import { useEffect, useState } from "react";
 import { checkEmailStep } from "@/lib/auth";
+import { forFront, keepForFront } from "@/lib/delete-rules";
 import { frontStart } from "@/lib/where-rules";
-import { Button, Loading, Page, TextLink, Words } from "@/ui/pieces";
+import { Button, Loading, Notice, Page, TextLink, Words } from "@/ui/pieces";
 
 /**
  * The first opening (plans/45-phone-apps/03-signing-in.md): Connect's name, one line of what it
@@ -11,13 +12,18 @@ import { Button, Loading, Page, TextLink, Words } from "@/ui/pieces";
  */
 export default function FirstOpening() {
   const [step, setStep] = useState<"looking" | "check-email" | "first">("looking");
+  // After a person deleted their account, this is where they land: the server's sentence about it is said here,
+  // on this one visit, and forgotten when the screen goes (lib/delete-rules.ts).
+  const [said] = useState(forFront);
   useEffect(() => {
     void checkEmailStep().then((email) => setStep(frontStart(email)));
+    return () => keepForFront(null);
   }, []);
   if (step === "looking") return <Loading />;
   if (step === "check-email") return <Redirect href="/check-email" />;
   return (
     <Page title="Connect">
+      {said ? <Notice>{said}</Notice> : null}
       <Words>Go from following to talking.</Words>
       <Words soft>Private one-to-one video calls with the people you follow.</Words>
       <Button label="Sign in" onPress={() => router.push("/sign-in")} />

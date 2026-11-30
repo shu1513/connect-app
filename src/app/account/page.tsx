@@ -25,6 +25,8 @@ import { ACCOUNT_LIMITS, ACCOUNT_WORDS, emailWords } from "@/lib/account/account
 import { HostPhoto } from "@/components/host-photo";
 import { removeOwnPhoto, saveAccount, saveFollowEmails, saveReminders } from "./actions";
 import { SitePage } from "@/components/site-page";
+import { DELETE_WORDS } from "@/lib/profiles/delete-words";
+import { switches } from "@/lib/safety/switches";
 
 export const metadata: Metadata = { title: ACCOUNT_WORDS.title };
 
@@ -74,6 +76,7 @@ export default async function AccountPage(props: PageProps<"/account">) {
   // "Your photo" (plans/35). A host's photo is on the Hosting page; anyone else's is here.
   const [hostProfile] = await db.select({ userId: schema.hostProfiles.userId }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, user.id));
   const photoState = await ownPhotoState(user.id);
+  const deletion = (await switches()).accountDeletion;
   const field = "mt-1 w-full rounded border border-neutral-400 bg-transparent px-3 py-2";
 
   return (
@@ -353,7 +356,16 @@ export default async function AccountPage(props: PageProps<"/account">) {
 
       <section className="mt-10 text-sm">
         <SignOutButton />
-        <p className="mt-4 opacity-70">{ACCOUNT_WORDS.close}</p>
+        {/* While the founder's switch is on, the last line is the way to the page where a person deletes their own account (plans/45-phone-apps/19). */}
+        {deletion ? (
+          <p className="mt-4">
+            <Link href="/account/delete" className="underline underline-offset-2 opacity-70 hover:opacity-100">
+              {DELETE_WORDS.link}
+            </Link>
+          </p>
+        ) : (
+          <p className="mt-4 opacity-70">{ACCOUNT_WORDS.close}</p>
+        )}
       </section>
     </SitePage>
   );

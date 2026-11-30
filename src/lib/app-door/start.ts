@@ -7,6 +7,7 @@ import { eq } from "drizzle-orm";
 import { db, schema } from "@/db";
 import type { Switches } from "@/lib/safety/switches";
 import { generalStamp } from "@/legal/versions";
+import { DELETE_WORDS } from "@/lib/profiles/delete-words";
 import { SUPPORT_EMAIL } from "@/lib/terms";
 import type { AppRequest } from "./gate";
 import type { AppStart, AppSwitches } from "./types";
@@ -30,6 +31,8 @@ export function switchesForApps(all: Switches): AppSwitches {
     // Messages between a host and a customer: the apps' own switch alone. The founder's switch for everyone
     // (writing stops, reading and reporting stay) works through the writing rules themselves, as on the website.
     messages: all.appConversations,
+    // One switch for the website and the apps (plans/45-phone-apps/19): born off.
+    accountDeletion: all.accountDeletion,
   };
 }
 
@@ -37,7 +40,7 @@ export function switchesForApps(all: Switches): AppSwitches {
 export async function startFor(asked: AppRequest): Promise<AppStart> {
   const { person } = asked;
   // The stamp of the general documents in effect at this moment (plans/46, decision 5), not the one from when the server started.
-  const base = { updateNeeded: asked.updateNeeded, switches: switchesForApps(asked.switches), termsVersion: generalStamp(new Date()), supportEmail: SUPPORT_EMAIL };
+  const base = { updateNeeded: asked.updateNeeded, switches: switchesForApps(asked.switches), termsVersion: generalStamp(new Date()), supportEmail: SUPPORT_EMAIL, deleteAccountLabel: asked.switches.accountDeletion ? DELETE_WORDS.link : null };
   if (!person) return { ...base, me: null };
   const [profile] = await db.select({ status: schema.hostProfiles.status, hidden: schema.hostProfiles.hidden }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, person.id));
   return {

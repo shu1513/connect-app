@@ -80,6 +80,14 @@ company yet.
   Connect, without the usual 25-cent charge; money that cannot be sent (no working payout
   account, an open dispute) stays owed, with a reference she can claim it by. How long may
   such money be kept, and what must she be told?
+  **As built (plan 45, part 19; built, behind a switch that is off): the question is turned
+  round.** The build charges nothing. When a person deletes their own account, every call of
+  theirs that has not started is cancelled at no charge, a customer's as well as a host's,
+  because the Terms of Service (24.1) say "calls you have booked that have not started are
+  cancelled at no charge". Ben, with a call in ten minutes, can so escape one late-cancellation
+  charge by giving up his account for good, and the host gets nothing for the time she kept
+  free. Is 24.1 the wording to keep, or should a customer's deletion count as their own
+  cancellation, with the late charge?
 
 ## 3. Safety and children
 
