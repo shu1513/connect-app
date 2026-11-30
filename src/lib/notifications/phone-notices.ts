@@ -15,6 +15,7 @@
 import { and, eq, gt, inArray, isNull, lte, or, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
 import type { AppPhone, PhoneNotice } from "@/db/schema";
+import { keptTimeToBook, offerOf } from "@/lib/booking/bookings";
 import { isAvailableNow } from "@/lib/booking/now-rules";
 import { canChoose } from "@/lib/disputes/rules";
 import { ownPaymentOf } from "@/lib/payments/own";
@@ -239,18 +240,24 @@ async function stillSo(row: Pick<PhoneNotice, "kind" | "userId" | "aboutId" | "v
         return Boolean(collection) && collection.hostId === row.userId && (await mayWriteAboutCollection(db, row.aboutId));
       }
       if (row.variant === "kept" || row.variant === "kept_removed") {
-        // A time a host keeps for this person: "kept" only while it is still kept and its start is to come;
-        // "no longer kept" for one she removed. (When either stops being worth saying is the row's own end.)
+        // A time a host keeps for this person. Asked afresh, as for every kind: a block or a pause may have come
+        // since the notice was written. (When either stops being worth saying by the clock is the row's own end.)
         const [kept] = await db.select().from(schema.keptTimes).where(eq(schema.keptTimes.id, row.aboutId));
         if (!kept || kept.customerId !== row.userId) return false;
-        return row.variant === "kept" ? kept.endedAt === null && kept.startsAt > now : kept.endedHow === "removed";
+        // "No longer kept": for one she removed, while the two may still act with each other.
+        if (row.variant === "kept_removed") return kept.endedHow === "removed" && (await mayStillAct(kept.hostId, kept.customerId));
+        // "Kept": only while it can be booked right now, by the one rule her page and the booking itself use. That
+        // rule also says no once she has hidden her page or no longer offers that length.
+        const offer = await offerOf(kept.hostId);
+        return offer !== null && (await keptTimeToBook(db, { keptTimeId: kept.id, customerId: row.userId, offer, now })) !== null;
       }
       return false;
     }
     case "kept_booked": {
-      // The booking of a time she kept: still hers, still a call to come.
+      // The booking of a time she kept: still hers, still a call to come, and the two may still act with each
+      // other (after a block the call is cancelled a moment later, in a step of its own).
       const [booking] = await db.select().from(schema.bookings).where(eq(schema.bookings.id, row.aboutId));
-      return Boolean(booking) && booking.hostId === row.userId && booking.keptTimeId !== null && booking.stage === "accepted" && booking.startsAt > now;
+      return Boolean(booking) && booking.hostId === row.userId && booking.keptTimeId !== null && booking.stage === "accepted" && booking.startsAt > now && (await mayStillAct(booking.hostId, booking.customerId));
     }
   }
 }

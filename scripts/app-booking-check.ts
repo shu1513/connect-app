@@ -987,11 +987,12 @@ async function main() {
       // The host has the app on a phone (a made-up registration): what is written for it is looked at below.
       const { phoneProbe } = await import("./phone-probe");
       const hostsPhone = await phoneProbe(maya.id);
-      // What the app sends for the start counts for nothing: the kept time itself says when it is.
-      const booked = await send(maya.handle, ok, kira.jar, { kept: free.id, start: far(freeTimes, 9) });
+      // What the app sends for the start and the length counts for nothing: the kept time itself says when it is and how
+      // long. (15 minutes is a length she offers; the kept time is 30.)
+      const booked = await send(maya.handle, ok, kira.jar, { kept: free.id, start: far(freeTimes, 9), length: 15 });
       const bookedId = (booked.json as AppBookSent | null)?.id ?? "";
       const bookedRow = await row(bookedId);
-      check("booked in the same step: a call at the kept time's own start, with nothing for the host to answer; the kept time is used up", booked.status === 200 && bookedRow?.stage === "accepted" && bookedRow.callId !== null && bookedRow.keptTimeId === free.id && bookedRow.startsAt.toISOString() === new Date(freeAt).toISOString() && (await keptRow(free.id)).endedHow === "booked", `${booked.status} ${booked.text.slice(0, 160)}`);
+      check("booked in the same step: a call at the kept time's own start and of its own length, with nothing for the host to answer; the kept time is used up", booked.status === 200 && bookedRow?.stage === "accepted" && bookedRow.callId !== null && bookedRow.keptTimeId === free.id && bookedRow.startsAt.toISOString() === new Date(freeAt).toISOString() && bookedRow.lengthMinutes === 30 && (await keptRow(free.id)).endedHow === "booked", `${booked.status} ${booked.text.slice(0, 160)}`);
       const forKira = (await requestPage(bookedId, kira.jar)).body;
       // (This check's hosts never sign in: what the host's page of the request says is asked of the page's own function.)
       check("the host reads that the time she kept was booked (it is decided already, with nothing waiting for her answer); the person has their call", stageWords(bookedRow, "host") === "They booked the time you kept for them. The call is booked." && bookedRow.decidedAt !== null && forKira?.stage === "accepted" && forKira.call !== null && forKira.card === null && forKira.hearBy === null);
@@ -1016,6 +1017,14 @@ async function main() {
       const over = (await requestPage(paidId, kira.jar)).body;
       const sheet = await step(paidId, "card", kira.jar);
       check("once she no longer keeps it: the page says so, offers no card button, and the card sheet is refused with that sentence", over?.stage === "card" && over.stageWords === OVER && over.card === null && sheet.status !== 200 && (sheet.json as Refusal).error.message === OVER, `${over?.stageWords} / ${sheet.text.slice(0, 120)}`);
+      const homeAfter = await homeWords(paidId, kira.jar);
+      check("and Home no longer asks for a card: it says that the time can no longer be booked", homeAfter === "the host is no longer keeping this time, so it cannot be booked", `${homeAfter}`);
+      // The request then ends at its card step (pretended: written straight into the database, as the helper would
+      // write it). The host had said yes already, so it did not end "without an answer".
+      await db.update(schema.bookings).set({ stage: "ran_out", endedReason: "the card was not entered in time.", endedAt: new Date() }).where(eq(schema.bookings.id, paidId));
+      const ended = (await requestPage(paidId, kira.jar)).body;
+      const homeEnded = await homeWords(paidId, kira.jar);
+      check("ended at its card step, it \"was not booked\" on its page (with the reason under it) and on Home", ended?.stage === "ran_out" && ended.stageWords === "This call was not booked." && ended.reason === "Reason: the card was not entered in time." && ended.card === null && homeEnded === "not booked", `${ended?.stageWords} / ${ended?.reason} / ${homeEnded}`);
 
       // And one that is paid for to the end: saving the card fixes the call in that same step.
       const paid2 = await keepFor(noor, lena, paidAt2);
@@ -1032,7 +1041,7 @@ async function main() {
       const clash = await keepFor(noor, kira, freeAt);
       const taken = await keptSummary(noor.handle, clash.id, kira.jar);
       const takenSend = await send(noor.handle, { ...ps, requestKey: newRequestKey(new Date()) }, kira.jar, { kept: clash.id });
-      check("a kept time at which the person is taken themselves: said plainly, with a way to their calls, and it cannot be sent", taken.kind === "taken" && taken.words === BOOK_WORDS.keptOwnTaken && taken.button === BOOK_WORDS.keptOwnTakenLink && takenSend.status !== 200 && (await keptRow(clash.id)).endedAt === null, `${taken.kind} ${takenSend.status}`);
+      check("a kept time at which the person is taken themselves: said plainly, with a way to their calls, and it cannot be sent", taken.kind === "taken" && taken.words === BOOK_WORDS.keptOwnTaken && taken.button === BOOK_WORDS.keptOwnTakenLink && takenSend.status !== 200 && sentence(takenSend) === B.TAKEN_THEN && (await keptRow(clash.id)).endedAt === null, `${taken.kind} ${takenSend.status} ${sentence(takenSend)}`);
     }
   } finally {
     await restoreSwitches();

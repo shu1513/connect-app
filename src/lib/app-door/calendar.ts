@@ -67,10 +67,13 @@ type Host = { id: string; timeZone: string | null; paused: boolean };
 
 /**
  * A person a host can keep a time for, as the app is sent them: a mark only this server can make, of this host and
- * this person together. It names nobody to anyone else, and is of no use for another host.
+ * this person together. It names nobody to anyone else, and is of no use for another host. Without the server's
+ * secret no mark is made at all: one made with an empty secret could be made by anybody.
  */
 function personKey(hostId: string, customerId: string): string {
-  return createHmac("sha256", process.env.BETTER_AUTH_SECRET ?? "").update(`kept-for:${hostId}:${customerId}`).digest("base64url");
+  const secret = process.env.BETTER_AUTH_SECRET;
+  if (!secret) throw new Error("BETTER_AUTH_SECRET is not set. Check .env.local.");
+  return createHmac("sha256", secret).update(`kept-for:${hostId}:${customerId}`).digest("base64url");
 }
 
 /** May a change of hours made in the app touch members: their hours, a choice about them, an invitation? Only with memberships fully on for the apps. */

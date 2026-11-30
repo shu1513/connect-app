@@ -342,9 +342,17 @@ async function main() {
         check("she is offered the two people who were her customers in a call, each as a choice that is no account id, with the lengths she offers", page.none === null && page.people.length === 2 && bensKey.length > 20 && jaysKey.length > 20 && bensKey !== jaysKey && !bensKey.includes(ben.id) && page.lengths.map((one) => one.value).join(",") === "15,20,25,30,35,40,45,50,55,60" && page.labels.start === KEPT_WORDS.start("Europe/Berlin"));
         const keep = (body: Record<string, unknown>) => post(maya, "kept", body);
         check("a choice she was never sent (a stranger, a made-up one), and a field missing: refused, nothing kept", said(await keep({ person: "not-a-choice", start, length: 30 })) === `refused: ${KEPT_WORDS.notThisPerson}` && said(await keep({ person: bensKey, start })) === `refused: ${CALENDAR_WORDS.needsAll}` && said(await keep({ person: bensKey, start: "soon", length: 30 })) === `refused: ${KEPT_WORDS.noStart}` && (await keptOf()).length === 0);
-        // Olga is a host too, and Ben was never her customer: the choice Maya was sent for him is of no use to her.
+        // Olga is a host too, and Ben was her customer in a call as well. Each of the two hosts is sent a choice of her
+        // own for him, and the other's is of no use to her.
         await db.insert(schema.hostSettings).values({ userId: olga.id, payoutsReady: true }).onConflictDoUpdate({ target: schema.hostSettings.userId, set: { payoutsReady: true } });
-        check("another host cannot use her choice", said(await post(olga, "kept", { person: bensKey, start, length: 30 })) === `refused: ${KEPT_WORDS.notThisPerson}`);
+        await talked(olga.id, ben);
+        const mayasAnswer = await get(maya);
+        const olgasAnswer = await get(olga);
+        const olgasKey = (olgasAnswer.json as AppCalendar).kept.people.find((one) => one.name === ben.name)?.key ?? "";
+        check("another host is sent her own choice for the same person, and neither host can use the other's", olgasKey.length > 20 && olgasKey !== bensKey && said(await post(olga, "kept", { person: bensKey, start, length: 30 })) === `refused: ${KEPT_WORDS.notThisPerson}` && said(await keep({ person: olgasKey, start, length: 30 })) === `refused: ${KEPT_WORDS.notThisPerson}` && (await keptOf()).length === 0);
+        // With her own choice Olga is let past "who": she is then refused for the start she typed. (Maya's own choice is used for real below.)
+        check("each can use her own", said(await post(olga, "kept", { person: olgasKey, start: "soon", length: 30 })) === `refused: ${KEPT_WORDS.noStart}`);
+        check("no account id is anywhere in either host's calendar answer", [maya, olga, ben, jay].every((one) => !mayasAnswer.text.includes(one.id) && !olgasAnswer.text.includes(one.id)));
         check("too soon to be booked and paid for, and a length she does not offer: the website's sentences", said(await keep({ person: bensKey, start: `${dayIn(0)}T23:59`, length: 30 })).startsWith("refused: That is too soon for the time to be booked and paid for.") && said(await keep({ person: bensKey, start, length: 5 })) === `refused: ${KEPT_WORDS.notALength}` && (await keptOf()).length === 0);
         // Ben has the app on a phone (a made-up registration): what is written for it is looked at below.
         const { phoneProbe } = await import("./phone-probe");
@@ -362,8 +370,21 @@ async function main() {
         check("another host cannot remove it", said(await post(olga, "kept-remove", { id: kept.id })) === `refused: ${KEPT_WORDS.notThere}` && (await keptOf())[0]?.endedAt === null);
         check("removed: the website's sentence; it is off her list, and Ben was told once", said(await post(maya, "kept-remove", { id: kept.id })) === KEPT_WORDS.removed && (await keptOf())[0]?.endedHow === "removed" && (await read(maya)).kept.list.length === 0 && (await told("removed")) === 1);
         const wrote = await bensPhone.wrote();
+        const handedRemoved = await bensPhone.sent();
         const removedLeads = wrote[1] ? await bensPhone.opened(wrote[1].id) : null;
-        check("Ben's phone is told once more; the first notification now leads nowhere, the second to her page", wrote.length === 2 && wrote[1].variant === "kept_removed" && (await bensPhone.opened(keptNotice.id)) === null && JSON.stringify(removedLeads) === JSON.stringify({ screen: "host", handle: `ac${RUN}maya` }), JSON.stringify(removedLeads));
+        check("Ben's phone is told once more, again \"Connect has written to you.\" and nothing more; the first notification now leads nowhere, the second to her page", wrote.length === 2 && wrote[1].variant === "kept_removed" && handedRemoved.join("|") === "Connect has written to you." && (await bensPhone.opened(keptNotice.id)) === null && JSON.stringify(removedLeads) === JSON.stringify({ screen: "host", handle: `ac${RUN}maya` }), `${handedRemoved.join("|")} ${JSON.stringify(removedLeads)}`);
+        // Maya keeps another time for Ben and removes it. Before his phone is told, Ben blocks her. (The block is
+        // written straight into the database and taken away again: only what his phone is told is looked at here.)
+        const keptAgain = said(await keep({ person: bensKey, start: `${dayIn(6)}T10:00`, length: 30 }));
+        await bensPhone.sent();
+        const second = (await keptOf()).find((one) => one.endedAt === null);
+        const removedAgain = said(await post(maya, "kept-remove", { id: second?.id }));
+        await db.insert(schema.blocks).values({ blockerId: ben.id, blockedId: maya.id });
+        const handedAfterBlock = await bensPhone.sent();
+        const unsent = (await bensPhone.wrote()).find((one) => one.eventKey === `kept-time:${second?.id}:removed`);
+        const unsentLeads = unsent ? await bensPhone.opened(unsent.id) : "no notice was written";
+        check("a removal his phone had not been told about when he blocked her is never sent, and leads nowhere", keptAgain === KEPT_WORDS.kept && removedAgain === KEPT_WORDS.removed && unsent?.variant === "kept_removed" && handedAfterBlock.length === 0 && unsent.status === "not_wanted" && unsentLeads === null, `${keptAgain} / ${removedAgain} / ${handedAfterBlock.join("|")} ${unsent?.status} ${JSON.stringify(unsentLeads)}`);
+        await db.delete(schema.blocks).where(and(eq(schema.blocks.blockerId, ben.id), eq(schema.blocks.blockedId, maya.id)));
         await bensPhone.remove();
         check("removing it again, or one that never was: refused", said(await post(maya, "kept-remove", { id: kept.id })) === `refused: ${KEPT_WORDS.notThere}` && said(await post(maya, "kept-remove", { id: randomUUID() })) === `refused: ${KEPT_WORDS.notThere}` && said(await post(maya, "kept-remove", {})) === `refused: ${CALENDAR_WORDS.needsAll}`);
       }

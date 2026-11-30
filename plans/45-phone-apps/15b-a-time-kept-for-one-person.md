@@ -191,8 +191,9 @@ his card, the app says she is no longer keeping the time and does not ask for th
   the request. The id alone decides the time and the length.
 - `src/app/api/app/bookings/[id]/[step]/route.ts`: refuses to open the card sheet once the
   kept time is over, with the same sentence the screen shows.
-- `src/lib/home/words.ts`: Home's two sentences for such a booking, "card details needed to
-  book it" and "not booked".
+- `src/lib/app-door/home.ts`: the app's Home has its own sentences for such a booking, "card
+  details needed to book it" and "not booked". (First built in `src/lib/home/words.ts`, which
+  the website shares; moved after Astra's look, below.)
 - The notifications: `src/lib/notifications/phone-words.ts`,
   `src/lib/notifications/phone-notices.ts`, `src/lib/booking/kept-times.ts`,
   `src/lib/booking/bookings.ts`.
@@ -220,3 +221,67 @@ by the check scripts.
 **The builder's choices (small, unconfirmed):** the person is told on the phone with the plain
 sentence "Connect has written to you", which names neither the host nor the time; a kept time
 that was removed leads to the host's page.
+
+## Astra's look at the code (30 November 2026)
+
+Astra read the finished code and said "ready with changes": the booking itself is sound, three
+things had to be put right, and some checks were too weak. What was taken, and what was not:
+
+**Taken, the three that had to be put right**
+
+1. *A notification could still reach someone after a block.* Maya removes the time she kept for
+   Ben. A moment later, before his phone has been told, Ben blocks Maya. His phone was still
+   told, and touching the notification still led to Maya's page. Now the app looks afresh just
+   before it sends and again when the notification is touched. "It is no longer kept" is only
+   sent while the two may still act with each other. "A time was kept for you" is only sent
+   while Ben could really book it, by the same rule Maya's page uses, so it also stays silent
+   if Maya has hidden her page or no longer offers that length. "The time you kept was booked"
+   to Maya gets the same look (`src/lib/notifications/phone-notices.ts`).
+2. *Home still asked for a card after the host removed the time.* Noor removes the time she
+   kept for Kira while Kira is about to enter her card. Kira's request page was right, but her
+   Home in the app still said "card details needed to book it". Now it says "the host is no
+   longer keeping this time, so it cannot be booked". The first build had also changed the
+   website's Home for every such booking, which nobody asked for: the website's file
+   (`src/lib/home/words.ts`) is back exactly as it was, and the app chooses these sentences
+   itself (`src/lib/app-door/home.ts`).
+3. *A kept booking that ended said the host never answered.* Kira does not finish the card
+   step in time. Her request page in the app said "This request ended without an answer",
+   although Noor had said yes by keeping the time. It now says "This call was not booked.",
+   with the reason under it as before (`src/lib/app-door/booking.ts`).
+
+**Taken, the smaller ones**
+
+- The mark the app is sent for a person (so that Maya can choose Ben without his account id
+  travelling) is no longer made if the server's secret is missing; before, it would quietly
+  have been made with an empty one (`src/lib/app-door/calendar.ts`).
+- The check of a host's page counted its fields without the new box, and would have failed for
+  every visitor. It now counts the box and checks that someone who is not signed in gets none
+  (`scripts/app-hosts-check.ts`).
+- The check "another host cannot use Maya's choice for Ben" proved little, because Ben had
+  never been Olga's customer. Now Ben has had a call with both, each host is sent her own
+  choice for him, neither can use the other's, and no account id is anywhere in either
+  calendar answer (`scripts/app-calendar-check.ts`).
+- The same script now really hands the "no longer kept" notification to the stand-in for
+  Ben's phone and reads its sentence, and has the case from point 1: Ben blocks Maya between
+  the removal and the sending, nothing is sent, and touching it leads nowhere.
+- The booking check now sends a different length with the kept time (15 minutes for a time of
+  30) and checks that the call is 30 minutes long; it asks for the exact sentence when Kira is
+  busy at that time herself; it reads Kira's Home again after Noor removed the time; and it
+  checks the new sentence of point 3 (`scripts/app-booking-check.ts`).
+
+**Left out, on purpose**
+
+- *An eleventh kept time through the app.* Maya may keep ten times at once. The app calls the
+  website's own function, and the website's own check (`kept-time-check`) already tries the
+  eleventh.
+- *A person who has to confirm their ID first.* Both people in the new booking checks start
+  with a confirmed ID. Coming back from the ID check is the same path as for any call, and
+  the website's own check covers it.
+- *Reading both people's Calls and Home, and the host's waiting list, after a booking.* Not
+  taken in this round. The hosts in that script never sign in, so their Home cannot be read
+  there as it stands.
+
+**Checked after these changes:** the type check, the lint of the changed files and the unit
+tests (1413) pass. The three check scripts were changed but not run by the builder: they need
+the shared test website, and the reviewer runs them. The numbers of checks named under "As
+built" are from before these changes.

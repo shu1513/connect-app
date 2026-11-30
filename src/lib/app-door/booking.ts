@@ -204,7 +204,9 @@ export async function bookingPageFor(person: { id: string; paused: boolean }, bo
     hostHandle: withheld ? null : found.hostHandle,
     stage: booking.stage,
     // Past the card step's time: said as it is, in place of "enter your card".
-    stageWords: withheld ? REQUEST_WORDS.noLongerAvailable : tooLate ? REQUEST_WORDS.cardTooLate : stageWords({ ...booking, keptOver: found.keptOver }, role),
+    // A booking of a kept time that ended at its card step was not left unanswered (the host had said yes by keeping
+    // the time): it "was not booked", with the reason under it.
+    stageWords: withheld ? REQUEST_WORDS.noLongerAvailable : tooLate ? REQUEST_WORDS.cardTooLate : mine && booking.keptTimeId && booking.stage === "ran_out" ? REQUEST_WORDS.keptNotBooked : stageWords({ ...booking, keptOver: found.keptOver }, role),
     reason: withheld ? null : endedWords(booking, role),
     startsAt: booking.startsAt.toISOString(),
     minutes: booking.lengthMinutes,
