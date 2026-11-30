@@ -538,6 +538,10 @@ step gets a picture. Pictures stay outside the repository (it is public). A step
 done when its picture is there **and** the named proof holds: a row in the database, or a
 check script that is green on that day's code.
 
+**For steps 18 and 19** the test accounts have no take-back and no bank dispute of their
+own. `scripts/walk-fixtures.ts` writes them for the test host and the test customer on the
+checking database, and takes exactly those away again with `--remove`.
+
 **On every screen, in every sitting,** the walker also looks for the four things of step 2
 (two wordings for one thing, a dead end, a button that does nothing while it waits, an
 error nobody can act on) and writes each one down.
@@ -696,6 +700,9 @@ step once more; the deletion switch in step 22; and the sweep once more, with pa
 two operations in its list.
 
 ### 4. The list for the founder, brought up to date
+
+*(This is the list as it stood before parts 19 to 19c were merged. The list as it stands with
+every part merged is the last section of this plan, and replaces this one.)*
 
 In the order each point unblocks things. *Who* says who can do it.
 
@@ -866,7 +873,8 @@ two. The next run's numbers are written here when it is made.
 **Not walked on a phone yet:** the screens of part 16b (money owed back) and part 16c (a bank
 dispute) have never been opened on a phone; they were checked only through the app's
 addresses. Part 16 was not looked at on the iPhone, and part 17b not either. The walk of
-section 3 is still to do, and "On the phones" is written after it.
+section 3 is still to do, and "On the phones" is written after it. *(Later the same day both
+were walked on the Android test phone: see "As walked" at the end.)*
 
 **The files.**
 
@@ -924,8 +932,10 @@ the app was changed.
   Ben's two amounts. Everything else on that screen must stay as it was, for all three people.
 - *The record* has part 19's paragraph.
 
-Parts 19b and 19c are still not on `main`: their paragraph in the record, and step 23 of the
-walk, still wait. Their plans on `main` name no new address for the app; if one is added
+*(Since merged: pull requests 155 and 157. Their paragraphs are in the record, and nothing of
+the walk waits for a part any more; see the end of "As walked".)* When this was written, parts
+19b and 19c were not on `main`: their paragraph in the record, and step 23 of the walk, still
+waited. Their plans on `main` name no new address for the app; if one is added
 after all, the test on GitHub fails until the list has it.
 
 ## Astra's look at the code (30 November 2026): "ready with changes", worked in
@@ -974,3 +984,178 @@ in the app was changed. **The changed scripts have not been run again yet.**
    16b and 16c were on neither.
 8. *Smaller:* at its end the sweep now prints each companion script as a line that can be
    run as it stands, with `--payouts` where its cases need it.
+
+### As walked (30 November 2026)
+
+By the reviewer, on the Android test phone, against the test website on that day's `main`.
+Steps 18 and 19 were walked signed in as Hana, the test host, with what
+`scripts/walk-fixtures.ts` wrote into the checking database; its `--remove` took all of it
+away again afterwards. Pictures are kept outside the repository.
+
+**Walked, and as planned.**
+
+- **Step 23, the part that is part 19** (earlier the same day, with the deletion switch on
+  in the checking database only).
+  - The link "Delete my account" is on the Account screen and on the "18 and terms" step.
+    Its label now comes from the server, and it showed for Cory with the switch on.
+  - The screen's sentences were read.
+  - A wrong password was refused: "That password is not right. Nothing was deleted." The
+    database confirmed that nothing had changed.
+  - The right password deleted the account: `deleted_by_owner_at` and `closed_at` are set.
+  - The front screen then said: "Your account is deleted. We have sent you an email that
+    says so." Signing in again was refused.
+  - The wipe itself (part 19c) was not walked: it runs 29 days later. `app-delete-check`
+    proves it.
+- **Step 19, a bank dispute.**
+  - The line at the top of Hana's home screen, "A bank dispute waits for your answer until
+    …", opened the dispute's screen.
+  - "Fight it" asked her to confirm, with "Not now" beside it. After she confirmed: "Saved.
+    Connect sends the bank its record of this payment." and "You chose: fight it." The
+    dispute's row says: choice "fight", chosen as host.
+  - The dispute over a membership's month opened and could be read in full with the apps'
+    memberships switch off.
+  - The line on the home screen then named the second dispute.
+- **Step 18, money owed back.**
+  - The take-back that is "waiting" shows the amount and says that a person at Connect will
+    write. It has no "I think this is wrong" button.
+  - The take-back she was "told" of has the box and the button. With a reason typed, the
+    press answered: "We have your objection. Nothing is taken until a person at Connect has
+    answered you." The row says "objected", with her words.
+  - No row was written for her phone here. The fixture writes the take-back as already
+    told, and so skips the step that writes that row. `app-owed-check` proves that row.
+
+**Found on the walk, for the founder.**
+
+- On the dispute's screen the call's time is in the account's time zone ("2:15 AM EST", a
+  sentence from the server), while "Opened" and "Choose by" are in the phone's own zone
+  ("PST"). Two ways of showing time on one screen.
+
+**Not walked that day; still to do, as section 3 lists.**
+
+- Sittings 1 to 4 and 6 as whole journeys. Each part was walked on Android when it was
+  built, except parts 16b and 16c, which are the two walked above.
+- The iPhone steps: earnings on the iPhone, and the card that needs the bank's approval.
+- "End call now" as the host, with all three choices.
+- The password change with two phones signed in.
+- A customer with a bank dispute being refused a new booking. (`app-booking-check` proves
+  the refusal.)
+- The screen reader.
+
+**Since parts 19b and 19c were merged (pull requests 155 and 157).** Every part of plan 45 is
+on `main` now, so no step of the walk waits for a part any more. What waited, and where it
+stands:
+
+- *Step 23, the request and the lock:* walked (above).
+- *The Account screen and the "18 and terms" step once more:* walked with step 23.
+- *Step 23, the two wipes* (one person with nothing open, one with something open): **can be
+  walked now,** with the dates moved in the checking database and the helper's round run.
+  Not walked yet. `app-delete-check` proves both (230 checks passed, with payouts and real
+  test money at Stripe).
+- *Step 22, the switches one by one, with "Delete my account" among them:* can be walked
+  now. Not walked yet; only the deletion switch was seen, switched on, with step 23.
+- *The sweep once more:* run on the merged code, 72 checks passed.
+
+Everything else that is still to do is the list just above; none of it waits for anything
+but the walker.
+
+## The list for the founder, as it stands with every part merged (30 November 2026)
+
+Every part of plan 45 is merged. This is what stands between this build and the two stores,
+in the order each point unblocks things. *Who* says who can do it. It replaces the list in
+section 4.
+
+1. **The lawyer.** *Who: the founder, with a lawyer. Slow; start now.* Everything is in
+   `docs/for-the-lawyer.md`. These answers hold a store back:
+   - *Deleting an account: sections 4, 30 and 31.* **The "Delete my account" switch stays
+     off until a lawyer has looked at these three sections, and both stores require that
+     button.** They ask, among other things: whether 30 days may be promised; what must be
+     erased after all, and how long each kept thing may stay; how long money that cannot be
+     sent to a deleted host may be kept; whether her payout account and her email address
+     may be kept while something of hers is open; whether an email to support is a fit way
+     to object to a take-back; who carries a debt that begins after she has left (the
+     founder chose: Connect); and whether a bank dispute that arrives after the removal may
+     be answered without the customer's name.
+   - *The privacy page's keeping periods.* The page proposes 30 days for the removal, 3
+     years for reports, pauses and the record of actions, and 7 years for money records.
+     The two long ones are proposals: neither end date is built, nothing reaches them
+     before 2029, and they wait for the lawyer's numbers.
+   - *Someone who comes back with the same email address.* Nothing is built: the address
+     gets a new, empty account. That sheds a stop on new payments, a pause, another
+     person's block, and the histories that count toward a pause. The lawyer is asked
+     whether any of the four may follow a person, and how.
+   - *Legal text in the apps:* how an accepted document may be shown or linked when the app
+     must show nothing about projects and tips. Three places open the website today, the
+     Host Agreement among them; the ID check shows its notice inside the app.
+   - *What an app adds, for the privacy page and the stores' forms:* the phone's address
+     for notifications, the camera and microphone, the connection check that sends the
+     camera's picture, messages between people, the photo sent to checking companies.
+   - *Smaller:* Stripe's own line under the card; whether the law (not only Apple) asks for
+     a filter on messages; whether "cancelled at no charge" is the wording to keep when a
+     customer deletes shortly before a call; the building block with its own licence.
+2. **Which Apple and Google accounts the apps belong to.** *Who: the founder.* A company
+   account or a personal one. A new personal Google Play account must first run a closed
+   test with at least 12 testers for 14 days in a row. A company account does not wait.
+3. **Decisions that cost nothing.** *Who: the founder.*
+   - The position of the memberships switch for the apps before the first review. It is
+     born "off", which is the position with nothing to dispute.
+   - The app's name, icon and opening picture. Today they are stand-ins.
+   - A real support address, and who reads reports and how fast (the stores ask).
+   - Messages and Apple's review: Apple asks for a filter on what people write, and Connect
+     has none. Send it in as it is and say so, switch messages off for the apps for the
+     first review, or have a filter built first.
+   - One finding from the walk: on a bank dispute's screen the call's time is in the
+     account's time zone and the two deadlines are in the phone's own. One way or two?
+   - The small choices the builders made alone, gathered in `docs/module-record.md`: read
+     them once.
+   - Two small proposals left open: showing the last day of the 14 days in the reader's own
+     time (part 13c), and a member's call after the host ended the membership (part 09a).
+4. **Before "Delete my account" is turned on.** *Who: the builder does the work; the founder
+   closes lines and turns the switch.* After the lawyer's look (point 1):
+   - The builder goes once through the older emails that told the founder "this one must be
+     paid by hand" and writes each into the list "Owed by hand". The founder closes the
+     ones already paid, each with a note. An open line that names a person holds that
+     person's removal.
+   - To know before turning it on: a tip's or a contribution's payment that Stripe took for
+     the wrong amount is marked for Connect to settle by hand, and that mark holds the
+     removal of the person's details. **Nothing in the app clears the mark.** Until a way
+     is built, the builder clears it by hand in the database once the founder has settled
+     the payment.
+5. **The rest of the walk.** *Who: the builder and the reviewer; it waits for nobody.* What
+   is still to walk is listed under "As walked": the journeys as wholes, the iPhone steps,
+   the two wipes, the switches one by one, "End call now" as the host, the password change
+   with two phones, and the screen reader.
+6. **A real address for the server,** with the helper and the outside companies' messages
+   reaching it. A test address is enough to begin. *Who: the founder buys it; the builder
+   sets it up.* It unblocks: real phones reaching the server; a store-style build that can
+   sign in; the link that only the real app can open; and with that, proving a TikTok or
+   Instagram account from the app (built then, and shown to Astra again).
+7. **The accounts that cost money or need the founder's own sign-in.** *Who: the founder;
+   nothing is signed up without a yes.* A Google account for Android notifications (free);
+   an account at the service that passes notifications on (free); Apple's developer
+   membership (about $99 a year); a Google Play developer account (about $25, once). *Then
+   the builder:* the apps get their real names and signatures; notifications are switched
+   on (three things together); TikTok and Meta are each asked to approve the real app;
+   Apple Pay and Google Pay can be decided on. **And one thing is still to be built then:**
+   "available now" on a locked phone, as a small part of its own.
+8. **Two real phones, one of each kind if possible.** *Who: the founder and one other
+   person, with the builder's list.* Everything no test phone can show: real cameras and
+   microphones; headphones; a phone call coming in during a call; a weak connection; a
+   locked phone during a call; a notification that really arrives, with its sound; coming
+   back from a bank's approval after the app was closed; whether the connection check says
+   "weak" too often on real Wi-Fi and on a mobile network; that a picture of the call
+   screen is black on an iPhone; the iPhone's screen reader; the home screen's bottom edge
+   on an iPhone.
+9. **The store listings.** *Who: the founder, from the builder's drafts.* Name, pictures,
+   description. The privacy forms (messages count as collected). The page for deleting an
+   account, `/account/delete`: it is built, and it only works for people once the switch of
+   point 4 is on. A way to reach support. The age rating (people write to each other: yes).
+   The notes for the reviewers: live, one-to-one, never recorded; what each switch can turn
+   on; memberships as prepaid talk time; messages are free and a call is what is paid for;
+   how messages are kept safe. A working test account for a customer and for an approved
+   host, on a server that is up.
+10. **Send them in.** *Who: the builder makes the builds; the founder presses.* On that day
+    the app's readers are frozen (`mobile/README.md`), and "an answer may only grow" begins.
+
+**Waiting on the outside, and stopping nothing:** the US Supreme Court's hearing of the
+Apple case in January 2027 (a link from the app to a project's page waits for it; the
+founder said "wait"); a store's yes before tips are switched on in the apps.
