@@ -109,6 +109,10 @@ export async function identityAsideAction(formData: FormData) {
   try {
     const now = await identityState(userId);
     if (!now.passed || now.checkId !== checkId) throw new ProfileError("The identity result changed while you were looking at it. Nothing was changed. Reload the page and check it again.");
+    // A page that is suspended already stays as it is: no second email goes out, and the reason the host was told
+    // stays the earlier one. Staff are told that, so that they write to the host themselves.
+    const [before] = await db.select({ status: schema.hostProfiles.status }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, userId));
+    const told = before?.status === "suspended" ? "The page was suspended already, so the host was not emailed again: write to them that the identity check must be taken again." : "The host was emailed the reason.";
     await decideProfile({ userId, decision: "suspended", by: admin.id, reason: { ruleKey: "impersonation", note: CHECK_BY_SOMEONE_ELSE } });
     await recordAdminAction({ adminId: admin.id, action: "profile suspended", targetUserId: userId });
     const bookings = await endBookingsWords(userId);
@@ -117,10 +121,10 @@ export async function identityAsideAction(formData: FormData) {
     const another = aside > 0 && (await identityState(userId)).passed;
     notice =
       (aside === 0
-        ? "The profile is suspended, and the host was emailed the reason. But the identity check was not set aside: it changed meanwhile. Reload the page and look again."
+        ? `The profile is suspended. ${told} But the identity check was not set aside: it changed meanwhile. Reload the page and look again.`
         : another
-          ? "The identity check is set aside and the profile is suspended. The host was emailed the reason. This person has another passed check, so the check cannot be taken again yet: reload the page, look at the name on it, and press the button again if it is not the person customers see."
-          : "The identity check is set aside and the profile is suspended. The host was emailed the reason. The check can be taken again; approve the page once the person customers see has passed it.") + bookings;
+          ? `The identity check is set aside and the profile is suspended. ${told} This person has another passed check, so the check cannot be taken again yet: reload the page, look at the name on it, and press the button again if it is not the person customers see.`
+          : `The identity check is set aside and the profile is suspended. ${told} The check can be taken again; approve the page once the person customers see has passed it.`) + bookings;
   } catch (error) {
     notice = problem(error);
   }

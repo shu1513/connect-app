@@ -95,7 +95,7 @@ export const REPORT_PICTURE_DAYS = 30;
 
 export const REPORT_PICTURE_WORDS = {
   title: "Add a picture (optional)",
-  words: `You can add one picture to this report, for example a screenshot. Only Connect's team sees it. It is deleted ${REPORT_PICTURE_DAYS} days after we close the report. You can also come back to this page and add it later, while the report is open.`,
+  words: `You can add one picture to this report, for example a screenshot. Only Connect's team sees it. It is deleted ${REPORT_PICTURE_DAYS} days after we close the report.`,
   choose: "The picture (JPEG, PNG or WebP, up to 10 MB)",
   button: "Add the picture",
   added: "Your picture was added to this report. Only Connect's team sees it.",

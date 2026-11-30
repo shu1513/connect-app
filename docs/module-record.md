@@ -7432,8 +7432,8 @@ one was opened for it in Stripe's test area, the way `abroad-check` opens its ow
   logged in, a stranger, the reported person, the reporter and an admin without the second
   step cannot load the picture, staff can, and staff's card shows it; and a report sent the
   phone app's way answers with the button and the report's page.
-- Grown: `scripts/stand-in-check.ts`, 141 checks after Astra's three rounds (133 before them,
-  100 before this part), "All checks passed." New parts
+- Grown: `scripts/stand-in-check.ts`, 142 checks after Astra's three rounds and the review of
+  the pull request (133 before them, 100 before this part), "All checks passed." New parts
   10 and 11, with staff's buttons pressed through the page's own forms: an account taken off
   (the photo from it goes, the host is emailed, the last one hides the page, nothing moves by
   itself); the box before the identity check (without the tick nothing starts and nothing is
@@ -7573,6 +7573,28 @@ Checks after this change: `stand-in-check`, 141 checks (one new: an approval fro
 does not name the ID result is refused), "All checks passed." Unit tests: 103 files, 1,556
 tests. Lint and the type check are clean.
 
+**The review of pull request 166 (30 November 2026).** CodeRabbit had reached its limit, so a
+separate run of Claude Fable 5.2 read the whole diff in its place: "nothing blocking", three
+small points. Each was read against the code. All three taken:
+
+- *Staff were told "The host was emailed the reason" when no email went out.* True: a page that
+  is suspended already gets no second email, and keeps the reason it was given then. When "The
+  ID check was done by someone else" is pressed for such a page, staff are now told that the
+  host was not emailed again, and to write to them that the check must be taken again. (The
+  same holds for the second press when a person had passed twice.)
+- *The link to Stripe led to its test area for a restricted live key.* The link counted only a
+  key that starts with "sk_live_" as live; the app itself takes every key that is not a test
+  key. The link now goes by the same rule.
+- *"You can also come back to this page and add it later" had no way back.* Nothing on the
+  website links to a report's page after the thank-you. The sentence is gone. (Someone who
+  reported in the phone app still reaches the page through the app's button.)
+
+Checks after these changes, each "All checks passed.": `stand-in-check` (142, one new: the
+second press on a page that is suspended already says that no second email went out),
+`report-picture-check` (46). Unit tests: 103 files, 1,557 tests. Lint and the type check are
+clean. Main was merged in first (1857ef84); it brought no migration, and 0081 is still the
+next number. Nothing in `mobile/` was touched.
+
 **Check scripts that had to follow.** `agreements-check` named the first version by its date in
 several places and now asks which version is in effect. `app-booking-check` sends the tick.
 `app-room-check` and `app-conversations-check` expect the new part of the thank-you.
@@ -7597,6 +7619,9 @@ were not run again: this part does not change what they exercise.
   picture, and no checking service sees it. Staff can only close the report and let the 30
   days run. For the lawyer.
 - The reporter cannot remove or replace a picture once it is added.
+- After the thank-you, nothing on the website leads back to a report's page: a reporter who
+  closes it and wants to add a picture later needs the page's address. A list of one's own
+  reports is not built.
 - A look by staff at a report's picture is not written into the admins' record, and there is
   no list of closed reports: a closed report's picture is reached by its address only.
 - A page hidden by "Take this account off this profile" keeps its booked calls, memberships

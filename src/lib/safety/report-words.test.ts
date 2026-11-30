@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { NO_PICTURE_REASONS, REPORT_PICTURE_DAYS, REPORT_PICTURE_WORDS, reportedBackWords, reportNotice, takesPicture } from "./report-words";
-import { STAND_IN_WORDS, standInReferenceOf, standInReviewReason, stripeIdentityUrl } from "./stand-in-words";
+import { isLiveKey, STAND_IN_WORDS, standInReferenceOf, standInReviewReason, stripeIdentityUrl } from "./stand-in-words";
 
 // plans/62-stand-in-hosts.md, part 2.
 describe("the one picture a reporter may add", () => {
@@ -24,6 +24,8 @@ describe("the one picture a reporter may add", () => {
   it("staff's link to an identity check leads to Stripe's own dashboard: its test area unless the key is a live one", () => {
     expect(stripeIdentityUrl("vs_1Abc", false)).toBe("https://dashboard.stripe.com/test/identity/verification-sessions/vs_1Abc");
     expect(stripeIdentityUrl("vs_1Abc", true)).toBe("https://dashboard.stripe.com/identity/verification-sessions/vs_1Abc");
+    // A restricted live key is a live key too; no key at all, and a restricted test key, are not.
+    expect([isLiveKey("sk_live_1"), isLiveKey("rk_live_1"), isLiveKey("sk_test_1"), isLiveKey("rk_test_1"), isLiveKey(undefined), isLiveKey("")]).toEqual([true, true, false, false, false, false]);
   });
 });
 
