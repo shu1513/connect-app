@@ -143,7 +143,9 @@ company yet.
   calls and money, refund requests, reports, identity-check results, blocks)? Which must be
   wiped, and how soon? May Connect keep enough about someone it removed for breaking the
   rules to stop them signing up again?
-- **The list of what deleting wipes and keeps** (new, plan 45, part 19c; not built). The
+- **The list of what deleting wipes and keeps** (new, plan 45, part 19c; built on 30 November
+  2026 behind the switch that is off: what the build really does, and the questions that go
+  with it, are in section 31). The
   builder wrote a first version, group by group: erased, kept without anything that says who,
   or kept for a reason and a time. It needs a lawyer's decision line by line. The builder's
   own first values: everything is wiped within 30 days of the request, **with three kinds of
@@ -1179,3 +1181,139 @@ must be done to reach the person?**
 **The 25-cent charge.** A collection the helper starts after 12 months for an OPEN account
 still takes the usual charge (section 22). Only a closed or deleted account's collection is
 free of it. A collection that was accepted before she deleted keeps the charge it had.
+
+## 31. Removing a person's details after they deleted their account (new, plan 45 part 19c, 30 November 2026)
+
+Built, behind the switch that is off (`plans/45-phone-apps/19c-wiping-an-account.md`; the code
+is `src/lib/profiles/wiping.ts`). The founder turns the switch on only after a lawyer has
+looked at this section and at sections 4 and 30. What the build does, and what we ask:
+
+**When.** Ben deletes his account on 1 December. His screen and his email promise: "Within 30
+days we remove your name, your email address, your photo, your sign-ins and what you wrote."
+The app's helper looks once a day, and takes his account from 29 days after the deletion, so
+that the first removal always starts inside the 30 days. **Is 30 days a period Connect may
+promise, and is it short enough for the two app stores ("reasonably quick")?**
+
+**What is removed at that first round, always.** His sign-ins, password and two-step secret;
+his photo and the tries at taking one; a host's page (the handle, the words about her, the
+price, the languages), her hours and time off, her offer of a membership, her social accounts;
+follows and suggestions in both directions; notes a host wrote about him and notes he wrote
+as a host; blocks he made; the messages he wrote to a host or a customer; messages "From
+Connect" to him; requests that never became a call, with their card references; invitations
+never accepted; the note he typed when booking a call; the texts of refund requests and their
+answers (the amounts stay); the name on his ID; his project's name, words, posts and
+pictures. Emails: every email to his address, and every email to somebody else that is filed
+under the number of a record of his (a booking, a call, a membership, a refund, a dispute, a
+take-back), are emptied the way emails are emptied after two years: that one was sent, its
+kind and its date stay, its text and address go. A message "From Connect" to somebody else
+that is filed under such a record reads "This message was removed." afterwards.
+
+**What is kept while something is open, and only then.** If money of his or a bank dispute is
+still open on day 30, three things are kept until it is closed: his name and email address;
+the records of that one payment or call (the booking note, the refund texts, the proof sent
+to the bank, the emails filed under it); and, for a host with an open bank dispute, her shown
+name, because the proof names her by it. Each case lets go by itself: when the dispute over
+one call closes, that call's records go at the next daily round, whatever else is open. "Open"
+means: a payment not finished (a hold, a refund on its way), a host's earnings not yet sent
+to her (any cent), a collection Stripe has not answered, money a host owes back that is not
+settled, a bank dispute, a refund request with no answer, a membership month not finished, a
+request to cancel a membership within 14 days that is on record and not settled, a line on
+the founder's list "Owed by hand" that names the person, and what the helper still has to
+write down after a refund or a lost dispute.
+
+- A person with a long bank dispute, or a host whose payout account was never finished and
+  who is owed $40, keeps their name and address longer than 30 days, possibly for a long
+  time. The screen says so before the press ("If money of yours or a bank dispute is still
+  open then, we keep your name, your email address and the records of that payment until it
+  is closed, and remove the rest."). **Is that acceptable, and is there a longest time after
+  which the rest must go whatever is open?**
+- The builder's choice: a case about a payment keeps the details of **both** people of that
+  payment, where the case could still need to reach either or needs the payment's records.
+  Ben's refund was given after Maya had collected, and Maya now owes money back: while her
+  take-back is not settled, Ben's name and address are kept too, and so are that call's
+  records, although the money in question is hers. A host's unsent earnings and a line "Owed
+  by hand" keep only the person they belong to. **Is keeping the customer's details for the
+  host's take-back on his payment covered by "money of yours or a bank dispute", or must the
+  sentence, or the rule, change?**
+- A membership month that a lost bank dispute froze for good does not count as open: the bank
+  took the payment back and nothing more is paid. **Right?**
+
+**What is kept whatever is open, for a time the privacy page names.** (1) Records of calls and
+payments, without the name: the rows stay and point to an emptied account ("A deleted
+account"). (2) Reports made by or about the person, with what they captured at the time,
+which can include a booking note and messages. (3) A picture that was removed and reported (a
+host's photo or a diary picture), with its bytes and the post as it was. (4) The founder's
+record of actions, with any words typed into it (a pause's reason is one). (5) "Do not email
+this address", kept as the address itself. (6) Acceptances of the legal documents: which
+document, which version, when. (7) Ratings: the rows stay as they are, stars included; a
+closed account's rating already does not count, so nobody's average moves a second time, and
+nothing can be worked out from a change. (8) That the account is closed, was deleted by its
+owner, and was paused or not (the typed reason of a pause is removed from the account).
+
+- **Which of these must be erased after all, which may be kept, and for how long each?** The
+  privacy page proposes 3 years for reports, pauses and the record of actions, and 7 years for
+  money records. **Neither end date is built:** nothing reaches them before 2029, and they
+  wait for the lawyer's numbers.
+- **May the ratings a deleted person gave, and those they received, stay as rows that point
+  to an account with no name?**
+- **May "do not email this address" keep the address in readable form, or must it be kept in a
+  form that can only be matched?** (Readable today.)
+- **How long are acceptances of the legal documents kept?**
+- The ID check: the name is removed at once and the whole row once Stripe has confirmed that
+  its pictures are removed; "passed, on this date" is **not** kept. **Must a host's age check
+  stay provable after she has left?**
+
+**What the other person still sees.** Maya's past calls with Ben say "A deleted account" from
+the moment his name is removed (not from the moment he deleted: until then he reads like any
+closed account). What Maya wrote to Ben in a conversation stays hers until its twelve months
+are over; what Ben wrote is gone. **May the other person keep reading their own side, and is
+"from the removal on" early enough for the name?**
+
+**Outside companies.** Stripe is asked for two things, and the app waits for Stripe's own
+confirmation before it calls anything finished: the customer record with its saved cards is
+deleted, and everything an ID check collected is removed (Stripe says this can take days). The
+customer record is kept while a payment of his as a customer is not finished. A host's payout
+account at Stripe is left open (section 30). Nothing is asked of the email service or the video
+service; the privacy page names them. **Is asking Stripe enough, and must the email and video
+services be asked too?**
+
+**Copies that held details and are now emptied for everyone, deleted account or not.** The raw
+copy of every message Stripe sends is emptied as soon as the message has been handled (its
+number and kind stay, so a repeat is still recognised); the copies handled before this build
+are emptied once. The raw copies of what the video service sent about a person in a call are
+emptied when that person's details are removed; the times a call's charge is counted from are
+kept apart and stay.
+
+**A bank dispute that only arrives after the details are removed.** A customer's bank disputes
+a payment two months after his details were removed. The proof Connect sends then has no name
+and no email address of his, neither in the letter nor in Stripe's two named fields, and says
+"The customer deleted their Connect account on [day]; Connect no longer holds their name or
+email address." For a host whose name is removed the proof says "the host". What stands in a
+removed name's place is never sent as a name. **Is a proof without the customer's name
+acceptable, or must the name and address be kept, apart and for this use only, for as long
+as a bank can still dispute a payment (about 120 days, sometimes more)?** If they must be
+kept, the answer in the code is one number: the removal waits longer.
+
+**The yearly clean-up of refund texts is unchanged.** The Privacy Policy (section 7) promises
+that the texts of a refund request and its connection summary are removed after one year,
+also from the emails that quoted them, with no exception. So a request or a bank dispute that
+is still open after a year is answered without those texts. **Should an open request or
+dispute keep its texts until it is closed?** If so, the policy, the clean-up and its check
+change together.
+
+**Coming back with the same email address.** The made-up address frees the real one, and it
+gets a new, empty account. Nothing is built to recognise a returning person. Four things a new
+account sheds, each asked by itself: **(1)** a stop on new payments (while a bank dispute of
+theirs is open, or after one they won against Connect's proof); **(2)** a pause of the
+account; **(3)** a block another person made against them, which is that person's wish not to
+be reached; **(4)** the histories that count toward a rule (reports and low ratings toward a
+pause by the app, a customer's recent calls toward the guard of "End call now"). The draft
+Terms forbid getting round a pause or a block. **May any of the four follow a person to a new
+account, in what form, and how would each be lifted there? May reports and pauses be used to
+recognise a returning person at all?**
+
+**The last email.** When nothing is kept for a case any more and Stripe has confirmed, the
+name and the address are replaced, and one email goes to the address as it was: "Your details
+have been removed from Connect", with what was removed, what is kept, and the reference. Its
+own stored copy is emptied once it is sent. **Is one email at the end what the stores' rule
+("tell the person when it is done") asks for, also when the end is months after the request?**

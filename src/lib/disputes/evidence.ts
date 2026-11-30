@@ -6,6 +6,7 @@
 import { and, asc, eq, inArray, isNotNull, lt, ne } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { DOCUMENTS, isDocumentName } from "@/legal/versions";
+import { DELETED_NAME, DELETED_PROJECT } from "@/lib/profiles/wiped-names";
 import { isAnswered } from "@/lib/refunds/requests";
 import type { Owner } from "./record";
 import type { ProofFacts, Visit } from "./proof";
@@ -70,11 +71,22 @@ async function earlierPaymentsOf(reader: Reader, customerId: string, before: Dat
 
 /** Everything the app has on record about a disputed payment, read now. Null when the record is not there. */
 export async function gatherFacts(reader: Reader, dispute: { stage: string; reason: string; amountCents: number; hostId: string; customerId: string }, owner: Owner): Promise<ProofFacts | null> {
-  const [customer] = await reader.select({ name: schema.user.name, email: schema.user.email, since: schema.user.createdAt }).from(schema.user).where(eq(schema.user.id, dispute.customerId));
-  const [host] = await reader.select({ name: schema.user.name }).from(schema.user).where(eq(schema.user.id, dispute.hostId));
+  const [customer] = await reader.select({ name: schema.user.name, email: schema.user.email, since: schema.user.createdAt, deletedAt: schema.user.deletedByOwnerAt, removedAt: schema.user.wipeFinishedAt }).from(schema.user).where(eq(schema.user.id, dispute.customerId));
+  const [host] = await reader.select({ name: schema.user.name, removedAt: schema.user.wipeFinishedAt }).from(schema.user).where(eq(schema.user.id, dispute.hostId));
   const [profile] = await reader.select({ displayName: schema.hostProfiles.displayName }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, dispute.hostId));
   if (!customer || !host) return null;
-  const common = { stage: dispute.stage as Stage, bankReason: dispute.reason, customer, hostName: profile?.displayName ?? host.name, disputedCents: dispute.amountCents };
+  // A person who deleted their account and whose details are removed (plans/45-phone-apps/19c): what stands in a
+  // removed name's place is never sent as a name. Each of the two is judged by themselves. A customer's name and
+  // address go together, last of all. A host's shown name is kept while a dispute of hers was open at the removal,
+  // and is then still in her profile; once it is cleared there, the proof says "the host".
+  const hostName = profile ? (profile.displayName === DELETED_NAME ? null : profile.displayName) : host.removedAt ? null : host.name;
+  const common = {
+    stage: dispute.stage as Stage,
+    bankReason: dispute.reason,
+    customer: customer.removedAt ? { deletedOn: customer.deletedAt ?? customer.removedAt } : { name: customer.name, email: customer.email, since: customer.since },
+    hostName,
+    disputedCents: dispute.amountCents,
+  };
 
   if (owner.kind === "payment") {
     const [row] = await reader.select({ payment: schema.payments, call: schema.calls }).from(schema.payments).innerJoin(schema.calls, eq(schema.calls.id, schema.payments.callId)).where(eq(schema.payments.id, owner.id));
@@ -168,7 +180,8 @@ export async function gatherFacts(reader: Reader, dispute: { stage: string; reas
       tip: row.contribution.kind === "tip",
       monthly: row.contribution.kind === "monthly",
       number: row.payment.number,
-      projectName: row.project,
+      // The name of a project whose host's details are removed is gone: the proof then says "a project".
+      projectName: row.project === DELETED_PROJECT ? null : row.project,
       callStartsAt: row.callStartsAt,
       agreedAt: agreement?.agreedAt ?? null,
     },

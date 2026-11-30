@@ -450,7 +450,8 @@ export async function retrySavedStripeEvents(now: Date): Promise<void> {
   for (const saved of waiting) {
     try {
       await handleStripeEvent(JSON.parse(saved.payload));
-      await db.update(schema.stripeEvents).set({ processedAt: new Date() }).where(eq(schema.stripeEvents.id, saved.id));
+      // Its text goes in the same write that marks it handled (plans/45-phone-apps/19c): its number and kind stay, so a repeat is still recognised.
+      await db.update(schema.stripeEvents).set({ processedAt: new Date(), payload: "" }).where(eq(schema.stripeEvents.id, saved.id));
     } catch (error) {
       log(`could not handle saved Stripe message ${saved.id}; will retry`, error);
     }

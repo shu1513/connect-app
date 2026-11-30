@@ -35,7 +35,7 @@ function Parts({ parts }: { parts: Part[] }) {
  * gate is the page's own, and wider than the rest of the site's: someone who has not accepted the
  * newest terms, someone who never finished "18 and terms", and a paused account can all delete.
  *
- * The sentences it shares with the phone app come from one file (delete-words.ts). The two about
+ * The sentences it shares with the phone app come from one file (delete-words.ts). The three about
  * projects, contributions and tips are written here, and in no file the app's door reads.
  *
  * While the founder's switch is off the page is not there.
@@ -67,12 +67,14 @@ export default async function DeleteAccountPage(props: PageProps<"/account/delet
 
   const problem = readNotice(HERE, await props.searchParams);
   const { contributions, projects } = schema;
-  const [what, password, [supports], [project]] = await Promise.all([
+  const [what, password, [supports], [project], [everHadProject]] = await Promise.all([
     whatDeletingDoes(person.id),
     hasPassword(person.id),
     // Website only: anything the person gives or is given that has not ended, and a host's project that is running.
     db.select({ id: contributions.id }).from(contributions).where(and(or(eq(contributions.hostId, person.id), eq(contributions.contributorId, person.id)), isNull(contributions.endedAt))).limit(1),
     db.select({ id: projects.id }).from(projects).where(and(eq(projects.hostId, person.id), isNull(projects.endedAt))).limit(1),
+    // Website only, too: a host who ever had a project reads what becomes of it when her details are removed (part 19c).
+    db.select({ id: projects.id }).from(projects).where(eq(projects.hostId, person.id)).limit(1),
   ]);
   const earnings = earningsSentence(what, formatMoney);
   const field = "mt-1 w-full rounded border border-neutral-400 bg-transparent px-3 py-2";
@@ -119,6 +121,7 @@ export default async function DeleteAccountPage(props: PageProps<"/account/delet
         {[...generalSentences(what), ...W.wiped].map((sentence) => (
           <li key={sentence}>{sentence}</li>
         ))}
+        {everHadProject && <li>Your project&apos;s name, posts and pictures are removed. Contributions that were paid are kept as payment records.</li>}
       </ul>
 
       {problem && (

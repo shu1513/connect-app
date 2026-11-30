@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { DELETE_WORDS, deletedEmail } from "./delete-words";
+import { DELETE_WORDS, deletedEmail, removedEmail, WIPE_FROM_DAYS, WIPE_WITHIN_DAYS } from "./delete-words";
 
 describe("the sentences about deleting an account, as the website and the app both say them", () => {
   it("the file names nothing the apps do not have: no project, contribution, diary or tip, anywhere in it", () => {
@@ -35,6 +35,29 @@ describe("the sentences about deleting an account, as the website and the app bo
   it("the cards and the payout account are kept apart, and a host is told how to object later", () => {
     expect(DELETE_WORDS.wiped).toContain("Your saved cards are removed at Stripe. A payout account at Stripe stays open, so that money can still reach you.");
     expect(DELETE_WORDS.objectLater("support@connect.example")).toBe("After deleting you can still tell us that you think a take-back is wrong: write to support@connect.example from the account's email address.");
+  });
+
+  it("what is removed and when: the sentences say what the helper's round does, and the number is the server's own", () => {
+    expect(WIPE_WITHIN_DAYS).toBe(30);
+    // The round runs once a day, so it starts a day early: the promise is "within", not "after".
+    expect(WIPE_FROM_DAYS).toBe(29);
+    expect(DELETE_WORDS.wiped).toEqual([
+      "Within 30 days we remove your name, your email address, your photo, your sign-ins and what you wrote.",
+      "If money of yours or a bank dispute is still open then, we keep your name, your email address and the records of that payment until it is closed, and remove the rest.",
+      "Records of calls and payments are kept without your name. Reports, and a picture we had to remove and report, are kept for as long as the privacy page says.",
+      "Your saved cards are removed at Stripe. A payout account at Stripe stays open, so that money can still reach you.",
+      "An email tells you when your details are removed.",
+    ]);
+  });
+
+  it("the last email: the details are removed, what is kept, and the same reference; it names nobody", () => {
+    const email = removedEmail({ reference: "account-123", supportEmail: "support@connect.example" });
+    expect(email.subject).toBe("Your details have been removed from Connect");
+    expect(email.text.startsWith("Hello,\n\n")).toBe(true);
+    expect(email.text).toContain("We have now removed your details: your name, your email address, your photo, your sign-ins and what you wrote.");
+    expect(email.text).toContain("What is kept: records of calls and payments, without your name");
+    expect(email.text).toContain("name this reference: account-123");
+    expect(email.text).toContain("support@connect.example");
   });
 
   it("the support address is the one it is handed, wherever it is said", () => {
