@@ -5,7 +5,8 @@ import { switchesForApps } from "@/lib/app-door/start";
 import type { AppCardStep, AppNoteSaved } from "@/lib/app-door/types";
 import { accept, BookingError, cardStepOf, decline, finishCardStep, takeBack } from "@/lib/booking/bookings";
 import { gatherRequest } from "@/lib/booking/request-page";
-import { REQUEST_WORDS } from "@/lib/booking/request-words";
+import { keptTimeOver } from "@/lib/booking/kept-times";
+import { REQUEST_WORDS, stageWords } from "@/lib/booking/request-words";
 import { cardStepOpen } from "@/lib/booking/rules";
 import { WAITING_WORDS } from "@/lib/booking/waiting-words";
 import { continueMemberBooking } from "@/lib/membership/member-steps";
@@ -98,6 +99,8 @@ export async function POST(request: Request, ctx: RouteContext<"/api/app/booking
       // No card is asked for on a request that can no longer be sent (the host's account was paused or closed a
       // moment ago, say). The step itself refuses too (`cardStepFor`); here it is said in the page's own sentence.
       if (await detailsWithheld(me, booking)) return refuse("not_valid", REQUEST_WORDS.noLongerAvailable);
+      // Nor for a time the host kept and is no longer keeping: the request can no longer become a call.
+      if (booking.stage === "card" && booking.keptTimeId && (await keptTimeOver(booking.keptTimeId, now))) return refuse("not_valid", stageWords({ ...booking, keptOver: true }, "customer"));
       try {
         const card = await cardStepOf({ bookingId: id, customer: me, now });
         // Past its time the request is over, also before the helper has written that down. (Saying "the card is

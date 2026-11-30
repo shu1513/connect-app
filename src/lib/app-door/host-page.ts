@@ -10,6 +10,7 @@
 import "server-only";
 import { NOW } from "@/lib/booking/now-rules";
 import { REPORT_WORDS } from "@/lib/safety/report-words";
+import { KEPT_WORDS } from "@/lib/booking/kept-words";
 import { lengthWords } from "@/lib/booking/rules";
 import { MEMBER_WORDS } from "@/lib/membership/member-words";
 import { timeWords } from "@/lib/membership/rules";
@@ -69,7 +70,8 @@ export async function hostPageFor(viewer: { id: string } | null, handle: string,
   const profile = await hostProfileFor(switches.memberships === "off" ? null : viewer, handle);
   if (!profile) return null;
   // Never the project: projects are not in the apps, and nothing of one is read for them.
-  const page = await gatherHostPage(viewer, profile, asked, { project: false, membership: switches.memberships !== "off" });
+  // The times she keeps for this viewer are read too (part 15b): a kept time is an ordinary call at her usual price.
+  const page = await gatherHostPage(viewer, profile, asked, { project: false, membership: switches.memberships !== "off", kept: true });
   const { offer, memberView } = page;
   // "Available now" also follows the apps' own switch; memberships follow theirs.
   const now = switches.availableNow ? page.now : null;
@@ -118,6 +120,15 @@ export async function hostPageFor(viewer: { id: string } | null, handle: string,
       starts: closed ? [] : page.starts.map((start) => start.toISOString()),
       noTimes: !closed && page.starts.length === 0 ? ASK_WORDS.noTimes : null,
     },
+    kept:
+      page.keptForViewer.length > 0
+        ? {
+            title: KEPT_WORDS.boxTitle(profile.displayName),
+            words: KEPT_WORDS.boxWords(profile.displayName),
+            book: KEPT_WORDS.book,
+            list: page.keptForViewer.map((kept) => ({ id: kept.id, startsAt: kept.startsAt.toISOString(), length: lengthWords(kept.lengthMinutes) })),
+          }
+        : null,
     membership:
       page.own && (invitedUntil || state || member)
         ? {

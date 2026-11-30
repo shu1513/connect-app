@@ -28,8 +28,10 @@ const page: AppHostPage = {
   confirmId: false,
   now: null,
   ask: { title: "Ask for a call", titleNotNow: "Ask for a call", closed: null, words: "This sends a request.", lengths: [{ minutes: 30, words: "30 minutes, $50.00" }], chosen: 30, starts: ["2026-11-21T20:00:00.000Z"], noTimes: null },
+  kept: null,
   membership: null,
 };
+const keptBox = { title: "Maya has kept a time for you", words: "Nobody else can ask for it.", book: "Book this time", list: [{ id: "0b9c5a52-5a0e-4c0e-9d5e-3f1d2c4b6a71", startsAt: "2026-12-24T09:00:00.000Z", length: "30 minutes" }] };
 
 /** The viewer's own membership with the host, as the page carries it: the way to its screen, and nothing running. */
 const ownMembership = { id: "0b9c5a52-5a0e-4c0e-9d5e-3f1d2c4b6a70", title: "Membership: monthly talk time with Maya", open: "See your membership", invitedUntil: null, state: null, member: null };
@@ -40,6 +42,8 @@ describe("the server's answers for search and a host's page", () => {
     expect(isSearch({ ...found, hosts: [], hint: "Nobody found." })).toBe(true);
     expect(isHostPage(page)).toBe(true);
     expect(isHostPage({ ...page, membership: ownMembership })).toBe(true);
+    expect(isHostPage({ ...page, kept: keptBox })).toBe(true);
+    for (const broken of [undefined, {}, { ...keptBox, list: [] }, { ...keptBox, list: [{ ...keptBox.list[0], id: "not-an-id" }] }, { ...keptBox, book: 3 }]) expect(isHostPage({ ...page, kept: broken })).toBe(false);
     expect(isHostPage({ ...page, membership: { ...ownMembership, state: { status: "paused", words: "Your membership is paused." } } })).toBe(true);
     expect(isHostPage({ ...page, follow: null, now: { lengths: [{ minutes: 15, words: "15 minutes" }], answerMinutes: 2, paid: false, freshSeconds: 90 } })).toBe(true);
     expect(

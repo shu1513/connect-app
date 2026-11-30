@@ -130,6 +130,7 @@ async function main() {
   await db.delete(schema.rateLimit);
   const { CALENDAR_WORDS, CUT_WORDS, cutInvitations, cutMember, cutNeeded, zoneWords } = await import("../src/lib/booking/calendar-words");
   const { momentIn, inZone } = await import("../src/lib/booking/calendar");
+  const { KEPT_WORDS } = await import("../src/lib/booking/kept-words");
   const { setSwitches, switches } = await import("../src/lib/safety/switches");
   const months = schema.membershipMonths;
 
@@ -212,7 +213,7 @@ async function main() {
     check("reading wrote nothing: no calendar was made", (await calendarOf(maya)) === undefined);
     check("no hours yet is said; no time off; none of her own bookings", first.hours.none === CALENDAR_WORDS.noHours && first.hours.list.length === 0 && first.off.list.length === 0 && first.own === null && first.paused === null);
     check("every list of choices is the server's: 72 call lengths in 5-minute steps, three notices, three horizons, five breaks, the time zones", first.choices.lengths.choices.length === 72 && first.choices.lengths.choices.every((one, index) => one.value === (index + 1) * 5) && first.choices.lengths.choices[0].words === "5 minutes" && first.choices.lengths.choices[71].words === "6 hours" && first.choices.notice.choices.map((one) => one.words).join(",") === "1 day,2 days,3 days" && first.choices.horizon.choices.map((one) => one.value).join(",") === "2,4,8" && first.choices.break.choices.map((one) => one.value).join(",") === "2,5,10,15,30" && first.choices.zone.zones.length > 300 && first.choices.zone.zones.includes("UTC") && first.hours.days.join(",") === "Monday,Tuesday,Wednesday,Thursday,Friday,Saturday,Sunday");
-    check("the answer has these parts and no other, and nothing about a time kept for one person", Object.keys(first).sort().join(",") === "choices,hours,intro,off,own,paused,title" && !/kept for|keep a time/i.test(JSON.stringify(first)));
+    check("the answer has these parts and no other; nobody she can keep a time for yet, which is said", Object.keys(first).sort().join(",") === "choices,hours,intro,kept,off,own,paused,title" && first.kept.none === KEPT_WORDS.noPeople && first.kept.people.length === 0 && first.kept.list.length === 0 && first.kept.title === KEPT_WORDS.title);
     check("no \"Members only\" tick for a host who offers no membership", first.hours.membersTick === null);
 
     // ----------------------------------------------------------------------
@@ -330,6 +331,63 @@ async function main() {
       await stripe().paymentIntents.confirm(bensMonth.stripePaymentIntentId!, { payment_method: "pm_card_visa", return_url: "https://example.com/return" });
       if ((await C.syncMonth(bens.monthId, new Date())).status !== "held") throw new Error("A test month could not be held at Stripe.");
       const jays = await J.invite({ hostId: maya.id, customerId: jay.id, now: new Date() });
+      // ---- A time kept for one person (part 15b): Ben and Jay were her customers in a call, Sam was not.
+      {
+        const keptOf = async () => db.select().from(schema.keptTimes).where(eq(schema.keptTimes.hostId, maya.id));
+        const dayIn = (days: number) => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Berlin", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(Date.now() + days * DAY));
+        const start = `${dayIn(5)}T10:00`;
+        const page = (await read(maya)).kept;
+        const bensKey = page.people.find((one) => one.name === ben.name)?.key ?? "";
+        const jaysKey = page.people.find((one) => one.name === jay.name)?.key ?? "";
+        check("she is offered the two people who were her customers in a call, each as a choice that is no account id, with the lengths she offers", page.none === null && page.people.length === 2 && bensKey.length > 20 && jaysKey.length > 20 && bensKey !== jaysKey && !bensKey.includes(ben.id) && page.lengths.map((one) => one.value).join(",") === "15,20,25,30,35,40,45,50,55,60" && page.labels.start === KEPT_WORDS.start("Europe/Berlin"));
+        const keep = (body: Record<string, unknown>) => post(maya, "kept", body);
+        check("a choice she was never sent (a stranger, a made-up one), and a field missing: refused, nothing kept", said(await keep({ person: "not-a-choice", start, length: 30 })) === `refused: ${KEPT_WORDS.notThisPerson}` && said(await keep({ person: bensKey, start })) === `refused: ${CALENDAR_WORDS.needsAll}` && said(await keep({ person: bensKey, start: "soon", length: 30 })) === `refused: ${KEPT_WORDS.noStart}` && (await keptOf()).length === 0);
+        // Olga is a host too, and Ben was her customer in a call as well. Each of the two hosts is sent a choice of her
+        // own for him, and the other's is of no use to her.
+        await db.insert(schema.hostSettings).values({ userId: olga.id, payoutsReady: true }).onConflictDoUpdate({ target: schema.hostSettings.userId, set: { payoutsReady: true } });
+        await talked(olga.id, ben);
+        const mayasAnswer = await get(maya);
+        const olgasAnswer = await get(olga);
+        const olgasKey = (olgasAnswer.json as AppCalendar).kept.people.find((one) => one.name === ben.name)?.key ?? "";
+        check("another host is sent her own choice for the same person, and neither host can use the other's", olgasKey.length > 20 && olgasKey !== bensKey && said(await post(olga, "kept", { person: bensKey, start, length: 30 })) === `refused: ${KEPT_WORDS.notThisPerson}` && said(await keep({ person: olgasKey, start, length: 30 })) === `refused: ${KEPT_WORDS.notThisPerson}` && (await keptOf()).length === 0);
+        // With her own choice Olga is let past "who": she is then refused for the start she typed. (Maya's own choice is used for real below.)
+        check("each can use her own", said(await post(olga, "kept", { person: olgasKey, start: "soon", length: 30 })) === `refused: ${KEPT_WORDS.noStart}`);
+        check("no account id is anywhere in either host's calendar answer", [maya, olga, ben, jay].every((one) => !mayasAnswer.text.includes(one.id) && !olgasAnswer.text.includes(one.id)));
+        check("too soon to be booked and paid for, and a length she does not offer: the website's sentences", said(await keep({ person: bensKey, start: `${dayIn(0)}T23:59`, length: 30 })).startsWith("refused: That is too soon for the time to be booked and paid for.") && said(await keep({ person: bensKey, start, length: 5 })) === `refused: ${KEPT_WORDS.notALength}` && (await keptOf()).length === 0);
+        // Ben has the app on a phone (a made-up registration): what is written for it is looked at below.
+        const { phoneProbe } = await import("./phone-probe");
+        const bensPhone = await phoneProbe(ben.id);
+        check("kept: the website's sentence", said(await keep({ person: bensKey, start, length: 30 })) === KEPT_WORDS.kept);
+        const [kept] = await keptOf();
+        const told = async (what: string) => (await db.select().from(schema.messages).where(and(eq(schema.messages.userId, ben.id), eq(schema.messages.key, `kept-time:${kept?.id}:${what}`)))).length;
+        const listed = (await read(maya)).kept.list;
+        check("the time is read in her calendar's zone, is for Ben, is on her list in her zone, and Ben was told once", kept?.customerId === ben.id && kept.lengthMinutes === 30 && kept.startsAt.getTime() === momentIn("Europe/Berlin", start)?.getTime() && listed.length === 1 && listed[0].id === kept.id && listed[0].words === KEPT_WORDS.line(inZone("Europe/Berlin", kept.startsAt), 30, ben.name) && (await told("kept")) === 1, listed[0]?.words);
+        const [keptNotice] = await bensPhone.wrote();
+        const handed = await bensPhone.sent();
+        const leads = keptNotice ? await bensPhone.opened(keptNotice.id) : null;
+        check("Ben's phone is told \"Connect has written to you.\" and nothing more; touched, it leads to that very kept time on her page", (await bensPhone.wrote()).length === 1 && keptNotice?.variant === "kept" && handed.join("|") === "Connect has written to you." && JSON.stringify(leads) === JSON.stringify({ screen: "kept", handle: `ac${RUN}maya`, id: kept.id }), `${handed.join("|")} ${JSON.stringify(leads)}`);
+        check("she is taken at that time now: a second time kept then, for Jay, is refused", said(await keep({ person: jaysKey, start, length: 30 })) === `refused: ${KEPT_WORDS.taken}` && (await keptOf()).length === 1);
+        check("another host cannot remove it", said(await post(olga, "kept-remove", { id: kept.id })) === `refused: ${KEPT_WORDS.notThere}` && (await keptOf())[0]?.endedAt === null);
+        check("removed: the website's sentence; it is off her list, and Ben was told once", said(await post(maya, "kept-remove", { id: kept.id })) === KEPT_WORDS.removed && (await keptOf())[0]?.endedHow === "removed" && (await read(maya)).kept.list.length === 0 && (await told("removed")) === 1);
+        const wrote = await bensPhone.wrote();
+        const handedRemoved = await bensPhone.sent();
+        const removedLeads = wrote[1] ? await bensPhone.opened(wrote[1].id) : null;
+        check("Ben's phone is told once more, again \"Connect has written to you.\" and nothing more; the first notification now leads nowhere, the second to her page", wrote.length === 2 && wrote[1].variant === "kept_removed" && handedRemoved.join("|") === "Connect has written to you." && (await bensPhone.opened(keptNotice.id)) === null && JSON.stringify(removedLeads) === JSON.stringify({ screen: "host", handle: `ac${RUN}maya` }), `${handedRemoved.join("|")} ${JSON.stringify(removedLeads)}`);
+        // Maya keeps another time for Ben and removes it. Before his phone is told, Ben blocks her. (The block is
+        // written straight into the database and taken away again: only what his phone is told is looked at here.)
+        const keptAgain = said(await keep({ person: bensKey, start: `${dayIn(6)}T10:00`, length: 30 }));
+        await bensPhone.sent();
+        const second = (await keptOf()).find((one) => one.endedAt === null);
+        const removedAgain = said(await post(maya, "kept-remove", { id: second?.id }));
+        await db.insert(schema.blocks).values({ blockerId: ben.id, blockedId: maya.id });
+        const handedAfterBlock = await bensPhone.sent();
+        const unsent = (await bensPhone.wrote()).find((one) => one.eventKey === `kept-time:${second?.id}:removed`);
+        const unsentLeads = unsent ? await bensPhone.opened(unsent.id) : "no notice was written";
+        check("a removal his phone had not been told about when he blocked her is never sent, and leads nowhere", keptAgain === KEPT_WORDS.kept && removedAgain === KEPT_WORDS.removed && unsent?.variant === "kept_removed" && handedAfterBlock.length === 0 && unsent.status === "not_wanted" && unsentLeads === null, `${keptAgain} / ${removedAgain} / ${handedAfterBlock.join("|")} ${unsent?.status} ${JSON.stringify(unsentLeads)}`);
+        await db.delete(schema.blocks).where(and(eq(schema.blocks.blockerId, ben.id), eq(schema.blocks.blockedId, maya.id)));
+        await bensPhone.remove();
+        check("removing it again, or one that never was: refused", said(await post(maya, "kept-remove", { id: kept.id })) === `refused: ${KEPT_WORDS.notThere}` && said(await post(maya, "kept-remove", { id: randomUUID() })) === `refused: ${KEPT_WORDS.notThere}` && said(await post(maya, "kept-remove", {})) === `refused: ${CALENDAR_WORDS.needsAll}`);
+      }
       const stretch = async (weekday: number) => (await hoursOf(maya)).find((one) => one.weekday === weekday)!;
       const state = async () => ({ hours: (await hoursOf(maya)).length, ben: await membershipOf(bens.membershipId), jay: await membershipOf(jays.membershipId) });
       const untouchedBy = async (reply: Reply, hours: number) => {
@@ -466,6 +524,8 @@ async function main() {
     await quietly(db.delete(schema.busyEntries).where(inArray(schema.busyEntries.bookingId, bookingIds)));
     await quietly(db.delete(schema.bookingCards).where(inArray(schema.bookingCards.bookingId, bookingIds)));
     await quietly(db.delete(schema.bookings).where(inArray(schema.bookings.id, bookingIds)));
+    await quietly(db.delete(schema.keptTimes).where(or(inArray(schema.keptTimes.hostId, ids), inArray(schema.keptTimes.customerId, ids))));
+    await quietly(db.delete(schema.messages).where(inArray(schema.messages.userId, ids)));
     await quietly(db.delete(schema.attendanceEvents).where(inArray(schema.attendanceEvents.callId, callIds)));
     await quietly(db.delete(schema.calls).where(inArray(schema.calls.id, callIds)));
     await quietly(db.update(schema.memberships).set({ currentMonthId: null, agreementId: null, offerMonthId: null, fourteenAskedAt: null, fourteenMonthId: null }).where(inArray(schema.memberships.id, membershipIds)));

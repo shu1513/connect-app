@@ -7,7 +7,7 @@
  */
 
 /** The kinds of notification there are. Each is written at one fixed list of places (phone-notices.ts). */
-export const NOTICE_KINDS = ["now_request", "requests_waiting", "request_expiring", "request_answered", "reminder", "card_failed", "refund_asked", "refund_answered", "membership_needs_you", "connect_wrote"] as const;
+export const NOTICE_KINDS = ["now_request", "requests_waiting", "request_expiring", "request_answered", "reminder", "card_failed", "refund_asked", "refund_answered", "membership_needs_you", "connect_wrote", "kept_booked"] as const;
 export type NoticeKind = (typeof NOTICE_KINDS)[number];
 
 export function isNoticeKind(value: unknown): value is NoticeKind {
@@ -41,14 +41,18 @@ const WORDS: Record<NoticeKind, Words> = {
   membership_needs_you: { title: "Connect", body: "A membership of yours needs your attention.", urgent: false },
   // What the message is about is never said here: it is read in the email, or on the website.
   connect_wrote: { title: "Connect", body: "Connect has written to you.", urgent: false },
+  // To a host: the person she kept a time for has booked it (plans/45-phone-apps/15b, decision 7). Who, and when, is said in the app.
+  kept_booked: { title: "Connect", body: "A time you kept was booked.", urgent: false },
 };
 
 /**
  * The few messages "From Connect" that also make a notification (decision 2a), each for a host and
  * each about a call: a bank dispute that waits for her choice, money she owes back (the notice, and
- * our answer to her objection), and a collection Connect started for her.
+ * our answer to her objection), and a collection Connect started for her. And two for the person a
+ * host keeps a time for (part 15b): "a time was kept for you" and "it is no longer kept". Those two
+ * lead somewhere in the app (the kept time itself, the host's page); the others say where to read.
  */
-export const WROTE_CAUSES = ["dispute_choice", "debt", "collection"] as const;
+export const WROTE_CAUSES = ["dispute_choice", "debt", "collection", "kept", "kept_removed"] as const;
 export type WroteCause = (typeof WROTE_CAUSES)[number];
 
 /** What the app says once such a notification was touched: the apps have no screen for these messages. */

@@ -78,6 +78,7 @@ export function noticeIdOf(data: unknown): string | null {
 }
 
 const WITH_ID = ["booking", "call", "results", "membership"];
+const isHandle = (value: unknown): value is string => typeof value === "string" && /^[A-Za-z0-9_-]{1,60}$/.test(value);
 
 /** Whether the server's answer about a touched notification is whole. Anything else is treated as "leads nowhere". */
 export function isNoticeOpened(value: unknown): value is AppNoticeOpened {
@@ -85,11 +86,20 @@ export function isNoticeOpened(value: unknown): value is AppNoticeOpened {
   const opened = value as Record<string, unknown>;
   if (opened.screen === "now" || opened.screen === "requests") return true;
   if (opened.screen === "wrote") return typeof opened.words === "string" && opened.words !== "";
+  // A host's page, and a time she keeps for this person on it: a handle of plain letters, and the kept time's id.
+  if (opened.screen === "host") return isHandle(opened.handle);
+  if (opened.screen === "kept") return isHandle(opened.handle) && isUuid(opened.id);
   return typeof opened.screen === "string" && WITH_ID.includes(opened.screen) && isUuid(opened.id);
 }
 
 /** Where the server's answer leads in the app: a screen that asks the server itself, or one sentence to show. */
-export type Leads = { to: "/now" | "/requests" } | { to: "/bookings/[id]" | "/calls/[id]" | "/memberships/[id]"; id: string } | { to: "/results"; call: string } | { words: string };
+export type Leads =
+  | { to: "/now" | "/requests" }
+  | { to: "/bookings/[id]" | "/calls/[id]" | "/memberships/[id]"; id: string }
+  | { to: "/results"; call: string }
+  | { to: "/h/[handle]"; handle: string }
+  | { to: "/book/[handle]"; handle: string; kept: string }
+  | { words: string };
 
 export function leadsTo(opened: AppNoticeOpened): Leads {
   switch (opened.screen) {
@@ -107,6 +117,10 @@ export function leadsTo(opened: AppNoticeOpened): Leads {
       return { to: "/memberships/[id]", id: opened.id };
     case "wrote":
       return { words: opened.words };
+    case "host":
+      return { to: "/h/[handle]", handle: opened.handle };
+    case "kept":
+      return { to: "/book/[handle]", handle: opened.handle, kept: opened.id };
   }
 }
 

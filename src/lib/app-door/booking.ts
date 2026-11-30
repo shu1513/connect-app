@@ -38,32 +38,37 @@ const NOW_WAITING_REFRESH_SECONDS = 2;
  * What a customer reads before asking this host for this time, or null when there is no such page
  * for anyone to open. The same four outcomes as the website's page, by the same function.
  */
-export async function bookSummaryFor(person: { id: string }, handle: string, asked: { start: string | null; length: string | null }, now: Date): Promise<AppBookSummary | null> {
+export async function bookSummaryFor(person: { id: string }, handle: string, asked: { start: string | null; length: string | null; /** The id of a time the host keeps for this person: the start and the length are then the kept time's own. */ kept?: string | null }, now: Date): Promise<AppBookSummary | null> {
   const profile = await publicProfile(handle);
   if (!profile) return null;
-  const page = await gatherBookPage(person, profile, asked, now);
+  const page = await gatherBookPage(person, profile, { start: asked.start, length: asked.length, ...(typeof asked.kept === "string" ? { kept: asked.kept } : {}) }, now);
   const name = profile.displayName;
   if (page.kind === "gone") return { kind: "gone", title: BOOK_WORDS.gone, button: BOOK_WORDS.chooseAnother };
   if (page.kind === "own") return { kind: "own", title: BOOK_WORDS.ownTitle, words: BOOK_WORDS.own };
   if (page.kind === "confirm_id") return { kind: "confirm_id", title: CONFIRM_ID_FIRST.title, words: CONFIRM_ID_FIRST.words(page.reason, name), small: CONFIRM_ID_FIRST.small(name), button: CONFIRM_ID_FIRST.button };
   const { offer } = page;
+  // A time she keeps for this person (plans/56): the sentences say what really happens, as on the website's page.
+  const forKept = page.keptTimeId !== null;
+  // The person is taken at that time by something of their own: said plainly, with nothing to send.
+  if (page.ownTaken) return { kind: "taken", title: BOOK_WORDS.keptTitle(name), words: BOOK_WORDS.keptOwnTaken, button: BOOK_WORDS.keptOwnTakenLink };
   return {
     kind: "ok",
-    title: BOOK_WORDS.title(name),
+    kept: page.keptTimeId,
+    title: forKept ? BOOK_WORDS.keptTitle(name) : BOOK_WORDS.title(name),
     startsAt: page.startsAt.toISOString(),
     minutes: page.minutes,
     hostTime: BOOK_WORDS.hostTime(name, page.hostZoneTime),
     price: BOOK_WORDS.price(page.totalCents, offer.pricePer15Cents),
     what: whatIsAskedFor(page.paid, offer.freeCancelMinutes),
-    pointsTitle: BOOK_WORDS.pointsTitle(name),
+    pointsTitle: forKept ? BOOK_WORDS.keptPointsTitle : BOOK_WORDS.pointsTitle(name),
     seller: await sellerLine(profile.userId, name),
-    points: bookPoints({ hostName: name, totalCents: page.totalCents, freeCancelMinutes: offer.freeCancelMinutes, answerBy: page.answerBy, payBy: page.payBy, hostToo: page.hostToo }),
+    points: bookPoints({ hostName: name, totalCents: page.totalCents, freeCancelMinutes: offer.freeCancelMinutes, answerBy: page.answerBy, payBy: page.payBy, hostToo: page.hostToo, kept: forKept }),
     note: { label: BOOK_WORDS.note(name), max: LIMITS.noteMax },
     cardTerms: page.paid ? cardTermsWords(page.totalCents) : null,
     // Which wording the box stands beside. It goes back with the request: a tick for other words is not taken.
     cardTermsVersion: page.paid ? CARD_CONSENT_VERSION : null,
     idLine: page.idConfirmed ? BOOK_WORDS.idLine(name) : null,
-    button: BOOK_WORDS.button(page.paid),
+    button: forKept ? BOOK_WORDS.keptButton(page.paid) : BOOK_WORDS.button(page.paid),
     // Made here, as the website's page makes it when it is shown: sent twice with it, a request counts once.
     // (A key for the app carries the moment it was made, and makes a request for half a day and no longer.)
     requestKey: newRequestKey(now),
@@ -169,7 +174,9 @@ export async function bookingPageFor(person: { id: string; paused: boolean }, bo
   // website), only while "available now" is switched on for the apps. The request itself can always be read.
   // Past the card step's time the request is over, also in the moments before the helper has ended it.
   const tooLate = mine && booking.stage === "card" && !cardStepOpen(booking.createdAt, now);
-  const atCard = !withheld && mine && booking.stage === "card" && !tooLate && mayEnterCard(booking, switches);
+  // A request for a time the host kept, whose kept time is over (she removed it, or its start has passed): it can no
+  // longer become a call, so no card is asked for (plans/45-phone-apps/15b, decision 4).
+  const atCard = !withheld && mine && booking.stage === "card" && !tooLate && !found.keptOver && mayEnterCard(booking, switches);
   const otherName = withheld ? "" : (found.otherName ?? "");
   // The button to block the other person is not offered again to someone who has blocked them already.
   const otherId = mine ? booking.hostId : booking.customerId;
@@ -197,7 +204,9 @@ export async function bookingPageFor(person: { id: string; paused: boolean }, bo
     hostHandle: withheld ? null : found.hostHandle,
     stage: booking.stage,
     // Past the card step's time: said as it is, in place of "enter your card".
-    stageWords: withheld ? REQUEST_WORDS.noLongerAvailable : tooLate ? REQUEST_WORDS.cardTooLate : stageWords(booking, role),
+    // A booking of a kept time that ended at its card step was not left unanswered (the host had said yes by keeping
+    // the time): it "was not booked", with the reason under it.
+    stageWords: withheld ? REQUEST_WORDS.noLongerAvailable : tooLate ? REQUEST_WORDS.cardTooLate : mine && booking.keptTimeId && booking.stage === "ran_out" ? REQUEST_WORDS.keptNotBooked : stageWords({ ...booking, keptOver: found.keptOver }, role),
     reason: withheld ? null : endedWords(booking, role),
     startsAt: booking.startsAt.toISOString(),
     minutes: booking.lengthMinutes,
@@ -206,8 +215,9 @@ export async function bookingPageFor(person: { id: string; paused: boolean }, bo
     card: atCard
       ? {
           title: REQUEST_WORDS.cardTitle,
-          words: REQUEST_WORDS.card,
-          button: REQUEST_WORDS.cardButton,
+          // For a time the host kept, saving the card books the call: nothing is sent for an answer.
+          words: booking.keptTimeId ? REQUEST_WORDS.keptCard : REQUEST_WORDS.card,
+          button: booking.keptTimeId ? REQUEST_WORDS.keptCardButton : REQUEST_WORDS.cardButton,
           deadline: cardDeadlineWords(new Date(booking.createdAt.getTime() + LIMITS.cardStepMinutes * 60_000)),
           givenUp: REQUEST_WORDS.cardGivenUp,
           notSaved: REQUEST_WORDS.cardNotSaved,

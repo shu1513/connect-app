@@ -10,6 +10,7 @@ import { and, eq, gt, inArray, isNull } from "drizzle-orm";
 import { db, schema } from "@/db";
 import type { KeptTime } from "@/db/schema";
 import { tell } from "@/lib/messages/messages";
+import { queueConnectWrote } from "@/lib/notifications/phone-notices";
 import { contactsOf } from "@/lib/people/contacts";
 import { mayActWith, mayStillAct } from "@/lib/safety/may-act";
 import { keptTimeToBook, lockCalendars, offerOf, openKeptTimesOf, takenAsHost, type Offer } from "./bookings";
@@ -70,7 +71,7 @@ export async function keepTime(input: { hostId: string; customerId: string; star
 
     const [kept] = await tx.insert(schema.keptTimes).values({ hostId, customerId, startsAt, lengthMinutes }).returning();
     const [to] = await tx.select({ id: schema.user.id, email: schema.user.email, timeZone: schema.user.timeZone }).from(schema.user).where(eq(schema.user.id, customerId));
-    await tell(tx, {
+    const told = await tell(tx, {
       to,
       key: `kept-time:${kept.id}:kept`,
       subject: KEPT_WORDS.keptSubject(offer.displayName),
@@ -79,6 +80,8 @@ export async function keepTime(input: { hostId: string; customerId: string; star
       // Not sent once the time can no longer be booked by the clock: an email that arrived then would offer nothing.
       emailExpiresAt: keptBookableUntil({ ...terms, startsAt }),
     });
+    // And on the person's phone (plans/45-phone-apps/15b, decision 7): "Connect has written to you", which leads to the kept time.
+    if (told) await queueConnectWrote(tx, { to: customerId, key: `kept-time:${kept.id}:kept`, cause: "kept", aboutId: kept.id, expiresAt: keptBookableUntil({ ...terms, startsAt }) });
     return kept;
   });
 }
@@ -116,7 +119,7 @@ export async function removeKeptTime(input: { hostId: string; keptTimeId: string
     const [to] = await tx.select({ id: schema.user.id, email: schema.user.email, timeZone: schema.user.timeZone }).from(schema.user).where(eq(schema.user.id, removed.customerId));
     const [host] = await tx.select({ displayName: schema.hostProfiles.displayName, handle: schema.hostProfiles.handle }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, hostId));
     if (!to || !host) return;
-    await tell(tx, {
+    const told = await tell(tx, {
       to,
       key: `kept-time:${removed.id}:removed`,
       subject: KEPT_WORDS.removedSubject(host.displayName),
@@ -124,6 +127,7 @@ export async function removeKeptTime(input: { hostId: string; keptTimeId: string
       path: `/h/${host.handle}`,
       emailExpiresAt: removed.startsAt,
     });
+    if (told) await queueConnectWrote(tx, { to: removed.customerId, key: `kept-time:${removed.id}:removed`, cause: "kept_removed", aboutId: removed.id, expiresAt: removed.startsAt });
   });
 }
 

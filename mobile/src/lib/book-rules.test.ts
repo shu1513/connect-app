@@ -3,6 +3,7 @@ import { chosenTime, isBooking, isBookSummary, isCardStep, isId, isIdentity, isN
 const ID = "157202f9-5fd5-49e8-a4b7-e80af19ab4e8";
 const summary = {
   kind: "ok",
+  kept: null,
   title: "Ask Maya for a call",
   startsAt: "2026-11-21T17:00:00.000Z",
   minutes: 30,
@@ -66,6 +67,12 @@ const countdown = { now: "2026-11-21T14:16:00.000Z", by: "2026-11-21T14:18:00.00
 
 describe("what a customer reads before asking", () => {
   it("takes each of the four answers", () => {
+    // A time the host keeps for this person carries its id; and one the person is taken at themselves has nothing to send.
+    expect(isBookSummary({ ...summary, kept: "0b9c5a52-5a0e-4c0e-9d5e-3f1d2c4b6a71" })).toBe(true);
+    expect(isBookSummary({ ...summary, kept: "not an id" })).toBe(false);
+    expect(isBookSummary({ ...summary, kept: undefined })).toBe(false);
+    expect(isBookSummary({ kind: "taken", title: "Book the time Maya kept for you", words: "You already have a request or a call at that time.", button: "See your calls and requests" })).toBe(true);
+    expect(isBookSummary({ kind: "taken", title: "Book the time Maya kept for you", words: "You already have a call then." })).toBe(false);
     expect(isBookSummary(summary)).toBe(true);
     expect(isBookSummary({ kind: "gone", title: "That time is no longer open", button: "Choose another time" })).toBe(true);
     expect(isBookSummary({ kind: "own", title: "This is your own page", words: "You cannot book a call with yourself." })).toBe(true);

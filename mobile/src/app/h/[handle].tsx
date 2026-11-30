@@ -237,6 +237,22 @@ function OneHostPage({ handle }: { handle: string }) {
 
         {page.shareUrl ? <TextLink label="Share this page" onPress={() => void Share.share({ message: page.shareUrl! }).catch(() => {})} /> : null}
 
+        {/* A time she keeps for the person looking: at the top, each with its own button. Booked there, never from the lists below. */}
+        {page.kept ? (
+          <Card>
+            <Heading>{page.kept.title}</Heading>
+            <Words>{page.kept.words}</Words>
+            {page.kept.list.map((kept) => (
+              <View key={kept.id} style={styles.gap}>
+                <Words>
+                  {localTime(kept.startsAt)} ({kept.length})
+                </Words>
+                <Button label={page.kept!.book} onPress={() => router.push({ pathname: "/book/[handle]", params: { handle: page.handle, kept: kept.id } })} />
+              </View>
+            ))}
+          </Card>
+        ) : null}
+
         <Card>
           <Heading>{page.price}</Heading>
           {page.seller ? <Words soft>{page.seller}</Words> : null}

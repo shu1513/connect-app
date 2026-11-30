@@ -48,12 +48,15 @@ export function isBookSummary(data: unknown): data is AppBookSummary {
   if (!isThing(data) || !isText(data.title)) return false;
   if (data.kind === "gone") return isText(data.button);
   if (data.kind === "own") return isText(data.words);
+  if (data.kind === "taken") return isText(data.words) && isText(data.button);
   if (data.kind === "confirm_id") return isText(data.words) && isText(data.small) && isText(data.button);
   if (data.kind !== "ok" && data.kind !== "now") return false;
   // A call right now (plans/45-phone-apps/11-available-now.md): no time, no note, and no cancelling rule to hand back.
   const now = data.kind === "now";
   if (!isWhole(data.minutes) || !isText(data.price) || !isText(data.what) || !isText(data.pointsTitle) || !isTextOrNull(data.seller)) return false;
   if (!now && (!isMoment(data.startsAt) || !isText(data.hostTime))) return false;
+  // A time the host keeps for this person carries its id, which goes back with the request; any other time carries none.
+  if (!now && !(data.kept === null || isId(data.kept))) return false;
   if (!Array.isArray(data.points) || !data.points.every(isSentence)) return false;
   if (!now && (!isThing(data.note) || !isText(data.note.label) || !isWhole(data.note.max))) return false;
   if (!isTextOrNull(data.cardTerms) || !isTextOrNull(data.cardTermsVersion) || !isTextOrNull(data.idLine) || !isText(data.button) || !isId(data.requestKey)) return false;
@@ -165,6 +168,11 @@ export function isStripeCheckPage(address: unknown): address is string {
 /** The address of the app's own screen for a request: where the card sheet comes back to after a bank's approval. */
 export function requestScreen(scheme: string, bookingId: string): string | null {
   return isId(bookingId) && /^[a-z][a-z0-9+.-]*$/.test(scheme) ? `${scheme}://bookings/${bookingId}` : null;
+}
+
+/** The id of a time a host keeps for this person, as the summary's address carries it; null when it is no id. */
+export function chosenKept(kept: unknown): string | null {
+  return isText(kept) && isId(kept) ? kept : null;
 }
 
 /** The time a customer chose on a host's page, as the summary's address carries it; null when it is not a time and a length. */

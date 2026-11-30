@@ -15,6 +15,7 @@
 import { and, eq, gt, inArray, isNull, lte, or, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
 import type { AppPhone, PhoneNotice } from "@/db/schema";
+import { keptTimeToBook, offerOf } from "@/lib/booking/bookings";
 import { isAvailableNow } from "@/lib/booking/now-rules";
 import { canChoose } from "@/lib/disputes/rules";
 import { ownPaymentOf } from "@/lib/payments/own";
@@ -238,7 +239,25 @@ async function stillSo(row: Pick<PhoneNotice, "kind" | "userId" | "aboutId" | "v
         const [collection] = await db.select({ hostId: schema.collections.hostId }).from(schema.collections).where(eq(schema.collections.id, row.aboutId));
         return Boolean(collection) && collection.hostId === row.userId && (await mayWriteAboutCollection(db, row.aboutId));
       }
+      if (row.variant === "kept" || row.variant === "kept_removed") {
+        // A time a host keeps for this person. Asked afresh, as for every kind: a block or a pause may have come
+        // since the notice was written. (When either stops being worth saying by the clock is the row's own end.)
+        const [kept] = await db.select().from(schema.keptTimes).where(eq(schema.keptTimes.id, row.aboutId));
+        if (!kept || kept.customerId !== row.userId) return false;
+        // "No longer kept": for one she removed, while the two may still act with each other.
+        if (row.variant === "kept_removed") return kept.endedHow === "removed" && (await mayStillAct(kept.hostId, kept.customerId));
+        // "Kept": only while it can be booked right now, by the one rule her page and the booking itself use. That
+        // rule also says no once she has hidden her page or no longer offers that length.
+        const offer = await offerOf(kept.hostId);
+        return offer !== null && (await keptTimeToBook(db, { keptTimeId: kept.id, customerId: row.userId, offer, now })) !== null;
+      }
       return false;
+    }
+    case "kept_booked": {
+      // The booking of a time she kept: still hers, still a call to come, and the two may still act with each
+      // other (after a block the call is cancelled a moment later, in a step of its own).
+      const [booking] = await db.select().from(schema.bookings).where(eq(schema.bookings.id, row.aboutId));
+      return Boolean(booking) && booking.hostId === row.userId && booking.keptTimeId !== null && booking.stage === "accepted" && booking.startsAt > now && (await mayStillAct(booking.hostId, booking.customerId));
     }
   }
 }
@@ -470,7 +489,18 @@ export async function checkPhoneReceipts(now: Date, transport?: Transport, only?
  * Where a touched notification leads in the app: a screen that asks the server itself, by its
  * name, and for a screen about one thing that thing's id, which is the signed-in person's own.
  */
-export type NoticeTarget = { screen: "now" } | { screen: "requests" } | { screen: "booking"; id: string } | { screen: "call"; id: string } | { screen: "results"; id: string } | { screen: "membership"; id: string } | { screen: "wrote"; words: string };
+export type NoticeTarget =
+  | { screen: "now" }
+  | { screen: "requests" }
+  | { screen: "booking"; id: string }
+  | { screen: "call"; id: string }
+  | { screen: "results"; id: string }
+  | { screen: "membership"; id: string }
+  | { screen: "wrote"; words: string }
+  /** A time a host keeps for this person: the booking screen for that very kept time, on her page. */
+  | { screen: "kept"; handle: string; id: string }
+  /** A host's page. */
+  | { screen: "host"; handle: string };
 
 /**
  * A notification that was touched: where it leads, for the signed-in person on the phone it was
@@ -509,8 +539,18 @@ export async function noticeFor(person: { id: string; sessionId: string }, phone
     }
     case "membership_needs_you":
       return { screen: "membership", id: found.notice.aboutId! };
-    case "connect_wrote":
-      // The apps have no screen for these messages: the app says where the message can be read.
+    case "kept_booked":
+      // The request's own page, which says that the time she kept was booked.
+      return { screen: "booking", id: found.notice.aboutId! };
+    case "connect_wrote": {
+      if (found.notice.variant === "kept" || found.notice.variant === "kept_removed") {
+        // A time a host keeps for this person leads to that very kept time; one she no longer keeps, to her page.
+        const [kept] = await db.select({ id: schema.keptTimes.id, handle: schema.hostProfiles.handle }).from(schema.keptTimes).innerJoin(schema.hostProfiles, eq(schema.hostProfiles.userId, schema.keptTimes.hostId)).where(eq(schema.keptTimes.id, found.notice.aboutId!));
+        if (!kept) return null;
+        return found.notice.variant === "kept" ? { screen: "kept", handle: kept.handle, id: kept.id } : { screen: "host", handle: kept.handle };
+      }
+      // The apps have no screen for the other messages: the app says where the message can be read.
       return { screen: "wrote", words: WROTE_OPENED };
+    }
   }
 }

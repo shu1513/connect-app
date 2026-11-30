@@ -337,6 +337,12 @@ export type AppHostPage = {
    */
   ask: { title: string; titleNotNow: string; closed: string | null; words: string | null; lengths: AppLength[]; chosen: number | null; starts: string[]; noTimes: string | null };
   /**
+   * The times this host keeps for the person looking that can be booked right now
+   * (plans/45-phone-apps/15b-a-time-kept-for-one-person.md, decision 2). Null when there is none. Each is booked
+   * on the booking screen, opened with its id.
+   */
+  kept: { title: string; words: string; book: string; list: Array<{ id: string; startsAt: string; length: string }> } | null;
+  /**
    * Everything about a membership with her, for this viewer. Null when there is nothing to show, or
    * when memberships are switched off for the apps (the page then reads as to someone who is no member).
    */
@@ -397,8 +403,12 @@ export type AppBookSummary =
   | { kind: "own"; title: string; words: string }
   /** The identity check comes first. */
   | { kind: "confirm_id"; title: string; words: string; small: string; button: string }
+  /** A time the host keeps for this person, who is already taken then by a request or call of their own: said, with a way to those, and nothing to send. */
+  | { kind: "taken"; title: string; words: string; button: string }
   | {
       kind: "ok";
+      /** For a time the host keeps for this person: its id, which goes back with the request. Null for any other time. */
+      kept: string | null;
       title: string;
       startsAt: string;
       minutes: number;
@@ -1333,7 +1343,18 @@ export type AppHostOfferChange = { notKnown: string; lookAgain: string } & (
  */
 export type AppPhoneRegistered = { phone: string };
 export type AppPhoneEnded = { ended: true };
-export type AppNoticeOpened = { screen: "now" } | { screen: "requests" } | { screen: "booking"; id: string } | { screen: "call"; id: string } | { screen: "results"; id: string } | { screen: "membership"; id: string } | { screen: "wrote"; words: string };
+export type AppNoticeOpened =
+  | { screen: "now" }
+  | { screen: "requests" }
+  | { screen: "booking"; id: string }
+  | { screen: "call"; id: string }
+  | { screen: "results"; id: string }
+  | { screen: "membership"; id: string }
+  | { screen: "wrote"; words: string }
+  /** A time a host keeps for this person: the booking screen for that very kept time. */
+  | { screen: "kept"; handle: string; id: string }
+  /** A host's page. */
+  | { screen: "host"; handle: string };
 
 /**
  * Hosting, from the phone app (plans/45-phone-apps/14-becoming-a-host.md): applying to host, the
@@ -1481,6 +1502,23 @@ export type AppCalendar = {
   /** Her own bookings as a customer that take her time. */
   own: { title: string; words: string; list: Array<{ bookingId: string; words: string }> } | null;
   off: { title: string; words: string; list: Array<{ id: string; words: string }>; labels: { from: string; to: string; add: string; remove: string } };
+  /**
+   * A time kept for one person (plans/45-phone-apps/15b-a-time-kept-for-one-person.md): the people she can keep
+   * one for, each as a choice the server made (`key` goes back as it came; it is no account id), the lengths she
+   * offers, and the times she is keeping.
+   */
+  kept: {
+    title: string;
+    words: string;
+    /** Said in place of the form when there is nobody she can keep a time for. */
+    none: string | null;
+    people: Array<{ key: string; name: string }>;
+    labels: { person: string; start: string; length: string; keep: string; remove: string };
+    lengths: AppNumberChoice[];
+    lengthStart: number | null;
+    listTitle: string;
+    list: Array<{ id: string; words: string }>;
+  };
   choices: {
     title: string;
     zone: { label: string; hint: string; saved: string; zones: string[] };

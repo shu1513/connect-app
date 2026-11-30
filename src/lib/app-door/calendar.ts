@@ -9,8 +9,11 @@
  * take an invitation back, is refused. That is decided here, where the change is saved, by THE
  * rule (rules.ts, mayInApp).
  *
- * A time kept for one person is another part (15b), and is not here.
+ * A time kept for one person (part 15b) is on this screen too, as on the website's page: who she
+ * can keep one for, keeping one, removing one. Each person is sent as a choice the server made,
+ * never as an account id.
  */
+import { createHmac } from "node:crypto";
 import { and, eq, inArray } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { ownBookingsTakingTime } from "@/lib/booking/bookings";
@@ -27,9 +30,12 @@ import {
   removeTimeOff,
   saveCalendarChoices,
   type HoursChange,
+  momentIn,
   type HoursInput,
   type MemberChoice,
 } from "@/lib/booking/calendar";
+import { keepTime, keptTimesOfHost, peopleToKeepFor, removeKeptTime } from "@/lib/booking/kept-times";
+import { KEPT_WORDS } from "@/lib/booking/kept-words";
 import {
   breakChoice,
   CALENDAR_WORDS,
@@ -49,7 +55,7 @@ import {
   ownLine,
   zoneWords,
 } from "@/lib/booking/calendar-words";
-import { AFTER_CALL_MINUTES, BREAK_CHOICES_MINUTES, DEFAULT_LENGTHS, HORIZON_CHOICES_WEEKS, isUuid, LENGTH_CHOICES_MINUTES, lengthRange, lengthWords, NOTICE_CHOICES_HOURS, readLengths } from "@/lib/booking/rules";
+import { AFTER_CALL_MINUTES, BREAK_CHOICES_MINUTES, DEFAULT_LENGTHS, firstLength, HORIZON_CHOICES_WEEKS, isUuid, LENGTH_CHOICES_MINUTES, lengthRange, lengthWords, NOTICE_CHOICES_HOURS, readLengths } from "@/lib/booking/rules";
 import { isCalendarZone } from "@/lib/booking/slots";
 import { hostMinutes, type Cut } from "@/lib/membership/room";
 import { MEMBERSHIP, timeWords } from "@/lib/membership/rules";
@@ -58,6 +64,17 @@ import { mayInApp } from "./rules";
 import type { AppCalendar, AppCalendarCut, AppCalendarDone, AppMemberships } from "./types";
 
 type Host = { id: string; timeZone: string | null; paused: boolean };
+
+/**
+ * A person a host can keep a time for, as the app is sent them: a mark only this server can make, of this host and
+ * this person together. It names nobody to anyone else, and is of no use for another host. Without the server's
+ * secret no mark is made at all: one made with an empty secret could be made by anybody.
+ */
+function personKey(hostId: string, customerId: string): string {
+  const secret = process.env.BETTER_AUTH_SECRET;
+  if (!secret) throw new Error("BETTER_AUTH_SECRET is not set. Check .env.local.");
+  return createHmac("sha256", secret).update(`kept-for:${hostId}:${customerId}`).digest("base64url");
+}
 
 /** May a change of hours made in the app touch members: their hours, a choice about them, an invitation? Only with memberships fully on for the apps. */
 const mayTouchMembers = (position: AppMemberships) => mayInApp(position, "host_sell");
@@ -71,7 +88,7 @@ export async function calendarFor(person: Host, position: AppMemberships, now: D
   const [saved] = await db.select().from(schema.hostCalendars).where(eq(schema.hostCalendars.userId, person.id));
   const calendar = saved ?? { timeZone: person.timeZone && isCalendarZone(person.timeZone) ? person.timeZone : "America/New_York", lengths: DEFAULT_LENGTHS.join(","), noticeHours: 24, horizonWeeks: 4, breakMinutes: 5 };
   // (Her own bookings are read with the break shown here, also when she has no calendar row yet.)
-  const [{ hours, off }, own, keepsMemberHours] = await Promise.all([hoursAndTimeOff(person.id, now), ownBookingsTakingTime(person.id, now, calendar.breakMinutes), mayKeepMemberHours(person.id)]);
+  const [{ hours, off }, own, keepsMemberHours, keepFor, keptTimes] = await Promise.all([hoursAndTimeOff(person.id, now), ownBookingsTakingTime(person.id, now, calendar.breakMinutes), mayKeepMemberHours(person.id), peopleToKeepFor(person.id, now), keptTimesOfHost(person.id, now)]);
   const full = mayTouchMembers(position);
   const readLengthsSaved = readLengths(calendar.lengths);
   const lengths = readLengthsSaved.length > 0 ? readLengthsSaved : DEFAULT_LENGTHS;
@@ -112,6 +129,17 @@ export async function calendarFor(person: Host, position: AppMemberships, now: D
       words: CALENDAR_WORDS.offIntro,
       list: off.map((one) => ({ id: one.id, words: `${inZone(zone, one.startsAt)} to ${inZone(zone, one.endsAt)}` })),
       labels: { from: CALENDAR_WORDS.from, to: CALENDAR_WORDS.to, add: CALENDAR_WORDS.addOff, remove: CALENDAR_WORDS.remove },
+    },
+    kept: {
+      title: KEPT_WORDS.title,
+      words: KEPT_WORDS.words,
+      none: keepFor.length === 0 ? KEPT_WORDS.noPeople : null,
+      people: keepFor.map((one) => ({ key: personKey(person.id, one.userId), name: one.name })),
+      labels: { person: KEPT_WORDS.person, start: KEPT_WORDS.start(zone), length: KEPT_WORDS.length, keep: KEPT_WORDS.keep, remove: KEPT_WORDS.remove },
+      lengths: lengths.map((minutes) => ({ value: minutes, words: lengthWords(minutes) })),
+      lengthStart: firstLength(lengths),
+      listTitle: KEPT_WORDS.listTitle,
+      list: keptTimes.map((kept) => ({ id: kept.id, words: KEPT_WORDS.line(inZone(zone, kept.startsAt), kept.lengthMinutes, kept.name) })),
     },
     choices: {
       title: CALENDAR_WORDS.choicesTitle,
@@ -159,6 +187,26 @@ export async function removeOffFor(person: Host, sent: Record<string, unknown>):
   if (!text(sent.id)) throw new CalendarError(CALENDAR_WORDS.needsAll);
   await removeTimeOff(person.id, sent.id);
   return CALENDAR_WORDS.offRemoved;
+}
+
+/**
+ * She keeps a time for one person: `person` is the choice she was sent, `start` a day and time ("2026-12-24T09:00")
+ * read in her calendar's time zone as the website's form is, `length` one of the lengths she offers. Every rule is
+ * the website's own function's.
+ */
+export async function keepTimeFor(person: Host, sent: Record<string, unknown>, now: Date): Promise<string> {
+  if (!text(sent.person) || !text(sent.start) || !whole(sent.length)) throw new CalendarError(CALENDAR_WORDS.needsAll);
+  const chosen = (await peopleToKeepFor(person.id, now)).find((one) => personKey(person.id, one.userId) === sent.person);
+  if (!chosen) throw new CalendarError(KEPT_WORDS.notThisPerson);
+  const calendar = await calendarOf(person.id, person.timeZone);
+  await keepTime({ hostId: person.id, customerId: chosen.userId, startsAt: momentIn(calendar.timeZone, sent.start), lengthMinutes: sent.length, now });
+  return KEPT_WORDS.kept;
+}
+
+export async function removeKeptFor(person: Host, sent: Record<string, unknown>, now: Date): Promise<string> {
+  if (!text(sent.id)) throw new CalendarError(CALENDAR_WORDS.needsAll);
+  await removeKeptTime({ hostId: person.id, keptTimeId: sent.id, now });
+  return KEPT_WORDS.removed;
 }
 
 /** The change of weekly hours a request describes, or null if it is not one: a stretch added, removed, or replaced in one go. */

@@ -108,6 +108,8 @@ export const REQUEST_WORDS = {
   /** The same two for a time the host kept for this customer: saving the card books the call, nothing is sent for an answer. */
   keptCard: "Nothing is held or charged now. Your card is kept by Stripe for this booking only. The call is booked as soon as the card is saved.",
   keptCardButton: "Save card and book the call",
+  /** For the phone app: such a booking that ended at its card step. The host had said yes already, so nobody left it "without an answer". */
+  keptNotBooked: "This call was not booked.",
   /** For the phone app, whose card form is a sheet that can be closed: what it says after the sheet, when the request is still not sent. */
   cardGivenUp: "You closed the card form before a card was saved. Nothing was sent.",
   cardNotSaved: "Your card could not be saved. Nothing was sent. Please try again, or try another card.",

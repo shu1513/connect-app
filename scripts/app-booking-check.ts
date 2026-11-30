@@ -243,7 +243,7 @@ async function main() {
       const free = await summary(maya.handle, slot, cust.jar);
       const f = free.body?.kind === "ok" ? free.body : null;
       check("with a confirmed ID, the summary of a free call", free.reply.status === 200 && f !== null && f.title === `Ask ${maya.displayName} for a call` && f.price === "Free" && f.startsAt === slot && f.minutes === 30, JSON.stringify(free.body).slice(0, 200));
-      check("it has exactly the parts the app knows, and no account id", keys(f) === "button,cardTerms,cardTermsVersion,hostTime,idLine,kind,minutes,note,points,pointsTitle,price,requestKey,seen,seller,startsAt,title,what" && !free.reply.text.includes(maya.id), keys(f));
+      check("it has exactly the parts the app knows, and no account id", keys(f) === "button,cardTerms,cardTermsVersion,hostTime,idLine,kept,kind,minutes,note,points,pointsTitle,price,requestKey,seen,seller,startsAt,title,what" && !free.reply.text.includes(maya.id), keys(f));
       // Whether she offers calls as a business or as a private person: her own statement, and nothing until she has made it (plans/46, decision 10).
       const sellerOf = async () => {
         const again = await summary(maya.handle, slot, cust.jar);
@@ -947,6 +947,102 @@ async function main() {
       // (Two requests of his with her are there already: the one at its card step, and the one that ran out there.)
       check("and none of those made a request", (await db.select().from(schema.bookings).where(and(eq(schema.bookings.customerId, guest.id), eq(schema.bookings.hostId, noor.id)))).length === 2);
     }
+
+    // ----------------------------------------------------------------------
+    console.log("\n9. A time a host keeps for one person (part 15b)");
+    {
+      const { KEPT_WORDS } = await import("../src/lib/booking/kept-words");
+      const { BOOK_WORDS } = await import("../src/lib/booking/book-words");
+      const { REQUEST_WORDS, stageWords } = await import("../src/lib/booking/request-words");
+      const { removeKeptTime } = await import("../src/lib/booking/kept-times");
+      const kira = await newPerson("kira");
+      const lena = await newPerson("lena");
+      // (Both have confirmed who they are: a first free call asks for that, as for any call.)
+      await passId(kira.id);
+      await passId(lena.id);
+      const OVER = "The host is no longer keeping this time, so this request cannot be completed. Nothing was held or charged.";
+      // Written straight into the database: who a host may keep a time for, and keeping it, are the host's side (app-calendar-check).
+      const keepFor = async (host: { id: string }, who: { id: string }, startsAt: string) => (await db.insert(schema.keptTimes).values({ hostId: host.id, customerId: who.id, startsAt: new Date(startsAt), lengthMinutes: 30 }).returning())[0];
+      const keptRow = async (id: string) => (await db.select().from(schema.keptTimes).where(eq(schema.keptTimes.id, id)))[0];
+      const hostPage = async (handle: string, jar?: Jar) => (await asApp(`/api/app/hosts/${handle}?length=30`, { jar })).json as AppHostPage;
+      const keptSummary = async (handle: string, keptId: string, jar: Jar) => (await asApp(`/api/app/hosts/${handle}/book?kept=${keptId}`, { jar })).json as AppBookSummary;
+      // Times well ahead (a kept time must be far enough ahead to be booked and paid for), each on its own day.
+      const far = (times: string[], days: number) => times.find((time) => new Date(time).getTime() > Date.now() + days * 24 * 3_600_000) ?? "";
+      const freeAt = far(freeTimes, 5);
+      const paidAt = far(paidTimes, 6);
+      const paidAt2 = far(paidTimes, 7);
+      if (!freeAt || !paidAt || !paidAt2) throw new Error("No open times far enough ahead to keep one.");
+
+      const free = await keepFor(maya, kira, freeAt);
+      const box = (await hostPage(maya.handle, kira.jar)).kept;
+      check("the person it is kept for finds it at the top of the host's page, with the website's words", box?.title === KEPT_WORDS.boxTitle(maya.displayName) && box.words === KEPT_WORDS.boxWords(maya.displayName) && box.book === KEPT_WORDS.book && box.list.length === 1 && box.list[0].id === free.id && box.list[0].startsAt === new Date(freeAt).toISOString() && box.list[0].length === "30 minutes");
+      check("nobody else does: not another person, not someone signed out; and for them that time is no longer open", (await hostPage(maya.handle, lena.jar)).kept === null && (await hostPage(maya.handle)).kept === null && !(await openTimes(maya.handle, lena.jar)).includes(freeAt) && freeTimes.includes(freeAt));
+      const s = await keptSummary(maya.handle, free.id, kira.jar);
+      check("its summary says what really happens: the call is booked at once, at the kept time's own start and length", s.kind === "ok" && s.kept === free.id && s.title === BOOK_WORDS.keptTitle(maya.displayName) && s.pointsTitle === BOOK_WORDS.keptPointsTitle && s.button === "Book this call" && s.startsAt === new Date(freeAt).toISOString() && s.minutes === 30 && JSON.stringify(s.points).includes("This time is kept for you."), JSON.stringify(s).slice(0, 200));
+      check("someone else, and a made-up id, get \"no longer open\"", (await keptSummary(maya.handle, free.id, lena.jar)).kind === "gone" && (await keptSummary(maya.handle, randomUUID(), kira.jar)).kind === "gone" && (await keptSummary(maya.handle, "not-an-id", kira.jar)).kind === "gone");
+      const ok = s as Ok;
+      const lenaTries = await send(maya.handle, { ...ok, requestKey: newRequestKey(new Date()) }, lena.jar, { kept: free.id });
+      check("someone else cannot book it, with its id and its time", lenaTries.status !== 200 && (lenaTries.json as Refusal).error.message === "That time is no longer open. Please choose another." && (await keptRow(free.id)).endedAt === null, lenaTries.text.slice(0, 160));
+      check("a kept id that is no text is refused", refusal(await send(maya.handle, ok, kira.jar, { kept: 7 })) === "not_valid" && (await keptRow(free.id)).endedAt === null);
+      // The host has the app on a phone (a made-up registration): what is written for it is looked at below.
+      const { phoneProbe } = await import("./phone-probe");
+      const hostsPhone = await phoneProbe(maya.id);
+      // What the app sends for the start and the length counts for nothing: the kept time itself says when it is and how
+      // long. (15 minutes is a length she offers; the kept time is 30.)
+      const booked = await send(maya.handle, ok, kira.jar, { kept: free.id, start: far(freeTimes, 9), length: 15 });
+      const bookedId = (booked.json as AppBookSent | null)?.id ?? "";
+      const bookedRow = await row(bookedId);
+      check("booked in the same step: a call at the kept time's own start and of its own length, with nothing for the host to answer; the kept time is used up", booked.status === 200 && bookedRow?.stage === "accepted" && bookedRow.callId !== null && bookedRow.keptTimeId === free.id && bookedRow.startsAt.toISOString() === new Date(freeAt).toISOString() && bookedRow.lengthMinutes === 30 && (await keptRow(free.id)).endedHow === "booked", `${booked.status} ${booked.text.slice(0, 160)}`);
+      const forKira = (await requestPage(bookedId, kira.jar)).body;
+      // (This check's hosts never sign in: what the host's page of the request says is asked of the page's own function.)
+      check("the host reads that the time she kept was booked (it is decided already, with nothing waiting for her answer); the person has their call", stageWords(bookedRow, "host") === "They booked the time you kept for them. The call is booked." && bookedRow.decidedAt !== null && forKira?.stage === "accepted" && forKira.call !== null && forKira.card === null && forKira.hearBy === null);
+      check("the box is gone from her page", (await hostPage(maya.handle, kira.jar)).kept === null);
+      const [toHost] = await hostsPhone.rows("kept_booked");
+      const handedToHost = await hostsPhone.sent();
+      const hostLeads = toHost ? await hostsPhone.opened(toHost.id) : null;
+      check("the host's phone is told that a time she kept was booked, with no name and no time; touched, it leads to that request", (await hostsPhone.rows("kept_booked")).length === 1 && toHost?.aboutId === bookedId && handedToHost.join("|") === "A time you kept was booked." && JSON.stringify(hostLeads) === JSON.stringify({ screen: "booking", id: bookedId }), `${handedToHost.join("|")} ${JSON.stringify(hostLeads)}`);
+      await hostsPhone.remove();
+
+      // A paid one: the card books the call.
+      const paid = await keepFor(noor, kira, paidAt);
+      const ps = (await keptSummary(noor.handle, paid.id, kira.jar)) as Ok;
+      const paidSent = await send(noor.handle, ps, kira.jar, { kept: paid.id });
+      const paidId = (paidSent.json as AppBookSent | null)?.id ?? "";
+      const atCard = (await requestPage(paidId, kira.jar)).body;
+      check("a paid kept time: the summary leads to the card, and the card step says that the card BOOKS the call", ps.kind === "ok" && ps.button === "Continue to card details" && paidSent.status === 200 && atCard?.stage === "card" && atCard.stageWords === "Almost there: enter your card to book the call." && atCard.card?.words === REQUEST_WORDS.keptCard && atCard.card.button === REQUEST_WORDS.keptCardButton, `${paidSent.status} ${atCard?.stageWords}`);
+      const homeWords = async (id: string, jar: Jar) => ((await asApp("/api/app/home", { jar })).json as { requests: Array<{ id: string; words: string }> }).requests.find((one) => one.id === id)?.words;
+      check("on Home it says that a card books it (not \"to send it\")", (await homeWords(paidId, kira.jar)) === "card details needed to book it");
+      // The host removes the kept time while the request stands at its card step.
+      await removeKeptTime({ hostId: noor.id, keptTimeId: paid.id, now: new Date() });
+      const over = (await requestPage(paidId, kira.jar)).body;
+      const sheet = await step(paidId, "card", kira.jar);
+      check("once she no longer keeps it: the page says so, offers no card button, and the card sheet is refused with that sentence", over?.stage === "card" && over.stageWords === OVER && over.card === null && sheet.status !== 200 && (sheet.json as Refusal).error.message === OVER, `${over?.stageWords} / ${sheet.text.slice(0, 120)}`);
+      const homeAfter = await homeWords(paidId, kira.jar);
+      check("and Home no longer asks for a card: it says that the time can no longer be booked", homeAfter === "the host is no longer keeping this time, so it cannot be booked", `${homeAfter}`);
+      // The request then ends at its card step (pretended: written straight into the database, as the helper would
+      // write it). The host had said yes already, so it did not end "without an answer".
+      await db.update(schema.bookings).set({ stage: "ran_out", endedReason: "the card was not entered in time.", endedAt: new Date() }).where(eq(schema.bookings.id, paidId));
+      const ended = (await requestPage(paidId, kira.jar)).body;
+      const homeEnded = await homeWords(paidId, kira.jar);
+      check("ended at its card step, it \"was not booked\" on its page (with the reason under it) and on Home", ended?.stage === "ran_out" && ended.stageWords === "This call was not booked." && ended.reason === "Reason: the card was not entered in time." && ended.card === null && homeEnded === "not booked", `${ended?.stageWords} / ${ended?.reason} / ${homeEnded}`);
+
+      // And one that is paid for to the end: saving the card fixes the call in that same step.
+      const paid2 = await keepFor(noor, lena, paidAt2);
+      const ls = (await keptSummary(noor.handle, paid2.id, lena.jar)) as Ok;
+      const lenaSent = await send(noor.handle, ls, lena.jar, { kept: paid2.id });
+      const lenaId = (lenaSent.json as AppBookSent | null)?.id ?? "";
+      const lenaCard = await step(lenaId, "card", lena.jar);
+      await stripe().setupIntents.confirm((await row(lenaId)).stripeSetupIntentId!, { payment_method: "pm_card_visa", return_url: "https://example.com/return" });
+      const lenaSaved = await step(lenaId, "card-saved", lena.jar);
+      const lenaRow = await row(lenaId);
+      check("with the card saved the call is booked at once, and the kept time is used up", lenaCard.status === 200 && lenaSaved.status === 200 && (lenaSaved.json as AppBooking).stage === "accepted" && lenaRow.callId !== null && (await keptRow(paid2.id)).endedHow === "booked", `${lenaCard.status} ${lenaSaved.status} ${lenaRow.stage}`);
+
+      // Kira is taken at the time of her call with Maya. Noor keeps that very time for her.
+      const clash = await keepFor(noor, kira, freeAt);
+      const taken = await keptSummary(noor.handle, clash.id, kira.jar);
+      const takenSend = await send(noor.handle, { ...ps, requestKey: newRequestKey(new Date()) }, kira.jar, { kept: clash.id });
+      check("a kept time at which the person is taken themselves: said plainly, with a way to their calls, and it cannot be sent", taken.kind === "taken" && taken.words === BOOK_WORDS.keptOwnTaken && taken.button === BOOK_WORDS.keptOwnTakenLink && takenSend.status !== 200 && sentence(takenSend) === B.TAKEN_THEN && (await keptRow(clash.id)).endedAt === null, `${taken.kind} ${takenSend.status} ${sentence(takenSend)}`);
+    }
   } finally {
     await restoreSwitches();
     const ids = made.length ? made : ["-"];
@@ -957,6 +1053,20 @@ async function main() {
     await db.delete(schema.busyEntries).where(inArray(schema.busyEntries.bookingId, bookingIds));
     await db.delete(schema.bookingCards).where(inArray(schema.bookingCards.bookingId, bookingIds));
     await db.delete(schema.bookings).where(inArray(schema.bookings.id, bookingIds));
+    // A kept time that was booked became a call: the calls of this run go, with what hangs on them, and the kept times and messages.
+    const calls = (await db.select({ id: schema.calls.id }).from(schema.calls).where(or(inArray(schema.calls.hostId, ids), inArray(schema.calls.customerId, ids)))).map((call) => call.id);
+    if (calls.length) {
+      const payments = (await db.select({ id: schema.payments.id }).from(schema.payments).where(inArray(schema.payments.callId, calls))).map((payment) => payment.id);
+      if (payments.length) {
+        await db.delete(schema.ledgerEntries).where(inArray(schema.ledgerEntries.paymentId, payments));
+        await db.delete(schema.moneyOperations).where(inArray(schema.moneyOperations.paymentId, payments));
+        await db.delete(schema.payments).where(inArray(schema.payments.id, payments));
+      }
+      await db.delete(schema.attendanceEvents).where(inArray(schema.attendanceEvents.callId, calls));
+      await db.delete(schema.calls).where(inArray(schema.calls.id, calls));
+    }
+    await db.delete(schema.keptTimes).where(or(inArray(schema.keptTimes.hostId, ids), inArray(schema.keptTimes.customerId, ids)));
+    await db.delete(schema.messages).where(inArray(schema.messages.userId, ids));
     await db.delete(schema.identityChecks).where(inArray(schema.identityChecks.userId, ids));
     await db.delete(schema.agreementAcceptances).where(inArray(schema.agreementAcceptances.userId, ids));
     // The test customers this run made at Stripe go too (their saved cards with them).

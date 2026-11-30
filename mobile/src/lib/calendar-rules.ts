@@ -20,7 +20,9 @@ const hasTexts = (value: unknown, keys: string[]): value is Record<string, unkno
 /** Whether the server's answer about the calendar is whole. */
 export function isCalendar(value: unknown): value is AppCalendar {
   if (!isThing(value) || !isTextOrNull(value.paused) || !isText(value.title) || !isText(value.intro)) return false;
-  const { hours, own, off, choices } = value;
+  const { hours, own, off, choices, kept } = value;
+  if (!hasTexts(kept, ["title", "words", "listTitle"]) || !isTextOrNull(kept.none) || !hasTexts(kept.labels, ["person", "start", "length", "keep", "remove"]) || !isChoices(kept.lengths) || !(kept.lengthStart === null || isNumber(kept.lengthStart))) return false;
+  if (!Array.isArray(kept.people) || !kept.people.every((one) => hasTexts(one, ["key", "name"])) || !Array.isArray(kept.list) || !kept.list.every((one) => hasTexts(one, ["id", "words"]))) return false;
   if (!hasTexts(hours, ["title", "zoneWords", "midnight"]) || !isTextOrNull(hours.none) || !isTexts(hours.days) || hours.days.length !== 7 || !Array.isArray(hours.list)) return false;
   if (!hasTexts(hours.labels, ["day", "from", "to", "add", "change", "save", "remove"])) return false;
   if (hours.membersTick !== null && !hasTexts(hours.membersTick, ["label", "hint"])) return false;
