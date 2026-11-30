@@ -99,7 +99,7 @@ function plain(path: string, options: { body?: unknown; headers?: Record<string,
 }
 const asCookie = (jar: Jar) => [...jar].map(([name, value]) => `${name}=${value}`).join("; ");
 /** Everything the three addresses answered in this run, a refusal too, to be read at the end for what the apps must not have. */
-const answered: Array<{ path: string; text: string }> = [];
+const answered: Array<{ path: string; text: string; jar?: Jar }> = [];
 /** The three addresses, and no other: an address that does not exist is answered by the framework's own page, which is no answer of the app. */
 const INTENDED = /^\/api\/app\/hosting\/(earnings|owed\/[^/]+(\/object)?)$/;
 /** A request the way the phone app sends it: to the door with its sign-in in the app's own header, to the login tool as the kit does. */
@@ -113,7 +113,8 @@ async function asApp(path: string, options: { body?: unknown; jar?: Jar } = {}):
     if (kept) headers.cookie = kept;
   }
   const reply = await plain(path, { ...options, headers });
-  if (INTENDED.test(path)) answered.push({ path, text: reply.text });
+  // Kept with the sign-in it was asked with, so that the last look knows whose answer it is.
+  if (INTENDED.test(path)) answered.push({ path, text: reply.text, jar: options.jar });
   return reply;
 }
 /** A request the way a browser on our own site sends it. */
@@ -270,8 +271,12 @@ async function main() {
   /** What a person at Connect typed in this run, each with a mark of its own: none of it may be in any answer. */
   const TYPED = { reason: `REASONMARK${RUN}: Ben's $5 tip was for the River diary project`, answer: `ANSWERMARK${RUN}: the contribution to her project stands`, note: `NOTEMARK${RUN}`, refusal: `REFUSALMARK${RUN} tr_notreal123456` };
   const hidden: string[] = Object.values(TYPED).map((typed) => typed.split(/[ :]/)[0]);
-  /** The numbers of this run's bank disputes: the only numbers of Stripe's an answer may hold, as the way from a take-back to its dispute. */
-  const ownDisputes: string[] = [];
+  /**
+   * The numbers of this run's bank disputes, by their host. A host's own are the only numbers of Stripe's an answer to
+   * that host may hold, and only where a dispute's address is carried: the way from a take-back to its dispute, and
+   * her list of disputes.
+   */
+  const ownDisputes = new Map<string, string[]>();
   let refundNo = 0;
   /**
    * Pretended: Connect refunded $20.00 of this payment after the host had collected, her share went from $24.76 to
@@ -291,7 +296,7 @@ async function main() {
     const id = `du_appowed${randomUUID().replace(/-/g, "")}`;
     await db.insert(schema.disputes).values({ id, ...over, hostId: host.id, customerId: customer.id, amountCents: 2571, reason: "fraudulent", stage: "chargeback", status: "lost", openedAt: new Date(now.getTime() - 2 * DAY), outcome: "lost", endedAt: now });
     // (The dispute's own number is not hidden: a take-back's screen carries it as the way to the dispute's screen, part 16c.)
-    ownDisputes.push(id);
+    ownDisputes.set(host.id, [...(ownDisputes.get(host.id) ?? []), id]);
     return id;
   }
   const disputeDebt = async (host: Person, disputeId: string, paymentId: string, values: Partial<typeof debts.$inferInsert> = {}) => {
@@ -513,13 +518,15 @@ async function main() {
     check("(she objects to the take-back for the expired time, and a founder answers)", await objectedAndAnswered(forExpired, "Ben used his membership, and the month was real."));
     const aboutExpired = (await phone.wrote()).filter((row) => row.aboutId === forExpired && row.eventKey.includes(":answered:host:"));
     await P.queueConnectWrote(db, { to: mona.id, key: `appowed-${RUN}-up-call`, cause: "debt", aboutId: forCall });
-    check("now the answer about the expired time makes a notification, and one about each share is handed to her phone; touched, it leads to its screen", aboutExpired.length === 1 && JSON.stringify(await phone.sent()) === JSON.stringify(["Connect has written to you.", "Connect has written to you."]) && (await leadsTo(aboutExpired[0]?.id ?? "")) === JSON.stringify({ screen: "owed", id: forExpired }), JSON.stringify(aboutExpired).slice(0, 300));
+    const handedUp = await phone.sent();
+    check("now the answer about the expired time makes a notification, and one about each share is handed to her phone; touched, it leads to its screen", aboutExpired.length === 1 && JSON.stringify(handedUp) === JSON.stringify(["Connect has written to you.", "Connect has written to you."]) && (await leadsTo(aboutExpired[0]?.id ?? "")) === JSON.stringify({ screen: "owed", id: forExpired }), `${handedUp.length} handed over; ${JSON.stringify(aboutExpired).slice(0, 200)}`);
     // A notification that names somebody else's take-back, and one about a tip, are never sent and lead nowhere, whatever the switch.
     await P.queueConnectWrote(db, { to: mona.id, key: `appowed-${RUN}-not-hers`, cause: "debt", aboutId: lost });
     const tipOfMona = await refundDebt(mona, (await db.select({ id: schema.payments.id }).from(schema.payments).innerJoin(pays, eq(pays.id, schema.payments.contributionPaymentId)).innerJoin(schema.contributions, eq(schema.contributions.id, pays.contributionId)).where(eq(schema.contributions.hostId, mona.id)))[0].id, boss);
     await P.queueConnectWrote(db, { to: mona.id, key: `appowed-${RUN}-a-tip`, cause: "debt", aboutId: tipOfMona.id });
     const more = (await phone.wrote()).filter((row) => row.eventKey === `appowed-${RUN}-not-hers` || row.eventKey === `appowed-${RUN}-a-tip`);
-    check("one that names somebody else's take-back, and one about a tip: neither is sent, and touched they lead nowhere", more.length === 2 && (await phone.sent()).length === 0 && (await phone.opened(more[0].id)) === null && (await phone.opened(more[1].id)) === null);
+    const handedMore = await phone.sent();
+    check("one that names somebody else's take-back, and one about a tip: neither is sent, and touched they lead nowhere", more.length === 2 && handedMore.length === 0 && (await phone.opened(more[0].id)) === null && (await phone.opened(more[1].id)) === null, `${more.length} written, ${handedMore.length} handed over`);
     await db.delete(debts).where(eq(debts.id, tipOfMona.id));
     await switchesBack();
 
@@ -557,8 +564,13 @@ async function main() {
     check("nothing a person at Connect typed (the refund's reason, our answer, the founder's note, what Stripe said), and nothing she wrote herself", hidden.every((mark) => !all.includes(mark)), hidden.filter((mark) => all.includes(mark)));
     check("none of the words \"project\", \"contribut\", \"diary\", \"tip\"", !/project|contribut|diary|\btip(s|ped|ping)?\b/i.test(all), all.match(/.{0,60}(project|contribut|diary|\btip(s|ped|ping)?\b).{0,60}/i)?.[0]);
     // The one number of Stripe's an answer may hold is that of her own bank dispute, on the screen of a take-back that came from it.
-    const withoutOwn = ownDisputes.reduce((text, id) => text.split(id).join(""), all);
-    check("no number of Stripe's but that of her own bank dispute", !/\b(acct|ch|pi|py|tr|trr|cus|evt|re|pm|du|dp)_[A-Za-z0-9]{6,}/.test(withoutOwn) && ownDisputes.some((id) => all.includes(id)), withoutOwn.match(/.{0,40}\b(acct|ch|pi|py|tr|trr|cus|evt|re|pm|du|dp)_[A-Za-z0-9]{6,}.{0,40}/)?.[0]);
+    // Only for the very host who asked, and only where a dispute's address is carried (an "id"): somebody else's
+    // number, or her own inside a sentence, is found like any other.
+    const everyone = [maya, ben, gil, olga, paula, mona, tia, boss];
+    const withoutOwn = answered
+      .map((reply) => (ownDisputes.get(everyone.find((person) => person.jar === reply.jar)?.id ?? "") ?? []).reduce((text, id) => text.split(`"id":"${id}"`).join('"id":""'), reply.text))
+      .join("\n");
+    check("no number of Stripe's but that of the asking host's own bank dispute, where a screen's address is carried", !/\b(acct|ch|pi|py|tr|trr|cus|evt|re|pm|du|dp)_[A-Za-z0-9]{6,}/.test(withoutOwn) && [...ownDisputes.values()].flat().some((id) => all.includes(`"id":"${id}"`)), withoutOwn.match(/.{0,40}\b(acct|ch|pi|py|tr|trr|cus|evt|re|pm|du|dp)_[A-Za-z0-9]{6,}.{0,40}/)?.[0]);
     check("no email address but Connect's support address", !/[\w.+-]+@[\w-]+\.[a-z]{2,}/i.test(all.split(SUPPORT_EMAIL).join("")) && all.includes(SUPPORT_EMAIL), all.split(SUPPORT_EMAIL).join("").match(/.{0,40}@[\w-]+\.[a-z]{2,}.{0,40}/i)?.[0]);
     check("no link to a page of the website", !/\/disputes\/|\/debts\/|\/host\b|https?:\/\//.test(all), all.match(/.{0,40}(\/disputes\/|\/debts\/|\/host\b|https?:\/\/).{0,40}/)?.[0]);
   } finally {

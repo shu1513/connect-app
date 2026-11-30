@@ -784,3 +784,107 @@ made-up disputes. The four changed scripts (`dispute-answers-check`, `app-owed-c
 `app-home-check` and `app-notices-check`).
 
 **On the phones:** to be filled in by the reviewer.
+
+## Astra's look at the code (30 November 2026)
+
+Astra read the finished code and said "ready with changes". The server's protection of the
+choice was found sound, and no way was found from a tip, a contribution, a diary or a project
+to the dispute's screen, the list, the home screen's line or the notification. Five things
+had to be put right, and five smaller ones. All are taken. The reviewer's first run of the
+check scripts is worked in here too. **Where this section and the sections above disagree,
+this section wins.**
+
+**The reviewer's first run, on a freshly started test website**
+
+Green: `dispute-answers-check` (98), `app-earnings-check` (64), `app-home-check` (90),
+`disputes-check` (72). Two scripts had failures, and in both the fault was in the script, not
+in what a host sees.
+
+- *`app-disputes-check`: 83 passed, 1 failed.* The last look read "At Stripe" anywhere as
+  the founder's line. Hana's take-back that was paid in full rightly says that a person at
+  Connect made a reversal "at Stripe". This is point 3 below.
+- *`app-owed-check`: 77 passed, 2 failed,* two checks next to each other: the first expected
+  two notifications to be handed to Mona's phone, the next expected none. **What the builder
+  found:** nothing in part 16c touches what these two checks try; the code they run is the
+  same as on `main`. The two fit one cause. The script writes a notification and, in the very
+  next step, asks the test phone "send what is due now". The row carries the database's
+  clock, which counts in millionths of a second; the test phone's "now" counted in
+  thousandths, cut off. So a row written an instant ago could count as "not due yet" and stay
+  behind. It was then handed over one check later, where nothing was expected. That is one
+  too few in the first check and one too many in the second, which is what failed. In every
+  other place of these scripts another question to the database stands between the writing
+  and the sending, so only this one place could trip, and only when the computer is quick.
+  **This is the builder's reading of the evidence, not something that was seen:** the builder
+  may not run the scripts. **What was changed:** the test phone's "now" is one thousandth of
+  a second ahead (`scripts/phone-probe.ts`), so a row written just before always counts as
+  due. And both checks now say how many notifications were handed over when they fail, so a
+  second failure would tell.
+
+**Taken, the five that had to be put right**
+
+1. *Buttons that may no longer be true stayed on the screen.* Hana presses "Give the money
+   back". Connect saves it, but her phone loses the answer and then cannot read the dispute
+   again. The app put both buttons back. It did the same when Connect had said "the time to
+   choose is over" and the reading after it failed. **Now,** whenever the reading after a
+   press does not reach Connect, the old screen with its buttons is taken down, whatever the
+   press answered. What the press answered is still said ("Saved. ..." or the refusal), and
+   the screen says that Connect cannot be reached, with "Try again", which reads the dispute
+   and never sends the choice a second time
+   (`mobile/src/app/hosting/disputes/[id].tsx`, `mobile/src/lib/dispute-rules.ts`).
+2. *The way to a take-back could show the customer's email address.* Ema has saved "Ema
+   <ema@example.test>" as her name. Hana read "the customer" on the dispute's screen, touched
+   "Read about this", and the take-back's screen named Ema with her address. This is the
+   point the builder had left alone under "As built". **Now** the take-back's screen puts the
+   name through the same check, in both places of its sentences: the name itself and the
+   words for the payment ("... your call with the customer on ..."). The website writes the
+   name as before (`src/lib/app-door/owed.ts`; `debtForPage` in
+   `src/lib/disputes/takeback.ts` can be handed the check, and the website hands it none).
+3. *The check for the founder's words failed on a host's own sentence.* See the reviewer's
+   run above. The script now looks for the founder's line as it is written, "At Stripe:" with
+   its colon, and still looks for the marked words, the bank's deadline and Stripe's numbers.
+4. *A dispute's number sent to the wrong host could pass.* If Hana's earnings held the number
+   of Olga's dispute, the last look took it out, because Olga rightly got that number
+   elsewhere in the run. **Now** each kept answer is remembered with who asked. Only that
+   host's own numbers are set aside, and only where a dispute's address is carried. Somebody
+   else's number, or her own inside a sentence, is found like any other number of Stripe's.
+   `app-owed-check` got the same correction.
+5. *The check of the tip in her totals accepted a wrong amount.* "Other earnings, $0.00"
+   would have passed. The script now reads what "Not ready yet" adds up to before Gil's tip
+   and after, expects exactly $5.00 more, and expects the one line "Other earnings, $5.00:
+   not ready yet" with nothing to open.
+
+**Taken, the smaller ones**
+
+- *The founder in the check script is now one the website itself counts as a founder:* on the
+  list of admins, with the second login step marked as set up before this sign-in. The script
+  asks the website's own rule (`countsAsAdminLogin`) and goes on only if it says yes. It was
+  simple to make: two fields in the database.
+- *The home screen's whole answers are read too,* for everything that belongs to this run's
+  hidden disputes: their numbers, the tip's own moment, the projects' names, and the number
+  of every payment the run made. (The home screen's answer also holds other people of the
+  shared test database, so the four words are not looked for there; `app-home-check` does
+  that with its own people.)
+- *Which notification was handed over is read from its own row* ("taken" or "not wanted"),
+  no longer guessed from two equal sentences. And Mona now gets one that really arrives while
+  memberships are fully on; then the switch is turned down, and touched before she has
+  chosen it leads nowhere, while her home screen still has the line.
+- *The missing requests are there:* signed out, the take-back's address is asked too; in
+  Hana's mixed case both hidden disputes are pressed. Every "nothing changed" now compares
+  the dispute's whole row before and after.
+- *The app draws the two buttons only when there is exactly one of each.* An answer with one
+  button, with the same button twice or with a third is treated as "could not reach Connect"
+  (`mobile/src/lib/dispute-rules.ts`).
+
+**Found sound by Astra, and kept:** who may read and who may choose, with the choice written
+under the row's lock; hidden disputes sorted out before the latest five are picked; the way
+from a held-back payment to an older lost dispute; no way from "Other earnings"; the
+take-back box after an overturned loss, with the first amount; membership disputes in every
+position of the switch; the website's page and buttons saying and doing what they did before.
+
+**Checked after these changes:** the type check, the lint of the changed files and the unit
+tests pass, website (1451 of 1451) and app (279 of 279; two tests about what is said after a
+press became one). `app-disputes-check`, `app-owed-check` and the test phone
+(`scripts/phone-probe.ts`) were changed and not run by the builder; the reviewer runs them
+again. The other scripts that use the test phone should be run once more too, since its
+"now" changed: `dispute-answers-check`, `owed-check`, `payments-check`, `refunds-check`,
+`tip-check`, `app-booking-check` and `app-calendar-check`.

@@ -96,15 +96,16 @@ function OneDispute({ id }: { id: string }) {
     const answer = await ask<AppDisputeChosen>(`${path}/choose`, { body: { choice } });
     // Whatever came back, or nothing: what the server now says is what the screen shows.
     const now = await read(false, true);
-    const after = afterChoosing(answer, now === "not reached" ? "not reached" : now?.choose ? "buttons" : "no buttons", UNREACHABLE);
-    // Her choice is saved, and how things stand now could not be read: the old screen, with its buttons, is taken
-    // down. The confirmation is said, and the screen offers to try reading again.
-    if (now === "not reached" && !after.keepScreen) {
+    const words = afterChoosing(answer, now === "not reached" ? "not reached" : now?.choose ? "buttons" : "no buttons", UNREACHABLE);
+    // How things stand now could not be read: the old screen, with its buttons, is taken down, whatever the press
+    // answered. Her choice may be saved, or her time may be over. What the press answered is still said, and the
+    // screen offers to try reading again.
+    if (now === "not reached") {
       setPage(null);
       setProblem(UNREACHABLE);
     }
     // Said once the screen shows how things stand now, and only on the visit the press was made in.
-    if (still()) setSaid(after.said);
+    if (still()) setSaid(words);
     busy.current = false;
     setSending(false);
   }

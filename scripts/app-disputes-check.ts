@@ -107,7 +107,9 @@ const asCookie = (jar: Jar) => [...jar].map(([name, value]) => `${name}=${value}
  * not have. Of the home screen's answer only the line about a dispute is kept: the rest of it holds other people of
  * the shared test database (suggested hosts), and is `app-home-check`'s to read.
  */
-const answered: Array<{ path: string; text: string }> = [];
+const answered: Array<{ path: string; text: string; jar?: Jar }> = [];
+/** Every answer of the home screen, whole: read at the end only for what belongs to a hidden dispute of this run. */
+const homeReplies: string[] = [];
 /** These addresses, and no other: an address that does not exist is answered by the framework's own page, which is no answer of the app. */
 const INTENDED = /^\/api\/app\/hosting\/(earnings|owed\/[^/]+|disputes\/[^/]+(\/choose)?)$/;
 /** A request the way the phone app sends it: to the door with its sign-in in the app's own header, to the login tool as the kit does. */
@@ -121,7 +123,8 @@ async function asApp(path: string, options: { body?: unknown; jar?: Jar } = {}):
     if (kept) headers.cookie = kept;
   }
   const reply = await plain(path, { ...options, headers });
-  if (INTENDED.test(path)) answered.push({ path, text: reply.text });
+  // Kept with the sign-in it was asked with, so that the last look knows whose answer it is.
+  if (INTENDED.test(path)) answered.push({ path, text: reply.text, jar: options.jar });
   return reply;
 }
 /** A request the way a browser on our own site sends it. */
@@ -158,6 +161,7 @@ async function main() {
   const { setSwitches } = await import("../src/lib/safety/switches");
   const { createPaymentForCall } = await import("../src/lib/payments/hold");
   const { whenFor } = await import("../src/lib/booking/emails");
+  const { countsAsAdminLogin } = await import("../src/lib/admin-gate");
   const P = await import("../src/lib/notifications/phone-notices");
   const { SUPPORT_EMAIL } = await import("../src/lib/terms");
   const D = schema.disputes;
@@ -232,10 +236,15 @@ async function main() {
     const reply = await asApp("/api/app/home", { jar: who.jar });
     if (reply.status !== 200) throw new Error(`The home screen of ${who.name} could not be read: ${reply.status} ${reply.text.slice(0, 200)}`);
     const line = (reply.json as AppHome).dispute;
-    answered.push({ path: "/api/app/home", text: JSON.stringify(line ?? null) });
+    answered.push({ path: "/api/app/home", text: JSON.stringify(line ?? null), jar: who.jar });
+    homeReplies.push(reply.text);
     return line;
   };
   const rowOf = async (id: string) => (await db.select().from(D).where(eq(D.id, id)))[0];
+  /** A dispute's whole row, to compare before and after: "nothing changed" means every field of it. */
+  const snap = async (id: string) => JSON.stringify(await rowOf(id));
+  /** What "Not ready yet" on her earnings screen adds up to, in cents (nothing waiting: 0). */
+  const waitingCents = (box: NonNullable<AppEarnings["box"]>) => Math.round(Number(/\$([\d.]+)/.exec(flat(box.waiting?.words))?.[1] ?? 0) * 100);
   const set = (id: string, values: Partial<typeof D.$inferInsert>) => db.update(D).set(values).where(eq(D.id, id));
   const where = (page: AppDispute) => flat(page.facts[3]?.words);
   const means = (page: AppDispute) => page.means.map((line) => `${line.words}${line.earnings ? `[${line.earnings.link}]${line.earnings.after}` : ""}`).join("|");
@@ -267,6 +276,8 @@ async function main() {
       .update(schema.payments)
       .set(collected ? { ...charged, transferStatus: "sent", transferCents: 1238, stripeTransferId: transfer(), transferredAt: new Date(now.getTime() - 10 * DAY) } : { ...charged, transferStatus: "due", transferDueAt: new Date(now.getTime() - 10 * DAY), disputeOpen: true })
       .where(eq(schema.payments.id, payment.id));
+    // A payment's number is in no answer.
+    hiddenMarks.push(payment.id);
     return { call, paymentId: payment.id };
   }
   /**
@@ -288,7 +299,12 @@ async function main() {
     const charge = `ch_appdisp${randomUUID().replace(/-/g, "")}`;
     const [payment] = await db.insert(pays).values({ contributionId, number: 1, originKey: `appdisp-${randomUUID()}`, amountCents: 546, feePercentBps: 0, feeFixedCents: 0, feeForeignCardBps: 0, stripeChargeId: charge, status: "taken", takenAt, takenCents: 546 }).returning({ id: pays.id });
     const share = { kind: "contribution", contributionPaymentId: payment.id, coversFrom: takenAt, coversUntil: takenAt, pricePer15Cents: 0, bookedCents: 546, feePercentBps: 0, feeFixedCents: 0, feeForeignCardBps: 0, status: "charged", chargedCents: 546, chargedAt: takenAt, originalFeeCents: 46, originalHostShareCents: 500, stripeChargeId: charge };
-    await db.insert(schema.payments).values(collected ? { ...share, transferStatus: "sent", transferCents: 500, stripeTransferId: transfer(), transferredAt: now } : { ...share, transferStatus: "due", transferDueAt: new Date(now.getTime() - DAY), disputeOpen: true });
+    const [written] = await db
+      .insert(schema.payments)
+      .values(collected ? { ...share, transferStatus: "sent", transferCents: 500, stripeTransferId: transfer(), transferredAt: now } : { ...share, transferStatus: "due", transferDueAt: new Date(now.getTime() - DAY), disputeOpen: true })
+      .returning({ id: schema.payments.id });
+    // Every number of it is hidden, and a project's name with it.
+    hiddenMarks.push(contributionId, payment.id, written.id, ...(what === "tip" ? [] : [what.project]));
     return payment.id;
   }
 
@@ -298,10 +314,18 @@ async function main() {
   const DUE_BY = new Date(Math.floor((now.getTime() + 9 * DAY) / 1000) * 1000 + 123);
   /** Until when a host may choose, unless a dispute is given another moment. */
   const askUntil = new Date(Math.floor((now.getTime() + 20 * HOUR) / 1000) * 1000);
-  /** The numbers of this run's disputes over a call or a membership month: the only numbers of Stripe's an answer may hold. */
-  const ownDisputes: string[] = [];
-  /** What no answer may hold: the numbers of disputes the app does not show, and everything that belongs to them alone. */
-  const hidden: string[] = [];
+  /**
+   * The numbers of this run's disputes over a call or a membership month, by their host. A host's own are the only
+   * numbers of Stripe's an answer to that host may hold, and only where a dispute's address is carried.
+   */
+  const ownDisputes = new Map<string, string[]>();
+  /**
+   * What belongs to this run alone and may be in no answer: the numbers of the disputes the app does not show, of
+   * every payment, and of what stands behind them. Looked for in every kept answer and in the home screen's whole answers.
+   */
+  const hiddenMarks: string[] = [];
+  /** What else belongs to a hidden dispute: its customer, and the tip's own amount, reason and day. Looked for in every kept answer. */
+  const hiddenWords: string[] = [];
   let disputesMade = 0;
   /**
    * Pretended: a bank dispute, written as the website's record would hold it. As it comes it is a dispute (not a
@@ -311,7 +335,8 @@ async function main() {
     const id = `du_appdisp${randomUUID().replace(/-/g, "")}`;
     const openedAt = new Date(Math.floor((now.getTime() - 2 * DAY) / 1000) * 1000 - ++disputesMade * MINUTE);
     await db.insert(D).values({ id, ...over, hostId: host.id, customerId: customer.id, amountCents: 4000, reason: "fraudulent", stage: "chargeback", status: "needs_response", openedAt, dueBy: DUE_BY, stageBeganAt: openedAt, askUntil, proof: JSON.stringify({ uncategorized_text: `${MARKS.proof} what was sent to the bank` }), answerError: `${MARKS.error} the last try did not go through`, ...values });
-    ("contributionPaymentId" in over ? hidden : ownDisputes).push(id);
+    if ("contributionPaymentId" in over) hiddenMarks.push(id);
+    else ownDisputes.set(host.id, [...(ownDisputes.get(host.id) ?? []), id]);
     return id;
   }
   /** A dispute as it comes: waiting for her choice, nothing chosen, nothing sent, not over. Each state that is tried changes this. */
@@ -329,6 +354,7 @@ async function main() {
   const SAVED_FIGHT = "Saved. Connect sends the bank its record of this payment.";
   const SAVED_GIVE = "Saved. Connect tells the bank that it does not contest this dispute.";
   const READ = "Read about this dispute";
+  const ONE = JSON.stringify(["Connect has written to you."]);
 
   try {
     const hana = await newPerson("hana"); // the host whose dispute over a call goes through every state
@@ -341,15 +367,20 @@ async function main() {
     const ema = await newPerson("ema"); // a customer whose saved name holds an email address
     const boss = await newPerson("boss"); // a founder, who is not the host of any of these disputes
     for (const [person, name] of [[hana, "hana"], [olga, "olga"], [paula, "paula"], [mona, "mona"], [ida, "ida"]] as const) await asHost(person, name);
-    await db.insert(schema.admins).values({ userId: boss.id });
-    hidden.push(gil.id, gil.name);
+    // A founder as the website itself recognises one: on the list of admins, with the second step set up before this sign-in.
+    await db.insert(schema.admins).values({ userId: boss.id, securedAt: new Date(0) });
+    await db.update(schema.user).set({ twoFactorEnabled: true }).where(eq(schema.user.id, boss.id));
+    const [bossNow] = await db.select({ twoFactorEnabled: schema.user.twoFactorEnabled, sessionCreatedAt: schema.session.createdAt }).from(schema.session).innerJoin(schema.user, eq(schema.user.id, schema.session.userId)).where(eq(schema.session.userId, boss.id));
+    check("(the founder's sign-in is one the website itself counts as a founder's)", Boolean(bossNow) && (await countsAsAdminLogin({ id: boss.id, ...bossNow })));
+    hiddenWords.push(gil.id, gil.name);
 
     // ----------------------------------------------------------------------
     console.log("\n1. Who may ask, and what is \"not found\"");
     const first = await callShare(hana, tom);
     const toms = await dispute(hana, tom, { paymentId: first.paymentId });
     const unknown = `du_appdisp${RUN}doesnotexist`;
-    const signedOut = [await get(null, toms), await press(null, toms, "fight"), await asApp("/api/app/hosting/earnings"), await asApp("/api/app/home")];
+    const signedOut = [await get(null, toms), await press(null, toms, "fight"), await asApp("/api/app/hosting/earnings"), await asApp("/api/app/home"), await asApp(`/api/app/hosting/owed/${randomUUID()}`)];
+    const tomsBefore = await snap(toms);
     check("nobody signed in is refused at every address, with \"Please log in.\"", signedOut.every((reply) => refusal(reply) === "not_signed_in" && (reply.json as Refusal).error.message === "Please log in."), signedOut.map((reply) => reply.status).join(" "));
     check("a number that is not in the form of one: not found, read and pressed", refusal(await get(hana, "not.a.number")) === "not_found" && refusal(await press(hana, "not.a.number", "fight")) === "not_found" && refusal(await get(hana, "du")) === "not_found");
     const missing = await get(hana, unknown);
@@ -360,7 +391,7 @@ async function main() {
       check(`${label}: answered exactly as for one that does not exist, read and pressed (the same status and the same words)`, same(read, await get(who, unknown)) && same(pressed, await press(who, unknown, "fight")) && refusal(read) === "not_found" && refusal(pressed) === "not_found", `${read.status} ${read.text} / ${pressed.status} ${pressed.text}`);
     }
     const untouched = await rowOf(toms);
-    check("and Hana's dispute is as it was: nothing chosen", untouched.choice === null && untouched.chosenAs === null && untouched.chosenAt === null, untouched.choice);
+    check("and Hana's dispute is exactly as it was: nothing chosen, and no other field changed", untouched.choice === null && (await snap(toms)) === tomsBefore, untouched.choice);
 
     // ----------------------------------------------------------------------
     console.log("\n2. Hana reads her dispute over a call, in each state, with the website's sentences");
@@ -431,17 +462,18 @@ async function main() {
 
     // ----------------------------------------------------------------------
     console.log("\n3. \"Fight it\" and \"Give the money back\"");
+    const beforeNeither = await snap(toms);
     const neither = await press(hana, toms, "refund");
     const none = await press(hana, toms);
-    check("a choice that is neither of the two, or none at all: the website's refusal, and nothing changed", said(neither) === "refused: Choose one of the two." && said(none) === "refused: Choose one of the two." && refusal(neither) === "not_valid" && (await rowOf(toms)).choice === null, `${said(neither)} / ${said(none)}`);
+    check("a choice that is neither of the two, or none at all: the website's refusal, and nothing changed", said(neither) === "refused: Choose one of the two." && said(none) === "refused: Choose one of the two." && refusal(neither) === "not_valid" && (await snap(toms)) === beforeNeither, `${said(neither)} / ${said(none)}`);
     const fought = await press(hana, toms, "fight");
     const afterFight = await rowOf(toms);
     check("\"Fight it\" is saved: the website's sentence, and nothing else in the answer", said(fought) === SAVED_FIGHT && Object.keys((fought.json as object | null) ?? {}).join(",") === "said" && afterFight.choice === "fight" && afterFight.chosenAs === "host" && afterFight.chosenAt !== null, fought.text);
     const chosen = await one(hana, toms);
     check("read again: the buttons are gone, and the screen says \"You chose: fight it.\"", chosen.choose === null && answers(chosen) === "You chose: fight it.", chosen.answered);
+    const beforeTwice = await snap(toms);
     const twice = await press(hana, toms, "give_back");
-    const afterTwice = await rowOf(toms);
-    check("a second choice is refused in the website's words, and the first stands", said(twice) === "refused: This has already been chosen. The first choice stands." && afterTwice.choice === "fight" && afterTwice.chosenAt?.getTime() === afterFight.chosenAt?.getTime(), said(twice));
+    check("a second choice is refused in the website's words, and the first stands: nothing changed", said(twice) === "refused: This has already been chosen. The first choice stands." && (await rowOf(toms)).choice === "fight" && (await snap(toms)) === beforeTwice, said(twice));
 
     const second = await callShare(hana, tom);
     const other = await dispute(hana, tom, { paymentId: second.paymentId });
@@ -451,8 +483,9 @@ async function main() {
     const third = await callShare(hana, tom);
     const late = await dispute(hana, tom, { paymentId: third.paymentId }, { askUntil: new Date(Date.now() - 1000) });
     const lateRead = await one(hana, late);
+    const beforeLate = await snap(late);
     const latePress = await press(hana, late, "fight");
-    check("a second after the moment her time ended: no buttons, the press is refused in the website's words, and nothing changed", lateRead.choose === null && said(latePress) === `refused: ${NOTHING}` && (await rowOf(late)).choice === null, said(latePress));
+    check("a second after the moment her time ended: no buttons, the press is refused in the website's words, and nothing changed", lateRead.choose === null && said(latePress) === `refused: ${NOTHING}` && (await snap(late)) === beforeLate, said(latePress));
     for (const [label, changes] of [
       ["a bank's question", { stage: "question", status: "warning_needs_response", askUntil: null }],
       ["a dispute nobody is asked about", { askUntil: null }],
@@ -461,9 +494,9 @@ async function main() {
       ["one that is already with the bank", { status: "under_review" }],
     ] as Array<[string, Partial<typeof D.$inferInsert>]>) {
       await set(late, { ...FRESH, ...changes });
+      const before = await snap(late);
       const pressed = await press(hana, late, "fight");
-      const kept = await rowOf(late);
-      check(`a choice on ${label}: refused in the website's words, no buttons, and nothing changed`, said(pressed) === `refused: ${NOTHING}` && refusal(pressed) === "not_valid" && kept.choice === null && kept.chosenAt === null && (await one(hana, late)).choose === null, said(pressed));
+      check(`a choice on ${label}: refused in the website's words, no buttons, and nothing changed`, said(pressed) === `refused: ${NOTHING}` && refusal(pressed) === "not_valid" && (await snap(late)) === before && (await one(hana, late)).choose === null, said(pressed));
     }
 
     // ----------------------------------------------------------------------
@@ -486,8 +519,11 @@ async function main() {
     const wrote = await phone.wrote();
     const hers = wrote.find((row) => row.aboutId === sooner);
     const notHers = wrote.find((row) => row.aboutId === olgas);
-    check("her phone is told \"Connect has written to you.\" once, for her own dispute; touched, it leads to this screen with the dispute's number", wrote.length === 2 && JSON.stringify(await phone.sent()) === JSON.stringify(["Connect has written to you."]) && JSON.stringify(await phone.opened(hers?.id ?? "")) === JSON.stringify({ screen: "dispute", id: sooner }), JSON.stringify(wrote).slice(0, 300));
-    check("one that names somebody else's dispute was not sent, and touched it leads nowhere", (await phone.opened(notHers?.id ?? "")) === null);
+    const handed = await phone.sent();
+    /** What became of one row of a phone: "taken" when it was handed over, "not_wanted" when it was not worth sending. */
+    const statusOf = async (probe: typeof phone, id: string | undefined) => (await probe.wrote()).find((row) => row.id === id)?.status;
+    check("her phone is told \"Connect has written to you.\" once, and the row that was handed over is the one about her own dispute; touched, it leads to this screen with the dispute's number", wrote.length === 2 && JSON.stringify(handed) === ONE && (await statusOf(phone, hers?.id)) === "taken" && JSON.stringify(await phone.opened(hers?.id ?? "")) === JSON.stringify({ screen: "dispute", id: sooner }), `${handed.length} handed over; ${JSON.stringify(wrote).slice(0, 300)}`);
+    check("the one that names somebody else's dispute was not handed over, and touched it leads nowhere", (await statusOf(phone, notHers?.id)) === "not_wanted" && (await phone.opened(notHers?.id ?? "")) === null, await statusOf(phone, notHers?.id));
     check("(she chooses in the dispute whose time ends first)", said(await press(hana, sooner, "fight")) === SAVED_FIGHT);
     check("touched after her choice, the notification leads nowhere", (await phone.opened(hers?.id ?? "")) === null);
     const next = await homeLine(hana);
@@ -524,8 +560,7 @@ async function main() {
     // A dispute on her payment that is written as somebody else's (it should never be): the line says what the website says, and leads nowhere.
     const heldToo = await callShare(olga, tom, false);
     const foreign = await dispute(boss, tom, { paymentId: heldToo.paymentId });
-    ownDisputes.splice(ownDisputes.indexOf(foreign), 1);
-    hidden.push(foreign);
+    hiddenMarks.push(foreign);
     const foreignLine = (await earnings(olga)).waiting?.lines.find((one) => one.callId === heldToo.call.id);
     check("a held-back line whose dispute is not her own: the website's words, and no way", foreignLine !== undefined && foreignLine.dispute === null && flat(foreignLine.words).endsWith("the customer's bank is disputing this charge"), foreignLine);
     await db.delete(D).where(eq(D.id, foreign));
@@ -538,7 +573,7 @@ async function main() {
       .insert(schema.membershipMonths)
       .values({ membershipId: membership.id, period: 1, number: 2, agreementId: agreement.id, originKey: `appdisp-${RUN}-month`, pricePer15Cents: 750, includedMinutes: 120, totalCents: 6000, feePercentBps: 0, feeFixedCents: 0, feeForeignCardBps: 0, startsAt: new Date(now.getTime() - 35 * DAY), endsAt: new Date(now.getTime() - 5 * DAY) } as typeof schema.membershipMonths.$inferInsert)
       .returning({ id: schema.membershipMonths.id });
-    hidden.push(month.id, membership.id);
+    hiddenMarks.push(month.id, membership.id);
     const monthDispute = await dispute(mona, tom, { monthId: month.id });
     const MONTH = `${tom.name}'s bank has opened a dispute over a payment for ${tom.name}'s membership with you (month 2).`;
     const monasPhone = await phoneProbe(mona.id);
@@ -551,10 +586,15 @@ async function main() {
     // The notification follows part 12's narrower rule: about a month's money only while memberships are fully on for the apps.
     await P.queueConnectWrote(db, { to: mona.id, key: `appdisp-${RUN}-month`, cause: "dispute_choice", aboutId: monthDispute });
     const [aboutMonth] = await monasPhone.wrote();
-    check("a notification about it, written all the same while the switch is \"use only\", is not handed to her phone and leads nowhere; her home screen still has the line", (await monasPhone.sent()).length === 0 && (await monasPhone.opened(aboutMonth?.id ?? "")) === null && (await homeLine(mona))?.id === monthDispute);
+    check("a notification about it, written all the same while the switch is \"use only\", is not handed to her phone and leads nowhere; her home screen still has the line", (await monasPhone.sent()).length === 0 && (await statusOf(monasPhone, aboutMonth?.id)) === "not_wanted" && (await monasPhone.opened(aboutMonth?.id ?? "")) === null && (await homeLine(mona))?.id === monthDispute);
     await setSwitches({ appMemberships: "on" });
     check("with memberships fully on for the apps, touched it leads to the dispute's screen", JSON.stringify(await monasPhone.opened(aboutMonth?.id ?? "")) === JSON.stringify({ screen: "dispute", id: monthDispute }));
+    await P.queueConnectWrote(db, { to: mona.id, key: `appdisp-${RUN}-month-on`, cause: "dispute_choice", aboutId: monthDispute });
+    const arrived = (await monasPhone.wrote()).find((row) => row.eventKey === `appdisp-${RUN}-month-on`);
+    const handedOn = await monasPhone.sent();
+    check("one written while memberships are fully on is handed to her phone, and touched it leads to the dispute's screen", JSON.stringify(handedOn) === ONE && (await statusOf(monasPhone, arrived?.id)) === "taken" && JSON.stringify(await monasPhone.opened(arrived?.id ?? "")) === JSON.stringify({ screen: "dispute", id: monthDispute }), `${handedOn.length} handed over`);
     await setSwitches({ appMemberships: "use_only" });
+    check("the switch is turned down after it arrived: touched now, before she has chosen, it leads nowhere, and her home screen still has the line", (await monasPhone.opened(arrived?.id ?? "")) === null && (await homeLine(mona))?.id === monthDispute);
     check("she chooses while the switch is \"use only\": saved, and the line on her home screen is gone", said(await press(mona, monthDispute, "give_back")) === SAVED_GIVE && (await rowOf(monthDispute)).choice === "give_back" && (await homeLine(mona)) === null);
     await switchesBack();
 
@@ -575,7 +615,7 @@ async function main() {
     const lostId = await dispute(hana, tom, { paymentId: sixth.paymentId }, over("lost", 2 * HOUR));
     // She owed $12.38 and all of it is paid: a person at Connect took it by hand, so the row's own remainder is nothing.
     const [debt] = await db.insert(debts).values({ disputeId: lostId, paymentId: sixth.paymentId, hostId: hana.id, stripeTransferId: transfer(), amountCents: 0, byHandCents: 1238, status: "taken", toldAt: now, takenAt: now }).returning();
-    hidden.push(sixth.paymentId, debt.stripeTransferId);
+    hiddenMarks.push(debt.stripeTransferId);
     const lostPage = await one(hana, lostId);
     check(
       "the box \"Money Connect takes back\": the website's heading and sentence, and one entry with what was first owed, its number and \"Read about this\"",
@@ -599,13 +639,23 @@ async function main() {
     const nameless = await one(hana, emas);
     const inList = (await list(hana))?.entries.find((entry) => entry.id === emas);
     check("the opening sentence says \"the customer\" in both places, on the screen and in the list, and the address is in neither", nameless.about === SAFE && inList?.about === SAFE && !JSON.stringify([nameless, inList]).includes(ema.email), nameless.about);
+    // The same through the way to a take-back: Ema's bank won another dispute after Hana had collected her share.
+    const emasSecond = await callShare(hana, ema);
+    const emasLost = await dispute(hana, ema, { paymentId: emasSecond.paymentId }, over("lost", 3 * HOUR));
+    const [emasDebt] = await db.insert(debts).values({ disputeId: emasLost, paymentId: emasSecond.paymentId, hostId: hana.id, stripeTransferId: transfer(), amountCents: 1238, status: "told", toldAt: now }).returning();
+    hiddenMarks.push(emasDebt.stripeTransferId);
+    const toTakeBack = (await one(hana, emasLost)).takeBacks?.entries[0];
+    const emasOwed = await asApp(`/api/app/hosting/owed/${toTakeBack?.id}`, { jar: hana.jar });
+    const emasOpening = flat((emasOwed.json as AppOwed | null)?.lines?.[0]);
+    check("touching \"Read about this\" on her lost dispute: the take-back's screen says \"the customer\" in both places too, and the address is nowhere in its answer", toTakeBack?.id === emasDebt.id && emasOwed.status === 200 && emasOpening.startsWith("The dispute the customer's bank had opened over the payment for your call with the customer on [") && !emasOwed.text.includes(ema.email), emasOpening);
 
     // ----------------------------------------------------------------------
     console.log("\n10. What the app never shows: a dispute over a contribution, and one over a tip");
-    hidden.push("River Diary");
+    hiddenWords.push("River Diary");
     // The tip's dispute has an amount, a reason and moments of its own, used for nothing else in this run.
     const TIP = { amountCents: 777, reason: "duplicate", openedAt: new Date("2026-10-03T07:13:11.000Z"), askUntil: new Date(Math.floor((now.getTime() + 7 * HOUR) / 1000) * 1000 + 13 * MINUTE + 17_000) };
-    hidden.push("$7.77", "charged twice", TIP.openedAt.toISOString(), TIP.askUntil.toISOString());
+    hiddenWords.push("$7.77", "charged twice", TIP.openedAt.toISOString());
+    hiddenMarks.push(TIP.askUntil.toISOString());
     // Ida's only disputes: one over a tip, one over a contribution to her project.
     const overTip = await dispute(ida, gil, { contributionPaymentId: await otherPayment(ida, gil, "tip") }, TIP);
     const overProject = await dispute(ida, gil, { contributionPaymentId: await otherPayment(ida, gil, { project: `Ida's River Diary ${RUN}` }) });
@@ -632,14 +682,22 @@ async function main() {
     const hanasList = JSON.stringify(await list(hana));
     const hanasLine = JSON.stringify(await homeLine(hana));
     check("(Hana's home screen names the dispute over her call with Ema, and her list has her disputes)", hanasLine === JSON.stringify({ id: emas, words: ["A bank dispute waits for your answer until ", { time: askUntil.toISOString() }, "."] }) && hanasList.includes(emas) && hanasList.includes(toms), hanasLine);
+    const waitingBefore = waitingCents(await earnings(hana));
     const hanasTip = await otherPayment(hana, gil, "tip", false);
     const hiddenTip = await dispute(hana, gil, { contributionPaymentId: hanasTip }, TIP);
     const hiddenProject = await dispute(hana, gil, { contributionPaymentId: await otherPayment(hana, gil, { project: `Hana's River Diary ${RUN}` }) });
     check("with a dispute over a tip and one over a contribution beside them, her whole list and her home screen's line are exactly what they were: nothing counts the others", JSON.stringify(await list(hana)) === hanasList && JSON.stringify(await homeLine(hana)) === hanasLine, await list(hana));
     const goneForHana = await get(hana, unknown);
-    check("asked for by number, and pressed, each answers exactly as one that does not exist; the tip's row is as it was", same(await get(hana, hiddenTip), goneForHana) && same(await get(hana, hiddenProject), goneForHana) && same(await press(hana, hiddenTip, "fight"), await press(hana, unknown, "fight")) && (await rowOf(hiddenTip)).choice === null);
-    const otherLine = (await earnings(hana)).waiting?.lines.at(-1);
-    check("the tip's share is still counted in her totals, in the one line \"Other earnings\", which says \"not ready yet\" and leads nowhere", /^Other earnings, \$\d+\.\d\d: not ready yet$/.test(flat(otherLine?.words)) && otherLine?.callId === null && otherLine.dispute === null, otherLine);
+    const gonePressForHana = await press(hana, unknown, "fight");
+    const hiddenBefore = [await snap(hiddenTip), await snap(hiddenProject)].join();
+    check("asked for by number, each answers exactly as one that does not exist", same(await get(hana, hiddenTip), goneForHana) && same(await get(hana, hiddenProject), goneForHana));
+    check("pressed, each is refused exactly as one that does not exist, and both rows are exactly as they were", same(await press(hana, hiddenTip, "fight"), gonePressForHana) && same(await press(hana, hiddenProject, "give_back"), gonePressForHana) && [await snap(hiddenTip), await snap(hiddenProject)].join() === hiddenBefore);
+    const hanasBox = await earnings(hana);
+    check(
+      "the tip's share is still counted in her totals: \"Not ready yet\" is exactly $5.00 more, in the one line \"Other earnings, $5.00: not ready yet\", which leads nowhere",
+      waitingCents(hanasBox) === waitingBefore + 500 && JSON.stringify(hanasBox.waiting?.lines.at(-1)) === JSON.stringify({ words: ["Other earnings, $5.00: not ready yet"], callId: null, dispute: null }),
+      hanasBox.waiting,
+    );
     // Ten newer disputes over the tip have ended: the latest five that are over would all be hidden ones.
     for (let i = 0; i < 10; i++) await dispute(hana, gil, { contributionPaymentId: hanasTip }, { ...over("lost", i * MINUTE), amountCents: 777, reason: "duplicate" });
     check("after ten newer hidden disputes have ended, her whole list is still exactly what it was", JSON.stringify(await list(hana)) === hanasList, await list(hana));
@@ -648,12 +706,20 @@ async function main() {
     console.log("\n11. What no answer of this run holds");
     const all = answered.map((reply) => reply.text).join("\n");
     check(`(${answered.length} answers of this part's addresses were kept, refusals included)`, answered.length > 80);
-    check("nothing of the founder's: not what was sent to the bank, not the last error, not the bank's deadline, not \"At Stripe\", not the word for a dispute about the card network's rules", ![MARKS.proof, MARKS.error, DUE_BY.toISOString()].some((mark) => all.includes(mark)) && !/At Stripe|compliance|deadline/i.test(all), all.match(/.{0,60}(PROOFMARK|ERRORMARK|At Stripe|compliance|deadline).{0,60}/i)?.[0]);
-    check("nothing of a hidden dispute: not its number, not the tip's own customer, amount, reason or moments, not a project's name, no payment's number", hidden.every((mark) => !all.includes(mark)), hidden.filter((mark) => all.includes(mark)));
+    // The founder's own label is "At Stripe:" with its colon. (A host's take-back rightly says that a reversal was made "at Stripe".)
+    check("nothing of the founder's: not what was sent to the bank, not the last error, not the bank's deadline, not the founder's line \"At Stripe:\", not the word for a dispute about the card network's rules", ![MARKS.proof, MARKS.error, DUE_BY.toISOString(), "At Stripe:"].some((mark) => all.includes(mark)) && !/compliance|deadline/i.test(all), all.match(/.{0,60}(PROOFMARK|ERRORMARK|At Stripe:|compliance|deadline).{0,60}/i)?.[0]);
+    const hidden = [...hiddenMarks, ...hiddenWords];
+    check("nothing of a hidden dispute: not its number, not the tip's own customer, amount, reason or moments, not a project's name, and no payment's number", hidden.every((mark) => !all.includes(mark)), hidden.filter((mark) => all.includes(mark)));
+    const homes = homeReplies.join("\n");
+    check(`the home screen's whole answers (${homeReplies.length} of them) hold none of this run's hidden numbers, moments and names either`, homeReplies.length > 10 && hiddenMarks.every((mark) => !homes.includes(mark)), hiddenMarks.filter((mark) => homes.includes(mark)));
     check("none of the words \"project\", \"contribut\", \"diary\", \"tip\"", !/project|contribut|diary|\btip(s|ped|ping)?\b/i.test(all), all.match(/.{0,60}(project|contribut|diary|\btip(s|ped|ping)?\b).{0,60}/i)?.[0]);
-    // The one number of Stripe's an answer may hold is that of the host's own dispute, as the address of its screen.
-    const withoutOwn = ownDisputes.reduce((text, id) => text.split(id).join(""), all);
-    check("no number of Stripe's but that of her own dispute", !/\b(acct|ch|pi|py|tr|trr|cus|evt|re|pm|du|dp)_[A-Za-z0-9]{6,}/.test(withoutOwn) && ownDisputes.some((id) => all.includes(id)), withoutOwn.match(/.{0,40}\b(acct|ch|pi|py|tr|trr|cus|evt|re|pm|du|dp)_[A-Za-z0-9]{6,}.{0,40}/)?.[0]);
+    // The one number of Stripe's an answer may hold is that of a dispute of the very host who asked, and only where a
+    // dispute's address is carried (an "id"). Somebody else's number, or her own inside a sentence, is found like any other.
+    const everyone = [hana, tom, olga, paula, mona, ida, gil, ema, boss];
+    const withoutOwn = answered
+      .map((reply) => (ownDisputes.get(everyone.find((person) => person.jar === reply.jar)?.id ?? "") ?? []).reduce((text, id) => text.split(`"id":"${id}"`).join('"id":""'), reply.text))
+      .join("\n");
+    check("no number of Stripe's but that of the asking host's own dispute, where a screen's address is carried", !/\b(acct|ch|pi|py|tr|trr|cus|evt|re|pm|du|dp)_[A-Za-z0-9]{6,}/.test(withoutOwn) && [...ownDisputes.values()].flat().some((id) => all.includes(`"id":"${id}"`)), withoutOwn.match(/.{0,40}\b(acct|ch|pi|py|tr|trr|cus|evt|re|pm|du|dp)_[A-Za-z0-9]{6,}.{0,40}/)?.[0]);
     check("no email address but Connect's support address", !/[\w.+-]+@[\w-]+\.[a-z]{2,}/i.test(all.split(SUPPORT_EMAIL).join("")) && all.includes(SUPPORT_EMAIL), all.split(SUPPORT_EMAIL).join("").match(/.{0,40}@[\w-]+\.[a-z]{2,}.{0,40}/i)?.[0]);
     check("no link to a page of the website", !/\/disputes\/|\/debts\/|\/host\b|https?:\/\//.test(all), all.match(/.{0,40}(\/disputes\/|\/debts\/|\/host\b|https?:\/\/).{0,40}/)?.[0]);
   } finally {

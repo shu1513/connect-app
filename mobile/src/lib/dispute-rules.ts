@@ -43,8 +43,11 @@ export function isDispute(value: unknown): value is AppDispute {
   const { choose, takeBacks } = value;
   // The buttons are only drawn with everything they need: the heading, the sentence with the moment, and for each choice its button's words and its paragraph.
   if (choose !== null) {
-    if (!isThing(choose) || !isWords(choose.title) || !isSentence(choose.words) || !isWords(choose.no) || !Array.isArray(choose.options) || choose.options.length === 0) return false;
-    if (!choose.options.every((option) => isThing(option) && (option.choice === "fight" || option.choice === "give_back") && isWords(option.label) && isWords(option.words))) return false;
+    if (!isThing(choose) || !isWords(choose.title) || !isSentence(choose.words) || !isWords(choose.no) || !Array.isArray(choose.options)) return false;
+    const options: unknown[] = choose.options;
+    if (!options.every((option) => isThing(option) && isWords(option.label) && isWords(option.words))) return false;
+    // Exactly the two choices, one of each: half a panel, or the same button twice, is not drawn.
+    if (options.length !== 2 || !["fight", "give_back"].every((choice) => options.filter((option) => isThing(option) && option.choice === choice).length === 1)) return false;
   }
   if (takeBacks === null) return true;
   if (!isThing(takeBacks) || !isWords(takeBacks.title) || !isWords(takeBacks.words) || !Array.isArray(takeBacks.entries) || takeBacks.entries.length === 0) return false;
@@ -52,20 +55,24 @@ export function isDispute(value: unknown): value is AppDispute {
 }
 
 /**
- * What the screen does after a press of one of the two buttons, once it has tried to read the
+ * What the screen says after a press of one of the two buttons, once it has tried to read the
  * dispute again. `reread`: that reading still offers the buttons, no longer offers them, or did
- * not reach Connect. `keepScreen` only matters in that last case: may the screen stay as it was,
- * with its buttons, or must it be taken down (the screen then offers to try reading again)?
+ * not reach Connect.
  *
- *   - The server saved the choice: its sentence is said. If the reading did not reach Connect,
- *     the old screen must not stay: its buttons are no longer true.
+ * Whenever that reading did not reach Connect, the screen takes the old buttons down, whatever
+ * the press answered, and offers to try reading again: this choice cannot be changed, so buttons
+ * that may no longer be true are never left standing. That is the screen's own step; this only
+ * chooses the words.
+ *
+ *   - The server saved the choice: its sentence is said.
  *   - The server refused: its own sentence is said as it is.
  *   - No answer that can be read came back: the choice may or may not have been saved. If the
- *     buttons are gone, the screen itself now says what was chosen, and nothing more is said.
- *     Otherwise that Connect could not be reached is said.
+ *     reading still offers the buttons, that Connect could not be reached is said. Otherwise
+ *     nothing more is said: either the screen itself now says what was chosen, or it says that
+ *     Connect cannot be reached and offers to try again.
  */
-export function afterChoosing(answer: Answer<{ said?: unknown }>, reread: "buttons" | "no buttons" | "not reached", unreachable: string): { said: string | null; keepScreen: boolean } {
-  if (answer.ok && isWords(answer.data?.said)) return { said: answer.data.said, keepScreen: false };
-  if (!answer.ok && answer.code !== "unreachable") return { said: answer.message, keepScreen: true };
-  return { said: reread === "no buttons" ? null : unreachable, keepScreen: true };
+export function afterChoosing(answer: Answer<{ said?: unknown }>, reread: "buttons" | "no buttons" | "not reached", unreachable: string): string | null {
+  if (answer.ok && isWords(answer.data?.said)) return answer.data.said;
+  if (!answer.ok && answer.code !== "unreachable") return answer.message;
+  return reread === "buttons" ? unreachable : null;
 }

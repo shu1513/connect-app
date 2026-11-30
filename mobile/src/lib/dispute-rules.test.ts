@@ -89,32 +89,34 @@ describe("a host's bank disputes in the app", () => {
 
   it("the buttons are only taken with everything they need, and with no choice but the two", () => {
     const choose = dispute().choose!;
-    for (const part of [{ title: "" }, { words: [] }, { no: "" }, { options: [] }, { options: "two" }, { options: [{ ...choose.options[0], choice: "refund" }] }, { options: [{ ...choose.options[0], label: "" }] }, { options: [{ ...choose.options[0], words: 3 }] }])
+    const [fight, giveBack] = choose.options;
+    for (const part of [{ title: "" }, { words: [] }, { no: "" }, { options: [] }, { options: "two" }, { options: [{ ...fight, choice: "refund" }, giveBack] }, { options: [{ ...fight, label: "" }, giveBack] }, { options: [fight, { ...giveBack, words: 3 }] }])
       expect(isDispute({ ...dispute(), choose: { ...choose, ...part } })).toBe(false);
+    // One of each, and no more: a panel with one button, with the same button twice, or with a third is not drawn.
+    for (const options of [[fight], [giveBack], [fight, fight], [giveBack, giveBack], [fight, giveBack, fight]]) expect(isDispute({ ...dispute(), choose: { ...choose, options } })).toBe(false);
+    expect(isDispute({ ...dispute(), choose: { ...choose, options: [giveBack, fight] } })).toBe(true);
   });
 
-  it("after a press that was saved: the server's sentence", () => {
+  it("after a press that was saved: the server's sentence, also when the reading after it did not reach Connect", () => {
     const saved = "Saved. Connect sends the bank its record of this payment.";
-    expect(afterChoosing({ ok: true, data: { said: saved } }, "no buttons", UNREACHABLE)).toEqual({ said: saved, keepScreen: false });
+    expect(afterChoosing({ ok: true, data: { said: saved } }, "no buttons", UNREACHABLE)).toBe(saved);
+    expect(afterChoosing({ ok: true, data: { said: saved } }, "not reached", UNREACHABLE)).toBe(saved);
   });
 
-  it("the press was saved, and then the reading did not reach Connect: the old screen with its buttons does not stay, and the confirmation is said", () => {
-    const saved = "Saved. Connect tells the bank that it does not contest this dispute.";
-    expect(afterChoosing({ ok: true, data: { said: saved } }, "not reached", UNREACHABLE)).toEqual({ said: saved, keepScreen: false });
-  });
-
-  it("after a press that was refused: the server's own sentence, as it is", () => {
+  it("after a press that was refused: the server's own sentence, as it is, also when the reading after it did not reach Connect", () => {
     const over = "There is nothing to choose here any more: the time to choose is over, or the bank is no longer waiting for an answer.";
-    expect(afterChoosing({ ok: false, code: "not_valid", message: over }, "no buttons", UNREACHABLE)).toEqual({ said: over, keepScreen: true });
-    expect(afterChoosing({ ok: false, code: "not_found", message: "Not found." }, "not reached", UNREACHABLE)).toEqual({ said: "Not found.", keepScreen: true });
+    expect(afterChoosing({ ok: false, code: "not_valid", message: over }, "no buttons", UNREACHABLE)).toBe(over);
+    expect(afterChoosing({ ok: false, code: "not_valid", message: over }, "not reached", UNREACHABLE)).toBe(over);
+    expect(afterChoosing({ ok: false, code: "not_signed_in", message: "Please log in." }, "not reached", UNREACHABLE)).toBe("Please log in.");
   });
 
-  it("no answer came back: if the buttons are gone, the screen says what was chosen and nothing more is said; otherwise that Connect could not be reached", () => {
+  it("no answer came back: with the buttons still offered, that Connect could not be reached; otherwise nothing more, because the screen says how things stand or that it cannot read them", () => {
     const lost = { ok: false as const, code: "unreachable" as const, message: UNREACHABLE };
-    expect(afterChoosing(lost, "no buttons", UNREACHABLE)).toEqual({ said: null, keepScreen: true });
-    expect(afterChoosing(lost, "buttons", UNREACHABLE)).toEqual({ said: UNREACHABLE, keepScreen: true });
-    expect(afterChoosing(lost, "not reached", UNREACHABLE)).toEqual({ said: UNREACHABLE, keepScreen: true });
+    expect(afterChoosing(lost, "buttons", UNREACHABLE)).toBe(UNREACHABLE);
+    expect(afterChoosing(lost, "no buttons", UNREACHABLE)).toBeNull();
+    // The screen is taken down and says itself that Connect cannot be reached: it is not said twice.
+    expect(afterChoosing(lost, "not reached", UNREACHABLE)).toBeNull();
     // An answer that cannot be read is no answer.
-    expect(afterChoosing({ ok: true, data: {} }, "buttons", UNREACHABLE)).toEqual({ said: UNREACHABLE, keepScreen: true });
+    expect(afterChoosing({ ok: true, data: {} }, "buttons", UNREACHABLE)).toBe(UNREACHABLE);
   });
 });
