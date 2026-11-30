@@ -605,6 +605,8 @@ async function main() {
       });
     // The test payout account goes back to host@test.local, whatever happened above.
     if (testAccount && seeded && holder && holder !== seeded.id) await quietly(lend(seeded.id));
+    // (`holder` only changes once the account has really moved, so after a failed return it still names the borrower.)
+    const accountBack = !testAccount || !seeded || holder === seeded.id;
     for (const id of messageIds) await quietly(db.delete(schema.stripeEvents).where(eq(schema.stripeEvents.id, id)));
     for (const lost of await db.select({ id: schema.user.id }).from(schema.user).where(like(schema.user.email, `appearn-${RUN}-%`))) if (!made.includes(lost.id)) made.push(lost.id);
     const ids = made.length ? made : ["-"];
@@ -664,8 +666,12 @@ async function main() {
       () => db.delete(schema.emailOutbox).where(like(schema.emailOutbox.to, `appearn-${RUN}-%`)),
       () => db.delete(schema.user).where(inArray(schema.user.id, ids)),
     ];
+    // Only once the test payout account is back with host@test.local. If it could not be given back, nothing of this
+    // run is removed from the database: the borrower keeps the account, and the next run finds it there and gives it
+    // back first (payoutAccountBack). Removing the borrower would lose the account for good.
+    if (!accountBack) console.log("       The test payout account is still with one of this run's hosts, so this run's people were not removed. The next run gives it back first.");
     // A step that fails is a failed check: what it should have removed may still be there.
-    for (const step of steps) await quietly(step());
+    for (const step of accountBack ? steps : []) await quietly(step());
     await db.delete(schema.rateLimit);
   }
 
