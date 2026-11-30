@@ -67,6 +67,12 @@ export type AppStart = {
   /** True when this copy of the app is too old: show "please update" and nothing else. */
   updateNeeded: boolean;
   switches: AppSwitches;
+  /**
+   * The name of the button that leads to "Delete your account" (plans/45-phone-apps/19), on the Account screen
+   * and on the "18 and terms" step; null while deleting is switched off. A copy of the app that finds no such
+   * field shows no button.
+   */
+  deleteAccountLabel: string | null;
   /** null when nobody is logged in. */
   me: AppPerson | null;
   /** The version of the terms in force, so the app can say which it is showing. */

@@ -6,7 +6,7 @@ import { ask } from "@/lib/api";
 import { UNREACHABLE } from "@/lib/api-rules";
 import { APP_VERSION, SERVER, TEST_SCREENS } from "@/lib/config";
 import { checkWords } from "@/lib/connection-rules";
-import { DELETE_LINK, deletionOn } from "@/lib/delete-rules";
+import { deleteLink } from "@/lib/delete-rules";
 import { useOpening } from "@/lib/opening";
 import { pausedWords } from "@/lib/opening-rules";
 import { zonesMatching } from "@/lib/where-rules";
@@ -45,6 +45,7 @@ export default function AccountPlace() {
   const start = opening.kind === "ready" ? opening.start : null;
   const me = start?.me ?? null;
   const myId = me?.id ?? null;
+  const toDelete = deleteLink(start);
   const [account, setAccount] = useState<AppAccount | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [said, setSaid] = useState<string | null>(null);
@@ -296,7 +297,7 @@ export default function AccountPlace() {
       <Button label="Sign out" kind="plain" busy={leaving} onPress={() => void leave()} />
       {notOut ? <Notice>Signing out did not work on this phone. Please try again.</Notice> : null}
       {/* The last button, only while the server says deleting is switched on; until then, the website's sentence about closing an account. */}
-      {deletionOn(start) ? <Button label={DELETE_LINK} kind="plain" onPress={() => router.push("/delete-account")} /> : account ? <Words soft>{account.close}</Words> : null}
+      {toDelete ? <Button label={toDelete} kind="plain" onPress={() => router.push("/delete-account")} /> : account ? <Words soft>{account.close}</Words> : null}
       <Words soft>
         App version {APP_VERSION}.{TEST_SCREENS ? ` Server: ${SERVER || "not set"}.` : ""}
       </Words>

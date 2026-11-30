@@ -1,5 +1,5 @@
 import type { AppDeleteAccount, AppStart } from "../../../src/lib/app-door/types";
-import { deletionOn, forFront, isDeleteAccount, isDeleteDone, keepForFront } from "./delete-rules";
+import { deleteLink, deletionOn, forFront, isDeleteAccount, isDeleteDone, keepForFront } from "./delete-rules";
 
 const whole: AppDeleteAccount = {
   title: "Delete your account",
@@ -25,6 +25,16 @@ describe("the screen before deleting an account", () => {
     expect(deletionOn(start({ memberships: "off", tips: false, availableNow: true, accountDeletion: "on" }))).toBe(false);
     expect(deletionOn(start({ memberships: "off", tips: false, availableNow: true, accountDeletion: true }))).toBe(true);
     expect(deletionOn(null)).toBe(false);
+  });
+
+  it("the button's name is the server's, and there is a button only with the switch on and a name", () => {
+    const start = (accountDeletion: unknown, deleteAccountLabel?: unknown) => ({ updateNeeded: false, switches: { memberships: "off", tips: false, availableNow: true, accountDeletion }, deleteAccountLabel, me: null, termsVersion: "2026-11-rules", supportEmail: "support@connect.example" }) as AppStart;
+    expect(deleteLink(start(true, "Delete my account"))).toBe("Delete my account");
+    // Off, or a server that sends no name (or not a name): no button, and the app has no words of its own for one.
+    expect(deleteLink(start(false, "Delete my account"))).toBeNull();
+    expect(deleteLink(start(undefined, "Delete my account"))).toBeNull();
+    for (const noName of [undefined, null, "", 7]) expect(deleteLink(start(true, noName))).toBeNull();
+    expect(deleteLink(null)).toBeNull();
   });
 
   it("reads a whole answer: with and without a line about the 14 days, earnings, and a code", () => {

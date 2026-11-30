@@ -81,15 +81,16 @@ export const DELETE_WORDS = {
 /**
  * The email at the lock, written straight to the person's address in the same database step. It
  * says what the screen said, in the past tense, and gives the account's own number as a reference
- * to name when writing to support later. (A second email, when the details are removed, is part 19c's.)
+ * to name when writing to support later. It says the photo is deleted only when one was. (The second
+ * email it promises, when the details are removed, is part 19c's: the switch stays off until that is merged.)
  */
-export function deletedEmail(input: { name: string; reference: string; supportEmail: string }): { subject: string; text: string } {
+export function deletedEmail(input: { name: string; reference: string; supportEmail: string; /** A photo of theirs was deleted at the lock. False for someone with none, and for one Connect removed and kept for a report. */ photoDeleted: boolean }): { subject: string; text: string } {
   return {
     subject: "You deleted your Connect account",
     text:
       `Hi ${input.name},\n\n` +
       "You deleted your Connect account. It is closed, and nobody can sign in to it.\n\n" +
-      "Requests that were waiting are ended, and calls that had not started are cancelled at no charge to anyone. Memberships you were part of have ended. Your photo, if you had one, is deleted.\n\n" +
+      `Requests that were waiting are ended, and calls that had not started are cancelled at no charge to anyone. Memberships you were part of have ended.${input.photoDeleted ? " Your photo is deleted." : ""}\n\n` +
       "Deleting your account cancelled no money you owe and stopped no bank dispute. A payment made in the past can still be disputed by a customer's bank.\n\n" +
       "Your details are removed within 30 days. If money of yours or a bank dispute is still open then, your name, your email address and the records of that payment are kept until it is closed. A second email tells you when we have finished removing your details.\n\n" +
       `If you write to us about this account, name this reference: ${input.reference}\n\n` +

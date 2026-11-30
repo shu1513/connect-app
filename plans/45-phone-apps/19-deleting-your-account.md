@@ -19,6 +19,10 @@ It is built in three parts, and **the "Delete my account" button is shown to nob
 three are merged** (it sits behind a switch of yours that is born off). This part is the
 first: taking the request, locking the account, and deciding what happens to coming calls.
 
+**Do not turn the switch on before part 19c is merged.** The screen promises that a person's
+details are removed within 30 days, and the email at the lock promises a second email when
+that is done; part 19c is what keeps both promises.
+
 ## What is there today (read in the code)
 
 - `closeAccount` in `src/lib/profiles/closing.ts`: first it marks the account closed and

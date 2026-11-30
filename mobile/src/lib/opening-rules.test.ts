@@ -2,7 +2,7 @@ import type { AppStart } from "../../../src/lib/app-door/types";
 import { UNREACHABLE } from "./api-rules";
 import { gotThrough, isStart, openingAfter, openingFrom, pausedWords, PLEASE_UPDATE, signedOut, someoneSignedIn, withDetails, type Opening } from "./opening-rules";
 
-const start: AppStart = { updateNeeded: false, switches: { memberships: "on", tips: false, availableNow: true, messages: true, accountDeletion: false }, me: null, termsVersion: "2026-11-rules", supportEmail: "support@connect.example" };
+const start: AppStart = { updateNeeded: false, switches: { memberships: "on", tips: false, availableNow: true, messages: true, accountDeletion: false }, deleteAccountLabel: null, me: null, termsVersion: "2026-11-rules", supportEmail: "support@connect.example" };
 
 describe("what the app shows when it opens", () => {
   it("carries on with the server's answer", () => {

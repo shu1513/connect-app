@@ -57,9 +57,8 @@ export async function closeAccount(input: {
       .returning({ id: schema.user.id, name: schema.user.name, email: schema.user.email });
     if (closed.length === 0) throw new ProfileError("That account was not found, or is already closed.");
     // Written straight to the person's address: the usual wrappers do not write to a closed account, and this is the one email about the closing.
-    if (input.byOwner) {
-      await queueEmail(tx, { to: closed[0].email, ...deletedEmail({ name: closed[0].name, reference: input.userId, supportEmail: SUPPORT_EMAIL }), key: `account-deleted:${input.userId}` });
-    } else if (input.reason) {
+    // (The email of a deletion by the owner is written at the end of this step, once it is known whether a photo was deleted.)
+    if (!input.byOwner && input.reason) {
       await queueEmail(tx, {
         to: closed[0].email,
         subject: "Your Connect account has been closed",
@@ -79,7 +78,10 @@ export async function closeAccount(input: {
     givenUpPayments = await endContributionsOf(tx, input.userId, "closed", now);
     // Their photo is deleted, and a try at taking one that is under way writes nothing (plans/29). A locked photo is kept.
     await stopTriesInStep(tx, input.userId, now, "the account was closed");
-    await deletePhotoInStep(tx, input.userId);
+    const photoDeleted = await deletePhotoInStep(tx, input.userId);
+    if (input.byOwner) {
+      await queueEmail(tx, { to: closed[0].email, ...deletedEmail({ name: closed[0].name, reference: input.userId, supportEmail: SUPPORT_EMAIL, photoDeleted }), key: `account-deleted:${input.userId}` });
+    }
   });
   // The account is closed from here on, whatever happens next. First what keeps people safe (requests and
   // calls), then the money of the memberships that ended with it (the helper repeats that if it does not finish).

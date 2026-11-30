@@ -17,11 +17,13 @@
  *              tip and a project (rows only, no money); an admin (a row); an account "made with
  *              Google" (its password row renamed); out-of-date terms; a pause; that an hour has
  *              passed (the counter of wrong tries is moved back); the 14-day cases (a month's day
- *              moved back, a request written on record, a month marked as having a problem).
+ *              moved back, a request written on record, a month marked as having a problem); a
+ *              photo, and one Connect removed and kept (rows); a bank's dispute and its decision.
  *
  * Not tried here (said at the end too): a monthly contributor and a tip that is only held (letting
- * those go asks Stripe about real payments); a conversation that closes; and a membership a bank's
- * dispute ended, with the bank's two decisions. Those run on code this part did not change.
+ * those go asks Stripe about real payments); and a conversation that closes. Those run on code this
+ * part did not change. A bank's dispute over a member's month is played the way the other tools
+ * play it: by the step Stripe's message calls (recordMonthDispute), not by a real bank.
  *
  * It makes its own people (email "appdel-<run>-<name>@example.test") and removes them and what
  * they made at the end; the founder's switches are put back exactly as they were found. Like the
@@ -348,7 +350,7 @@ async function main() {
       const start = await startOf(ben);
       const reading = await get(ben);
       const pressed = await right(ben);
-      check("off: the app is told so, and both addresses refuse as switched off; nothing is deleted", start.switches.accountDeletion === false && refusal(reading) === "switched_off" && refusal(pressed) === "switched_off" && (await isOpen(ben)), `${refusal(reading)} / ${refusal(pressed)}`);
+      check("off: the app is told so, and both addresses refuse as switched off; nothing is deleted", start.switches.accountDeletion === false && start.deleteAccountLabel === null && refusal(reading) === "switched_off" && refusal(pressed) === "switched_off" && (await isOpen(ben)), `${refusal(reading)} / ${refusal(pressed)}`);
       const page = await sitePage(ben.web);
       const account = words((await asBrowser("/account", { jar: ben.web })).text);
       check("off: the website's page is not there, and the account page still says to contact support", page.status === 404 && account.includes(ACCOUNT_WORDS.close) && !account.includes(W.link), `${page.status}`);
@@ -360,7 +362,7 @@ async function main() {
     {
       const start = await startOf(ben);
       const account = (await asBrowser("/account", { jar: ben.web })).text;
-      check("on: the app is told so, and the website's account page ends with the link", start.switches.accountDeletion === true && account.includes('href="/account/delete"') && words(account).includes(W.link) && !words(account).includes(ACCOUNT_WORDS.close));
+      check("on: the app is told so, with the button's name, and the website's account page ends with the link", start.switches.accountDeletion === true && start.deleteAccountLabel === W.link && account.includes('href="/account/delete"') && words(account).includes(W.link) && !words(account).includes(ACCOUNT_WORDS.close));
       check("nobody signed in is refused at both addresses, and a browser is not the app", refusal(await get(null)) === "not_signed_in" && refusal(await press(null, { understood: true, password: "x" })) === "not_signed_in" && refusal(await asBrowser(DEL, { jar: ben.web })) === "not_the_app");
       const signedOut = await sitePage();
       const said = words(signedOut.text);
@@ -386,7 +388,7 @@ async function main() {
       const pressed = await right(ben, named);
       check("Ben presses with Maya's account number added: Ben's account is deleted, Maya's is untouched", pressed.status === 200 && isDeleteDone(pressed.json) && (pressed.json as AppDeleteDone).said === W.done && (await isDeleted(ben)) && (await isOpen(maya)) && (await startOf(maya)).me?.id === maya.id, pressed.text.slice(0, 200));
       const [mail] = await db.select().from(schema.emailOutbox).where(and(eq(schema.emailOutbox.to, ben.email), eq(schema.emailOutbox.subject, "You deleted your Connect account")));
-      check("one email says so, with the account's own number as the reference and where to write", (await emails(ben.email, "You deleted your Connect account")) === 1 && Boolean(mail?.body.includes(`name this reference: ${ben.id}`)) && Boolean(mail?.body.includes(SUPPORT_EMAIL)) && (await emails(ben.email, "%has been closed%")) === 0);
+      check("one email says so, with the account's own number as the reference and where to write", (await emails(ben.email, "You deleted your Connect account")) === 1 && Boolean(mail?.body.includes(`name this reference: ${ben.id}`)) && Boolean(mail?.body.includes(SUPPORT_EMAIL)) && !/photo/i.test(mail?.body ?? "photo") && (await emails(ben.email, "%has been closed%")) === 0);
 
       // Afterwards.
       await freshLimits();
@@ -457,6 +459,20 @@ async function main() {
       const paulaPress = await right(paula);
       const row = await userOf(paula);
       check("a paused account can delete itself, and is still marked paused afterwards", isDeleteDone(paulaPress.json) && (await isDeleted(paula)) && row.pausedAt !== null, paulaPress.text.slice(0, 200));
+
+      // Pretended: a photo of one's own, and a photo Connect removed and kept for a report (a locked one).
+      const photoRow = (who: Person, locked: boolean) => db.insert(schema.hostPhotos).values({ userId: who.id, network: "upload", sha256: `appdel-${locked ? "locked" : "own"}-${RUN}`, bytes: Buffer.from([255, 216, 255]), takenAt: new Date(now.getTime() - DAY), checkedBy: "a check", rulesVersion: "a check", width: 1, height: 1, byteLength: 3, ...(locked ? { lockedAt: new Date() } : {}) });
+      const photosOf = (who: Person) => db.select({ id: schema.hostPhotos.id }).from(schema.hostPhotos).where(eq(schema.hostPhotos.userId, who.id));
+      const mailOf = async (who: Person) => (await db.select().from(schema.emailOutbox).where(and(eq(schema.emailOutbox.to, who.email), eq(schema.emailOutbox.subject, "You deleted your Connect account"))))[0]?.body ?? "";
+      const pia = await newPerson("pia");
+      const lars = await newPerson("lars");
+      await photoRow(pia, false);
+      await photoRow(lars, true);
+      const [piaPage, larsPage] = [await read(pia), await read(lars)];
+      await right(pia);
+      await right(lars);
+      check("a person with a photo reads that it is deleted; it is, and the email says so", piaPage.now.map(flat).includes(W.photo) && (await isDeleted(pia)) && (await photosOf(pia)).length === 0 && (await mailOf(pia)).includes("Your photo is deleted."));
+      check("a photo Connect removed and kept for a report stays, and neither the screen nor the email says it was deleted", !larsPage.now.map(flat).includes(W.photo) && (await isDeleted(lars)) && (await photosOf(lars)).length === 1 && (await mailOf(lars)) !== "" && !/photo/i.test(await mailOf(lars)));
     }
 
     // ----------------------------------------------------------------------
@@ -554,6 +570,16 @@ async function main() {
       const askedAfter = await asApp(`/api/app/hosts/${hers.handle}/book`, { jar: erin.jar, body: { start: new Date(tomorrow.getTime() + 2 * DAY).toISOString(), length: 30, requestKey: randomUUID(), seen: { price: 2000, freeCancel: 0 } } });
       const waitingNow = await db.select({ id: schema.bookings.id }).from(schema.bookings).where(and(eq(schema.bookings.hostId, hana.id), eq(schema.bookings.customerId, erin.id), eq(schema.bookings.stage, "waiting")));
       check("asking her for a call is refused, and no request is made", askedAfter.status !== 200 && waitingNow.length === 0, `${askedAfter.status} ${askedAfter.text.slice(0, 160)}`);
+
+      // A host who typed her email address as the name on her page: her customer's screen says "your host" in its place.
+      const emma = await newPerson("emma");
+      const cora = await newPerson("cora");
+      await asHost(emma, "Emma");
+      await db.update(schema.hostProfiles).set({ displayName: emma.email }).where(eq(schema.hostProfiles.userId, emma.id));
+      const withEmma = new Date(tomorrow.getTime() + 4 * HOUR);
+      await B.createTestCall({ hostId: emma.id, customerId: cora.id, startsAt: withEmma, endsAt: new Date(withEmma.getTime() + 15 * MINUTE), pricePer15Cents: 0, freeCancelMinutes: 0 });
+      const coraPage = await read(cora);
+      check("a host's name that reads as an email address is never shown: the call is \"with your host\"", flat(coraPage.now[0]) === `Your call with your host on [${withEmma.toISOString()}] is cancelled. Nobody is charged for it.` && !JSON.stringify(coraPage).includes(emma.email) && !(await sitePage(cora.web)).text.includes(emma.email), flat(coraPage.now[0]));
     }
 
     // ----------------------------------------------------------------------
@@ -704,6 +730,54 @@ async function main() {
       check("a second clean-up of that membership changes nothing: nothing is let go or paid back twice", JSON.stringify(await monthOf(dans.monthId)) === JSON.stringify(monthAfter) && (await db.select().from(schema.membershipRefunds).where(eq(schema.membershipRefunds.monthId, dans.monthId))).length <= 1);
       check("nothing was asked in the other member's name: Fay's membership runs on, with no request on record", (await membershipOf(fays.membershipId)).status === "active" && (await membershipOf(fays.membershipId)).fourteenAskedAt === null);
 
+      // A membership a bank's dispute already ended, and the bank's two decisions after the deletion. Each member's
+      // month is taken (it runs), then the bank disputes it: the step Stripe's message calls, as the other tools play it.
+      const E = await import("../src/lib/membership/ending");
+      const refundsOf = (monthId: string) => db.select().from(schema.membershipRefunds).where(eq(schema.membershipRefunds.monthId, monthId));
+      const placesOf = async (monthId: string) => {
+        const month = await monthOf(monthId);
+        return [month.freeCents, month.setAsideCents, month.usedCents, month.expiredCents, month.toPayBackCents, month.paidBackCents].join("/");
+      };
+      async function disputed(name: string) {
+        const person = await newPerson(name);
+        const theirs = await member(person);
+        await C.takeNow(theirs.monthId, new Date());
+        await E.recordMonthDispute(theirs.monthId, "open", new Date());
+        await S.cleanUpEndedMemberships([theirs.membershipId], new Date());
+        return { person, ...theirs, frozen: await placesOf(theirs.monthId) };
+      }
+      const gus = await disputed("gus"); // the bank decides for Connect
+      const hal = await disputed("hal"); // the bank decides against Connect
+      const gusPage = await read(gus.person);
+      check(
+        "a membership a bank's dispute already ended has no sentence that it ends and no line about the 14 days; the sentences for everyone cover it",
+        (await membershipOf(gus.membershipId)).status === "ended" && (await monthOf(gus.monthId)).dispute === "open" && gusPage.fourteen.length === 0 && !gusPage.now.map(flat).includes(W.membership(hers.displayName)) && gusPage.general.join(" ").includes("stops no bank dispute"),
+        `${(await membershipOf(gus.membershipId)).status} ${(await monthOf(gus.monthId)).dispute} ${JSON.stringify(gusPage.fourteen).slice(0, 160)}`,
+      );
+      const [gusPress, halPress] = [await right(gus.person), await right(hal.person)];
+      check(
+        "both delete while the bank is still looking: the months stay frozen as they stood, and nothing is paid back",
+        isDeleteDone(gusPress.json) && isDeleteDone(halPress.json) && (await isDeleted(gus.person)) && (await isDeleted(hal.person)) && (await placesOf(gus.monthId)) === gus.frozen && (await placesOf(hal.monthId)) === hal.frozen && (await refundsOf(gus.monthId)).length === 0 && (await refundsOf(hal.monthId)).length === 0,
+        `${gus.frozen} -> ${await placesOf(gus.monthId)} // ${hal.frozen} -> ${await placesOf(hal.monthId)}`,
+      );
+      // Connect wins: the month goes on from where it stood, and what he had not used goes back to his card, once.
+      await E.recordMonthDispute(gus.monthId, "won", new Date());
+      const won = await monthOf(gus.monthId);
+      const wonLines = await refundsOf(gus.monthId);
+      check(
+        "Connect wins: what he had not used is owed back to his card, in one line for all of it",
+        won.dispute === "won" && won.freeCents === 0 && won.totalCents > 0 && won.toPayBackCents + won.paidBackCents === won.totalCents && wonLines.length === 1 && wonLines[0].amountCents === won.totalCents,
+        `${won.dispute} ${await placesOf(gus.monthId)} lines: ${wonLines.map((line) => line.amountCents).join(",")}`,
+      );
+      await E.recordMonthDispute(gus.monthId, "won", new Date());
+      await S.cleanUpEndedMemberships([gus.membershipId], new Date());
+      const wonAgain = await monthOf(gus.monthId);
+      check("the decision recorded a second time, and a second clean-up: nothing more is owed or paid", (await refundsOf(gus.monthId)).length === 1 && wonAgain.toPayBackCents + wonAgain.paidBackCents === won.totalCents, await placesOf(gus.monthId));
+      // Connect loses: the bank has taken the payment back. Nothing is paid to him, and the month stays frozen for good.
+      await E.recordMonthDispute(hal.monthId, "lost", new Date());
+      await S.cleanUpEndedMemberships([hal.membershipId], new Date());
+      check("Connect loses: nothing is paid to him, and the month stays frozen as it stood", (await monthOf(hal.monthId)).dispute === "lost" && (await placesOf(hal.monthId)) === hal.frozen && (await refundsOf(hal.monthId)).length === 0, `${(await monthOf(hal.monthId)).dispute} ${hal.frozen} -> ${await placesOf(hal.monthId)}`);
+
       // The host deletes: her other member's membership ends, and nothing is asked in that member's name.
       const fayTold = await emails(fay.email, "%has ended%");
       const monaPress = await right(mona);
@@ -721,7 +795,7 @@ async function main() {
       check("the only email address in any answer is Connect's own support address", addresses.every((one) => one === SUPPORT_EMAIL), addresses);
       check("no answer holds an account number of anybody, or a payment's number", !ids.some((id) => all.includes(id)) && !/ch_appdel|acct_|pi_|cus_/.test(all));
       check(`every answer that was not a refusal passes the app's own check (${answered.filter((one) => one.status === 200).length} of ${answered.length} answers)`, answered.filter((one) => one.status === 200).every((one) => isDeleteAccount(JSON.parse(one.text)) || isDeleteDone(JSON.parse(one.text))));
-      console.log("   Not tried by this tool: a monthly contributor and a tip that is only held; a conversation that closes; a membership a bank's dispute ended, with the bank's two decisions.");
+      console.log(`   Not tried by this tool: a monthly contributor and a tip that is only held; a conversation that closes.${withStripe ? "" : " Skipped without the Stripe test key: memberships, and a membership a bank's dispute ended."}`);
     }
   } finally {
     // ---- Everything this run made is removed, and the switches are put back as they were found.
@@ -784,6 +858,8 @@ async function main() {
     await quietly(db.delete(schema.membershipOffers).where(inArray(schema.membershipOffers.hostId, ids)));
     await quietly(db.delete(schema.weeklyHours).where(inArray(schema.weeklyHours.hostId, ids)));
     await quietly(db.delete(schema.hostCalendars).where(inArray(schema.hostCalendars.userId, ids)));
+    await quietly(db.delete(schema.hostPhotoTries).where(inArray(schema.hostPhotoTries.userId, ids)));
+    await quietly(db.delete(schema.hostPhotos).where(inArray(schema.hostPhotos.userId, ids)));
     await quietly(db.delete(schema.hostSettings).where(inArray(schema.hostSettings.userId, ids)));
     await quietly(db.delete(schema.hostProfiles).where(inArray(schema.hostProfiles.userId, ids)));
     await quietly(db.delete(schema.emailOutbox).where(like(schema.emailOutbox.to, `appdel-${RUN}-%`)));

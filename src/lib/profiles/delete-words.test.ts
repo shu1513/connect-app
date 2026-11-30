@@ -31,7 +31,10 @@ describe("the sentences about deleting an account, as the website and the app bo
   });
 
   it("the email at the lock: closed for good, what is kept and until when, and the reference to name later", () => {
-    const email = deletedEmail({ name: "Ben", reference: "account-123", supportEmail: "support@connect.example" });
+    const email = deletedEmail({ name: "Ben", reference: "account-123", supportEmail: "support@connect.example", photoDeleted: false });
+    // The photo is only said to be deleted when one was: not for someone with none, nor for one Connect kept for a report.
+    expect(email.text).not.toMatch(/photo/i);
+    expect(deletedEmail({ name: "Ben", reference: "account-123", supportEmail: "support@connect.example", photoDeleted: true }).text).toContain("Memberships you were part of have ended. Your photo is deleted.\n\n");
     expect(email.subject).toBe("You deleted your Connect account");
     expect(email.text).toContain("You deleted your Connect account. It is closed, and nobody can sign in to it.");
     expect(email.text).toContain(

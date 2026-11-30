@@ -57,7 +57,8 @@ export async function whatDeletingDoes(userId: string, now: Date = new Date()): 
     .where(and(or(eq(calls.hostId, userId), eq(calls.customerId, userId)), isNull(calls.cancelledAt), isNull(calls.closedAt), isNull(calls.safetyEndedAt), gt(calls.endsAt, now)))
     .orderBy(asc(calls.startsAt));
   const ahead = open.filter((call) => call.startsAt > now);
-  // The other person of each call: a host by the name on her page, a customer by their own name (never one that reads as an email address).
+  // The other person of each call: a host by the name on her page, a customer by their own name. Neither is ever
+  // shown when it reads as an email address (a host can type her address as her name, too): then it is "your host".
   const hostIds = [...new Set(ahead.filter((call) => call.customerId === userId).map((call) => call.hostId))];
   const customerIds = [...new Set(ahead.filter((call) => call.hostId === userId).map((call) => call.customerId))];
   const [hostNames, customerNames, [waiting], [profile], photo] = await Promise.all([
@@ -67,7 +68,7 @@ export async function whatDeletingDoes(userId: string, now: Date = new Date()): 
     db.select({ userId: hostProfiles.userId }).from(hostProfiles).where(eq(hostProfiles.userId, userId)),
     ownPhotoState(userId),
   ]);
-  const hostName = new Map(hostNames.map((row) => [row.id, row.name]));
+  const hostName = new Map(hostNames.map((row) => [row.id, shownName(row.name)]));
   const customerName = new Map(customerNames.map((row) => [row.id, shownName(row.name)]));
 
   // Their own memberships in which they are, or were, a member and that have not ended: these end with the account.
@@ -77,7 +78,8 @@ export async function whatDeletingDoes(userId: string, now: Date = new Date()): 
     // The membership as its own page reads it: the host's name, and what that page says about the 14 days.
     const page = await gatherMembership(userId, membership.id, now);
     if (!page) continue;
-    own.push({ id: membership.id, hostName: page.hostName });
+    const hostShown = shownName(page.hostName) ?? MEMBER_WORDS.yourHost;
+    own.push({ id: membership.id, hostName: hostShown });
     const about = page.fourteen;
     if (about?.asked && about.blockedBy) {
       // A request on record that a rule stops for now: the page's own sentence, and where to write.
@@ -86,7 +88,7 @@ export async function whatDeletingDoes(userId: string, now: Date = new Date()): 
       // The button is open: nothing on record yet, or a request the helper is finishing. The page's own words, whole;
       // only "here" becomes "on the membership's page", since this screen has no such button.
       fourteen.push({
-        words: [`${MEMBER_WORDS.fourteenFor(about.lastDay, about.asked, W.fourteenPlace)} `, ...MEMBER_WORDS.fourteenWhat(page.hostName, page.running.held)],
+        words: [`${MEMBER_WORDS.fourteenFor(about.lastDay, about.asked, W.fourteenPlace)} `, ...MEMBER_WORDS.fourteenWhat(hostShown, page.running.held)],
         then: about.asked ? W.fourteenFinishing : W.fourteenOpen,
         membershipId: membership.id,
       });
@@ -105,7 +107,7 @@ export async function whatDeletingDoes(userId: string, now: Date = new Date()): 
 
   return {
     inCall: open.some((call) => call.startsAt <= now),
-    calls: ahead.map((call) => ({ otherName: (call.hostId === userId ? customerName.get(call.customerId) : hostName.get(call.hostId)) ?? (call.hostId === userId ? "your customer" : "your host"), startsAt: call.startsAt })),
+    calls: ahead.map((call) => ({ otherName: (call.hostId === userId ? customerName.get(call.customerId) : hostName.get(call.hostId)) ?? (call.hostId === userId ? "your customer" : MEMBER_WORDS.yourHost), startsAt: call.startsAt })),
     waitingRequests: waiting?.n ?? 0,
     memberships: own,
     fourteen,

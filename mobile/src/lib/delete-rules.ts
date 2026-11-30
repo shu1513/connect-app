@@ -10,9 +10,6 @@
  */
 import type { AppDeleteAccount, AppDeleteDone, AppPart, AppStart } from "../../../src/lib/app-door/types";
 
-/** The name of the button that leads to the screen, on the Account screen and on the "18 and terms" step. Shown only while the server says it is switched on. */
-export const DELETE_LINK = "Delete my account";
-
 /**
  * Whether "Delete my account" is in the app right now: only when the opening answer says so in so
  * many words. A server that does not send the switch yet has no addresses for deleting either, so
@@ -20,6 +17,16 @@ export const DELETE_LINK = "Delete my account";
  */
 export function deletionOn(start: AppStart | null): boolean {
   return (start?.switches as { accountDeletion?: unknown } | undefined)?.accountDeletion === true;
+}
+
+/**
+ * The name of the button that leads to the screen, on the Account screen and on the "18 and terms"
+ * step: the server's words, sent with the opening answer. Null (no button) while deleting is off,
+ * and for a server that sends no name.
+ */
+export function deleteLink(start: AppStart | null): string | null {
+  const label = (start as { deleteAccountLabel?: unknown } | null)?.deleteAccountLabel;
+  return deletionOn(start) && typeof label === "string" && label !== "" ? label : null;
 }
 
 const isThing = (value: unknown): value is Record<string, unknown> => value !== null && typeof value === "object" && !Array.isArray(value);
