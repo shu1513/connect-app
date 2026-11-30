@@ -1,5 +1,7 @@
 // The text of this document as it stood in this version. A version that has been shown to people is never
 // edited: a change is a new file beside this one, named in ../../registry.ts (plans/46-agreements-live.md).
+// (One exception, while this is a draft that no real host has accepted: section 7.7 was changed here on
+// 30 November 2026, when the founder switched off sending earnings after 12 months, plans/59.)
 const text = `# Connect Host Agreement
 
 ## The short version
@@ -237,12 +239,12 @@ missing. After that we may treat the record as correct, unless the law gives you
 
 7.7 **Money you do not collect.** Earnings stay recorded for you until you collect them. They
 remain yours: not collecting them, or having your page closed, does not make them ours, and we
-charge nothing for leaving them. If you
-have not collected for [12] months, we may send what is ready to your payout account ourselves.
+charge nothing for leaving them. While your account is open, we do not send them to you
+ourselves: they wait until you collect them.
 If your account is closed, we send what is due to your payout account without the collection
-charge. If money cannot be sent to you (no working payout account), it stays owed to you, and we
-will deal with it as the law on unclaimed property in [STATE] requires, which can mean paying
-it to the state after the period that law sets.
+charge. If money cannot be sent to you (no working payout account), or stays uncollected for a
+long time, it stays owed to you, and we will deal with it as the law on unclaimed property in
+[STATE] requires, which can mean paying it to the state after the period that law sets.
 
 ## 8. Cancellations, missed calls and refunds
 

@@ -6938,3 +6938,46 @@ are in each plan under "The builder's choices (small, unconfirmed)" (parts 15b, 
 **For the founder and the lawyer.** The list of what stands between this build and the two
 stores, with who can do each point, is in `plans/45-phone-apps/20-the-whole-journey.md`, "The
 list for the founder, brought up to date". The lawyer's points are in `docs/for-the-lawyer.md`.
+
+## Earnings wait for the host: the 12-month send is switched off (plan 59, 30 November 2026)
+
+**What it is.** Since plan 46, part 3b, the helper collected for a host with an open account who
+had not collected for 12 months. The founder: "if hosts never collect the money (what she earned
+or tips) the money should just sit with us until the host collects"
+(`plans/59-earnings-wait-for-the-host.md`). Now the helper's daily round
+(`src/lib/payments/uncollected.ts`) looks only at hosts who deleted their own account (plan 45,
+part 19b, unchanged). A host with an open account is never sent anything without her press, and
+the founder's final collection for an account the founder closed is as before. The 12 months and
+everything that counted them are out of the code, and so is the option "only for an open
+account" in `collectEarnings`, which only that collection used. No change to the database or to
+the phone apps' own code.
+
+**What was already started.** A collection the helper started before is still told to its host.
+A try that was written down and not run ends with "nothing".
+
+**The words.** The draft Host Agreement, section 7.7, no longer speaks of 12 months: "While your
+account is open, we do not send them to you ourselves: they wait until you collect them." The
+email about a collection Connect started, and the line beside one on the website and in the
+phone apps, now say what happened and that "Connect no longer does this".
+
+**Whose decisions.** The founder's: the money waits; a deleted account and a closed account are
+as before; nothing promises the 12-month send. The builder's: the draft Host Agreement was
+edited in place (no real host has accepted it; a new version would send every host back to
+accept again); section 7.7 now also names long-uncollected money beside the law on unclaimed
+property; old collections keep a true sentence.
+
+**For the lawyer.** `docs/for-the-lawyer.md`, section 32: money held with no end date and the
+law on unclaimed property. Section 22 is marked as switched off.
+
+**Checks.** Type check, lint, and the unit tests of the changed files. Updated and **not run**
+in this change: `scripts/payments-check.ts` (journey 29, rewritten: an open account is left
+alone after 12 months and after three years, her own press then collects with the usual charge,
+a closed account is not touched, a left-over try ends with nothing, a collection started before
+is told once), `scripts/tip-check.ts` (the tip-only collection is now a left-over one) and
+`scripts/app-delete-check.ts` (two lines). They have to be run before this is merged.
+
+**What was lost in the checks.** Journey 29 used to try the helper's mechanics through the
+12-month collection (two helpers at once, a try stopped in the middle, a share with no answer).
+Those cases cannot happen for an open account any more. For a deleted account they are covered
+only as far as `scripts/app-delete-check.ts`, journeys 9 and 10, go.
+

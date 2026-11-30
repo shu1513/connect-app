@@ -1,7 +1,13 @@
 /**
- * What a host is told when Connect sent her earnings without being asked, because she had not
- * collected for 12 months (plans/46-part-3-money-owed.md, decision 12). Plain functions, so every
- * sentence is tested.
+ * What a host is told when Connect sent her earnings without being asked. Plain functions, so
+ * every sentence is tested.
+ *
+ * Today that happens only for a host who deleted her account
+ * (plans/45-phone-apps/19b-settling-money.md). Until 30 November 2026 it also happened for a host
+ * with an open account who had not collected for 12 months (plans/46-part-3-money-owed.md,
+ * decision 12); the founder switched that off, and an open account's earnings now wait until she
+ * collects them (plans/59-earnings-wait-for-the-host.md). The words for it stay for a collection
+ * that was started before: they say what happened, and that it does not happen any more.
  *
  * The rule for these: only what is known, about this collection. What was sent is what Stripe
  * confirmed. A share that did not go is named as not sent in this collection, without a reason the
@@ -10,9 +16,8 @@
  * about what is hers afterwards: a refund or a bank dispute can change a share by the time she
  * reads this, and her Hosting page shows how it stands.
  *
- * The same sentences are used for a host who deleted her account
- * (plans/45-phone-apps/19b-settling-money.md), with an opening of its own and with no line that
- * sends her to a page: she can no longer sign in. It names a collection charge only when one was
+ * A host who deleted her account has an opening of its own and no line that sends her to a page:
+ * she can no longer sign in. It names a collection charge only when one was
  * really taken (a collection begun before she deleted can carry one; one begun after it never does).
  */
 
@@ -39,7 +44,7 @@ export function uncollectedWords(facts: UncollectedFacts): { subject: string; te
   lines.push(
     facts.deleted
       ? "You deleted your Connect account. This is about earnings you had not collected."
-      : "You had not collected your earnings on Connect for more than 12 months. When that happens, Connect starts the collection for you, so that your money does not stay with us. It is the same collection your own button makes, under the same rules.",
+      : "You had not collected your earnings on Connect for more than 12 months, so Connect started a collection for you. It was the same collection your own button makes, under the same rules. Connect no longer does this: your earnings now wait until you collect them.",
     "",
   );
   if (facts.sent) {
@@ -73,5 +78,5 @@ export function uncollectedWords(facts: UncollectedFacts): { subject: string; te
   };
 }
 
-/** On her Hosting page, beside a collection the helper started. */
-export const STARTED_BY_CONNECT = "Connect started this one for you, because you had not collected for more than 12 months.";
+/** On her Hosting page, beside a collection the helper started (only one from before 30 November 2026 can be shown there). */
+export const STARTED_BY_CONNECT = "Connect started this one for you, because you had not collected for more than 12 months. Connect no longer does this: your earnings now wait until you collect them.";

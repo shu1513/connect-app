@@ -134,7 +134,6 @@ Sentences marked "today" are already in the app.
 | [EU REPRESENTATIVE], [UK REPRESENTATIVE], [EU LEGAL REPRESENTATIVE], [MEDIATOR 1], [MEDIATOR 2] | Named people or firms in Europe and the United Kingdom | Paid services offer this. Needed only if hosts or customers there are let in. |
 | [VIDEO PROVIDER], [EMAIL PROVIDER], [HOSTING PROVIDER], [DATABASE PROVIDER] | The companies that run parts of the site | LiveKit and Resend today; the others when the site is put online. |
 | The [PERIOD]s in the Privacy Policy, section 7 | How long each kind of record is kept | The proposals in the table there; a lawyer and an accountant should confirm them. |
-| [12] months in the Host Agreement, 7.7 | When uncollected earnings are sent without being asked | 12 months. |
 | [EFFECTIVE DATE], [DISTRICT] | | |
 
 ## 6. Decisions for the founder
@@ -174,7 +173,7 @@ The 14 points, and where each stands. The plan is `plans/46-agreements-live.md`.
 | 11 | Tax details from hosts and the yearly reports | No code: Stripe's tools on the company's own Stripe account. See `docs/research/tax-forms-for-hosts.md`. A yearly statement a host can download is **built** (plan 46, part 5); it is a summary, not a tax form. |
 | 12 | Refunds by Connect in the host's place, also after she collected | **Built for a call's payment** (part 3a, steps 1 and 2a): the founder refunds from a page of their own, names the ground, and the host then owes what her share lost; it is taken back through Stripe after 14 days' written notice, and she can object. Under a draft agreement it is written down and told, and never taken by the app. **Built for a tip and a contribution too** (plan 50, part 1): the founder's refund after collection lowers the host's share, and she owes that part back in the same way; Connect's own money no longer pays for it. **And for a member's call** (plan 50, part 2): the founder can give its time back after the host collected; the money then goes to the member's card, and the host owes what her share of that call lost, in the same way. |
 | 13 | "It renews every month until I cancel" | **Built** (pull request 80). |
-| 14 | Sending earnings not collected for 12 months | **Built** (part 3b): the helper starts the host's own collection for her, with the same charge and the same rules, tries again no sooner than a week later when nothing could be sent, tells her once what went (and what is still being checked), and never starts one for a closed account. |
+| 14 | Sending earnings not collected for 12 months | **Switched off** on 30 November 2026 (plan 59), after being built in part 3b: the founder decided that a host's earnings wait until she collects them. Section 7.7 of the draft Host Agreement was changed to say so. Only a host who deleted her own account is still sent what she left, and the founder's final collection for an account the founder closed stays. See `docs/for-the-lawyer.md`, section 32 (the law on unclaimed property). |
 
 **To carry into the first published version** (a merged version is never edited, so these wait
 for the next one):
@@ -193,7 +192,9 @@ for the next one):
   outside the app can be recorded instead.
 - Host Agreement, section 8.2: after she has collected, only Connect can refund, and she then
   owes what her share of that payment lost (never more than was sent to her).
-- Host Agreement, section 7.7: "[12]" becomes 12.
+- Host Agreement, section 7.7: done in the draft itself on 30 November 2026 (plan 59). The
+  sentence about sending after "[12]" months is gone; earnings wait until the host collects
+  them, and long-uncollected money is named beside the law on unclaimed property.
 - Payment Terms, section 12.3: name the late cancellation and the missed call beside "time you
   used". And say what the app now does: **every** member, not only one in the United Kingdom
   or Europe, can cancel a new membership within 14 days, with a button on the membership's

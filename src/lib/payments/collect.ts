@@ -1,10 +1,11 @@
 /**
  * Hosts collect their earnings with a button. There is no payday: nothing is
  * sent to a host unless the host pressed (or the founder did, for a host who
- * can no longer log in). The two exceptions: a host who has not collected for
- * 12 months, and a host who deleted her account. For them the helper starts the
- * same collection (uncollected.ts). A collection for a closed account, the
- * helper's or the founder's, takes no collection charge.
+ * can no longer log in). The one exception: a host who deleted her account.
+ * For her the helper starts the same collection (uncollected.ts). A host with
+ * an open account who never presses is never sent anything: her earnings wait
+ * (plans/59-earnings-wait-for-the-host.md). A collection for a closed account,
+ * the helper's or the founder's, takes no collection charge.
  *
  * A press is accepted in one locked step, which writes down the collection and
  * every transfer it will make before Stripe is asked anything. Sending comes
@@ -131,12 +132,6 @@ export type CollectionInput = {
   /** Who pressed: the host, or the founder for a host who can no longer log in. Nobody (null) when the helper starts it. */
   startedBy: string | null;
   /**
-   * Only for an account that is open. Asked with the person's own row held, so that an account cannot be closed
-   * between the look and the acceptance. (The helper asks for this; a host presses while logged in, and the
-   * founder's final collection is for a closed account.)
-   */
-  openAccountOnly?: boolean;
-  /**
    * Asked last, with every lock held and every share judged, before anything is accepted: the shares that would
    * be sent, as they stand now. Words of refusal, or null to go on. What it writes is saved with the collection
    * or not at all. Not asked again when this same collection was already made.
@@ -256,7 +251,6 @@ export async function acceptCollection(input: CollectionInput): Promise<{ existi
     // seen here or waits until the collection is accepted. Taken before the host's collection row: person rows
     // come first in the one order of locks (membership/locks.ts).
     const [person] = await tx.select({ closedAt: schema.user.closedAt, deletedAt: schema.user.deletedByOwnerAt }).from(schema.user).where(eq(schema.user.id, input.hostId)).for("share");
-    if (input.openAccountOnly && (!person || person.closedAt)) throw new MoneyError(CLOSED_ACCOUNT);
     // Without the charge only for a closed account (the Host Agreement, section 7.7).
     if (input.noCharge && !person?.closedAt) throw new MoneyError(OPEN_ACCOUNT);
     // An account its owner deleted is the helper's alone (uncollected.ts): it sends without the charge, waits for
@@ -539,7 +533,7 @@ export type CollectionView = {
   unanswered: number;
   /** Stripe refused these; they stay ready for a later collection. */
   refusedCents: number;
-  /** Who started it: the host, the founder for a closed account, or the helper (after 12 months without a collection, or for a host who deleted her account). */
+  /** Who started it: the host, the founder for a closed account, or the helper (for a host who deleted her account; before 30 November 2026 also after 12 months without a collection). */
   startedAs: Collection["startedAs"];
 };
 
@@ -577,7 +571,7 @@ export async function lastCollectionOf(hostId: string): Promise<{ last: Collecti
 }
 
 // ---------------------------------------------------------------------------
-// What the helper asks about a host who has not collected for a long time (uncollected.ts)
+// What the helper asks about a host who deleted her account and left earnings (uncollected.ts)
 // ---------------------------------------------------------------------------
 
 /** A share of this host that is not sent and whose date has come. (Something else may still hold it back.) */
@@ -632,20 +626,18 @@ export async function lastCollectionThrough(reader: Reader, hostId: string): Pro
 }
 
 /**
- * When each collection of this host was accepted that has a share, for more than nothing, whose transfer has no
- * answer yet. Such a collection may turn out to have gone through: until it is answered, nobody can say that she
- * has not collected since then. (There are never many: an unanswered transfer is settled within about a day.)
- *
- * `chargeOnlyToo`, for a host who deleted her account: also a share that only carries the collection charge (nothing
- * is sent for it) and has no answer yet. Her next collection waits for every transfer of hers without its answer.
+ * When each collection of this host was accepted that has a share whose transfer has no answer yet. Such a
+ * collection may turn out to have gone through, so the next collection for a host who deleted her account waits
+ * for every one of them. (There are never many: an unanswered transfer is settled within about a day.) A share
+ * that only carries the collection charge (nothing is sent for it) counts too.
  */
-export async function unansweredCollectionsOf(reader: Reader, hostId: string, chargeOnlyToo = false): Promise<Date[]> {
+export async function unansweredCollectionsOf(reader: Reader, hostId: string): Promise<Date[]> {
   const rows = await reader
     .select({ id: schema.collections.id, acceptedAt: schema.collections.acceptedAt })
     .from(schema.collections)
     .innerJoin(schema.collectionItems, eq(schema.collectionItems.collectionId, schema.collections.id))
     .innerJoin(schema.moneyOperations, eq(schema.moneyOperations.id, schema.collectionItems.operationId))
-    .where(and(eq(schema.collections.hostId, hostId), chargeOnlyToo ? undefined : gt(schema.collectionItems.amountCents, 0), eq(schema.moneyOperations.status, "started")));
+    .where(and(eq(schema.collections.hostId, hostId), eq(schema.moneyOperations.status, "started")));
   // (One line for each such share; the same collection's moment more than once changes nothing for who asks.)
   return rows.map((row) => row.acceptedAt);
 }
