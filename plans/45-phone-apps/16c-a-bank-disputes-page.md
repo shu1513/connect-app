@@ -210,3 +210,281 @@ From Astra's check; none of it changes a decision above.
 6. Smaller: how the page tells states apart, the exact moment the choice ends, where "Read
    about this dispute" is, and the call's day in the phone's own time. "What is there
    today"; decision 8.
+
+## Read against the code on the day it is built (30 November 2026): the code-level plan
+
+Read against `main` after pull request 147 (part 15b), and against the code-level plans of
+parts 16 and 16b (the last sections of `16-a-hosts-earnings.md` and `16b-money-owed-back.md`
+on their branches), which are built just before this part. **Where this section and the plan
+above disagree, this section wins.** No new package and no migration. Before the first line is
+written, the "As built" of parts 16 and 16b is read: this part hangs on their earnings screen
+and on their screen for one amount owed back.
+
+**For the founder, in plain words.** Hana is a host. Tom paid $40.00 for a call with her, and
+weeks later Tom's bank opens a dispute over that payment. Hana's phone says "Connect has
+written to you." She touches it, or opens the app and sees on her home screen "A bank dispute
+waits for your answer until [time]." The screen tells her what the website's page tells her:
+what the dispute is about, the amount, the bank's reason, where it stands. While she may
+choose, it has the two buttons, "Fight it" and "Give the money back". She presses one, the app
+asks once more, and her choice is saved. Later the same screen says what she chose, what
+Connect sent the bank, and how it ended. A dispute over a tip or over a payment to her project
+is not in the app at all; for that she has the email and the website, as today.
+
+### 1. What the day's code changes in the plan's decisions
+
+1. *A paused host may answer.* The website's page and its two buttons ask only that she is
+   signed in (`requireUser`, not `requireActiveUser`), and decision 7 says the same: a pause
+   must not cost her the answer to a bank. So both addresses are for "member". The brief for
+   this section asked for "active" on the press; that would be a rule of the app's own
+   (question 1).
+2. *Memberships are never "off" for a host in the apps* (part 16, point 2: in every position
+   of the switch a host sees her members). So a dispute over a membership's month is always
+   in the app. Decision 2's "left out while they are off" falls away, and so do the tries
+   "in all three positions of the switch". The notification for such a dispute is still made
+   only while the switch is "on" (`mayWriteAbout`); that is part 12's and is not changed here
+   (question 2).
+3. *The sentence about the call already names its time zone:* "the payment for your call with
+   Tom on Thursday, December 3 at 2:00 PM EST" (`whenFor`). It cannot be read as another day.
+   So the second half of decision 8 is not built: the app shows that sentence as her email
+   and the website show it, and is not sent the call's moment to write the day again. Every
+   other moment (opened, "Choose by", when the answer went out) is sent as a moment and shown
+   in the phone's own time (question 4).
+4. *No link from a held-back line on the earnings screen.* Most disputes come weeks after a
+   call, when Hana has long collected her share. Then her earnings have no line for it, and
+   only the list "Bank disputes" can lead to the screen. That list is on the same screen, so
+   the link on the line would be a second way to the same place. Part 16's line keeps the
+   website's words, without a link (question 3).
+5. *The take-back sentences on the website's dispute page stay in the page.* The app does not
+   say them here (decision 6: take-backs are not shown a second time). Only that box's heading
+   and its first sentence move to the shared file.
+6. *The website's checks do not read the dispute page's text;* they ask the library's
+   functions. "They pass unchanged" therefore proves little about the moved sentences. The
+   new words file gets its own test, to the letter.
+7. *One line of one website check changes.* `dispute-answers-check` touches the notification
+   about a dispute and expects the sentence "The message is in your email ...". It then
+   expects this part's screen.
+8. *The dispute's number is Stripe's own.* The website has it in the page's address, so it is
+   nothing new to a host. The app uses it as the address of the screen and never shows it.
+9. *The wording of "Give the money back", read against part 16b:* it says "after a message
+   with the amount and 14 days". That is not wrong, and it moves unchanged. The exact rule
+   (14 days from the day the email was reported as delivered) is on part 16b's screen.
+
+Decisions 1, 3, 4, 5, 7 and 9 stand as written; decision 6 stands but for point 4.
+
+### 2. The build, file by file
+
+**`src/lib/disputes/page-words.ts` (new, with a test).** What a host reads on the website's
+dispute page, moved word for word. `src/app/disputes/[id]/page.tsx` and its `actions.ts` read
+them from there. The founder's sentences stay written in the page. Nothing anyone sees on the
+website changes. Where a sentence holds a moment, the moment is handed over as a moment.
+
+- The two titles: "A bank's question about a payment" and "A bank dispute".
+- The opening: "Tom's bank has asked about [what]." and "Tom's bank has opened a dispute over
+  [what]."
+- The four labels: "Amount", "The bank's reason", "Opened", "Where it stands".
+- Where it stands, all nine: "The bank is waiting for an answer to its question." "The bank
+  is waiting for an answer." "The bank is deciding by itself. It takes no answer to this
+  one." "The bank is deciding. That can take up to three months." "The bank is looking at it
+  once more (an appeal)." "It has ended: the payment stands." "It has ended: the bank decided
+  for the customer." "The bank closed its question. It did not become a dispute." "It was
+  closed without a decision by the bank."
+- The choice: "What should Connect do?"; "Choose by [time]. If you do not choose by then,
+  Connect fights it. Your first choice stands: it cannot be changed afterwards."; "Fight it"
+  with its paragraph ("Connect sends the bank its record of this payment: ... If it decides
+  for the customer, your share of it is no longer yours."); "Give the money back" with its
+  paragraph ("Connect tells the bank that it does not contest the dispute. This is not a
+  refund from you: the bank has already taken the $40.00 ... after a message with the amount
+  and 14 days.").
+- What was chosen: "You chose: fight it." "You chose: give the money back." "No choice was
+  made in time (or there was no time to ask), so Connect fights it."
+- What became of the answer, the host's five: "Connect sent the bank its record of this
+  payment on [time]." "Connect told the bank that it does not contest this dispute on
+  [time]." "Connect is sending its answer to the bank now." "Connect's own answer was not
+  sent: the bank stopped waiting before it was due." "The bank has an answer or stopped
+  waiting; whether it was Connect's own could not be confirmed."
+- What it means for her money: "This is a dispute about the card network's own rules.
+  Fighting one costs Connect 500 dollars each time, so Connect does not fight one of this
+  size by itself."; "While this is open, the money for this payment cannot be collected. ...
+  Please do not contact the customer about it."; "This dispute no longer holds the money for
+  this payment back. Your earnings show when it can be collected." (in the app the word
+  "earnings" opens her earnings screen); "Your share of the $40.00 the bank took back is no
+  longer yours, ... nothing is taken for 14 days after that."; and "If you think something
+  here is wrong, write to [Connect's support address]."
+- From the box of take-backs, two things only: "Money Connect takes back" and "You had
+  collected your share of this payment before the bank decided for the customer."
+- What a press answers: "Saved. Connect sends the bank its record of this payment." "Saved.
+  Connect tells the bank that it does not contest this dispute." "Something went wrong.
+  Nothing was changed. Please try again."
+- **Said by the app only:** "Not now", the list's heading "Bank disputes", and the home
+  screen's line "A bank dispute waits for your answer until [time]."
+
+The refusals of a choice stay where they are, in `choose.ts` ("Choose one of the two.", "This
+has already been chosen. The first choice stands.", "There is nothing to choose here any
+more: the time to choose is over, or the bank is no longer waiting for an answer."), and go to
+the app as they are. The bank's reason stays in `status.ts` (`reasonWords`). The test of the
+words file checks every state to the letter, and looks for "project", "contribut", "diary"
+and "tip" in the file and must find none.
+
+**`src/lib/disputes/pages.ts` (two small additions).** One new function, the host's short
+list: her disputes that are not over, then the latest five that are. And the form a dispute's
+number must have (letters, digits and underscores) moves here from the page's `actions.ts`,
+so the website and the door use one.
+
+**`src/lib/app-door/disputes.ts` (new) and its answer type `AppDispute` (in `types.ts`).** It
+calls the website's own functions (`disputeForViewer`, always with "not a founder";
+`aboutOwner`, `canChoose`, `planFor`, `standingOf`, `isAppeal`, `reasonWords`, `chooseAnswer`,
+`debtsOfDispute`) and builds the answer field by field:
+
+- `title`; `about` (the opening sentence);
+- `facts`: the four labels with their values (the amount, the bank's reason, the moment it
+  was opened, where it stands);
+- `choose`, only while `canChoose` says yes at the moment of reading: the heading, the
+  sentence with the moment `askUntil`, the two buttons each with its paragraph, and "Not
+  now";
+- `answered`: what was chosen and what became of the answer, when the website shows them;
+- `means`: the paragraphs for her money, in the website's order, and the line with the
+  support address;
+- `takeBacks`, only when there are some: the heading, the one sentence, and for each
+  take-back of hers that part 16b's door would open its amount, its number and part 16b's
+  words "Read about this". Touching one opens part 16b's screen.
+- *Never in any answer:* what was sent to the bank, the bank's deadline, the last error, the
+  line "At Stripe", whether it is marked as a compliance dispute, what it does to the
+  customer's right to pay, anybody's account number, and no email address but Connect's own
+  support address.
+
+**How anything about a project, a contribution, a diary or a tip is left out.** Every dispute
+in the database names exactly one thing it is about, and the database itself enforces that.
+One plain function (with its own test) looks at that and at nothing else, before anything
+else is done:
+
+- a call's card payment (time added during the call included): in the app;
+- a membership's month: in the app (point 2);
+- a contribution's payment, which is also what a tip is: not in the app. So is a dispute
+  whose payment the code cannot name.
+
+The same test stands in front of everything: the screen, the press, the list, the home
+screen's line and the link from a take-back. A dispute that fails it is "Not found.", exactly
+like one that does not exist or is somebody else's, and a press on it is refused the same way
+before `chooseAnswer` is ever asked, so "already chosen" or "the time is over" cannot be
+learnt about it. The short list leaves such disputes out in the database query itself, before
+"the latest five" are picked.
+
+What Hana then reads. She has two disputes: Tom's, over the $40.00 call, and one over a
+$10.00 tip. On the website her earnings box leads to both pages. In the app the list "Bank
+disputes" has one entry, Tom's. There is no "and 1 more", no count and no sum: the website has
+no total of disputes either, each entry carries its own amount. **The totals of part 16 do
+not change:** the tip's share is still counted inside "Not ready yet", in the one line "Other
+earnings", which says "not ready yet" as always and never says why. If the tip's dispute
+waits for her choice, the app says nothing: no line on the home screen and no notification.
+The email and the website's page ask her, with the buttons there.
+
+**Routes.**
+
+- `GET /api/app/hosting/disputes/[id]`, gate "member": one dispute of the signed-in host.
+- `POST /api/app/hosting/disputes/[id]/choose`, gate "member" (point 1), with "fight" or
+  "give_back": first the test above, then `chooseAnswer`, exactly as the website's button.
+  Saved: the website's sentence for that choice. Refused: the library's sentence, and nothing
+  was changed. A fault: "Something went wrong. Nothing was changed. Please try again."
+- `GET /api/app/hosting/earnings` (part 16's): one more field, `disputes`: the heading "Bank
+  disputes" and, for each entry of the short list, its number, the opening sentence, the
+  amount and where it stands. Nothing when the list is empty.
+- `GET /api/app/home` (part 04's): one more field, `dispute`: the line and the dispute's
+  number, only while `canChoose` says yes for a dispute that passes the test. With two such
+  disputes it is the one whose time ends first.
+- `GET` of one amount owed back (part 16b's): for one after a lost dispute, the dispute's
+  number and the website's words "Read about this dispute".
+- `noticeFor` in `src/lib/notifications/phone-notices.ts`: a touched notification about a
+  dispute now answers with this screen and the dispute's number. It already asks afresh
+  whether the dispute is still hers and still waits for her choice. (A copy of the app from
+  before this part does not know that screen and would say "That notification is no longer
+  open." That is acceptable only while no copy is in the stores; the builder checks that
+  first, and otherwise leaves this step out.)
+
+**The app.** `mobile/src/app/hosting/disputes/[id].tsx`, a shape check in
+`mobile/src/lib/dispute-rules.ts` (with a test), the list inside part 16's
+`mobile/src/app/hosting/earnings.tsx`, the line on the home screen
+(`mobile/src/app/(tabs)/index.tsx`, `home-rules.ts`), the link on part 16b's screen, and one
+more screen in `mobile/src/lib/phone-notice-rules.ts` (a dispute's number is not in the form
+of the other screens' numbers, so it gets its own shape check). The steps:
+
+1. The screen asks the server each time it comes to the front, and shows the waiting sign
+   until the answer is there.
+2. Hana reads the title, the opening sentence, the four facts, and what it means for her
+   money.
+3. While the server offers the choice, she sees "Choose by [time] ..." and the two buttons,
+   each under its paragraph. The app never decides by its own clock whether they are there.
+4. She presses "Fight it". The app asks once more, the way the earnings screen does, with
+   the same paragraph: "Fight it" or "Not now". The same for "Give the money back".
+5. On yes, the app sends her choice. Two quick presses are one request.
+6. Whatever comes back, or nothing, the app says the server's sentence if one came and reads
+   the dispute again. The buttons are gone once the server no longer offers them, and the
+   screen says "You chose: fight it." A choice that was saved while its answer was lost on
+   the way shows as that, because the screen always shows what the server has. An answer
+   that arrives after she left the screen is not said on a later visit.
+7. After a loss, the screen lists her take-backs; each opens part 16b's screen.
+
+### 3. How it is tried
+
+**`scripts/app-disputes-check.ts` (new),** through the app's addresses, with its own people,
+removed at the end. The disputes are written into the database in each state. Sending the
+answer to the bank is the website's helper, and `dispute-answers-check` tries that at Stripe.
+
+- *Each refusal:* signed out, at every address ("Please log in."); a number that is not in
+  the form of one; one that does not exist; Tom, the customer of the dispute; another host; a
+  founder who is not this dispute's host (all "Not found.", read and pressed, and nothing
+  changed); a choice that is neither of the two; a second choice (the first stands); a choice
+  a second after `askUntil`; a choice on a bank's question, on a dispute nobody is asked
+  about, on one the bank takes no answer to, on one already with the bank (each with the
+  library's sentence, the row unchanged).
+- *Each step:* Hana reads her dispute over a call in each state, with the website's
+  sentences: a bank's question; waiting for her choice (the buttons and the moment); waiting
+  but left alone (the sentence about the card network's rules, no buttons); one the bank
+  takes no answer to; with the bank; an appeal; won; lost; closed. She chooses "fight" on
+  one and "give back" on another: each is saved, read again without buttons, with "You
+  chose: ...". After the helper's "time is up": "No choice was made in time ...". A dispute
+  over a membership's month reads as that, in the switch's middle position too. A paused
+  host reads and chooses. A lost dispute with a take-back lists it, and part 16b's screen
+  for it leads back here. The home screen's line is there only while she may choose, and
+  gone after her choice and after the time is over. The earnings list: open ones first, then
+  at most five that are over. A touched notification about her dispute leads to this screen;
+  somebody else's leads nowhere.
+- *What no answer holds:* Hana with one dispute over a contribution and one over a tip, first
+  alone and then beside Tom's, each open, each already chosen, each with its time over:
+  "Not found." by number, a press refused as "Not found." with the row unchanged, nothing in
+  the list, no line on the home screen. In every answer of the run, refusals included: none
+  of the marked words the script wrote as what was sent to the bank and as the last error;
+  not the bank's deadline; not "At Stripe"; no number of Stripe's but the dispute's own in
+  its address; no email address but the support address; none of the words "project",
+  "contribut", "diary", "tip".
+
+**Unit tests:** the words file; the function that sorts disputes by what they are about; the
+app's shape check; the app's notification rules with the new screen.
+
+**The website's own checks, green:** `disputes-check`, `dispute-takeback-check`, `owed-check`
+and the automatic tests of `src/lib/disputes/` unchanged; `dispute-answers-check` with its
+one line changed (point 7). Part 16's `app-earnings-check`, part 16b's `app-owed-check` and
+`app-home-check` stay green with the new field in each. Lint, the type check and the unit
+tests, website and app.
+
+**On the phones,** Android test phone and iPhone simulator, with pictures. One dispute made
+in Stripe's test mode with its test card for disputes: the notification, the line on the home
+screen, the screen, the question "Fight it" or "Not now", the choice, and the screen
+afterwards. Then, from states written into the database: a bank's question; a lost dispute
+with its way to the take-back and back; the list on the earnings screen; the screen in the
+dark look and with large text.
+
+### 4. Questions for the checker
+
+1. The website lets a paused host choose, and decision 7 says the app must too. This section
+   puts the press behind the gate "member", against the brief's "active". Is that right?
+2. A dispute over a membership's month is shown in every position of the apps' switch,
+   because a host always sees her members in the app. Its notification is only made while
+   the switch is "on". Is that mix right, or should the screen and the home screen's line
+   follow the notification's rule?
+3. The earnings screen gets the short list "Bank disputes" and no link from a held-back line.
+   Is the list alone enough, and are "all that are open, and the latest five that are over"
+   the right ones to show?
+4. The call's day in the opening sentence is written for the time zone saved on Hana's
+   account, and it names that zone. The other moments on the screen are in the phone's own
+   time. Is that clear enough, or must the day be written again for the phone, as decision 8
+   first said?
