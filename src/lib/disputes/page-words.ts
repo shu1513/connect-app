@@ -7,8 +7,10 @@
  * sentences about each take-back are in owed-words.ts, the refusals of a choice in choose.ts, and
  * the bank's reason in status.ts.
  *
- * A sentence that names a moment hands it over as a moment, not as words: the website writes it
- * with its own clock piece, the app in the phone's own time.
+ * A sentence that names a moment hands it over as a moment, not as words. Whoever shows it writes
+ * it out: on the page of one dispute and of one take-back, and on the app's screens about a host's
+ * money, for the time zone saved on the reader's account, in the emails' words, so that a page has
+ * one zone (plans/58-one-time-zone-on-a-screen.md); on the Hosting page, in the browser's own time.
  *
  * Which sentence belongs to which state is decided here, so the website's page and the app's door
  * cannot decide it differently.

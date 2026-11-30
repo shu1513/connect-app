@@ -827,3 +827,10 @@ and the sections above disagree, this section wins.**
 tests, website and app, pass (the numbers are in the builder's report). `app-owed-check` was
 changed and not run by the builder; the reviewer runs it again.
 
+## Changed on 30 November 2026: one time zone on the screen (plan 58)
+
+Decision 8 ("days and times are shown in the phone's own time") is replaced by
+`plans/58-one-time-zone-on-a-screen.md`: on a take-back's screen and in the list on the
+earnings screen the server writes every time out for the time zone saved on her account, in
+the emails' words. The step that took the call's written time out of the website's sentence
+and put a moment in its place is gone. Everything else in this plan stays as built.

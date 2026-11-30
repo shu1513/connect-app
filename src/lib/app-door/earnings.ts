@@ -10,6 +10,7 @@
 import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { db, schema } from "@/db";
+import { whenFor } from "@/lib/booking/emails";
 import { disputePagesOf } from "@/lib/disputes/pages";
 import { formatMoney } from "@/lib/payments/access";
 import { collectEarnings, disputeMessageWaiting, lastCollectionOf, NOT_VALID, unsentEarnings, wouldCollect } from "@/lib/payments/collect";
@@ -65,8 +66,11 @@ export async function earningsFor(person: { id: string; timeZone: string | null 
   const pages = await disputePagesOf(disputedShown(earnings));
   const links = await disputeLinksFor(userId, [...pages.values()].map((page) => page.id));
   const disputes = new Map<string, DisputeOfShare>([...pages].map(([paymentId, page]) => [paymentId, { lost: page.lost, link: links.get(page.id) ?? null }]));
-  const shown = sharesShown(earnings, disputes, formatMoney);
-  const again: AppPart[] = collection ? [`${W.collectAgain} `, { time: collection.againAt.toISOString() }, "."] : [];
+  // Every time on this screen is written here, for her account's time zone: the list of her bank disputes names a
+  // call's time that way, and one screen has one zone (plans/58-one-time-zone-on-a-screen.md).
+  const when = (moment: Date) => whenFor(person, moment);
+  const shown = sharesShown(earnings, disputes, formatMoney, when);
+  const again: AppPart[] = collection ? [`${W.collectAgain} `, when(collection.againAt), "."] : [];
 
   // The website's reasons in the website's order; one at most is said. With nothing ready there is no sentence
   // about a small amount. The waiting dispute message can be about anyone's payment, so it is said neutrally.
@@ -97,14 +101,14 @@ export async function earningsFor(person: { id: string; timeZone: string | null 
       last: collection
         ? [
             { bold: `${W.lastHead} ` },
-            { time: collection.last.acceptedAt.toISOString() },
+            when(collection.last.acceptedAt),
             `: ${lastCollectionWords(collection.last, formatMoney)}`,
             ...(collection.last.startedAs === "helper" ? [` ${STARTED_BY_CONNECT}`] : []),
             ...(tooSoon && !would ? [" ", ...again] : []),
           ]
         : null,
       // Money owed back, or taken back, about a call or a member's time: the website's list, under her last collection (part 16b).
-      owed: await owedListFor(userId),
+      owed: await owedListFor(person),
       // Her bank disputes about a call or a membership month: all that are open, and the latest five that are over (part 16c).
       disputes: await disputeListFor(person),
       after: abroad ? W.afterAbroad : W.afterHome,

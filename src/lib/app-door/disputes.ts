@@ -18,6 +18,10 @@
  * network's rules, what it does to the customer's right to pay, and anybody's account number. The
  * customer's name goes through the apps' own check first, so an email address that somebody
  * saved as their name is never sent.
+ *
+ * Every time on a dispute's own screen is written here, for the time zone saved on her account
+ * (plans/58-one-time-zone-on-a-screen.md). Only the home screen's line carries a moment for the
+ * phone to write, like every other time on the home screen.
  */
 import { and, asc, eq, gt, inArray, isNull } from "drizzle-orm";
 import { db, schema } from "@/db";
@@ -33,6 +37,8 @@ import { debtsOfDispute } from "@/lib/disputes/takeback";
 import { debtMayReachApps } from "@/lib/notifications/phone-notices";
 import { formatMoney } from "@/lib/payments/access";
 import { SUPPORT_EMAIL } from "@/lib/terms";
+import { whenFor } from "@/lib/booking/emails";
+import { inWords } from "./account-time";
 import { disputeInApp } from "./disputes-shown";
 import { shownName } from "./host-membership";
 import type { AppDispute, AppDisputeLink, AppDisputeList, AppHome, AppPart } from "./types";
@@ -42,8 +48,11 @@ const ENDED_SHOWN = 5;
 
 type Reader = { id: string; timeZone: string | null };
 
-/** A sentence of the shared words in the app's parts: a moment travels as a moment, so that the phone writes it in its own time. */
-const forApp = (parts: readonly OwedPart[]): AppPart[] => parts.map((part) => (typeof part === "string" || "bold" in part ? part : { time: part.day.toISOString() }));
+/**
+ * For the home screen only: a moment travels as a moment, and the phone writes it in its own time, like every other
+ * time on that screen. On a dispute's own screen every time is written here, for her account (account-time.ts).
+ */
+const asMoments = (parts: readonly OwedPart[]): AppPart[] => parts.map((part) => (typeof part === "string" || "bold" in part ? part : { time: part.day.toISOString() }));
 
 /**
  * The opening sentence for a dispute the app shows, or null when the code cannot name the payment
@@ -94,14 +103,15 @@ export async function disputeFor(person: Reader, id: unknown, now: Date = new Da
     facts: [
       { label: W.amount, words: [amount] },
       { label: W.reason, words: [reasonWords(dispute.reason)] },
-      { label: W.opened, words: [{ time: dispute.openedAt.toISOString() }] },
+      // For her account's time zone, like the call's time in the opening sentence: one zone on the screen.
+      { label: W.opened, words: [whenFor(person, dispute.openedAt)] },
       { label: W.where, words: [whereWords(dispute)] },
     ],
     // Only while the server would take a choice at this very moment. The app never decides that by its own clock.
     choose: canChoose(dispute, now)
       ? {
           title: W.chooseHead,
-          words: forApp(chooseByWords(dispute.askUntil!)),
+          words: inWords(person, chooseByWords(dispute.askUntil!)),
           options: [
             { choice: "fight", label: W.fight, words: W.fightWords },
             { choice: "give_back", label: W.giveBack, words: giveBackWords(amount) },
@@ -109,7 +119,7 @@ export async function disputeFor(person: Reader, id: unknown, now: Date = new Da
           no: W.no,
         }
       : null,
-    answered: [...(chosen ? [[chosen]] : []), ...(sent ? [forApp(sent)] : [])],
+    answered: [...(chosen ? [[chosen]] : []), ...(sent ? [inWords(person, sent)] : [])],
     means: meansWords(dispute, planFor(dispute), amount).map((line) => (line.kind === "free" ? { words: line.before, earnings: { link: line.earnings, after: line.after } } : { words: line.words, earnings: null })),
     write: `${W.writeTo} ${SUPPORT_EMAIL}.`,
     // Whenever there is one, also after the bank has changed its decision. The amount is what was first owed, as on the website's page.
@@ -171,7 +181,7 @@ export async function waitingDisputeFor(userId: string, now: Date): Promise<AppH
     .orderBy(asc(d.askUntil));
   for (const dispute of waiting) {
     // The same rule the screen's buttons follow, and a payment the code can name: the line never leads to "not found".
-    if (canChoose(dispute, now) && disputeInApp(dispute) && (await aboutOwner(db, ownerOf(dispute)))) return { id: dispute.id, words: forApp(homeWords(dispute.askUntil!)) };
+    if (canChoose(dispute, now) && disputeInApp(dispute) && (await aboutOwner(db, ownerOf(dispute)))) return { id: dispute.id, words: asMoments(homeWords(dispute.askUntil!)) };
   }
   return null;
 }

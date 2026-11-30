@@ -17,7 +17,6 @@
 import { eq } from "drizzle-orm";
 import { db, schema } from "@/db";
 import type { Dispute, Refund } from "@/db/schema";
-import { whenFor } from "@/lib/booking/emails";
 import {
   byHandWords,
   disputeEntryWords,
@@ -40,6 +39,7 @@ import { lostWords } from "@/lib/disputes/takeback-words";
 import { debtMayReachApps } from "@/lib/notifications/phone-notices";
 import { formatMoney } from "@/lib/payments/access";
 import { SUPPORT_EMAIL } from "@/lib/terms";
+import { inWords, type Account } from "./account-time";
 import { disputeLinksFor } from "./disputes";
 import { shownName } from "./host-membership";
 import { NAMED_KINDS } from "./earnings-shown";
@@ -49,34 +49,17 @@ const debts = schema.hostDebts;
 const IS_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const WRONG = "Something went wrong. Nothing was changed. Please try again.";
 
-/** A moment that a sentence of the website has written out in words, for one reader. */
-type Written = { words: string; at: Date } | null;
-
-/**
- * A sentence in the app's parts. A moment travels as a moment, so that the phone writes it in its
- * own time. Where the website's sentence has the call's time written out in words (`written`),
- * those words are taken out and the moment itself stands in their place.
- */
-function forApp(parts: readonly OwedPart[], written: Written = null): AppPart[] {
-  return parts.flatMap((part): AppPart[] => {
-    if (typeof part !== "string") return ["bold" in part ? part : { time: part.day.toISOString() }];
-    const at = written ? part.indexOf(written.words) : -1;
-    if (!written || at < 0) return [part];
-    return [part.slice(0, at), { time: written.at.toISOString() }, part.slice(at + written.words.length)].filter((piece) => piece !== "");
-  });
-}
-
 /**
  * The list on the earnings screen: what the website's earnings box lists (everything still open,
  * and the latest ten that were taken or settled), of the kinds the app shows. Nothing when there
- * is nothing to list.
+ * is nothing to list. Each day in it is written for her account's time zone (account-time.ts).
  */
-export async function owedListFor(userId: string): Promise<AppOwedList | null> {
+export async function owedListFor(person: { id: string } & Account): Promise<AppOwedList | null> {
   // The kinds are named to the database, so that the latest ten are picked among what the app shows.
-  const list = await debtsOfHost(userId, 10, NAMED_KINDS);
+  const list = await debtsOfHost(person.id, 10, NAMED_KINDS);
   if (list.length === 0) return null;
   // The way from an entry leads to the take-back's own screen, whatever it came from.
-  return { title: W.listTitle, entries: list.map((debt) => ({ id: debt.id, words: forApp(listEntryWords(debt, formatMoney)), read: W.read })) };
+  return { title: W.listTitle, entries: list.map((debt) => ({ id: debt.id, words: inWords(person, listEntryWords(debt, formatMoney)), read: W.read })) };
 }
 
 /**
@@ -100,9 +83,9 @@ export async function owedFor(person: { id: string; timeZone: string | null }, i
   const found = await debtForPage(debtId, "host", person, shownName);
   if (!found || found.debt.hostId !== person.id) return null;
   const { debt, cause } = found;
-  // The website's words for a call's payment name the call's time, written out for her account's time zone.
-  const [call] = await db.select({ startsAt: schema.calls.startsAt }).from(schema.payments).innerJoin(schema.calls, eq(schema.calls.id, schema.payments.callId)).where(eq(schema.payments.id, debt.paymentId));
-  const written: Written = call ? { words: whenFor(person, call.startsAt), at: call.startsAt } : null;
+  // The website's words for a call's payment name the call's time, written out for her account's time zone. Every
+  // other time on this screen is written the same way: one zone on the screen.
+  const forApp = (parts: readonly OwedPart[]): AppPart[] => inWords(person, parts);
   const open = debt.status === "told" || debt.status === "answered";
   const refusedNow = open && debt.dueAt !== null && debt.dueAt <= now && debt.refusedAt !== null;
   const lines: AppPart[][] = [];
@@ -113,7 +96,7 @@ export async function owedFor(person: { id: string; timeZone: string | null }, i
     const fellAway = refund.failedLateAt != null;
     const paid = paidBackCents(debt);
     if (fellAway) lines.push([{ bold: W.fellAwayHead }, ` ${fellAwayWords(paid > 0 ? formatMoney(paid) : null)}`]);
-    lines.push(forApp(refundedWords({ fellAway, customerName: found.customerName, refunded: formatMoney(refund.amountCents), what: found.what }), written));
+    lines.push(forApp(refundedWords({ fellAway, customerName: found.customerName, refunded: formatMoney(refund.amountCents), what: found.what })));
     // The reason itself was typed by a person at Connect and stays on the website and in the email.
     lines.push([`${W.whyRefunded}${W.typedElsewhere}`]);
     lines.push(forApp(refundSumWords(debt, refund, fellAway, formatMoney)));
@@ -127,7 +110,7 @@ export async function owedFor(person: { id: string; timeZone: string | null }, i
   } else {
     // After a lost bank dispute: the opening of the notice, then the host's side of this take-back's paragraphs on the dispute's page.
     const lost = (cause as Dispute).outcome === "lost";
-    lines.push(forApp([(lost ? lostWords : lostAtFirstWords)(found.customerName, found.what)], written));
+    lines.push(forApp([(lost ? lostWords : lostAtFirstWords)(found.customerName, found.what)]));
     lines.push(forApp(disputeEntryWords(debt, formatMoney)));
     if (debt.overpaidCents > 0) lines.push([disputeOverpaidWords(formatMoney(debt.overpaidCents))]);
     if (debt.answer && debt.status === "answered") lines.push([`${W.ourAnswer}${W.typedElsewhere}`]);

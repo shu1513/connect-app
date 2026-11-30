@@ -38,7 +38,7 @@ export function disputedShown(earnings: readonly Earning[]): Payment[] {
 export type DisputeOfShare = { lost: boolean; link?: AppDisputeLink | null };
 
 /** Why a named share is not ready, beside its amount. The website's reasons, in the website's order. */
-function reasonOf(one: Earning, disputes: ReadonlyMap<string, DisputeOfShare>): AppPart[] {
+function reasonOf(one: Earning, disputes: ReadonlyMap<string, DisputeOfShare>, when: (moment: Date) => string): AppPart[] {
   switch (one.heldBack) {
     case "dispute":
       // Open or lost is read from the dispute's own record; one the app has no record of yet reads as open.
@@ -52,7 +52,7 @@ function reasonOf(one: Earning, disputes: ReadonlyMap<string, DisputeOfShare>): 
     case "being_sent":
       return [W.beingSent];
     case "not_yet":
-      return one.payment.transferDueAt ? [`${W.readyOn} `, { time: one.payment.transferDueAt.toISOString() }] : [W.notYet];
+      return one.payment.transferDueAt ? [`${W.readyOn} `, when(one.payment.transferDueAt)] : [W.notYet];
     default:
       // (A hold by Connect is only ever on a share that is not named here.)
       return [W.notYet];
@@ -87,9 +87,11 @@ export type SharesShown = {
 /**
  * Sorts a host's unsent shares into what the app says. `money` writes an amount out ("$12.38").
  * `disputes` says, for a disputed share that is shown as a line, whether its dispute is lost, and
- * hands over the way to the dispute's screen where there is one.
+ * hands over the way to the dispute's screen where there is one. `when` writes a moment out for
+ * her account's time zone ("Tuesday, December 1 at 2:15 AM EST"): no time on the earnings screen is
+ * left for the phone to write in its own zone.
  */
-export function sharesShown(earnings: readonly Earning[], disputes: ReadonlyMap<string, DisputeOfShare>, money: (cents: number) => string): SharesShown {
+export function sharesShown(earnings: readonly Earning[], disputes: ReadonlyMap<string, DisputeOfShare>, money: (cents: number) => string, when: (moment: Date) => string): SharesShown {
   const shown: SharesShown = { ...totalsOf(earnings), from: [], lines: [] };
   // Calls, not payments: a call that was made longer has two payments and is one call.
   const readyCalls = new Set<string>();
@@ -109,13 +111,13 @@ export function sharesShown(earnings: readonly Earning[], disputes: ReadonlyMap<
     }
     if (kind === "call" && one.call) {
       shown.lines.push({
-        words: [`${W.callOn} `, { time: one.call.startsAt.toISOString() }, `${one.payment.extensionId ? W.addedTime : ""}, ${money(one.shareCents)}: `, ...reasonOf(one, disputes)],
+        words: [`${W.callOn} `, when(one.call.startsAt), `${one.payment.extensionId ? W.addedTime : ""}, ${money(one.shareCents)}: `, ...reasonOf(one, disputes, when)],
         callId: one.call.id,
         dispute,
       });
     } else if (kind === "expired") {
       shown.lines.push({
-        words: [W.expiredTime, ...(one.month?.endsAt ? [`${W.monthTo} `, { time: one.month.endsAt.toISOString() }] : []), `, ${money(one.shareCents)}: `, ...reasonOf(one, disputes)],
+        words: [W.expiredTime, ...(one.month?.endsAt ? [`${W.monthTo} `, when(one.month.endsAt)] : []), `, ${money(one.shareCents)}: `, ...reasonOf(one, disputes, when)],
         callId: null,
         dispute,
       });

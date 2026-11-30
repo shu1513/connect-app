@@ -129,7 +129,7 @@ const same = (a: Reply, b: Reply) => a.status === b.status && a.text === b.text;
 const refusal = (reply: Reply) => (reply.json as Refusal | null)?.error?.code ?? `no code, status ${reply.status}`;
 /** What a refusal said, or what an accepted press said. */
 const said = (reply: Reply) => (reply.status === 200 ? ((reply.json as { said?: string } | null)?.said ?? "no sentence") : `refused: ${(reply.json as Refusal | null)?.error?.message ?? reply.status}`);
-/** A sentence that came in parts, as one line: a moment reads as "[2026-12-01T18:30:00.000Z]". */
+/** A sentence that came in parts, as one line. A moment left for the phone to write would read as "[2026-12-01T18:30:00.000Z]": on these screens there is none, the server writes each time out. */
 const flat = (parts: AppPart[] | null | undefined) => (parts ?? []).map((part) => (typeof part === "string" ? part : "bold" in part ? part.bold : `[${part.time}]`)).join("");
 
 const MINUTE = 60_000;
@@ -154,6 +154,9 @@ async function main() {
   const { answerObjection } = await import("../src/lib/disputes/takeback");
   const P = await import("../src/lib/notifications/phone-notices");
   const { SUPPORT_EMAIL } = await import("../src/lib/terms");
+  const { whenFor } = await import("../src/lib/booking/emails");
+  /** A moment as the server writes it on these screens: for the time zone saved on the host's account (every person of this run has New York), in the emails' words (plans/58-one-time-zone-on-a-screen.md). */
+  const when = (moment: Date) => whenFor({ timeZone: "America/New_York" }, moment);
   const debts = schema.hostDebts;
   const pays = schema.contributionPayments;
 
@@ -350,16 +353,20 @@ async function main() {
     const WHAT = `the payment for your call with ${ben.name} on `;
     check("the screen has these parts and no other", Object.keys(page).sort().join(",") === "dispute,id,lines,object,title,write" && page.id === told.id && page.title === "Money owed back after a refund");
     check("one after a refund has no way to a bank dispute", page.dispute === null);
-    check("what was refunded: the amount stressed, and the call's time as a moment for the phone to write", JSON.stringify(page.lines[0]) === JSON.stringify([`Connect has given ${ben.name} `, { bold: "$20.00" }, ` back for ${WHAT}`, { time: first.call.startsAt.toISOString() }, ". You had already collected your share of that payment, so the money came from Connect."]), page.lines[0]);
+    check("what was refunded: the amount stressed, and the call's time written out for her account's time zone, as in her email", JSON.stringify(page.lines[0]) === JSON.stringify([`Connect has given ${ben.name} `, { bold: "$20.00" }, ` back for ${WHAT}${when(first.call.startsAt)}. You had already collected your share of that payment, so the money came from Connect.`]) && /\b(EST|EDT)\. You had/.test(flat(page.lines[0])), page.lines[0]);
     check("the reason a person at Connect typed is not sent: the fixed sentence stands in its place", lines(page)[1] === "Why Connect decided this refund: The reason is in the email we sent you, and on the website.", lines(page)[1]);
     check("her share before and after, and what she owes", lines(page)[2] === "Your share of that payment was $24.76 before this refund and is $12.38 after it. What you owe back: $12.38.", lines(page)[2]);
     check("where it stands, with no day yet; and nothing after it", lines(page)[3] === "Connect asks Stripe to take it back from your Stripe balance, not before 14 days after our email about it reached you. Until then nothing is taken." && page.lines.length === 4, lines(page));
     check("the box is offered with the website's label and button and the two lengths; no line about writing to Connect", JSON.stringify(page.object) === JSON.stringify({ label: W.objectLabel, button: "I think this is wrong", min: 10, max: 2000 }) && page.write === null, page.object);
 
     await set(told.id, { dueAt: due, firstDueAt: due });
-    check("with its day: the list names it as a moment", (await entryOf(maya, told.id)) === `${TOLD}from [${due.toISOString()}].${SAY_SO}`, await entryOf(maya, told.id));
+    check("with its day: the list names it, written out for her account's time zone", (await entryOf(maya, told.id)) === `${TOLD}from ${when(due)}.${SAY_SO}`, await entryOf(maya, told.id));
     const withDay = await one(maya, told.id);
-    check("and so does the screen", JSON.stringify(withDay.lines[3]) === JSON.stringify(["From ", { time: due.toISOString() }, ", Connect asks Stripe to take it back from your Stripe balance. Until then nothing is taken."]) && withDay.object !== null, withDay.lines[3]);
+    check("and so does the screen", JSON.stringify(withDay.lines[3]) === JSON.stringify(["From ", when(due), ", Connect asks Stripe to take it back from your Stripe balance. Until then nothing is taken."]) && withDay.object !== null, withDay.lines[3]);
+    // One time zone on the screen (plans/58-one-time-zone-on-a-screen.md): the call's time and the day it is taken from are both
+    // written by the server for her account's zone, and nothing is left for the phone to write in its own.
+    const zones = JSON.stringify(withDay).match(/\d{1,2}:\d{2}\s[AP]M\s([A-Z]{2,5}|GMT[+-]\d+)/g)?.map((time) => time.split(/\s/).pop()) ?? [];
+    check("one time zone on the screen: both of its times are in New York time, and none is left for the phone", zones.length === 2 && zones.every((zone) => zone === "EST" || zone === "EDT") && !JSON.stringify(withDay).includes('"time":') && !JSON.stringify(await list(maya)).includes('"time":'), zones.join(" "));
     await set(told.id, { dueAt: null, noticeProblemToldAt: now });
     check("the email not confirmed as delivered: both say so", (await entryOf(maya, told.id)).includes("We could not reach you by email about this, so nothing is taken for now; please check the email address of your account.") && lines(await one(maya, told.id))[3] === "We could not confirm that our email about this reached you, so nothing is taken for now. Please check the email address of your account, or write to us.");
     // A day that has come, and Stripe refused within the last day (so nothing tries it again meanwhile); a person at Connect is checking something.
@@ -405,7 +412,7 @@ async function main() {
     await set(told.id, { status: "taken", takenAt, stripeReversalId: `trr_appowed${RUN}`, overpaidCents: 100 });
     hidden.push(`trr_appowed${RUN}`);
     const taken = await one(maya, told.id);
-    check("taken: the day it was taken as a moment, in the list and on the screen", (await entryOf(maya, told.id)) === `$12.38 was taken back from your Stripe balance on [${takenAt.toISOString()}]. Another $1.00 was taken on top of it: a person at Connect gives that back to you.` && lines(taken).includes(`Taken back from your Stripe balance on [${takenAt.toISOString()}]. Nothing more is owed for it.`) && lines(taken)[2].endsWith("What you owed back: $12.38."), lines(taken));
+    check("taken: the day it was taken, in the list and on the screen", (await entryOf(maya, told.id)) === `$12.38 was taken back from your Stripe balance on ${when(takenAt)}. Another $1.00 was taken on top of it: a person at Connect gives that back to you.` && lines(taken).includes(`Taken back from your Stripe balance on ${when(takenAt)}. Nothing more is owed for it.`) && lines(taken)[2].endsWith("What you owed back: $12.38."), lines(taken));
     check("money that was taken on top is hers: the website's sentence", lines(taken).includes("$1.00 was taken from your Stripe balance on top of what you owed. That money is yours: a person at Connect gives it back to you.") && taken.object === null && taken.write === null);
     check("an objection after the money was taken is refused in the website's words", said(await object(maya, told.id, "This was taken, and I think it is wrong.")) === "refused: This can no longer be objected to here. Please write to us.");
     // The refund failed at Stripe after all: nothing was owed.
@@ -442,11 +449,11 @@ async function main() {
     // $12.00 was owed; a person at Connect took $5.00 by hand, so $7.00 is left.
     const lost = await disputeDebt(maya, disputeId, third.paymentId, { amountCents: 700, byHandCents: 500, dueAt: due });
     const lostEntry = (await list(maya))?.entries.find((entry) => entry.id === lost);
-    check("the list: \"the customer's bank then took back\", and the app's link says \"Read about this\"", flat(lostEntry?.words) === `$7.00 is owed back: you had collected your share of a payment the customer's bank then took back. Connect asks Stripe to take it from your Stripe balance from [${due.toISOString()}].${SAY_SO}` && lostEntry?.read === "Read about this", lostEntry);
+    check("the list: \"the customer's bank then took back\", and the app's link says \"Read about this\"", flat(lostEntry?.words) === `$7.00 is owed back: you had collected your share of a payment the customer's bank then took back. Connect asks Stripe to take it from your Stripe balance from ${when(due)}.${SAY_SO}` && lostEntry?.read === "Read about this", lostEntry);
     const lostPage = await one(maya, lost);
-    check("its own opening sentence, with the call's time as a moment", lostPage.title === "Money owed back after a lost bank dispute" && JSON.stringify(lostPage.lines[0]) === JSON.stringify([`The dispute ${ben.name}'s bank had opened over ${WHAT}`, { time: third.call.startsAt.toISOString() }, " is lost: the bank decided for the customer and took the money back from Connect. You had already collected your share of that payment."]), lostPage.lines[0]);
+    check("its own opening sentence, with the call's time written out for her account's time zone", lostPage.title === "Money owed back after a lost bank dispute" && JSON.stringify(lostPage.lines[0]) === JSON.stringify([`The dispute ${ben.name}'s bank had opened over ${WHAT}${when(third.call.startsAt)} is lost: the bank decided for the customer and took the money back from Connect. You had already collected your share of that payment.`]), lostPage.lines[0]);
     check("it carries the way to the dispute's own screen: the dispute's number and the website's words", JSON.stringify(lostPage.dispute) === JSON.stringify({ id: disputeId, read: "Read about this dispute" }), lostPage.dispute);
-    check("the three amounts, as on the dispute's page: what was first owed, what was taken by hand, what is still owed; and its day", JSON.stringify(lostPage.lines[1]) === JSON.stringify([{ bold: "$12.00" }, " (of which $5.00 was already taken by a person at Connect, and $7.00 is still owed)", ": from ", { time: due.toISOString() }, ", Connect asks Stripe to take it back from your Stripe balance. Until then nothing is taken."]) && lostPage.lines.length === 2 && lostPage.object !== null && lostPage.write === null, lostPage.lines);
+    check("the three amounts, as on the dispute's page: what was first owed, what was taken by hand, what is still owed; and its day", JSON.stringify(lostPage.lines[1]) === JSON.stringify([{ bold: "$12.00" }, " (of which $5.00 was already taken by a person at Connect, and $7.00 is still owed)", ": from ", when(due), ", Connect asks Stripe to take it back from your Stripe balance. Until then nothing is taken."]) && lostPage.lines.length === 2 && lostPage.object !== null && lostPage.write === null, lostPage.lines);
     check("her objection to it is taken, and the screen says so", said(await object(maya, lost, "The call took place in full, as it was booked.")) === W.objectionTaken && lines(await one(maya, lost))[1] === "$12.00 (of which $5.00 was already taken by a person at Connect, and $7.00 is still owed): you told us this is wrong. Nothing is taken until we have answered you.");
     await set(lost, { status: "answered", answer: TYPED.answer, answeredAt: now });
     const lostAnswered = await one(maya, lost);
@@ -455,8 +462,8 @@ async function main() {
     await set(lost, { status: "taken", takenAt, leftoverToldAt: now });
     await db.update(schema.disputes).set({ outcome: "won", status: "won" }).where(eq(schema.disputes.id, disputeId));
     const back = lines(await one(maya, lost));
-    check("the bank lets the payment stand: the loss is told in the past", back[0].startsWith(`The dispute ${ben.name}'s bank had opened over ${WHAT}[${third.call.startsAt.toISOString()}] was lost at first: the bank had decided for the customer and taken the money back from Connect.`), back[0]);
-    check("what was taken, and what comes back to her: all she paid, whichever way", back[1] === `$12.00 (of which $5.00 was taken by a reversal a person at Connect made at Stripe): taken back, the last $7.00 on [${takenAt.toISOString()}].` && back.includes("The bank has since let the payment stand. A person at Connect gives the $12.00 you paid back to you again."), back);
+    check("the bank lets the payment stand: the loss is told in the past", back[0].startsWith(`The dispute ${ben.name}'s bank had opened over ${WHAT}${when(third.call.startsAt)} was lost at first: the bank had decided for the customer and taken the money back from Connect.`), back[0]);
+    check("what was taken, and what comes back to her: all she paid, whichever way", back[1] === `$12.00 (of which $5.00 was taken by a reversal a person at Connect made at Stripe): taken back, the last $7.00 on ${when(takenAt)}.` && back.includes("The bank has since let the payment stand. A person at Connect gives the $12.00 you paid back to you again."), back);
     check("the list says that it comes back", (await entryOf(maya, lost)).endsWith("It has since turned out not to be owed: a person at Connect gives it back to you."), await entryOf(maya, lost));
 
     // ----------------------------------------------------------------------
@@ -482,13 +489,13 @@ async function main() {
     check("a lost dispute over a membership month, while the apps' switch is \"use only\": both its shares are in the list", monas?.entries.length === 2 && [forCall, forExpired].every((id) => monas.entries.some((entry) => entry.id === id)), monas);
     const MONTH = `a payment for ${ben.name}'s membership with you (month 2)`;
     const [callPage, expiredPage] = [await one(mona, forCall), await one(mona, forExpired)];
-    check("both are named as the membership month, the share of the member's call too, and neither as a call", [callPage, expiredPage].every((shown) => lines(shown)[0] === `The dispute ${ben.name}'s bank had opened over ${MONTH} is lost: the bank decided for the customer and took the money back from Connect. You had already collected your share of that payment.` && !lines(shown).join(" ").includes("your call")) && lines(expiredPage)[1].startsWith("$40.00: from ["), `${lines(callPage)[0]} / ${lines(expiredPage)[0]}`);
+    check("both are named as the membership month, the share of the member's call too, and neither as a call", [callPage, expiredPage].every((shown) => lines(shown)[0] === `The dispute ${ben.name}'s bank had opened over ${MONTH} is lost: the bank decided for the customer and took the money back from Connect. You had already collected your share of that payment.` && !lines(shown).join(" ").includes("your call")) && lines(expiredPage)[1].startsWith(`$40.00: from ${when(due)}, Connect asks Stripe`), `${lines(callPage)[0]} / ${lines(expiredPage)[0]}`);
     check("the test for showing says yes for both shares, and no for money the apps never name", (await P.debtMayReachApps(db, { paymentId: callShareOfMonth.id })) && (await P.debtMayReachApps(db, { paymentId: expiredShare.id })) && !(await P.debtMayReachApps(db, { paymentId: await otherShare(mona, gil, "tip") })));
 
     // A member's call that Connect refunded is a call: it is named as one.
     const memberRefund = await refundDebt(mona, callShareOfMonth.id, boss, { dueAt: due });
     const asCall = await one(mona, memberRefund.id);
-    check("a member's call that Connect refunded: named as a call, with its time as a moment, and never as a membership", JSON.stringify(asCall.lines[0]) === JSON.stringify([`Connect has given ${ben.name} `, { bold: "$20.00" }, ` back for ${WHAT}`, { time: memberCallAt.toISOString() }, ". You had already collected your share of that payment, so the money came from Connect."]) && !lines(asCall).join(" ").includes("membership") && asCall.object !== null, asCall.lines[0]);
+    check("a member's call that Connect refunded: named as a call, with its time, and never as a membership", JSON.stringify(asCall.lines[0]) === JSON.stringify([`Connect has given ${ben.name} `, { bold: "$20.00" }, ` back for ${WHAT}${when(memberCallAt)}. You had already collected your share of that payment, so the money came from Connect.`]) && !lines(asCall).join(" ").includes("membership") && asCall.object !== null, asCall.lines[0]);
 
     // Her phone. A notification about a membership month's money is made, handed over and opened only while
     // memberships are fully on for the apps (part 12), for both shares of the disputed month alike.

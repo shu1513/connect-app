@@ -406,22 +406,22 @@ async function main() {
     check("the answer has these parts and no other", Object.keys(waiting).sort().join(",") === "about,answered,choose,facts,id,means,takeBacks,title,write" && waiting.id === toms, Object.keys(waiting).sort().join(","));
     check("waiting for her choice: the title, and the opening sentence with the call's day as her email writes it, naming its time zone", waiting.title === "A bank dispute" && waiting.about === `${tom.name}'s bank has opened a dispute over ${WHAT}.` && /\b(EST|EDT)\.$/.test(waiting.about), waiting.about);
     check(
-      "the four facts: the amount, the bank's reason, the moment it was opened (as a moment, for the phone to write) and where it stands",
+      "the four facts: the amount, the bank's reason, the moment it was opened (written out for her account's time zone, like the call's time above it) and where it stands",
       JSON.stringify(waiting.facts) ===
         JSON.stringify([
           { label: "Amount", words: ["$40.00"] },
           { label: "The bank's reason", words: ["the cardholder says they did not make this payment"] },
-          { label: "Opened", words: [{ time: untouched.openedAt.toISOString() }] },
+          { label: "Opened", words: [whenFor(NY, untouched.openedAt)] },
           { label: "Where it stands", words: ["The bank is waiting for an answer."] },
         ]),
       waiting.facts,
     );
     check(
-      "the choice: its heading, \"Choose by\" with the moment as a moment, the two buttons each with its paragraph, and \"Not now\"",
+      "the choice: its heading, \"Choose by\" with the moment written out for her account's time zone, the two buttons each with its paragraph, and \"Not now\"",
       JSON.stringify(waiting.choose) ===
         JSON.stringify({
           title: "What should Connect do?",
-          words: ["Choose by ", { time: askUntil.toISOString() }, ". If you do not choose by then, Connect fights it. Your first choice stands: it cannot be changed afterwards."],
+          words: ["Choose by ", whenFor(NY, askUntil), ". If you do not choose by then, Connect fights it. Your first choice stands: it cannot be changed afterwards."],
           options: [
             { choice: "fight", label: "Fight it", words: "Connect sends the bank its record of this payment: what was paid for, and what the record shows of it. The bank then decides. If it decides for you, this dispute no longer holds the money for this payment back. If it decides for the customer, your share of it is no longer yours." },
             { choice: "give_back", label: "Give the money back", words: "Connect tells the bank that it does not contest the dispute. This is not a refund from you: the bank has already taken the $40.00, and it stays with the customer. Your share of it is no longer yours. If you had already collected it, Connect asks Stripe to take it back from your Stripe balance, after a message with the amount and 14 days." },
@@ -437,19 +437,39 @@ async function main() {
       await set(toms, { ...FRESH, ...changes });
       return one(hana, toms);
     };
-    const sentAt = (FOUGHT.answeredAt as Date).toISOString();
+
+    // One time zone on the screen (plans/58-one-time-zone-on-a-screen.md): the call's time, "Opened", "Choose by" and
+    // "sent on" are all written by the server for the zone saved on her account. Nothing is left for the phone to
+    // write in its own zone, and with another zone on her account every one of them follows.
+    const zonesOf = (page: AppDispute) => JSON.stringify(page).match(/\d{1,2}:\d{2}\s[AP]M\s([A-Z]{2,5}|GMT[+-]\d+)/g)?.map((time) => time.split(/\s/).pop()) ?? [];
+    const leftForPhone = (page: AppDispute) => JSON.stringify(page).includes('"time":');
+    const chosenPage = await at({ ...FOUGHT, status: "under_review" });
+    check(
+      "one time zone on the screen: three times while she may choose (the call, opened, choose by) and three after (the call, opened, sent on), all in New York time, none left for the phone",
+      !leftForPhone(waiting) && !leftForPhone(chosenPage) && zonesOf(waiting).length === 3 && zonesOf(chosenPage).length === 3 && [...zonesOf(waiting), ...zonesOf(chosenPage)].every((zone) => zone === "EST" || zone === "EDT"),
+      `${zonesOf(waiting).join(" ")} / ${zonesOf(chosenPage).join(" ")}`,
+    );
+    await db.update(schema.user).set({ timeZone: "America/Los_Angeles" }).where(eq(schema.user.id, hana.id));
+    const moved = await at({});
+    await db.update(schema.user).set({ timeZone: "America/New_York" }).where(eq(schema.user.id, hana.id));
+    check(
+      "with Los Angeles saved on her account, all three follow: the same moments, in Pacific time",
+      zonesOf(moved).length === 3 && zonesOf(moved).every((zone) => zone === "PST" || zone === "PDT") && flat(moved.choose?.words).startsWith(`Choose by ${whenFor({ timeZone: "America/Los_Angeles" }, askUntil)}.`) && flat(moved.facts[2].words) === whenFor({ timeZone: "America/Los_Angeles" }, untouched.openedAt),
+      zonesOf(moved).join(" "),
+    );
+    const sentAt = whenFor(NY, FOUGHT.answeredAt as Date);
     const question = await at({ stage: "question", status: "warning_needs_response", askUntil: null });
     check("a bank's question: its own title and opening, where it stands, and no buttons", question.title === "A bank's question about a payment" && question.about === `${tom.name}'s bank has asked about ${WHAT}.` && where(question) === "The bank is waiting for an answer to its question." && question.choose === null && question.answered.length === 0 && means(question) === OPEN, question);
     const questionAnswered = await at({ stage: "question", status: "warning_under_review", askUntil: null, answer: "proof", answeredAt: FOUGHT.answeredAt });
-    check("a question Connect has answered: what was sent and when, as a moment; nothing about a choice", JSON.stringify(questionAnswered.answered) === JSON.stringify([["Connect sent the bank its record of this payment", " on ", { time: sentAt }, "."]]) && where(questionAnswered) === "The bank is deciding. That can take up to three months.", questionAnswered.answered);
+    check("a question Connect has answered: what was sent and when, written out for her account's time zone; nothing about a choice", JSON.stringify(questionAnswered.answered) === JSON.stringify([["Connect sent the bank its record of this payment", " on ", sentAt, "."]]) && where(questionAnswered) === "The bank is deciding. That can take up to three months.", questionAnswered.answered);
     const leftAlone = await at({ compliance: true });
     check("waiting but left alone: the sentence about the card network's own rules first, and no buttons", leftAlone.choose === null && means(leftAlone) === `This is a dispute about the card network's own rules. Fighting one costs Connect 500 dollars each time, so Connect does not fight one of this size by itself.|${OPEN}` && where(leftAlone) === "The bank is waiting for an answer.", leftAlone.means);
     const noAnswer = await at({ noAnswer: true });
     check("one the bank takes no answer to: said so, and no buttons", where(noAnswer) === "The bank is deciding by itself. It takes no answer to this one." && noAnswer.choose === null && means(noAnswer) === OPEN, noAnswer);
     const withBank = await at({ ...FOUGHT, status: "under_review" });
-    check("with the bank: what she chose and what Connect sent", where(withBank) === "The bank is deciding. That can take up to three months." && answers(withBank) === `You chose: fight it.|Connect sent the bank its record of this payment on [${sentAt}].` && withBank.choose === null && means(withBank) === OPEN, withBank.answered);
+    check("with the bank: what she chose and what Connect sent", where(withBank) === "The bank is deciding. That can take up to three months." && answers(withBank) === `You chose: fight it.|Connect sent the bank its record of this payment on ${sentAt}.` && withBank.choose === null && means(withBank) === OPEN, withBank.answered);
     const gaveIn = await at({ status: "under_review", choice: "give_back", chosenAs: "host", chosenAt: FOUGHT.chosenAt, answer: "given_in", answeredAt: FOUGHT.answeredAt });
-    check("she chose to give the money back, and Connect told the bank so", answers(gaveIn) === `You chose: give the money back.|Connect told the bank that it does not contest this dispute on [${sentAt}].`, gaveIn.answered);
+    check("she chose to give the money back, and Connect told the bank so", answers(gaveIn) === `You chose: give the money back.|Connect told the bank that it does not contest this dispute on ${sentAt}.`, gaveIn.answered);
     const silent = await at({ choice: "fight", chosenAs: "silence", chosenAt: FOUGHT.chosenAt, answer: "sending" });
     check("after the helper's \"time is up\": no choice was made in time, Connect fights, and the answer is being sent; no buttons", answers(silent) === "No choice was made in time (or there was no time to ask), so Connect fights it.|Connect is sending its answer to the bank now." && silent.choose === null, silent.answered);
     const notOurs = await at({ status: "under_review", answer: "not_ours" });
@@ -653,15 +673,16 @@ async function main() {
     const toTakeBack = (await one(hana, emasLost)).takeBacks?.entries[0];
     const emasOwed = await asApp(`/api/app/hosting/owed/${toTakeBack?.id}`, { jar: hana.jar });
     const emasOpening = flat((emasOwed.json as AppOwed | null)?.lines?.[0]);
-    check("touching \"Read about this\" on her lost dispute: the take-back's screen says \"the customer\" in both places too, and the address is nowhere in its answer", toTakeBack?.id === emasDebt.id && emasOwed.status === 200 && emasOpening.startsWith("The dispute the customer's bank had opened over the payment for your call with the customer on [") && !emasOwed.text.includes(ema.email), emasOpening);
+    check("touching \"Read about this\" on her lost dispute: the take-back's screen says \"the customer\" in both places too, and the address is nowhere in its answer", toTakeBack?.id === emasDebt.id && emasOwed.status === 200 && emasOpening.startsWith(`The dispute the customer's bank had opened over the payment for your call with the customer on ${whenFor(NY, emasSecond.call.startsAt)} is lost:`) && !emasOwed.text.includes(ema.email), emasOpening);
 
     // ----------------------------------------------------------------------
     console.log("\n10. What the app never shows: a dispute over a contribution, and one over a tip");
     hiddenWords.push("River Diary");
     // The tip's dispute has an amount, a reason and moments of its own, used for nothing else in this run.
     const TIP = { amountCents: 777, reason: "duplicate", openedAt: new Date("2026-10-03T07:13:11.000Z"), askUntil: new Date(Math.floor((now.getTime() + 7 * HOUR) / 1000) * 1000 + 13 * MINUTE + 17_000) };
-    hiddenWords.push("$7.77", "charged twice", TIP.openedAt.toISOString());
-    hiddenMarks.push(TIP.askUntil.toISOString());
+    // Each moment both ways: as a moment, and as the server would write it out for an account of this run (all have New York).
+    hiddenWords.push("$7.77", "charged twice", TIP.openedAt.toISOString(), whenFor(NY, TIP.openedAt));
+    hiddenMarks.push(TIP.askUntil.toISOString(), whenFor(NY, TIP.askUntil));
     // Ida's only disputes: one over a tip, one over a contribution to her project.
     const overTip = await dispute(ida, gil, { contributionPaymentId: await otherPayment(ida, gil, "tip") }, TIP);
     const overProject = await dispute(ida, gil, { contributionPaymentId: await otherPayment(ida, gil, { project: `Ida's River Diary ${RUN}` }) });
@@ -713,7 +734,7 @@ async function main() {
     const all = answered.map((reply) => reply.text).join("\n");
     check(`(${answered.length} answers of this part's addresses were kept, refusals included)`, answered.length > 80);
     // The founder's own label is "At Stripe:" with its colon. (A host's take-back rightly says that a reversal was made "at Stripe".)
-    check("nothing of the founder's: not what was sent to the bank, not the last error, not the bank's deadline, not the founder's line \"At Stripe:\", not the word for a dispute about the card network's rules", ![MARKS.proof, MARKS.error, DUE_BY.toISOString(), "At Stripe:"].some((mark) => all.includes(mark)) && !/compliance|deadline/i.test(all), all.match(/.{0,60}(PROOFMARK|ERRORMARK|At Stripe:|compliance|deadline).{0,60}/i)?.[0]);
+    check("nothing of the founder's: not what was sent to the bank, not the last error, not the bank's deadline, not the founder's line \"At Stripe:\", not the word for a dispute about the card network's rules", ![MARKS.proof, MARKS.error, DUE_BY.toISOString(), whenFor(NY, DUE_BY), "At Stripe:"].some((mark) => all.includes(mark)) && !/compliance|deadline/i.test(all), all.match(/.{0,60}(PROOFMARK|ERRORMARK|At Stripe:|compliance|deadline).{0,60}/i)?.[0]);
     const hidden = [...hiddenMarks, ...hiddenWords];
     check("nothing of a hidden dispute: not its number, not the tip's own customer, amount, reason or moments, not a project's name, and no payment's number", hidden.every((mark) => !all.includes(mark)), hidden.filter((mark) => all.includes(mark)));
     const homes = homeReplies.join("\n");
