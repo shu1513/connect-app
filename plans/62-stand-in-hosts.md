@@ -359,6 +359,42 @@ and the founder can change any of it.
     first is the heading and the others stay listed below. The Connect handle is no longer shown
     as "@handle" in these places; where a host needs it, it reads "Your Connect address:
     /h/mia-cooks". The name on the video stays the typed name.
+28a. **A track record stays out of the rules. (Fable, at the founder's request, 30 November
+    2026)** The founder asked whether a customer's or a host's track record should count in
+    refunds and in the fraud rules, and left the answer to Fable. The answer is no. There is no
+    new automatic rule and no trust score, and a customer's history is never used against them:
+    Lena's first report makes her money wait exactly as her fifth would. The founder's rule
+    stays as it is: two different fans pause Mia at once (decision 8).
+28b. **Two plain facts on staff's card. (Fable, at the founder's request)** The card of a
+    "Someone else took my call" report, and only that card, gets two sentences:
+    - "Mia was paid by 14 different people in the last 90 days." These are the different
+      customers who had a really paid call with her as the host in that time. "Really paid" is
+      plan 52's rule (`paidCallOf`, `src/lib/safety/auto-pause.ts:36-48`). The question at
+      `auto-pause.ts:113-123` already counts such people, in both roles; this one counts only
+      her customers.
+    - "This customer has made 2 earlier reports of this kind, about 2 hosts." These are Lena's
+      other reports with this reason, made before this one, open or closed, whatever staff
+      found.
+
+    No threshold belongs to either number. Nothing is sorted, coloured, held, paused or decided
+    by them. They only help the person who decides: two reports about a host with 3 customers
+    are not the same as two about a host with 300.
+28c. **"Calls together" counts only paid calls. (Fable, at the founder's request)** The line at
+    `src/app/admin/reports/page.tsx:169`, counted in `src/lib/safety/reports.ts:257-260`, counts
+    every call today, also a cancelled one and one nobody paid for. It will count with the rule
+    of decision 28b and read "They have had 3 paid calls together." The line is the same on
+    every report's card, so it changes for every reason. A call whose money still waits, as the
+    reported call mostly does, is not in the number.
+28d. **Not built, and why. (Fable, at the founder's request)**
+    - *Plan 52's "1 in 10" share on the stand-in pause:* a host with many customers would then
+      need more than two reports, and the founder's rule is two.
+    - *A slower first payout for new hosts:* it changes when every new host gets her money, not
+      only a reported one, so it is a small plan of its own before real money, if the founder
+      wants it. A first guess: 7 days, until 5 different people have paid her.
+    - *Account age:* an account can simply be left to grow old, and a new fan's first report is
+      as likely to be true as an old fan's.
+    - *A trust score:* one number hides its reasons, and nobody could tell Lena or Mia why it is
+      what it is.
 
 ### What gets built
 
@@ -374,6 +410,10 @@ and the founder can change any of it.
   `mobile/src/home/sections.tsx:160-162`, and the heading in what `src/lib/app-door/host-page.ts`
   and `home.ts` send.
 - One migration: the one-time approval of pages that are ready.
+- For decisions 28b and 28c: `paidCallOf` (`src/lib/safety/auto-pause.ts:36-48`) is shared;
+  `openReports` (`src/lib/safety/reports.ts:257-260`) counts the paid calls together and, for a
+  report of this reason, the two numbers; `src/app/admin/reports/page.tsx:169` gets the
+  sentences. No database change, nothing on the phone, nothing a customer or a host sees.
 
 ### How it is checked
 
@@ -383,6 +423,11 @@ and the founder can change any of it.
 - `home-check`, `suggestions-check`, `booking-check`, `app-hosts-check`, `app-home-check`,
   `app-booking-check`, `app-hosting-check`: the heading in each place, with two hosts who typed
   the same name.
+- `stand-in-check`: Mia has paid calls from three people, one cancelled call and one unpaid
+  call, and the card says "3 different people"; Lena's second report, about another host, says
+  "1 earlier report of this kind, about 1 host"; her calls together count only the paid ones; a
+  report with another reason shows neither sentence; the second fan still pauses Mia, whatever
+  the numbers are.
 - By hand: become a host from nothing on the website and on the Android phone, with no admin.
 
 ---
