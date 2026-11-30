@@ -6,7 +6,7 @@
  * No rule about a profile is here: no lowest price, no length of a name, no list of countries.
  * The app shows what it is sent, and the server says what is wrong with what was typed.
  */
-import type { AppAgreement, AppChoice, AppHosting, AppHostingPayouts, AppPart } from "../../../src/lib/app-door/types";
+import type { AppAgreement, AppChoice, AppHosting, AppHostingPayouts, AppHostingPhoto, AppPart } from "../../../src/lib/app-door/types";
 
 const isThing = (value: unknown): value is Record<string, unknown> => value !== null && typeof value === "object" && !Array.isArray(value);
 const isText = (value: unknown): value is string => typeof value === "string";
@@ -26,8 +26,8 @@ function isAccounts(value: unknown): boolean {
   return isText(add.network) && isChoices(add.networks) && isText(add.name) && isLimit(add.nameMost) && isText(add.hint) && isText(add.button);
 }
 
-/** A host's photo, as the answer carries it. */
-function isPhoto(value: unknown): boolean {
+/** A person's photo, as an answer carries it: a host's on the Hosting screens, and that of someone with no host profile on the Account screen. */
+export function isPhoto(value: unknown): value is AppHostingPhoto {
   if (!isThing(value) || !isText(value.title) || !isTextOrNull(value.locked) || !isText(value.intro) || !isTextOrNull(value.id) || !Array.isArray(value.from) || !value.from.every(isPart)) return false;
   const { consent, upload } = value;
   if (!isThing(consent) || !isText(consent.title) || !isText(consent.words) || !isText(consent.agree) || !isText(consent.no)) return false;

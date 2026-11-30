@@ -1,17 +1,17 @@
 "use server";
 
-import { eq } from "drizzle-orm";
 import { redirect } from "next/navigation";
-import { db, schema } from "@/db";
+import * as steps from "@/lib/account/account-steps";
 import { setFollowEmails } from "@/lib/follows/emails";
 import { withNotice } from "@/lib/notice";
 import { removePhoto } from "@/lib/profiles/photo";
 import { requireActiveUser, requireUser } from "@/lib/session";
-import { isTimeZone } from "@/lib/time-zones";
+
+// The two steps below are shared with the phone app (src/lib/account/account-steps.ts): the same checks, the same writing.
 
 export async function saveReminders(formData: FormData) {
   const user = await requireUser();
-  await db.update(schema.user).set({ reminderEmails: formData.get("reminders") === "on", updatedAt: new Date() }).where(eq(schema.user.id, user.id));
+  await steps.saveReminders(user.id, formData.get("reminders") === "on");
   redirect("/account?notice=reminders");
 }
 
@@ -24,14 +24,9 @@ export async function saveFollowEmails(formData: FormData) {
 
 export async function saveAccount(formData: FormData) {
   const user = await requireUser();
-  const name = String(formData.get("name") ?? "")
-    .replace(/\s+/g, " ")
-    .trim();
-  const timeZone = String(formData.get("timeZone") ?? "");
-  if (name.length < 2 || name.length > 50) redirect("/account?notice=name");
-  if (!isTimeZone(timeZone)) redirect("/account?notice=zone");
-  await db.update(schema.user).set({ name, timeZone, updatedAt: new Date() }).where(eq(schema.user.id, user.id));
-  redirect("/account?notice=saved");
+  // "saved", or which of the two was wrong ("name", "zone"): the page has a sentence for each.
+  const outcome = await steps.saveDetails(user.id, { name: String(formData.get("name") ?? ""), timeZone: String(formData.get("timeZone") ?? "") });
+  redirect(`/account?notice=${outcome}`);
 }
 
 /** The person removes their own photo, from the Account page (plans/35). A host does this on the Hosting page. */

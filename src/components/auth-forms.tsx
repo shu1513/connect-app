@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { ACCOUNT_LIMITS, ACCOUNT_WORDS } from "@/lib/account/account-words";
 import { authClient } from "@/lib/auth-client";
 
 const input = "mt-1 w-full rounded border border-neutral-400 bg-transparent px-3 py-2";
@@ -357,7 +358,7 @@ export function NewPasswordForm({ token }: { token: string }) {
   );
 }
 
-/** Changes the password of the logged-in person. Every other device is logged out. */
+/** Changes the password of the logged-in person. Every other device is logged out. Its sentences are the ones the phone app's form says too (src/lib/account/account-words.ts). */
 export function ChangePasswordForm() {
   const [done, setDone] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -377,7 +378,7 @@ export function ChangePasswordForm() {
     });
     setBusy(false);
     if (result.error) {
-      setError(result.error.code === "INVALID_PASSWORD" ? "Your current password is not right." : passwordProblem(result.error));
+      setError(result.error.code === "INVALID_PASSWORD" ? ACCOUNT_WORDS.passwordWrong : passwordProblem(result.error));
       return;
     }
     formElement.reset();
@@ -387,21 +388,21 @@ export function ChangePasswordForm() {
   return (
     <form onSubmit={onSubmit} className="mt-3 max-w-sm space-y-3">
       <label className="block text-sm">
-        Current password
+        {ACCOUNT_WORDS.passwordCurrent}
         <input name="current" type="password" autoComplete="current-password" required className={input} />
       </label>
       <label className="block text-sm">
-        New password (at least 12 characters)
-        <input name="password" type="password" autoComplete="new-password" required minLength={12} maxLength={128} className={input} />
+        {ACCOUNT_WORDS.passwordNew}
+        <input name="password" type="password" autoComplete="new-password" required minLength={ACCOUNT_LIMITS.passwordMin} maxLength={ACCOUNT_LIMITS.passwordMax} className={input} />
       </label>
       <Problem text={error} />
       {done && (
         <p role="status" className="text-sm text-green-700">
-          Your password was changed. Your other devices have been logged out.
+          {ACCOUNT_WORDS.passwordChanged}
         </p>
       )}
       <button type="submit" disabled={busy} className="rounded border border-neutral-500 px-3 py-1.5 text-sm disabled:opacity-50">
-        {busy ? "Saving…" : "Change password"}
+        {busy ? "Saving…" : ACCOUNT_WORDS.passwordButton}
       </button>
     </form>
   );

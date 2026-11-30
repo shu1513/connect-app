@@ -1,4 +1,4 @@
-import { CODE_RAN_OUT, CODE_TOO_MANY, CODE_WRONG, codeProblem, emailLinks, GENERIC, NO_MATCH, NOT_REACHED, passwordProblem, signInOutcome, signUpProblem, TOO_MANY, typedCode } from "./auth-rules";
+import { changeOutcome, CODE_RAN_OUT, CODE_TOO_MANY, CODE_WRONG, codeProblem, emailLinks, GENERIC, newPasswordProblem, NO_MATCH, NOT_REACHED, passwordProblem, signInOutcome, signUpProblem, TOO_MANY, typedCode } from "./auth-rules";
 
 describe("what signing in led to", () => {
   it("is signed in when the login tool says so", () => {
@@ -74,5 +74,35 @@ describe("a problem with a new password or account", () => {
 describe("the links in the emails", () => {
   it("lead to the website by its full address, never to the app", () => {
     expect(emailLinks("https://connect.example")).toEqual({ afterConfirming: "https://connect.example/welcome", newPassword: "https://connect.example/reset-password" });
+  });
+});
+
+describe("a new password for someone who is signed in", () => {
+  it("was changed when the login tool says nothing is wrong", () => {
+    expect(changeOutcome({})).toEqual({ kind: "changed" });
+    expect(changeOutcome({ error: null })).toEqual({ kind: "changed" });
+  });
+
+  it("a wrong current password is its own case: the screen has the server's sentence for it", () => {
+    expect(changeOutcome({ error: { status: 400, code: "INVALID_PASSWORD" } })).toEqual({ kind: "wrong" });
+  });
+
+  it("everything else gets the sentences signing up already has", () => {
+    expect(changeOutcome({ error: { status: 400, code: "PASSWORD_TOO_SHORT" } })).toEqual({ kind: "problem", words: "Use a password of at least 12 characters." });
+    expect(changeOutcome({ error: { status: 400, code: "PASSWORD_TOO_LONG" } })).toEqual({ kind: "problem", words: "That password is too long." });
+    expect(changeOutcome({ error: { status: 400, code: "PASSWORD_COMPROMISED", message: "Leaked." } })).toEqual({ kind: "problem", words: "Leaked." });
+    // Too many tries, also when the last of them was a wrong password; and no answer at all.
+    expect(changeOutcome({ error: { status: 429, code: "INVALID_PASSWORD" } })).toEqual({ kind: "problem", words: TOO_MANY });
+    expect(changeOutcome({ error: {} })).toEqual({ kind: "problem", words: NOT_REACHED });
+    expect(changeOutcome({ error: { status: 500 } })).toEqual({ kind: "problem", words: GENERIC });
+  });
+
+  it("the two limits the server hands over are looked at on the phone first, as the website's field does", () => {
+    const limits = { min: 12, max: 128 };
+    expect(newPasswordProblem("a-long-enough-one", limits)).toBeNull();
+    expect(newPasswordProblem("x".repeat(12), limits)).toBeNull();
+    expect(newPasswordProblem("x".repeat(128), limits)).toBeNull();
+    expect(newPasswordProblem("short", limits)).toBe("Use a password of at least 12 characters.");
+    expect(newPasswordProblem("x".repeat(129), limits)).toBe("That password is too long.");
   });
 });

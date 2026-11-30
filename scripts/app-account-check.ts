@@ -1,0 +1,504 @@
+/**
+ * Testing tool: the account page from the phone app (plans/45-phone-apps/18-the-account-page.md),
+ * through the app's own addresses:
+ *
+ *   GET  /api/app/account
+ *   POST /api/app/account/details | reminders | unblock
+ *   POST /api/app/account/photo    and    /api/app/account/photo/remove
+ *
+ * and a new password, asked of the login tool the way the app's kit asks it.
+ *
+ * What is real and what is pretended:
+ *   real       every reading and every step (the app's addresses, and through them the website's
+ *              own functions); the report that blocks a host (the app's own report address); the
+ *              new password and what it does to the person's sign-ins (the login tool itself);
+ *              registering a phone for notifications.
+ *   pretended  the founder's approval of a host; calls that were held and rated a while ago; a
+ *              confirmed ID; a photo, and a photo Connect locked (rows written straight into the
+ *              database: no picture is really sent, since it would go to an outside checking
+ *              service; the checking itself is photo-check's); a monthly contribution and a tip
+ *              (rows only, no money); a pause with a reason typed by "a person at Connect"; the
+ *              outside service that passes notifications on (a stand-in in this script).
+ *
+ * It makes its own people (email "appacct-<run>-<name>@example.test") and removes them and what
+ * they made at the end. Like the other tools of this kind it empties the count of sign-in
+ * attempts, so it only runs against a database made for checking (its name must end in "_check"),
+ * with the app running on that same database.
+ *
+ * Usage: DATABASE_URL=…/something_check npx tsx scripts/app-account-check.ts [--app=http://localhost:3000]
+ */
+import { config } from "dotenv";
+config({ path: ".env.local", quiet: true });
+
+import { randomBytes, randomUUID } from "node:crypto";
+import http from "node:http";
+import { and, desc, eq, inArray, like, or, sql } from "drizzle-orm";
+import { APP_ORIGIN } from "../src/lib/auth-rules";
+import { APP_HEADER, SIGN_IN_HEADER } from "../src/lib/app-door/rules";
+import type { AppAccount, AppPhoneRegistered, AppStart, Refusal } from "../src/lib/app-door/types";
+import { TERMS_VERSION } from "../src/lib/terms";
+import { requireLocalDatabase } from "./local-only";
+
+const BASE = process.argv.find((arg) => arg.startsWith("--app="))?.slice("--app=".length).replace(/\/$/, "") ?? "http://localhost:3000";
+const RUN = randomUUID().slice(0, 8);
+
+let failures = 0;
+function check(label: string, ok: boolean, detail = "") {
+  console.log(`${ok ? "  ok  " : " FAIL "} ${label}${detail ? `  (${detail})` : ""}`);
+  if (!ok) failures++;
+}
+
+type Jar = Map<string, string>;
+type Reply = { status: number; json: unknown; text: string; headers: http.IncomingHttpHeaders };
+
+/**
+ * One request sent exactly as given, with nothing added. (The usual `fetch` of this tool adds a
+ * browser-like mark of its own to every request, which a phone app does not send, and which the
+ * door rightly refuses.)
+ */
+function plain(path: string, options: { body?: unknown; /** A body sent as it is (a file form), with its own kind. */ raw?: { bytes: Buffer; kind: string }; headers?: Record<string, string>; jar?: Jar } = {}): Promise<Reply> {
+  const url = new URL(path.startsWith("http") ? path : `${BASE}${path}`);
+  const payload = options.raw ? options.raw.bytes : options.body !== undefined ? JSON.stringify(options.body) : undefined;
+  const headers: Record<string, string> = { ...options.headers };
+  if (payload !== undefined) {
+    headers["content-type"] = options.raw ? options.raw.kind : "application/json";
+    headers["content-length"] = String(Buffer.byteLength(payload));
+  }
+  return new Promise((resolve, reject) => {
+    const request = http.request(url, { method: payload !== undefined ? "POST" : "GET", headers }, (response) => {
+      const chunks: Buffer[] = [];
+      response.on("data", (chunk: Buffer) => chunks.push(chunk));
+      response.on("end", () => {
+        const text = Buffer.concat(chunks).toString("utf8");
+        for (const cookie of response.headers["set-cookie"] ?? []) {
+          const [pair, ...attributes] = cookie.split(";");
+          const at = pair.indexOf("=");
+          const name = pair.slice(0, at).trim();
+          const value = pair.slice(at + 1);
+          if (!value || attributes.some((a) => /^\s*max-age=0\s*$/i.test(a))) options.jar?.delete(name);
+          else options.jar?.set(name, value);
+        }
+        let json: unknown = null;
+        try {
+          json = JSON.parse(text);
+        } catch {
+          // not JSON
+        }
+        resolve({ status: response.statusCode ?? 0, json, text, headers: response.headers });
+      });
+    });
+    request.on("error", reject);
+    if (payload !== undefined) request.write(payload);
+    request.end();
+  });
+}
+const asCookie = (jar: Jar) => [...jar].map(([name, value]) => `${name}=${value}`).join("; ");
+/** Everything the account's addresses answered in this run, a refusal too, to be read at the end for what the apps must not have. */
+const answered: Array<{ path: string; text: string }> = [];
+/** A request the way the phone app sends it: to the door with its sign-in in the app's own header, to the login tool as the kit does. */
+async function asApp(path: string, options: { body?: unknown; raw?: { bytes: Buffer; kind: string }; jar?: Jar } = {}): Promise<Reply> {
+  const kept = options.jar?.size ? asCookie(options.jar) : null;
+  const headers: Record<string, string> = { [APP_HEADER]: "android 1.0.0" };
+  if (path.startsWith("/api/app/")) {
+    if (kept) headers[SIGN_IN_HEADER] = kept;
+  } else {
+    headers["expo-origin"] = APP_ORIGIN;
+    if (kept) headers.cookie = kept;
+  }
+  const reply = await plain(path, { ...options, headers });
+  if (path.startsWith("/api/app/account")) answered.push({ path, text: reply.text });
+  return reply;
+}
+/** A request the way a browser on our own site sends it. */
+function asBrowser(path: string, options: { body?: unknown; jar?: Jar } = {}): Promise<Reply> {
+  const headers: Record<string, string> = { origin: BASE, "sec-fetch-site": "same-origin", "sec-fetch-mode": "cors", "sec-fetch-dest": "empty" };
+  if (options.jar?.size) headers.cookie = asCookie(options.jar);
+  return plain(path, { ...options, headers });
+}
+const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+const refusal = (reply: Reply) => (reply.json as Refusal | null)?.error?.code ?? `no code, status ${reply.status}`;
+const refusedWith = (reply: Reply) => (reply.json as Refusal | null)?.error?.message ?? `no sentence, status ${reply.status}`;
+const keys = (value: unknown) => Object.keys((value ?? {}) as object).sort().join(",");
+
+const MINUTE = 60_000;
+const DAY = 24 * 60 * MINUTE;
+
+async function main() {
+  requireLocalDatabase();
+  const setting = new URL(process.env.DATABASE_URL ?? "");
+  for (const override of ["database", "dbname", "host", "hostaddr", "port", "service"]) {
+    if (setting.searchParams.has(override)) throw new Error(`DATABASE_URL must name its database in the address itself, not with "?${override}=".`);
+  }
+  const { db, schema } = await import("../src/db");
+  const [{ name: database }] = (await db.execute(sql`select current_database() as name`)) as unknown as { name: string }[];
+  if (!database.endsWith("_check")) throw new Error(`This script empties the attempt limits, so it only runs against a database made for checking (a name ending in "_check"), not "${database}".`);
+  const up = await asBrowser("/login").catch(() => null);
+  if (!up || up.status !== 200) throw new Error(`The app is not running at ${BASE}. Start it first.`);
+  await db.delete(schema.rateLimit);
+  const { ACCOUNT_WORDS, emailWords } = await import("../src/lib/account/account-words");
+  const { ownPhotoIntro, PHOTO_WORDS, photoNotice } = await import("../src/lib/profiles/photo-words");
+  const { supportedBy } = await import("../src/lib/contributions/views");
+  const { tipsBy } = await import("../src/lib/contributions/tips");
+  const P = await import("../src/lib/notifications/phone-notices");
+  const { setSwitches } = await import("../src/lib/safety/switches");
+  type Outgoing = import("../src/lib/notifications/expo").Outgoing;
+  type Taken = import("../src/lib/notifications/expo").Taken;
+  type Receipt = import("../src/lib/notifications/expo").Receipt;
+  const pays = schema.contributionPayments;
+
+  // The switches' row exactly as it is found (or no row at all): that is what is put back.
+  const [rowBefore] = await db.select().from(schema.siteSwitches).where(eq(schema.siteSwitches.id, 1));
+  const switchesBack = async () => {
+    if (!rowBefore) await db.delete(schema.siteSwitches).where(eq(schema.siteSwitches.id, 1));
+    else await db.insert(schema.siteSwitches).values(rowBefore).onConflictDoUpdate({ target: schema.siteSwitches.id, set: rowBefore });
+  };
+  // Is the app at BASE really working on this same database? A switch is turned here, the app is asked whether it
+  // sees it, and the row is put back. Nobody is signed up before this has passed.
+  {
+    let sees = false;
+    try {
+      await setSwitches({ appOldestVersion: "9000.0.0" });
+      const high = await asApp("/api/app/start");
+      await setSwitches({ appOldestVersion: "" });
+      const none = await asApp("/api/app/start");
+      sees = high.status === 200 && none.status === 200 && (high.json as AppStart | null)?.updateNeeded === true && (none.json as AppStart | null)?.updateNeeded === false;
+    } finally {
+      await switchesBack();
+    }
+    if (!sees) throw new Error(`The app at ${BASE} does not see changes made in the database "${database}". It is running against another database; nothing was changed there.`);
+  }
+
+  const now = new Date();
+  const made: string[] = [];
+  type Person = { id: string; name: string; email: string; password: string; jar: Jar };
+  const signInAs = (who: { email: string }, password: string, jar: Jar) => asApp("/api/auth/sign-in/email", { body: { email: who.email, password }, jar });
+  /** Signs up the app's way, confirms the email in a browser, finishes "18 and terms" (pretended), and signs in the app's way. */
+  async function newPerson(name: string): Promise<Person> {
+    await db.delete(schema.rateLimit);
+    const person = { name: `Acctcheck ${name} ${RUN}`, email: `appacct-${RUN}-${name}@example.test`, password: randomBytes(12).toString("base64url"), jar: new Map() as Jar };
+    await asApp("/api/auth/sign-up/email", { body: { name: person.name, email: person.email, password: person.password, callbackURL: `${BASE}/welcome` } });
+    let link = "";
+    for (let i = 0; i < 25 && !link; i++) {
+      const found = await db.select().from(schema.emailOutbox).where(and(eq(schema.emailOutbox.to, person.email), like(schema.emailOutbox.subject, "%Confirm your email%"))).orderBy(desc(schema.emailOutbox.createdAt));
+      link = found[0]?.body.match(/https?:\/\/\S+/)?.[0] ?? "";
+      if (!link) await pause(200);
+    }
+    if (!link) throw new Error(`No confirmation email for ${person.email}`);
+    await asBrowser(link, { jar: new Map() });
+    const [row] = await db.select().from(schema.user).where(eq(schema.user.email, person.email));
+    made.push(row.id);
+    await db.update(schema.user).set({ adultConfirmedAt: now, termsAcceptedAt: now, termsVersion: TERMS_VERSION, timeZone: "America/New_York" }).where(eq(schema.user.id, row.id));
+    const signIn = await signInAs(person, person.password, person.jar);
+    if (signIn.status !== 200) throw new Error(`Could not sign in ${person.email} the app's way: ${signIn.status}`);
+    return { id: row.id, name: person.name, email: person.email, password: person.password, jar: person.jar };
+  }
+  /** Pretended: a person who only ever appears as the other side of a call held a while ago. Never signs in. */
+  async function bystander(name: string): Promise<string> {
+    const id = `appacct-${RUN}-${name}`;
+    await db.insert(schema.user).values({ id, name: `Acctcheck ${name} ${RUN}`, email: `appacct-${RUN}-${name}@example.test`, emailVerified: true, adultConfirmedAt: now, termsAcceptedAt: now, termsVersion: TERMS_VERSION, timeZone: "America/New_York" });
+    made.push(id);
+    return id;
+  }
+
+  const ACCOUNT = "/api/app/account";
+  const get = (who: Person | null) => asApp(ACCOUNT, { jar: who?.jar });
+  const read = async (who: Person): Promise<AppAccount> => {
+    const reply = await get(who);
+    if (reply.status !== 200) throw new Error(`The account of ${who.name} could not be read: ${reply.status} ${reply.text.slice(0, 200)}`);
+    return reply.json as AppAccount;
+  };
+  const post = (who: Person | null, step: string, body: unknown = {}) => asApp(`${ACCOUNT}/${step}`, { jar: who?.jar, body });
+  /** What a step answered: the sentence, or "refused: " and the refusal's sentence. */
+  const said = (reply: Reply) => (reply.status === 200 ? ((reply.json as { said?: string } | null)?.said ?? "no sentence") : `refused: ${refusedWith(reply)}`);
+  const rowOf = async (who: { id: string }) => (await db.select().from(schema.user).where(eq(schema.user.id, who.id)))[0];
+  const blocksOf = (who: Person) => db.select().from(schema.blocks).where(eq(schema.blocks.blockerId, who.id));
+  const photosOf = (who: Person) => db.select().from(schema.hostPhotos).where(eq(schema.hostPhotos.userId, who.id));
+  const triesOf = (who: Person) => db.select().from(schema.hostPhotoTries).where(eq(schema.hostPhotoTries.userId, who.id));
+  const upload = (who: Person | null, options: { body?: unknown; raw?: { bytes: Buffer; kind: string } }) => asApp(`${ACCOUNT}/photo`, { jar: who?.jar, ...options });
+  const form = (field: string, bytes = Buffer.from("not a picture")) => {
+    const boundary = `----check${RUN}`;
+    return { bytes: Buffer.concat([Buffer.from(`--${boundary}\r\nContent-Disposition: form-data; name="${field}"; filename="picture"\r\nContent-Type: image/jpeg\r\n\r\n`), bytes, Buffer.from(`\r\n--${boundary}--\r\n`)]), kind: `multipart/form-data; boundary=${boundary}` };
+  };
+  /** Pretended: a call between two people that ended this long ago. */
+  const callBetween = async (hostId: string, customerId: string, endedAgo: number) => {
+    const endsAt = new Date(now.getTime() - endedAgo);
+    const [call] = await db.insert(schema.calls).values({ hostId, customerId, startsAt: new Date(endsAt.getTime() - 30 * MINUTE), endsAt, roomName: `appacct-${randomUUID()}`, pricePer15Cents: 0, closedAt: new Date(endsAt.getTime() + MINUTE) }).returning();
+    return call;
+  };
+
+  const PROJECT = `Moonlight Garden ${RUN}`;
+  const REASON = `About the diary of the project ${PROJECT}, and a tip that was asked for.`;
+
+  try {
+    const hana = await newPerson("hana"); // a customer with no host profile: the person of the plan's example
+    const ben = await newPerson("ben"); // somebody else
+    const maya = await newPerson("maya"); // a host, whom Hana blocks
+    const olga = await newPerson("olga"); // a host with a project, whom Hana supports and once tipped
+    const DISPLAY = `Maya Page ${RUN}`;
+    await db.insert(schema.hostProfiles).values({ userId: maya.id, handle: `aa${RUN}maya`, handleKey: `aa${RUN}maya`, displayName: DISPLAY, pricePer15Cents: 2000, status: "approved", usConfirmedAt: now });
+    await db.insert(schema.hostProfiles).values({ userId: olga.id, handle: `aa${RUN}olga`, handleKey: `aa${RUN}olga`, displayName: `Olga Page ${RUN}`, pricePer15Cents: 2000, status: "approved", usConfirmedAt: now });
+
+    // Pretended, before anything is read: Hana pays $10.00 a month to Olga's project and once gave Olga a $5.00 tip.
+    {
+      const takenAt = new Date(now.getTime() - 3 * DAY);
+      const [project] = await db.insert(schema.projects).values({ hostId: olga.id, name: PROJECT, startedAt: new Date(now.getTime() - 20 * DAY) }).returning({ id: schema.projects.id });
+      const [monthly] = await db.insert(schema.contributions).values({ projectId: project.id, hostId: olga.id, contributorId: hana.id, kind: "monthly", amountCents: 1000, status: "running", requestKey: `appacct-${randomUUID()}` }).returning({ id: schema.contributions.id });
+      await db.insert(pays).values({ contributionId: monthly.id, number: 1, originKey: `appacct-${randomUUID()}`, amountCents: 1000, feePercentBps: 0, feeFixedCents: 0, feeForeignCardBps: 0, status: "taken", takenAt, takenCents: 1000 });
+      const tipped = await callBetween(olga.id, hana.id, 4 * DAY);
+      const [tip] = await db.insert(schema.contributions).values({ callId: tipped.id, hostId: olga.id, contributorId: hana.id, kind: "tip", amountCents: 546, tipCents: 500, status: "ended", endedAt: takenAt, endedHow: "paid", requestKey: `appacct-${randomUUID()}` }).returning({ id: schema.contributions.id });
+      await db.insert(pays).values({ contributionId: tip.id, number: 1, originKey: `appacct-${randomUUID()}`, amountCents: 546, feePercentBps: 0, feeFixedCents: 0, feeForeignCardBps: 0, status: "taken", takenAt, takenCents: 546 });
+      const [supported, tips] = [await supportedBy(hana.id), await tipsBy(hana.id)];
+      check("(the fixture) the website's own account page would list Hana's monthly contribution and her tip", supported.length === 1 && supported[0].projectName === PROJECT && supported[0].contribution.amountCents === 1000 && tips.length === 1 && tips[0].tipCents === 500, `${supported.length} contribution(s), ${tips.length} tip(s)`);
+    }
+
+    // ----------------------------------------------------------------------
+    console.log("\n1. Who may ask");
+    const steps = ["details", "reminders", "unblock"];
+    check("signed out, the answer is refused with \"Please log in.\"", refusal(await get(null)) === "not_signed_in" && refusedWith(await get(null)) === "Please log in.");
+    check("signed out, every step is refused the same way, the photo's two addresses too", (await Promise.all([...steps.map((step) => post(null, step, {})), upload(null, { raw: form("picture") }), post(null, "photo/remove")])).every((reply) => refusal(reply) === "not_signed_in" && refusedWith(reply) === "Please log in."));
+    check("a step that does not exist is not found", refusal(await post(hana, "anything", {})) === "not_found");
+    check("there is no step for the emails about hosts a person follows: not found, whatever is sent", refusal(await post(hana, "follow-emails", { on: false })) === "not_found" && refusal(await post(hana, "follows", { on: false })) === "not_found" && (await rowOf(hana)).followEmails === true);
+
+    // ----------------------------------------------------------------------
+    console.log("\n2. Reading the account");
+    const before = await rowOf(hana);
+    const first = await read(hana);
+    check("the answer has these parts and no other", keys(first) === "blocked,close,details,identity,notifications,password,photo,ratings", keys(first));
+    check("her details: her own email address with how it is changed, her name with its two limits, her time zone, the list of time zones", keys(first.details) === "email,name,save,title,zone" && first.details.title === ACCOUNT_WORDS.detailsTitle && first.details.email === emailWords(hana.email) && first.details.email === `Email: ${hana.email}. To change your email address, contact support.` && keys(first.details.name) === "label,max,min,value" && first.details.name.value === hana.name && first.details.name.min === 2 && first.details.name.max === 50 && keys(first.details.zone) === "label,saved,zones" && first.details.zone.saved === "America/New_York" && first.details.zone.zones.length > 300 && first.details.zone.zones.includes("UTC") && first.details.save === "Save");
+    check("the password form's words and its two limits; the two sentences the form says", keys(first.password) === "button,changed,current,max,min,next,title,wrong" && first.password.min === 12 && first.password.max === 128 && first.password.current === "Current password" && first.password.next === "New password (at least 12 characters)" && first.password.button === "Change password" && first.password.wrong === ACCOUNT_WORDS.passwordWrong && first.password.changed === ACCOUNT_WORDS.passwordChanged);
+    check("notifications: the website's sentence and label, the app's one added sentence about phones, and the switch as it stands", keys(first.notifications) === "reminders,save,title,words" && keys(first.notifications.reminders) === "also,label,on" && first.notifications.words === ACCOUNT_WORDS.notices && first.notifications.reminders.label === "Email me reminders before my calls and about requests" && first.notifications.reminders.also === "This also controls call and request reminders on your phones." && first.notifications.reminders.on === true);
+    check("nobody is blocked, which is said; the closing sentence", keys(first.blocked) === "list,none,title,unblock" && first.blocked.none === ACCOUNT_WORDS.blockedNone && first.blocked.list.length === 0 && first.blocked.unblock === "Unblock" && first.close === "To close your account, contact support.");
+    const after = await rowOf(hana);
+    check("reading wrote nothing: her row is as it was, and no photo, try, calendar or settings were made", JSON.stringify(after) === JSON.stringify(before) && (await photosOf(hana)).length === 0 && (await triesOf(hana)).length === 0 && (await db.select().from(schema.hostSettings).where(eq(schema.hostSettings.userId, hana.id))).length === 0);
+
+    // ----------------------------------------------------------------------
+    console.log("\n3. Her details");
+    const details = (who: Person, body: unknown) => post(who, "details", body);
+    check("a name of one letter, and one of 51: refused with the website's sentence", said(await details(hana, { name: "H", timeZone: "Europe/Berlin" })) === `refused: ${ACCOUNT_WORDS.nameWrong}` && said(await details(hana, { name: "x".repeat(51), timeZone: "Europe/Berlin" })) === `refused: ${ACCOUNT_WORDS.nameWrong}` && ACCOUNT_WORDS.nameWrong === "Your name must be 2 to 50 characters long.");
+    check("a name that is only spaces around one letter is one letter: refused", said(await details(hana, { name: "   H   ", timeZone: "Europe/Berlin" })) === `refused: ${ACCOUNT_WORDS.nameWrong}`);
+    check("a time zone that is not on the list: refused with the website's sentence", said(await details(hana, { name: "Hana Sato", timeZone: "Mars/Olympus" })) === `refused: ${ACCOUNT_WORDS.zoneWrong}` && ACCOUNT_WORDS.zoneWrong === "Please choose your time zone from the list.");
+    check("a value of the wrong kind, or missing: refused, never read as empty", said(await details(hana, { name: 5, timeZone: "Europe/Berlin" })) === `refused: ${ACCOUNT_WORDS.nameWrong}` && said(await details(hana, { name: "Hana Sato", timeZone: null })) === `refused: ${ACCOUNT_WORDS.zoneWrong}` && said(await details(hana, { name: "Hana Sato" })) === `refused: ${ACCOUNT_WORDS.zoneWrong}` && said(await details(hana, {})) === `refused: ${ACCOUNT_WORDS.nameWrong}` && said(await details(hana, ["Hana Sato", "Europe/Berlin"])) === `refused: ${ACCOUNT_WORDS.nameWrong}`);
+    const untouched = await rowOf(hana);
+    check("none of those changed her name or her time zone", untouched.name === hana.name && untouched.timeZone === "America/New_York");
+    const NEW_NAME = `Hana Sato ${RUN}`;
+    check("saved: the website's sentence", said(await details(hana, { name: `  Hana   Sato  ${RUN} `, timeZone: "Europe/Berlin" })) === "Your details were saved.");
+    const renamed = await rowOf(hana);
+    const readBack = await read(hana);
+    check("a name with double spaces is saved tidied, with the time zone, and read back", renamed.name === NEW_NAME && renamed.timeZone === "Europe/Berlin" && readBack.details.name.value === NEW_NAME && readBack.details.zone.saved === "Europe/Berlin");
+    const opening = (await asApp("/api/app/start", { jar: hana.jar })).json as AppStart;
+    check("(the server's side) the app's opening answer has the new name and time zone the next time the app opens", opening.me?.name === NEW_NAME && opening.me.timeZone === "Europe/Berlin");
+    check("nobody else was renamed", (await rowOf(ben)).name === ben.name && (await rowOf(maya)).name === maya.name);
+
+    // ----------------------------------------------------------------------
+    console.log("\n4. Reminders");
+    const reminders = (who: Person, body: unknown) => post(who, "reminders", body);
+    check("switched off: the website's sentence, saved, and read back", said(await reminders(hana, { on: false })) === "Your notification choice was saved." && (await rowOf(hana)).reminderEmails === false && (await read(hana)).notifications.reminders.on === false);
+    check("a value that is neither yes nor no, or none at all: refused, and the switch stays off", (await Promise.all([{ on: "on" }, { on: 1 }, { on: null }, {}, { reminders: true }].map((body) => reminders(hana, body)))).every((reply) => refusal(reply) === "not_valid") && (await rowOf(hana)).reminderEmails === false);
+    check("switched on again", said(await reminders(hana, { on: true })) === "Your notification choice was saved." && (await rowOf(hana)).reminderEmails === true && (await read(hana)).notifications.reminders.on === true);
+    check("her switch for emails about hosts she follows was never touched by any of it", (await rowOf(hana)).followEmails === true);
+
+    // ----------------------------------------------------------------------
+    console.log("\n5. People she blocked");
+    // Hana reports Maya's page through the app's own report address. A report about a person blocks them.
+    const reported = await asApp("/api/app/report", { jar: hana.jar, body: { place: "profile", id: `aa${RUN}maya`, reason: "other", text: "A check." } });
+    check("(the fixture) Hana reported Maya's page from the app, which blocked her", reported.status === 200 && (await blocksOf(hana)).length === 1 && (await blocksOf(hana))[0].blockedId === maya.id, `status ${reported.status}`);
+    const withBlock = await read(hana);
+    check("the list shows Maya under the name on her page, not her account's name, with the id that \"Unblock\" sends back, and nothing else of her", withBlock.blocked.none === null && withBlock.blocked.list.length === 1 && withBlock.blocked.list[0].name === DISPLAY && withBlock.blocked.list[0].name !== maya.name && withBlock.blocked.list[0].id === maya.id && keys(withBlock.blocked.list[0]) === "id,name", JSON.stringify(withBlock.blocked.list));
+    check("an id of the wrong kind, an empty one, or none: refused, and the block stands", (await Promise.all([{ id: 5 }, { id: "" }, {}, { userId: maya.id }].map((body) => post(hana, "unblock", body)))).every((reply) => refusal(reply) === "not_valid") && (await blocksOf(hana)).length === 1);
+    // Ben sends the same id. He is answered as the website answers (it never says whether there was a block), and Hana's block stands.
+    const bens = await post(ben, "unblock", { id: maya.id });
+    check("another person sending the same id changes nothing of Hana's", said(bens) === ACCOUNT_WORDS.unblocked && (await blocksOf(hana)).length === 1 && (await read(hana)).blocked.list.length === 1);
+    check("\"Unblock\": the website's sentence, and the block is gone", said(await post(hana, "unblock", { id: maya.id })) === "Unblocked. They can ask you for calls again." && (await blocksOf(hana)).length === 0);
+    const unblocked = await read(hana);
+    check("then nobody is blocked, which is said", unblocked.blocked.none === "Nobody. You can block someone from a request or a call's page." && unblocked.blocked.list.length === 0);
+
+    // ----------------------------------------------------------------------
+    console.log("\n6. Her photo");
+    // (No picture is really taken here: a picture that reaches the checking would be sent to an outside service.
+    // What is played is everything before that, and what the answer says. The checking itself is photo-check's, and
+    // so is "a customer's photo is not shown to a host they never asked".)
+    const shown = first.photo;
+    check("someone with no host profile: her own photo part, in a customer's words, with the yes that is asked first and the way to its screen", keys(shown) === "onHosting,open,own,title" && shown.onHosting === null && shown.open === PHOTO_WORDS.openOwn && shown.own !== null && shown.own.intro === ownPhotoIntro() && shown.own.intro.includes("Hosts you ask for a call see it beside your name.") && shown.own.id === null && shown.own.locked === null && shown.own.from.length === 1 && shown.own.from[0] === "You have no photo yet. Hosts see the first letter of your name." && shown.own.upload?.fromPictures === PHOTO_WORDS.fromPictures && shown.own.remove === null && shown.own.after === null && shown.own.consent.words === PHOTO_WORDS.consent);
+    check("never a button for a social media account, and no line about one", shown.own?.instagram === null && shown.own.elsewhere.length === 0);
+    check("what is no file form is refused before anything is read, and no try is counted", said(await upload(hana, { body: { picture: "x" } })) === `refused: ${PHOTO_WORDS.choosePicture}` && (await triesOf(hana)).length === 0);
+    check("a form that says it is larger than a picture may be is refused, and no try is counted", said(await upload(hana, { raw: form("picture", Buffer.alloc(10 * 1024 * 1024 + 70 * 1024)) })) === `refused: ${PHOTO_WORDS.tooLarge}` && (await triesOf(hana)).length === 0);
+    check("\"Remove\" with no photo says so", said(await post(hana, "photo/remove")) === PHOTO_WORDS.noneToRemove && PHOTO_WORDS.noneToRemove === "You have no photo to remove.");
+    // A photo, written straight into the database as one that passed the check.
+    const [own] = await db.insert(schema.hostPhotos).values({ userId: hana.id, network: "upload", sha256: `own-${RUN}`, bytes: Buffer.from([255, 216, 255]), takenAt: new Date(now.getTime() - DAY), checkedBy: "a check", rulesVersion: "a check", width: 1, height: 1, byteLength: 3 }).returning({ id: schema.hostPhotos.id, takenAt: schema.hostPhotos.takenAt });
+    const withPhoto = (await read(hana)).photo.own;
+    check("with a photo: its id, \"Uploaded\" with its time, \"Remove\", \"Upload another picture\", and that it stays until a new one has passed", withPhoto?.id === own.id && JSON.stringify(withPhoto.from) === JSON.stringify(["Uploaded ", { time: own.takenAt.toISOString() }, "."]) && withPhoto.remove === "Remove" && withPhoto.upload?.label === "Upload another picture (JPEG, PNG or WebP, up to 10 MB)" && withPhoto.after === "Your photo stays as it is until a new one has passed the check.");
+    check("\"Remove\": the website's sentence, and the photo is gone", said(await post(hana, "photo/remove")) === "Your photo was removed." && (await photosOf(hana)).length === 0 && (await read(hana)).photo.own?.id === null);
+    // A photo Connect removed and locked: said as that, with no button at all.
+    await db.insert(schema.hostPhotos).values({ userId: hana.id, network: "upload", sha256: `locked-${RUN}`, bytes: Buffer.from([255, 216, 255]), takenAt: new Date(), checkedBy: "a check", rulesVersion: "a check", width: 1, height: 1, byteLength: 3, lockedAt: new Date() });
+    const locked = (await read(hana)).photo;
+    check("a locked photo: its sentence, no picture, no button, and no way to the photo's screen", locked.own?.locked === PHOTO_WORDS.locked && locked.own.id === null && locked.own.upload === null && locked.own.remove === null && locked.own.after === null && locked.open === null);
+    const lockedTry = said(await upload(hana, { raw: form("picture") }));
+    check("an upload is then answered with \"removed by Connect\", and \"Remove\" takes nothing away", lockedTry === photoNotice({ outcome: "locked" }, "upload", true) && said(await post(hana, "photo/remove")) === PHOTO_WORDS.noneToRemove && (await photosOf(hana)).length === 1, lockedTry);
+    await db.delete(schema.hostPhotos).where(eq(schema.hostPhotos.userId, hana.id));
+    await db.delete(schema.hostPhotoTries).where(eq(schema.hostPhotoTries.userId, hana.id));
+    // A host's photo is on the Hosting screens.
+    const hosts = (await read(maya)).photo;
+    check("a host gets only the sentence that her photo is on her Hosting page", hosts.onHosting === "Your photo is on your Hosting page." && hosts.own === null && hosts.open === null);
+    check("and both of the Account screen's photo addresses refuse her with that sentence", said(await upload(maya, { raw: form("picture") })) === `refused: ${PHOTO_WORDS.onHosting}` && said(await post(maya, "photo/remove")) === `refused: ${PHOTO_WORDS.onHosting}` && (await triesOf(maya)).length === 0);
+
+    // ----------------------------------------------------------------------
+    console.log("\n7. Her ratings and her ID");
+    check("no ratings yet, in either role: said twice", JSON.stringify(first.ratings.lines) === JSON.stringify(["As a host: not enough ratings yet", "As a customer: not enough ratings yet"]) && first.ratings.words === ACCOUNT_WORDS.ratings && keys(first.ratings) === "lines,title,words");
+    // Five different hosts rated Hana as a customer, for calls that ended more than a week ago: 5, 5, 5, 4, 4.
+    const stars = [5, 5, 5, 4, 4];
+    for (const [index, given] of stars.entries()) {
+      const rater = await bystander(`rater${index}`);
+      const call = await callBetween(rater, hana.id, (10 + index) * DAY);
+      await db.insert(schema.ratings).values({ callId: call.id, raterId: rater, ratedId: hana.id, ratedAs: "customer", stars: given });
+    }
+    const rated = (await read(hana)).ratings.lines;
+    check("an average that can be shown beside a role that has none: \"As a customer: ★ 4.6 from 5 ratings\"", JSON.stringify(rated) === JSON.stringify(["As a host: not enough ratings yet", "As a customer: ★ 4.6 from 5 ratings"]), JSON.stringify(rated));
+    check("her ID is not confirmed: the website's sentence, with the button that leads to the ID screen", keys(first.identity) === "button,confirmed,small,title,words" && first.identity.confirmed === false && first.identity.words === "Not confirmed. Confirm who you are with a photo of your ID and a selfie. Hosts need it, and some hosts only take calls from people who have done it." && first.identity.button === "Confirm who you are" && first.identity.small === ACCOUNT_WORDS.idSmall);
+    await db.insert(schema.identityChecks).values({ userId: hana.id, stripeSessionId: `vs_check_${RUN}_hana`, status: "verified", adult: true, checkedAt: now });
+    const confirmed = (await read(hana)).identity;
+    check("marked confirmed: \"Confirmed.\", and no button", confirmed.confirmed === true && confirmed.words === "Confirmed." && confirmed.button === null);
+
+    // ----------------------------------------------------------------------
+    console.log("\n8. A paused account");
+    // Hana has a photo and has blocked Maya again when she is paused, with a reason "a person at Connect" typed.
+    await db.insert(schema.blocks).values({ blockerId: hana.id, blockedId: maya.id });
+    await db.insert(schema.hostPhotos).values({ userId: hana.id, network: "upload", sha256: `paused-${RUN}`, bytes: Buffer.from([255, 216, 255]), takenAt: new Date(now.getTime() - DAY), checkedBy: "a check", rulesVersion: "a check", width: 1, height: 1, byteLength: 3 });
+    await db.update(schema.user).set({ pausedAt: new Date(), pausedReason: REASON }).where(eq(schema.user.id, hana.id));
+    const pausedReply = await get(hana);
+    const paused = pausedReply.json as AppAccount;
+    check("a paused account can read its account", pausedReply.status === 200 && keys(paused) === "blocked,close,details,identity,notifications,password,photo,ratings");
+    check("its photo is shown, with no button and no way to the photo's screen", paused.photo.own !== null && paused.photo.own.id !== null && paused.photo.own.upload === null && paused.photo.own.remove === null && paused.photo.own.after === null && paused.photo.open === null);
+    const pausedUpload = await upload(hana, { raw: form("picture") });
+    const pausedRemove = await post(hana, "photo/remove");
+    check("its upload and its \"Remove\" are refused with \"Your account is paused.\", and the photo stays", refusal(pausedUpload) === "paused" && refusedWith(pausedUpload) === "Your account is paused." && refusal(pausedRemove) === "paused" && refusedWith(pausedRemove) === "Your account is paused." && (await photosOf(hana)).length === 1);
+    const PAUSED_NAME = `Hana Paused ${RUN}`;
+    check("the steps the website leaves a paused person go through: details, reminders, unblock", said(await details(hana, { name: PAUSED_NAME, timeZone: "America/New_York" })) === ACCOUNT_WORDS.saved && (await rowOf(hana)).name === PAUSED_NAME && said(await reminders(hana, { on: false })) === ACCOUNT_WORDS.remindersSaved && (await rowOf(hana)).reminderEmails === false && said(await post(hana, "unblock", { id: maya.id })) === ACCOUNT_WORDS.unblocked && (await blocksOf(hana)).length === 0);
+    check("the reason typed at the pause is in no answer", !answered.some((one) => one.text.includes(REASON) || /reason/i.test(one.text)));
+    await db.update(schema.user).set({ pausedAt: null, pausedReason: null, reminderEmails: true }).where(eq(schema.user.id, hana.id));
+    await db.delete(schema.hostPhotos).where(eq(schema.hostPhotos.userId, hana.id));
+
+    // ----------------------------------------------------------------------
+    console.log("\n9. A new password, asked of the login tool as the app asks it");
+    {
+      // (Hana signs in several times in this part: the count of attempts starts afresh.)
+      await db.delete(schema.rateLimit);
+      // The stand-in for the outside service that passes notifications on: it remembers what it is handed.
+      const handed: Outgoing[] = [];
+      let ticket = 0;
+      const standIn = {
+        async send(messages: Outgoing[]): Promise<Taken[]> {
+          handed.push(...messages);
+          return messages.map(() => ({ kind: "taken", ticketId: `ticket-${RUN}-${++ticket}` }));
+        },
+        async receipts(): Promise<Map<string, Receipt>> {
+          return new Map();
+        },
+      };
+      const deliver = async () => {
+        handed.length = 0;
+        // Only this run's own people: anything else that waits in this database is not touched.
+        await P.deliverPhoneNotices(new Date(), standIn, { userIds: made });
+        return [...handed];
+      };
+      const ADDRESS = `ExponentPushToken[made-up-${RUN}-hana]`;
+      const register = (jar: Jar, phone?: string) => asApp("/api/app/phones", { jar, body: { address: ADDRESS, platform: "android", ...(phone ? { phone } : {}) } });
+      const phoneOf = async (id: string) => (await db.select().from(schema.appPhones).where(eq(schema.appPhones.id, id)))[0];
+      // A call of Hana's that is about to start, with one of the hosts from before: what her reminders are about.
+      const [coming] = await db.insert(schema.calls).values({ hostId: olga.id, customerId: hana.id, startsAt: new Date(Date.now() + 45 * MINUTE), endsAt: new Date(Date.now() + 75 * MINUTE), roomName: `appacct-${randomUUID()}`, pricePer15Cents: 0 }).returning();
+      let reminder = 0;
+      const remind = () => P.queueNotice(db, { to: hana.id, kind: "reminder", key: `appacct-${RUN}-${++reminder}`, aboutId: coming.id, variant: "hour" });
+
+      // Hana is signed in twice: on her phone (the sign-in she has had all along) and somewhere else.
+      const elsewhere: Jar = new Map();
+      check("(the fixture) Hana is signed in a second time, somewhere else", (await signInAs(hana, hana.password, elsewhere)).status === 200 && (await asApp(ACCOUNT, { jar: elsewhere })).status === 200);
+      const firstPhone = ((await register(hana.jar)).json as AppPhoneRegistered | null)?.phone ?? "";
+      await remind();
+      const beforeChange = await deliver();
+      check("(the fixture) her phone is registered, and a reminder reaches it", firstPhone !== "" && beforeChange.length === 1 && beforeChange[0].to === ADDRESS && beforeChange[0].body === "You have a call in an hour.", `${beforeChange.length} handed over`);
+
+      const NEW_PASSWORD = randomBytes(12).toString("base64url");
+      const change = (jar: Jar, body: unknown) => asApp("/api/auth/change-password", { jar, body });
+      const wrong = await change(hana.jar, { currentPassword: `${hana.password}x`, newPassword: NEW_PASSWORD, revokeOtherSessions: true });
+      check("a wrong current password is refused, and nothing changes: both sign-ins still stand", wrong.status === 400 && (wrong.json as { code?: string } | null)?.code === "INVALID_PASSWORD" && (await get(hana)).status === 200 && (await asApp(ACCOUNT, { jar: elsewhere })).status === 200, `status ${wrong.status}`);
+      check("signed out, a new password cannot be asked for at all", (await change(new Map(), { currentPassword: hana.password, newPassword: NEW_PASSWORD })).status === 401);
+      check("a new password of 11 characters is refused", (await change(hana.jar, { currentPassword: hana.password, newPassword: "x".repeat(11) })).status === 400 && (await get(hana)).status === 200);
+      // The app's request, but saying "leave my other sign-ins alone": the server signs them out whatever is sent.
+      const changed = await change(hana.jar, { currentPassword: hana.password, newPassword: NEW_PASSWORD, revokeOtherSessions: false });
+      check("changed", changed.status === 200, `status ${changed.status}`);
+      check("the sign-in that changed it still works: the phone was handed a fresh one", (await get(hana)).status === 200);
+      check("her other sign-in is out, whatever the request said about it", refusal(await asApp(ACCOUNT, { jar: elsewhere })) === "not_signed_in");
+      check("the new password signs in, and the old one no longer does", (await signInAs(hana, NEW_PASSWORD, new Map())).status === 200 && (await signInAs(hana, hana.password, new Map())).status !== 200);
+
+      // Her phone's registration named the sign-in that is gone. Left alone, the next reminder is dropped.
+      await remind();
+      const dropped = await deliver();
+      check("(why the app must act) the old registration no longer gets a reminder: it names a sign-in that is gone", dropped.length === 0 && (await phoneOf(firstPhone))?.endedAt === null, `${dropped.length} handed over`);
+      // What the app does after a password change that worked: the same registration, sent again with the fresh sign-in.
+      const again = await register(hana.jar, firstPhone);
+      const secondPhone = (again.json as AppPhoneRegistered | null)?.phone ?? "";
+      const ended = await phoneOf(firstPhone);
+      check("registered again with the fresh sign-in: a new registration, and the old one is ended", again.status === 200 && secondPhone !== "" && secondPhone !== firstPhone && ended?.endedAt !== null && ended?.endedHow === "registered_again" && (await phoneOf(secondPhone))?.endedAt === null, `status ${again.status}`);
+      await remind();
+      const afterChange = await deliver();
+      check("her phone gets the next reminder, while her other sign-in is out", afterChange.length === 1 && afterChange[0].to === ADDRESS && afterChange[0].body === "You have a call in an hour." && refusal(await asApp(ACCOUNT, { jar: elsewhere })) === "not_signed_in", `${afterChange.length} handed over`);
+    }
+
+    // ----------------------------------------------------------------------
+    console.log("\n10. What no answer holds");
+    const all = answered.map((one) => one.text).join("\n");
+    check("this run read and pressed often enough for the sweep to mean something", answered.length > 50 && answered.some((one) => one.text.includes(DISPLAY)), `${answered.length} answers`);
+    check("no answer, and no refusal, holds the project's name or any amount of money", !all.includes(PROJECT) && !all.includes("Moonlight") && !all.includes("$") && !/(?<![\d.:])(10\.00|5\.00|5\.46)(?!\d)/.test(all));
+    const words = /project|contribut|diary|diaries|\btips?\b|tipped|donat/i;
+    check("none holds the words project, contribution, diary or tip", !words.test(all), all.match(words)?.[0] ?? "");
+    check("none holds a membership, or anything about hosts a person follows", !/membership|follow/i.test(all), all.match(/membership|follow/i)?.[0] ?? "");
+    // Email addresses: only the person's own, in the one sentence about it.
+    const others = [ben, maya, olga].map((one) => one.email);
+    const hanasAnswers = answered.filter((one) => one.text.includes(hana.email));
+    check("none holds another person's email address; her own is only in her own details", !others.some((email) => all.includes(email)) && hanasAnswers.length > 0 && hanasAnswers.every((one) => one.path === ACCOUNT) && !(await get(ben)).text.includes(hana.email));
+    // Account ids: only that of a person she blocked, in her own list.
+    const withIds = answered.filter((one) => made.some((id) => one.text.includes(id)));
+    check("none holds an account id, other than Maya's in the list of people Hana blocked", withIds.length > 0 && withIds.every((one) => one.path === ACCOUNT && one.text.includes(`"id":"${maya.id}"`) && !made.filter((id) => id !== maya.id).some((id) => one.text.includes(id))), `${withIds.length} answer(s) with an id`);
+  } finally {
+    await switchesBack().catch(() => {
+      failures++;
+      console.log(" FAIL  could not put the founder's switches back as they were");
+    });
+    for (const lost of await db.select({ id: schema.user.id }).from(schema.user).where(like(schema.user.email, `appacct-${RUN}-%`))) if (!made.includes(lost.id)) made.push(lost.id);
+    const ids = made.length ? made : ["-"];
+    const quietly = async (what: Promise<unknown>) =>
+      what.catch((error: Error) => {
+        failures++;
+        console.log(` FAIL  could not remove something of this run: ${error.message.slice(0, 120)}`);
+      });
+    const calls = (await db.select({ id: schema.calls.id }).from(schema.calls).where(or(inArray(schema.calls.hostId, ids), inArray(schema.calls.customerId, ids)))).map((row) => row.id);
+    const callIds = calls.length ? calls : [randomUUID()];
+    const given = (await db.select({ id: schema.contributions.id }).from(schema.contributions).where(or(inArray(schema.contributions.hostId, ids), inArray(schema.contributions.contributorId, ids)))).map((row) => row.id);
+    const contributionIds = given.length ? given : [randomUUID()];
+    await quietly(db.delete(schema.phoneNotices).where(inArray(schema.phoneNotices.userId, ids)));
+    await quietly(db.delete(schema.appPhones).where(inArray(schema.appPhones.userId, ids)));
+    await quietly(db.delete(schema.ratings).where(inArray(schema.ratings.callId, callIds)));
+    await quietly(db.delete(pays).where(inArray(pays.contributionId, contributionIds)));
+    await quietly(db.delete(schema.contributions).where(inArray(schema.contributions.id, contributionIds)));
+    await quietly(db.delete(schema.projects).where(inArray(schema.projects.hostId, ids)));
+    await quietly(db.delete(schema.calls).where(inArray(schema.calls.id, callIds)));
+    await quietly(db.delete(schema.reports).where(or(inArray(schema.reports.reporterId, ids), inArray(schema.reports.reportedId, ids))));
+    await quietly(db.delete(schema.blocks).where(or(inArray(schema.blocks.blockerId, ids), inArray(schema.blocks.blockedId, ids))));
+    await quietly(db.delete(schema.identityChecks).where(inArray(schema.identityChecks.userId, ids)));
+    await quietly(db.delete(schema.hostPhotoTries).where(inArray(schema.hostPhotoTries.userId, ids)));
+    await quietly(db.delete(schema.hostPhotos).where(inArray(schema.hostPhotos.userId, ids)));
+    await quietly(db.delete(schema.hostSettings).where(inArray(schema.hostSettings.userId, ids)));
+    await quietly(db.delete(schema.hostProfiles).where(inArray(schema.hostProfiles.userId, ids)));
+    await quietly(db.delete(schema.emailOutbox).where(like(schema.emailOutbox.to, `appacct-${RUN}-%`)));
+    await quietly(db.delete(schema.user).where(inArray(schema.user.id, ids)));
+    await db.delete(schema.rateLimit);
+  }
+
+  console.log(failures === 0 ? "\nAll checks passed." : `\n${failures} check(s) FAILED.`);
+  process.exit(failures === 0 ? 0 : 1);
+}
+
+main().catch((error) => {
+  // The error's own words, never the whole error: it can carry what was sent, or a line of the database's.
+  console.error(error instanceof Error ? `${error.name}: ${error.message}` : "The script stopped on something that is not an error.");
+  process.exit(1);
+});

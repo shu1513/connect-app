@@ -63,6 +63,19 @@ export function nextStep(kept: KeptPhone | null, me: string | null, allowed: boo
 }
 
 /**
+ * What the phone keeps once this person's sign-in on it has been replaced by a fresh one (they
+ * chose a new password, plans/45-phone-apps/18-the-account-page.md): the same registration, marked
+ * as not confirmed, so that the next step registers it again in the fresh sign-in. The server
+ * sends a notification only to a phone whose registration names a sign-in that still stands, and
+ * the old one is gone. Null when there is nothing to mark: no registration, somebody else's, one
+ * that is ending, or one that is not confirmed anyway.
+ */
+export function afterFreshSignIn(kept: KeptPhone | null, me: string): KeptPhone | null {
+  if (!kept || kept.userId !== me || kept.ending || !kept.confirmed) return null;
+  return { ...kept, confirmed: false };
+}
+
+/**
  * May the app ask the phone for permission now? Once only: after that the answer is the
  * person's, and the phone's own settings are where it is changed (decision 6). The camera
  * check's "Join" and the two moments of decision 6 share this one memory.

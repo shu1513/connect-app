@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { PHOTO_WORDS, photoIntro } from "./photo-words";
+import { ownPhotoIntro, PHOTO_WORDS, photoIntro } from "./photo-words";
 
 const page = readFileSync("src/app/host/page.tsx", "utf8");
 
@@ -31,8 +31,25 @@ describe("a host's photo, as the website and the app both say it", () => {
     expect(PHOTO_WORDS.consent).toContain("without your name");
   });
 
+  it("the photo of someone with no host profile: the Account page's sentences, to the letter, and read from here by that page", () => {
+    expect(ownPhotoIntro()).toBe(
+      "You can add a photo. Hosts you ask for a call see it beside your name. Connect's own staff can see it too, to keep the rules; nobody else does. If you become a host, it is shown on your public page. The middle of your picture is shown, in a circle. We make our own copy and have it checked automatically before anyone sees it; for the check, our copy is sent to a checking service, without your name. We keep our copy until you remove it (the privacy page says when we must keep one longer). You have one photo at a time, and 5 tries in 24 hours.",
+    );
+    expect(PHOTO_WORDS.staysUntilCheck).toBe("Your photo stays as it is until a new one has passed the check.");
+    expect(PHOTO_WORDS.onHosting).toBe("Your photo is on your Hosting page.");
+    const account = readFileSync("src/app/account/page.tsx", "utf8");
+    for (const piece of ["{ownPhotoIntro()}", "{PHOTO_WORDS.staysUntilCheck}", "{PHOTO_WORDS.locked}"]) expect(account).toContain(piece);
+    // The sentence about a host's photo is written around a link there; its pieces are looked for in the page's source.
+    for (const piece of ["Your photo is on your{\" \"}", "Hosting page", PHOTO_WORDS.uploadFirst, PHOTO_WORDS.uploadAnother, PHOTO_WORDS.uploadKinds, PHOTO_WORDS.remove]) expect(account).toContain(piece);
+    const actions = readFileSync("src/app/account/actions.ts", "utf8");
+    for (const piece of [PHOTO_WORDS.removed, PHOTO_WORDS.noneToRemove, PHOTO_WORDS.wentWrong]) expect(actions).toContain(piece);
+    // What only the app says, where the website shows a letter beside its own sentence.
+    expect(PHOTO_WORDS.noneForHosts).toBe("You have no photo yet. Hosts see the first letter of your name.");
+    expect(account).toContain("You have no photo yet. Hosts see this letter.");
+  });
+
   it("says nothing about a project, a contribution, a diary or a tip", () => {
-    const all = [...Object.values(PHOTO_WORDS), photoIntro({ instagram: true })].join(" ").toLowerCase();
+    const all = [...Object.values(PHOTO_WORDS), photoIntro({ instagram: true }), ownPhotoIntro()].join(" ").toLowerCase();
     for (const word of ["project", "contribut", "diary", " tip", "donat"]) expect(all).not.toContain(word);
   });
 });

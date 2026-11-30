@@ -93,6 +93,9 @@ function Opened() {
           <Stack.Screen name="report" />
           <Stack.Screen name="identity" />
           <Stack.Screen name="connection-check" />
+          {/* The Account screen's two own screens: the photo of someone with no host profile, and a new password. */}
+          <Stack.Screen name="photo" />
+          <Stack.Screen name="password" />
         </Stack.Protected>
         <Stack.Protected guard={where === "welcome"}>
           <Stack.Screen name="(welcome)" />

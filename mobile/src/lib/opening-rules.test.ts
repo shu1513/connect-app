@@ -1,6 +1,6 @@
 import type { AppStart } from "../../../src/lib/app-door/types";
 import { UNREACHABLE } from "./api-rules";
-import { gotThrough, isStart, openingAfter, openingFrom, pausedWords, PLEASE_UPDATE, signedOut, someoneSignedIn } from "./opening-rules";
+import { gotThrough, isStart, openingAfter, openingFrom, pausedWords, PLEASE_UPDATE, signedOut, someoneSignedIn, withDetails, type Opening } from "./opening-rules";
 
 const start: AppStart = { updateNeeded: false, switches: { memberships: "on", tips: false, availableNow: true }, me: null, termsVersion: "2026-11-rules", supportEmail: "support@connect.example" };
 
@@ -102,5 +102,24 @@ describe("what the app shows when it opens", () => {
     expect(openingAfter(ready, { ok: true, data: {} as never })).toBe(ready);
     // A refusal is Connect's own word: the old, signed-in screens do not stay.
     expect(openingAfter(ready, { ok: false, code: "not_signed_in", message: "Please log in." })).toEqual({ kind: "unreachable", message: "Please log in." });
+  });
+});
+
+describe("a name or time zone the Account screen has just read from the server", () => {
+  const hana = { id: "hana", name: "Hana", email: "hana@example.test", timeZone: "America/New_York", paused: false, next: null, host: null };
+  const open: Opening = { kind: "ready", start: { ...start, me: hana } };
+
+  it("is shown by the rest of the app from then on, and nothing else of the opening answer changes", () => {
+    const after = withDetails(open, "hana", { name: "Hana Sato", timeZone: "Europe/Berlin" });
+    expect(after).toEqual({ kind: "ready", start: { ...start, me: { ...hana, name: "Hana Sato", timeZone: "Europe/Berlin" } } });
+  });
+
+  it("changes nothing when nothing differs, when somebody else is signed in by now, when nobody is, or when the app is not open", () => {
+    expect(withDetails(open, "hana", { name: "Hana", timeZone: "America/New_York" })).toBe(open);
+    expect(withDetails(open, "ben", { name: "Ben", timeZone: "UTC" })).toBe(open);
+    const nobody: Opening = { kind: "ready", start };
+    expect(withDetails(nobody, "hana", { name: "Hana Sato", timeZone: null })).toBe(nobody);
+    const asking: Opening = { kind: "asking" };
+    expect(withDetails(asking, "hana", { name: "Hana Sato", timeZone: null })).toBe(asking);
   });
 });

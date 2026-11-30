@@ -22,7 +22,7 @@ import { Alert, Platform } from "react-native";
 import type { AppNoticeOpened, AppPhoneRegistered } from "../../../src/lib/app-door/types";
 import { ask } from "./api";
 import { PLATFORM, TEST_SCREENS } from "./config";
-import { CHANNELS, isKeptPhone, isNoticeOpened, isUrgent, isUuid, leadsTo, makeId, mayAsk, nextStep, noticeIdOf, NOW_SOUND, OVER, WHY, type KeptPhone } from "./phone-notice-rules";
+import { afterFreshSignIn, CHANNELS, isKeptPhone, isNoticeOpened, isUrgent, isUuid, leadsTo, makeId, mayAsk, nextStep, noticeIdOf, NOW_SOUND, OVER, WHY, type KeptPhone } from "./phone-notice-rules";
 
 /** This phone's registration, as the phone keeps it. */
 const KEPT_KEY = "connect.phone";
@@ -188,6 +188,26 @@ async function sync(me: string | null): Promise<void> {
     if (registered.ok && isUuid(registered.data?.phone)) await writeKept({ ...mine, phone: registered.data.phone, confirmed: true });
     return;
   }
+}
+
+/**
+ * After a new password (plans/45-phone-apps/18-the-account-page.md). The server has ended every
+ * sign-in of this person and given this phone a fresh one, and a registration counts only for the
+ * sign-in it was made in: left alone, this phone would get no notification any more, and would
+ * not notice, since it holds a confirmed registration for the same person. So that registration is
+ * marked as not confirmed, and the ordinary step registers the phone again in the fresh sign-in.
+ * It takes its turn like every other step, and never throws.
+ */
+export function registerPhoneAfresh(me: string): Promise<void> {
+  turn = turn
+    .then(async () => {
+      const marked = afterFreshSignIn(await readKept(), me);
+      // If the phone could not keep the mark, the step below would see "all is well" and do nothing: tried again at the next new password.
+      if (marked && !(await writeKept(marked))) return;
+      await sync(me);
+    })
+    .catch(() => {});
+  return turn;
 }
 
 /** For the test screen: what this phone keeps about its registration. */

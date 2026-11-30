@@ -1,0 +1,76 @@
+/**
+ * The sentences of the website's account page that the phone app says too
+ * (plans/45-phone-apps/18-the-account-page.md), word for word in one place. The website's page,
+ * its actions and its password form read them from here; so does the app's door. A test pins each
+ * one to the letter.
+ *
+ * A plain file with nothing of the server in it: the website's password form runs in the browser
+ * and reads it too.
+ *
+ * Not here, on purpose: the website's lists "Projects you support" and "Tips you gave", its list
+ * of memberships, its note for accounts made with Google, and its switch for emails about hosts a
+ * person follows (that switch also rules emails about a diary, so it stays on the website).
+ */
+export const ACCOUNT_WORDS = {
+  title: "Your account",
+
+  // Your details.
+  detailsTitle: "Your details",
+  emailLead: "Email:",
+  emailChange: "To change your email address, contact support.",
+  name: "Your name",
+  zone: "Your time zone (used for the times in your emails)",
+  save: "Save",
+  saved: "Your details were saved.",
+  nameWrong: "Your name must be 2 to 50 characters long.",
+  zoneWrong: "Please choose your time zone from the list.",
+
+  // Your ratings.
+  ratingsTitle: "Your ratings",
+  ratings:
+    "After a call, each person rates the other. You never see what one particular person gave you, only your averages. A rating starts to count a week after the call. Each person counts once, with their first rating of you. An average appears once five people's ratings count, and then moves three people at a time. It is worked out from the most recent people who rated you, about fifty at most, so it says how your calls are now.",
+  asHost: "As a host:",
+  asCustomer: "As a customer:",
+  notEnough: "not enough ratings yet",
+
+  // Your ID.
+  idTitle: "Your ID",
+  idConfirmed: "Confirmed.",
+  idNot: "Not confirmed.",
+  idButton: "Confirm who you are",
+  idWhy: "with a photo of your ID and a selfie. Hosts need it, and some hosts only take calls from people who have done it.",
+  idSmall: "Hosts you ask for a call can see that your ID is confirmed. They never see your ID or the name on it.",
+
+  // Password.
+  passwordTitle: "Password",
+  passwordCurrent: "Current password",
+  passwordNew: "New password (at least 12 characters)",
+  passwordButton: "Change password",
+  passwordWrong: "Your current password is not right.",
+  passwordChanged: "Your password was changed. Your other devices have been logged out.",
+
+  // Notifications.
+  noticesTitle: "Notifications",
+  notices: "Emails about things that happen (an answer to a request, a cancellation, money, a report) are always sent. Reminders are up to you.",
+  reminders: "Email me reminders before my calls and about requests",
+  remindersSaved: "Your notification choice was saved.",
+  // Said by the phone app only: the same switch rules the reminders sent to a person's phones.
+  remindersAlso: "This also controls call and request reminders on your phones.",
+
+  // People you have blocked.
+  blockedTitle: "People you have blocked",
+  blockedNone: "Nobody. You can block someone from a request or a call's page.",
+  unblock: "Unblock",
+  unblocked: "Unblocked. They can ask you for calls again.",
+
+  // The end of the page.
+  close: "To close your account, contact support.",
+} as const;
+
+/** The two limits of a name, and of a new password, as the website's forms have them. */
+export const ACCOUNT_LIMITS = { nameMin: 2, nameMax: 50, passwordMin: 12, passwordMax: 128 } as const;
+
+/** The line under "Your details": the person's own email address, and how it is changed. */
+export function emailWords(email: string): string {
+  return `${ACCOUNT_WORDS.emailLead} ${email}. ${ACCOUNT_WORDS.emailChange}`;
+}

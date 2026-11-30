@@ -1,6 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { ACCOUNT_WORDS } from "@/lib/account/account-words";
 import { errorSummary } from "@/lib/email";
 import { withNotice } from "@/lib/notice";
 import { safeNext } from "@/lib/safe-next";
@@ -72,5 +73,5 @@ export async function blockReportedAction(formData: FormData) {
 export async function unblockAction(formData: FormData) {
   const user = await requireUser();
   await unblock(user.id, String(formData.get("userId") ?? ""));
-  redirect(withNotice("/account", "Unblocked. They can ask you for calls again."));
+  redirect(withNotice("/account", ACCOUNT_WORDS.unblocked));
 }

@@ -1,10 +1,12 @@
 # Phone apps, part 18: the account page, blocking, the legal pages, a paused account
 
-**Status:** a plan only. Written 20 November 2026 by the builder alone. Part of plan 45. Astra
-checked it once ("ready with changes"); its points are worked in (the list is at the end).
-Brought up to date on 27 November 2026, after the website changed (that list is at the end
-too). **Decision 5, about the legal pages, must be decided again before this part is built**
-(see the list).
+**Status:** built on 30 November 2026 (see "As built" at the end); the check script and the
+walk on the phones are still to be done by the reviewer. Written 20 November 2026 by the
+builder alone. Part of plan 45. Astra checked it once ("ready with changes"); its points are
+worked in (the list is at the end). Brought up to date on 27 November 2026, after the website
+changed (that list is at the end too). **Decision 5, about the legal pages, is still open:**
+nothing is built on legal text in this part, and the question is with the lawyer (see
+"Astra's check of the code-level plan", point 5).
 
 ## For the founder: what this is
 
@@ -421,3 +423,283 @@ password form with the keyboard open.
    are not installed in this copy) that the phone keeps that fresh sign-in. If it does not,
    Hana would be signed out of her own phone at once; the fallback is to say so and send her
    to the sign-in screen. To be seen on the day, before the screen is built around it.
+
+## Astra's check of the code-level plan (30 November 2026)
+
+"Ready with changes." Five points must be put right, the four questions are answered, and
+there are five smaller points. All are taken. **Where this section and the code-level plan
+above disagree, this section wins.**
+
+### The five points that change the build
+
+1. **The switch for emails about followed hosts stays on the website. The app does not have
+   it at all.** Hana asked on the website for emails when Maya writes in her diary. One such
+   email is waiting. If Hana could turn off "Email me about hosts I follow" on her phone, the
+   server would drop that diary email, and turning it on again would allow diary emails
+   again. So a switch with a harmless label would in truth rule diary mail. What changes: the
+   account answer has no field for it, there is no `follow-emails` step, and its two
+   sentences are not sent to the app. This holds however the server is set, also on the day
+   such emails are switched on for everyone. The website's switch is untouched.
+2. **After a new password, the phone registers for notifications again.** Hana changes her
+   password on her phone and stays signed in. The server has given her phone a fresh
+   sign-in, and her notifications were tied to the old one. Without a fix, Connect would
+   quietly drop her next "your call is in an hour", and reopening the app would not repair
+   it, because the phone believes it is already registered. What changes: after a password
+   change that worked, the app marks this phone's registration as "not confirmed" and runs
+   the registration step it already has, with the fresh sign-in. The check script plays it:
+   Hana's phone still gets a reminder after the change, while her other sign-in is out.
+3. **The two new screens sit behind the same guard as the other signed-in screens.** Hana
+   signs out, then opens a saved link to the password screen. She must get the sign-in
+   screen. Someone who still owes "18 and terms" must get that step. What changes:
+   `password` and `photo` are added to the protected list in the app's frame, beside
+   `hosting/photo` and `identity`. The server checks every request as before.
+4. **After a saved name, the app does not ask its opening question again.** The opening
+   answer always carries the yes or no "are tips on for the apps", also when it is no. It
+   says nothing about Hana's own $5 tip, but it is a word about tips, and this part's rule
+   is that none reaches the app through the Account screen. What changes: after "Save" the
+   app reads the Account answer again and puts the confirmed name and time zone from it into
+   what the rest of the app shows. **Recorded for the whole app:** the ordinary opening of
+   the app still sends that yes or no, and the app refuses an opening answer without it.
+   Part 09a kept that on purpose (the tips switch is the founder's plan of 20 November).
+   Taking it out everywhere would mean removing the field and the app's check for it
+   together; that is not part of this build.
+5. **The note for the lawyer was wrong in two ways, and is corrected.** It counted three
+   places where the app leads to legal text. There is a fourth: Hana goes from Account to
+   Hosting, applies, and opens the Host Agreement; Maya opens it too when she is asked to
+   accept a new version. That agreement speaks about projects, diaries, contributions and
+   tips. And the note still proposed leaving out "the parts only about projects", which
+   does not reach the paragraphs that mix them with other things. What changes: only the
+   entry in `docs/for-the-lawyer.md`, which now names the four places and asks the real
+   question (how a frozen, accepted version can be shown or linked from an app that must
+   show nothing of those features). Nothing is built. The Account screen gets no legal
+   links: the website's account page has none of its own either (its seven links are the
+   footer every page has).
+
+### The four questions, as Astra answered them
+
+1. **Reminders: one sentence from the server on the phone is enough.** The website's label
+   stays. Under it the app shows "This also controls call and request reminders on your
+   phones." (This replaces the sentence the code-level plan proposed.)
+2. **Emails about followed hosts: yes, that switch rules diary mail.** It is left out, as
+   in point 1.
+3. **"Unblock" sends back the blocked person's account id,** as the website's form does. A
+   made-up key would protect nothing more: the server removes a block only for the pair
+   "the person signed in, and that id", so Ben sending the same id can only touch a block of
+   Ben's own. The list carries the id and the name, and nothing else (not the date of the
+   block).
+4. **The new password: the kit does keep the fresh sign-in.** Astra read it in the installed
+   packages. So Hana stays signed in on her phone. The app sends her to the sign-in screen
+   only if the next reading of her account says she is signed out. The walk with two
+   devices stays.
+
+### The smaller points
+
+- **"Hosting: your membership"** (the button only a host has) is named among the buttons
+  that stay. It is not the same as "Your memberships" or "Hosting".
+- **The password form** allows at most 128 characters, as the website's does; both fields
+  are emptied after a change that worked; and a password that is too short, too long, known
+  from a leak, or tried too often gets the sentences the app's sign-up already has.
+- **No saved time zone:** the list starts on the phone's own zone if the server accepts it,
+  and otherwise on New York, as the website does.
+- **The check script** shows one rating that is visible beside one that is not ("As a
+  customer: ★ 4.6 from 5 ratings" and "As a host: not enough ratings yet"), and Hana blocks
+  the host by reporting her page, so that the list knows the host by the name on her page.
+- **The test of the words:** a sentence the website now reads from the words file is tested
+  twice (its wording to the letter, and that the website's file reads it from there). A
+  sentence the website still writes itself, around a link or a time, is looked for in the
+  page's source.
+
+### What Astra found sound, and stays as planned
+
+No list of money, no total and no 4.9% on this screen. The fixed pause notice (it names no
+cause, no count and no reporter) stays where it is, in the app. Every reading and step is
+for the person signed in. A paused person may save details and reminders, unblock, and
+change their password with the current one; the photo needs an account that is not paused.
+The email address is changed through support. There is no two-step sign-in to set up here.
+A host's photo is on the Hosting screens. The ID line only shows the saved result.
+
+## As built (30 November 2026)
+
+Built by the plan's builder, as the code-level plan says with Astra's changes. No new package
+and no migration. Part 19 (deleting an account) is not in this part.
+
+**For the founder, in plain words.** Hana is a customer with no host profile. She opens
+"Account" at the bottom of the app. Where a placeholder stood, she now finds the website's
+account page, in the same order:
+
+- *Your details.* Her email address, with the sentence that it is changed through support.
+  She changes her name to "Hana Sato", picks "Europe/Berlin" from the list of time zones,
+  and presses "Save". The app says "Your details were saved.", and the rest of the app
+  shows the new name at once.
+- *Your photo.* Her photo, or the first letter of her name, and the button "Add, change or
+  remove your photo". It opens the photo screen a host already has: choose a picture or
+  take one, after the same one-time question about the checking companies.
+- *Your ratings.* The website's explanation and two lines, for example "As a host: not
+  enough ratings yet" and "As a customer: ★ 4.6 from 5 ratings".
+- *Your ID.* "Confirmed.", or "Not confirmed." with the button "Confirm who you are".
+- *Password.* "Change password" opens a screen with two fields. She types her current
+  password and a new one. The app says "Your password was changed. Your other devices have
+  been logged out." She stays signed in on this phone, and the phone quietly registers for
+  notifications again, so her next "your call is in an hour" still arrives.
+- The buttons from before: "Your memberships", "Hosting", for a host "Hosting: your
+  membership", and the connection check.
+- *Notifications.* The tick "Email me reminders before my calls and about requests", the
+  sentence "This also controls call and request reminders on your phones.", and "Save".
+- *People you have blocked.* Each name with "Unblock", or "Nobody. …".
+- "Sign out", and "To close your account, contact support."
+
+Hana also pays $10 a month to a host's project and once gave a $5 tip. The website's account
+page lists both. Her phone shows neither. The server does not even look them up for the
+app, so there is no heading, no number and no empty place where they would be. The switch
+"Email me about hosts I follow" is not on the phone either, because it also rules emails
+about a diary; it stays on the website.
+
+If Hana's account is paused, she reads the same fixed notice as on the home screen (never
+the reason somebody typed). She can still save her details and her reminders, unblock
+someone and change her password, as on the website. Her photo is shown with no buttons.
+
+Maya is a host. On her Account screen "Your photo" is one sentence, "Your photo is on your
+Hosting page.", and touching it opens her photo screen under Hosting.
+
+**What was built**
+
+- `src/lib/account/account-words.ts` (new, with a test): the sentences of the website's
+  account page that the app says too, and the limits of a name and a password. The
+  website's page (`src/app/account/page.tsx`), its password form
+  (`src/components/auth-forms.tsx`) and "Unblock" (`src/app/report/actions.ts`) read them
+  from there. What a person reads on the website is the same, word for word. The website's
+  lists of contributions and tips, its switch for followed hosts and its note about Google
+  stay written in its page, where the app's door cannot read them.
+- `src/lib/account/account-steps.ts` (new): saving a name and time zone, and the reminders
+  choice. They were written inside the website's two forms; now the forms
+  (`src/app/account/actions.ts`) and the app call the same two functions.
+- `src/lib/profiles/photo-words.ts`: the Account page's introduction for a customer's
+  photo, "Your photo is on your Hosting page.", "Your photo stays as it is until a new one
+  has passed the check.", and two sentences only the app says ("You have no photo yet. Hosts
+  see the first letter of your name." and the button's words). The website's page reads the
+  introduction from there.
+- `src/lib/app-door/account.ts` (new) and the answer type `AppAccount` in
+  `src/lib/app-door/types.ts`: the answer, built field by field with the website's own
+  functions. It only reads.
+- `GET /api/app/account`, and `POST /api/app/account/details`, `reminders` and `unblock`:
+  for "member", so a paused person can read and do these, as on the website. There is no
+  step for the emails about followed hosts.
+- `POST /api/app/account/photo` and `POST /api/app/account/photo/remove`: for an account
+  that is not paused. A host is refused with "Your photo is on your Hosting page."
+- `src/lib/app-door/photo-upload.ts` (new): part 14's upload, moved into one function that
+  the host's address (`src/app/api/app/hosting/photo/route.ts`) and the new one both call.
+  Nothing about a host's upload changed.
+- The app:
+  - `mobile/src/app/(tabs)/account.tsx`: the Account screen.
+  - `mobile/src/ui/photo-screen.tsx` (new): the photo screen, moved out of
+    `mobile/src/app/hosting/photo.tsx`. That file and the new `mobile/src/app/photo.tsx`
+    each tell it which answer to read and where to send.
+  - `mobile/src/app/password.tsx` (new), with `changePassword` in `mobile/src/lib/auth.ts`
+    and its two small rules in `mobile/src/lib/auth-rules.ts`.
+  - `mobile/src/lib/account-rules.ts` (new, with a test): is the answer whole, which time
+    zone the list starts on, and what to say after a step.
+  - `mobile/src/app/_layout.tsx`: `photo` and `password` are in the protected list.
+  - `mobile/src/lib/opening.tsx` and `opening-rules.ts`: the name and time zone the Account
+    screen has just read are put into what the rest of the app shows.
+  - `mobile/src/lib/phone-notices.ts` and `phone-notice-rules.ts`: registering the phone
+    again after a new password.
+- `docs/for-the-lawyer.md`: the entry about legal text in the apps is rewritten (four
+  places, and the real question).
+- `scripts/app-account-check.ts` (new): see below.
+
+**How each of Astra's five points was built**
+
+1. *Emails about followed hosts:* no field, no step, no sentence in the app. A unit test
+   holds the door to that (it may not read that switch), and the check script asks for the
+   step and must get "not found".
+2. *Notifications after a new password:* `registerPhoneAfresh` marks the phone's registration
+   "not confirmed" and runs the ordinary registration step. The password screen calls it
+   after a change that worked.
+3. *The guard:* both screens are in the same protected group as `hosting/photo` and
+   `identity`.
+4. *No opening question after "Save":* the Account screen never asks `/api/app/start` after
+   a step. It reads the account again and hands the confirmed name and time zone to the
+   rest of the app (`withDetails`). Like every screen, it still asks the opening question
+   when the server refuses it (signed out, or this copy too old).
+5. *The lawyer's note:* corrected, as above. Nothing built.
+
+**The builder's choices (small, unconfirmed)**
+
+- The way to the photo screen reads "Add, change or remove your photo". The website has no
+  such button (its form is on the page itself).
+- For a host, the sentence "Your photo is on your Hosting page." is itself what is touched.
+- Reminders are a tick and "Save", as on the website. The tick alone saves nothing.
+- The time zone is found by typing a city, as in the last step of signing up. The link
+  reads "Change your time zone" and "Close the list".
+- "Unblock" asks no "are you sure?" (the website does not either).
+- The button "Confirm who you are", which stood on the placeholder for everyone, is now
+  inside "Your ID" and only there while the ID is not confirmed.
+- The name and time zone are handed to the rest of the app after every whole reading of the
+  account, not only after "Save" (a name changed on the website shows up too).
+- After a password change with no clear answer (the connection dropped), the app reads the
+  account once more. If the server then says she is signed out, she gets the sign-in
+  screen.
+- A step sent with a value of the wrong kind for reminders or "Unblock" gets the door's
+  general sentence, "That could not be used. Please try again."
+- The fixed pause notice stays written in the app, as on the home screen (Astra: only to
+  be moved to the server if "every sentence is the server's" is meant to the letter).
+
+**Checked by the builder**
+
+- The type check, website (after `next typegen`, as the project's own `typecheck` does) and
+  app: passed.
+- Lint of every file changed or added (website), and `expo lint` (app): passed.
+- The website's unit tests: 1445 of 1445 passed, the 9 new ones among them.
+- The app's unit tests: 283 of 283 passed, the 16 new ones among them.
+- The new unit tests: every moved sentence to the letter; that the website's page, form and
+  actions read them from the words file; the pieces the page still writes around a link;
+  that the words file holds none of the words "project", "contribut", "diary", "tip",
+  "membership" or "follow"; that the door reads no contribution, tip, membership, pause
+  reason or followed-hosts switch, and has no step for that switch; the app's check of an
+  answer (a host, a customer, a locked photo, each missing part); the time zone the list
+  starts on; what is said after a step; the outcomes of a new password; the phone's
+  registration after a new sign-in; the name handed to the rest of the app.
+
+**The check script (written by the builder, not run: to be run by the reviewer)**
+
+`scripts/app-account-check.ts` needs the shared test website. Its cases: signed out at every
+address; a step that does not exist, and the step for followed-host emails ("not found");
+Hana's answer part by part, with exactly its fields; reading writes nothing; a name of one
+letter and of 51, a time zone not on the list, values of the wrong kind, a name with double
+spaces saved tidied, the opening answer with the new name; reminders off, on, and a value
+that is neither; Hana reports Maya's page from the app, finds her in the list under the
+name on her page, Ben sends the same id and changes nothing, "Unblock", then "Nobody. …";
+the photo part with no Instagram button, what is no file form, a form that is too large,
+"Remove" with and without a photo, a locked photo, a host at both photo addresses; "not
+enough ratings yet" twice, then "As a customer: ★ 4.6 from 5 ratings" beside a host line
+with none; the ID not confirmed and confirmed; a paused account (reads, no photo buttons,
+upload and "Remove" refused, details, reminders and unblock go through, the typed reason in
+no answer); the password through the login tool (a wrong current password, signed out, too
+short, changed, the phone's sign-in still works, the other sign-in is out, the new password
+signs in and the old one does not); **the phone's notifications after the change** (a
+reminder is dropped for the old registration, the phone registers again, the next reminder
+is handed over while the other sign-in is out); and at the end, with a monthly contribution
+and a tip written for Hana at the start: no project's name, no amount, none of the words
+project, contribution, diary, tip, membership or follow, no other person's email address,
+and no account id but Maya's in Hana's own list.
+
+Three things in it rest on reading the code, not on a run: the numbers the login tool
+answers with (400 for a wrong or too short password, 401 when signed out), that the
+script's own cookie jar picks up the fresh sign-in after the change as it does after
+signing in, and the notification stand-in (copied from `app-notices-check`).
+
+**Checked by the reviewer:** to be filled in by the reviewer (the count of
+`scripts/app-account-check.ts`, and the website's own checks that must stay green:
+`accounts-check`, `safety-check`, `photo-check`, `ratings-check`, `follow-emails-check`,
+`app-hosting-check`, `app-door-check`, `app-notices-check`).
+
+**On the phones:** to be filled in by the reviewer (the walk of section 3: the Account
+screen from top to bottom, a name and time zone saved, reminders, the photo, block and
+unblock, the password changed with the website open in a browser as the same person, a
+paused account, a host's sentence leading to her photo screen; on the iPhone the time zone
+list and the password form with the keyboard open).
+
+**Not built, on purpose:** deleting an account (part 19); any legal link on the Account
+screen; the switch for emails about followed hosts; the note for accounts made with Google;
+changing an email address; anything about two-step sign-in. Part 17 (following) is not
+built yet, so nothing of it is on this screen.

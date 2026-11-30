@@ -1,4 +1,4 @@
-import { CHANNELS, isKeptPhone, isUuid, makeId, isNoticeOpened, isUrgent, leadsTo, mayAsk, nextStep, noticeIdOf, OVER, WHY, type KeptPhone } from "./phone-notice-rules";
+import { afterFreshSignIn, CHANNELS, isKeptPhone, isUuid, makeId, isNoticeOpened, isUrgent, leadsTo, mayAsk, nextStep, noticeIdOf, OVER, WHY, type KeptPhone } from "./phone-notice-rules";
 
 const ID = "0b6f7a52-1c3d-4e5f-8a9b-0c1d2e3f4a5b";
 const kept = (over: Partial<KeptPhone> = {}): KeptPhone => ({ phone: ID, address: "made-up-address", userId: "hana", confirmed: true, ending: false, ...over });
@@ -35,6 +35,23 @@ describe("this phone's registration", () => {
   it("only a whole kept registration counts", () => {
     expect(isKeptPhone(kept())).toBe(true);
     for (const broken of [null, "x", {}, { ...kept(), phone: "1" }, { ...kept(), address: "" }, { ...kept(), userId: 3 }, { ...kept(), ending: "no" }, { ...kept(), confirmed: undefined }]) expect(isKeptPhone(broken)).toBe(false);
+  });
+});
+
+describe("this phone's registration after a new password", () => {
+  it("is marked as not confirmed, so that the next step registers it again in the fresh sign-in", () => {
+    const marked = afterFreshSignIn(kept(), "hana");
+    expect(marked).toEqual(kept({ confirmed: false }));
+    // Reopening the app alone would do nothing (the same person, a confirmed registration); with the mark, it registers.
+    expect(nextStep(kept(), "hana", true)).toBe("nothing");
+    expect(nextStep(marked, "hana", true)).toBe("register");
+  });
+
+  it("nothing is marked when there is no registration, when it is somebody else's, ending, or not confirmed anyway", () => {
+    expect(afterFreshSignIn(null, "hana")).toBeNull();
+    expect(afterFreshSignIn(kept(), "ben")).toBeNull();
+    expect(afterFreshSignIn(kept({ ending: true }), "hana")).toBeNull();
+    expect(afterFreshSignIn(kept({ confirmed: false }), "hana")).toBeNull();
   });
 });
 

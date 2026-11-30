@@ -102,3 +102,29 @@ export function signUpProblem(given: { name: string; email: string; password: st
   if (given.password.length > 128) return "That password is too long.";
   return null;
 }
+
+/** What a try to change the password led to: changed; the current password was not right; or the words for anything else. */
+export type ChangeOutcome = { kind: "changed" } | { kind: "wrong" } | { kind: "problem"; words: string };
+
+/**
+ * Reads the login tool's answer to a new password (plans/45-phone-apps/18-the-account-page.md), as
+ * the website's form reads it: a wrong current password is its own case (the screen has the
+ * server's sentence for it); a new password that is too short, too long or known from a leak, and
+ * too many tries, get the sentences signing up already has.
+ */
+export function changeOutcome(result: { error?: AuthError }): ChangeOutcome {
+  const error = result.error;
+  if (!error) return { kind: "changed" };
+  if (!notReached(error) && error.status !== 429 && error.code === "INVALID_PASSWORD") return { kind: "wrong" };
+  return { kind: "problem", words: passwordProblem(error) };
+}
+
+/**
+ * What is checked on the phone before a new password is sent, with the limits the server handed
+ * over: the website's form has the same two limits on its field. The server still decides.
+ */
+export function newPasswordProblem(password: string, limits: { min: number; max: number }): string | null {
+  if (password.length < limits.min) return `Use a password of at least ${limits.min} characters.`;
+  if (password.length > limits.max) return "That password is too long.";
+  return null;
+}

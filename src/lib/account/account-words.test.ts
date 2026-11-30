@@ -1,0 +1,87 @@
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+import { ACCOUNT_LIMITS, ACCOUNT_WORDS, emailWords } from "./account-words";
+
+const source = (path: string) => readFileSync(path, "utf8");
+
+describe("the account page, as the website and the app both say it", () => {
+  it("the sentences the website's account page has always shown, to the letter", () => {
+    expect([ACCOUNT_WORDS.title, ACCOUNT_WORDS.detailsTitle, ACCOUNT_WORDS.name, ACCOUNT_WORDS.zone, ACCOUNT_WORDS.save]).toEqual(["Your account", "Your details", "Your name", "Your time zone (used for the times in your emails)", "Save"]);
+    expect(emailWords("hana@example.test")).toBe("Email: hana@example.test. To change your email address, contact support.");
+    expect([ACCOUNT_WORDS.saved, ACCOUNT_WORDS.nameWrong, ACCOUNT_WORDS.zoneWrong]).toEqual(["Your details were saved.", "Your name must be 2 to 50 characters long.", "Please choose your time zone from the list."]);
+    expect(ACCOUNT_WORDS.ratingsTitle).toBe("Your ratings");
+    expect(ACCOUNT_WORDS.ratings).toBe(
+      "After a call, each person rates the other. You never see what one particular person gave you, only your averages. A rating starts to count a week after the call. Each person counts once, with their first rating of you. An average appears once five people's ratings count, and then moves three people at a time. It is worked out from the most recent people who rated you, about fifty at most, so it says how your calls are now.",
+    );
+    expect([ACCOUNT_WORDS.asHost, ACCOUNT_WORDS.asCustomer, ACCOUNT_WORDS.notEnough]).toEqual(["As a host:", "As a customer:", "not enough ratings yet"]);
+    expect([ACCOUNT_WORDS.idTitle, ACCOUNT_WORDS.idConfirmed, ACCOUNT_WORDS.idNot, ACCOUNT_WORDS.idButton]).toEqual(["Your ID", "Confirmed.", "Not confirmed.", "Confirm who you are"]);
+    expect(ACCOUNT_WORDS.idWhy).toBe("with a photo of your ID and a selfie. Hosts need it, and some hosts only take calls from people who have done it.");
+    expect(ACCOUNT_WORDS.idSmall).toBe("Hosts you ask for a call can see that your ID is confirmed. They never see your ID or the name on it.");
+    expect([ACCOUNT_WORDS.passwordTitle, ACCOUNT_WORDS.passwordCurrent, ACCOUNT_WORDS.passwordNew, ACCOUNT_WORDS.passwordButton]).toEqual(["Password", "Current password", "New password (at least 12 characters)", "Change password"]);
+    expect([ACCOUNT_WORDS.passwordWrong, ACCOUNT_WORDS.passwordChanged]).toEqual(["Your current password is not right.", "Your password was changed. Your other devices have been logged out."]);
+    expect(ACCOUNT_WORDS.noticesTitle).toBe("Notifications");
+    expect(ACCOUNT_WORDS.notices).toBe("Emails about things that happen (an answer to a request, a cancellation, money, a report) are always sent. Reminders are up to you.");
+    expect([ACCOUNT_WORDS.reminders, ACCOUNT_WORDS.remindersSaved]).toEqual(["Email me reminders before my calls and about requests", "Your notification choice was saved."]);
+    expect([ACCOUNT_WORDS.blockedTitle, ACCOUNT_WORDS.blockedNone, ACCOUNT_WORDS.unblock, ACCOUNT_WORDS.unblocked]).toEqual(["People you have blocked", "Nobody. You can block someone from a request or a call's page.", "Unblock", "Unblocked. They can ask you for calls again."]);
+    expect(ACCOUNT_WORDS.close).toBe("To close your account, contact support.");
+    expect(ACCOUNT_LIMITS).toEqual({ nameMin: 2, nameMax: 50, passwordMin: 12, passwordMax: 128 });
+  });
+
+  it("the one sentence only the app says: the same switch rules the reminders on a person's phones", () => {
+    expect(ACCOUNT_WORDS.remindersAlso).toBe("This also controls call and request reminders on your phones.");
+  });
+
+  it("the website's files read these sentences from here, so the two cannot drift apart", () => {
+    const page = source("src/app/account/page.tsx");
+    // Every sentence the page itself shows. (What a form answers, and the app's own sentence, are read elsewhere.)
+    const readElsewhere = ["emailLead", "emailChange", "remindersAlso", "unblocked", "passwordCurrent", "passwordNew", "passwordButton", "passwordWrong", "passwordChanged"];
+    const onThePage = Object.keys(ACCOUNT_WORDS).filter((key) => !readElsewhere.includes(key));
+    expect(onThePage.length).toBe(Object.keys(ACCOUNT_WORDS).length - readElsewhere.length);
+    for (const key of onThePage) expect(page, key).toContain(`ACCOUNT_WORDS.${key}`);
+    expect(page).toContain("emailWords(user.email)");
+    expect(page).toContain("minLength={ACCOUNT_LIMITS.nameMin} maxLength={ACCOUNT_LIMITS.nameMax}");
+    // The password form runs in the browser, and reads its words and limits from the same file.
+    const form = source("src/components/auth-forms.tsx");
+    for (const key of ["passwordCurrent", "passwordNew", "passwordButton", "passwordWrong", "passwordChanged"]) expect(form, key).toContain(`ACCOUNT_WORDS.${key}`);
+    expect(form).toContain("minLength={ACCOUNT_LIMITS.passwordMin} maxLength={ACCOUNT_LIMITS.passwordMax}");
+    // What "Unblock" answers.
+    expect(source("src/app/report/actions.ts")).toContain("ACCOUNT_WORDS.unblocked");
+    // The two steps the forms share with the app.
+    const actions = source("src/app/account/actions.ts");
+    expect(actions).toContain("steps.saveDetails(user.id");
+    expect(actions).toContain("steps.saveReminders(user.id");
+    // The app's own sentence is said by nobody on the website.
+    for (const file of [page, form, actions]) expect(file).not.toContain("remindersAlso");
+  });
+
+  it("the page still writes its own sentence around the link to the ID check, in these pieces", () => {
+    const page = source("src/app/account/page.tsx");
+    for (const piece of ['{ACCOUNT_WORDS.idNot}{" "}', '<Link href="/identity"', "{ACCOUNT_WORDS.idButton}", "{ACCOUNT_WORDS.idWhy}"]) expect(page).toContain(piece);
+  });
+
+  it("says nothing about a project, a contribution, a diary, a tip, a membership, or hosts a person follows", () => {
+    const all = [...Object.values(ACCOUNT_WORDS), emailWords("hana@example.test")].join(" ").toLowerCase();
+    for (const word of ["project", "contribut", "diary", " tip", "donat", "membership", "follow"]) expect(all, word).not.toContain(word);
+  });
+
+  it("the website's own lists of contributions and tips, and its switch for followed hosts, stay written in its page", () => {
+    const page = source("src/app/account/page.tsx");
+    for (const piece of ["Projects you support", "Tips you gave", "Email me about hosts I follow, where I asked for it", "You log in with Google, so there is no password here."]) expect(page).toContain(piece);
+  });
+});
+
+describe("the app's door for the account page", () => {
+  const door = source("src/lib/app-door/account.ts");
+  const imports = door.split("\n").filter((line) => line.startsWith("import "));
+
+  it("reads nothing of a contribution, a tip, a project, a membership or the emails about followed hosts", () => {
+    for (const line of imports) for (const place of ["contributions", "projects", "membership", "follows"]) expect(line, line).not.toContain(`@/lib/${place}`);
+    for (const reader of ["supportedBy", "tipsBy", "stateOf", "membershipsOf", "followEmailsOf", "setFollowEmails", "pausedReason"]) expect(door, reader).not.toContain(reader);
+  });
+
+  it("has no step for the emails about followed hosts", () => {
+    const steps = source("src/app/api/app/account/[step]/route.ts");
+    expect(steps).toContain('step !== "details" && step !== "reminders" && step !== "unblock"');
+    expect(steps).not.toContain("setFollowEmails");
+  });
+});

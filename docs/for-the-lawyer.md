@@ -159,10 +159,30 @@ company yet.
   posted". Connect has reporting, blocking, limits and the founder's look at reported
   messages, but no filter on what is written. Is there anything in the law (not only in
   Apple's rules) that would require one for messages between two adults?
-- **Two versions of the privacy and rules pages from one source** (new, plan 45, part 18;
-  not built). The apps do not have projects, so the apps' version would leave out the parts
-  that are only about projects and add what an app collects. The terms a person accepts stay
-  the same everywhere. Is that acceptable, and what must the apps' version say?
+- **Legal documents in the phone apps** (plan 45, part 18; rewritten 30 November 2026 after
+  Astra's check; nothing is built on it). The apps must show nothing of projects, diaries,
+  contributions or tips. The legal documents speak about them, in sections of their own and
+  inside paragraphs about other things (the terms of service, the payment terms and the Host
+  Agreement all do). A person's acceptance names one document in one dated version, and a
+  version's text is never edited once shown. So the earlier idea in this entry, an apps'
+  version that leaves out "the parts that are only about projects", does not work: it does
+  not reach the mixed paragraphs, and a shortened text is not the version the person
+  accepted. The app already leads to legal text in **four** places:
+  1. the last step of signing up, which links to the general documents;
+  2. the ID check, which shows the Identity Check Notice inside the app;
+  3. the report form, which links to the rules;
+  4. Hosting: someone who applies to host from the app, and a host who is asked to accept a
+     new version, opens the Host Agreement on the website from the app. That agreement
+     expressly covers projects, diaries, contributions and tips.
+
+  The question: how may a frozen, accepted version be shown in an app, or linked from it,
+  when the app must show nothing of those features, so that both hold: the apps' rule, and a
+  truthful record of which document and which version the person accepted? Is a link that
+  opens the whole document in the phone's browser, outside the app, enough for both? And
+  what must the apps additionally say about what an app collects (the phone's notification
+  address, the camera and microphone)? Until this is answered, the Account screen in the
+  apps has no legal links of its own (the website's account page has none of its own
+  either: its seven links are in the footer every page has).
 - **Saving a card, and the ID check, in the phone apps** (new, plan 45, part 06; built, not
   live). Before a paid request is sent from the app, the customer ticks the same box, with the
   same words and the same recorded version, as on the website. The card is then typed into
