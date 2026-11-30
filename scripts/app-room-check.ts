@@ -429,7 +429,8 @@ async function main() {
       const send = (body: unknown, jar?: Jar) => asApp("/api/app/report", { jar, body });
       const { reply, body } = await form(`call=${open.call.id}`, cust.jar);
       check("nobody signed in and a browser get no form", refusal((await form(`call=${open.call.id}`)).reply) === "not_signed_in" && refusal(await asBrowser(`/api/app/report?call=${open.call.id}`, { jar: cust.jar })) === "not_the_app");
-      check("the form, in the website's words, with the website's reasons", reply.status === 200 && body?.title === REPORT_WORDS.title && body.words === REPORT_WORDS.aboutPerson && body.what === REPORT_WORDS.what && body.more === REPORT_WORDS.more && body.send === REPORT_WORDS.send && body.danger === REPORT_WORDS.danger && body.textMax === 2000 && JSON.stringify(body.reasons) === JSON.stringify(REPORT_REASONS.map((reason) => ({ key: reason.key, label: reason.label }))), reply.text.slice(0, 160));
+      // (Without "Someone else took my call": the two of this call were never in its room together. See the end of this part.)
+      check("the form, in the website's words, with the website's reasons", reply.status === 200 && body?.title === REPORT_WORDS.title && body.words === REPORT_WORDS.aboutPerson && body.what === REPORT_WORDS.what && body.more === REPORT_WORDS.more && body.send === REPORT_WORDS.send && body.danger === REPORT_WORDS.danger && body.textMax === 2000 && JSON.stringify(body.reasons) === JSON.stringify(REPORT_REASONS.filter((reason) => reason.key !== "stand_in").map((reason) => ({ key: reason.key, label: reason.label }))), reply.text.slice(0, 160));
       check("it has exactly the parts the app knows, and is not kept on the way", keys(body) === "choose,danger,more,reasons,rules,send,stopped,textMax,title,what,words" && keys(body?.rules) === "after,before,link" && String(reply.headers["cache-control"]).includes("no-store"), keys(body));
       check("after 'End call now' it says the call was ended for both; for any other call it does not", body?.stopped === REPORT_WORDS.stopped && (await form(`call=${ahead.call.id}`, cust.jar)).body?.stopped === null && (await form(`call=${open.call.id}`, stranger.jar)).body?.stopped === null);
       // A call marked as stopped whose room is not confirmed closed yet: the form does not say "has been ended for both".
@@ -460,6 +461,30 @@ async function main() {
       const [second2] = await db.select().from(schema.reports).where(eq(schema.reports.reporterId, stranger.id));
       check("a host's page can be reported by someone who never had a call with her", fromPage.status === 200 && second2?.reportedId === host.id && second2.context === "profile" && second2.contextId === handle);
       check("nobody can report themselves", sentence(await send({ place: "profile", id: handle, reason: "other", text: "" }, host.jar)) === "You cannot report yourself.");
+
+      // "Someone else took my call" (plans/62-stand-in-hosts.md, part 1): the reason, its sentences and its thank-you all
+      // come from the server, so the app needs no change. A paid call that ran to its end, with both in its room.
+      const { STAND_IN_WORDS, standInReviewReason } = await import("../src/lib/safety/stand-in-words");
+      const seen = await newCall(host.id, stranger.id, { startsIn: -90, price: 2000 });
+      await db.update(schema.payments).set({ status: "held", heldAt: now, holdExpiresAt: new Date(seen.call.endsAt.getTime() + 5 * 24 * 60 * MINUTE) }).where(eq(schema.payments.id, seen.payment!.id));
+      for (const who of [host.id, stranger.id]) {
+        const session = `PA_${randomUUID().slice(0, 8)}`;
+        const row = (type: string, at: Date) => ({ provider: "livekit", providerEventId: `EV_${randomUUID()}`, callId: seen.call.id, type, roomSessionId: "RM_approom", participantIdentity: who, participantSessionId: session, providerTime: at, payload: "{}" });
+        await db.insert(schema.attendanceEvents).values([row("participant_joined", seen.call.startsAt), row("participant_left", seen.call.endsAt)]);
+      }
+      await db.update(schema.calls).set({ closedAt: new Date(seen.call.endsAt.getTime() + 5_000) }).where(eq(schema.calls.id, seen.call.id));
+      const fansForm = (await form(`call=${seen.call.id}`, stranger.jar)).body;
+      const hostsForm = (await form(`call=${seen.call.id}`, host.jar)).body;
+      check("the customer of a call he was in with the host is offered \"Someone else took my call\"; the host of that call is not", fansForm?.reasons.some((one) => one.key === "stand_in" && one.label === "Someone else took my call") === true && hostsForm?.reasons.some((one) => one.key === "stand_in") === false, JSON.stringify(fansForm?.reasons));
+      check("his form says the one exception at its top, on a call that simply ran to its end; hers says nothing about money", fansForm?.stopped === END_WORDS.reportNoMoneyBut && hostsForm?.stopped === null, `${fansForm?.stopped} | ${hostsForm?.stopped}`);
+      check("the host choosing it is refused in the reason's own sentence", sentence(await send({ place: "call", id: seen.call.id, reason: "stand_in", text: "" }, host.jar)) === STAND_IN_WORDS.notForYou);
+      const standIn = await send({ place: "call", id: seen.call.id, reason: "stand_in", text: "It was not her." }, stranger.jar);
+      const [standInReport] = await db.select().from(schema.reports).where(and(eq(schema.reports.reporterId, stranger.id), eq(schema.reports.reason, "stand_in")));
+      const saidAfter = (standIn.json as AppReportSent | null)?.notice ?? "";
+      check("he sends it: the thank-you says he is not charged while Connect looks into it", standIn.status === 200 && saidAfter === `${REPORT_WORDS.thanksPerson(standInReport?.reference ?? -1)} You are not charged for this call while we look into it. We will email you what we found.`, `${standIn.status} ${saidAfter}`);
+      const waits = await paymentOf(seen.call.id);
+      check("and the call's money waits for staff, with a sentence that names his report", waits.status === "held" && waits.needsReview && waits.reviewReason === standInReviewReason(standInReport?.reference ?? -1));
+      check("a second such report for the same call is refused, with the first one's number", sentence(await send({ place: "call", id: seen.call.id, reason: "stand_in", text: "" }, stranger.jar)) === STAND_IN_WORDS.already(standInReport?.reference ?? -1));
     }
   } finally {
     // An account of this run that was made but never noted (its confirmation email did not come, say) is removed too.

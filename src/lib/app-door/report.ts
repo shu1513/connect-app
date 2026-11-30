@@ -8,9 +8,8 @@
 import "server-only";
 import { bookingFor } from "@/lib/booking/bookings";
 import { endedScreenFor } from "@/lib/call-page/ended";
-import { callStopState } from "@/lib/safety/report-form";
+import { callStopState, reportReasonsFor } from "@/lib/safety/report-form";
 import { REPORT_TEXT_MAX, REPORT_WORDS } from "@/lib/safety/report-words";
-import { REPORT_REASONS } from "@/lib/safety/reports";
 import { mayBlockThrough } from "./booking";
 import type { AppReportForm } from "./types";
 
@@ -21,19 +20,23 @@ export type AppReportPlace = (typeof APP_REPORT_PLACES)[number];
 /** The form. Like the website's page it shows itself for any place; whether the place is this person's to report from is decided when the report is sent. */
 export async function reportFormFor(person: { id: string }, place: AppReportPlace, placeId: string): Promise<AppReportForm> {
   const stop = place === "call" ? await callStopState(person.id, placeId) : "no";
-  // For the customer of a call that is charged: that a report does not change the charge (plans/57-a-report-is-not-about-money.md).
-  const ended = stop !== "no" ? await endedScreenFor(person.id, placeId, new Date()) : null;
-  const money = ended && ended !== "not_ended" && ended.report.money ? ` ${ended.report.money}` : "";
+  // For the customer of a call that is charged: that a report does not change the charge (plans/57-a-report-is-not-about-money.md),
+  // with the one exception, where he may report that someone else took the call (plans/62-stand-in-hosts.md).
+  const ended = place === "call" ? await endedScreenFor(person.id, placeId, new Date()) : null;
+  const said = ended && ended !== "not_ended" ? ended.report.money : null;
+  const money = said ? ` ${said}` : "";
   return {
     title: REPORT_WORDS.title,
-    stopped: stop === "stopped" ? `${REPORT_WORDS.stopped}${money}` : stop === "stopping" ? `${REPORT_WORDS.stopping}${money}` : null,
+    // (A call that ran to its end has only the sentence about the money, when there is one.)
+    stopped: stop === "stopped" ? `${REPORT_WORDS.stopped}${money}` : stop === "stopping" ? `${REPORT_WORDS.stopping}${money}` : said,
     words: REPORT_WORDS.aboutPerson,
     // The website's rules page speaks about things the apps do not have. The three places that have always led to it
     // keep the link; the form opened from a message, which is new, names no rules until the apps have a page of their own.
     rules: place === "message" ? null : { before: `${REPORT_WORDS.readThe} `, link: REPORT_WORDS.rules, after: "." },
     what: REPORT_WORDS.what,
     choose: REPORT_WORDS.choose,
-    reasons: REPORT_REASONS.map((reason) => ({ key: reason.key, label: reason.label })),
+    // The reasons depend on who asks and from where: "Someone else took my call" is only for the customer of a call he was in with the host.
+    reasons: await reportReasonsFor(person.id, place, placeId, new Date()),
     more: REPORT_WORDS.more,
     textMax: REPORT_TEXT_MAX,
     send: REPORT_WORDS.send,

@@ -9,7 +9,8 @@
  * says so instead of promising one outcome.
  *
  * A report never changes what a call is charged (plans/57-a-report-is-not-about-money.md), and no
- * sentence here promises that it does. The sentences for a call that an earlier report did lower
+ * sentence here promises that it does, with the one exception plan 62 made: a report that someone
+ * else took the call (`reportNoMoneyBut`). The sentences for a call that an earlier report did lower
  * (`lowered`, `not_lowered`) stay: such a call keeps its amount, and its page still says why.
  */
 import { cancellationOutcome } from "@/lib/payments/rules";
@@ -77,6 +78,8 @@ const SURE = "End this call for both of you? Nobody will be able to come back in
 const SEVERAL = "reports made after ending a call have already changed your charge from the whole booking to the minutes several times lately";
 /** A report is about safety, not about money (plans/57-a-report-is-not-about-money.md). */
 const NO_MONEY = "A report does not change what this call is charged.";
+/** The one exception, made on purpose (plans/62-stand-in-hosts.md, part 1, decision 10). */
+const NO_MONEY_BUT = "A report does not change what this call is charged, with one exception: if you report that someone else took your call, you are not charged while Connect looks into it.";
 
 export const END_WORDS = {
   button: "End call now",
@@ -110,6 +113,8 @@ export const END_WORDS = {
   reportWhat: (name: string) => `Tell us what happened. Only our team reads it. Reporting also blocks ${name}.`,
   /** Under "Report [name]", for the customer of a call that is charged (`reportIsNotMoneyFor`): nothing promises a lower bill. */
   reportNoMoney: NO_MONEY,
+  /** The same place and the report form, for the customer of a call with a price who may report that someone else took it. */
+  reportNoMoneyBut: NO_MONEY_BUT,
   /**
    * What blocking ends between the two, said before it is done. One function for the website's sentence and for the
    * phone app's, so that the two cannot drift apart (plans/45-phone-apps/09a-what-is-built-put-right.md, decision 2).

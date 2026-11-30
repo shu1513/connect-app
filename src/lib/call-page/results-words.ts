@@ -18,6 +18,7 @@ import { EMAILS } from "@/lib/follows/rules";
 import { formatDuration } from "@/lib/format";
 import { formatMoney } from "@/lib/payments/access";
 import { RATING } from "@/lib/ratings/rules";
+import { STAND_IN_WORDS, standInReferenceOf } from "@/lib/safety/stand-in-words";
 import { END_WORDS } from "./end-words";
 
 const fromSeconds = (seconds: number) => new Date(seconds * 1000).toISOString();
@@ -165,11 +166,14 @@ export function receiptWords(input: ReceiptInput): ReceiptWords {
   const returned = input.toCard.find((line) => line.sourceKey.startsWith("callreturn:"));
   const whose = role === "customer" ? "your" : "the member's";
   // Said as what happened then: time that went back into the membership may since have been booked again, or paid back at the month's end.
+  // The money waits because the customer reported that someone else took the call (plans/62-stand-in-hosts.md, part 1,
+  // decision 10): each of the two is told so in their own words, and the host never who reported or why.
+  const standIn = standInReferenceOf(payment.reviewReason);
   const whereBack = returned ? (returned.status === "done" ? `was paid back to ${whose} card` : `is being paid back to ${whose} card`) : "was returned to the membership as time";
   const headline = fromMembership
     ? payment.status === "held"
       ? payment.needsReview
-        ? `${formatMoney(payment.bookedCents)} of membership time is set aside. This call's record needs review, so nothing is used until the review is decided.`
+        ? `${formatMoney(payment.bookedCents)} of membership time is set aside. ${standIn !== null ? STAND_IN_WORDS.waiting(role, standIn) : "This call's record needs review, so nothing is used until the review is decided."}`
         : `${formatMoney(payment.bookedCents)} of membership time is set aside for ${extra ? "this extra time" : "this call"}. What is used is worked out after the call.`
       : payment.status === "closed_uncharged"
         ? `Nothing was used from the membership for ${extra ? "this extra time" : "this call"}. The ${formatMoney(payment.bookedCents)} set aside ${whereBack}.`
@@ -182,7 +186,7 @@ export function receiptWords(input: ReceiptInput): ReceiptWords {
         : "Waiting for the customer to confirm and pay."
       : payment.status === "held"
         ? payment.needsReview
-          ? `${formatMoney(payment.bookedCents)} is held. This call's record needs review, so nothing is charged until the review is decided.`
+          ? `${formatMoney(payment.bookedCents)} is held. ${standIn !== null ? STAND_IN_WORDS.waiting(role, standIn) : "This call's record needs review, so nothing is charged until the review is decided."}`
           : `${formatMoney(payment.bookedCents)} is held on the customer's card. The charge is worked out after the call.`
         : payment.status === "closed_uncharged"
           ? `Nothing was charged for ${extra ? "this extra time" : "this call"}.`

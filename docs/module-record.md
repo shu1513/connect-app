@@ -6938,3 +6938,105 @@ are in each plan under "The builder's choices (small, unconfirmed)" (parts 15b, 
 **For the founder and the lawyer.** The list of what stands between this build and the two
 stores, with who can do each point, is in `plans/45-phone-apps/20-the-whole-journey.md`, "The
 list for the founder, brought up to date". The lawyer's points are in `docs/for-the-lawyer.md`.
+
+## Stand-in hosts, part 1: the report, the money, the pause (plan 62, 30 November 2026)
+
+**What it is.** The founder's decisions of 30 November 2026 (`plans/62-stand-in-hosts.md`): one
+real creator can end up as a host page run by someone else, and no person at Connect is to
+approve every host any more. Part 1 is the guard that has to be there first. An example: Lena
+books "Mia" and gets Tom, Mia's manager, on the call.
+
+- **A seventh report reason, "Someone else took my call"** (`stand_in`, urgent, so staff are
+  emailed in the report's own step). Only the customer of a call can choose it, from that call,
+  once, and only when the room's record shows him and the host in the room at the same moment
+  (`wereTogether` in `src/lib/attendance/together.ts`: a connection with no "disconnected" yet
+  counts as lasting until now, so a report made seconds after the call is not turned away).
+  Everyone else is not shown the reason, and the server refuses it: "This reason is for a call
+  you were in together with the host."
+- **The money waits.** In the report's own step, with the call's row and then its payments
+  held in the order the money step uses, every payment of that call that is on hold gets the
+  review mark that exists, with one fixed sentence that names the report ("A customer reported
+  that someone else took this call (R-123)."). No new column: that sentence is how the money is
+  found again. A charge already on its way to Stripe is left alone. Money already taken stays
+  taken until staff decide. A member's call waits the same way.
+- **Staff decide with one of two buttons, and that closes the report.** "Someone else took this
+  call": every hold is let go and money already taken is given back in full, with the calls the
+  founder's refund page makes. "The host took this call": the mark comes off and the helper
+  takes the money as for every call. The customer is emailed what was found. There is no plain
+  "Close" for this reason. Undecided at the cut-off that exists (3 days after the call, or a
+  day before the card hold runs out), the helper lets the hold go: never charged.
+- **A second customer pauses the host at once.** Right after such a report is saved the app
+  counts the different customers with such a report about her that is open or that staff
+  confirmed, each from a call with a price, since her last lifted pause. At two, the pause that
+  exists runs (`pauseByItself`), counting again inside its own step. She is told "customers
+  told us that someone other than you took their calls", never who or how many. A report of
+  hers about the customer changes nothing, here and in plan 52's count of five.
+- **The words.** Where a customer may make this report, "A report does not change what this
+  call is charged" goes on with the one exception. The thank-you, the call's page for each of
+  the two, and the pause's email have their sentences (`stand-in-words.ts`,
+  `auto-pause-rules.ts`, `end-words.ts`).
+- **Staff's pages.** The report's card adds the time the two were in the call together (worked
+  out when the card is opened) and the cut-off for the money, or that the money was let go, or
+  what was already taken. On `/admin`, a payment held for this reason shows "Decide on report
+  R-123" with a link, in place of the amount and release forms.
+- **The phone app:** nothing was changed in `mobile/`. The reason, the sentences and the
+  thank-you all come from the server.
+
+It is plan 57's rule with one exception made on purpose; plan 57 has a dated note.
+
+**Whose decisions.** The founder's: the reason and who can make it, that the money waits and
+what each outcome does to it, never charged when undecided, the pause at the second customer,
+that a host's report back cancels nothing, and staff's card. The builder's (the plan's and this
+build's): one such report per customer and call; no plain "Close"; nothing else follows from a
+confirmed report by itself; the sentences; the review list's link; and the points under "Part
+1, as built" at the end of the plan (a file of its own for the money, the closed report's note
+as the record of staff's decision, the thank-you when part of the money was already taken, the
+email when the money was let go before staff decided, the refund's reason, that the pause is
+counted only right after a report).
+
+**How it was built.** By Claude Fable 5.2 as the builder, from a brief, on a scratch database
+of its own (`influencer_app_standin`) with its own website on port 3410. Nothing was committed
+by the builder.
+
+**Checks (30 November 2026, all on the scratch database and Stripe's test area).**
+
+- New: `scripts/stand-in-check.ts`, 90 checks, "All checks passed." Real holds of $40.00: a
+  report makes the hold wait; "someone else" lets it go at Stripe; "the host" takes $40.00 as
+  usual; nobody decides and it is let go at the cut-off; a report after the charge, then
+  "someone else", refunds $40.00 at Stripe; a customer who was never in the room with the host
+  is refused; the late "disconnected"; a second customer pauses the host, one customer twice
+  does not, a free call does not count, the host's report back changes nothing, a lifted pause
+  is a fresh start, a confirmed report still counts and one closed as "the host" does not; a
+  member's call all three ways; any other reason costs what it did; and the form, the screen
+  after the call, the call's page and staff's two pages, read through the running website.
+- Run again, each "All checks passed.": `safety-check` (83), `auto-pause-check` (54),
+  `end-now-check` (91), `payments-check` (77), `refunds-check` (112), `member-calls-check`
+  (326), `app-room-check` (86, with six new checks: the reason, the sentence at the top of the
+  app's form, the refusals and the thank-you, sent the phone app's way), `app-calls-check` (98),
+  and `app-conversations-check` (151), whose list of reasons was brought in line.
+- Unit tests: 102 files, 1,536 tests passed, among them new ones for "were they together", the
+  sentences, the receipt of a payment that waits and the pause's words. Lint and the type check
+  are clean.
+
+**What was not tried.** The walk by hand on the website and on the Android test phone (end a
+call, report with the new reason, read the thank-you and the call's page as both people):
+the scripts read those pages and send the report the app's way, but nobody looked at a screen.
+Staff's two buttons were pressed through their functions, not through the page's forms. The
+three phone-app checks only run on a database whose name ends in "_check"; they were run from
+throwaway copies that also accepted the builder's scratch database.
+
+**What is open.**
+
+- If the server stops between saving a second report and pausing the host, she is not paused
+  until a third such report (staff were emailed about each report). The ten-minute round could
+  count this too; it was left out as more machinery than the case is worth.
+- Two staff who press the two different buttons on the same report in the same second can
+  leave the money let go and the report closed as "The host took this call".
+- A host is told nothing while Connect looks, and has no form to object with. The plan's open
+  points 3, 4 and 5 (does a confirmed stand-in pause by itself, who decides at weekends, is the
+  host told) are the founder's.
+- Parts 2, 3 and 4 of the plan are not built. No person stops approving hosts until part 3.
+
+**For the lawyer** (`docs/for-the-lawyer.md`, section 32): holding a customer's charge on his
+word alone and never charging it when staff do not decide in time; pausing a host on two
+reports with no person deciding and no warning; that a host's own report changes nothing here.

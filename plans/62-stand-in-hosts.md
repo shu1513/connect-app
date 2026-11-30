@@ -1,7 +1,8 @@
 # Plan 62: stand-in hosts (someone else takes a creator's calls)
 
 **Status:** a plan, written 30 November 2026 from the founder's decisions of that day and from
-the code as it is in this worktree (main after pull request 158). Nothing is built.
+the code as it is in this worktree (main after pull request 158). **Part 1 is built** (30
+November 2026; see "Part 1, as built" at the end). Parts 2, 3 and 4 are not.
 
 **Its size, said plainly:** four parts, each its own pull request. Part 1 is the heart: one new
 report reason, the money waits, a second report pauses. Part 4 (the face check) is switched on
@@ -566,3 +567,63 @@ Nothing is sold here.
   - Fable: the server refusal on the review list, the extra line on her calls in part 4, the separate column for the tick.
   - Both: counting closed-but-confirmed reports toward the pause. (Put back afterwards, in decision 8, because leaving it out broke the founder's second-report rule.)
 - **Face check: Fable's shape with Astra's details.** Astra's "ask Amazon to keep no pictures", "a pass does not close the report" and "refuse a direct entry-pass request" were added; the EU/UK point is left open with the reviewers' proposal, as the brief asks.
+
+---
+
+## Part 1, as built (30 November 2026)
+
+Built as decisions 1 to 12 say, with no database change. What the builder chose where the plan
+left room, and where the code's reality was followed:
+
+- **Where the code is.** The plan put everything into `reports.ts`. The money and the count are
+  in a file of their own, `src/lib/safety/stand-in.ts` (who may report, the mark on the money,
+  what staff's two decisions do to it, the count, what staff's card adds), with its sentences
+  in `stand-in-words.ts`. `reports.ts` only calls in: in the report's step, after it for the
+  pause, and in the two decisions (`someoneElseTookCall`, `hostTookCall`).
+- **How a confirmed report is found again (decision 8).** With no new column, staff's decision
+  is the closed report's note: "Someone else took this call." or "The host took this call."
+  The count reads the first.
+- **"Were they together" (decision 2)** is `src/lib/attendance/together.ts`. It is not cut to
+  the booked time: two people who met in the minutes before the start count. Staff's card shows
+  the time together as the call's own record gives it (inside the booked time, finished
+  connections only), and says when that record is not final yet.
+- **A second report for the same call** is refused with "You have already told us that someone
+  else took this call. Your report is R-123." Such a report is saved under the call's own id,
+  however the id was spelled when it was sent, so it is found again by it.
+- **The thank-you (decision 10)** keeps the usual first sentences (the number, "you will not
+  hear from this person again", and what became of the block) and adds the plan's sentence
+  after them. Where part of the call's money was taken and part is still on hold, the
+  "already charged" sentence is said. A call with no money on hold and none taken (a free call)
+  gets only "We will email you what we found."
+- **Who reads the exception sentence (decision 10).** The customer of a call with a price, while
+  he may still choose the reason, however the call ended: under "Report [name]" on the screen
+  after the call and at the top of the report form. Until now the plain sentence was only said
+  after "End call now"; the report form therefore now reads the screen after the call for every
+  call, not only for one that was ended with the button. In the phone app the sentence comes in
+  the line at the top of the form that exists; no screen was changed.
+- **The emails to the customer (decision 5).** The usual "your report has been looked at"
+  email, with what was found in place of "we cannot say what the action was". If staff press
+  "The host took this call" after the money was let go at the cut-off, the email says "Nothing
+  is charged for this call." instead of "charged as usual".
+- **"Someone else took this call" and money that cannot move right now.** Each payment of the
+  call is its own step. If one cannot be done at that moment (a charge still being confirmed
+  with Stripe, a bank dispute, a frozen membership month), the report stays open, staff are
+  told why, and the same button is pressed again: what is already let go or given back is
+  passed over. The money is settled first and the report closed after it, so a closed report
+  never leaves money waiting.
+- **The refund's reason (decision 5)** is the ground the Host Agreement names for a mistaken
+  charge, with the sentence "Connect found that someone other than the host took this call."
+  The host reads it, and the note on a hold that was let go says the same. So she learns of a
+  confirmed stand-in from the call's page; while Connect is looking she is told only that it is
+  looking (decision 10).
+- **The pause (decision 8)** is counted only right after such a report is saved. The round that
+  runs every 10 minutes for the other pauses does not count it again. If the server stops
+  between saving the second report and pausing, the host is not paused until a third such
+  report; staff were emailed about each report in its own step.
+- **A report staged before the room's last messages are in (decision 2)** is played by the
+  check script, with the late "disconnected" arriving afterwards.
+
+Not done by hand: the walk on the website and the Android test phone. The check script reads
+the form, the screen after the call, the call's page and staff's two pages through the running
+website as the test customer, the test host and the test admin; `app-room-check` sends the
+report the phone app's way.

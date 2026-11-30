@@ -25,6 +25,12 @@ export const AUTO_PAUSE = {
   warnAverage: 2.5,
   /** Ratings: an account is paused for its ratings no sooner than this many days after that warning. */
   warnDays: 14,
+  /**
+   * "Someone else took my call" (plans/62-stand-in-hosts.md, part 1, decision 8): this many different customers with
+   * such a report about a host, each from a call with a price, pause her at once. The founder's rule, and low on
+   * purpose: here the customer did not get the person he paid for. The count itself is in stand-in.ts.
+   */
+  standInReporters: 2,
 } as const;
 
 /**
@@ -88,5 +94,15 @@ export const AUTO_PAUSE_WORDS = {
     warnSubject: "Your ratings on Connect are low",
     warnText: (name: string, as: "host" | "customer", support: string) =>
       `Hi ${name},\n\nYour average rating ${roleWords(as)} on Connect, counting paid calls only, is ${AUTO_PAUSE.warnAverage.toFixed(1)} or lower.\n\nWe are telling you because an account whose average is ${AUTO_PAUSE.lowAverage.toFixed(1)} or lower from ${AUTO_PAUSE.minRaters} or more people is paused automatically, no sooner than ${AUTO_PAUSE.warnDays} days from now. A paused account cannot book, host or join calls, and its memberships and running monthly contributions are paused.\n\nA rating starts to count a week after the call, and each person counts once. Your account page shows your average from the most recent people who rated you, after paid and free calls alike, so it can be a different number. If you have a question, write to ${support}.`,
+  },
+  /** The pause at the second report "Someone else took my call". The host is told in general words: never who, never how many. */
+  standIn: {
+    reason: "Paused automatically: customers told us that someone other than this host took their calls.",
+    because: "automatically, because customers told us that someone other than you took their calls. The app made this pause by itself, without a person at Connect deciding it; a person will look at it if you write to us.",
+    founderSubject: "An account was paused automatically: someone else took the calls",
+    founderText: (person: { name: string; email: string }, listUrl: string) =>
+      `The app has paused the account of ${person.name} (${person.email}) by itself: ${AUTO_PAUSE.standInReporters} or more different customers reported that someone else took their paid call with this host. ${BEING_ENDED}\n\nThe reports are on the same page, each with its own decision about the call's money. If the pause is wrong, lift it there, and the reports made so far will not pause the account again:\n\n${listUrl}`,
+    founderAlready: (person: { name: string; email: string }, listUrl: string) =>
+      `${AUTO_PAUSE.standInReporters} or more different customers reported that someone else took their paid call with ${person.name} (${person.email}). The account was paused already, for another reason, so nothing was changed. Please keep it in mind before lifting that pause:\n\n${listUrl}`,
   },
 } as const;

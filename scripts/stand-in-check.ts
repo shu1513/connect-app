@@ -1,0 +1,610 @@
+/**
+ * Testing tool: the report "Someone else took my call" (plans/62-stand-in-hosts.md, part 1),
+ * against the local database, the running app and Stripe's test area. It makes its own people,
+ * and tidies up after itself. (Paid test calls stay as test data, as the payments check leaves
+ * them, and so does the test membership of part 7, which the customer's report ended.)
+ *
+ * What it proves: who may choose the reason (only the call's customer, once, who was in the room
+ * with the host); that the call's money waits, with a real hold; that "Someone else took this
+ * call" lets it go, "The host took this call" takes it as usual, and nobody deciding lets it go at
+ * the cut-off; that a report after the charge, then "someone else", gives the money back; that a
+ * second customer pauses the host, one customer twice does not, and the host's own report changes
+ * nothing; a member's call both ways; that any other reason still costs exactly what it did; and
+ * what the form, the call's page and staff's pages say.
+ *
+ * Needs: the app running, the test accounts (npm run seed, then scripts/secure-test-admin.ts), and
+ * test-accounts.local.md in this folder.
+ * Usage: npx tsx scripts/stand-in-check.ts [--app=http://localhost:3000]
+ */
+import { config } from "dotenv";
+config({ path: ".env.local", quiet: true });
+
+import { randomUUID } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { and, eq, inArray, like, or } from "drizzle-orm";
+import { CARD_CONSENT_VERSION } from "../src/lib/booking/rules";
+import { TERMS_VERSION } from "../src/lib/terms";
+import { requireLocalDatabase } from "./local-only";
+import { totpCode } from "./totp";
+
+const BASE = process.argv.find((arg) => arg.startsWith("--app="))?.slice("--app=".length).replace(/\/$/, "") ?? "http://localhost:3000";
+const RUN = randomUUID().slice(0, 8);
+const MIN = 60_000;
+const DAY = 24 * 60 * MIN;
+
+let failures = 0;
+function check(label: string, ok: boolean, detail = "") {
+  console.log(`${ok ? "  ok  " : " FAIL "} ${label}${detail ? `  (${detail})` : ""}`);
+  if (!ok) failures++;
+}
+
+type Jar = Map<string, string>;
+async function send(path: string, options: { method?: string; body?: unknown; jar?: Jar } = {}) {
+  const headers: Record<string, string> = { origin: BASE };
+  if (options.body !== undefined) headers["content-type"] = "application/json";
+  if (options.jar?.size) headers.cookie = [...options.jar].map(([k, v]) => `${k}=${v}`).join("; ");
+  const response = await fetch(`${BASE}${path}`, { method: options.method ?? (options.body !== undefined ? "POST" : "GET"), headers, body: options.body !== undefined ? JSON.stringify(options.body) : undefined, redirect: "manual" });
+  for (const cookie of response.headers.getSetCookie()) {
+    const [pair, ...attrs] = cookie.split(";");
+    const at = pair.indexOf("=");
+    const name = pair.slice(0, at).trim();
+    const value = pair.slice(at + 1);
+    if (!value || attrs.some((a) => /max-age=0/i.test(a))) options.jar?.delete(name);
+    else options.jar?.set(name, value);
+  }
+  return { status: response.status, text: await response.text() };
+}
+/** A page's words as a person reads them: no tags, the few marks React writes for quotes put back. */
+const words = (html: string) => html.replace(/<!--.*?-->/g, "").replace(/<[^>]+>/g, " ").replace(/&quot;/g, '"').replace(/&#x27;/g, "'").replace(/&amp;/g, "&").replace(/\s+/g, " ");
+
+async function main() {
+  if (!process.env.STRIPE_SECRET_KEY?.startsWith("sk_test_")) throw new Error("This script only runs with a Stripe test key.");
+  requireLocalDatabase();
+  if ((await fetch(`${BASE}/login`).catch(() => null))?.status !== 200) throw new Error(`The app is not running at ${BASE}.`);
+  const { db, schema } = await import("../src/db");
+  const B = await import("../src/lib/booking/bookings");
+  const R = await import("../src/lib/safety/reports");
+  const S = await import("../src/lib/safety/stand-in");
+  const { STAND_IN, STAND_IN_CONFIRMED, STAND_IN_NOT_CONFIRMED, STAND_IN_WORDS, standInReviewReason } = await import("../src/lib/safety/stand-in-words");
+  const { AUTO_PAUSE_WORDS } = await import("../src/lib/safety/auto-pause-rules");
+  const { countedReporters } = await import("../src/lib/safety/auto-pause");
+  const { END_WORDS } = await import("../src/lib/call-page/end-words");
+  const { reportNotice } = await import("../src/lib/safety/report-words");
+  const { settleFinishedCalls } = await import("../src/lib/payments/jobs");
+  const { createPaymentForCall, startHold, syncHold } = await import("../src/lib/payments/hold");
+  const { releasePayment } = await import("../src/lib/payments/actions");
+  const { ownPaymentOf } = await import("../src/lib/payments/own");
+  const { stripe } = await import("../src/lib/payments/stripe");
+  const { formatDuration } = await import("../src/lib/format");
+  const { setSwitches, switches } = await import("../src/lib/safety/switches");
+  type CallRow = typeof schema.calls.$inferSelect;
+  type Person = { id: string; name: string; email: string };
+
+  const lines = readFileSync("test-accounts.local.md", "utf8").split("\n");
+  const passwordOf = (email: string) => lines.find((l) => l.includes(email))?.split("|").map((c) => c.trim())[3] ?? "";
+  const adminSecret = lines.find((l) => l.startsWith("admin TOTP secret:"))?.replace("admin TOTP secret:", "").trim();
+  const [admin] = await db.select().from(schema.user).where(eq(schema.user.email, "admin@test.local"));
+  const [hana] = await db.select().from(schema.user).where(eq(schema.user.email, "host@test.local"));
+  const [cory] = await db.select().from(schema.user).where(eq(schema.user.email, "customer@test.local"));
+  if (!admin || !hana || !cory || !adminSecret) throw new Error("Run `npm run seed` and `npx tsx scripts/secure-test-admin.ts` first.");
+
+  const now = new Date();
+  const made: string[] = [];
+  const fakeHeld: string[] = [];
+  const direct: string[] = [];
+  const before = await switches();
+  async function person(name: string): Promise<Person> {
+    const id = `si-${RUN}-${name}`;
+    const email = `standincheck-${RUN}-${name}@example.test`;
+    await db.insert(schema.user).values({ id, name: `Check ${name}`, email, emailVerified: true, adultConfirmedAt: now, termsAcceptedAt: now, termsVersion: TERMS_VERSION, timeZone: "America/New_York" });
+    made.push(id);
+    return { id, name: `Check ${name}`, email };
+  }
+  async function hostPerson(name: string): Promise<Person> {
+    const p = await person(name);
+    await db.insert(schema.hostProfiles).values({ userId: p.id, handle: `si${RUN}${name}`, handleKey: `si${RUN}${name}`, displayName: `Host ${name}`, pricePer15Cents: 2000, status: "approved", usConfirmedAt: now });
+    return p;
+  }
+
+  const PRICE = 2000; // $20 per 15 minutes: a 30-minute call is $40.00
+  let nextStart = -200;
+  const callOf = async (id: string): Promise<CallRow> => (await db.select().from(schema.calls).where(eq(schema.calls.id, id)))[0];
+  const pay = async (callId: string) => (await ownPaymentOf(callId))!;
+  const reportOf = async (reference: number) => (await db.select().from(schema.reports).where(eq(schema.reports.reference, reference)))[0];
+  const userOf = async (id: string) => (await db.select().from(schema.user).where(eq(schema.user.id, id)))[0];
+  const emailsTo = async (to: string, subject: string) => (await db.select().from(schema.emailOutbox).where(and(eq(schema.emailOutbox.to, to), like(schema.emailOutbox.subject, `%${subject}%`)))).map((row) => row.body);
+  /** A booked call of 30 minutes that is over (each a little apart from the last, all some hours ago). */
+  async function pastCall(host: Person, cust: Person, price = PRICE): Promise<CallRow> {
+    nextStart -= 40;
+    const startsAt = new Date(Math.ceil((Date.now() + nextStart * MIN) / 1000) * 1000);
+    const { callId } = await B.createTestCall({ hostId: host.id, customerId: cust.id, startsAt, endsAt: new Date(startsAt.getTime() + 30 * MIN), pricePer15Cents: price, freeCancelMinutes: 0 });
+    return callOf(callId);
+  }
+  /**
+   * A call of 30 minutes with a real hold of $40.00 in Stripe's test area, that is over. The hold is placed the way the
+   * customer's browser would, with one of Stripe's test cards, while the call is still to come (a hold cannot be
+   * started for a call that is over); the call is then moved into the past, with its payment's stretch.
+   */
+  async function heldCall(host: Person, cust: Person): Promise<CallRow> {
+    const soon = new Date(Math.ceil((Date.now() + 10 * MIN) / 1000) * 1000);
+    const { callId } = await B.createTestCall({ hostId: host.id, customerId: cust.id, startsAt: soon, endsAt: new Date(soon.getTime() + 30 * MIN), pricePer15Cents: PRICE, freeCancelMinutes: 0 });
+    await startHold({ payment: await pay(callId), call: await callOf(callId), customer: cust, now: new Date() });
+    await stripe().paymentIntents.confirm((await pay(callId)).stripePaymentIntentId!, { payment_method: "pm_card_visa", return_url: "https://example.com/return" });
+    await syncHold((await pay(callId)).id, new Date());
+    if ((await pay(callId)).status !== "held") throw new Error("The hold could not be placed in Stripe's test area.");
+    nextStart -= 40;
+    const startsAt = new Date(Math.ceil((Date.now() + nextStart * MIN) / 1000) * 1000);
+    const endsAt = new Date(startsAt.getTime() + 30 * MIN);
+    await db.update(schema.calls).set({ startsAt, endsAt }).where(eq(schema.calls.id, callId));
+    await db.update(schema.payments).set({ coversFrom: startsAt, coversUntil: endsAt }).where(eq(schema.payments.callId, callId));
+    return callOf(callId);
+  }
+  /** A hold only in our own record, where no money has to move: nothing is asked of Stripe, and it is closed again at the section's end. */
+  async function pretendHeld(call: CallRow) {
+    const payment = await pay(call.id);
+    await db.update(schema.payments).set({ status: "held", heldAt: new Date(), holdExpiresAt: new Date(call.endsAt.getTime() + 5 * DAY) }).where(eq(schema.payments.id, payment.id));
+    fakeHeld.push(payment.id);
+  }
+  const closePretend = async () => {
+    if (fakeHeld.length > 0) await db.update(schema.payments).set({ status: "closed_uncharged", needsReview: false, transferStatus: "not_owed", reviewReason: "Closed by the stand-in check." }).where(and(inArray(schema.payments.id, fakeHeld), inArray(schema.payments.status, ["held", "awaiting_payment"])));
+  };
+  /**
+   * The room's record, as if the video service had sent it. Offsets are seconds from the call's start; `null` as the
+   * end: no "disconnected" has come (yet). The room is then written down as closed.
+   */
+  async function attend(call: CallRow, visits: Array<["host" | "customer", number, number | null]>): Promise<string[]> {
+    const sessions: string[] = [];
+    for (const [who, from, to] of visits) {
+      const identity = who === "host" ? call.hostId : call.customerId;
+      const session = `PA_${who}_${randomUUID().slice(0, 8)}`;
+      sessions.push(session);
+      const row = (type: string, offset: number) => ({ provider: "livekit", providerEventId: `EV_${randomUUID()}`, callId: call.id, type, roomSessionId: "RM_standin", participantIdentity: identity, participantSessionId: session, providerTime: new Date(call.startsAt.getTime() + offset * 1000), payload: "{}" });
+      await db.insert(schema.attendanceEvents).values(to === null ? [row("participant_joined", from)] : [row("participant_joined", from), row("participant_left", to)]);
+    }
+    await db.update(schema.calls).set({ closedAt: new Date(call.endsAt.getTime() + 5_000) }).where(eq(schema.calls.id, call.id));
+    return sessions;
+  }
+  const bothThere = (call: CallRow) => attend(call, [["host", 0, 1800], ["customer", 0, 1800]]);
+  /** The moment the money of a call is taken when nobody asked for a refund: 24 hours and 3 minutes after its start (a little later, to be past it). */
+  const takenAt = (call: CallRow) => new Date(call.startsAt.getTime() + DAY + 4 * MIN);
+  /** The cut-off for money that waits for staff: 3 days after the call's end (a little later, to be past it). */
+  const pastCutOff = (call: CallRow) => new Date(call.endsAt.getTime() + 3 * DAY + MIN);
+  const report = (reporter: Person, callId: string, reason: string = STAND_IN) => R.createReport({ reporterId: reporter.id, context: "call", contextId: callId, reason, text: "Check.", now: new Date() });
+  const refusal = (work: Promise<unknown>) => work.then(() => "taken", (error: unknown) => (error instanceof R.ReportError ? error.message : Promise.reject(error)));
+  const intentOf = async (callId: string) => stripe().paymentIntents.retrieve((await pay(callId)).stripePaymentIntentId!);
+  const decided = { adminId: admin.id };
+
+  try {
+    // ----------------------------------------------------------------------
+    console.log("\n1. Who may choose the reason");
+    {
+      const host = await hostPerson("h1");
+      const fan = await person("f1");
+      const nosy = await person("n1");
+      // (Every call of this part is made before the first report: a report blocks the two.)
+      const met = await pastCall(host, fan, 0);
+      const apart = await pastCall(host, fan, 0);
+      const alone = await pastCall(host, fan, 0);
+      const justNow = await pastCall(host, fan, 0);
+      const late = await pastCall(host, fan, 0);
+      await bothThere(met);
+      check("the customer of a call he was in together with the host is offered the reason", await S.mayReportStandIn(fan.id, met.id, new Date()));
+      check("the host of that call is not, and neither is someone who was not on it", !(await S.mayReportStandIn(host.id, met.id, new Date())) && !(await S.mayReportStandIn(nosy.id, met.id, new Date())));
+      check("the server refuses it from the host, in the reason's own sentence", (await refusal(report(host, met.id))) === STAND_IN_WORDS.notForYou);
+      check("somebody else's call cannot be reported at all", (await refusal(report(nosy, met.id))) === "Call not found.");
+      check("it is a reason for a call only: refused from a host's page", (await refusal(R.createReport({ reporterId: fan.id, context: "profile", contextId: `si${RUN}h1`, reason: STAND_IN, text: "", now: new Date() }))) === STAND_IN_WORDS.notForYou);
+
+      await attend(apart, [["customer", 0, 300], ["host", 400, 900]]);
+      check("a customer who was never in the room at the same time as the host is not offered it, and is refused", !(await S.mayReportStandIn(fan.id, apart.id, new Date())) && (await refusal(report(fan, apart.id))) === STAND_IN_WORDS.notForYou);
+      await attend(alone, [["customer", 0, 900]]);
+      check("nor one whose host never came", (await refusal(report(fan, alone.id))) === STAND_IN_WORDS.notForYou);
+      check("a refused report is not saved", (await db.select().from(schema.reports).where(eq(schema.reports.reporterId, fan.id))).length === 0);
+
+      // Seconds after the call: the room's last messages are not in, both are still written down as connected.
+      await attend(justNow, [["host", 0, null], ["customer", 30, null]]);
+      const early = await report(fan, justNow.id.toUpperCase());
+      const saved = await reportOf(early.reference);
+      check("a report made before the room's last messages are in is taken: an open connection counts as lasting until now", saved.reason === STAND_IN && saved.reportedId === host.id && saved.urgent === true);
+      check("the report names its call by the call's own id, however it was spelled when it was sent", saved.contextId === justNow.id);
+      check("it is urgent: staff are emailed in the report's own step", (await emailsTo(admin.email, `Urgent report R-${early.reference}`)).some((body) => body.includes("someone else took my call")));
+      check("it blocks the host for the customer, like every report about a person", early.block === "done");
+      check("one such report for each customer and call: a second is refused, and the reason is no longer offered", (await refusal(report(fan, justNow.id))) === STAND_IN_WORDS.already(early.reference) && !(await S.mayReportStandIn(fan.id, justNow.id, new Date())));
+      check("a call with no price has no money to wait: the thank-you promises nothing about money", early.standIn?.waits === false && early.standIn.taken === false && STAND_IN_WORDS.thanks(early.standIn) === "We will email you what we found.");
+
+      // The accepted weak spot: the host's "disconnected" arrives late. She had left before he came.
+      const [hostSession] = await attend(late, [["host", 0, null], ["customer", 200, 600]]);
+      const through = await report(fan, late.id);
+      check("the host's \"disconnected\" is late: a customer who never met her is let through meanwhile", through.standIn !== null);
+      await db.insert(schema.attendanceEvents).values({ provider: "livekit", providerEventId: `EV_${randomUUID()}`, callId: late.id, type: "participant_left", roomSessionId: "RM_standin", participantIdentity: host.id, participantSessionId: hostSession, providerTime: new Date(late.startsAt.getTime() + 100_000), payload: "{}" });
+      const card = await S.standInCard(late.id, new Date());
+      check("once it is in, staff's card shows no time together", card?.togetherSeconds === 0 && card.final && card.addsUp, JSON.stringify(card));
+      await R.hostTookCall({ reportId: (await reportOf(through.reference)).id, ...decided });
+      const closed = await reportOf(through.reference);
+      check('staff close it as "The host took this call"', closed.status === "closed" && closed.adminNote === STAND_IN_NOT_CONFIRMED && closed.closedBy === admin.id);
+      check("a closed report cannot be decided a second time", (await refusal(R.someoneElseTookCall({ reportId: closed.id, ...decided }))) === "That report is already closed.");
+      check("the two buttons are only for this reason", (await refusal(R.hostTookCall({ reportId: randomUUID(), ...decided }))) === "Report not found.");
+    }
+
+    // ----------------------------------------------------------------------
+    console.log('\n2. The money waits, with a real hold; "Someone else took this call" lets it go');
+    {
+      const host = await hostPerson("h2");
+      const fan = await person("f2");
+      const call = await heldCall(host, fan);
+      await bothThere(call);
+      check("the call has $40.00 held on the card", (await intentOf(call.id)).amount_capturable === 4000);
+      const made2 = await report(fan, call.id);
+      const waiting = await pay(call.id);
+      check("after the report the hold waits for staff, with a sentence that names the report", waiting.status === "held" && waiting.needsReview && waiting.reviewReason === standInReviewReason(made2.reference) && waiting.reviewReason === `A customer reported that someone else took this call (R-${made2.reference}).`, `${waiting.status} ${waiting.reviewReason}`);
+      const thanks = reportNotice(made2, STAND_IN_WORDS.thanks(made2.standIn!)).notice;
+      check("the thank-you says he is not charged while Connect looks into it", made2.standIn?.waits === true && !made2.standIn.taken && thanks === `Thank you. Your report is R-${made2.reference}. We will look at it, and you will not hear from this person through Connect again. You are not charged for this call while we look into it. We will email you what we found.`, thanks);
+      await settleFinishedCalls(takenAt(call));
+      check("the helper does not take it at the usual moment: still on hold, at Stripe too", (await pay(call.id)).status === "held" && (await intentOf(call.id)).status === "requires_capture");
+      const card = await S.standInCard(call.id, new Date());
+      check("staff's card: 30 minutes together, and the cut-off for the money (3 days after the call's end)", card?.togetherSeconds === 1800 && card.decideBy?.getTime() === call.endsAt.getTime() + 3 * DAY && card.letGoOn === null && card.takenCents === 0, JSON.stringify(card));
+      check("the host is told nothing about the report", (await db.select().from(schema.emailOutbox).where(eq(schema.emailOutbox.to, host.email))).length === 0);
+
+      await R.someoneElseTookCall({ reportId: (await reportOf(made2.reference)).id, ...decided });
+      const after = await pay(call.id);
+      check('"Someone else took this call": the hold is let go, nothing is charged', after.status === "closed_uncharged" && !after.needsReview && (after.chargedCents ?? 0) === 0 && after.reviewReason === STAND_IN_WORDS.letGo, `${after.status} ${after.reviewReason}`);
+      check("at Stripe too: the hold is cancelled and nothing was received", (await intentOf(call.id)).status === "canceled" && (await intentOf(call.id)).amount_received === 0);
+      const closed = await reportOf(made2.reference);
+      check("the report is closed with that decision", closed.status === "closed" && closed.adminNote === STAND_IN_CONFIRMED && closed.closedBy === admin.id);
+      check('the customer is emailed "You are not charged for this call."', (await emailsTo(fan.email, `Your report R-${made2.reference}`)).some((body) => body.includes("You are not charged for this call.")));
+      check("nothing else follows by itself: the host is not paused", (await userOf(host.id)).pausedAt === null);
+    }
+
+    // ----------------------------------------------------------------------
+    console.log('\n3. "The host took this call": charged as usual');
+    {
+      const host = await hostPerson("h3");
+      const fan = await person("f3");
+      const call = await heldCall(host, fan);
+      await bothThere(call);
+      const made3 = await report(fan, call.id);
+      check("the hold waits", (await pay(call.id)).needsReview && (await pay(call.id)).status === "held");
+      await R.hostTookCall({ reportId: (await reportOf(made3.reference)).id, ...decided });
+      const unmarked = await pay(call.id);
+      check("the review mark comes off, and the money is still on hold", unmarked.status === "held" && !unmarked.needsReview && unmarked.reviewReason === null);
+      await settleFinishedCalls(takenAt(call));
+      const taken = await pay(call.id);
+      check("the helper takes the money as for every call: $40.00, by the host's time", taken.status === "charged" && taken.chargedCents === 4000 && taken.chargeReason === "attendance", `${taken.status} ${taken.chargedCents} ${taken.chargeReason}`);
+      check("Stripe took the $40.00", (await intentOf(call.id)).amount_received === 4000);
+      const closed = await reportOf(made3.reference);
+      check('the report is closed with that decision, and the customer is emailed "This call is charged as usual."', closed.status === "closed" && closed.adminNote === STAND_IN_NOT_CONFIRMED && (await emailsTo(fan.email, `Your report R-${made3.reference}`)).some((body) => body.includes("We looked into it. This call is charged as usual.")));
+    }
+
+    // ----------------------------------------------------------------------
+    console.log("\n4. Nobody decides: the hold is let go at the cut-off, and nothing is charged");
+    {
+      const host = await hostPerson("h4");
+      const fan = await person("f4");
+      const call = await heldCall(host, fan);
+      await bothThere(call);
+      const made4 = await report(fan, call.id);
+      await settleFinishedCalls(new Date(pastCutOff(call).getTime() - 2 * MIN));
+      check("just before the cut-off it still waits", (await pay(call.id)).status === "held" && (await pay(call.id)).needsReview);
+      await settleFinishedCalls(pastCutOff(call));
+      const gone = await pay(call.id);
+      check("at the cut-off the helper lets the hold go: never charged", gone.status === "closed_uncharged" && (gone.chargedCents ?? 0) === 0 && /No decision was made in time/.test(gone.reviewReason ?? ""), `${gone.status} ${gone.reviewReason}`);
+      check("at Stripe too", (await intentOf(call.id)).status === "canceled");
+      const card = await S.standInCard(call.id, new Date());
+      check("the report stays open, and its card says the money was let go", (await reportOf(made4.reference)).status === "open" && card?.decideBy === null && card.letGoOn !== null && card.takenCents === 0, JSON.stringify(card));
+      await R.hostTookCall({ reportId: (await reportOf(made4.reference)).id, ...decided });
+      check("a decision now only closes the report, and the customer is not told that anything is charged", (await reportOf(made4.reference)).status === "closed" && (await pay(call.id)).status === "closed_uncharged" && (await emailsTo(fan.email, `Your report R-${made4.reference}`)).some((body) => body.includes("Nothing is charged for this call.") && !body.includes("charged as usual")));
+    }
+
+    // ----------------------------------------------------------------------
+    console.log('\n5. A report after the charge: the money stays taken until staff decide; "someone else" gives it back');
+    {
+      const host = await hostPerson("h5");
+      const fan = await person("f5");
+      const call = await heldCall(host, fan);
+      await bothThere(call);
+      await settleFinishedCalls(takenAt(call));
+      check("the call was charged $40.00 before anybody reported", (await pay(call.id)).status === "charged" && (await pay(call.id)).chargedCents === 4000);
+      const made5 = await report(fan, call.id);
+      const still = await pay(call.id);
+      check("the report leaves the charge as it is", still.status === "charged" && still.refundedCents === 0 && !still.needsReview);
+      check("the thank-you says the call was already charged, and that he gets the money back if someone else took it", made5.standIn?.taken === true && STAND_IN_WORDS.thanks(made5.standIn) === "This call was already charged. If we find that someone else took it, you get the money back. We will email you what we found.");
+      const card = await S.standInCard(call.id, new Date());
+      check("staff's card says what was taken, and names no cut-off: taken money waits for the decision", card?.takenCents === 4000 && card.decideBy === null && card.letGoOn === null);
+      await settleFinishedCalls(pastCutOff(call));
+      check("no cut-off gives it back by itself", (await pay(call.id)).refundedCents === 0 && (await reportOf(made5.reference)).status === "open");
+      await R.someoneElseTookCall({ reportId: (await reportOf(made5.reference)).id, ...decided });
+      const back = await pay(call.id);
+      check('"Someone else took this call": refunded in full, and the host gets nothing', back.refundedCents === 4000 && back.transferStatus === "not_owed", `${back.refundedCents} ${back.transferStatus}`);
+      const refunds = await stripe().refunds.list({ payment_intent: back.stripePaymentIntentId! });
+      check("Stripe gave the $40.00 back", refunds.data.reduce((sum, refund) => sum + refund.amount, 0) === 4000);
+      const [line] = await db.select().from(schema.refunds).where(eq(schema.refunds.paymentId, back.id));
+      check("the refund is Connect's, with its reason", line?.decidedAs === "admin" && line.decidedBy === admin.id && (line.reason ?? "").includes(STAND_IN_WORDS.refundSentence));
+      check("the report is closed with that decision", (await reportOf(made5.reference)).adminNote === STAND_IN_CONFIRMED);
+    }
+
+    // ----------------------------------------------------------------------
+    console.log("\n6. The second customer pauses the host");
+    {
+      const host = await hostPerson("h6");
+      const [ann, ben, cat, dan, eve] = [await person("a6"), await person("b6"), await person("c6"), await person("d6"), await person("e6")];
+      const paused = async () => (await userOf(host.id)).pausedAt !== null;
+      const fakeCharged: string[] = [];
+      /** A paid call the two were in, with a hold in our own record only. `charged`: written down as really paid for (what plan 52's count asks for). */
+      const seen = async (cust: Person, options: { price?: number; charged?: boolean } = {}) => {
+        const call = await pastCall(host, cust, options.price ?? PRICE);
+        if ((options.price ?? PRICE) > 0) await pretendHeld(call);
+        if (options.charged) {
+          await db.update(schema.payments).set({ status: "charged", chargedCents: 4000, chargedAt: new Date(), chargeReason: "attendance", originalHostShareCents: 3800 }).where(eq(schema.payments.id, (await pay(call.id)).id));
+          fakeCharged.push((await pay(call.id)).id);
+        }
+        await bothThere(call);
+        return call;
+      };
+      const first = await seen(ann, { charged: true });
+      await report(ann, first.id);
+      check("one customer's report does not pause the host", (await S.standInReporters(host.id)) === 1 && !(await paused()));
+      await report(ann, (await seen(ann)).id);
+      check("the same customer again, from another call: still one customer, no pause", (await S.standInReporters(host.id)) === 1 && !(await paused()));
+      await report(dan, (await seen(dan, { price: 0 })).id);
+      check("a report from a call with no price does not count toward this pause", (await S.standInReporters(host.id)) === 1 && !(await paused()));
+
+      // The host reports the customer back, from the same call. And, to compare, the same with another reason.
+      await report(host, first.id, "other");
+      const other = await seen(cat, { charged: true });
+      await report(cat, other.id, "other");
+      await report(host, other.id, "other");
+      const counted = (await countedReporters(new Date(), host.id)).get(host.id) ?? new Set<string>();
+      check("the host's report back cancels nothing here: the count is as it was", (await S.standInReporters(host.id)) === 1);
+      check("and in plan 52's count such a report stays in, where a report for any other reason is left out when the host reported back", counted.has(ann.id) && !counted.has(cat.id), [...counted].join());
+
+      const second = await report(ben, (await seen(ben)).id);
+      const now6 = await userOf(host.id);
+      check("a second customer with such a report: the host is paused at once", (await S.standInReporters(host.id)) === 2 && now6.pausedAt !== null && now6.pausedReason === AUTO_PAUSE_WORDS.standIn.reason, `${now6.pausedReason}`);
+      check("the report that paused her is saved like the others, with its money waiting", second.standIn?.waits === true);
+      const told = (await emailsTo(host.email, "Your Connect account is paused")).join("\n");
+      check("she is told in general words, never who or how many", told.includes("customers told us that someone other than you took their calls") && !/Check a6|Check b6|\b(2|two|second)\b/i.test(told), told.slice(0, 200));
+      check("staff get the email about the pause", (await emailsTo(admin.email, AUTO_PAUSE_WORDS.standIn.founderSubject)).some((body) => body.includes(host.email)));
+
+      const lifted = await R.liftPause({ adminId: admin.id, userId: host.id });
+      check("staff can lift it, and what was reported before no longer counts", lifted && !(await paused()) && (await S.standInReporters(host.id)) === 0);
+      await report(eve, (await seen(eve)).id);
+      check("after the lift one new report does not pause her again", (await S.standInReporters(host.id)) === 1 && !(await paused()));
+
+      // A report staff confirmed still counts; one staff closed as "The host took this call" does not.
+      const hostB = await hostPerson("h6b");
+      const hostC = await hostPerson("h6c");
+      const callWith = async (h: Person, cust: Person) => {
+        const call = await pastCall(h, cust);
+        await pretendHeld(call);
+        await bothThere(call);
+        return call;
+      };
+      const confirmed = await report(ann, (await callWith(hostB, ann)).id);
+      await R.someoneElseTookCall({ reportId: (await reportOf(confirmed.reference)).id, ...decided });
+      check("a confirmed report alone pauses nobody (Pause and Suspend stay staff's own buttons)", (await userOf(hostB.id)).pausedAt === null && (await S.standInReporters(hostB.id)) === 1);
+      await report(ben, (await callWith(hostB, ben)).id);
+      check("a first report staff confirmed, then a second customer: paused", (await userOf(hostB.id)).pausedAt !== null);
+      const notHer = await report(ann, (await callWith(hostC, ann)).id);
+      await R.hostTookCall({ reportId: (await reportOf(notHer.reference)).id, ...decided });
+      await report(ben, (await callWith(hostC, ben)).id);
+      check('a first report staff closed as "The host took this call", then a second customer: not paused', (await userOf(hostC.id)).pausedAt === null && (await S.standInReporters(hostC.id)) === 1);
+      await closePretend();
+      // (The charges that only ever stood in our own record are closed too, so no helper takes them for money a host earned.)
+      await db.update(schema.payments).set({ status: "closed_uncharged", chargedCents: null, chargedAt: null, chargeReason: null, originalHostShareCents: null, transferStatus: "not_owed", reviewReason: "Closed by the stand-in check." }).where(inArray(schema.payments.id, fakeCharged));
+    }
+
+    // ----------------------------------------------------------------------
+    console.log("\n7. A member's call, both ways");
+    {
+      const J = await import("../src/lib/membership/join");
+      const C = await import("../src/lib/membership/charge");
+      const M = await import("../src/lib/membership/book");
+      const { MEMBERSHIP_WORDING_VERSION } = await import("../src/lib/membership/wording");
+      const months = schema.membershipMonths;
+      const monthOf = async (id: string) => (await db.select().from(months).where(eq(months.id, id)))[0];
+      // A host with a membership of 2 hours at $7.50 per 15 minutes ($60.00 a month), and hours every day.
+      const host = await hostPerson("h7");
+      await db.insert(schema.hostSettings).values({ userId: host.id, payoutsReady: true, freeCancelMinutes: 0 }).onConflictDoNothing();
+      await db.insert(schema.hostCalendars).values({ userId: host.id, timeZone: "America/New_York", lengths: "30", noticeHours: 24, horizonWeeks: 2, breakMinutes: 5 });
+      for (let weekday = 1; weekday <= 7; weekday++) await db.insert(schema.weeklyHours).values({ hostId: host.id, weekday, startMinute: 540, endMinute: 720 });
+      await db.insert(schema.membershipOffers).values({ hostId: host.id, on: true, pricePer15Cents: 750, includedMinutes: 120 });
+      // (Memberships are switched on for this host, unless they are on for everyone; put back at the end.)
+      if (before.memberships !== "everyone") await setSwitches({ memberships: "named", membershipsHosts: [...(before.memberships === "named" ? before.membershipsHosts : []), host.id] });
+      const fan = await person("f7");
+      // The two have had a call (one he asked for himself, as her page would book it), so she can invite him; then he
+      // joins and pays the month, the real way.
+      const earlier = new Date(Date.now() - 2 * DAY);
+      const [had] = await db.insert(schema.calls).values({ hostId: host.id, customerId: fan.id, startsAt: earlier, endsAt: new Date(earlier.getTime() + 30 * MIN), roomName: `standin-${randomUUID()}`, pricePer15Cents: 0, closedAt: new Date(earlier.getTime() + 31 * MIN) }).returning();
+      await db.insert(schema.bookings).values({ hostId: host.id, customerId: fan.id, startsAt: earlier, endsAt: had.endsAt, lengthMinutes: 30, breakMinutes: 5, pricePer15Cents: 0, totalCents: 0, freeCancelMinutes: 0, stage: "accepted", requestKey: randomUUID(), callId: had.id });
+      await bothThere(had);
+      const invitation = await J.invite({ hostId: host.id, customerId: fan.id, now: new Date() });
+      const started = await J.join({ customerId: fan.id, inviteId: invitation.inviteId, requestId: randomUUID(), agreed: true, wordingVersion: MEMBERSHIP_WORDING_VERSION, now: new Date() });
+      await C.payNow({ monthId: started.monthId, memberId: fan.id });
+      await stripe().paymentIntents.confirm((await monthOf(started.monthId)).stripePaymentIntentId!, { payment_method: "pm_card_visa", return_url: "https://example.com/return" });
+      await C.syncMonth(started.monthId, new Date());
+      await C.takeMonth(started.monthId, new Date());
+      /** A member's call of 30 minutes ($15.00 of his month), moved into the past and attended by both. */
+      const memberCall = async (nth: number, hoursAgo: number): Promise<CallRow> => {
+        const view = await M.memberBookingView(fan.id, host.id, new Date());
+        const open = await M.memberOpenTimes(view!, 30, new Date());
+        const month = await monthOf(started.monthId);
+        const result = await M.bookAsMember({ customer: fan, hostId: host.id, startsAt: open[nth].startsAt, lengthMinutes: 30, requestKey: randomUUID(), seen: { pricePer15Cents: month.pricePer15Cents, freeCancelMinutes: view?.offer.freeCancelMinutes ?? 0, wordsVersion: CARD_CONSENT_VERSION }, now: new Date() });
+        if (result.outcome !== "booked") throw new Error(`could not book as a member: ${result.outcome}`);
+        const startsAt = new Date(Math.ceil((Date.now() - hoursAgo * 60 * MIN) / 1000) * 1000);
+        const endsAt = new Date(startsAt.getTime() + 30 * MIN);
+        await db.update(schema.calls).set({ startsAt, endsAt }).where(eq(schema.calls.id, result.booking.callId!));
+        await db.update(schema.payments).set({ coversFrom: startsAt, coversUntil: endsAt }).where(eq(schema.payments.callId, result.booking.callId!));
+        const call = await callOf(result.booking.callId!);
+        await bothThere(call);
+        return call;
+      };
+      // All three are booked before the first report: a report blocks, and a block ends the membership.
+      const one = await memberCall(0, 5);
+      const two = await memberCall(1, 4);
+      const three = await memberCall(2, 3);
+      check("each call has $15.00 of the member's month set aside", (await pay(one.id)).kind === "member_call" && (await pay(one.id)).bookedCents === 1500 && (await monthOf(started.monthId)).setAsideCents === 4500);
+
+      const madeOne = await report(fan, one.id);
+      const madeTwo = await report(fan, two.id);
+      const madeThree = await report(fan, three.id);
+      const [waitOne, waitTwo, waitThree] = [await pay(one.id), await pay(two.id), await pay(three.id)];
+      check("after the reports the member's time waits for staff, as a card hold does", waitOne.status === "held" && waitOne.needsReview && waitOne.reviewReason === standInReviewReason(madeOne.reference) && waitTwo.needsReview && waitThree.needsReview && madeOne.standIn?.waits === true && madeTwo.standIn?.waits === true && madeThree.standIn?.waits === true);
+      await settleFinishedCalls(takenAt(one));
+      check("the helper does not use it at the usual moment", (await pay(one.id)).status === "held" && (await pay(two.id)).status === "held" && (await pay(three.id)).status === "held");
+      check("one member with three such reports is one customer: no pause", (await S.standInReporters(host.id)) === 1 && (await userOf(host.id)).pausedAt === null);
+
+      await R.someoneElseTookCall({ reportId: (await reportOf(madeOne.reference)).id, ...decided });
+      const backOne = await pay(one.id);
+      check('"Someone else took this call": nothing is used from his month for it, and the $15.00 comes back to him', backOne.status === "closed_uncharged" && (backOne.chargedCents ?? 0) === 0 && (await monthOf(started.monthId)).setAsideCents === 3000, `${backOne.status} ${(await monthOf(started.monthId)).setAsideCents}`);
+      await R.hostTookCall({ reportId: (await reportOf(madeTwo.reference)).id, ...decided });
+      check('"The host took this call": the mark comes off', (await pay(two.id)).status === "held" && !(await pay(two.id)).needsReview);
+      await settleFinishedCalls(takenAt(two));
+      const usedTwo = await pay(two.id);
+      check("and the helper uses his time as for every member's call: $15.00", usedTwo.status === "charged" && usedTwo.chargedCents === 1500 && (await monthOf(started.monthId)).setAsideCents === 1500, `${usedTwo.status} ${usedTwo.chargedCents}`);
+      check("the third still waits", (await pay(three.id)).status === "held" && (await pay(three.id)).needsReview);
+      // Nobody decides the third: a member's time has no card hold, and its cut-off is 3 days after the call.
+      await settleFinishedCalls(pastCutOff(three));
+      const backThree = await pay(three.id);
+      check("nobody decides: at the cut-off the member's time comes back, and nothing is used", backThree.status === "closed_uncharged" && (backThree.chargedCents ?? 0) === 0 && /No decision was made in time/.test(backThree.reviewReason ?? "") && (await monthOf(started.monthId)).setAsideCents === 0, `${backThree.status} ${backThree.reviewReason}`);
+      check("its report stays open until staff decide", (await reportOf(madeThree.reference)).status === "open" && (await S.standInCard(three.id, new Date()))?.letGoOn !== null);
+    }
+
+    // ----------------------------------------------------------------------
+    console.log("\n8. Any other reason still costs exactly what it did");
+    {
+      const host = await hostPerson("h8");
+      const fan = await person("f8");
+      const call = await heldCall(host, fan);
+      await bothThere(call);
+      const made8 = await report(fan, call.id, "impersonation");
+      const untouched = await pay(call.id);
+      check('a report for "Pretending to be someone else" writes nothing about money: no review, no wait', made8.standIn === null && untouched.status === "held" && !untouched.needsReview && untouched.reviewReason === null);
+      check("and it is not counted as a report that someone else took a call", (await S.standInReporters(host.id)) === 0);
+      await settleFinishedCalls(takenAt(call));
+      const taken = await pay(call.id);
+      check("the call is charged at the usual moment, in full: $40.00", taken.status === "charged" && taken.chargedCents === 4000 && (await intentOf(call.id)).amount_received === 4000, `${taken.status} ${taken.chargedCents}`);
+    }
+
+    // ----------------------------------------------------------------------
+    console.log("\n9. The form, the call's page and staff's pages, as the test customer, the test host and the test admin");
+    {
+      const login = async (email: string) => {
+        const jar: Jar = new Map();
+        const answer = await send("/api/auth/sign-in/email", { body: { email, password: passwordOf(email) }, jar });
+        if (answer.status !== 200) throw new Error(`Could not log in as ${email}: ${answer.status}`);
+        return jar;
+      };
+      // Several runs in a row must not run into the limit on logins: only that one count is emptied, on this computer's database.
+      await db.delete(schema.rateLimit).where(like(schema.rateLimit.key, "%/sign-in/email"));
+      const coryJar = await login("customer@test.local");
+      const hanaJar = await login("host@test.local");
+      const adminJar = await login("admin@test.local");
+      const second = await send("/api/auth/two-factor/verify-totp", { body: { code: totpCode(adminSecret), trustDevice: false }, jar: adminJar });
+      if (second.status !== 200) throw new Error(`The admin's second login step was refused: ${second.status}`);
+      const blockedBefore = (await db.select().from(schema.blocks).where(and(eq(schema.blocks.blockerId, cory.id), eq(schema.blocks.blockedId, hana.id)))).length > 0;
+      const reportsHere: string[] = [];
+      try {
+        // A paid call between the two test accounts that ran to its end 90 minutes ago, put straight into the database.
+        const startsAt = new Date(Math.ceil((Date.now() - 120 * MIN) / 1000) * 1000);
+        const [row] = await db.insert(schema.calls).values({ hostId: hana.id, customerId: cory.id, startsAt, endsAt: new Date(startsAt.getTime() + 30 * MIN), roomName: `standin-${randomUUID()}`, pricePer15Cents: PRICE }).returning();
+        direct.push(row.id);
+        await db.insert(schema.bookings).values({ hostId: hana.id, customerId: cory.id, startsAt, endsAt: row.endsAt, lengthMinutes: 30, breakMinutes: 5, pricePer15Cents: PRICE, totalCents: PRICE * 2, freeCancelMinutes: 0, note: "", stage: "accepted", source: "admin", requestKey: randomUUID(), requestedAt: new Date(), decidedAt: new Date(), callId: row.id, cardConsentVersion: CARD_CONSENT_VERSION });
+        await db.transaction((tx) => createPaymentForCall(tx, row));
+        await pretendHeld(row);
+        await bothThere(row);
+
+        const form = (await send(`/report?call=${row.id}`, { jar: coryJar })).text;
+        check("the customer's report form offers \"Someone else took my call\"", new RegExp(`<option value="${STAND_IN}"[^>]*>Someone else took my call</option>`).test(form));
+        check("and says the one exception: this report makes the money wait", words(form).includes(END_WORDS.reportNoMoneyBut));
+        const hostForm = (await send(`/report?call=${row.id}`, { jar: hanaJar })).text;
+        check("the host's form for the same call does not offer it, and says nothing about money", hostForm.includes('value="impersonation"') && !hostForm.includes(`value="${STAND_IN}"`) && !words(hostForm).includes("A report does not change"));
+        // (The page of the host of part 1: the test host need not have one.)
+        const fromPage = (await send(`/report?profile=si${RUN}h1`, { jar: coryJar })).text;
+        check("nor does the form opened from a host's page", fromPage.includes('value="impersonation"') && !fromPage.includes(`value="${STAND_IN}"`));
+        const screen = words((await send(`/calls/${row.id}/ended`, { jar: coryJar })).text);
+        check('the screen with "Report", "Block" and "Neither" says the same exception under "Report"', screen.includes(END_WORDS.reportNoMoneyBut));
+        check("the host's screen does not", !words((await send(`/calls/${row.id}/ended`, { jar: hanaJar })).text).includes("A report does not change"));
+
+        const filed = await R.createReport({ reporterId: cory.id, context: "call", contextId: row.id, reason: STAND_IN, text: "It was not her.", now: new Date() });
+        reportsHere.push((await reportOf(filed.reference)).id);
+        const his = words((await send(`/calls/${row.id}/results`, { jar: coryJar })).text);
+        const hers = words((await send(`/calls/${row.id}/results`, { jar: hanaJar })).text);
+        check("the call's page, for the customer: he told us, and nothing is charged while Connect looks into it", his.includes("You told us that someone else took this call. Nothing is charged while Connect looks into it."), his.slice(0, 200));
+        // (Her page has "as reported by the video service" in it: only a report by a person is looked for.)
+        check("for the host: Connect is looking into this call, and never who reported or why", hers.includes("Connect is looking into this call. Nothing is charged or paid until that is decided.") && !/someone else took|told us|customer reported|your report|R-\d/i.test(hers), /someone else took|told us|customer reported|your report|R-\d/i.exec(hers)?.[0] ?? "");
+        check("once reported, the form no longer offers the reason for that call", !(await send(`/report?call=${row.id}`, { jar: coryJar })).text.includes(`value="${STAND_IN}"`));
+
+        const adminHome = (await send("/admin", { jar: adminJar })).text;
+        const payment = await pay(row.id);
+        check('the review list shows "Decide on report R-…" with a link, in place of the amount and release forms', adminHome.includes(`href="/admin/reports#R-${filed.reference}"`) && words(adminHome).includes(`Decide on report R-${filed.reference}`) && !adminHome.includes(`name="paymentId" value="${payment.id}"`));
+        const reportsPage = (await send("/admin/reports", { jar: adminJar })).text;
+        const cardHtml = reportsPage.slice(reportsPage.indexOf(`id="R-${filed.reference}"`)).split("</li>")[0];
+        const cardWords = words(cardHtml);
+        check("staff's card: the reason, marked urgent", cardWords.includes("URGENT") && cardWords.includes(`R-${filed.reference}: Someone else took my call`), cardWords.slice(0, 160));
+        check("it adds how long the two were in the call together, and the cut-off for the money", cardWords.includes(`In the call together, in its booked time: ${formatDuration(1800)}.`) && cardWords.includes("The customer's money waits for your decision until") && cardWords.includes("After that it is let go and nothing is charged."), cardWords.slice(0, 400));
+        check('it has the two buttons, and no plain "Close this report"', cardWords.includes(STAND_IN_WORDS.buttonConfirmed) && cardWords.includes(STAND_IN_WORDS.buttonNotConfirmed) && cardHtml.includes('name="found" value="someone_else"') && cardHtml.includes('name="found" value="the_host"') && !cardWords.includes("Close this report"));
+        check("Pause and Suspend stay staff's own buttons on the same card", cardWords.includes("Pause the account"));
+      } finally {
+        // Only what this part made between the two test accounts is taken away again, so that they can go on being used.
+        if (reportsHere.length > 0) await db.delete(schema.reports).where(inArray(schema.reports.id, reportsHere));
+        if (!blockedBefore) await db.delete(schema.blocks).where(and(eq(schema.blocks.blockerId, cory.id), eq(schema.blocks.blockedId, hana.id)));
+        await closePretend();
+      }
+    }
+  } catch (error) {
+    // Said here, before the clean-up: an error of the clean-up must not hide what went wrong.
+    console.error(error);
+    failures++;
+  } finally {
+    await closePretend();
+    await setSwitches({ memberships: before.memberships, membershipsHosts: before.membershipsHosts });
+    const ids = made.length ? made : ["-"];
+    // A real hold that a failed check left behind is let go at Stripe.
+    const left = await db.select({ id: schema.payments.id }).from(schema.payments).innerJoin(schema.calls, eq(schema.calls.id, schema.payments.callId)).where(and(inArray(schema.calls.customerId, ids), eq(schema.payments.status, "held"), eq(schema.payments.kind, "card")));
+    for (const { id } of left) await releasePayment({ paymentId: id, note: "Released by the stand-in check." }).catch(() => null);
+    await db.delete(schema.messages).where(inArray(schema.messages.userId, ids));
+    await db.delete(schema.emailOutbox).where(like(schema.emailOutbox.to, `standincheck-${RUN}-%`));
+    // The emails to the test admin about this run's reports and pauses.
+    const mine = await db.select({ id: schema.reports.id, reference: schema.reports.reference }).from(schema.reports).where(or(inArray(schema.reports.reporterId, ids), inArray(schema.reports.reportedId, ids)));
+    for (const one of mine) await db.delete(schema.emailOutbox).where(like(schema.emailOutbox.dedupeKey, `report:${one.id}:%`));
+    for (const id of made) await db.delete(schema.emailOutbox).where(like(schema.emailOutbox.dedupeKey, `paused:${id}:%`));
+    if (mine.length > 0) await db.delete(schema.adminActions).where(inArray(schema.adminActions.targetId, mine.map((one) => one.id)));
+    await db.delete(schema.adminActions).where(inArray(schema.adminActions.targetUserId, ids));
+    await db.delete(schema.reports).where(or(inArray(schema.reports.reporterId, ids), inArray(schema.reports.reportedId, ids)));
+    await db.delete(schema.blocks).where(or(inArray(schema.blocks.blockerId, ids), inArray(schema.blocks.blockedId, ids)));
+    // The call between the two test accounts, with all that hangs on it.
+    if (direct.length > 0) {
+      await db.delete(schema.emailOutbox).where(or(...direct.map((id) => like(schema.emailOutbox.dedupeKey, `%${id}%`))));
+      await db.delete(schema.messages).where(or(...direct.map((id) => like(schema.messages.key, `%${id}%`))));
+      const payments = await db.select({ id: schema.payments.id }).from(schema.payments).where(inArray(schema.payments.callId, direct));
+      if (payments.length > 0) {
+        await db.delete(schema.ledgerEntries).where(inArray(schema.ledgerEntries.paymentId, payments.map((p) => p.id)));
+        await db.delete(schema.payments).where(inArray(schema.payments.id, payments.map((p) => p.id)));
+      }
+      await db.delete(schema.attendanceEvents).where(inArray(schema.attendanceEvents.callId, direct));
+      await db.delete(schema.bookings).where(inArray(schema.bookings.callId, direct));
+      await db.delete(schema.calls).where(inArray(schema.calls.id, direct));
+    }
+    const bookings = await db.select({ id: schema.bookings.id }).from(schema.bookings).where(or(inArray(schema.bookings.customerId, ids), inArray(schema.bookings.hostId, ids)));
+    if (bookings.length > 0) {
+      await db.delete(schema.busyEntries).where(inArray(schema.busyEntries.bookingId, bookings.map((b) => b.id)));
+      await db.delete(schema.bookings).where(inArray(schema.bookings.id, bookings.map((b) => b.id)));
+    }
+    // Calls with no payment go; paid test calls stay as test data, like the payments check leaves them: each is over, with its payment settled or closed.
+    const calls = await db.select({ id: schema.calls.id }).from(schema.calls).where(or(inArray(schema.calls.hostId, ids), inArray(schema.calls.customerId, ids)));
+    for (const call of calls) {
+      const [payment] = await db.select({ id: schema.payments.id }).from(schema.payments).where(eq(schema.payments.callId, call.id)).limit(1);
+      if (payment) continue;
+      await db.delete(schema.attendanceEvents).where(eq(schema.attendanceEvents.callId, call.id));
+      await db.delete(schema.calls).where(eq(schema.calls.id, call.id));
+    }
+    for (const id of made) await db.update(schema.hostProfiles).set({ status: "suspended", hidden: true }).where(eq(schema.hostProfiles.userId, id));
+  }
+
+  console.log(failures === 0 ? "\nAll checks passed." : `\n${failures} check(s) FAILED.`);
+  process.exit(failures === 0 ? 0 : 1);
+}
+
+main().catch((error) => {
+  console.error(error);
+  process.exit(1);
+});

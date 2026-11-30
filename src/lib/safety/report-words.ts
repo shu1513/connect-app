@@ -23,8 +23,10 @@ export type ReportBlock = "none" | "done" | "done_unsure" | "not_done" | "unknow
  * the phone app shows the same sentence, and has no such button on that screen.
  *
  * `money`: for the customer of a charged call that was ended with "End call now", the sentence that
- * a report does not change the charge (`END_WORDS.thanksNoMoney`, worked out in report-form.ts).
- * It is put after the thank-you; every other report says nothing about money.
+ * a report does not change the charge (`END_WORDS.thanksNoMoney`, worked out in report-form.ts);
+ * after a report that someone else took the call, that the money waits or what becomes of money
+ * already taken (`STAND_IN_WORDS.thanks`). It is put after the thank-you; every other report says
+ * nothing about money.
  */
 export function reportNotice(outcome: { reference: number; block: ReportBlock; callsNotCancelled: number }, money: string | null = null): { notice: string; needsReceipt: boolean } {
   const said = reportSaid(outcome);

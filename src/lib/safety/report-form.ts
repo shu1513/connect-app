@@ -12,7 +12,19 @@ import { askBy } from "@/lib/refunds/requests";
 import { BLOCK_WORDS } from "./block-words";
 import { block, BlockError } from "./blocks";
 import { reportNotice } from "./report-words";
-import { createReport } from "./reports";
+import { createReport, REPORT_REASONS } from "./reports";
+import { mayReportStandIn } from "./stand-in";
+import { STAND_IN, STAND_IN_WORDS } from "./stand-in-words";
+
+/**
+ * The reasons the form offers this person from this place. "Someone else took my call" is offered only to the
+ * customer of a call he was in together with the host, from that call (plans/62-stand-in-hosts.md, part 1,
+ * decision 2). The server decides again when the report is sent.
+ */
+export async function reportReasonsFor(userId: string, context: string, contextId: string, now: Date): Promise<Array<{ key: string; label: string }>> {
+  const standIn = context === "call" && (await mayReportStandIn(userId, contextId, now));
+  return REPORT_REASONS.filter((reason) => reason.key !== STAND_IN || standIn).map((reason) => ({ key: reason.key, label: reason.label }));
+}
 
 /** Whether this call, one of this person's, was ended with the call's button ("End call now", or the earlier "End call and report"). False for anybody else's call. */
 export async function callWasStopped(userId: string, callId: string): Promise<boolean> {
@@ -67,7 +79,8 @@ export async function sendReportFor(reporterId: string, input: { context: string
   const outcome = await createReport({ reporterId, context: input.context, contextId: input.contextId, reason: input.reason, text: input.text, now });
   // The report is saved by now. If the extra sentence cannot be worked out, the thank-you goes without it: an
   // error here would read as "something went wrong", and people then report twice.
-  const money = input.context === "call" ? await moneyWordsFor(reporterId, input.contextId, now).catch(() => null) : null;
+  // (After "Someone else took my call" the money waits, or stays taken until staff decide: the thank-you says which.)
+  const money = outcome.standIn ? STAND_IN_WORDS.thanks(outcome.standIn) : input.context === "call" ? await moneyWordsFor(reporterId, input.contextId, now).catch(() => null) : null;
   const { notice, needsReceipt } = reportNotice(outcome, money);
   return { notice, receipt: needsReceipt ? `/report/saved/${outcome.reference}` : null, reference: outcome.reference };
 }

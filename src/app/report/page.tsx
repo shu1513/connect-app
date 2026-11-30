@@ -3,9 +3,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { readNotice } from "@/lib/notice";
 import { endedScreenFor } from "@/lib/call-page/ended";
-import { callStopState } from "@/lib/safety/report-form";
+import { callStopState, reportReasonsFor } from "@/lib/safety/report-form";
 import { REPORT_TEXT_MAX, REPORT_WORDS } from "@/lib/safety/report-words";
-import { REPORT_REASONS } from "@/lib/safety/reports";
 import { requireUser } from "@/lib/session";
 import { sendReport } from "./actions";
 import { SitePage } from "@/components/site-page";
@@ -23,9 +22,12 @@ export default async function ReportPage(props: PageProps<"/report">) {
   // Said only when true: the call really was ended with the button. And "has been ended for both" only once the
   // room is written down as closed; until then, "is being ended" (as in the phone app).
   const stop = context === "call" ? await callStopState(user.id, contextId) : "no";
-  // For the customer of a call that is charged: that a report does not change the charge (plans/57-a-report-is-not-about-money.md).
-  const ended = stop !== "no" ? await endedScreenFor(user.id, contextId, new Date()) : null;
+  // For the customer of a call that is charged: that a report does not change the charge (plans/57-a-report-is-not-about-money.md),
+  // with the one exception, where he may report that someone else took the call (plans/62-stand-in-hosts.md).
+  const ended = context === "call" ? await endedScreenFor(user.id, contextId, new Date()) : null;
   const money = ended && ended !== "not_ended" ? ended.report.money : null;
+  // The reasons depend on who asks and from where: "Someone else took my call" is only for the customer of a call he was in with the host.
+  const reasons = await reportReasonsFor(user.id, context, contextId, new Date());
   const field = "mt-1 w-full rounded border border-neutral-400 bg-transparent px-3 py-2";
 
   return (
@@ -56,7 +58,7 @@ export default async function ReportPage(props: PageProps<"/report">) {
             <option value="" disabled>
               {REPORT_WORDS.choose}
             </option>
-            {REPORT_REASONS.map((reason) => (
+            {reasons.map((reason) => (
               <option key={reason.key} value={reason.key}>
                 {reason.label}
               </option>

@@ -806,7 +806,8 @@ async function main() {
       const place = (id: string, number: number) => `${id}/${number}`;
       const form = await asApp(`/api/app/report?message=${encodeURIComponent(place(cReport, 2))}`, { jar: cory.jar });
       const formBody = form.json as AppReportForm;
-      check("the report form opens for a message, with the website's reasons, and names no rules page", form.status === 200 && formBody.rules === null && JSON.stringify(formBody.reasons) === JSON.stringify(REPORT_REASONS.map((one) => ({ key: one.key, label: one.label }))) && formBody.words === REPORT_WORDS.aboutPerson && !/rules/i.test(formBody.words) && keysOf(formBody) === "choose,danger,more,reasons,rules,send,stopped,textMax,title,what,words");
+      // ("Someone else took my call" is a reason for a call only: plans/62-stand-in-hosts.md, part 1.)
+      check("the report form opens for a message, with the website's reasons, and names no rules page", form.status === 200 && formBody.rules === null && JSON.stringify(formBody.reasons) === JSON.stringify(REPORT_REASONS.filter((one) => one.key !== "stand_in").map((one) => ({ key: one.key, label: one.label }))) && formBody.words === REPORT_WORDS.aboutPerson && !/rules/i.test(formBody.words) && keysOf(formBody) === "choose,danger,more,reasons,rules,send,stopped,textMax,title,what,words");
       const profileForm = (await asApp(`/api/app/report?profile=${rita.handle}`, { jar: cory.jar })).json as AppReportForm;
       const callForm = (await asApp(`/api/app/report?call=${first.callId}`, { jar: cory.jar })).json as AppReportForm;
       // The report form's reader as it was before this part: the rules sentence must be there, whole.

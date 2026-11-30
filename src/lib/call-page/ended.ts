@@ -14,6 +14,7 @@ import { ordinaryPayments } from "@/lib/payments/take";
 import { myRating, ratingStateOf } from "@/lib/ratings/ratings";
 import { BLOCK_WORDS } from "@/lib/safety/block-words";
 import { REPORT_WORDS } from "@/lib/safety/report-words";
+import { mayReportStandIn } from "@/lib/safety/stand-in";
 import { END_WORDS, endMoneyFor, reportIsNotMoneyFor } from "./end-words";
 
 export type EndedScreen = {
@@ -28,7 +29,7 @@ export type EndedScreen = {
   /** Who ended the call, and what that means for the money. */
   lines: string[];
   what: string;
-  /** `money`: for the customer of a call that is charged, that a report does not change the charge. Null for everyone else. */
+  /** `money`: for the customer of a call that is charged, that a report does not change the charge; with the one exception, where he may report that someone else took the call. Null for everyone else. */
   report: { label: string; what: string; money: string | null };
   /** `done`: the block stands; `doneWords` says so, and nothing more (whether every call still to come was cancelled is said when the block is made). */
   block: { label: string; what: string; done: boolean; doneWords: string };
@@ -88,6 +89,9 @@ export async function endedScreenFor(userId: string, callId: string, now: Date, 
       if (reportIsNotMoneyFor(role, call)) reportMoney = END_WORDS.reportNoMoney;
     }
   }
+  // The one exception (plans/62-stand-in-hosts.md, part 1, decision 10): the customer of a call with a price, who may
+  // report that someone else took it, is told that this one report makes the money wait. However the call ended.
+  if (role === "customer" && call.pricePer15Cents > 0 && (await mayReportStandIn(userId, call.id, now))) reportMoney = END_WORDS.reportNoMoneyBut;
   const blockDone = await hasBlocked(userId, otherId);
   const rating = await ratingStateOf(call, now);
   const rate = (rating === "open" || rating === "not_yet") && (await myRating(call.id, userId)) === null ? END_WORDS.rate(otherName, rating === "open") : null;
