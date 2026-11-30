@@ -1571,7 +1571,8 @@ async function main() {
 
       // Emails and messages.
       const toHim = await db.select().from(mail).where(and(inArray(mail.id, [...wipedMailIds]), sql`${mail.dedupeKey} like 'emptied:%'`));
-      const [aboutHim] = await db.select().from(mail).where(and(eq(mail.to, zoe.email), like(mail.subject, "%took back a request")));
+      // (Found by his own subject and by its key: the other email's subject ends in the same words.)
+      const [aboutHim] = await db.select().from(mail).where(or(eq(mail.subject, `${rex.name} took back a request`), eq(mail.dedupeKey, `taken_back:${declined.id}:host`)));
       const [aboutOther] = await db.select().from(mail).where(and(eq(mail.to, zoe.email), eq(mail.subject, "Somebody else took back a request")));
       check("the emails to his address are emptied (that each was sent, its kind and its date stay)", (await rowsOf(mail, eq(mail.to, rex.email))) === 1 && toHim.length > 0 && toHim.every((one) => one.to === "" && one.body === "" && one.subject === "" && one.sentAt !== null));
       check("Zoe's email that was filed under his request is emptied; her email about another customer with the same first name is untouched", aboutHim === undefined && aboutOther?.body === `Delcheck rex-other ${RUN} took back their request.`);
@@ -1674,10 +1675,10 @@ async function main() {
       check("when the refund has arrived his customer record is deleted at Stripe too, and the call's note is emptied", stripeAsked.includes(`cus_appdel${RUN}cal`) && (await rowsOf(schema.stripeCustomers, eq(schema.stripeCustomers.userId, cal.id))) === 0 && (await noteOf(calCall.bookingId)) === "");
 
       // An open bank dispute, for the customer of the payment.
-      const dan = await newPerson("dan");
+      const dan = await newPerson("dov"); // (section 8 has a "dan" already, and an address signs up once in a run)
       const danCall = await heldCall(zoe, dan, { share: 1238, note: "dan's note" });
       const danDispute = await openDispute(danCall.payment, zoe, dan);
-      await db.insert(schema.stripeCustomers).values({ userId: dan.id, stripeCustomerId: `cus_appdel${RUN}dan` });
+      await db.insert(schema.stripeCustomers).values({ userId: dan.id, stripeCustomerId: `cus_appdel${RUN}dov` });
       await deleteAsOwner(dan);
       await holds("an open bank dispute", dan, /bank dispute is not closed/, () => closeDispute(danDispute, "won"), {
         keptWords: "the proof that was sent is kept with it; a bank dispute does not keep his cards at Stripe",
