@@ -1787,6 +1787,23 @@ async function main() {
       await deleteAsOwner(ria);
       await holds("earnings sent to her that she has not been told about yet", ria, /the email that tells her so is not written yet/, () => db.update(schema.uncollectedTries).set({ toldAt: new Date() }).where(eq(schema.uncollectedTries.id, riasTry.id)));
 
+      // An email to somebody else that holds the link to her page and still waits to be sent: it can only be found by
+      // her handle, so the handle is not replaced before that email is out.
+      const uli = await newPerson("uli");
+      const uliPage = await asHost(uli, "Uli");
+      await deleteAsOwner(uli);
+      await sendAll();
+      const linkKey = `appdel-link:${randomUUID()}`;
+      await db.transaction((tx) => queueEmail(tx, { to: payer.email, subject: "A host you follow", text: `Her page: ${BASE}/h/${uliPage.handle}\n`, key: linkKey }));
+      await noteMails();
+      await wipeRound(uli, WIPE_FROM_DAYS);
+      const handleOf = async (who: { id: string }) => (await db.select({ handle: schema.hostProfiles.handle }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, who.id)))[0].handle;
+      check("an email to somebody else with the link to her page is still waiting: it is left whole, her handle is kept for it, and nothing says \"finished\"", (await db.select().from(mail).where(eq(mail.dedupeKey, linkKey)))[0]?.body.includes(uliPage.handle) === true && (await handleOf(uli)) === uliPage.handle && (await userOf(uli)).wipedAt !== null && (await userOf(uli)).wipeFinishedAt === null);
+      await sendAll();
+      await wipeRound(uli, WIPE_FROM_DAYS + 1);
+      check("once it is sent, the next round finds it by the link, empties it, replaces her handle, and finishes", (await rowsOf(mail, eq(mail.dedupeKey, linkKey))) === 0 && (await handleOf(uli)).startsWith("deleted_") && (await userOf(uli)).wipeFinishedAt !== null);
+      madeUp.push((await userOf(uli)).email);
+
       // A line on the founder's list "Owed by hand" that names the person.
       const lou = await newPerson("lou");
       await db.transaction((tx) => Owed.writeOwedByHand(tx, { personId: lou.id, reason: "refund_failed", amountCents: 300, event: `appdel-${RUN}-lou` }));
@@ -1962,7 +1979,7 @@ async function main() {
         await db.delete(schema.stripeEvents).where(inArray(schema.stripeEvents.id, [eventId, waitingId]));
       }
     }
-    console.log("   Part 19c, not tried by this tool: an \"Owed by hand\" line written in the very moment a removal finishes (the last step asks again with the person's row held); a dispute over one month of several, or one payment of a monthly contribution (each keeps its own records only); the emails about an offer of less time (their keys now carry the membership's number); a lost dispute over two paid shares of one month (the helper's own selection is asked for each share, as for one); a contribution's or a tip's payment that is not settled at Stripe; the helper's own retry of a saved Stripe message; and the pictures on the phones. A wipe stopped halfway is one database step, so it happens whole or not at all.");
+    console.log("   Part 19c, not tried by this tool: a bank dispute or an \"Owed by hand\" line recorded in the very moment a removal finishes (the last step reads what is open again with the person's row held); a take-back written between the wipe's two looks (the look for a missing one comes first); member time given back from a month a lost dispute froze, whose pay-back can never be sent (it holds nothing); a dispute over one month of several, or one payment of a monthly contribution (each keeps its own records only); the emails about an offer of less time (their keys now carry the membership's number); a lost dispute over two paid shares of one month (the helper's own selection is asked for each share, as for one); a contribution's or a tip's payment that is not settled at Stripe; the helper's own retry of a saved Stripe message; and the pictures on the phones. A wipe stopped halfway is one database step, so it happens whole or not at all.");
 
     // ----------------------------------------------------------------------
     console.log("\n12. What no answer of this run holds");

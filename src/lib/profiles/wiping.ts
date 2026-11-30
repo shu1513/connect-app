@@ -232,15 +232,27 @@ async function casesOf(file: PersonFile, now: Date): Promise<OpenCase[]> {
     const about = dispute.paymentId ? file.aboutPayment.get(dispute.paymentId) : dispute.monthId ? file.aboutMonth.get(dispute.monthId) : file.aboutContributionPayment.get(dispute.contributionPaymentId!);
     add("a bank dispute is not closed", about, dispute.hostId === me ? { hostDispute: true } : {});
   }
+  // What the helper's own pass still has to write down (takeback.ts): its selections are asked, and nothing else.
+  // Asked BEFORE the take-backs that are written are read, below: a take-back the pass writes in between is then
+  // either still missing here, or already there for the second look. The other order could miss it in both.
+  const refundIds = paymentIds.length > 0 ? (await db.select({ id: s.refunds.id }).from(s.refunds).where(inArray(s.refunds.paymentId, paymentIds))).map((refund) => refund.id) : [];
+  for (const left of await leftForThePass({ disputeIds: file.disputes.map((dispute) => dispute.id), refundIds })) {
+    // A member's time given back after the host collected, on a month a lost bank dispute froze for good: its
+    // pay-back to the member's card is owed and can never be sent, so the pass never looks at this refund, and it
+    // would stay on the list for ever. It is over for this, like the frozen month itself: nothing more is paid.
+    const monthId = left.refundId ? (file.payments.find((payment) => payment.id === left.paymentId)?.monthId ?? null) : null;
+    if (left.refundId && monthId !== null && frozenForGood.has(monthId)) {
+      const [payBack] = await db.select({ status: s.membershipRefunds.status }).from(s.membershipRefunds).where(eq(s.membershipRefunds.sourceKey, `giveback:${left.refundId}`));
+      if (payBack?.status === "owed") continue;
+    }
+    add(left.why, file.aboutPayment.get(left.paymentId));
+  }
   // (For both people of the payment: the customer's too, whose refund or dispute it came from. Her notice email
   // is filed under this payment, and her 14 days are counted from its delivery; the screen says "a payment you
   // were part of".)
   for (const debt of await db.select({ paymentId: s.hostDebts.paymentId }).from(s.hostDebts).where(and(inArray(s.hostDebts.paymentId, paymentIds), inArray(s.hostDebts.status, DEBT_NOT_OVER)))) {
     add("money the host owes back for a payment is not settled", file.aboutPayment.get(debt.paymentId));
   }
-  // What the helper's own pass still has to write down (takeback.ts): its selections are asked, and nothing else.
-  const refundIds = paymentIds.length > 0 ? (await db.select({ id: s.refunds.id }).from(s.refunds).where(inArray(s.refunds.paymentId, paymentIds))).map((refund) => refund.id) : [];
-  for (const left of await leftForThePass({ disputeIds: file.disputes.map((dispute) => dispute.id), refundIds })) add(left.why, file.aboutPayment.get(left.paymentId));
 
   // ---- A refund request that is not decided: judged as the founder's own list judges it. One on a call for which
   // nothing was charged in the end (a hold let go after a review) needs no answer, and holds nothing.
@@ -316,6 +328,12 @@ function filedUnder(key: AnyColumn, numbers: string[]): SQL {
   return sql`exists (select 1 from regexp_split_to_table(${key}, ':') as part where part = any(string_to_array(${numbers.join(",")}, ',')))`;
 }
 
+/** The handle a host's page gets in place of her own. Her own is kept only while an email that holds the link to her page still waits to be sent. */
+const MADE_UP_HANDLE = /^deleted_[0-9a-f]{32}$/;
+/** A host's own handle, while her page still has it. (A handle is small letters, numbers and underscores, so it can stand in a pattern as it is.) */
+const ownHandle = (profile: { handle: string } | undefined): string | null => (profile && !MADE_UP_HANDLE.test(profile.handle) ? profile.handle : null);
+const linkTo = (handle: string): SQL => sql`${schema.emailOutbox.body} ~ ${`/h/${handle}([^a-z0-9_]|$)`}`;
+
 /** The emails to this person or about them: to their address, filed under one of their numbers, or holding their address or the link to their page. */
 function emailsOf(numbers: string[], address: string, handle: string | null): SQL | undefined {
   const mail = schema.emailOutbox;
@@ -324,8 +342,7 @@ function emailsOf(numbers: string[], address: string, handle: string | null): SQ
     filedUnder(mail.dedupeKey, numbers),
     // The whole address, never a part of a longer one ("al@example.com" inside "paul@example.com").
     sql`lower(${mail.body}) ~ ${`(^|[^a-z0-9._%+-])${address.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}($|[^a-z0-9.-]|\\.($|[^a-z0-9]))`}`,
-    // (A handle is small letters, numbers and underscores, so it can stand in a pattern as it is.)
-    handle ? sql`${mail.body} ~ ${`/h/${handle}([^a-z0-9_]|$)`}` : undefined,
+    handle ? linkTo(handle) : undefined,
   );
 }
 const WAITING = ["queued", "sending"];
@@ -356,10 +373,13 @@ async function removeInStep(tx: Tx, file: PersonFile, cases: OpenCase[], now: Da
   const address = person.email.trim().toLowerCase();
   const numbers = file.filed.map((one) => one.number);
   const ofAnOpenCase = file.filed.filter((one) => one.about !== null && held.has(one.about)).map((one) => one.number);
-  // (The link to their page is looked for at the first round only: after it the handle is a made-up one.)
-  const theirs = emailsOf(numbers, address, profile && person.wipedAt === null ? profile.handle : null);
+  const handle = ownHandle(profile);
+  const theirs = emailsOf(numbers, address, handle);
   await tx.update(mail).set(emptiedEmail()).where(and(inArray(mail.status, ["sent", "failed"]), notEmptiedYet(), theirs, sql`not ${filedUnder(mail.dedupeKey, ofAnOpenCase)}`));
   const [{ waitingEmails }] = await tx.select({ waitingEmails: count() }).from(mail).where(and(inArray(mail.status, WAITING), theirs));
+  // An email that holds the link to her page and still waits to be sent can only be found by her handle. So the
+  // handle is replaced in the first round in which no such email waits (normally the very first), and not before.
+  const [{ linkWaiting }] = handle ? await tx.select({ linkWaiting: count() }).from(mail).where(and(inArray(mail.status, WAITING), linkTo(handle))) : [{ linkWaiting: 0 }];
 
   // ---- Messages "From Connect". One to somebody else that is filed under a record of this person (a host's
   // take-back notice names the customer) is found by its own key, also when its email was emptied by age long ago,
@@ -463,15 +483,18 @@ async function removeInStep(tx: Tx, file: PersonFile, cases: OpenCase[], now: Da
 
   // ---- The host page. Her country stays: her payout account at Stripe is tied to it, and money may still be sent
   // to her. Her shown name stays while a bank dispute over a payment of hers is open, because the proof names her
-  // by it; everything else on the row goes at the first round.
+  // by it; everything else on the row goes at the first round (the handle: see above).
   if (person.wipedAt === null) {
     // (Her settings row stays, emptied: it holds the reference to her payout account at Stripe, which stays open.)
     await tx.update(s.hostSettings).set({ freeCancelMinutes: 0, verifiedOnly: false, updatedAt: now }).where(eq(s.hostSettings.userId, me));
-    const madeUp = randomUUID().replace(/-/g, "");
     await tx
       .update(s.hostProfiles)
-      .set({ handle: `deleted_${madeUp}`, handleKey: `deleted${madeUp}`, about: "", pricePer15Cents: 0, topPricePer15Cents: null, hidden: true, languages: [], sellerKind: null, decidedReason: null, updatedAt: now })
+      .set({ about: "", pricePer15Cents: 0, topPricePer15Cents: null, hidden: true, languages: [], sellerKind: null, decidedReason: null, updatedAt: now })
       .where(eq(s.hostProfiles.userId, me));
+  }
+  if (handle && linkWaiting === 0) {
+    const madeUp = randomUUID().replace(/-/g, "");
+    await tx.update(s.hostProfiles).set({ handle: `deleted_${madeUp}`, handleKey: `deleted${madeUp}`, updatedAt: now }).where(eq(s.hostProfiles.userId, me));
   }
   if (!cases.some((one) => one.hostDispute)) await tx.update(s.hostProfiles).set({ displayName: DELETED_NAME, updatedAt: now }).where(and(eq(s.hostProfiles.userId, me), ne(s.hostProfiles.displayName, DELETED_NAME)));
 
@@ -612,10 +635,11 @@ export async function wipe(userId: string, now: Date, outside: Outside = atStrip
     // A customer record that is back (it should never be) holds everything: the next round deals with it.
     const [customer] = await tx.select({ userId: schema.stripeCustomers.userId }).from(schema.stripeCustomers).where(eq(schema.stripeCustomers.userId, userId)).limit(1);
     if (customer) return false;
-    // Asked again here, with the person's row held: a line "Owed by hand" that was written for them while Stripe was
-    // being asked keeps their name and address. (Writing such a line waits for this row, so it is either seen here
-    // or written after this step.)
-    if ((await openOwedByHandOf(userId, tx)).length > 0) return false;
+    // What is open is read again here, with the person's row held: a bank dispute, a line "Owed by hand" or anything
+    // else that was recorded for them since the first look (Stripe was being asked in between) keeps their name and
+    // address, and the next round deals with it. A record that names the person waits for this row before it can
+    // be written, so it is either seen here or written after this step, as one that arrives after the removal.
+    if ((await casesOf(await fileOf(tx, userId), now)).length > 0) return false;
     // A made-up address that no email can reach, different each time: the real one can sign up again one day.
     await tx.update(schema.user).set({ name: DELETED_NAME, email: `deleted-${randomUUID()}@deleted.invalid`, wipeFinishedAt: now, updatedAt: now }).where(eq(schema.user.id, userId));
     await queueEmail(tx, { to: fresh.email, ...removedEmail({ reference: userId, supportEmail: SUPPORT_EMAIL }), key: `${LAST_EMAIL_KEY}${userId}` });
@@ -671,7 +695,8 @@ export async function removalState(person: { id: string; deletedByOwnerAt: Date;
   const reasons = [...new Set(cases.map((one) => one.why))];
   const [row] = await db.select({ email: schema.user.email }).from(schema.user).where(eq(schema.user.id, person.id));
   if (row) {
-    const [{ waiting }] = await db.select({ waiting: count() }).from(schema.emailOutbox).where(and(inArray(schema.emailOutbox.status, WAITING), emailsOf(file.filed.map((one) => one.number), row.email.trim().toLowerCase(), null)));
+    const [profile] = await db.select({ handle: schema.hostProfiles.handle }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, person.id));
+    const [{ waiting }] = await db.select({ waiting: count() }).from(schema.emailOutbox).where(and(inArray(schema.emailOutbox.status, WAITING), emailsOf(file.filed.map((one) => one.number), row.email.trim().toLowerCase(), ownHandle(profile))));
     if (waiting > 0) reasons.push("an email to this person or about them is still waiting to be sent");
   }
   // Once the first round has run, a reference to Stripe that is still there without a case that keeps it holds the end.

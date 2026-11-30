@@ -627,13 +627,17 @@ async function refundsToUndo(only?: Only): Promise<Array<{ id: string; paymentId
  * pass still has to write down about these disputes and refunds, said by the pass's own selections and by nothing
  * else. Each line names the share's payment. While a payment is on this list, what follows from it (a take-back, a
  * line "owed by hand") may still have to reach the two people of that payment, so their details are kept.
+ *
+ * One line can stay on this list for good: a member's time given back after the host collected, whose pay-back to
+ * the member's card can never be sent because a lost bank dispute froze its month (`refundStands` waits for that
+ * pay-back, so the pass never looks at the refund). The wipe leaves that one out by itself (profiles/wiping.ts).
  */
-export async function leftForThePass(only: Only): Promise<Array<{ paymentId: string; why: string }>> {
-  const left: Array<{ paymentId: string; why: string }> = [];
+export async function leftForThePass(only: Only): Promise<Array<{ paymentId: string; why: string; /** For a refund the pass has not looked at yet: that refund. */ refundId?: string }>> {
+  const left: Array<{ paymentId: string; why: string; refundId?: string }> = [];
   for (const { paymentId } of await sharesWithoutRow(only)) left.push({ paymentId, why: "a bank dispute was lost, and what the host owes back for it is not worked out yet" });
   const unlooked = await refundsWithoutRow(only);
   if (unlooked.length > 0) {
-    for (const refund of await db.select({ paymentId: schema.refunds.paymentId }).from(schema.refunds).where(inArray(schema.refunds.id, unlooked))) left.push({ paymentId: refund.paymentId, why: "a refund was given after the host had collected, and what she owes back for it is not worked out yet" });
+    for (const refund of await db.select({ id: schema.refunds.id, paymentId: schema.refunds.paymentId }).from(schema.refunds).where(inArray(schema.refunds.id, unlooked))) left.push({ paymentId: refund.paymentId, refundId: refund.id, why: "a refund was given after the host had collected, and what she owes back for it is not worked out yet" });
   }
   for (const { debt } of await changedToSettle(only)) left.push({ paymentId: debt.paymentId, why: "a bank changed its decision on a dispute, and the take-back for it is not put right yet" });
   for (const refund of await refundsToUndo(only)) left.push({ paymentId: refund.paymentId, why: "a refund failed at Stripe after all and is not undone in the books yet" });

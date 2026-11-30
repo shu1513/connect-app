@@ -552,7 +552,12 @@ stated exception; the smaller fix is to find the booking emails by the booking's
    reference once Stripe has confirmed. If Stripe does not answer, the references are still
    there and the next round tries again. Only when none is left does one database step
    empty what remains, write "finished", and queue the last email, once. Two fields mark
-   it: `wiped_at` (the first pass ran) and `wipe_finished_at` (everything ran). And the
+   it: `wiped_at` (the first pass ran) and `wipe_finished_at` (everything ran).
+   *(Changed on 30 November 2026, after Astra's look at the code: for the ID check's
+   pictures the last step waits only until Stripe has taken the request, not until Stripe
+   has finished, which can take days. The name and the address go then; our row with
+   Stripe's reference stays and a later round removes it. The saved cards are still
+   confirmed gone first.)* And the
    helper that finishes an old ID check (`src/lib/safety/identity.ts`) saves no name for an
    account that carries the mark "deleted by its owner", so a name cannot come back.
 4. *The bank proof is changed where it is written, not only where it is read.* The
@@ -581,7 +586,13 @@ stated exception; the smaller fix is to find the booking emails by the booking's
 9. *The words on part 19's screen* (in place of the three above): "Within 30 days we remove
    your name, your email address, your photo, your sign-ins and what you wrote." "If money
    of yours or a bank dispute is still open then, we keep your name, your email address and
-   the records of that payment until it is closed, and remove the rest." "Records of calls
+   the records of that payment until it is closed, and remove the rest." *(Changed on 30
+   November 2026, after Astra's look at the code. The sentence as built: "If a payment you
+   were part of still has something open then (money on its way, a bank dispute, or money
+   owed back after a refund), we keep your name, your email address and the records of that
+   payment until it is closed, and remove the rest." A host's take-back after a customer's
+   refund keeps that customer's name and address too, and "money of yours" did not say
+   so.)* "Records of calls
    and payments are kept without your name. Reports, and a picture we had to remove and
    report, are kept for as long as the privacy page says." "Your saved cards are removed at
    Stripe. A payout account at Stripe stays open, so that money can still reach you." "An
@@ -643,7 +654,11 @@ above, this wins.**
      amount on the list "Owed by hand" counts as open for the person it is owed to.
    - `wiped_at` says the first round has run. **`wipe_finished_at` is written only when
      nothing at all is kept for a case any more** and Stripe has confirmed (point 2). The
-     last email goes out with it, once.
+     last email goes out with it, once. *(Changed on 30 November 2026, after Astra's look
+     at the code: "Stripe has confirmed" now means the saved cards are confirmed gone and
+     Stripe has taken the request for every ID check; see the note at point 3 of the first
+     revision. And, after CodeRabbit's review: what is open is read a second time inside
+     that last step, with the account's row held.)*
 2. *What is asked of Stripe, when, and how it is known to be done.*
    - **The ID check's pictures: on day 30, always.** No case needs them. Stripe can accept
      the request and remove the pictures later. So each round asks Stripe how the check

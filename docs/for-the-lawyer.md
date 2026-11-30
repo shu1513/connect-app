@@ -1244,7 +1244,10 @@ yet.
   on whose delivery her 14 days are counted. **Is keeping the customer's details for the
   host's take-back on his payment acceptable with that sentence, or must the rule change?**
 - A membership month that a lost bank dispute froze for good does not count as open: the bank
-  took the payment back and nothing more is paid. **Right?**
+  took the payment back and nothing more is paid. The same holds for member time a host gave
+  back from such a month after she had collected: its pay-back to the member's card can never
+  be sent, so it keeps neither person's details (the founder's decision, 30 November 2026).
+  **Right?**
 
 **What is kept whatever is open, for a time the privacy page names.** (1) Records of calls and
 payments, without the name: the rows stay and point to an emptied account ("A deleted
