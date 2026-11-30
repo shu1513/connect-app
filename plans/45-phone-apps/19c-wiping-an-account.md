@@ -504,3 +504,116 @@ after a wipe goes without the customer's name. Are both acceptable?
    Is that acceptable, or does the part wait?
 4. An email to another person that names the deleted one only by name ("Ben cancelled the
    call") stays until its two years are over. Is that enough?
+
+### Revised after Astra's check (30 November 2026)
+
+**Where this revision and the text above disagree, the revision wins.** The migration has
+two columns now (point 3).
+
+**Astra's answers to the four questions.** (1) All or nothing: **no.** An open $40 may
+delay the removal of what is needed to pay it; the rest goes on schedule. (2) Ratings: keep
+the rows and their places, stars included; the wipe must cause no second change to anyone's
+shown average. (3) Building before the lawyer has answered: yes, behind the switch that is
+off. (4) Emails that name the person only by name: two years is only defensible as a
+stated exception; the smaller fix is to find the booking emails by the booking's number.
+
+**What changes, point by point.**
+
+1. *Two passes in place of "all or nothing".* Maya deleted her account, and $40 is owed to
+   her that cannot be sent because her payout account was never finished.
+   - **The first pass, 30 days after the deletion, always.** Everything the list above
+     deletes or empties goes now: her sign-ins and password, her host page, her follows,
+     her notes, the messages she wrote, and the rest.
+   - **Kept while a case of hers is open, and only this:** her name and email address on
+     the account's row; the records of the payment or call the case is about (the booking
+     note, the refund texts, the time in the call, the proof sent to a bank); the emails
+     that belong to the case, with their delivery records; and Stripe's references.
+     `stillOpenFor` gives each open case with the payment it is about, so the first pass
+     knows what to leave. Open cases are the kinds listed above, with two changes from
+     part 19b: **any** unsent cent of hers counts, and so does an amount owed by hand that
+     is not yet recorded as "settled by hand".
+   - **The last step, when nothing is open any more:** the name and address are emptied,
+     what was kept for the case is emptied, Stripe is asked (point 3), and the last email
+     goes out. With nothing open on day 30, both passes happen in the same round.
+2. *Kept under a rule of the privacy page, whatever is open, and said before the press:*
+   - **A picture that was removed and reported** (a host's photo, or a diary picture), with
+     its stored bytes, the post as it was when it was locked, and its report. Corrected:
+     "its posts and pictures are deleted" above would have destroyed this. A locked picture
+     is never touched by either pass.
+   - **Reports, by or about the person, with what they captured at the time,** which can
+     include a booking note. Kept with the report for the report's time (the privacy page
+     proposes 3 years).
+   - **Your record of actions, with any words typed into it:** the same time.
+   - **"Do not email this address".**
+   These, and the money records, are the lines the search in "How it is tried" allows.
+3. *Stripe is asked before anything says "done".* The order of the last step: first the
+   calls to Stripe, one for the customer record with its cards and one for each ID check's
+   pictures. Each can be repeated safely, and each is ticked off by removing its own
+   reference once Stripe has confirmed. If Stripe does not answer, the references are still
+   there and the next round tries again. Only when none is left does one database step
+   empty what remains, write "finished", and queue the last email, once. Two fields mark
+   it: `wiped_at` (the first pass ran) and `wipe_finished_at` (everything ran). And the
+   helper that finishes an old ID check (`src/lib/safety/identity.ts`) saves no name for an
+   account that carries the mark "deleted by its owner", so a name cannot come back.
+4. *The bank proof is changed where it is written, not only where it is read.* The
+   customer's name and address are put into the letter and into Stripe's named fields in
+   `src/lib/disputes/proof.ts` (`opening`, `customer_name`, `customer_email_address`). The
+   wiped state is carried from `gatherFacts` through both: for a wiped customer the two
+   named fields are left out and the letter says the sentence about the deleted account;
+   for a wiped host the letter says "the host". "A deleted account" never stands where a
+   name belongs.
+5. *The yearly clean-up of refund texts is put right after all* (the plan's decision 6;
+   point 5 above is withdrawn). It runs by itself and clears the texts of a request that
+   is still open, which waiting with the wipe does not stop. `forgetOldRequests` leaves a
+   request alone while it is not decided or while a bank dispute about that call is open,
+   and `refunds-check` changes as the plan's "How it is tried" already says.
+6. *Raw copies of what Stripe sent* (`stripe_events`) hold whole messages, and nothing
+   removes them today. One more clean-up by age in `src/lib/retention.ts`, for everyone:
+   90 days after a message was handled its text is emptied; its number and kind stay, so a
+   repeat is still recognised. The 90 is the builder's number, for the lawyer.
+7. *Booking emails to the other person are found by the booking's number.* "Ben cancelled
+   their call" went to Maya under a key with the booking's number in it
+   (`src/lib/booking/emails.ts`). So the first pass also empties, once they are sent, the
+   emails whose key holds the number of one of Ben's requests or calls. No email is ever
+   searched for a first name. Question 4's exception is no longer needed for these.
+8. *Ratings stand as planned:* no row is touched, so the wipe moves nobody's average a
+   second time. Checked for a host before the deletion, after it, and after the wipe.
+9. *The words on part 19's screen* (in place of the three above): "Within 30 days we remove
+   your name, your email address, your photo, your sign-ins and what you wrote." "If money
+   of yours or a bank dispute is still open then, we keep your name, your email address and
+   the records of that payment until it is closed, and remove the rest." "Records of calls
+   and payments are kept without your name. Reports, and a picture we had to remove and
+   report, are kept for as long as the privacy page says." "Your saved cards are removed at
+   Stripe. A payout account at Stripe stays open, so that money can still reach you." "An
+   email tells you when your details are removed." The last email is that one: "Your
+   details have been removed from Connect", not a second "deleted".
+
+**Before the switch is turned on** (Astra's list; none of it stops the build): the
+lawyer's word on the proof for a dispute that arrives after a wipe; who carries a debt that
+begins after a wipe (part 19b, "For the founder to decide"); the times in the privacy page
+that are still proposals; and what follows a person who comes back with the same address.
+On that last one Astra adds two facts: the draft Terms forbid getting round a pause or a
+block, and a stop on new payments is tied to the old account, so a new account sheds it.
+Decision 3a keeps that open for you and the lawyer; nothing is built for it here.
+
+**What changes in "How it is tried".**
+
+- *Two passes:* Maya with $40 that cannot be sent. On day 31 her sign-ins, host page,
+  follows, notes and messages are gone; her name, her address and that payment's records
+  are still there, and nothing else of hers. When the money is sent, or recorded as settled
+  by hand, the next round empties the rest and sends the last email. The same for a debt
+  that is "told" and for an open bank dispute.
+- *Locked evidence:* a diary picture and a host photo locked for a report are whole after
+  both passes, bytes included, with the post as it was and the report.
+- *Stripe down:* the last step with Stripe not answering: nothing says "finished", no email
+  goes out, the references are still there; the next round finishes it and sends one email.
+  An old ID check finished by the helper afterwards saves no name.
+- *The proof:* a dispute after the wipe, for a wiped customer and for a wiped host: no name,
+  no address, neither of the two named fields, the sentence is there, and "A deleted
+  account" is nowhere in what is sent.
+- *The clean-ups:* an open refund request older than a year keeps its texts and loses them
+  when it is closed (`refunds-check`, changed as the plan says); a raw copy from Stripe is
+  emptied after 90 days and its repeat is still ignored.
+- *Booking emails:* Maya's "Ben cancelled their call" is emptied once sent; an email of
+  Maya's about another customer called Ben is untouched.
+- *The search* allows exactly the lines of point 2 and the money records, and nothing else.

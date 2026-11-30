@@ -361,3 +361,95 @@ after a deletion; is that covered by the Host Agreement's words about collecting
    arrived) be built first?
 3. Her payout account at Stripe is left open; you can close it in Stripe's own pages. Is
    that enough, or must the app close it when nothing is owed either way?
+
+### Revised after Astra's check (30 November 2026)
+
+**Where this revision and the text above disagree, the revision wins.** Still no migration.
+
+**Astra's answers to the three questions.** (1) The usual charge: **no.** The Host
+Agreement (7.7) says "If your account is closed, we send what is due to your payout account
+without the collection charge." (2) Objections: an email to support is a fit way, and your
+button for it already exists; what counts is when the email arrived. (3) The payout account
+at Stripe: leave it open; closing it by hand later is enough.
+
+**What changes, point by point.**
+
+1. *Maya gets every cent, with no charge.* She deletes with $29.36 ready: $29.36 is sent,
+   not $29.11. Had only 20 cents been ready, the 20 cents would be sent. Points 2 of the
+   list above and question 1 are withdrawn. The build:
+   - `collectionAmounts` in `src/lib/payments/pricing.ts` gets one option, "no charge":
+     every share is sent whole, the charge on each is zero, and any total above zero
+     counts.
+   - A collection can ask for it (`CollectionInput`), and `acceptCollection` follows it
+     through, also where it refuses "not more than the collection charge" today.
+   - The helper's collection for a host who deleted her account asks for it. Everything
+     else of a collection is unchanged: her lock, the collection's number, the 24 hours,
+     the following of each transfer. The books then show no charge on these transfers.
+   - Money Stripe cannot take (no working payout account) stays in the books as owed to
+     her and on your list "money not yet collected", and part 19c keeps what is needed to
+     reach her.
+   The same decision is used everywhere: the screen's sentence becomes "What you leave is
+   sent to your payout account at Stripe by itself once it is ready, without the collection
+   charge."; the email names no charge; and part 19c counts any unsent cent as open.
+2. *Her objection by email, with the time it arrived.* Corrected: your way to enter an
+   objection exists ("Hold it: the host objected", on a debt's page and on a dispute's
+   page; `holdDebt`). It stamps the moment you press. Maya writes on day 13, you read it on
+   day 15. So the form gets a field for the day and time her email arrived (typed in your
+   time zone, as on the form "I have made the report"), and that moment is stored as the
+   objection's. Three things follow:
+   - It works for as long as the debt only has its notice, also after day 14: the 14 days
+     are the earliest day of taking, counted from the notice's confirmed arrival, not the
+     end of her right to object.
+   - If the money was already taken when you read her email, and her email arrived before
+     the taking began, you enter it all the same. The debt then shows "taken after an
+     objection made in time: to look at, and to give back by hand if she is right", and
+     stays open until its outcome is recorded (point 3).
+   - Part 19's screen and email tell every host: "After deleting you can still tell us that
+     you think a take-back is wrong: write to [support address] from the account's email
+     address."
+3. *Money owed by hand, in either direction, stays open until its outcome is recorded.*
+   Three kinds exist in the code today, and for each the app only tells you to act: money
+   taken from her on top of what she owed (`overpaidCents`); money taken after an objection
+   made in time (point 2); and a refund to a customer that failed after Connect had counted
+   it as paid (`undoFailedRefund`), which can leave Ben without his refund and Maya having
+   paid her share back. An ended debt or a sent email proves nobody was paid. So there is
+   one small record, "settled by hand", with a button on the debt's page and a note (the
+   way a 14-day request is settled by hand today). Until it is pressed, the amount shows
+   as open on your debts list, and part 19c keeps what the case needs. Once it is pressed
+   the page says "settled by hand on [day]", which is what you look at before paying
+   anyone. The app moves no money for these.
+4. *The helper's collection for a deletion waits for every collection of hers that has no
+   answer,* however old. The 12-month collection's own test (`recentUnanswered`) leaves
+   out ones older than 12 months on purpose; a deletion's does not.
+5. *The email says "sent" only for what Stripe confirmed.* It uses the existing sentences
+   for sent, not sent and still being checked, opens with "You deleted your Connect
+   account. This is about earnings you had not collected.", and has no line asking her to
+   sign in.
+6. *The payout account at Stripe stays open, and the words say so.* The screen and the
+   emails keep two things apart: "Your saved cards are removed at Stripe." and "A payout
+   account at Stripe stays open, so that money can still reach you."
+
+**For the founder to decide** (the build goes ahead with the recommendation in each):
+
+- **A debt that first begins after her details are wiped.** A customer's bank disputes an
+  old payment of Maya's two months after her wipe, and wins. The notice cannot reach her,
+  so nothing is taken by itself, and you are told. *Option 1 (recommended):* Connect
+  carries that loss; you call the take-back off on its page, and nothing of hers is kept
+  "just in case". *Option 2:* keep her email address apart, for this use only and for a
+  limited time, so that she can still be reached. That is a kept detail the privacy page
+  would have to name, and a question for the lawyer. Nothing is built for option 2.
+- **Your own "final collection" for an account you closed.** The Host Agreement's sentence
+  is about every closed account, and your button takes the 25 cents today. *Option 1
+  (recommended):* it asks for "no charge" too: one line, and one expectation in
+  `payments-check`. *Option 2:* leave it, and it stays a known difference from the
+  agreement.
+
+**What changes in "How it is tried".** In `scripts/app-delete-check.ts`: a share of $29.36
+is sent whole, and the books show no charge; 20 cents are sent; a collection of hers from
+13 months ago without its answer stops a new one; an open host's own press still costs 25
+cents; the email for a transfer still being checked does not say "sent"; an objection
+entered with an arrival time on day 13, read on day 15, with the money taken on day 14, is
+shown as "taken after an objection made in time" and is open until "settled by hand"; an
+objection entered on day 16 for a debt that still only has its notice holds it; money taken
+on top, and a refund that failed late, each stay open on the list until "settled by hand".
+`payments-check` changes in the one line of the final collection, if you choose option 1.

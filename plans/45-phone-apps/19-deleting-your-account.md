@@ -550,3 +550,89 @@ the wording to keep?
    on if a rule stops it.
 4. On the website, an account made with Google must set a password before it can delete. Is
    that acceptable for the page Google asks for, or must the emailed link be built?
+
+### Revised after Astra's check (30 November 2026)
+
+Astra: "not ready" for the three parts together, and "reusing `closeAccount` is the right
+foundation". **Where this revision and the text above disagree, the revision wins.**
+
+**Astra's answers to the four questions, all followed.** (1) Free cancellation: yes, the
+Terms (24.1) cover it. (2) A call under way: the person is put out, and is told so before
+the press. (3) The 14 days: a sentence and the way to the membership's page, the member's
+own choice; a host's deletion never asks in her members' names. (4) An account made with
+Google: "Forgot password" is the way to a password; no emailed link.
+
+**What changes, point by point.**
+
+1. *The account that is deleted is always the one that is signed in.* Ben is signed in.
+   Neither the website's form nor the phone's request has any field that could name Maya:
+   the page, the press and both app addresses take the person from the server's own reading
+   of who is signed in, and `whatDeletingDoes` and `deleteOwnAccount` are only ever called
+   with that. On the server every press checks, for that person: the switch, the tick, the
+   password, the code (point 2) and the limit of wrong tries. The admin's refusal stays
+   inside `closeAccount`.
+2. *A second step is asked for when the account has one.* Point 7 above was wrong: the
+   form for setting it up is on an admin page, but the login library offers it to anyone,
+   so any account can have `twoFactorEnabled`. Then the screen also asks for a code from
+   the authenticator app (one more field in the answer, `codeLabel`, there only then), and
+   the code is checked by the login library's own check. A wrong code counts toward the
+   same five tries. If the library turns out to have no check of a code for someone who is
+   already signed in, such an account reads "To delete this account, write to
+   [support address] from the account's email address." and that is said in "As built".
+3. *Someone who has not accepted the newest Terms can still delete.* Ben comes back only to
+   delete, after the Terms changed. The gate "member" would send him to accept them first.
+   So both app addresses are for **"confirmed"** (signed in, email address confirmed), and
+   the website's page has the same gate of its own. That also lets in someone who
+   confirmed their address and never finished the "18 and terms" step. A paused account
+   still gets in. The "18 and terms" step, on the website and in the app, gets the link
+   "Delete my account" while the switch is on. An account that staff already closed cannot
+   sign in; for it the way stays an email to support.
+4. *The 14 days are asked of `ownFourteenDays`,* as the membership's own page does, not of
+   `fourteenDayCase` (which would still say yes on day 20). Three cases, for Ben's own
+   memberships only:
+   - his button is open: "You can still cancel Maya's membership within 14 days, until
+     [day]. If you want that, do it first, on the membership's page.", with the way there;
+   - a request of his is on record and a rule stops it: the sentence the membership's page
+     says about that, and "Deleting your account does not finish it. Write to
+     [support address] about it.";
+   - neither: no sentence.
+5. *The website's page can be read without signing in.* `/account/delete`, signed out,
+   says in general words what deleting does, has "Log in to delete your account", and says
+   "If you cannot log in, write to [support address] from the account's email address."
+   Signed in, it is the page described above. An account made with Google reads the
+   sentence about "Forgot password".
+6. *The sentence for "no answer came back"* becomes: "We could not confirm that your
+   account was deleted. Check your email, or write to [support address]." A sign-in that
+   fails proves nothing.
+7. *The sentence about deadlines* stays the same for everyone and becomes more general:
+   "If Connect has asked you to choose or answer something by a deadline, do it on the
+   website first. A choice you already made stands. Where you do not choose in time,
+   Connect answers for you." No screen about disputes is built for deleting.
+8. *Two emails, two different things.* The email at the lock says that the account is
+   closed for good and that the details are removed later: "You deleted your Connect
+   account. It is closed, and nobody can sign in to it. Your details are removed within 30
+   days; a second email tells you when." Part 19c sends that second one. The website's
+   login page gets the fixed notice "Your account is deleted. We have sent you an email
+   that says so." in its list of notices.
+
+**What changes in "How it is tried".** Added to `scripts/app-delete-check.ts`:
+
+- *Whose account:* Ben presses with Maya's account number added to the request and to the
+  website's form: Ben's account is deleted, Maya's is untouched.
+- *The second step:* an ordinary account with a second step: no code and a wrong code are
+  refused, the right code deletes.
+- *The gate:* a person whose Terms are out of date, and one who never finished "18 and
+  terms", read the screen and delete; someone whose email address is not confirmed is
+  refused; the link is on the "18 and terms" step.
+- *The 14 days:* day 5 (the sentence, the day, the membership's number); day 20 (no
+  sentence); a request on record that a bank stops (the second sentence). **Corrected:** a
+  request on record does not always stay on the founder's page; an ending before the
+  month's end takes it off, because the ending itself gives the unused money back. So the
+  check is about the money: after Ben's deletion the month's hold is let go, or the unused
+  money is paid back, **once**. Where the month has a payment problem or is frozen by a
+  bank, the month stays on the founder's page as not finished, and Ben's screen and email
+  gave him the address to write to.
+- *The whole answer, not only its words:* two hosts with the same two totals, one from
+  calls only and one from a call and a tip. Their whole phone answers are the same, field
+  by field, with every link and every refusal. A search for words cannot catch a date or a
+  count that slipped in.
