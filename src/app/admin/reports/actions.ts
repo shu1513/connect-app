@@ -50,7 +50,10 @@ export async function closeReportAction(formData: FormData) {
 export async function standInDecisionAction(formData: FormData) {
   const admin = await requireAdmin();
   const input = { reportId: String(formData.get("reportId") ?? ""), adminId: admin.id };
-  const confirmed = formData.get("found") === "someone_else";
+  const found = formData.get("found");
+  // Only the two decisions: anything else changes nothing (it must never be read as "the host took this call").
+  if (found !== "someone_else" && found !== "the_host") back("That form is no longer valid. Reload the page and try again.");
+  const confirmed = found === "someone_else";
   let notice = confirmed
     ? "The report is closed. The customer is not charged for this call: what was on hold was let go, and what had been taken is on its way back. The customer has been told."
     : // (Nothing is said here about the charge: if the cut-off had passed, nothing is charged, and the customer's email says so.)
@@ -61,7 +64,12 @@ export async function standInDecisionAction(formData: FormData) {
   } catch (error) {
     if (error instanceof MoneyError) notice = `${error.message} The report is still open. Press the button again once that is cleared.`;
     else if (error instanceof OutcomeUnknownError) notice = "A money step of this call is still being confirmed with Stripe. The report is still open. Please press the button again in a minute.";
-    else notice = problem(error);
+    else if (error instanceof ReportError) notice = error.message;
+    else {
+      // The money is settled before the report is closed, so "nothing was changed" may not be true here.
+      console.error("[admin] a decision on a stand-in report failed", error);
+      notice = "Something went wrong, and the decision may be only partly done. Look at the report: if it is still open, press the same button again.";
+    }
   }
   back(notice);
 }

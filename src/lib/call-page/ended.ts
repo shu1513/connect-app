@@ -90,8 +90,12 @@ export async function endedScreenFor(userId: string, callId: string, now: Date, 
     }
   }
   // The one exception (plans/62-stand-in-hosts.md, part 1, decision 10): the customer of a call with a price, who may
-  // report that someone else took it, is told that this one report makes the money wait. However the call ended.
-  if (role === "customer" && call.pricePer15Cents > 0 && (await mayReportStandIn(userId, call.id, now))) reportMoney = END_WORDS.reportNoMoneyBut;
+  // report that someone else took it, is told that this one report makes the money wait. However the call ended; but
+  // only while money of the call is still on hold. Once it is taken, "you are not charged" would not be true: the
+  // thank-you after such a report then says that the call was already charged, and when he gets the money back.
+  if (role === "customer" && call.pricePer15Cents > 0 && (await mayReportStandIn(userId, call.id, now)) && (await ordinaryPayments(db, call.id)).some((payment) => payment.status === "held")) {
+    reportMoney = END_WORDS.reportNoMoneyBut;
+  }
   const blockDone = await hasBlocked(userId, otherId);
   const rating = await ratingStateOf(call, now);
   const rate = (rating === "open" || rating === "not_yet") && (await myRating(call.id, userId)) === null ? END_WORDS.rate(otherName, rating === "open") : null;

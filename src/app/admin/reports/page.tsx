@@ -228,7 +228,8 @@ export default async function AdminReportsPage(props: PageProps<"/admin/reports"
                     {!snapshot.call.safetyEndedAt
                       ? ""
                       : snapshot.call.endedNowBy
-                        ? `. The ${snapshot.call.endedNowBy === "host" ? "host" : "customer"} ended it with "End call now"; its money settles by itself.`
+                        ? // (Not "its money settles by itself" where the money waits for this report's decision.)
+                          `. The ${snapshot.call.endedNowBy === "host" ? "host" : "customer"} ended it with "End call now"${report.reason === STAND_IN ? "." : "; its money settles by itself."}`
                         : ". It was ended with \"End call and report\"; its charge is on your review list."}
                   </p>
                 )}
@@ -386,7 +387,7 @@ export default async function AdminReportsPage(props: PageProps<"/admin/reports"
         An account is paused by the app itself when {AUTO_PAUSE.reporters} different people who had a paid call with it report it within {AUTO_PAUSE.withinDays} days (and they are at
         least 1 in {AUTO_PAUSE.oneIn} of the people it had paid calls with in that time), or when its average rating from paid calls is {AUTO_PAUSE.lowAverage.toFixed(1)} or lower from{" "}
         {AUTO_PAUSE.minRaters} or more people, at least {AUTO_PAUSE.warnDays} days after a warning email, or at once when {AUTO_PAUSE.standInReporters} different customers report that
-        someone else took their paid call with a host. A pause, by hand or by the app, pauses the account&apos;s memberships: each
+        someone else took their call with a host, each a call with a price. A pause, by hand or by the app, pauses the account&apos;s memberships: each
         member is paid back the time they had not used, and can resume once the pause is lifted. Its monthly contributions wait too, and carry on by themselves after the lift. Lifting a pause is a fresh start: reports and ratings from before no longer count toward
         a pause by the app.
       </p>

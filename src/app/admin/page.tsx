@@ -133,8 +133,8 @@ export default async function AdminPage(props: PageProps<"/admin">) {
       <h2 className="mt-8 text-lg font-semibold">Waiting for your decision ({waiting.length})</h2>
       <p className="mt-1 text-sm opacity-70">
         These calls have an incomplete record, so nothing was charged. Choose an amount or release the hold. If nothing is
-        decided by the deadline, the hold is released and nothing is charged. A call whose customer reported that someone else
-        took it is decided on its report.
+        decided by the deadline, the hold is released and nothing is charged. A call is also listed here, whatever its record
+        says, when its customer reported that someone else took it: that one is decided on its report.
       </p>
       {waiting.length === 0 ? (
         <p className="mt-3 text-sm opacity-70">Nothing is waiting.</p>

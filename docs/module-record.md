@@ -7000,8 +7000,8 @@ by the builder.
 
 **Checks (30 November 2026, all on the scratch database and Stripe's test area).**
 
-- New: `scripts/stand-in-check.ts`, 99 checks after the two rounds of review (90 before), "All
-  checks passed." Real holds of $40.00: a
+- New: `scripts/stand-in-check.ts`, 100 checks after Astra's two rounds and CodeRabbit's review
+  (90 before), "All checks passed." Real holds of $40.00: a
   report makes the hold wait; "someone else" lets it go at Stripe; "the host" takes $40.00 as
   usual; nobody decides and it is let go at the cut-off; a report after the charge, then
   "someone else", refunds $40.00 at Stripe; a customer who was never in the room with the host
@@ -7096,7 +7096,52 @@ Not taken, with the reason:
   sentence on the form; he is shown it in the thank-you, and the money waits all the same. An
   edge of an edge (the same few minutes as round 1's point 4).
 
-**What was not tried.** A refund that Stripe answers with "failed" (Stripe's test area has no
+**CodeRabbit's review of pull request 163 (30 November 2026):** 5 comments on code lines, 1
+outside the changed lines and 17 small ones in the review's own text. Each was read against
+the code.
+
+Taken:
+
+- *The review list's "Charge" and "Release" still worked on the server for a payment that
+  waits for a report* (line comment 1). Left out twice before, because the page no longer
+  offers them. CodeRabbit's case holds: a page drawn before the report came still has the
+  buttons. Both now answer "This payment waits for report R-123. Decide it there."
+- *A decision form with a missing or wrong value was read as "The host took this call"* (line
+  comment 2). Now only the two decisions are taken; anything else changes nothing.
+- *Staff's card said "its money settles by itself"* for a call ended with "End call now" whose
+  money waits for the report (outside the changed lines). Left out for this reason.
+- *"You are not charged while Connect looks into it" was also shown for a call that was already
+  charged.* The sentence is now shown only while money of the call is still on hold; the
+  thank-you says what holds for money already taken.
+- *Staff were told "nothing was changed" when a decision stopped half way.* Money is settled
+  before the report is closed, so the message now says the decision may be only partly done.
+- Wording: the review list's opening sentence, "a call with a price" on the pause's
+  explanation, and two sentences for the lawyer (a charge that was on its way; the host's
+  report back in both pause rules).
+- The check script: its pretend charges are closed also when a part stops half way, and two
+  checks that could pass for the wrong reason were made strict.
+
+Not taken:
+
+- *Two opposite decisions at the same moment* (line comment 3), and *a charge on its way that
+  fails and is tried again* (line comment 5, with the thank-you's "already charged" for it):
+  decided against in Astra's rounds, and nothing new in fact.
+- *More time accepted after the report* (line comment 4). The step that accepts more time
+  refuses a blocked pair (`whyNot` in `extend.ts`), and a report blocks the two.
+- *A member who cancels late after such a report.* A late cancellation cannot follow: the
+  report's block cancels the call at once and at no charge, and a blocked pair's cancellation
+  is always free.
+- *Each hold's own cut-off on the card; "Decide on report" for the minute between a late
+  decision and the helper's round; the button text when the money was let go already:* the
+  card names the earliest cut-off, which is the one to keep, and says in the line above the
+  buttons when a decision only closes the report.
+- *"The second report triggers a pause attempt" for the lawyer; the late decision in plan 57's
+  note; "use a database of its own" in the README:* the first is in "What is open" here, the
+  second is said in plan 62, and the script no longer moves the clock for anyone else.
+
+**What was not tried.** The two refusals on the review list and a decision form with a wrong
+value (they are answers of page forms, which the scripts do not send). A refund that Stripe
+answers with "failed" (Stripe's test area has no
 card that does this at once). The walk by hand on the website and on the Android test phone (end a
 call, report with the new reason, read the thank-you and the call's page as both people):
 the scripts read those pages and send the report the app's way, but nobody looked at a screen.

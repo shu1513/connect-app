@@ -91,6 +91,8 @@ async function main() {
   const now = new Date();
   const made: string[] = [];
   const fakeHeld: string[] = [];
+  /** Payments written down as charged in our own record only (part 6). Closed again at the end, also when a part stops half way. */
+  const fakeCharged: string[] = [];
   const direct: string[] = [];
   const before = await switches();
   async function person(name: string): Promise<Person> {
@@ -146,6 +148,8 @@ async function main() {
     fakeHeld.push(payment.id);
   }
   const closePretend = async () => {
+    // (The charges that only ever stood in our own record are closed too, so no helper takes them for money a host earned.)
+    if (fakeCharged.length > 0) await db.update(schema.payments).set({ status: "closed_uncharged", chargedCents: null, chargedAt: null, chargeReason: null, originalHostShareCents: null, transferStatus: "not_owed", reviewReason: "Closed by the stand-in check." }).where(and(inArray(schema.payments.id, fakeCharged), eq(schema.payments.status, "charged")));
     if (fakeHeld.length > 0) await db.update(schema.payments).set({ status: "closed_uncharged", needsReview: false, transferStatus: "not_owed", reviewReason: "Closed by the stand-in check." }).where(and(inArray(schema.payments.id, fakeHeld), inArray(schema.payments.status, ["held", "awaiting_payment"])));
   };
   /**
@@ -350,7 +354,6 @@ async function main() {
       const host = await hostPerson("h6");
       const [ann, ben, cat, dan, eve] = [await person("a6"), await person("b6"), await person("c6"), await person("d6"), await person("e6")];
       const paused = async () => (await userOf(host.id)).pausedAt !== null;
-      const fakeCharged: string[] = [];
       /** A paid call the two were in, with a hold in our own record only. `charged`: written down as really paid for (what plan 52's count asks for). */
       const seen = async (cust: Person, options: { price?: number; charged?: boolean } = {}) => {
         const call = await pastCall(host, cust, options.price ?? PRICE);
@@ -411,8 +414,6 @@ async function main() {
       await report(ben, (await callWith(hostC, ben)).id);
       check('a first report staff closed as "The host took this call", then a second customer: not paused', (await userOf(hostC.id)).pausedAt === null && (await S.standInReporters(hostC.id)) === 1);
       await closePretend();
-      // (The charges that only ever stood in our own record are closed too, so no helper takes them for money a host earned.)
-      await db.update(schema.payments).set({ status: "closed_uncharged", chargedCents: null, chargedAt: null, chargeReason: null, originalHostShareCents: null, transferStatus: "not_owed", reviewReason: "Closed by the stand-in check." }).where(inArray(schema.payments.id, fakeCharged));
     }
 
     // ----------------------------------------------------------------------
@@ -551,7 +552,8 @@ async function main() {
       await helper();
       const backThree = await pay(three.id);
       check("nobody decides: at the cut-off the member's time comes back, and nothing is used", backThree.status === "closed_uncharged" && (backThree.chargedCents ?? 0) === 0 && /No decision was made in time/.test(backThree.reviewReason ?? "") && (await monthOf(started.monthId)).setAsideCents === 0, `${backThree.status} ${backThree.reviewReason}`);
-      check("its report stays open until staff decide", (await reportOf(madeThree.reference)).status === "open" && (await S.standInCard(three.id, new Date()))?.letGoOn !== null);
+      const cardThree = await S.standInCard(three.id, new Date());
+      check("its report stays open until staff decide, and its card says the time was let go", (await reportOf(madeThree.reference)).status === "open" && cardThree !== null && cardThree.letGoOn !== null);
     }
 
     // ----------------------------------------------------------------------
@@ -608,6 +610,14 @@ async function main() {
         check("nor does the form opened from a host's page", fromPage.includes('value="impersonation"') && !fromPage.includes(`value="${STAND_IN}"`));
         const screen = words((await send(`/calls/${row.id}/ended`, { jar: coryJar })).text);
         check('the screen with "Report", "Block" and "Neither" says the same exception under "Report"', screen.includes(END_WORDS.reportNoMoneyBut));
+        // Once the call's money is taken, "you are not charged while Connect looks into it" would not be true any more:
+        // the sentence goes, and the reason stays. (The charge is written into our own record for a moment, and put back.)
+        const itsPayment = await pay(row.id);
+        await db.update(schema.payments).set({ status: "charged", chargedCents: 4000, chargedAt: new Date(), chargeReason: "attendance", originalHostShareCents: 3800 }).where(eq(schema.payments.id, itsPayment.id));
+        const takenForm = (await send(`/report?call=${row.id}`, { jar: coryJar })).text;
+        const takenScreen = words((await send(`/calls/${row.id}/ended`, { jar: coryJar })).text);
+        await db.update(schema.payments).set({ status: "held", chargedCents: null, chargedAt: null, chargeReason: null, originalHostShareCents: null }).where(eq(schema.payments.id, itsPayment.id));
+        check("for a call that was already charged the reason is still offered, and nothing says that he is not charged meanwhile", takenForm.includes(`value="${STAND_IN}"`) && !words(takenForm).includes(END_WORDS.reportNoMoneyBut) && !takenScreen.includes(END_WORDS.reportNoMoneyBut));
         check("the host's screen does not", !words((await send(`/calls/${row.id}/ended`, { jar: hanaJar })).text).includes("A report does not change"));
 
         // The report is written straight into the database, with its mark on the money, and WITHOUT the block that
@@ -624,7 +634,8 @@ async function main() {
         check("the call's page, for the customer: he told us, and nothing is charged while Connect looks into it", his.includes("You told us that someone else took this call. Nothing is charged while Connect looks into it."), his.slice(0, 200));
         // (Her page has "as reported by the video service" in it: only a report by a person is looked for.)
         check("for the host: Connect is looking into this call, and never who reported or why", hers.includes("Connect is looking into this call. Nothing is charged or paid until that is decided.") && !/someone else took|told us|customer reported|your report|R-\d/i.test(hers), /someone else took|told us|customer reported|your report|R-\d/i.exec(hers)?.[0] ?? "");
-        check("once reported, the form no longer offers the reason for that call", !(await send(`/report?call=${row.id}`, { jar: coryJar })).text.includes(`value="${STAND_IN}"`));
+        const formAfter = await send(`/report?call=${row.id}`, { jar: coryJar });
+        check("once reported, the form is still there with its other reasons, and no longer offers this one for that call", formAfter.status === 200 && formAfter.text.includes('value="impersonation"') && !formAfter.text.includes(`value="${STAND_IN}"`));
 
         const adminHome = (await send("/admin", { jar: adminJar })).text;
         const payment = await pay(row.id);

@@ -1359,7 +1359,8 @@ nothing is charged. Staff then press one of two buttons:
 If staff press neither by the cut-off that already exists for money under review (3 days after
 the call's end, or 1 day before the card hold runs out, whichever comes first), the hold is let
 go and **Lena is never charged**, although nobody found that she was right. Money that was
-already taken when she reported stays taken until staff decide. The questions:
+already taken when she reported, or was on its way to her bank at that moment, stays taken
+until staff decide: the cut-off gives nothing back by itself. The questions:
 
 - **May Connect hold back a host's pay for a call on one customer's word, and let it go for
   good when no person looked in time?** The Host Agreement draft does not say this yet.
@@ -1393,7 +1394,12 @@ customers who lie together can pause a host until staff lift it.
 
 **Part 1, point 3: a host's own report about the customer changes nothing here.** For the other
 pause by reports, a report does not count when the two reported each other (section 26). For
-this reason it does: Tom could otherwise cancel Lena's report by reporting Lena. **Is it fair,
+this reason it does, in both rules: Tom could otherwise cancel Lena's report by reporting
+Lena. So Lena's open report counts toward the pause at two customers (if her call had a
+price), and it also counts toward the pause at five reporters like any other report (if she
+had a really paid call with the host in the 90 days), whatever the host reported about her.
+Once staff have closed it, only a report they confirmed still counts, and only toward the
+pause at two. **Is it fair,
 and safe, that a host cannot answer such a report with one of her own?**
 
 *(Parts 2, 3 and 4 add their points here when they are built: the still picture sent with a
