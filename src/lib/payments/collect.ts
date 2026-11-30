@@ -21,6 +21,7 @@ import { countPair, freshNow, syncPayment } from "@/lib/contributions/charge";
 import { lockContribution, lockContributionPayment, lockPair } from "@/lib/contributions/locks";
 import { applyTransferSent, currentSplit, transferSteps, type TransferParams } from "./actions";
 import { requestHolds } from "@/lib/refunds/requests";
+import { COLLECT_REFUSALS } from "./earnings-words";
 import { refreshPayoutsReady } from "./hosts";
 import {
   completeMoneyOperation,
@@ -37,7 +38,8 @@ import { collectionAmounts } from "./pricing";
 import { canCollectAgainAt, heldBack, type HeldBack } from "./rules";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const NOT_VALID = "This request is not valid. Reload the page and try again.";
+/** Said for a collection's number that is not one, or that is another host's. */
+export const NOT_VALID = "This request is not valid. Reload the page and try again.";
 export const CLOSED_ACCOUNT = "This account is closed. The founder's final collection is for it.";
 export const DISPUTE_MESSAGE_WAITING =
   "Stripe has told us about a disputed charge and we are still checking which one. Please try again in a few minutes.";
@@ -258,7 +260,7 @@ export async function acceptCollection(input: CollectionInput): Promise<{ existi
     }
 
     if (!host?.stripeAccountId || !host.payoutsReady) {
-      throw new MoneyError("The payout account at Stripe is not ready yet, so nothing can be collected.");
+      throw new MoneyError(COLLECT_REFUSALS.payout);
     }
     const destination = host.stripeAccountId;
 
@@ -269,7 +271,7 @@ export async function acceptCollection(input: CollectionInput): Promise<{ existi
       .orderBy(desc(schema.collections.acceptedAt))
       .limit(1);
     const again = canCollectAgainAt(last?.acceptedAt ?? null);
-    if (again && now < again) throw new MoneyError("Earnings were already collected in the last 24 hours.");
+    if (again && now < again) throw new MoneyError(COLLECT_REFUSALS.tooSoon);
 
     if (await disputeMessageWaiting(tx)) throw new MoneyError(DISPUTE_MESSAGE_WAITING);
 
@@ -327,11 +329,7 @@ export async function acceptCollection(input: CollectionInput): Promise<{ existi
 
     const amounts = collectionAmounts(ready.map((share) => ({ id: share.payment.id, shareCents: share.shareCents })));
     if (!amounts) {
-      throw new MoneyError(
-        ready.length === 0
-          ? "Nothing is ready to collect right now."
-          : "What is ready is not more than the 25-cent collection charge, so there is nothing to collect yet.",
-      );
+      throw new MoneyError(ready.length === 0 ? COLLECT_REFUSALS.nothing : COLLECT_REFUSALS.tooLittle);
     }
 
     // What only this starter asks for, now that it is known what would be sent: the helper asks here that the 12

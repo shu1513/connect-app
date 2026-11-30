@@ -1,0 +1,75 @@
+import type { AppEarnings } from "../../../src/lib/app-door/types";
+import { isEarnings, saidAfterPress } from "./earnings-rules";
+
+const NOT_KNOWN = 'We could not confirm what happened. Look at the time of "Your last collection" below.';
+type Box = NonNullable<AppEarnings["box"]>;
+const box = (over: Partial<Box> = {}): Box => ({
+  rules: ["You collect your earnings yourself, with the button below."],
+  ready: [{ bold: "Ready to collect: $29.36" }, " (from 2 calls and other earnings)"],
+  why: null,
+  collect: { id: "0b7e1d0e-6f6f-4b0e-9d2c-3a1f5c7e9a11", words: "$29.36, less the $0.25 collection charge: $29.11 will be sent to your Stripe payout account. Stripe then pays your bank.", button: "Collect earnings", no: "Not now", notKnown: NOT_KNOWN },
+  waiting: {
+    words: [{ bold: "Not ready yet: $31.16" }],
+    lines: [
+      { words: ["Call on ", { time: "2026-11-29T18:00:00.000Z" }, ", $12.38: ", "ready on ", { time: "2026-12-01T18:30:00.000Z" }], callId: "call-1" },
+      { words: ["Other earnings, $18.78: not ready yet"], callId: null },
+    ],
+  },
+  last: [{ bold: "Your last collection, on " }, { time: "2026-11-20T10:00:00.000Z" }, ": $29.11 sent to your Stripe payout account, after the $0.25 collection charge."],
+  news: null,
+  after: "After we send it, Stripe pays your bank on its own schedule.",
+  ...over,
+});
+const earnings = (over: Partial<AppEarnings> = {}): AppEarnings => ({ title: "Your earnings", lastKnown: null, none: null, toPayouts: null, box: box(), statement: "Your yearly statement is on the website.", ...over });
+
+describe("a host's earnings in the app", () => {
+  it("a whole answer is taken: with the box, and with the sentence for no box", () => {
+    expect(isEarnings(earnings())).toBe(true);
+    expect(isEarnings(earnings({ box: box({ rules: [], why: ["You can collect again from ", { time: "2026-12-01T10:00:00.000Z" }, "."], collect: null, waiting: null, last: null, news: "There is news about one of your past payments. See your messages on the website." }) }))).toBe(true);
+    expect(isEarnings(earnings({ box: null, none: "To host paid calls, set up a payout account.", toPayouts: "Getting paid: your payout account", statement: null }))).toBe(true);
+    expect(isEarnings(earnings({ lastKnown: "We could not check your payout account with Stripe just now." }))).toBe(true);
+  });
+
+  it("an answer that is not whole is treated as not reached", () => {
+    for (const broken of [null, [], "x", {}, { ...earnings(), title: 3 }, { ...earnings(), statement: undefined }, { ...earnings(), lastKnown: 0 }, { ...earnings(), toPayouts: true }]) expect(isEarnings(broken)).toBe(false);
+    // Neither a box nor a sentence, an empty sentence, or both at once.
+    expect(isEarnings(earnings({ box: null, none: null }))).toBe(false);
+    expect(isEarnings(earnings({ box: null, none: "" }))).toBe(false);
+    expect(isEarnings(earnings({ none: "No box." }))).toBe(false);
+    expect(isEarnings({ ...earnings(), box: "box" })).toBe(false);
+    for (const part of [
+      { rules: "one" },
+      { ready: [] },
+      { ready: [{ time: "not a moment" }] },
+      { ready: [{ bold: 3 }] },
+      { why: "soon" },
+      { last: [{}] },
+      { news: 1 },
+      { after: null },
+      { waiting: { words: [], lines: [{ words: ["x"] }] } },
+      { waiting: { words: [], lines: [{ words: ["x"], callId: 5 }] } },
+      { waiting: { words: "x", lines: [] } },
+      { waiting: { words: [] } },
+    ]) expect(isEarnings({ ...earnings(), box: { ...box(), ...part } })).toBe(false);
+  });
+
+  it("a button is only taken with its number, its sentence, both answers' words and the sentence for no answer", () => {
+    const whole = box().collect!;
+    for (const missing of ["id", "words", "button", "no", "notKnown"] as const) {
+      const { [missing]: left, ...rest } = whole;
+      expect(typeof left).toBe("string");
+      expect(isEarnings({ ...earnings(), box: { ...box(), collect: rest } })).toBe(false);
+    }
+    for (const empty of ["id", "words", "notKnown"] as const) expect(isEarnings(earnings({ box: box({ collect: { ...whole, [empty]: "" } }) }))).toBe(false);
+  });
+
+  it("after a press: the server's sentence when it answered, and \"not known\" when nothing readable came back", () => {
+    expect(saidAfterPress({ ok: true, data: { said: "Your collection was accepted. What was sent is shown below." } }, NOT_KNOWN)).toBe("Your collection was accepted. What was sent is shown below.");
+    expect(saidAfterPress({ ok: false, code: "not_valid", message: "Earnings were already collected in the last 24 hours. Nothing was sent and no charge was taken." }, NOT_KNOWN)).toBe("Earnings were already collected in the last 24 hours. Nothing was sent and no charge was taken.");
+    // No answer, or one that says nothing: the press may have been taken. Never "collected", never "try again".
+    expect(saidAfterPress({ ok: false, code: "unreachable", message: "We could not reach Connect. Please try again." }, NOT_KNOWN)).toBe(NOT_KNOWN);
+    expect(saidAfterPress({ ok: true, data: {} }, NOT_KNOWN)).toBe(NOT_KNOWN);
+    expect(saidAfterPress({ ok: true, data: { said: "" } }, NOT_KNOWN)).toBe(NOT_KNOWN);
+    expect(saidAfterPress({ ok: true, data: { said: 7 } }, NOT_KNOWN)).toBe(NOT_KNOWN);
+  });
+});

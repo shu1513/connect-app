@@ -5,6 +5,7 @@ import { formatMoney } from "@/lib/payments/access";
 import { disputePagesOf } from "@/lib/disputes/pages";
 import { debtsOfHost } from "@/lib/disputes/takeback";
 import { DISPUTE_MESSAGE_WAITING, disputeMessageWaiting, lastCollectionOf, unsentEarnings, wouldCollect, type Earning } from "@/lib/payments/collect";
+import { callsPiece, collectWords, EARNINGS_WORDS, fromWords, lastCollectionWords, readyWords, waitingWords } from "@/lib/payments/earnings-words";
 import { STARTED_BY_CONNECT } from "@/lib/payments/uncollected-words";
 import { collectEarningsAction } from "./actions";
 
@@ -24,10 +25,10 @@ export async function Earnings({ hostId, payoutsReady, abroad, now }: { hostId: 
   const contributions = ready.filter((e) => !e.call && !e.tip && e.payment.kind === "contribution").length;
   const expired = ready.filter((e) => !e.call && e.payment.kind !== "contribution").length;
   const from = [
-    ...(calls > 0 ? [`${calls} ${calls === 1 ? "call" : "calls"}`] : []),
+    ...(calls > 0 ? [callsPiece(calls)] : []),
     ...(tips > 0 ? [`${tips} ${tips === 1 ? "tip" : "tips"}`] : []),
     ...(contributions > 0 ? [`${contributions} ${contributions === 1 ? "contribution" : "contributions"}`] : []),
-    ...(expired > 0 ? ["expired member time"] : []),
+    ...(expired > 0 ? [EARNINGS_WORDS.expiredPiece] : []),
   ];
   // A press would be refused for this reason, so the button is not offered while it lasts (minutes).
   const waitForStripe = would !== null && payoutsReady && !tooSoon && (await disputeMessageWaiting());
@@ -38,31 +39,26 @@ export async function Earnings({ hostId, payoutsReady, abroad, now }: { hostId: 
 
   return (
     <div className="mt-5 rounded border border-neutral-400 p-4 text-sm" data-earnings>
-      <h3 className="text-base font-semibold">Your earnings</h3>
+      <h3 className="text-base font-semibold">{EARNINGS_WORDS.title}</h3>
 
       <p className="mt-2">
-        <span className="font-medium">Ready to collect: {formatMoney(sum(ready))}</span>
-        {from.length > 0 && ` (from ${from.length > 1 ? `${from.slice(0, -1).join(", ")} and ${from.at(-1)}` : from[0]})`}
+        <span className="font-medium">{readyWords(formatMoney(sum(ready)))}</span>
+        {fromWords(from)}
       </p>
-      {ready.length > 0 && !would && (
-        <p className="mt-1 opacity-80">That is not more than the 25-cent collection charge, so there is nothing to collect yet.</p>
-      )}
-      {would && !payoutsReady && <p className="mt-1 opacity-80">Your payout account at Stripe is not ready yet (see above). Once it is, you can collect this.</p>}
+      {ready.length > 0 && !would && <p className="mt-1 opacity-80">{EARNINGS_WORDS.tooLittle}</p>}
+      {would && !payoutsReady && <p className="mt-1 opacity-80">{EARNINGS_WORDS.payoutNotReady}</p>}
       {would && payoutsReady && tooSoon && (
         <p className="mt-1 opacity-80">
-          You can collect again from <LocalTime iso={collection.againAt.toISOString()} />.
+          {EARNINGS_WORDS.collectAgain} <LocalTime iso={collection.againAt.toISOString()} />.
         </p>
       )}
       {waitForStripe && <p className="mt-1 opacity-80">{DISPUTE_MESSAGE_WAITING}</p>}
       {would && payoutsReady && !tooSoon && !waitForStripe && (
         <form action={collectEarningsAction} className="mt-2">
           <input type="hidden" name="collectionId" value={randomUUID()} />
-          <p>
-            {formatMoney(sum(ready))}, less the {formatMoney(would.feeCents)} collection charge: {formatMoney(would.sendCents)} will be sent to
-            your Stripe payout account. Stripe then pays your bank{abroad ? ", in your own money at its exchange rate of that moment" : ""}.
-          </p>
+          <p>{collectWords({ ready: formatMoney(sum(ready)), charge: formatMoney(would.feeCents), sent: formatMoney(would.sendCents), abroad })}</p>
           <button type="submit" className="mt-2 rounded bg-blue-600 px-4 py-2 font-medium text-white">
-            Collect earnings
+            {EARNINGS_WORDS.collectButton}
           </button>
         </form>
       )}
@@ -71,7 +67,7 @@ export async function Earnings({ hostId, payoutsReady, abroad, now }: { hostId: 
         // A busy host can have dozens of these. The total is always in sight; the list opens on request once it is long.
         <details className="mt-4" open={waiting.length <= 6}>
           <summary className="cursor-pointer">
-            <span className="font-medium">Not ready yet: {formatMoney(sum(waiting))}</span> (from {waiting.length}{" "}
+            <span className="font-medium">{waitingWords(formatMoney(sum(waiting)))}</span> (from {waiting.length}{" "}
             {waiting.length === 1 ? "payment" : "payments"}; the reason is beside each)
           </summary>
           <ul className="mt-1 space-y-1">
@@ -79,7 +75,7 @@ export async function Earnings({ hostId, payoutsReady, abroad, now }: { hostId: 
               <li key={payment.id}>
                 {call ? (
                   <Link href={`/calls/${call.id}/results`} className="underline underline-offset-2">
-                    Call on <LocalTime iso={call.startsAt.toISOString()} />
+                    {EARNINGS_WORDS.callOn} <LocalTime iso={call.startsAt.toISOString()} />
                   </Link>
                 ) : tip ? (
                   // A tip (plans/44): kept like a contribution, and named by the call it was given for.
@@ -94,33 +90,40 @@ export async function Earnings({ hostId, payoutsReady, abroad, now }: { hostId: 
                   </span>
                 ) : (
                   // A membership month's unused time that expired: it has no call to link to.
-                  <span data-expired-time>Expired member time{month?.endsAt ? <>, month to <LocalTime iso={month.endsAt.toISOString()} /></> : null}</span>
+                  <span data-expired-time>
+                    {EARNINGS_WORDS.expiredTime}
+                    {month?.endsAt ? (
+                      <>
+                        {EARNINGS_WORDS.monthTo} <LocalTime iso={month.endsAt.toISOString()} />
+                      </>
+                    ) : null}
+                  </span>
                 )}
-                {payment.extensionId ? " (added time)" : ""}, {formatMoney(shareCents)}:{" "}
+                {payment.extensionId ? EARNINGS_WORDS.addedTime : ""}, {formatMoney(shareCents)}:{" "}
                 {heldBack === "dispute" ? (
                   disputePage.has(payment.id) ? (
                     <Link href={disputePage.get(payment.id)!.path} className="underline underline-offset-2" data-dispute-link>
-                      {disputePage.get(payment.id)!.lost ? "the customer's bank decided for the customer on this charge" : "the customer's bank is disputing this charge"}
+                      {disputePage.get(payment.id)!.lost ? EARNINGS_WORDS.disputeLost : EARNINGS_WORDS.disputeOpen}
                     </Link>
                   ) : (
-                    "the customer's bank is disputing this charge"
+                    EARNINGS_WORDS.disputeOpen
                   )
                 ) : heldBack === "refund" ? (
-                  "a refund is on its way"
+                  EARNINGS_WORDS.refundOnItsWay
                 ) : heldBack === "founder" ? (
                   "held back by Connect for now"
                 ) : heldBack === "request" ? (
-                  "waiting for your answer to a refund request"
+                  EARNINGS_WORDS.request
                 ) : heldBack === "answer_applying" ? (
-                  "your answer to a refund request is being applied"
+                  EARNINGS_WORDS.answerApplying
                 ) : heldBack === "being_sent" ? (
-                  "being checked with Stripe"
+                  EARNINGS_WORDS.beingSent
                 ) : payment.transferDueAt ? (
                   <>
-                    ready on <LocalTime iso={payment.transferDueAt.toISOString()} />
+                    {EARNINGS_WORDS.readyOn} <LocalTime iso={payment.transferDueAt.toISOString()} />
                   </>
                 ) : (
-                  "not ready yet"
+                  EARNINGS_WORDS.notYet
                 )}
               </li>
             ))}
@@ -131,25 +134,17 @@ export async function Earnings({ hostId, payoutsReady, abroad, now }: { hostId: 
       {collection && (
         <p className="mt-4" data-last-collection>
           <span className="font-medium">
-            Your last collection, on <LocalTime iso={collection.last.acceptedAt.toISOString()} />:
+            {EARNINGS_WORDS.lastHead} <LocalTime iso={collection.last.acceptedAt.toISOString()} />:
           </span>{" "}
-          {collection.last.sentCents > 0 || collection.last.feeCents > 0
-            ? `${formatMoney(collection.last.sentCents)} sent to your Stripe payout account${collection.last.feeCents > 0 ? `, after the ${formatMoney(collection.last.feeCents)} collection charge` : ""}.`
-            : collection.last.unanswered > 0
-              ? "Nothing is confirmed as sent yet."
-              : "Nothing was sent, and no collection charge was taken."}
-          {collection.last.checkingCents > 0 && ` ${formatMoney(collection.last.checkingCents)} is being checked.${collection.last.startedAs === "helper" ? "" : " You do not need to press again."}`}
-          {/* A share that only carries the charge: nothing of it is "being checked" in cents, and the charge is not known yet. */}
-          {collection.last.checkingCents === 0 && collection.last.checkingFeeCents > 0 && ` The collection charge of ${formatMoney(collection.last.checkingFeeCents)} is still being checked.`}
-          {/* What is hers to collect now is in the lists above: a refund or a dispute can have changed a share since. */}
-          {collection.last.refusedCents > 0 && ` ${formatMoney(collection.last.refusedCents)} was not sent in this collection.`}
+          {/* What was sent, what is being checked and what was not sent: every case is in the shared words. */}
+          {lastCollectionWords(collection.last, formatMoney)}
           {/* A collection the helper started, after 12 months without one (plans/46, part 3b). */}
           {collection.last.startedAs === "helper" && <span data-started-by-connect> {STARTED_BY_CONNECT}</span>}
           {/* Said once: beside the money that is ready when there is some, otherwise here. */}
           {tooSoon && !would && (
             <>
               {" "}
-              You can collect again from <LocalTime iso={collection.againAt.toISOString()} />.
+              {EARNINGS_WORDS.collectAgain} <LocalTime iso={collection.againAt.toISOString()} />.
             </>
           )}
         </p>
@@ -214,14 +209,10 @@ export async function Earnings({ hostId, payoutsReady, abroad, now }: { hostId: 
       {abroad ? (
         // No number of days is promised to a host abroad: it was only ever measured for hosts in the United States.
         <p className="mt-4 opacity-70" data-earnings-abroad>
-          The amounts here are in US dollars, as we send them. Stripe turns them into your own money and pays your bank on its own schedule; your
-          Stripe dashboard shows what arrived and when it is paid.
+          {EARNINGS_WORDS.afterAbroad}
         </p>
       ) : (
-        <p className="mt-4 opacity-70">
-          After we send it, Stripe pays your bank on its own schedule. Your first payout from Stripe typically takes 7 to 14 days; Stripe shows
-          you its own estimate.
-        </p>
+        <p className="mt-4 opacity-70">{EARNINGS_WORDS.afterHome}</p>
       )}
     </div>
   );

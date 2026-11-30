@@ -199,6 +199,8 @@ export default function HostingScreen() {
       {/* The payout account, for every host: also when every step is done (to change the bank details at Stripe). */}
       {profile ? <Button label="Your calendar: hours and time off" kind="plain" onPress={() => router.push("/hosting/calendar")} /> : null}
       {profile ? <Button label="Getting paid: your payout account" kind="plain" onPress={() => router.push("/hosting/payouts")} /> : null}
+      {/* Her earnings, for everyone with a host profile: what is ready, what is not yet, and "Collect earnings". */}
+      {profile ? <Button label="Your earnings" kind="plain" onPress={() => router.push("/hosting/earnings")} /> : null}
 
       <Card>
         <Heading>{rules.cancel.title}</Heading>

@@ -1,0 +1,119 @@
+import { describe, expect, it } from "vitest";
+import type { Earning } from "@/lib/payments/collect";
+import { COLLECT_REFUSALS, EARNINGS_WORDS } from "@/lib/payments/earnings-words";
+import { disputedShown, kindOfShare, NAMED_KINDS, refusalForApp, sharesShown } from "./earnings-shown";
+
+const money = (cents: number) => `$${(cents / 100).toFixed(2)}`;
+const at = (iso: string) => new Date(iso);
+let made = 0;
+
+/** A share as the website's own reading hands it over, whole records and all. Only what a test names differs from an ordinary call's share that is ready. */
+function share(over: { kind?: string; cents?: number; heldBack?: Earning["heldBack"]; callId?: string | null; added?: boolean; dueAt?: string | null; monthEndsAt?: string | null; project?: string | null; tip?: Earning["tip"] } = {}): Earning {
+  const kind = over.kind ?? "card";
+  const id = `payment-${++made}`;
+  const callId = over.callId === undefined ? (kind === "card" || kind === "member_call" ? `call-${made}` : null) : over.callId;
+  return {
+    payment: { id, kind, extensionId: over.added ? `extension-${made}` : null, transferDueAt: over.dueAt === undefined ? at("2026-12-02T15:00:00.000Z") : over.dueAt ? at(over.dueAt) : null, chargedAt: at("2026-11-25T09:30:00.000Z"), stripeChargeId: `ch_${made}`, contributionPaymentId: kind === "contribution" ? `cp-${made}` : null },
+    call: callId ? { id: callId, startsAt: at("2026-11-29T18:00:00.000Z") } : null,
+    month: kind === "member_expired" ? { id: `month-${made}`, endsAt: over.monthEndsAt === null ? null : at(over.monthEndsAt ?? "2026-11-30T00:00:00.000Z") } : null,
+    project: over.project ?? null,
+    tip: over.tip ?? null,
+    hostId: "maya",
+    shareCents: over.cents ?? 1238,
+    heldBack: over.heldBack ?? null,
+  } as unknown as Earning;
+}
+const none = new Map<string, { lost: boolean }>();
+const text = (value: unknown) => JSON.stringify(value);
+
+describe("what of a host's earnings the app is shown", () => {
+  it("a share is sorted by the kind of its payment, and by nothing else", () => {
+    expect([kindOfShare("card"), kindOfShare("member_call"), kindOfShare("member_expired")]).toEqual(["call", "call", "expired"]);
+    // Everything else is "other", a kind this code does not know and a name every object has included.
+    for (const kind of ["contribution", "something_new", "", "toString", "constructor", "__proto__"]) expect(kindOfShare(kind), kind).toBe("other");
+    expect(NAMED_KINDS).toEqual(["card", "member_call", "member_expired"]);
+  });
+
+  it("Maya: two calls and a tip ready, yesterday's call and a contribution waiting; true totals, and nothing about the tip or the project", () => {
+    const earnings = [
+      share({ cents: 1238 }),
+      share({ cents: 1238 }),
+      share({ kind: "contribution", cents: 460, tip: { callId: "the-call-the-tip-was-for", callStartsAt: at("2026-11-20T10:00:00.000Z") } }),
+      share({ cents: 1238, heldBack: "not_yet", callId: "yesterdays-call", dueAt: "2026-12-01T18:30:00.000Z" }),
+      share({ kind: "contribution", cents: 1878, heldBack: "not_yet", project: "Maya's Garden Diary", dueAt: "2026-12-06T09:30:00.000Z" }),
+    ];
+    const shown = sharesShown(earnings, none, money);
+    expect(shown.readyCents).toBe(2936);
+    expect(shown.from).toEqual(["2 calls", "other earnings"]);
+    expect(shown.waitingCents).toBe(3116);
+    expect(shown.lines).toEqual([
+      { words: ["Call on ", { time: "2026-11-29T18:00:00.000Z" }, ", $12.38: ", "ready on ", { time: "2026-12-01T18:30:00.000Z" }], callId: "yesterdays-call" },
+      { words: ["Other earnings, $18.78: not ready yet"], callId: null },
+    ]);
+    const all = text(shown);
+    // Not the project's name, not the call the tip was for, not the day a share is ready or was taken, not a payment's number.
+    for (const hidden of ["Garden", "the-call-the-tip-was-for", "2026-11-20", "2026-12-06", "2026-11-25", "payment-", "cp-", "ch_"]) expect(all, hidden).not.toContain(hidden);
+    expect(all.toLowerCase()).not.toMatch(/project|contribut|diary|\btips?\b/);
+  });
+
+  it("other earnings that wait are one line with one amount and always the same words, last in the list, whatever holds each of them", () => {
+    const earnings = [
+      share({ kind: "contribution", cents: 500, heldBack: "founder" }),
+      share({ kind: "member_expired", cents: 5676, heldBack: "not_yet", dueAt: "2026-12-01T00:00:00.000Z" }),
+      share({ kind: "contribution", cents: 300, heldBack: "dispute" }),
+      share({ kind: "something_new", cents: 200, heldBack: "refund" }),
+      share({ cents: 1238, heldBack: "request", callId: "c1" }),
+      share({ kind: "contribution", cents: 100, heldBack: "being_sent" }),
+    ];
+    const shown = sharesShown(earnings, none, money);
+    expect(shown.lines.map((line) => line.callId)).toEqual([null, "c1", null]);
+    expect(shown.lines.at(-1)).toEqual({ words: ["Other earnings, $11.00: not ready yet"], callId: null });
+    expect(shown.waitingCents).toBe(500 + 5676 + 300 + 200 + 1238 + 100);
+    expect(shown.readyCents).toBe(0);
+    expect(shown.from).toEqual([]);
+    // No dispute's record is read for a share that has no line of its own.
+    expect(disputedShown(earnings)).toEqual([]);
+  });
+
+  it("the caption counts calls, not payments, and names the two groups without a count", () => {
+    const twice = [share({ callId: "long-call" }), share({ callId: "long-call", added: true, cents: 523 }), share({ kind: "member_call", callId: "member-call" })];
+    expect(sharesShown(twice, none, money).from).toEqual(["2 calls"]);
+    expect(sharesShown([share({ callId: "one" }), share({ callId: "one", added: true })], none, money).from).toEqual(["1 call"]);
+    const mixed = [share(), share({ kind: "member_expired" }), share({ kind: "member_expired" }), share({ kind: "contribution" }), share({ kind: "contribution" }), share({ kind: "contribution" })];
+    expect(sharesShown(mixed, none, money).from).toEqual(["1 call", "expired member time", "other earnings"]);
+    expect(sharesShown([share({ kind: "contribution", cents: 500 })], none, money)).toEqual({ readyCents: 500, from: ["other earnings"], waitingCents: 0, lines: [] });
+    expect(sharesShown([], none, money)).toEqual({ readyCents: 0, from: [], waitingCents: 0, lines: [] });
+  });
+
+  it("a call's line and a month's line, with each reason in the website's words", () => {
+    const line = (one: Earning, disputes = none) => sharesShown([one], disputes, money).lines[0].words;
+    const tail = (one: Earning, disputes = none) => line(one, disputes).slice(3);
+    expect(line(share({ heldBack: "not_yet", added: true, cents: 523, dueAt: "2026-12-01T18:30:00.000Z" }))).toEqual(["Call on ", { time: "2026-11-29T18:00:00.000Z" }, " (added time), $5.23: ", "ready on ", { time: "2026-12-01T18:30:00.000Z" }]);
+    expect(tail(share({ heldBack: "not_yet", dueAt: null }))).toEqual(["not ready yet"]);
+    expect(tail(share({ heldBack: "refund" }))).toEqual(["a refund is on its way"]);
+    expect(tail(share({ heldBack: "request" }))).toEqual(["waiting for your answer to a refund request"]);
+    expect(tail(share({ heldBack: "answer_applying" }))).toEqual(["your answer to a refund request is being applied"]);
+    expect(tail(share({ heldBack: "being_sent" }))).toEqual(["being checked with Stripe"]);
+    // (Connect holds back only what the app does not name; should it ever be on a call, no day is promised.)
+    expect(tail(share({ heldBack: "founder" }))).toEqual(["not ready yet"]);
+    expect(line(share({ kind: "member_expired", cents: 5676, heldBack: "not_yet", monthEndsAt: "2026-11-30T00:00:00.000Z", dueAt: "2026-12-01T00:00:00.000Z" }))).toEqual(["Expired member time", ", month to ", { time: "2026-11-30T00:00:00.000Z" }, ", $56.76: ", "ready on ", { time: "2026-12-01T00:00:00.000Z" }]);
+    expect(line(share({ kind: "member_expired", cents: 5676, heldBack: "refund", monthEndsAt: null }))).toEqual(["Expired member time", ", $56.76: ", "a refund is on its way"]);
+  });
+
+  it("a disputed call or month: open or lost is read from the dispute's own record, and no link is made", () => {
+    const disputed = share({ heldBack: "dispute", callId: "disputed-call" });
+    const month = share({ kind: "member_expired", heldBack: "dispute" });
+    expect(disputedShown([disputed, month, share({ heldBack: "refund" }), share()])).toEqual([disputed.payment, month.payment]);
+    const words = (disputes: Map<string, { lost: boolean }>) => sharesShown([disputed], disputes, money).lines[0];
+    expect(words(none).words.at(-1)).toBe("the customer's bank is disputing this charge");
+    expect(words(new Map([[disputed.payment.id, { lost: false }]])).words.at(-1)).toBe("the customer's bank is disputing this charge");
+    expect(words(new Map([[disputed.payment.id, { lost: true }]])).words.at(-1)).toBe("the customer's bank decided for the customer on this charge");
+    expect(text(words(new Map([[disputed.payment.id, { lost: true }]])))).not.toContain("/disputes");
+  });
+
+  it("a refusal: four are said as they are, everything else in one plain sentence that names no reason", () => {
+    for (const refusal of Object.values(COLLECT_REFUSALS)) expect(refusalForApp(refusal)).toBe(refusal);
+    // The waiting message about a bank dispute (it can be about anyone's payment), and what an inner step said in its own words.
+    for (const inner of ["Stripe has told us about a disputed charge and we are still checking which one. Please try again in a few minutes.", "Contribution not found.", "This account is closed. The founder's final collection is for it.", ""]) expect(refusalForApp(inner), inner).toBe(EARNINGS_WORDS.notNow);
+  });
+});
