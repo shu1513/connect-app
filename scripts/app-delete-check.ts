@@ -693,11 +693,13 @@ async function main() {
       // Dan deletes: the membership ends the ordinary way, the hold is let go, the host is told; a second clean-up does nothing more.
       const monaPage = await read(mona);
       check("the host reads that her membership ends for her 2 members", monaPage.now.map(flat).includes(`${W.hostPage} ${W.members(2)}`), monaPage.now.map(flat));
-      const hostTold = await emails(mona.email, "%membership with you has ended%");
+      // The host's email about it, by its own subject line ("<member>'s membership has ended"; "with you" is only in its text).
+      const toldHost = () => emails(mona.email, `${dan.name}'s membership has ended`);
+      const hostTold = await toldHost();
       const danPress = await right(dan);
       const ended = await membershipOf(dans.membershipId);
       const monthAfter = await monthOf(dans.monthId);
-      check("a member deletes: the membership has ended for good, the month is no longer held, and the host is told once", isDeleteDone(danPress.json) && (await isDeleted(dan)) && ended.status === "ended" && monthAfter.status !== "held" && (await emails(mona.email, "%membership with you has ended%")) === hostTold + 1, `${ended.status} ${monthAfter.status}`);
+      check("a member deletes: the membership has ended for good, the month is no longer held, and the host is told once", isDeleteDone(danPress.json) && (await isDeleted(dan)) && ended.status === "ended" && monthAfter.status !== "held" && (await toldHost()) === hostTold + 1, `${ended.status} ${monthAfter.status}, emails to the host about it: ${hostTold} before, ${await toldHost()} after`);
       await S.cleanUpEndedMemberships([dans.membershipId], new Date());
       check("a second clean-up of that membership changes nothing: nothing is let go or paid back twice", JSON.stringify(await monthOf(dans.monthId)) === JSON.stringify(monthAfter) && (await db.select().from(schema.membershipRefunds).where(eq(schema.membershipRefunds.monthId, dans.monthId))).length <= 1);
       check("nothing was asked in the other member's name: Fay's membership runs on, with no request on record", (await membershipOf(fays.membershipId)).status === "active" && (await membershipOf(fays.membershipId)).fourteenAskedAt === null);
