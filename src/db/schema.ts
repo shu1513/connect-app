@@ -71,6 +71,12 @@ export const user = pgTable("user", {
    * for that host (follows.tellOnline, tellPosts). The stop link in those emails switches this off.
    */
   followEmails: boolean("follow_emails").notNull().default(true),
+  /**
+   * "Tell me about new messages on my phone" (plans/45-phone-apps/17b-messages-between-two-people.md,
+   * decision 19): the person's own switch for the phone alert about a new message from a host or a
+   * customer. On to begin with. It stops that one alert and nothing else.
+   */
+  messageAlerts: boolean("message_alerts").notNull().default(true),
   /** The secret in this person's unsubscribe link. Only ever switches emails off: reminders, or those about hosts they follow. */
   unsubscribeToken: text("unsubscribe_token").unique(),
 });
@@ -566,6 +572,13 @@ export const siteSwitches = pgTable("site_switches", {
   appAvailableNow: boolean("app_available_now").notNull().default(true),
   /** The oldest version of the app still allowed to run, such as "1.2.0". Empty: every version is allowed. */
   appOldestVersion: text("app_oldest_version").notNull().default(""),
+  /**
+   * Messages between a host and a customer in the apps (plans/45-phone-apps/17b-messages-between-two-people.md,
+   * decision 3). Born on. Off: the apps have no Messages, every address for conversations is refused
+   * to them, and no phone is told about a new message. The report form still works, and the website
+   * is untouched.
+   */
+  appConversations: boolean("app_conversations").notNull().default(true),
   /**
    * Messages between hosts and customers (plans/49-messaging.md, decision 31): the founder's
    * emergency stop. While this is true nobody can send; everyone can still read their

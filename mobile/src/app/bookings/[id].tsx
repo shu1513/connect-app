@@ -11,6 +11,7 @@ import { clockWords, localTime } from "@/lib/home-rules";
 import { movesToCall, secondsLeft } from "@/lib/now-rules";
 import { useOpening } from "@/lib/opening";
 import { blockSent } from "@/lib/requests-fresh";
+import { WriteTo } from "@/messages/write-to";
 import { Asker, askBeforeAccepting } from "@/requests/asker";
 import { NoteBox } from "@/requests/note-box";
 import { BackLink, Button, Card, Heading, Loading, Notice, Page, Problem, TextLink, Words } from "@/ui/pieces";
@@ -468,6 +469,8 @@ function OneRequest({ id }: { id: string }) {
           <Button label="Open the call's page" kind="plain" onPress={() => router.push({ pathname: "/calls/[id]", params: { id: page.call!.id } })} />
         </Card>
       ) : null}
+      {/* "Write to …": only where the server offers it (an accepted request that became a call, while messages are in the app). */}
+      {typeof page.write === "string" && page.write !== "" && page.call ? <WriteTo label={page.write} callId={page.call.id} /> : null}
       {hostHandle && page.role === "customer" ? <TextLink label="Open the host's page" onPress={() => router.push(`/h/${hostHandle}`)} /> : null}
       {page.report ? <TextLink label={page.report} onPress={() => router.push({ pathname: "/report", params: { booking: page.id } })} /> : null}
       {block ? (

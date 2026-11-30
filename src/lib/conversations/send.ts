@@ -14,6 +14,7 @@
 import { and, count, eq, gt, gte, isNull, max, ne, or } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { lockCalendars } from "@/lib/booking/bookings";
+import { queueNewMessage } from "@/lib/notifications/phone-notices";
 import { isBlockedEitherWay } from "@/lib/safety/block-check";
 import { switches } from "@/lib/safety/switches";
 import { callFacts, factsFor, type Pair } from "./facts";
@@ -137,6 +138,11 @@ export async function sendMessage(input: { conversationId: string; senderId: str
       .update(conversations)
       .set({ lastNumber: number, lastMessageAt: now, ...(facts.role === "host" ? { hostLastWroteAt: now } : {}) })
       .where(eq(conversations.id, conversation.id));
+    // The other person's phones are told "You have a new message.", in this same step, so it is written exactly
+    // when the message is (plans/45-phone-apps/17b-messages-between-two-people.md, decision 19). Nothing is sent to
+    // the outside from here: the helper does that later, after its own look. Not on the branch above, where an
+    // earlier press is only answered again, and not for a refused message.
+    await queueNewMessage(tx, { to: facts.role === "host" ? conversation.customerId : conversation.hostId, conversationId: conversation.id, number, at: now });
     return { ok: true, number };
   });
 }

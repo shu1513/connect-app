@@ -1,8 +1,12 @@
 /**
  * The sentences of a conversation (plans/49-messaging.md). One place, so the page and the answer
  * to a form that was sent a moment too late always say the same thing.
+ *
+ * The phone app reads the same sentences through its door
+ * (plans/45-phone-apps/17b-messages-between-two-people.md), and has a few of its own at the end
+ * of this file. Nothing here is about anything but messages between two people and calls.
  */
-import { CONVERSATION, type LimitProblem, type Refusal } from "./rules";
+import { CONVERSATION, type LimitProblem, type Refusal, shownRefusalFor } from "./rules";
 
 /**
  * Why this person cannot write, in words for them. `name` is the other person as this person
@@ -56,4 +60,59 @@ export const CONVERSATION_WORDS = {
   muteExplained: (name: string) => `With this on, ${name} can write to you only around a call you booked with them.`,
   bookATime: (name: string) => `Book a time with ${name}`,
   bookToWrite: (name: string) => `Book a call to write to ${name} again`,
+  /** On the conversation's page. */
+  showEarlier: "Show earlier messages",
+  backToLatest: "These are older messages. Back to the latest",
+  noMessagesYet: "No messages yet.",
+  noneRemain: "No messages remain. Messages are deleted 12 months after they were sent.",
+  /** Above one's own message. */
+  you: "You",
+  readTheRules: "Read the rules",
+  /** The box for writing. */
+  send: "Send",
+  sending: "Sending…",
+  /** The answer never came: the message may or may not have been saved. */
+  notConfirmed: "We could not confirm that this was sent. Press Send again: it will not be sent twice.",
+  /** Above words that stay in the box of a conversation that has closed. */
+  notSentCopy: "What you wrote was not sent. You can still copy it.",
+  /** What the customer's switch answers. */
+  muted: "Done. They can write to you only around a call you booked with them.",
+  unmuted: "Done. They can write to you again.",
+  /** "Write to …" was refused. */
+  cannotWrite: "You cannot write to this person right now.",
+  /** The Messages page: its title, the heading of the list of conversations, and the mark on one with something new. */
+  messagesTitle: "Messages",
+  conversationsTitle: "Conversations",
+  isNew: "New",
 } as const;
+
+/**
+ * Said by the phone app only (plans/45-phone-apps/17b-messages-between-two-people.md). The
+ * website does not read these.
+ */
+export const APP_CONVERSATION_WORDS = {
+  noConversations: "You have no conversations yet. You can write to someone from a call you have with them.",
+  /**
+   * For a customer whose 7 days are over, in place of the website's "Book a call to write to … again"
+   * (decision 13): the same rule in words that do not read as "pay to write".
+   */
+  writeAgain: (name: string) => `You can write to ${name} again around your next call.`,
+  /** Beside what is on the screen when the server could not be asked again. */
+  mayBeOld: "This may be out of date. Connect cannot be reached right now.",
+  /** A person's own switch for alerts about new messages. */
+  alerts: "Tell me about new messages on my phone",
+  reach: (address: string) => `To reach Connect, write to ${address}.`,
+} as const;
+
+/**
+ * Why this person cannot write, in the phone app's words. The website's sentence for every refusal
+ * but one: a customer whose 7 days are over reads `writeAgain` here. `canBook`: whether the app has
+ * a way for him to book her. Without one, that one refusal reads "This conversation is closed.",
+ * by the website's own rule (`shownRefusalFor`). No other refusal is changed by a missing way to
+ * book, and this is only ever asked after the writing rules have refused: someone who may still
+ * write is never told that the conversation is closed.
+ */
+export function appRefusalWords(why: Refusal, name: string, canBook: boolean, stopped: boolean): string {
+  const shown = shownRefusalFor(why, canBook, stopped);
+  return shown === "book_again" ? APP_CONVERSATION_WORDS.writeAgain(name) : refusalWords(shown, name);
+}

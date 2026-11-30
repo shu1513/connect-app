@@ -126,7 +126,8 @@ const said = (parts: AppPart[] | null | undefined) => (parts ?? []).map((part) =
 const nothingForbidden = (text: string) => !/\btips?\b|tipped|project|contribut|diary/i.test(text);
 
 /** Every part of the answer, and no other: a field that is added must be added here knowingly. */
-const PARTS = "afterEnd,block,bookAgain,booked,cancelled,ended,follow,free,id,note,periods,rating,receipts,record,report,role,roleWords,title,who";
+// ("write": "Write to …", added with messages in the apps: plans/45-phone-apps/17b-messages-between-two-people.md.)
+const PARTS = "afterEnd,block,bookAgain,booked,cancelled,ended,follow,free,id,note,periods,rating,receipts,record,report,role,roleWords,title,who,write";
 
 async function main() {
   requireLocalDatabase();

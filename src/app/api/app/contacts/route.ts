@@ -14,5 +14,7 @@ import { switchesForApps } from "@/lib/app-door/start";
 export async function GET(request: Request) {
   const asked = await appRequest(request, "member");
   if (asked instanceof Response) return asked;
-  return answer(await contactsFor(asked.person!, switchesForApps(asked.switches).memberships, new Date()));
+  const apps = switchesForApps(asked.switches);
+  // "Write to …" is offered while messages are on for the apps, and on for everyone (the website's own condition).
+  return answer(await contactsFor(asked.person!, apps.memberships, new Date(), null, apps.messages && !asked.switches.conversationsOff));
 }

@@ -9,6 +9,7 @@ const person = (over: Partial<AppContact> = {}): AppContact => ({
   page: null,
   membership: null,
   invite: "Invite Ben to your membership",
+  write: "Write to Ben",
   note,
   ...over,
 });

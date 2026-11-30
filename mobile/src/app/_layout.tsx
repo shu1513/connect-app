@@ -92,6 +92,8 @@ function Opened() {
           {/* The screen after a call: its times, its receipts, the rating. */}
           <Stack.Screen name="results" />
           <Stack.Screen name="report" />
+          {/* One conversation between a host and a customer. (The list is the place "Messages" at the bottom.) */}
+          <Stack.Screen name="conversations/[id]" />
           <Stack.Screen name="identity" />
           <Stack.Screen name="connection-check" />
           {/* The Account screen's two own screens: the photo of someone with no host profile, and a new password. */}

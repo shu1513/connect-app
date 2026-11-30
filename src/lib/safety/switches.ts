@@ -22,12 +22,14 @@ export type Switches = {
   projectsHosts: string[];
   /** Tips on the website (plans/44, decision 12): on unless the founder switched them off. */
   tipsOff: boolean;
-  /** The four switches for the phone apps (plans/45-phone-apps/01-the-door.md). The website does not read them. */
+  /** The switches for the phone apps (plans/45-phone-apps/01-the-door.md). The website does not read them. */
   appMemberships: AppMembershipsSwitch;
   appTips: boolean;
   appAvailableNow: boolean;
   /** The oldest version of the app still allowed, or "" for none. */
   appOldestVersion: string;
+  /** Messages between a host and a customer in the phone apps (plans/45-phone-apps/17b-messages-between-two-people.md, decision 3). Born on. */
+  appConversations: boolean;
   /**
    * Messages between hosts and customers (plans/49-messaging.md, decision 31): the founder's
    * emergency stop. While true nobody can send, and everyone can still read and report. Messages
@@ -66,6 +68,8 @@ export async function switches(reader: Pick<typeof db, "select"> = db): Promise<
     appTips: row?.appTips ?? false,
     appAvailableNow: row?.appAvailableNow ?? true,
     appOldestVersion: row?.appOldestVersion ?? "",
+    // Messages in the apps are on unless the founder switched them off there: no row yet means on, like the column's own default.
+    appConversations: row?.appConversations ?? true,
     // Messages are on unless the founder stopped them: no row yet means on, like the column's own default.
     conversationsOff: row?.conversationsOff ?? false,
   };
@@ -89,6 +93,7 @@ export async function setSwitches(values: Partial<Switches>, writer: Pick<typeof
     ...(values.appTips !== undefined ? { appTips: values.appTips } : {}),
     ...(values.appAvailableNow !== undefined ? { appAvailableNow: values.appAvailableNow } : {}),
     ...(values.appOldestVersion !== undefined ? { appOldestVersion: values.appOldestVersion } : {}),
+    ...(values.appConversations !== undefined ? { appConversations: values.appConversations } : {}),
     ...(values.conversationsOff !== undefined ? { conversationsOff: values.conversationsOff } : {}),
     updatedAt: new Date(),
   };
