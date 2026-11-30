@@ -1,4 +1,4 @@
-import { CHANNELS, isKeptPhone, isUuid, makeId, isNoticeOpened, isUrgent, leadsTo, mayAsk, nextStep, noticeIdOf, OVER, WHY, type KeptPhone } from "./phone-notice-rules";
+import { afterFreshSignIn, CHANNELS, isKeptPhone, isUuid, makeId, isNoticeOpened, isUrgent, leadsTo, mayAsk, nextStep, noticeIdOf, OVER, WHY, type KeptPhone } from "./phone-notice-rules";
 
 const ID = "0b6f7a52-1c3d-4e5f-8a9b-0c1d2e3f4a5b";
 const kept = (over: Partial<KeptPhone> = {}): KeptPhone => ({ phone: ID, address: "made-up-address", userId: "hana", confirmed: true, ending: false, ...over });
@@ -35,6 +35,29 @@ describe("this phone's registration", () => {
   it("only a whole kept registration counts", () => {
     expect(isKeptPhone(kept())).toBe(true);
     for (const broken of [null, "x", {}, { ...kept(), phone: "1" }, { ...kept(), address: "" }, { ...kept(), userId: 3 }, { ...kept(), ending: "no" }, { ...kept(), confirmed: undefined }]) expect(isKeptPhone(broken)).toBe(false);
+  });
+});
+
+describe("this phone's registration after a new password", () => {
+  const FRESH = "9c8b7a65-4d3c-4b2a-9f1e-0d9c8b7a6f5e";
+
+  it("becomes a new registration of the same address, with an id of its own, not confirmed: the next step registers it in the fresh sign-in", () => {
+    const renewed = afterFreshSignIn(kept(), "hana", FRESH);
+    expect(renewed).toEqual(kept({ phone: FRESH, confirmed: false }));
+    expect(isKeptPhone(renewed)).toBe(true);
+    // Reopening the app alone would do nothing (the same person, a confirmed registration); renewed, it registers.
+    expect(nextStep(kept(), "hana", true)).toBe("nothing");
+    expect(nextStep(renewed, "hana", true)).toBe("register");
+  });
+
+  it("a try the server never answered is renewed too: the id it was sent with may be taken on the server by now", () => {
+    expect(afterFreshSignIn(kept({ confirmed: false }), "hana", FRESH)).toEqual(kept({ phone: FRESH, confirmed: false }));
+  });
+
+  it("nothing is renewed when there is no registration, when it is somebody else's, or ending", () => {
+    expect(afterFreshSignIn(null, "hana", FRESH)).toBeNull();
+    expect(afterFreshSignIn(kept(), "ben", FRESH)).toBeNull();
+    expect(afterFreshSignIn(kept({ ending: true }), "hana", FRESH)).toBeNull();
   });
 });
 

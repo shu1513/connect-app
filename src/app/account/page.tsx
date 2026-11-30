@@ -20,18 +20,20 @@ import { timeZones } from "@/lib/time-zones";
 import { followEmailsOf } from "@/lib/follows/emails";
 import { followEmailsOn } from "@/lib/follows/rules";
 import { ownPhotoState } from "@/lib/profiles/photo";
-import { PHOTO } from "@/lib/profiles/photo-rules";
+import { ownPhotoIntro, PHOTO_WORDS } from "@/lib/profiles/photo-words";
+import { ACCOUNT_LIMITS, ACCOUNT_WORDS, emailWords } from "@/lib/account/account-words";
 import { HostPhoto } from "@/components/host-photo";
 import { removeOwnPhoto, saveAccount, saveFollowEmails, saveReminders } from "./actions";
 import { SitePage } from "@/components/site-page";
 
-export const metadata: Metadata = { title: "Your account" };
+export const metadata: Metadata = { title: ACCOUNT_WORDS.title };
 
+// The sentences this page shares with the phone app are read from one file (src/lib/account/account-words.ts).
 const NOTICES: Record<string, string> = {
-  saved: "Your details were saved.",
-  reminders: "Your notification choice was saved.",
-  name: "Your name must be 2 to 50 characters long.",
-  zone: "Please choose your time zone from the list.",
+  saved: ACCOUNT_WORDS.saved,
+  reminders: ACCOUNT_WORDS.remindersSaved,
+  name: ACCOUNT_WORDS.nameWrong,
+  zone: ACCOUNT_WORDS.zoneWrong,
 };
 
 const MEMBERSHIP_STATE: Record<string, string> = {
@@ -76,7 +78,7 @@ export default async function AccountPage(props: PageProps<"/account">) {
 
   return (
     <SitePage className="mx-auto w-full max-w-2xl px-4 py-10">
-      <h1 className="text-2xl font-semibold">Your account</h1>
+      <h1 className="text-2xl font-semibold">{ACCOUNT_WORDS.title}</h1>
 
       {((typeof notice === "string" && NOTICES[notice]) || signed) && (
         <p role="status" className="mt-4 rounded border border-neutral-400 p-3 text-sm">
@@ -85,19 +87,19 @@ export default async function AccountPage(props: PageProps<"/account">) {
       )}
 
       <section className="mt-8">
-        <h2 className="text-lg font-semibold">Your details</h2>
-        <p className="mt-1 text-sm opacity-70">Email: {user.email}. To change your email address, contact support.</p>
+        <h2 className="text-lg font-semibold">{ACCOUNT_WORDS.detailsTitle}</h2>
+        <p className="mt-1 text-sm opacity-70">{emailWords(user.email)}</p>
         <form action={saveAccount} className="mt-3 max-w-sm space-y-3">
           <label className="block text-sm">
-            Your name
-            <input name="name" type="text" defaultValue={user.name} required minLength={2} maxLength={50} className={field} />
+            {ACCOUNT_WORDS.name}
+            <input name="name" type="text" defaultValue={user.name} required minLength={ACCOUNT_LIMITS.nameMin} maxLength={ACCOUNT_LIMITS.nameMax} className={field} />
           </label>
           <label className="block text-sm">
-            Your time zone (used for the times in your emails)
+            {ACCOUNT_WORDS.zone}
             <TimeZoneSelect zones={timeZones()} saved={user.timeZone} />
           </label>
           <button type="submit" className="rounded border border-neutral-500 px-3 py-1.5 text-sm">
-            Save
+            {ACCOUNT_WORDS.save}
           </button>
         </form>
       </section>
@@ -113,16 +115,10 @@ export default async function AccountPage(props: PageProps<"/account">) {
             .
           </p>
         ) : photoState.locked ? (
-          <p className="mt-2 text-sm">Your photo was removed by Connect, and you cannot choose another one. If you have questions, write to us.</p>
+          <p className="mt-2 text-sm">{PHOTO_WORDS.locked}</p>
         ) : (
           <>
-            <p className="mt-2 text-sm opacity-70">
-              You can add a photo. Hosts you ask for a call see it beside your name. Connect&apos;s own staff can see it too, to keep
-              the rules; nobody else does. If you become a host, it is shown on your public page. The middle of your picture is shown, in a circle. We make our own copy and have it checked
-              automatically before anyone sees it; for the check, our copy is sent to a checking service, without your name. We keep
-              our copy until you remove it (the privacy page says when we must keep one longer). You have one photo at a time, and{" "}
-              {PHOTO.triesPerDay} tries in 24 hours.
-            </p>
+            <p className="mt-2 text-sm opacity-70">{ownPhotoIntro()}</p>
             <div className="mt-3 flex items-center gap-4">
               <HostPhoto photoId={photoState.photo?.id ?? null} name={user.name} />
               <p className="text-sm">
@@ -152,46 +148,40 @@ export default async function AccountPage(props: PageProps<"/account">) {
                 Upload a photo
               </button>
             </form>
-            {photoState.photo && <p className="mt-2 text-sm opacity-70">Your photo stays as it is until a new one has passed the check.</p>}
+            {photoState.photo && <p className="mt-2 text-sm opacity-70">{PHOTO_WORDS.staysUntilCheck}</p>}
           </>
         )}
       </section>
 
       <section className="mt-10">
-        <h2 className="text-lg font-semibold">Your ratings</h2>
-        <p className="mt-1 text-sm opacity-70">
-          After a call, each person rates the other. You never see what one particular person gave you, only your averages. A rating starts
-          to count a week after the call. Each person counts once, with their first rating of you. An average appears once five
-          people&apos;s ratings count, and then moves three people at a time. It is worked out from the most recent people who rated you, about
-          fifty at most, so it says how your calls are now.
-        </p>
+        <h2 className="text-lg font-semibold">{ACCOUNT_WORDS.ratingsTitle}</h2>
+        <p className="mt-1 text-sm opacity-70">{ACCOUNT_WORDS.ratings}</p>
         <p className="mt-2 text-sm">
-          As a host: <Rating shown={asHost} newText="not enough ratings yet" />
+          {ACCOUNT_WORDS.asHost} <Rating shown={asHost} newText={ACCOUNT_WORDS.notEnough} />
         </p>
         <p className="mt-1 text-sm">
-          As a customer: <Rating shown={asCustomer} newText="not enough ratings yet" />
+          {ACCOUNT_WORDS.asCustomer} <Rating shown={asCustomer} newText={ACCOUNT_WORDS.notEnough} />
         </p>
       </section>
 
       <section className="mt-10">
-        <h2 className="text-lg font-semibold">Your ID</h2>
+        <h2 className="text-lg font-semibold">{ACCOUNT_WORDS.idTitle}</h2>
         {idConfirmed ? (
-          <p className="mt-2 text-sm text-green-700">Confirmed.</p>
+          <p className="mt-2 text-sm text-green-700">{ACCOUNT_WORDS.idConfirmed}</p>
         ) : (
           <p className="mt-2 text-sm">
-            Not confirmed.{" "}
+            {ACCOUNT_WORDS.idNot}{" "}
             <Link href="/identity" className="underline underline-offset-2">
-              Confirm who you are
+              {ACCOUNT_WORDS.idButton}
             </Link>{" "}
-            with a photo of your ID and a selfie. Hosts need it, and some hosts only take calls from
-            people who have done it.
+            {ACCOUNT_WORDS.idWhy}
           </p>
         )}
-        <p className="mt-1 text-sm opacity-70">Hosts you ask for a call can see that your ID is confirmed. They never see your ID or the name on it.</p>
+        <p className="mt-1 text-sm opacity-70">{ACCOUNT_WORDS.idSmall}</p>
       </section>
 
       <section className="mt-10">
-        <h2 className="text-lg font-semibold">Password</h2>
+        <h2 className="text-lg font-semibold">{ACCOUNT_WORDS.passwordTitle}</h2>
         {password ? (
           <ChangePasswordForm />
         ) : (
@@ -311,16 +301,14 @@ export default async function AccountPage(props: PageProps<"/account">) {
       </section>
 
       <section className="mt-10">
-        <h2 className="text-lg font-semibold">Notifications</h2>
-        <p className="mt-1 text-sm opacity-70">
-          Emails about things that happen (an answer to a request, a cancellation, money, a report) are always sent. Reminders are up to you.
-        </p>
+        <h2 className="text-lg font-semibold">{ACCOUNT_WORDS.noticesTitle}</h2>
+        <p className="mt-1 text-sm opacity-70">{ACCOUNT_WORDS.notices}</p>
         <form action={saveReminders} className="mt-2 text-sm">
           <label className="flex items-center gap-2">
-            <input type="checkbox" name="reminders" defaultChecked={reminders} /> Email me reminders before my calls and about requests
+            <input type="checkbox" name="reminders" defaultChecked={reminders} /> {ACCOUNT_WORDS.reminders}
           </label>
           <button type="submit" className="mt-2 rounded border border-neutral-500 px-3 py-1.5">
-            Save
+            {ACCOUNT_WORDS.save}
           </button>
         </form>
         {followEmails !== null && (
@@ -343,9 +331,9 @@ export default async function AccountPage(props: PageProps<"/account">) {
       </section>
 
       <section className="mt-10">
-        <h2 className="text-lg font-semibold">People you have blocked</h2>
+        <h2 className="text-lg font-semibold">{ACCOUNT_WORDS.blockedTitle}</h2>
         {blocked.length === 0 ? (
-          <p className="mt-2 text-sm opacity-70">Nobody. You can block someone from a request or a call&apos;s page.</p>
+          <p className="mt-2 text-sm opacity-70">{ACCOUNT_WORDS.blockedNone}</p>
         ) : (
           <ul className="mt-2 space-y-1 text-sm">
             {blocked.map((person) => (
@@ -354,7 +342,7 @@ export default async function AccountPage(props: PageProps<"/account">) {
                 <form action={unblockAction}>
                   <input type="hidden" name="userId" value={person.id} />
                   <button type="submit" className="underline underline-offset-2">
-                    Unblock
+                    {ACCOUNT_WORDS.unblock}
                   </button>
                 </form>
               </li>
@@ -365,7 +353,7 @@ export default async function AccountPage(props: PageProps<"/account">) {
 
       <section className="mt-10 text-sm">
         <SignOutButton />
-        <p className="mt-4 opacity-70">To close your account, contact support.</p>
+        <p className="mt-4 opacity-70">{ACCOUNT_WORDS.close}</p>
       </section>
     </SitePage>
   );

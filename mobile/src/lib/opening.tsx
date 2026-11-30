@@ -8,7 +8,7 @@ import type { AppStart } from "../../../src/lib/app-door/types";
 import { ask } from "./api";
 import type { Answer } from "./api-rules";
 import { RENEW_LOOK_MS, renewSignIn, signOut, startLeaving } from "./auth";
-import { isStart, openingAfter, signedOut, type Opening } from "./opening-rules";
+import { isStart, openingAfter, signedOut, withDetails, type Opening } from "./opening-rules";
 import { syncPhone } from "./phone-notices";
 import { forgetPhotos } from "./photos";
 import { whereFor } from "./where-rules";
@@ -23,8 +23,10 @@ type Value = {
   forgetQuestions: () => void;
   /** Signs out. The app shows nobody signed in at once, whether or not the server can be reached. False, and nothing changed, in the rare case that this phone could not do its own part. */
   leave: () => Promise<boolean>;
+  /** The Account screen has read this person's name and time zone from the server: the rest of the app shows them from now on. The opening question is not asked again for it. */
+  nowCalled: (id: string, details: { name: string; timeZone: string | null }) => void;
 };
-const OpeningContext = createContext<Value>({ opening: { kind: "asking" }, askAgain: () => {}, refresh: async () => ({ ok: false, code: "unreachable", message: "" }), forgetQuestions: () => {}, leave: async () => false });
+const OpeningContext = createContext<Value>({ opening: { kind: "asking" }, askAgain: () => {}, refresh: async () => ({ ok: false, code: "unreachable", message: "" }), forgetQuestions: () => {}, leave: async () => false, nowCalled: () => {} });
 
 export function OpeningProvider({ children }: { children: ReactNode }) {
   const [opening, setOpening] = useState<Opening>({ kind: "asking" });
@@ -99,7 +101,11 @@ export function OpeningProvider({ children }: { children: ReactNode }) {
     return true;
   }, [put]);
 
-  return <OpeningContext.Provider value={{ opening, askAgain, refresh, forgetQuestions, leave }}>{children}</OpeningContext.Provider>;
+  const nowCalled = useCallback((id: string, details: { name: string; timeZone: string | null }) => {
+    setOpening((now) => withDetails(now, id, details));
+  }, []);
+
+  return <OpeningContext.Provider value={{ opening, askAgain, refresh, forgetQuestions, leave, nowCalled }}>{children}</OpeningContext.Provider>;
 }
 
 export function useOpening(): Value {

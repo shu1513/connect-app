@@ -106,6 +106,20 @@ export function signedOut(now: Opening): Opening {
   return now.kind === "ready" ? { kind: "ready", start: { ...now.start, me: null } } : now;
 }
 
+/**
+ * What the app shows once the Account screen has read a person's name and time zone from the
+ * server (plans/45-phone-apps/18-the-account-page.md): the same opening answer with those two
+ * brought in line, so that the rest of the app has the new name without the opening question
+ * being asked again. Only for the very person the Account screen read (`id`): if somebody else
+ * is signed in by now, or nobody, nothing changes. Gives back the same thing when nothing differs.
+ */
+export function withDetails(now: Opening, id: string, details: { name: string; timeZone: string | null }): Opening {
+  if (now.kind !== "ready" || now.start.me?.id !== id) return now;
+  const me = now.start.me;
+  if (me.name === details.name && me.timeZone === details.timeZone) return now;
+  return { kind: "ready", start: { ...now.start, me: { ...me, name: details.name, timeZone: details.timeZone } } };
+}
+
 export function openingAfter(now: Opening, answer: Answer<AppStart>): Opening {
   return now.kind === "ready" && !gotThrough(answer) ? now : openingFrom(answer);
 }

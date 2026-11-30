@@ -1,0 +1,116 @@
+import type { AppAccount, AppHostingPhoto } from "../../../src/lib/app-door/types";
+import { isAccount, NOT_KNOWN, saidAfterStep, startZone } from "./account-rules";
+
+const ownPhoto = (over: Partial<AppHostingPhoto> = {}): AppHostingPhoto => ({
+  title: "Your photo",
+  locked: null,
+  intro: "You can add a photo. Hosts you ask for a call see it beside your name.",
+  id: null,
+  from: ["You have no photo yet. Hosts see the first letter of your name."],
+  consent: { title: "Before your photo is checked", words: "Do you agree to that?", agree: "I agree", no: "Not now" },
+  upload: { label: "Upload a picture (JPEG, PNG or WebP, up to 10 MB)", fromPictures: "Choose from your pictures", fromCamera: "Take a picture" },
+  instagram: null,
+  remove: null,
+  after: null,
+  elsewhere: [],
+  ...over,
+});
+
+const account = (over: Partial<AppAccount> = {}): AppAccount => ({
+  details: {
+    title: "Your details",
+    email: "Email: hana@example.test. To change your email address, contact support.",
+    name: { label: "Your name", value: "Hana", min: 2, max: 50 },
+    zone: { label: "Your time zone (used for the times in your emails)", saved: "America/New_York", zones: ["America/New_York", "Europe/Berlin", "UTC"] },
+    save: "Save",
+  },
+  photo: { title: "Your photo", onHosting: null, own: ownPhoto(), open: "Add, change or remove your photo" },
+  ratings: { title: "Your ratings", words: "After a call, each person rates the other.", lines: ["As a host: not enough ratings yet", "As a customer: ★ 4.6 from 5 ratings"] },
+  identity: { title: "Your ID", confirmed: false, words: "Not confirmed. Confirm who you are with a photo of your ID and a selfie.", button: "Confirm who you are", small: "They never see your ID or the name on it." },
+  password: { title: "Password", current: "Current password", next: "New password (at least 12 characters)", min: 12, max: 128, button: "Change password", wrong: "Your current password is not right.", changed: "Your password was changed. Your other devices have been logged out.", notKnown: "We could not tell whether your password was changed." },
+  notifications: { title: "Notifications", words: "Reminders are up to you.", reminders: { label: "Email me reminders before my calls and about requests", also: "This also controls call and request reminders on your phones.", on: true }, save: "Save" },
+  blocked: { title: "People you have blocked", none: "Nobody. You can block someone from a request or a call's page.", list: [], unblock: "Unblock" },
+  close: "To close your account, contact support.",
+  ...over,
+});
+
+describe("the Account screen's answer", () => {
+  it("a whole answer is taken: someone with no host profile, a host, a locked photo, a confirmed ID, people blocked", () => {
+    expect(isAccount(account())).toBe(true);
+    expect(isAccount(account({ photo: { title: "Your photo", onHosting: "Your photo is on your Hosting page.", own: null, open: null } }))).toBe(true);
+    expect(isAccount(account({ photo: { title: "Your photo", onHosting: null, own: ownPhoto({ locked: "Your photo was removed by Connect, and you cannot choose another one.", upload: null }), open: null } }))).toBe(true);
+    expect(isAccount(account({ photo: { title: "Your photo", onHosting: null, own: ownPhoto({ id: "photo-1", from: ["Uploaded ", { time: "2026-11-29T18:00:00.000Z" }, "."], remove: "Remove", after: "Your photo stays as it is until a new one has passed the check." }), open: "Add, change or remove your photo" } }))).toBe(true);
+    expect(isAccount(account({ identity: { title: "Your ID", confirmed: true, words: "Confirmed.", button: null, small: "…" } }))).toBe(true);
+    expect(isAccount(account({ blocked: { title: "People you have blocked", none: null, list: [{ id: "user-1", name: "Maya Hours" }], unblock: "Unblock" } }))).toBe(true);
+    // An account with no time zone saved yet.
+    expect(isAccount(account({ details: { ...account().details, zone: { ...account().details.zone, saved: null } } }))).toBe(true);
+  });
+
+  it("an answer that is not whole is treated as not reached", () => {
+    for (const broken of [null, [], "x", {}, { error: { code: "not_signed_in" } }, { ...account(), close: "" }, { ...account(), close: undefined }]) expect(isAccount(broken)).toBe(false);
+    const whole = account();
+    for (const part of [
+      { details: null },
+      { details: { ...whole.details, email: "" } },
+      { details: { ...whole.details, name: { ...whole.details.name, value: 3 } } },
+      { details: { ...whole.details, name: { ...whole.details.name, max: "50" } } },
+      { details: { ...whole.details, zone: { ...whole.details.zone, zones: [] } } },
+      { details: { ...whole.details, zone: { ...whole.details.zone, zones: "UTC" } } },
+      { details: { ...whole.details, zone: { ...whole.details.zone, saved: undefined } } },
+      { ratings: { ...whole.ratings, lines: "As a host" } },
+      { ratings: { ...whole.ratings, lines: [""] } },
+      { identity: { ...whole.identity, confirmed: "yes" } },
+      { identity: { ...whole.identity, words: "" } },
+      { notifications: { ...whole.notifications, reminders: { ...whole.notifications.reminders, on: "on" } } },
+      { notifications: { ...whole.notifications, reminders: null } },
+      { blocked: { ...whole.blocked, list: [{ id: "", name: "Maya" }] } },
+      { blocked: { ...whole.blocked, list: [{ name: "Maya" }] } },
+      { blocked: { ...whole.blocked, list: "nobody" } },
+      { blocked: { ...whole.blocked, unblock: "" } },
+    ]) expect(isAccount({ ...whole, ...part })).toBe(false);
+  });
+
+  it("the photo is either a host's sentence or the person's own photo part: never both, never neither", () => {
+    const whole = account();
+    expect(isAccount({ ...whole, photo: { title: "Your photo", onHosting: null, own: null, open: null } })).toBe(false);
+    expect(isAccount({ ...whole, photo: { title: "Your photo", onHosting: "", own: null, open: null } })).toBe(false);
+    expect(isAccount({ ...whole, photo: { title: "Your photo", onHosting: "Your photo is on your Hosting page.", own: ownPhoto(), open: null } })).toBe(false);
+    // A photo part that is not whole (no words for the yes that is asked before the first photo).
+    expect(isAccount({ ...whole, photo: { title: "Your photo", onHosting: null, own: { ...ownPhoto(), consent: null }, open: null } })).toBe(false);
+    expect(isAccount({ ...whole, photo: { title: "Your photo", onHosting: null, own: ownPhoto(), open: 3 } })).toBe(false);
+  });
+
+  it("the password form is only taken with both labels, both limits, its button and its three sentences", () => {
+    const whole = account();
+    for (const part of [{ current: "" }, { next: "" }, { min: "12" }, { max: null }, { min: 200 }, { button: "" }, { wrong: "" }, { changed: undefined }, { notKnown: "" }, { notKnown: undefined }]) expect(isAccount({ ...whole, password: { ...whole.password, ...part } })).toBe(false);
+  });
+});
+
+describe("the time zone the list starts on", () => {
+  const accepted = ["America/New_York", "Europe/Berlin", "UTC"];
+  it("is the saved one", () => {
+    expect(startZone("Europe/Berlin", "UTC", accepted)).toBe("Europe/Berlin");
+  });
+  it("is, for an account with none, the phone's own if the server accepts it, and otherwise New York, as on the website", () => {
+    expect(startZone(null, "Europe/Berlin", accepted)).toBe("Europe/Berlin");
+    expect(startZone(null, "Mars/Olympus", accepted)).toBe("America/New_York");
+    expect(startZone(null, null, accepted)).toBe("America/New_York");
+    // A saved zone the server no longer accepts is treated like none.
+    expect(startZone("Mars/Olympus", "UTC", accepted)).toBe("UTC");
+  });
+});
+
+describe("what the screen says after a step", () => {
+  it("is the server's sentence: what was done, or why it was refused", () => {
+    expect(saidAfterStep({ ok: true, data: { said: "Your details were saved." } })).toBe("Your details were saved.");
+    expect(saidAfterStep({ ok: false, code: "not_valid", message: "Your name must be 2 to 50 characters long." })).toBe("Your name must be 2 to 50 characters long.");
+    expect(saidAfterStep({ ok: false, code: "paused", message: "Your account is paused." })).toBe("Your account is paused.");
+  });
+  it("is \"we could not tell\" when no answer came, or one that cannot be read: never \"saved\", never \"try again\"", () => {
+    expect(saidAfterStep({ ok: false, code: "unreachable", message: "Cannot reach Connect." })).toBe(NOT_KNOWN);
+    expect(saidAfterStep({ ok: true, data: {} })).toBe(NOT_KNOWN);
+    expect(saidAfterStep({ ok: true, data: { said: "" } })).toBe(NOT_KNOWN);
+    expect(saidAfterStep({ ok: true, data: { said: 3 } })).toBe(NOT_KNOWN);
+    expect(NOT_KNOWN).toBe("We could not tell whether that was saved. Look at what the screen shows now.");
+  });
+});

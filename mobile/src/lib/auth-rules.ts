@@ -102,3 +102,42 @@ export function signUpProblem(given: { name: string; email: string; password: st
   if (given.password.length > 128) return "That password is too long.";
   return null;
 }
+
+/**
+ * What a try to change the password led to: changed; the current password was not right; refused
+ * for another reason, with the words for it; or not known (no answer came back, or one that is
+ * not the login tool's own "done": the change may have been made or not).
+ */
+export type ChangeOutcome = { kind: "changed" } | { kind: "wrong" } | { kind: "problem"; words: string } | { kind: "unknown" };
+
+/**
+ * Reads the login tool's answer to a new password (plans/45-phone-apps/18-the-account-page.md), as
+ * the website's form reads it: a wrong current password is its own case (the screen has the
+ * server's sentence for it); a new password that is too short, too long or known from a leak, and
+ * too many tries, get the sentences signing up already has.
+ *
+ * "Changed" is only said for the login tool's own "done", which carries the fresh sign-in and the
+ * person. With no answer at all the change may still have been made (its answer was lost on the
+ * way), so that is "not known", never "try again"; and so is an answer with no error and nothing
+ * in it.
+ */
+export function changeOutcome(result: { data?: unknown; error?: AuthError }): ChangeOutcome {
+  const error = result.error;
+  if (error) {
+    if (notReached(error)) return { kind: "unknown" };
+    if (error.status !== 429 && error.code === "INVALID_PASSWORD") return { kind: "wrong" };
+    return { kind: "problem", words: passwordProblem(error) };
+  }
+  const done = result.data as { token?: unknown; user?: unknown } | null | undefined;
+  return typeof done?.token === "string" && done.token !== "" && typeof done.user === "object" && done.user !== null ? { kind: "changed" } : { kind: "unknown" };
+}
+
+/**
+ * What is checked on the phone before a new password is sent, with the limits the server handed
+ * over: the website's form has the same two limits on its field. The server still decides.
+ */
+export function newPasswordProblem(password: string, limits: { min: number; max: number }): string | null {
+  if (password.length < limits.min) return `Use a password of at least ${limits.min} characters.`;
+  if (password.length > limits.max) return "That password is too long.";
+  return null;
+}

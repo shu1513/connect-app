@@ -20,7 +20,7 @@ import { fetch as expoFetch } from "expo/fetch";
 import * as SecureStore from "expo-secure-store";
 import { signInComesFrom } from "./api";
 import { isLoginToolAddress, isServer } from "./api-rules";
-import { codeProblem, emailLinks, NOT_REACHED, passwordProblem, signInOutcome, TOO_MANY, typedCode, type AuthError, type CodeProblem, type SignInOutcome } from "./auth-rules";
+import { changeOutcome, codeProblem, emailLinks, NOT_REACHED, passwordProblem, signInOutcome, TOO_MANY, typedCode, type AuthError, type ChangeOutcome, type CodeProblem, type SignInOutcome } from "./auth-rules";
 import { PLAIN_HTTP_ALLOWED, SERVER } from "./config";
 
 /** Whether the server in the app's settings is one the app may talk to at all. */
@@ -297,6 +297,25 @@ export function sendConfirmationAgain(email: string): Promise<string | null> {
 /** Ask for a link to choose a new password. The link leads to the website. */
 export function askForNewPassword(email: string): Promise<string | null> {
   return sameAnswer(() => authClient.requestPasswordReset({ email, redirectTo: emailLinks(SERVER).newPassword }));
+}
+
+/**
+ * A new password for the person signed in on this phone (plans/45-phone-apps/18-the-account-page.md),
+ * asked of the login tool directly, as the website's form asks it: the login tool checks the
+ * current password itself. The server then ends every other sign-in of this person, whatever is
+ * sent here, and gives this phone a fresh one, which the kit keeps. It takes its turn like every
+ * other request, so the fresh sign-in is the last thing written.
+ */
+export function changePassword(current: string, next: string): Promise<ChangeOutcome> {
+  return inTurn(async () => {
+    if (!(await cleanFirst())) return { kind: "problem", words: PHONE_PROBLEM };
+    try {
+      return changeOutcome(await authClient.changePassword({ currentPassword: current, newPassword: next, revokeOtherSessions: true }));
+    } catch {
+      // Sent, and no answer: the change may have been made.
+      return { kind: "unknown" };
+    }
+  });
 }
 
 const HOUR = 3_600_000;

@@ -1711,3 +1711,55 @@ export type AppCalendarCut = {
 
 /** What a calendar step answers: the sentence for what was done, or, for a cut that touches members, the step to show first (nothing was saved). */
 export type AppCalendarDone = { said: string } | { ask: AppCalendarCut };
+
+// ---------------------------------------------------------------------------
+// The account page (plans/45-phone-apps/18-the-account-page.md)
+// ---------------------------------------------------------------------------
+
+/**
+ * The website's account page, for the app's Account screen: a person's details, photo, ratings, ID,
+ * the words of the password form, reminders, and the people they blocked. Every sentence and
+ * every limit is the server's.
+ *
+ * Never in it: a project, a contribution, a diary or a tip (not a name, an amount, a date, a count
+ * or a link), a membership (part 13 has its own list), why an account is paused, and the switch
+ * for emails about hosts a person follows (it also rules emails about a diary, so it stays on the
+ * website).
+ *
+ * `photo`: someone with a host profile gets only `onHosting`, the sentence that their photo is on
+ * the Hosting screens. Anyone else gets `own`, in the very shape of a host's photo part (so one
+ * screen serves both; `instagram` is never there), and `open`, the words of the way to that screen
+ * while there is anything to do on it.
+ *
+ * `identity`: what Connect has saved, never a fresh question to Stripe. `button` only while the ID
+ * is not confirmed; it leads to the app's own ID screen.
+ *
+ * `blocked.list`: each person by the name this person knew them by, and the account id that
+ * "Unblock" sends back, as the website's form does. No other answer of the app carries another
+ * person's account id.
+ */
+export type AppAccount = {
+  details: {
+    title: string;
+    /** Their own email address, and how it is changed. */
+    email: string;
+    name: { label: string; value: string; min: number; max: number };
+    /** `saved` is null for an account with no time zone yet. `zones`: every name the server accepts. */
+    zone: { label: string; saved: string | null; zones: string[] };
+    save: string;
+  };
+  photo: { title: string; onHosting: string | null; own: AppHostingPhoto | null; open: string | null };
+  ratings: { title: string; words: string; lines: string[] };
+  identity: { title: string; confirmed: boolean; words: string; button: string | null; small: string };
+  /**
+   * The form's words and limits, and the sentences the form itself says: a wrong current password, changed, and
+   * `notKnown` for when no clear answer came back (handed over with the form, so it is the server's sentence also
+   * when the server cannot be reached). The change goes to the login tool, not through the door.
+   */
+  password: { title: string; current: string; next: string; min: number; max: number; button: string; wrong: string; changed: string; notKnown: string };
+  notifications: { title: string; words: string; reminders: { label: string; also: string; on: boolean }; save: string };
+  blocked: { title: string; none: string | null; list: Array<{ id: string; name: string }>; unblock: string };
+  close: string;
+};
+/** A step of the Account screen that was done: the sentence the website shows after the same step. The app then reads the whole answer again. */
+export type AppAccountDone = { said: string };
