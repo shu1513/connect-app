@@ -63,6 +63,7 @@ export async function accountFor(person: { id: string; name: string; email: stri
       button: ACCOUNT_WORDS.passwordButton,
       wrong: ACCOUNT_WORDS.passwordWrong,
       changed: ACCOUNT_WORDS.passwordChanged,
+      notKnown: ACCOUNT_WORDS.passwordNotKnown,
     },
     notifications: {
       title: ACCOUNT_WORDS.noticesTitle,

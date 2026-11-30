@@ -160,9 +160,12 @@ let turn: Promise<void> = Promise.resolve();
  * closed in that moment), the phone can still name the registration when it has to be ended.
  */
 export function syncPhone(me: string | null): Promise<void> {
+  signedIn = me;
   turn = turn.then(() => sync(me)).catch(() => {});
   return turn;
 }
+/** Who the app last said is signed in and at home in it (null: nobody), noted the moment it says so and not when its step's turn comes. */
+let signedIn: string | null = null;
 
 async function sync(me: string | null): Promise<void> {
   // At most an ending and then a registration (somebody else has signed in on this phone).
@@ -194,16 +197,23 @@ async function sync(me: string | null): Promise<void> {
  * After a new password (plans/45-phone-apps/18-the-account-page.md). The server has ended every
  * sign-in of this person and given this phone a fresh one, and a registration counts only for the
  * sign-in it was made in: left alone, this phone would get no notification any more, and would
- * not notice, since it holds a confirmed registration for the same person. So that registration is
- * marked as not confirmed, and the ordinary step registers the phone again in the fresh sign-in.
- * It takes its turn like every other step, and never throws.
+ * not notice, since it holds a confirmed registration for the same person. So what the phone
+ * keeps becomes a new registration with an id of its own, written down before the server is asked,
+ * and the ordinary step registers the phone in the fresh sign-in. If that answer is lost, the
+ * next step asks again under the same id.
+ *
+ * Asked for the moment the password was changed, whatever screen is in front by then. When its
+ * turn comes it looks who is signed in: if that person has signed out meanwhile (or somebody else
+ * has signed in), it does nothing, and the ordinary step for whoever is there now does its work.
+ * Never throws.
  */
 export function registerPhoneAfresh(me: string): Promise<void> {
   turn = turn
     .then(async () => {
-      const marked = afterFreshSignIn(await readKept(), me);
-      // If the phone could not keep the mark, the step below would see "all is well" and do nothing: tried again at the next new password.
-      if (marked && !(await writeKept(marked))) return;
+      if (signedIn !== me) return;
+      const renewed = afterFreshSignIn(await readKept(), me, makeId());
+      // If the phone could not write the new registration down, the step below would see "all is well" and do nothing: tried again at the next new password.
+      if (renewed && !(await writeKept(renewed))) return;
       await sync(me);
     })
     .catch(() => {});

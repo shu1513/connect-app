@@ -32,9 +32,9 @@ export function isAccount(value: unknown): value is AppAccount {
   if (!isThing(ratings) || !isText(ratings.title) || !isText(ratings.words) || !Array.isArray(ratings.lines) || !ratings.lines.every(isWords)) return false;
   if (!isThing(identity) || !isText(identity.title) || typeof identity.confirmed !== "boolean" || !isWords(identity.words) || !isTextOrNull(identity.button) || !isText(identity.small)) return false;
 
-  // The password form is only drawn with everything it needs: both labels, both limits, its button and its two sentences.
+  // The password form is only drawn with everything it needs: both labels, both limits, its button and its three sentences.
   if (!isThing(password) || !isText(password.title) || !isWords(password.current) || !isWords(password.next) || !isLimit(password.min) || !isLimit(password.max) || password.max < password.min) return false;
-  if (!isWords(password.button) || !isWords(password.wrong) || !isWords(password.changed)) return false;
+  if (!isWords(password.button) || !isWords(password.wrong) || !isWords(password.changed) || !isWords(password.notKnown)) return false;
 
   if (!isThing(notifications) || !isText(notifications.title) || !isText(notifications.words) || !isText(notifications.save) || !isThing(notifications.reminders)) return false;
   if (!isWords(notifications.reminders.label) || !isText(notifications.reminders.also) || typeof notifications.reminders.on !== "boolean") return false;

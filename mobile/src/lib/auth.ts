@@ -312,7 +312,8 @@ export function changePassword(current: string, next: string): Promise<ChangeOut
     try {
       return changeOutcome(await authClient.changePassword({ currentPassword: current, newPassword: next, revokeOtherSessions: true }));
     } catch {
-      return { kind: "problem", words: NOT_REACHED };
+      // Sent, and no answer: the change may have been made.
+      return { kind: "unknown" };
     }
   });
 }

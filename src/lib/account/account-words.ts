@@ -48,6 +48,8 @@ export const ACCOUNT_WORDS = {
   passwordButton: "Change password",
   passwordWrong: "Your current password is not right.",
   passwordChanged: "Your password was changed. Your other devices have been logged out.",
+  // Said by the phone app only, when no clear answer to a new password came back: it may have been changed or not.
+  passwordNotKnown: "We could not tell whether your password was changed. If you are asked to sign in, try the new password first, then the old one.",
 
   // Notifications.
   noticesTitle: "Notifications",

@@ -39,19 +39,25 @@ describe("this phone's registration", () => {
 });
 
 describe("this phone's registration after a new password", () => {
-  it("is marked as not confirmed, so that the next step registers it again in the fresh sign-in", () => {
-    const marked = afterFreshSignIn(kept(), "hana");
-    expect(marked).toEqual(kept({ confirmed: false }));
-    // Reopening the app alone would do nothing (the same person, a confirmed registration); with the mark, it registers.
+  const FRESH = "9c8b7a65-4d3c-4b2a-9f1e-0d9c8b7a6f5e";
+
+  it("becomes a new registration of the same address, with an id of its own, not confirmed: the next step registers it in the fresh sign-in", () => {
+    const renewed = afterFreshSignIn(kept(), "hana", FRESH);
+    expect(renewed).toEqual(kept({ phone: FRESH, confirmed: false }));
+    expect(isKeptPhone(renewed)).toBe(true);
+    // Reopening the app alone would do nothing (the same person, a confirmed registration); renewed, it registers.
     expect(nextStep(kept(), "hana", true)).toBe("nothing");
-    expect(nextStep(marked, "hana", true)).toBe("register");
+    expect(nextStep(renewed, "hana", true)).toBe("register");
   });
 
-  it("nothing is marked when there is no registration, when it is somebody else's, ending, or not confirmed anyway", () => {
-    expect(afterFreshSignIn(null, "hana")).toBeNull();
-    expect(afterFreshSignIn(kept(), "ben")).toBeNull();
-    expect(afterFreshSignIn(kept({ ending: true }), "hana")).toBeNull();
-    expect(afterFreshSignIn(kept({ confirmed: false }), "hana")).toBeNull();
+  it("a try the server never answered is renewed too: the id it was sent with may be taken on the server by now", () => {
+    expect(afterFreshSignIn(kept({ confirmed: false }), "hana", FRESH)).toEqual(kept({ phone: FRESH, confirmed: false }));
+  });
+
+  it("nothing is renewed when there is no registration, when it is somebody else's, or ending", () => {
+    expect(afterFreshSignIn(null, "hana", FRESH)).toBeNull();
+    expect(afterFreshSignIn(kept(), "ben", FRESH)).toBeNull();
+    expect(afterFreshSignIn(kept({ ending: true }), "hana", FRESH)).toBeNull();
   });
 });
 

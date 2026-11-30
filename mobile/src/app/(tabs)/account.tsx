@@ -57,29 +57,42 @@ export default function AccountPlace() {
   const [leaving, setLeaving] = useState(false);
   const [notOut, setNotOut] = useState(false);
   const newest = useRef(0);
+  /** Counts up with everything the person types or chooses here, so that a reading can tell whether anything was typed while it was under way. */
+  const edits = useRef(0);
 
-  /** Reads how things stand. Gives back whether a whole answer came. */
-  const read = useCallback(async (): Promise<boolean> => {
+  /**
+   * Reads how things stand. Gives back whether a whole answer came. `since`: the count of edits when the press
+   * that led to this reading was made (for a reading by itself: when it began).
+   */
+  const read = useCallback(async (since: number = edits.current): Promise<boolean> => {
     const mine = ++newest.current;
     const answer = await ask<AppAccount>("/api/app/account");
     if (mine !== newest.current) return true;
     if (answer.ok && isAccount(answer.data)) {
       setAccount(answer.data);
       setProblem(null);
-      // What was typed and not saved gives way to what the server now says.
-      setName(null);
-      setZone(null);
-      setChoosing(false);
-      setTypedZone("");
-      setReminders(null);
+      // What was typed and not saved gives way to what the server now says. Unless something was typed or chosen
+      // meanwhile (a new name, while the reminders were being saved): that stays on the screen.
+      if (edits.current === since) {
+        setName(null);
+        setZone(null);
+        setChoosing(false);
+        setTypedZone("");
+        setReminders(null);
+      }
       // The rest of the app shows the name and time zone the server has just confirmed. The opening question is not
       // asked again for it. (Only for the person this reading was asked as: see `withDetails`.)
       if (myId) nowCalled(myId, { name: answer.data.details.name.value, timeZone: answer.data.details.zone.saved });
       return true;
     }
     setProblem(answer.ok ? UNREACHABLE : answer.message);
-    // Not for this person as things stand (signed out, this copy too old): the opening question says where they are.
-    if (!answer.ok && answer.code !== "unreachable") void askOpening();
+    // Not for this person as things stand (signed out, "18 and terms" owed again, this copy too old). What was on
+    // the screen (an email address, the people they blocked) goes at once, whether or not the opening question then
+    // gets through; that question says where they belong.
+    if (!answer.ok && answer.code !== "unreachable") {
+      setAccount(null);
+      void askOpening();
+    }
     return false;
   }, [askOpening, nowCalled, myId]);
 
@@ -98,12 +111,14 @@ export default function AccountPlace() {
     if (busy) return;
     setBusy(key);
     setSaid(null);
+    // What is typed from here on, while this step is under way, is not taken off the screen by the reading that follows it.
+    const since = edits.current;
     // An answer that cannot be read, or that never came, is "not known": the step may have been done. A refusal is
     // the server's own sentence.
     const words = saidAfterStep(await ask<AppAccountDone>(`/api/app/account/${path}`, { body }));
     // What was on the screen may no longer be so. If it cannot be read again, it is taken away: the screen then says
     // what the step answered, and offers to read again, and shows nothing from before as standing.
-    if (!(await read())) setAccount(null);
+    if (!(await read(since))) setAccount(null);
     // Said once the screen shows how things stand now, so that the sentence and the screen agree.
     setSaid(words);
     setBusy(null);
@@ -146,26 +161,46 @@ export default function AccountPlace() {
           <Card>
             <Heading>{details.title}</Heading>
             <Words soft>{details.email}</Words>
-            <Field label={details.name.label} value={name ?? details.name.value} onChangeText={setName} autoComplete="name" textContentType="name" maxLength={details.name.max} />
+            <Field
+              label={details.name.label}
+              value={name ?? details.name.value}
+              onChangeText={(typed) => {
+                edits.current++;
+                setName(typed);
+              }}
+              autoComplete="name" textContentType="name"
+              maxLength={details.name.max}
+            />
             <Words>
               {details.zone.label}: {shownZone.replace(/_/g, " ")}
             </Words>
             <TextLink
               label={choosing ? "Close the list" : "Change your time zone"}
               onPress={() => {
+                edits.current++;
                 setChoosing(!choosing);
                 setTypedZone("");
               }}
             />
             {choosing ? (
               <>
-                <Field label="Find your time zone" value={typedZone} onChangeText={setTypedZone} autoCapitalize="none" autoCorrect={false} placeholder="A city, for example London" />
+                <Field
+                  label="Find your time zone"
+                  value={typedZone}
+                  onChangeText={(typed) => {
+                    edits.current++;
+                    setTypedZone(typed);
+                  }}
+                  autoCapitalize="none" autoCorrect={false}
+                  placeholder="A city, for example London"
+                />
                 {found.map((one) => (
                   <Button
                     key={one}
                     label={one.replace(/_/g, " ")}
                     kind="plain"
                     onPress={() => {
+                      edits.current++;
                       setZone(one);
                       setChoosing(false);
                       setTypedZone("");
@@ -231,7 +266,14 @@ export default function AccountPlace() {
           <Card>
             <Heading>{account.notifications.title}</Heading>
             <Words soft>{account.notifications.words}</Words>
-            <Tick label={account.notifications.reminders.label} checked={remindersOn} onChange={setReminders} />
+            <Tick
+              label={account.notifications.reminders.label}
+              checked={remindersOn}
+              onChange={(on) => {
+                edits.current++;
+                setReminders(on);
+              }}
+            />
             <Words soft>{account.notifications.reminders.also}</Words>
             <Button label={account.notifications.save} kind="plain" busy={busy === "reminders"} disabled={busy !== null} onPress={() => void step("reminders", "reminders", { on: remindersOn })} />
           </Card>

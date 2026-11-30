@@ -703,3 +703,83 @@ list and the password form with the keyboard open).
 screen; the switch for emails about followed hosts; the note for accounts made with Google;
 changing an email address; anything about two-step sign-in. Part 17 (following) is not
 built yet, so nothing of it is on this screen.
+
+## Astra's look at the code (30 November 2026)
+
+"Ready with changes." Astra found no way for Ben to change Hana's settings, password or
+email. It asked for four fixes and named six smaller points. The four fixes and five of the
+smaller points are taken; one smaller point is left out (below). **Where this section and
+"As built" above disagree, this section wins.**
+
+### The four fixes, all taken
+
+1. **Leaving the password screen could silently stop reminders.** Hana changes her password
+   and presses Back while the app is still reading her account again. The change had
+   worked, but the app only repaired the phone's registration for notifications if she was
+   still on the screen. She would have missed every later "your call is in an hour".
+   *Now:* the repair is asked for the moment the change is known, before anything else, and
+   it no longer matters which screen is in front. When its turn comes it looks who is
+   signed in: if Hana has signed out meanwhile, it does nothing.
+2. **A lost answer could leave the phone holding the wrong registration number.** After the
+   change the phone sent its old registration number again. That number is taken on the
+   server, so the server made up another one. If that answer was lost, Hana's phone knew
+   only the ended registration, and the next try could replace the working one and throw
+   away a reminder that was waiting. *Now:* the phone makes up a fresh number and writes it
+   down before it asks, as it does for a first registration. A second try uses the same
+   number, and the server sees that it is the same registration. The check script plays the
+   lost answer.
+3. **A refusal could leave private things on the screen.** Hana changes her password on the
+   website. Her phone reads Account and gets "Please log in." If the connection dropped
+   before the app's next question went through, her email address and her blocked list
+   stayed visible. *Now:* the moment the server refuses the reading, the Account screen
+   takes everything of hers off the screen, and the password screen takes away its form and
+   what was typed. The app's opening question then moves her on, as before.
+4. **The check script's privacy check was wrong in both directions.** It read Maya's own
+   account and then failed because Maya's email address was "in an answer", which is
+   correct. And it accepted Maya's account id anywhere in an answer of Hana's. *Now:* the
+   script notes who asked for each answer. A person's email address may stand in one place,
+   the sentence about it in their own details. Maya's id may stand in one place, the list of
+   people Hana blocked, and only while that block stood. Everything else in every answer
+   must hold neither.
+
+### The smaller points
+
+- *Taken:* **typing was wiped by a slow reading.** Hana ticks reminders, presses "Save",
+  and types a new name while that is being saved; the name vanished when the screen read
+  again. Now what is typed or chosen after a press stays on the screen.
+- *Taken:* **a lost answer to a new password said "try again".** The password may well have
+  been changed. Now the app only says "changed" for the login tool's own "done". With no
+  clear answer it says: "We could not tell whether your password was changed. If you are
+  asked to sign in, try the new password first, then the old one." The sentence is the
+  server's, handed over with the form. The phone's registration is repaired in that case
+  too, and the account is read again.
+- *Left out:* **the time zone list's own words** ("Find your time zone", "A city, for
+  example London", "No time zone with that name…") are written in the app. The last step
+  of signing up already uses the same list with the same words, so this screen adds
+  nothing new. Not needed now.
+- *Taken:* **"reading wrote nothing"** said "no calendar" and did not look. It looks now.
+- *Taken:* **"no amount of money"** missed plain numbers of cents. The script now reads
+  every number in every answer: the only ones allowed are the four limits of the two forms
+  (2, 50, 12, 128).
+- *Taken:* **the password checks were too loose.** The script now asks for the exact
+  refusal ("too short" for 11 characters, "wrong email or password" for the old password),
+  and compares Hana's sign-ins before and after: all old ones gone, exactly one new one,
+  and that new one is what her phone holds.
+
+### What changed in the code
+
+- `mobile/src/app/password.tsx`, `mobile/src/lib/phone-notices.ts`,
+  `mobile/src/lib/phone-notice-rules.ts` (fixes 1 and 2).
+- `mobile/src/app/(tabs)/account.tsx` and `mobile/src/app/password.tsx` (fix 3, and the
+  typing that stays).
+- `mobile/src/lib/auth-rules.ts`, `mobile/src/lib/auth.ts`, and the new sentence in
+  `src/lib/account/account-words.ts` with its field `password.notKnown` in the answer.
+- `scripts/app-account-check.ts` (fix 4, the three smaller points, the lost answer).
+- The unit tests for each of these.
+
+**Checked by the builder:** the type check, lint and unit tests, website (1445 of 1445) and
+app (285 of 285). The check script is still not run; the reviewer runs it.
+
+**Still only to be seen on real phones:** that the phone keeps the fresh sign-in after a
+new password, and the walk with two devices for the notifications.
+

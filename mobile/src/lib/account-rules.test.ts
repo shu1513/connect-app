@@ -27,7 +27,7 @@ const account = (over: Partial<AppAccount> = {}): AppAccount => ({
   photo: { title: "Your photo", onHosting: null, own: ownPhoto(), open: "Add, change or remove your photo" },
   ratings: { title: "Your ratings", words: "After a call, each person rates the other.", lines: ["As a host: not enough ratings yet", "As a customer: ★ 4.6 from 5 ratings"] },
   identity: { title: "Your ID", confirmed: false, words: "Not confirmed. Confirm who you are with a photo of your ID and a selfie.", button: "Confirm who you are", small: "They never see your ID or the name on it." },
-  password: { title: "Password", current: "Current password", next: "New password (at least 12 characters)", min: 12, max: 128, button: "Change password", wrong: "Your current password is not right.", changed: "Your password was changed. Your other devices have been logged out." },
+  password: { title: "Password", current: "Current password", next: "New password (at least 12 characters)", min: 12, max: 128, button: "Change password", wrong: "Your current password is not right.", changed: "Your password was changed. Your other devices have been logged out.", notKnown: "We could not tell whether your password was changed." },
   notifications: { title: "Notifications", words: "Reminders are up to you.", reminders: { label: "Email me reminders before my calls and about requests", also: "This also controls call and request reminders on your phones.", on: true }, save: "Save" },
   blocked: { title: "People you have blocked", none: "Nobody. You can block someone from a request or a call's page.", list: [], unblock: "Unblock" },
   close: "To close your account, contact support.",
@@ -80,9 +80,9 @@ describe("the Account screen's answer", () => {
     expect(isAccount({ ...whole, photo: { title: "Your photo", onHosting: null, own: ownPhoto(), open: 3 } })).toBe(false);
   });
 
-  it("the password form is only taken with both labels, both limits, its button and its two sentences", () => {
+  it("the password form is only taken with both labels, both limits, its button and its three sentences", () => {
     const whole = account();
-    for (const part of [{ current: "" }, { next: "" }, { min: "12" }, { max: null }, { min: 200 }, { button: "" }, { wrong: "" }, { changed: undefined }]) expect(isAccount({ ...whole, password: { ...whole.password, ...part } })).toBe(false);
+    for (const part of [{ current: "" }, { next: "" }, { min: "12" }, { max: null }, { min: 200 }, { button: "" }, { wrong: "" }, { changed: undefined }, { notKnown: "" }, { notKnown: undefined }]) expect(isAccount({ ...whole, password: { ...whole.password, ...part } })).toBe(false);
   });
 });
 

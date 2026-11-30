@@ -78,9 +78,14 @@ describe("the links in the emails", () => {
 });
 
 describe("a new password for someone who is signed in", () => {
-  it("was changed when the login tool says nothing is wrong", () => {
-    expect(changeOutcome({})).toEqual({ kind: "changed" });
-    expect(changeOutcome({ error: null })).toEqual({ kind: "changed" });
+  it("was changed when the login tool says so in its own way: with the fresh sign-in and the person", () => {
+    expect(changeOutcome({ data: { token: "fresh-sign-in", user: { id: "hana" } }, error: null })).toEqual({ kind: "changed" });
+  });
+
+  it("is not known when no answer came back, or one with no error and not the login tool's \"done\": never \"changed\", never \"try again\"", () => {
+    expect(changeOutcome({ error: {} })).toEqual({ kind: "unknown" });
+    expect(changeOutcome({ error: { status: 0 } })).toEqual({ kind: "unknown" });
+    for (const data of [undefined, null, {}, "ok", { token: null, user: { id: "hana" } }, { token: "", user: { id: "hana" } }, { token: "fresh-sign-in" }, { token: "fresh-sign-in", user: null }]) expect(changeOutcome({ data, error: null })).toEqual({ kind: "unknown" });
   });
 
   it("a wrong current password is its own case: the screen has the server's sentence for it", () => {
@@ -93,7 +98,6 @@ describe("a new password for someone who is signed in", () => {
     expect(changeOutcome({ error: { status: 400, code: "PASSWORD_COMPROMISED", message: "Leaked." } })).toEqual({ kind: "problem", words: "Leaked." });
     // Too many tries, also when the last of them was a wrong password; and no answer at all.
     expect(changeOutcome({ error: { status: 429, code: "INVALID_PASSWORD" } })).toEqual({ kind: "problem", words: TOO_MANY });
-    expect(changeOutcome({ error: {} })).toEqual({ kind: "problem", words: NOT_REACHED });
     expect(changeOutcome({ error: { status: 500 } })).toEqual({ kind: "problem", words: GENERIC });
   });
 

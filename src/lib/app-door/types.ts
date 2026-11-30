@@ -1751,8 +1751,12 @@ export type AppAccount = {
   photo: { title: string; onHosting: string | null; own: AppHostingPhoto | null; open: string | null };
   ratings: { title: string; words: string; lines: string[] };
   identity: { title: string; confirmed: boolean; words: string; button: string | null; small: string };
-  /** The form's words and limits, and the two sentences the form itself says. The change goes to the login tool, not through the door. */
-  password: { title: string; current: string; next: string; min: number; max: number; button: string; wrong: string; changed: string };
+  /**
+   * The form's words and limits, and the sentences the form itself says: a wrong current password, changed, and
+   * `notKnown` for when no clear answer came back (handed over with the form, so it is the server's sentence also
+   * when the server cannot be reached). The change goes to the login tool, not through the door.
+   */
+  password: { title: string; current: string; next: string; min: number; max: number; button: string; wrong: string; changed: string; notKnown: string };
   notifications: { title: string; words: string; reminders: { label: string; also: string; on: boolean }; save: string };
   blocked: { title: string; none: string | null; list: Array<{ id: string; name: string }>; unblock: string };
   close: string;

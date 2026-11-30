@@ -27,14 +27,15 @@ describe("the account page, as the website and the app both say it", () => {
     expect(ACCOUNT_LIMITS).toEqual({ nameMin: 2, nameMax: 50, passwordMin: 12, passwordMax: 128 });
   });
 
-  it("the one sentence only the app says: the same switch rules the reminders on a person's phones", () => {
+  it("the two sentences only the app says: the same switch rules the reminders on a person's phones; and a new password with no clear answer", () => {
     expect(ACCOUNT_WORDS.remindersAlso).toBe("This also controls call and request reminders on your phones.");
+    expect(ACCOUNT_WORDS.passwordNotKnown).toBe("We could not tell whether your password was changed. If you are asked to sign in, try the new password first, then the old one.");
   });
 
   it("the website's files read these sentences from here, so the two cannot drift apart", () => {
     const page = source("src/app/account/page.tsx");
     // Every sentence the page itself shows. (What a form answers, and the app's own sentence, are read elsewhere.)
-    const readElsewhere = ["emailLead", "emailChange", "remindersAlso", "unblocked", "passwordCurrent", "passwordNew", "passwordButton", "passwordWrong", "passwordChanged"];
+    const readElsewhere = ["emailLead", "emailChange", "remindersAlso", "passwordNotKnown", "unblocked", "passwordCurrent", "passwordNew", "passwordButton", "passwordWrong", "passwordChanged"];
     const onThePage = Object.keys(ACCOUNT_WORDS).filter((key) => !readElsewhere.includes(key));
     expect(onThePage.length).toBe(Object.keys(ACCOUNT_WORDS).length - readElsewhere.length);
     for (const key of onThePage) expect(page, key).toContain(`ACCOUNT_WORDS.${key}`);
@@ -51,7 +52,7 @@ describe("the account page, as the website and the app both say it", () => {
     expect(actions).toContain("steps.saveDetails(user.id");
     expect(actions).toContain("steps.saveReminders(user.id");
     // The app's own sentence is said by nobody on the website.
-    for (const file of [page, form, actions]) expect(file).not.toContain("remindersAlso");
+    for (const file of [page, form, actions]) for (const key of ["remindersAlso", "passwordNotKnown"]) expect(file).not.toContain(key);
   });
 
   it("the page still writes its own sentence around the link to the ID check, in these pieces", () => {

@@ -93,8 +93,13 @@ function plain(path: string, options: { body?: unknown; /** A body sent as it is
   });
 }
 const asCookie = (jar: Jar) => [...jar].map(([name, value]) => `${name}=${value}`).join("; ");
-/** Everything the account's addresses answered in this run, a refusal too, to be read at the end for what the apps must not have. */
-const answered: Array<{ path: string; text: string }> = [];
+/**
+ * Everything the account's addresses answered in this run, a refusal too, to be read at the end for what the apps
+ * must not have. With each: the sign-in it was asked with (so the sweep knows whose answer it is), and whether
+ * Hana's block of Maya stood at that moment (the one place and time another person's account id may be in an answer).
+ */
+const answered: Array<{ path: string; status: number; text: string; json: unknown; jar: Jar | undefined; blockStood: boolean }> = [];
+let blockStands = false;
 /** A request the way the phone app sends it: to the door with its sign-in in the app's own header, to the login tool as the kit does. */
 async function asApp(path: string, options: { body?: unknown; raw?: { bytes: Buffer; kind: string }; jar?: Jar } = {}): Promise<Reply> {
   const kept = options.jar?.size ? asCookie(options.jar) : null;
@@ -105,8 +110,9 @@ async function asApp(path: string, options: { body?: unknown; raw?: { bytes: Buf
     headers["expo-origin"] = APP_ORIGIN;
     if (kept) headers.cookie = kept;
   }
+  const blockStood = blockStands;
   const reply = await plain(path, { ...options, headers });
-  if (path.startsWith("/api/app/account")) answered.push({ path, text: reply.text });
+  if (path.startsWith("/api/app/account")) answered.push({ path, status: reply.status, text: reply.text, json: reply.json, jar: options.jar, blockStood });
   return reply;
 }
 /** A request the way a browser on our own site sends it. */
@@ -119,6 +125,8 @@ const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 const refusal = (reply: Reply) => (reply.json as Refusal | null)?.error?.code ?? `no code, status ${reply.status}`;
 const refusedWith = (reply: Reply) => (reply.json as Refusal | null)?.error?.message ?? `no sentence, status ${reply.status}`;
 const keys = (value: unknown) => Object.keys((value ?? {}) as object).sort().join(",");
+/** Every number anywhere in a parsed answer. */
+const numbersIn = (value: unknown): number[] => (typeof value === "number" ? [value] : value !== null && typeof value === "object" ? Object.values(value).flatMap(numbersIn) : []);
 
 const MINUTE = 60_000;
 const DAY = 24 * 60 * MINUTE;
@@ -234,6 +242,8 @@ async function main() {
     const ben = await newPerson("ben"); // somebody else
     const maya = await newPerson("maya"); // a host, whom Hana blocks
     const olga = await newPerson("olga"); // a host with a project, whom Hana supports and once tipped
+    /** Hana's second sign-in, somewhere else (made in part 9). */
+    const elsewhere: Jar = new Map();
     const DISPLAY = `Maya Page ${RUN}`;
     await db.insert(schema.hostProfiles).values({ userId: maya.id, handle: `aa${RUN}maya`, handleKey: `aa${RUN}maya`, displayName: DISPLAY, pricePer15Cents: 2000, status: "approved", usConfirmedAt: now });
     await db.insert(schema.hostProfiles).values({ userId: olga.id, handle: `aa${RUN}olga`, handleKey: `aa${RUN}olga`, displayName: `Olga Page ${RUN}`, pricePer15Cents: 2000, status: "approved", usConfirmedAt: now });
@@ -265,11 +275,11 @@ async function main() {
     const first = await read(hana);
     check("the answer has these parts and no other", keys(first) === "blocked,close,details,identity,notifications,password,photo,ratings", keys(first));
     check("her details: her own email address with how it is changed, her name with its two limits, her time zone, the list of time zones", keys(first.details) === "email,name,save,title,zone" && first.details.title === ACCOUNT_WORDS.detailsTitle && first.details.email === emailWords(hana.email) && first.details.email === `Email: ${hana.email}. To change your email address, contact support.` && keys(first.details.name) === "label,max,min,value" && first.details.name.value === hana.name && first.details.name.min === 2 && first.details.name.max === 50 && keys(first.details.zone) === "label,saved,zones" && first.details.zone.saved === "America/New_York" && first.details.zone.zones.length > 300 && first.details.zone.zones.includes("UTC") && first.details.save === "Save");
-    check("the password form's words and its two limits; the two sentences the form says", keys(first.password) === "button,changed,current,max,min,next,title,wrong" && first.password.min === 12 && first.password.max === 128 && first.password.current === "Current password" && first.password.next === "New password (at least 12 characters)" && first.password.button === "Change password" && first.password.wrong === ACCOUNT_WORDS.passwordWrong && first.password.changed === ACCOUNT_WORDS.passwordChanged);
+    check("the password form's words and its two limits; the three sentences the form says", keys(first.password) === "button,changed,current,max,min,next,notKnown,title,wrong" && first.password.notKnown === ACCOUNT_WORDS.passwordNotKnown && first.password.min === 12 && first.password.max === 128 && first.password.current === "Current password" && first.password.next === "New password (at least 12 characters)" && first.password.button === "Change password" && first.password.wrong === ACCOUNT_WORDS.passwordWrong && first.password.changed === ACCOUNT_WORDS.passwordChanged);
     check("notifications: the website's sentence and label, the app's one added sentence about phones, and the switch as it stands", keys(first.notifications) === "reminders,save,title,words" && keys(first.notifications.reminders) === "also,label,on" && first.notifications.words === ACCOUNT_WORDS.notices && first.notifications.reminders.label === "Email me reminders before my calls and about requests" && first.notifications.reminders.also === "This also controls call and request reminders on your phones." && first.notifications.reminders.on === true);
     check("nobody is blocked, which is said; the closing sentence", keys(first.blocked) === "list,none,title,unblock" && first.blocked.none === ACCOUNT_WORDS.blockedNone && first.blocked.list.length === 0 && first.blocked.unblock === "Unblock" && first.close === "To close your account, contact support.");
     const after = await rowOf(hana);
-    check("reading wrote nothing: her row is as it was, and no photo, try, calendar or settings were made", JSON.stringify(after) === JSON.stringify(before) && (await photosOf(hana)).length === 0 && (await triesOf(hana)).length === 0 && (await db.select().from(schema.hostSettings).where(eq(schema.hostSettings.userId, hana.id))).length === 0);
+    check("reading wrote nothing: her row is as it was, and no photo, try, calendar or settings were made", JSON.stringify(after) === JSON.stringify(before) && (await photosOf(hana)).length === 0 && (await triesOf(hana)).length === 0 && (await db.select().from(schema.hostCalendars).where(eq(schema.hostCalendars.userId, hana.id))).length === 0 && (await db.select().from(schema.hostSettings).where(eq(schema.hostSettings.userId, hana.id))).length === 0);
 
     // ----------------------------------------------------------------------
     console.log("\n3. Her details");
@@ -301,6 +311,7 @@ async function main() {
     console.log("\n5. People she blocked");
     // Hana reports Maya's page through the app's own report address. A report about a person blocks them.
     const reported = await asApp("/api/app/report", { jar: hana.jar, body: { place: "profile", id: `aa${RUN}maya`, reason: "other", text: "A check." } });
+    blockStands = (await blocksOf(hana)).length === 1;
     check("(the fixture) Hana reported Maya's page from the app, which blocked her", reported.status === 200 && (await blocksOf(hana)).length === 1 && (await blocksOf(hana))[0].blockedId === maya.id, `status ${reported.status}`);
     const withBlock = await read(hana);
     check("the list shows Maya under the name on her page, not her account's name, with the id that \"Unblock\" sends back, and nothing else of her", withBlock.blocked.none === null && withBlock.blocked.list.length === 1 && withBlock.blocked.list[0].name === DISPLAY && withBlock.blocked.list[0].name !== maya.name && withBlock.blocked.list[0].id === maya.id && keys(withBlock.blocked.list[0]) === "id,name", JSON.stringify(withBlock.blocked.list));
@@ -309,6 +320,7 @@ async function main() {
     const bens = await post(ben, "unblock", { id: maya.id });
     check("another person sending the same id changes nothing of Hana's", said(bens) === ACCOUNT_WORDS.unblocked && (await blocksOf(hana)).length === 1 && (await read(hana)).blocked.list.length === 1);
     check("\"Unblock\": the website's sentence, and the block is gone", said(await post(hana, "unblock", { id: maya.id })) === "Unblocked. They can ask you for calls again." && (await blocksOf(hana)).length === 0);
+    blockStands = false;
     const unblocked = await read(hana);
     check("then nobody is blocked, which is said", unblocked.blocked.none === "Nobody. You can block someone from a request or a call's page." && unblocked.blocked.list.length === 0);
 
@@ -362,6 +374,7 @@ async function main() {
     console.log("\n8. A paused account");
     // Hana has a photo and has blocked Maya again when she is paused, with a reason "a person at Connect" typed.
     await db.insert(schema.blocks).values({ blockerId: hana.id, blockedId: maya.id });
+    blockStands = true;
     await db.insert(schema.hostPhotos).values({ userId: hana.id, network: "upload", sha256: `paused-${RUN}`, bytes: Buffer.from([255, 216, 255]), takenAt: new Date(now.getTime() - DAY), checkedBy: "a check", rulesVersion: "a check", width: 1, height: 1, byteLength: 3 });
     await db.update(schema.user).set({ pausedAt: new Date(), pausedReason: REASON }).where(eq(schema.user.id, hana.id));
     const pausedReply = await get(hana);
@@ -373,6 +386,7 @@ async function main() {
     check("its upload and its \"Remove\" are refused with \"Your account is paused.\", and the photo stays", refusal(pausedUpload) === "paused" && refusedWith(pausedUpload) === "Your account is paused." && refusal(pausedRemove) === "paused" && refusedWith(pausedRemove) === "Your account is paused." && (await photosOf(hana)).length === 1);
     const PAUSED_NAME = `Hana Paused ${RUN}`;
     check("the steps the website leaves a paused person go through: details, reminders, unblock", said(await details(hana, { name: PAUSED_NAME, timeZone: "America/New_York" })) === ACCOUNT_WORDS.saved && (await rowOf(hana)).name === PAUSED_NAME && said(await reminders(hana, { on: false })) === ACCOUNT_WORDS.remindersSaved && (await rowOf(hana)).reminderEmails === false && said(await post(hana, "unblock", { id: maya.id })) === ACCOUNT_WORDS.unblocked && (await blocksOf(hana)).length === 0);
+    blockStands = false;
     check("the reason typed at the pause is in no answer", !answered.some((one) => one.text.includes(REASON) || /reason/i.test(one.text)));
     await db.update(schema.user).set({ pausedAt: null, pausedReason: null, reminderEmails: true }).where(eq(schema.user.id, hana.id));
     await db.delete(schema.hostPhotos).where(eq(schema.hostPhotos.userId, hana.id));
@@ -409,7 +423,6 @@ async function main() {
       const remind = () => P.queueNotice(db, { to: hana.id, kind: "reminder", key: `appacct-${RUN}-${++reminder}`, aboutId: coming.id, variant: "hour" });
 
       // Hana is signed in twice: on her phone (the sign-in she has had all along) and somewhere else.
-      const elsewhere: Jar = new Map();
       check("(the fixture) Hana is signed in a second time, somewhere else", (await signInAs(hana, hana.password, elsewhere)).status === 200 && (await asApp(ACCOUNT, { jar: elsewhere })).status === 200);
       const firstPhone = ((await register(hana.jar)).json as AppPhoneRegistered | null)?.phone ?? "";
       await remind();
@@ -421,26 +434,43 @@ async function main() {
       const wrong = await change(hana.jar, { currentPassword: `${hana.password}x`, newPassword: NEW_PASSWORD, revokeOtherSessions: true });
       check("a wrong current password is refused, and nothing changes: both sign-ins still stand", wrong.status === 400 && (wrong.json as { code?: string } | null)?.code === "INVALID_PASSWORD" && (await get(hana)).status === 200 && (await asApp(ACCOUNT, { jar: elsewhere })).status === 200, `status ${wrong.status}`);
       check("signed out, a new password cannot be asked for at all", (await change(new Map(), { currentPassword: hana.password, newPassword: NEW_PASSWORD })).status === 401);
-      check("a new password of 11 characters is refused", (await change(hana.jar, { currentPassword: hana.password, newPassword: "x".repeat(11) })).status === 400 && (await get(hana)).status === 200);
+      // (11 characters made up by chance, so that it is refused for its length and not as a password known from a leak.)
+      const short = await change(hana.jar, { currentPassword: hana.password, newPassword: randomBytes(8).toString("base64url").slice(0, 11) });
+      check("a new password of 11 characters is refused as too short, and nothing changes", short.status === 400 && (short.json as { code?: string } | null)?.code === "PASSWORD_TOO_SHORT" && (await get(hana)).status === 200, `status ${short.status}, ${(short.json as { code?: string } | null)?.code}`);
+      const sessionsOf = () => db.select({ id: schema.session.id, token: schema.session.token }).from(schema.session).where(eq(schema.session.userId, hana.id));
+      const sessionsBefore = await sessionsOf();
+      const keptBefore = asCookie(hana.jar);
       // The app's request, but saying "leave my other sign-ins alone": the server signs them out whatever is sent.
       const changed = await change(hana.jar, { currentPassword: hana.password, newPassword: NEW_PASSWORD, revokeOtherSessions: false });
       check("changed", changed.status === 200, `status ${changed.status}`);
-      check("the sign-in that changed it still works: the phone was handed a fresh one", (await get(hana)).status === 200);
+      const sessionsAfter = await sessionsOf();
+      check("every sign-in from before is gone, and there is exactly one new one", sessionsBefore.length >= 2 && sessionsAfter.length === 1 && !sessionsBefore.some((one) => one.id === sessionsAfter[0].id || one.token === sessionsAfter[0].token), `${sessionsBefore.length} before, ${sessionsAfter.length} after`);
+      check("the phone was handed that fresh sign-in, and holds none of the old ones", asCookie(hana.jar) !== keptBefore && sessionsAfter.length === 1 && asCookie(hana.jar).includes(sessionsAfter[0].token) && !sessionsBefore.some((one) => asCookie(hana.jar).includes(one.token)));
+      check("with it, the phone still reads the account", (await get(hana)).status === 200);
       check("her other sign-in is out, whatever the request said about it", refusal(await asApp(ACCOUNT, { jar: elsewhere })) === "not_signed_in");
-      check("the new password signs in, and the old one no longer does", (await signInAs(hana, NEW_PASSWORD, new Map())).status === 200 && (await signInAs(hana, hana.password, new Map())).status !== 200);
+      const oldOne = await signInAs(hana, hana.password, new Map());
+      check("the new password signs in, and the old one is refused like any wrong password", (await signInAs(hana, NEW_PASSWORD, new Map())).status === 200 && oldOne.status === 401 && (oldOne.json as { code?: string } | null)?.code === "INVALID_EMAIL_OR_PASSWORD", `status ${oldOne.status}, ${(oldOne.json as { code?: string } | null)?.code}`);
 
       // Her phone's registration named the sign-in that is gone. Left alone, the next reminder is dropped.
       await remind();
       const dropped = await deliver();
       check("(why the app must act) the old registration no longer gets a reminder: it names a sign-in that is gone", dropped.length === 0 && (await phoneOf(firstPhone))?.endedAt === null, `${dropped.length} handed over`);
-      // What the app does after a password change that worked: the same registration, sent again with the fresh sign-in.
-      const again = await register(hana.jar, firstPhone);
-      const secondPhone = (again.json as AppPhoneRegistered | null)?.phone ?? "";
+      // What the app does after a password change: it makes up a fresh id for the registration, writes it down, and
+      // only then asks the server, with the fresh sign-in. Here the first answer is "lost": the script does not read it.
+      const freshId = randomUUID();
+      const openOnes = () => db.select().from(schema.appPhones).where(and(eq(schema.appPhones.address, ADDRESS), sql`${schema.appPhones.endedAt} is null`));
+      await register(hana.jar, freshId);
+      const afterLost = await openOnes();
       const ended = await phoneOf(firstPhone);
-      check("registered again with the fresh sign-in: a new registration, and the old one is ended", again.status === 200 && secondPhone !== "" && secondPhone !== firstPhone && ended?.endedAt !== null && ended?.endedHow === "registered_again" && (await phoneOf(secondPhone))?.endedAt === null, `status ${again.status}`);
+      check("registered again with the fresh sign-in under the id the phone made up: the old registration is ended", afterLost.length === 1 && afterLost[0].id === freshId && afterLost[0].userId === hana.id && ended?.endedAt !== null && ended?.endedHow === "registered_again", `${afterLost.length} open`);
+      // A reminder is written while the phone still waits for that lost answer.
       await remind();
+      // The phone asks again, under the same id it wrote down.
+      const again = await register(hana.jar, freshId);
+      const afterAgain = await openOnes();
+      check("asked again under the same id after the lost answer: it is the same registration, not another one", again.status === 200 && (again.json as AppPhoneRegistered | null)?.phone === freshId && afterAgain.length === 1 && afterAgain[0].id === freshId && afterAgain[0].endedAt === null, `status ${again.status}, ${afterAgain.length} open`);
       const afterChange = await deliver();
-      check("her phone gets the next reminder, while her other sign-in is out", afterChange.length === 1 && afterChange[0].to === ADDRESS && afterChange[0].body === "You have a call in an hour." && refusal(await asApp(ACCOUNT, { jar: elsewhere })) === "not_signed_in", `${afterChange.length} handed over`);
+      check("the reminder written in between was not thrown away: her phone gets it, while her other sign-in is out", afterChange.length === 1 && afterChange[0].to === ADDRESS && afterChange[0].body === "You have a call in an hour." && refusal(await asApp(ACCOUNT, { jar: elsewhere })) === "not_signed_in", `${afterChange.length} handed over`);
     }
 
     // ----------------------------------------------------------------------
@@ -451,13 +481,34 @@ async function main() {
     const words = /project|contribut|diary|diaries|\btips?\b|tipped|donat/i;
     check("none holds the words project, contribution, diary or tip", !words.test(all), all.match(words)?.[0] ?? "");
     check("none holds a membership, or anything about hosts a person follows", !/membership|follow/i.test(all), all.match(/membership|follow/i)?.[0] ?? "");
-    // Email addresses: only the person's own, in the one sentence about it.
-    const others = [ben, maya, olga].map((one) => one.email);
-    const hanasAnswers = answered.filter((one) => one.text.includes(hana.email));
-    check("none holds another person's email address; her own is only in her own details", !others.some((email) => all.includes(email)) && hanasAnswers.length > 0 && hanasAnswers.every((one) => one.path === ACCOUNT) && !(await get(ben)).text.includes(hana.email));
-    // Account ids: only that of a person she blocked, in her own list.
-    const withIds = answered.filter((one) => made.some((id) => one.text.includes(id)));
-    check("none holds an account id, other than Maya's in the list of people Hana blocked", withIds.length > 0 && withIds.every((one) => one.path === ACCOUNT && one.text.includes(`"id":"${maya.id}"`) && !made.filter((id) => id !== maya.id).some((id) => one.text.includes(id))), `${withIds.length} answer(s) with an id`);
+    const numbers = [...new Set(answered.flatMap((one) => numbersIn(one.json)))];
+    check("the only numbers in any answer are the four limits of the two forms: no amount in cents either (1000, 500, 546)", numbers.length > 0 && numbers.every((one) => [2, 50, 12, 128].includes(one)), numbers.join(","));
+    // Email addresses and account ids, answer by answer, by who asked. A person's own email address may stand in
+    // one place, the sentence about it in their own details. Another person's account id may stand in one place,
+    // the list of people Hana blocked, and only Maya's, and only while that block stood. Everything else in every
+    // answer, a refusal too, must hold neither. (Every email address of this run starts "appacct-<run>-".)
+    const people = [hana, ben, maya, olga];
+    const strays: string[] = [];
+    let ownEmails = 0;
+    let mayasId = 0;
+    for (const one of answered) {
+      const asker = one.jar === elsewhere ? hana : (people.find((person) => person.jar === one.jar) ?? null);
+      let rest = one.text;
+      const body = one.json as AppAccount | null;
+      if (one.path === ACCOUNT && one.status === 200 && asker && body?.details && body.blocked) {
+        if (body.details.email === emailWords(asker.email)) ownEmails++;
+        else strays.push(`${asker.name}: the email sentence is not their own`);
+        const allowed = asker === hana && one.blockStood ? [maya.id] : [];
+        const listed = body.blocked.list.map((person) => person.id);
+        if (JSON.stringify(listed) !== JSON.stringify(allowed)) strays.push(`${asker.name}: the ids in the blocked list are not the ones expected`);
+        mayasId += listed.length;
+        // The answer without those two places.
+        rest = JSON.stringify({ ...body, details: { ...body.details, email: "" }, blocked: { ...body.blocked, list: body.blocked.list.map(({ name }) => ({ name })) } });
+      }
+      if (rest.includes(`appacct-${RUN}-`) || made.some((id) => rest.includes(id))) strays.push(`${one.path} (${one.status}): an email address or an account id outside its place`);
+    }
+    check("an email address is only ever a person's own, in the sentence about it in their own details", ownEmails > 10 && !strays.some((one) => one.includes("email")), strays.join("; "));
+    check("an account id is only ever Maya's, in the list of people Hana blocked, while that block stood", mayasId > 0 && strays.length === 0, strays.join("; "));
   } finally {
     await switchesBack().catch(() => {
       failures++;
