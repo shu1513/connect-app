@@ -2,9 +2,11 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { LocalTime } from "@/components/local-time";
+import { OwedParts } from "@/components/owed-parts";
 import { SitePage } from "@/components/site-page";
 import { warm } from "@/components/warm-ui";
 import type { Refund } from "@/db/schema";
+import { byHandWords, fellAwayWords, overpaidWords, OWED_WORDS, refundedWords, refundSumWords, standingWords, titleWords } from "@/lib/disputes/owed-words";
 import { debtForPage, handReversalsOpen, pageOfDebt } from "@/lib/disputes/takeback";
 import { paidBackCents, toGiveBackCents } from "@/lib/disputes/takeback-rules";
 import { readNotice } from "@/lib/notice";
@@ -73,7 +75,7 @@ export default async function DebtPage(props: PageProps<"/debts/[id]">) {
           ← {asHost ? "Hosting" : "Money hosts owe back"}
         </Link>
       </p>
-      <h1 className={warm.title}>Money owed back after {refund ? "a refund" : "a lost bank dispute"}</h1>
+      <h1 className={warm.title}>{titleWords(refund !== null)}</h1>
       {isHost && founder && asHost && (
         <p className="mt-2 text-sm">
           You are also the founder.{" "}
@@ -91,15 +93,21 @@ export default async function DebtPage(props: PageProps<"/debts/[id]">) {
 
       {fellAway && (
         <p className="mt-4 rounded border border-neutral-400 p-3 text-sm" data-fell-away>
-          <strong>This refund did not go through after all.</strong> Stripe first confirmed it and then reported that it failed{asFounder && refund?.failure ? ` (${refund.failure})` : ""}: the customer&apos;s bank sent the money back. So nothing is owed for it.{" "}
-          {paid > 0
-            ? asHost
-              ? `You had already paid ${formatMoney(paid)} back for it. That money is yours: a person at Connect gives it back to you.`
-              : giveBack < paid
-                ? `The host had already paid ${formatMoney(paid)} back for it. You were told earlier to send ${formatMoney(paid - giveBack)} of that back; ${giveBack > 0 ? `send the remaining ${formatMoney(giveBack)} to the host in Stripe` : "nothing more is to send"}. The app does not give it back by itself.`
-                : `The host had already paid ${formatMoney(paid)} back for it. The app does not give it back by itself: send it to the host in Stripe.`
-            : ""}
-          {asFounder ? " The customer did not get the money: refund them again if they should still have it." : ""}
+          <strong>{OWED_WORDS.fellAwayHead}</strong>{" "}
+          {asHost ? (
+            // The host's side is in the shared words; the founder's stays here.
+            fellAwayWords(paid > 0 ? formatMoney(paid) : null)
+          ) : (
+            <>
+              Stripe first confirmed it and then reported that it failed{refund?.failure ? ` (${refund.failure})` : ""}: the customer&apos;s bank sent the money back. So nothing is owed for it.{" "}
+              {paid > 0
+                ? giveBack < paid
+                  ? `The host had already paid ${formatMoney(paid)} back for it. You were told earlier to send ${formatMoney(paid - giveBack)} of that back; ${giveBack > 0 ? `send the remaining ${formatMoney(giveBack)} to the host in Stripe` : "nothing more is to send"}. The app does not give it back by itself.`
+                  : `The host had already paid ${formatMoney(paid)} back for it. The app does not give it back by itself: send it to the host in Stripe.`
+                : ""}
+              {" The customer did not get the money: refund them again if they should still have it."}
+            </>
+          )}
         </p>
       )}
 
@@ -107,34 +115,39 @@ export default async function DebtPage(props: PageProps<"/debts/[id]">) {
         {refund ? (
           <>
             <p>
-              {fellAway ? (asHost ? `Connect had wanted to give ${found.customerName} ` : `You had wanted to give ${found.customerName} `) : asHost ? `Connect has given ${found.customerName} ` : `You gave ${found.customerName} `}
-              <span className="font-medium">{formatMoney(refund.amountCents)}</span> back for {what}.{" "}
-              {asHost ? "You had already collected your share of that payment, so the money came from Connect." : `${found.hostName} had already collected their share, so the money came from Connect.`}
+              {asHost ? (
+                <OwedParts parts={refundedWords({ fellAway, customerName: found.customerName, refunded: formatMoney(refund.amountCents), what })} />
+              ) : (
+                <>
+                  {fellAway ? `You had wanted to give ${found.customerName} ` : `You gave ${found.customerName} `}
+                  <span className="font-medium">{formatMoney(refund.amountCents)}</span> back for {what}. {`${found.hostName} had already collected their share, so the money came from Connect.`}
+                </>
+              )}
             </p>
             <p className="mt-2 whitespace-pre-wrap" data-debt-reason>
-              {asHost ? "Why Connect decided this refund: " : "The reason you gave: "}
+              {asHost ? OWED_WORDS.whyRefunded : "The reason you gave: "}
               {refund.reason}
             </p>
             <p className="mt-2" data-debt-how>
-              {asHost ? "Your" : "The host's"} share of that payment was {formatMoney(refund.shareBeforeCents ?? 0)} before this refund and is {formatMoney(refund.shareAfterCents ?? 0)} after it.{" "}
-              {/* One label for each state: what is owed now, what was written before the refund fell away, what was paid. */}
-              {fellAway
-                ? "What had been written as owed back: "
-                : debt.status === "taken" || debt.status === "settled"
-                  ? asHost
-                    ? "What you owed back: "
-                    : "What the host owed back: "
-                  : debt.status === "cancelled"
+              {asHost ? (
+                <OwedParts parts={refundSumWords(debt, refund, fellAway, formatMoney)} />
+              ) : (
+                <>
+                  The host&apos;s share of that payment was {formatMoney(refund.shareBeforeCents ?? 0)} before this refund and is {formatMoney(refund.shareAfterCents ?? 0)} after it.{" "}
+                  {/* One label for each state: what is owed now, what was written before the refund fell away, what was paid. */}
+                  {fellAway
                     ? "What had been written as owed back: "
-                    : debt.byHandCents > 0
-                      ? asHost
-                        ? "What you still owe back: "
-                        : "What the host still owes back: "
-                      : asHost
-                        ? "What you owe back: "
-                        : "What the host owes back: "}
-              <span className="font-medium">{formatMoney(fellAway || debt.status === "taken" ? debt.amountCents + debt.byHandCents : debt.amountCents)}</span>.
-              {cutShort && " (It is less than the difference: no more than that is left of what was really sent for this payment.)"}
+                    : debt.status === "taken" || debt.status === "settled"
+                      ? "What the host owed back: "
+                      : debt.status === "cancelled"
+                        ? "What had been written as owed back: "
+                        : debt.byHandCents > 0
+                          ? "What the host still owes back: "
+                          : "What the host owes back: "}
+                  <span className="font-medium">{formatMoney(fellAway || debt.status === "taken" ? debt.amountCents + debt.byHandCents : debt.amountCents)}</span>.
+                  {cutShort && " (It is less than the difference: no more than that is left of what was really sent for this payment.)"}
+                </>
+              )}
             </p>
           </>
         ) : (
@@ -150,61 +163,53 @@ export default async function DebtPage(props: PageProps<"/debts/[id]">) {
         )}
         {debt.byHandCents > 0 && (
           <p className="mt-2" data-by-hand>
-            {fellAway || debt.status === "taken"
-              ? `Of that, ${formatMoney(debt.byHandCents)} was taken by a reversal a person at Connect made at Stripe.`
-              : `${formatMoney(debt.byHandCents)} more was owed and has been taken already, by a reversal a person at Connect made at Stripe.`}
+            {byHandWords(debt, fellAway, formatMoney)}
           </p>
         )}
         {debt.overpaidCents > 0 && (
           <p className="mt-2" data-overpaid>
             {asHost
-              ? `${formatMoney(debt.overpaidCents)} was taken from your Stripe balance on top of what you owed. That money is yours: a person at Connect gives it back to you.`
+              ? overpaidWords(formatMoney(debt.overpaidCents))
               : `${formatMoney(debt.overpaidCents)} was taken on top of it by a reversal made by hand at Stripe. The app does not give it back by itself: send it to the host in Stripe.`}
           </p>
         )}
 
         <p className="mt-3 font-medium" data-debt-state>
-          {debt.status === "waiting" &&
-            (asHost
-              ? "Connect does not take this amount by itself. A person at Connect will write to you about how it is settled. Until then nothing is taken."
-              : "The app does not take this one by itself: the host had not accepted a published Host Agreement before the customer's payment was held. Settle it with the host, then record that here, or call it off.")}
-          {(debt.status === "told" || debt.status === "answered") &&
-            (debt.dueAt ? (
-              <>
-                From <LocalTime iso={debt.dueAt.toISOString()} />, {asHost ? "Connect asks Stripe to take it back from your Stripe balance. Until then nothing is taken." : "the app asks Stripe to take it back."}
-              </>
-            ) : debt.noticeProblemToldAt ? (
-              asHost ? (
-                "We could not confirm that our email about this reached you, so nothing is taken for now. Please check the email address of your account, or write to us."
-              ) : (
-                "The email about this is not confirmed as delivered to the host, so nothing is taken. Send it again (once the host's address works), or call it off."
-              )
-            ) : debt.status === "answered" ? (
-              asHost ? (
-                "We have answered your objection. Connect asks Stripe to take it back, not before 3 days after our answer reached you by email."
-              ) : (
-                "The objection was answered. It gets its day once the answer's email has arrived."
-              )
-            ) : asHost ? (
-              "Connect asks Stripe to take it back from your Stripe balance, not before 14 days after our email about it reached you. Until then nothing is taken."
-            ) : (
-              "The host was told. It gets its day once the notice's email has arrived (14 days after that)."
-            ))}
-          {debt.status === "objected" && (asHost ? "You told us this is wrong. Nothing is taken until we have answered you." : "The host objected. Nothing is taken until you have decided.")}
-          {debt.status === "taking" && "Stripe is being asked to take it back now."}
-          {/* A day only for what the app itself took: what a person at Connect took by hand has its own day at Stripe. */}
-          {debt.status === "taken" && debt.takenAt && debt.amountCents > 0 && !fellAway && (
+          {asHost ? (
+            // The host's side, in every state, is in the shared words; the founder's stays here.
+            <OwedParts parts={standingWords(debt, fellAway, formatMoney)} />
+          ) : (
             <>
-              Taken back from {asHost ? "your" : "the host's"} Stripe balance{debt.byHandCents > 0 ? `, the last ${formatMoney(debt.amountCents)}` : ""} on <LocalTime iso={debt.takenAt.toISOString()} />. Nothing more is owed for it.
+              {debt.status === "waiting" && "The app does not take this one by itself: the host had not accepted a published Host Agreement before the customer's payment was held. Settle it with the host, then record that here, or call it off."}
+              {(debt.status === "told" || debt.status === "answered") &&
+                (debt.dueAt ? (
+                  <>
+                    From <LocalTime iso={debt.dueAt.toISOString()} />, the app asks Stripe to take it back.
+                  </>
+                ) : debt.noticeProblemToldAt ? (
+                  "The email about this is not confirmed as delivered to the host, so nothing is taken. Send it again (once the host's address works), or call it off."
+                ) : debt.status === "answered" ? (
+                  "The objection was answered. It gets its day once the answer's email has arrived."
+                ) : (
+                  "The host was told. It gets its day once the notice's email has arrived (14 days after that)."
+                ))}
+              {debt.status === "objected" && "The host objected. Nothing is taken until you have decided."}
+              {debt.status === "taking" && "Stripe is being asked to take it back now."}
+              {/* A day only for what the app itself took: what a person at Connect took by hand has its own day at Stripe. */}
+              {debt.status === "taken" && debt.takenAt && debt.amountCents > 0 && !fellAway && (
+                <>
+                  Taken back from the host&apos;s Stripe balance{debt.byHandCents > 0 ? `, the last ${formatMoney(debt.amountCents)}` : ""} on <LocalTime iso={debt.takenAt.toISOString()} />. Nothing more is owed for it.
+                </>
+              )}
+              {debt.status === "cancelled" && !fellAway && "Called off. Nothing is taken, and nothing is owed for it."}
+              {/* What Connect carries is what the books hold for it now: nothing, once the cause has fallen away. */}
+              {debt.status === "settled" &&
+                !fellAway &&
+                `Settled outside the app: ${formatMoney(debt.repaidCents ?? 0)} was paid back${debt.costBookedCents > 0 ? `, and Connect carries the remaining ${formatMoney(debt.costBookedCents)}` : ""}. Nothing more is owed for it.`}
+              {debt.status === "settled" && fellAway && `It had been settled outside the app: ${formatMoney(debt.repaidCents ?? 0)} was paid back, and the rest was let go.`}
+              {debt.status === "taken" && (!debt.takenAt || debt.amountCents === 0) && !fellAway && "Paid in full. Nothing more is owed for it."}
             </>
           )}
-          {debt.status === "cancelled" && !fellAway && "Called off. Nothing is taken, and nothing is owed for it."}
-          {/* What Connect carries is what the books hold for it now: nothing, once the cause has fallen away. */}
-          {debt.status === "settled" &&
-            !fellAway &&
-            `Settled outside the app: ${formatMoney(debt.repaidCents ?? 0)} was paid back${debt.costBookedCents > 0 ? `, and Connect carries the remaining ${formatMoney(debt.costBookedCents)}` : ""}. Nothing more is owed for it.`}
-          {debt.status === "settled" && fellAway && `It had been settled outside the app: ${formatMoney(debt.repaidCents ?? 0)} was paid back, and the rest was let go.`}
-          {debt.status === "taken" && (!debt.takenAt || debt.amountCents === 0) && !fellAway && "Paid in full. Nothing more is owed for it."}
         </p>
         {debt.objection && (debt.status === "objected" || debt.status === "answered") && (
           <p className="mt-2 whitespace-pre-wrap opacity-80" data-objection>
@@ -214,13 +219,13 @@ export default async function DebtPage(props: PageProps<"/debts/[id]">) {
         )}
         {debt.answer && debt.status === "answered" && (
           <p className="mt-2 whitespace-pre-wrap opacity-80" data-answer-to-objection>
-            {asHost ? "Our answer: " : "Your answer: "}
+            {asHost ? OWED_WORDS.ourAnswer : "Your answer: "}
             {debt.answer}
           </p>
         )}
         {(debt.status === "told" || debt.status === "answered") && debt.dueAt && debt.dueAt <= now && debt.refusedAt && (
           <p className="mt-2 opacity-80" data-refused>
-            {asHost ? "Stripe could not take it back yet. It is tried again once a day." : `Stripe refused the last try${debt.refusal ? `: ${debt.refusal}` : "."} The app tries again once a day.`}
+            {asHost ? OWED_WORDS.refused : `Stripe refused the last try${debt.refusal ? `: ${debt.refusal}` : "."} The app tries again once a day.`}
           </p>
         )}
         {asFounder && debt.settledNote && debt.status === "settled" && (
@@ -233,17 +238,17 @@ export default async function DebtPage(props: PageProps<"/debts/[id]">) {
           <form action={objectDebtAction} className="mt-4 max-w-md space-y-2" data-object>
             <input type="hidden" name="debt" value={debt.id} />
             <label className="block">
-              If you think this is wrong, tell us why. Nothing is taken until a person at Connect has answered you.
+              {OWED_WORDS.objectLabel}
               <textarea name="objection" required minLength={10} maxLength={2000} rows={3} className={box} />
             </label>
             <button type="submit" className={button}>
-              I think this is wrong
+              {OWED_WORDS.objectButton}
             </button>
           </form>
         )}
         {asHost && (debt.status === "waiting" || debt.status === "answered") && (
           <p className="mt-3 opacity-70">
-            If you think this is wrong, write to{" "}
+            {OWED_WORDS.writeTo}{" "}
             <a href={`mailto:${SUPPORT_EMAIL}`} className="underline underline-offset-2">
               {SUPPORT_EMAIL}
             </a>
@@ -253,7 +258,7 @@ export default async function DebtPage(props: PageProps<"/debts/[id]">) {
 
         {asHost && debt.handToldAt && (debt.status === "told" || debt.status === "answered") && (
           <p className="mt-2 opacity-80" data-hand-hold>
-            A person at Connect is checking something about this one. Nothing is taken until they have.
+            {OWED_WORDS.handHold}
           </p>
         )}
 

@@ -85,22 +85,21 @@ describe("a host's earnings, as the website and the app both say them", () => {
     const collect = readFileSync("src/lib/payments/collect.ts", "utf8");
     for (const key of Object.keys(COLLECT_REFUSALS)) expect(collect, key).toContain(`COLLECT_REFUSALS.${key}`);
     // What only the app says is read by no page of the website.
-    for (const key of ["otherPiece", "otherLine", "payoutNotReadyApp", "notNow", "acceptedApp", "notConfirmedApp", "toPayouts", "news", "statement"]) for (const source of [box, page, actions]) expect(source, key).not.toContain(`EARNINGS_WORDS.${key}`);
+    for (const key of ["otherPiece", "otherLine", "payoutNotReadyApp", "notNow", "acceptedApp", "notConfirmedApp", "toPayouts", "statement"]) for (const source of [box, page, actions]) expect(source, key).not.toContain(`EARNINGS_WORDS.${key}`);
   });
 
   it("what only the app says", () => {
     expect([EARNINGS_WORDS.otherPiece, EARNINGS_WORDS.otherLine, EARNINGS_WORDS.no]).toEqual(["other earnings", "Other earnings", "Not now"]);
     expect(EARNINGS_WORDS.payoutNotReadyApp).toBe("Your payout account at Stripe is not ready yet. Once it is, you can collect this.");
     expect(EARNINGS_WORDS.notNow).toBe("Collecting is not possible right now. Please try again in a few minutes.");
-    expect(EARNINGS_WORDS.news).toBe("There is news about one of your past payments. See your messages on the website.");
     expect(EARNINGS_WORDS.statement).toBe("Your yearly statement is on the website.");
     expect(EARNINGS_WORDS.acceptedApp).toBe("Your collection was accepted. What was sent is shown below.");
     // An older collection on the screen proves nothing about this press: the sentence points at the moment, not at "a collection".
     expect(EARNINGS_WORDS.notConfirmedApp).toContain("We could not confirm what happened.");
     expect(EARNINGS_WORDS.notConfirmedApp).toContain("if it is from just now");
     expect(EARNINGS_WORDS.notConfirmedApp).not.toContain("if a collection is shown");
-    // Neither says what the reason is about.
-    for (const sentence of [EARNINGS_WORDS.notNow, EARNINGS_WORDS.news]) expect(sentence.toLowerCase()).not.toMatch(/disput|bank|refund|owe/);
+    // It does not say what the reason is about.
+    expect(EARNINGS_WORDS.notNow.toLowerCase()).not.toMatch(/disput|bank|refund|owe/);
   });
 
   it("the file itself holds nothing about a project, a contribution, a diary or a tip: no sentence, no piece, no note", () => {

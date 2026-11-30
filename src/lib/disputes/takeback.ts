@@ -44,10 +44,10 @@ import { splitAfterRefunds } from "@/lib/payments/pricing";
 import { stripe } from "@/lib/payments/stripe";
 import { SUPPORT_EMAIL } from "@/lib/terms";
 import { lockForPayment, lockShare } from "@/lib/contributions/locks";
-import { mayWriteAbout, queueConnectWrote } from "@/lib/notifications/phone-notices";
+import { debtMayNotify, queueConnectWrote } from "@/lib/notifications/phone-notices";
 import { aboutOwner, disputePath, ownerOf, peopleFor, type Only, type Owner } from "./record";
 import { outcomeOf } from "./status";
-import { againstBank, canAnswer, canCancel, canHold, canObject, canSettle, CONFIRM_WITHIN_MS, dueDay, dueToTake, leftAfterRefunds, OPEN, owedCents, paidBackCents, refundOwes, repaidOutsideStanding, RESERVED, roomOn, stateBeforeTaking, TAKEABLE, takebackLabel, tellFounderOfRefusals, toGiveBackCents } from "./takeback-rules";
+import { againstBank, canAnswer, canCancel, canHold, canObject, canSettle, CONFIRM_WITHIN_MS, dueDay, dueToTake, leftAfterRefunds, OBJECTION, OPEN, owedCents, paidBackCents, refundOwes, repaidOutsideStanding, RESERVED, roomOn, stateBeforeTaking, TAKEABLE, takebackLabel, tellFounderOfRefusals, toGiveBackCents } from "./takeback-rules";
 import {
   answeredWords,
   cancelledWords,
@@ -204,8 +204,9 @@ async function tellHost(tx: Tx, debt: HostDebt, cause: Cause, what: string, word
   const told = words(telling.facts("host", telling.people.host));
   const key = `takeback:${debt.id}:${what}:host:${telling.people.host.id}`;
   const written = await tell(tx, { to: telling.people.host, key, subject: told.subject, text: told.text, path: pathOf(debt, cause) });
-  // Her phones too, for the notice itself and for our answer to her objection, and only about a call (plan 45, part 12, decision 2a).
-  if (written && ON_PHONES.test(what) && (await mayWriteAbout(tx, debt))) await queueConnectWrote(tx, { to: telling.people.host.id, key, cause: "debt", aboutId: debt.id });
+  // Her phones too, for the notice itself and for our answer to her objection: only for a take-back the apps show, and
+  // for a membership month's money only while memberships are fully on for the apps (plan 45, part 12, decision 2a).
+  if (written && ON_PHONES.test(what) && (await debtMayNotify(tx, debt))) await queueConnectWrote(tx, { to: telling.people.host.id, key, cause: "debt", aboutId: debt.id });
   // The email that pairs with the message is written under the same key (messages.ts).
   const [email] = await tx.select({ id: schema.emailOutbox.id }).from(schema.emailOutbox).where(eq(schema.emailOutbox.dedupeKey, key));
   return email?.id ?? null;
@@ -772,8 +773,8 @@ async function lockedDebt(tx: Tx, debtId: string): Promise<{ debt: HostDebt; dis
 export async function objectToDebt(input: { debtId: string; hostId: string; objection: string; disputeId?: string; now?: Date }): Promise<void> {
   const now = input.now ?? new Date();
   const objection = tidy(input.objection);
-  if (objection.length < 10) throw new DebtError("Please say in a sentence or two why you think this is wrong.");
-  if (objection.length > 2000) throw new DebtError("Please keep it under 2,000 characters.");
+  if (objection.length < OBJECTION.min) throw new DebtError("Please say in a sentence or two why you think this is wrong.");
+  if (objection.length > OBJECTION.max) throw new DebtError("Please keep it under 2,000 characters.");
   await db.transaction(async (tx) => {
     const found = await lockedDebt(tx, input.debtId);
     // (A take-back named together with another dispute's page is not that page's to object to.)
@@ -1759,29 +1760,21 @@ export async function debtsOfDispute(disputeId: string): Promise<HostDebt[]> {
 /** Where a take-back is shown: on its dispute's page, or on a page of its own when it comes from a refund. */
 export const pageOfDebt = (debt: Pick<HostDebt, "id" | "disputeId">): string => (debt.disputeId ? disputePath(debt.disputeId) : debtPath(debt.id));
 
-/** What a host owes or has paid back, for their earnings: everything still open or waiting, and the latest that were taken or settled, each with its page. */
-export async function debtsOfHost(hostId: string, takenShown = 10): Promise<Array<HostDebt & { path: string }>> {
-  const open = await db.select().from(debts).where(and(eq(debts.hostId, hostId), inArray(debts.status, [...RESERVED, "taking"]))).orderBy(sql`${debts.dueAt} asc nulls last`, asc(debts.toldAt));
-  const taken = await db.select().from(debts).where(and(eq(debts.hostId, hostId), inArray(debts.status, ["taken", "settled"]))).orderBy(sql`coalesce(${debts.takenAt}, ${debts.settledAt}) desc`).limit(takenShown);
+/**
+ * What a host owes or has paid back, for their earnings: everything still open or waiting, and the latest that were
+ * taken or settled, each with its page.
+ *
+ * `kinds`, for the phone app (plans/45-phone-apps/16b-money-owed-back.md): only take-backs about a share of one of
+ * these kinds of payment. They are left out by the database itself, before the latest are picked, so that newer
+ * take-backs about other shares never push one of these out of the list. The website names no kinds and gets all.
+ */
+export async function debtsOfHost(hostId: string, takenShown = 10, kinds?: readonly string[]): Promise<Array<HostDebt & { path: string }>> {
+  const ofKinds = kinds ? inArray(debts.paymentId, db.select({ id: schema.payments.id }).from(schema.payments).where(inArray(schema.payments.kind, [...kinds]))) : undefined;
+  const open = await db.select().from(debts).where(and(eq(debts.hostId, hostId), inArray(debts.status, [...RESERVED, "taking"]), ofKinds)).orderBy(sql`${debts.dueAt} asc nulls last`, asc(debts.toldAt));
+  const taken = await db.select().from(debts).where(and(eq(debts.hostId, hostId), inArray(debts.status, ["taken", "settled"]), ofKinds)).orderBy(sql`coalesce(${debts.takenAt}, ${debts.settledAt}) desc`).limit(takenShown);
   // (One that was taken between the two reads is shown once, as taken.)
   const settled = new Set(taken.map((row) => row.id));
   return [...open.filter((row) => !settled.has(row.id)), ...taken].map((row) => ({ ...row, path: pageOfDebt(row) }));
-}
-
-/**
- * Whether this host has any take-back that `debtsOfHost` can show (so none that was called off and none that
- * owes nothing) about a share of one of these kinds. A yes or a no, for the phone app's one sentence
- * (plans/45-phone-apps/16-a-hosts-earnings.md): no order and no limit, so that newer take-backs about other
- * shares never push the answer out. The kind is the kind of the share the take-back itself names.
- */
-export async function hasDebtAbout(hostId: string, kinds: readonly string[]): Promise<boolean> {
-  const [found] = await db
-    .select({ id: debts.id })
-    .from(debts)
-    .innerJoin(schema.payments, eq(schema.payments.id, debts.paymentId))
-    .where(and(eq(debts.hostId, hostId), inArray(debts.status, [...RESERVED, "taking", "taken", "settled"]), inArray(schema.payments.kind, [...kinds])))
-    .limit(1);
-  return Boolean(found);
 }
 
 /** One take-back for its own page: the row, what it comes from, and the words for the payment as this reader calls it. Null when it is not there. */

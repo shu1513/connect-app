@@ -63,6 +63,9 @@ export function dueDay(input: { status: string; promisedAt: Date | null; noticeA
   return new Date(due);
 }
 
+/** How short and how long an objection may be, in characters. */
+export const OBJECTION = { min: 10, max: 2000 } as const;
+
 /** The host can say "I think this is wrong" while they only have their notice. Not twice: an answered take-back cannot be objected to again in the app. */
 export const canObject = (debt: { status: string }): boolean => debt.status === "told";
 /** The founder can answer an objection, or hold a take-back for one that came by email, in these states. */

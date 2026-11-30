@@ -77,7 +77,7 @@ export function noticeIdOf(data: unknown): string | null {
   return isUuid(id) ? id.toLowerCase() : null;
 }
 
-const WITH_ID = ["booking", "call", "results", "membership"];
+const WITH_ID = ["booking", "call", "results", "membership", "owed"];
 const isHandle = (value: unknown): value is string => typeof value === "string" && /^[A-Za-z0-9_-]{1,60}$/.test(value);
 
 /** Whether the server's answer about a touched notification is whole. Anything else is treated as "leads nowhere". */
@@ -95,7 +95,7 @@ export function isNoticeOpened(value: unknown): value is AppNoticeOpened {
 /** Where the server's answer leads in the app: a screen that asks the server itself, or one sentence to show. */
 export type Leads =
   | { to: "/now" | "/requests" }
-  | { to: "/bookings/[id]" | "/calls/[id]" | "/memberships/[id]"; id: string }
+  | { to: "/bookings/[id]" | "/calls/[id]" | "/memberships/[id]" | "/hosting/owed/[id]"; id: string }
   | { to: "/results"; call: string }
   | { to: "/h/[handle]"; handle: string }
   | { to: "/book/[handle]"; handle: string; kept: string }
@@ -117,6 +117,9 @@ export function leadsTo(opened: AppNoticeOpened): Leads {
       return { to: "/memberships/[id]", id: opened.id };
     case "wrote":
       return { words: opened.words };
+    case "owed":
+      // Money she owes back: the screen of that one take-back.
+      return { to: "/hosting/owed/[id]", id: opened.id };
     case "host":
       return { to: "/h/[handle]", handle: opened.handle };
     case "kept":

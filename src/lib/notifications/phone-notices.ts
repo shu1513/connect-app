@@ -16,6 +16,7 @@ import { and, eq, gt, inArray, isNull, lte, or, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
 import type { AppPhone, PhoneNotice } from "@/db/schema";
 import { keptTimeToBook, offerOf } from "@/lib/booking/bookings";
+import { NAMED_KINDS } from "@/lib/app-door/earnings-shown";
 import { isAvailableNow } from "@/lib/booking/now-rules";
 import { canChoose } from "@/lib/disputes/rules";
 import { ownPaymentOf } from "@/lib/payments/own";
@@ -232,8 +233,8 @@ async function stillSo(row: Pick<PhoneNotice, "kind" | "userId" | "aboutId" | "v
         return Boolean(dispute) && dispute.hostId === row.userId && canChoose(dispute, now) && (await mayWriteAbout(db, dispute));
       }
       if (row.variant === "debt") {
-        const [debt] = await db.select({ hostId: schema.hostDebts.hostId, paymentId: schema.hostDebts.paymentId }).from(schema.hostDebts).where(eq(schema.hostDebts.id, row.aboutId));
-        return Boolean(debt) && debt.hostId === row.userId && (await mayWriteAbout(db, debt));
+        const [debt] = await db.select({ hostId: schema.hostDebts.hostId, paymentId: schema.hostDebts.paymentId, disputeId: schema.hostDebts.disputeId }).from(schema.hostDebts).where(eq(schema.hostDebts.id, row.aboutId));
+        return Boolean(debt) && debt.hostId === row.userId && (await debtMayNotify(db, debt));
       }
       if (row.variant === "collection") {
         const [collection] = await db.select({ hostId: schema.collections.hostId }).from(schema.collections).where(eq(schema.collections.id, row.aboutId));
@@ -269,6 +270,7 @@ const IS_A_CALL = ["card", "member_call"];
  * May a message "From Connect" about this money also make a notification (decision 2a)? Yes for a
  * call, paid by card or with a member's time. For a membership month itself only while memberships
  * are fully on for the apps. Never for a contribution or a tip, whatever the sentence leaves unsaid.
+ * (Money a host owes back has a test of its own, `debtMayNotify` below.)
  */
 export async function mayWriteAbout(reader: Pick<typeof db, "select">, money: { paymentId?: string | null; monthId?: string | null }): Promise<boolean> {
   if (money.paymentId) {
@@ -277,6 +279,45 @@ export async function mayWriteAbout(reader: Pick<typeof db, "select">, money: { 
     return IS_A_CALL.includes(payment.kind) || membershipsFullyOnForApps(reader);
   }
   return money.monthId ? membershipsFullyOnForApps(reader) : false;
+}
+
+/**
+ * May money a host owes back (a take-back) be shown in the phone apps? The one test for showing it
+ * (plans/45-phone-apps/16b-money-owed-back.md): an entry on her earnings screen, the take-back's own
+ * screen, and her objection. (A notification about it asks more: `debtMayNotify` below.)
+ *
+ * It asks for the kind of the share the take-back was written for. A call's (paid by card or with
+ * a member's time) and a membership month's own pass. A contribution's or a tip's never does, and
+ * neither does a kind this code does not know.
+ *
+ * A lost bank dispute over a membership month can stand behind two shares, a member's call and
+ * the month's expired time. Both are that month's money and both pass alike, in every position of
+ * the apps' switch for memberships: what a membership earned a host is hers to see there in every
+ * position (part 16), and so is what she owes back for it.
+ */
+export async function debtMayReachApps(reader: Pick<typeof db, "select">, debt: { paymentId: string }): Promise<boolean> {
+  const [share] = await reader.select({ kind: schema.payments.kind }).from(schema.payments).where(eq(schema.payments.id, debt.paymentId));
+  return Boolean(share) && NAMED_KINDS.includes(share.kind);
+}
+
+/**
+ * May a message "From Connect" about this take-back also make a notification, be handed to her
+ * phone, and be opened from there (plan 12, decision 2a)? Only for one the apps show at all. And
+ * for money of a membership month only while memberships are fully on for the apps: that is the
+ * founder's rule for every notification about a month's money.
+ *
+ * Whether it is a month's money is read from the dispute itself, not from the share: a lost
+ * dispute over a month can stand behind a member's call and the month's expired time, and both
+ * follow the month's rule alike. A member's call that Connect refunded has no such dispute: it is
+ * a call, in every position of the switch.
+ */
+export async function debtMayNotify(reader: Pick<typeof db, "select">, debt: { paymentId: string; disputeId: string | null }): Promise<boolean> {
+  const [share] = await reader.select({ kind: schema.payments.kind }).from(schema.payments).where(eq(schema.payments.id, debt.paymentId));
+  if (!share || !NAMED_KINDS.includes(share.kind)) return false;
+  const [dispute] = debt.disputeId ? await reader.select({ monthId: schema.disputes.monthId }).from(schema.disputes).where(eq(schema.disputes.id, debt.disputeId)) : [];
+  // (A month's expired time is the month's own money, whatever the take-back came from.)
+  const aboutMonth = Boolean(dispute?.monthId) || share.kind === "member_expired";
+  return aboutMonth ? membershipsFullyOnForApps(reader) : true;
 }
 
 /** The same for a collection: it held at least one share the apps may point to. One of nothing but other earnings makes no notification. */
@@ -497,6 +538,8 @@ export type NoticeTarget =
   | { screen: "results"; id: string }
   | { screen: "membership"; id: string }
   | { screen: "wrote"; words: string }
+  /** Money she owes back: the screen of that one take-back. */
+  | { screen: "owed"; id: string }
   /** A time a host keeps for this person: the booking screen for that very kept time, on her page. */
   | { screen: "kept"; handle: string; id: string }
   /** A host's page. */
@@ -549,6 +592,8 @@ export async function noticeFor(person: { id: string; sessionId: string }, phone
         if (!kept) return null;
         return found.notice.variant === "kept" ? { screen: "kept", handle: kept.handle, id: kept.id } : { screen: "host", handle: kept.handle };
       }
+      // Money she owes back has a screen of its own, which asks the server itself (part 16b).
+      if (found.notice.variant === "debt") return { screen: "owed", id: found.notice.aboutId! };
       // The apps have no screen for the other messages: the app says where the message can be read.
       return { screen: "wrote", words: WROTE_OPENED };
     }

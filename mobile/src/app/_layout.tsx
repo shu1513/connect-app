@@ -76,6 +76,7 @@ function Opened() {
           <Stack.Screen name="hosting/photo" />
           <Stack.Screen name="hosting/payouts" />
           <Stack.Screen name="hosting/earnings" />
+          <Stack.Screen name="hosting/owed/[id]" />
           <Stack.Screen name="hosting/calendar" />
           <Stack.Screen name="requests" />
           <Stack.Screen name="now" />

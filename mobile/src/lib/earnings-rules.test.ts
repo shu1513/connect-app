@@ -16,16 +16,18 @@ const box = (over: Partial<Box> = {}): Box => ({
     ],
   },
   last: [{ bold: "Your last collection, on " }, { time: "2026-11-20T10:00:00.000Z" }, ": $29.11 sent to your Stripe payout account, after the $0.25 collection charge."],
-  news: null,
+  owed: null,
   after: "After we send it, Stripe pays your bank on its own schedule.",
   ...over,
 });
+/** Money she owes back, as the list under her last collection. */
+const OWED = { title: "Money you owe back, or that was taken back", entries: [{ id: "0b7e1d0e-6f6f-4b0e-9d2c-3a1f5c7e9a12", words: ["$12.38 is being taken back now."], read: "Read about this" }] };
 const earnings = (over: Partial<AppEarnings> = {}): AppEarnings => ({ title: "Your earnings", lastKnown: null, none: null, toPayouts: null, box: box(), statement: "Your yearly statement is on the website.", ...over });
 
 describe("a host's earnings in the app", () => {
   it("a whole answer is taken: with the box, and with the sentence for no box", () => {
     expect(isEarnings(earnings())).toBe(true);
-    expect(isEarnings(earnings({ box: box({ rules: [], why: ["You can collect again from ", { time: "2026-12-01T10:00:00.000Z" }, "."], collect: null, waiting: null, last: null, news: "There is news about one of your past payments. See your messages on the website." }) }))).toBe(true);
+    expect(isEarnings(earnings({ box: box({ rules: [], why: ["You can collect again from ", { time: "2026-12-01T10:00:00.000Z" }, "."], collect: null, waiting: null, last: null, owed: OWED }) }))).toBe(true);
     expect(isEarnings(earnings({ box: null, none: "To host paid calls, set up a payout account.", toPayouts: "Getting paid: your payout account", statement: null }))).toBe(true);
     expect(isEarnings(earnings({ lastKnown: "We could not check your payout account with Stripe just now." }))).toBe(true);
   });
@@ -44,7 +46,9 @@ describe("a host's earnings in the app", () => {
       { ready: [{ bold: 3 }] },
       { why: "soon" },
       { last: [{}] },
-      { news: 1 },
+      { owed: "one entry" },
+      { owed: { ...OWED, entries: [] } },
+      { owed: { ...OWED, entries: [{ id: "call-1", words: ["$12.38 is being taken back now."], read: "Read about this" }] } },
       { after: null },
       { waiting: { words: [], lines: [{ words: ["x"] }] } },
       { waiting: { words: [], lines: [{ words: ["x"], callId: 5 }] } },

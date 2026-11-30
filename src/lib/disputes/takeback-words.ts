@@ -63,12 +63,19 @@ const how = (facts: DebtFacts): string => {
   return sum + (facts.capped === "bank" ? " (It is less than that: no more is owed than the bank took back.)" : facts.capped === "transfer" ? " (It is less than that: no more than this can be taken out of that transfer.)" : "") + alreadyByHand(facts);
 };
 
+/**
+ * What happened, for the host: the dispute is lost, and she had already collected her share. The opening of the
+ * notice, and of the phone app's screen for such a take-back (plans/45-phone-apps/16b-money-owed-back.md).
+ */
+export const lostWords = (customerName: string, what: string): string =>
+  `The dispute ${customerName}'s bank had opened over ${what} is lost: the bank decided for the customer and took the money back from Connect. You had already collected your share of that payment.`;
+
 /** To the host, when the take-back is written down: which payment, why, how much and how it is worked out, and their 14 days. */
 export function owedWords(facts: DebtFacts): Told {
   return {
     subject: `Connect will ask Stripe to take back ${facts.amount}: a bank dispute was lost`,
     text:
-      `The dispute ${facts.customerName}'s bank had opened over ${facts.what} is lost: the bank decided for the customer and took the money back from Connect. You had already collected your share of that payment.\n\n` +
+      `${lostWords(facts.customerName, facts.what)}\n\n` +
       `${how(facts)} The bank's own fees are not charged to you.\n\n` +
       `${facts.dueOn ? `From ${facts.dueOn}` : "From 14 days after this message reached you by email"}, Connect will ask Stripe to take ${facts.amount} back from your Stripe balance. Until then nothing is taken. "Your earnings" on your Hosting page shows the day.\n\n` +
       `If you think this is wrong, say so before that day: press "I think this is wrong" on this dispute's page in the app (it is linked from this message and from "Your earnings"). From the moment you press it, nothing is taken until a person at Connect has looked at it and answered you.\n\n` +
@@ -201,7 +208,7 @@ export function noticeAgainWords(facts: DebtFacts, answer: string | null): Told 
       `${why}\n\n` +
       (facts.refund
         ? `${refundStory(facts)}\n\n${refundHow(facts)}\n\n`
-        : `The dispute ${facts.customerName}'s bank had opened over ${facts.what} is lost: the bank decided for the customer and took the money back from Connect. You had already collected your share of that payment.\n\n` + `${how(facts)} The bank's own fees are not charged to you.\n\n`) +
+        : `${lostWords(facts.customerName, facts.what)}\n\n` + `${how(facts)} The bank's own fees are not charged to you.\n\n`) +
       `You told us this is wrong, and we answered:\n\n${answer}\n\n` +
       `So Connect will ask Stripe to take ${facts.amount} back from your Stripe balance: not before 14 days after this message reached you by email. "Your earnings" on your Hosting page shows the day.\n\n` +
       `If you still think this is wrong, write to us at ${facts.supportEmail}.`,

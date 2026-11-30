@@ -1,13 +1,13 @@
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useRef, useState } from "react";
-import { Pressable } from "react-native";
+import { Pressable, View } from "react-native";
 import type { AppEarnings, AppEarningsCollected } from "../../../../src/lib/app-door/types";
 import { ask } from "@/lib/api";
 import { UNREACHABLE } from "@/lib/api-rules";
 import { isEarnings, saidAfterPress } from "@/lib/earnings-rules";
 import { useWatch } from "@/lib/here";
 import { useOpening } from "@/lib/opening";
-import { BackLink, Button, Card, Loading, Notice, Page, Problem, Title, Words } from "@/ui/pieces";
+import { BackLink, Button, Card, Loading, Notice, Page, Problem, TextLink, Title, Words } from "@/ui/pieces";
 import { Sentence } from "@/ui/sentence";
 
 /**
@@ -151,7 +151,18 @@ export default function HostEarningsScreen() {
                 </Card>
               ) : null}
               {box.last ? <Sentence parts={box.last} /> : null}
-              {box.news ? <Notice>{box.news}</Notice> : null}
+              {box.owed ? (
+                // Money she owes back, or that was taken back: each entry in the server's sentence, with the way to its own screen.
+                <Card>
+                  <Sentence parts={[{ bold: box.owed.title }]} />
+                  {box.owed.entries.map((entry) => (
+                    <View key={entry.id}>
+                      <Sentence parts={entry.words} />
+                      <TextLink label={entry.read} onPress={() => router.push({ pathname: "/hosting/owed/[id]", params: { id: entry.id } })} />
+                    </View>
+                  ))}
+                </Card>
+              ) : null}
               <Words soft>{box.after}</Words>
             </>
           ) : null}
