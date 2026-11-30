@@ -147,7 +147,9 @@ and the founder can change any of it.
    own that counts an open connection as lasting until now, with tests. This can let a fan
    through who never met the host, when the host's "disconnected" arrives late. That is accepted:
    refusing or waiting would turn away the honest fan who reports right after the call. Staff's
-   card then shows no time together (decision 11). One test shows this case.
+   card then shows no time together (decision 11), and staff close it as "The host took this
+   call", which also takes it out of the second-report count and ends any face check it started.
+   One test shows this case.
 3. **The money waits. (founder)** In the report's own step, every payment of that call that is on
    hold and not under review already is marked for review, with one fixed sentence that names
    the report ("A customer reported that someone else took this call (R-123)."). The step holds
