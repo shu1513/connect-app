@@ -71,7 +71,7 @@ describe("the order of the hosts a person follows, in the app", () => {
         const other = blocker === "maya" ? "olga" : "maya";
         vi.mocked(followedHosts).mockResolvedValue([host(blocker, true), host(other, false)]);
         vi.mocked(mayActWith).mockResolvedValue(new Set([other]));
-        const page = await followingFor(ben, { memberships: "on", tips: true, availableNow: true }, new Date("2026-11-30T12:00:00Z"));
+        const page = await followingFor(ben, { memberships: "on", tips: true, availableNow: true, accountDeletion: false }, new Date("2026-11-30T12:00:00Z"));
         // The call is not sent, and nothing of it is anywhere in the answer.
         expect(page.hosts.every((one) => one.nextCall === null)).toBe(true);
         expect(JSON.stringify(page)).not.toContain("call-with-");

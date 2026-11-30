@@ -1,0 +1,43 @@
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+import { DELETE_WORDS, deletedEmail } from "./delete-words";
+
+describe("the sentences about deleting an account, as the website and the app both say them", () => {
+  it("the file names nothing the apps do not have: no project, contribution, diary or tip, anywhere in it", () => {
+    const file = readFileSync("src/lib/profiles/delete-words.ts", "utf8");
+    for (const word of ["project", "contribut", "diary", "tip"]) expect(file.toLowerCase().includes(word), word).toBe(false);
+  });
+
+  it("says once, clearly, that it cannot be undone, and each refusal says that nothing was deleted", () => {
+    expect(DELETE_WORDS.lead).toBe("This deletes your Connect account for good. It cannot be undone.");
+    expect(DELETE_WORDS.tick).toBe("I understand that this cannot be undone.");
+    expect(DELETE_WORDS.button).toBe("Delete my account for good");
+    for (const refusal of [DELETE_WORDS.wrongPassword, DELETE_WORDS.wrongCode, DELETE_WORDS.tooManyTries, DELETE_WORDS.off, DELETE_WORDS.failed]) expect(refusal).toMatch(/Nothing was deleted\./);
+    expect(DELETE_WORDS.done).toBe("Your account is deleted. We have sent you an email that says so.");
+  });
+
+  it("what happens now, with a person's own names and numbers", () => {
+    expect(DELETE_WORDS.call("Maya", new Date("2026-12-04T18:00:00.000Z"))).toEqual(["Your call with Maya on ", { time: "2026-12-04T18:00:00.000Z" }, " is cancelled. Nobody is charged for it."]);
+    expect([DELETE_WORDS.requests(1), DELETE_WORDS.requests(3)]).toEqual(["1 request that is waiting is ended.", "3 requests that are waiting are ended."]);
+    expect(DELETE_WORDS.membership("Maya")).toBe("Your membership with Maya ends now. Membership time you had paid for and not used is paid back to your card.");
+    expect([DELETE_WORDS.members(1), DELETE_WORDS.members(3)]).toEqual(["Your membership ends for your 1 member, and they are told.", "Your membership ends for your 3 members, and they are told."]);
+    expect(DELETE_WORDS.earnings("$29.36", "$31.16")).toBe('Earnings you have not collected: $29.36 ready and $31.16 not ready yet. Collect what is ready first, under "Your earnings".');
+  });
+
+  it("the support address is the one it is handed, wherever it is said", () => {
+    const address = "support@connect.example";
+    for (const said of [DELETE_WORDS.noAnswer(address), DELETE_WORDS.fourteenStopped(address), DELETE_WORDS.cannotLogIn(address)]) expect(said).toContain(address);
+    expect(DELETE_WORDS.noAnswer(address)).toBe("We could not confirm that your account was deleted. Check your email, or write to support@connect.example.");
+  });
+
+  it("the email at the lock: closed for good, what is kept and until when, and the reference to name later", () => {
+    const email = deletedEmail({ name: "Ben", reference: "account-123", supportEmail: "support@connect.example" });
+    expect(email.subject).toBe("You deleted your Connect account");
+    expect(email.text).toContain("You deleted your Connect account. It is closed, and nobody can sign in to it.");
+    expect(email.text).toContain(
+      "Your details are removed within 30 days. If money of yours or a bank dispute is still open then, your name, your email address and the records of that payment are kept until it is closed. A second email tells you when we have finished removing your details.",
+    );
+    expect(email.text).toContain("name this reference: account-123");
+    expect(email.text).toContain("support@connect.example");
+  });
+});

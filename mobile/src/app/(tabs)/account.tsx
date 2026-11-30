@@ -6,6 +6,7 @@ import { ask } from "@/lib/api";
 import { UNREACHABLE } from "@/lib/api-rules";
 import { APP_VERSION, SERVER, TEST_SCREENS } from "@/lib/config";
 import { checkWords } from "@/lib/connection-rules";
+import { DELETE_LINK } from "@/lib/delete-rules";
 import { useOpening } from "@/lib/opening";
 import { pausedWords } from "@/lib/opening-rules";
 import { zonesMatching } from "@/lib/where-rules";
@@ -25,7 +26,8 @@ function phoneTimeZone(): string | null {
 /**
  * Account (plans/45-phone-apps/18-the-account-page.md): the website's account page on a phone, in
  * the website's order. A person's details, photo, ratings and ID; the way to a new password, to
- * their memberships and to Hosting; reminders; the people they blocked; signing out.
+ * their memberships and to Hosting; reminders; the people they blocked; signing out; and, while
+ * the server says it is switched on, the way to "Delete your account" (part 19).
  *
  * Every sentence and every limit is the server's. A step is sent, the server's sentence about it
  * is shown, and the screen reads everything again: nothing here is worked out on the phone.
@@ -293,7 +295,8 @@ export default function AccountPlace() {
 
       <Button label="Sign out" kind="plain" busy={leaving} onPress={() => void leave()} />
       {notOut ? <Notice>Signing out did not work on this phone. Please try again.</Notice> : null}
-      {account ? <Words soft>{account.close}</Words> : null}
+      {/* The last button, only while the server says deleting is switched on; until then, the website's sentence about closing an account. */}
+      {start?.switches.accountDeletion ? <Button label={DELETE_LINK} kind="plain" onPress={() => router.push("/delete-account")} /> : account ? <Words soft>{account.close}</Words> : null}
       <Words soft>
         App version {APP_VERSION}.{TEST_SCREENS ? ` Server: ${SERVER || "not set"}.` : ""}
       </Words>

@@ -148,9 +148,9 @@ export const MEMBER_WORDS = {
    * How the explanation beside the button begins: until the end of which day it is open (days are counted in UTC),
    * or, with a request on record that is not finished, the day that request counts from.
    */
-  fourteenFor: (lastDay: string, asked: FourteenAsked | null) =>
+  fourteenFor: (lastDay: string, asked: FourteenAsked | null, /** Where the button is, for a screen that does not have it itself (the screen before deleting an account). */ place = "here") =>
     asked
-      ? `${fourteenAsked(asked)}and it could not be finished yet. It is on record, so the 14 days cannot run out on it: we keep trying to finish it by ourselves, and you can press the button again here.`
+      ? `${fourteenAsked(asked)}and it could not be finished yet. It is on record, so the 14 days cannot run out on it: we keep trying to finish it by ourselves, and you can press the button again ${place}.`
       : `"Cancel within 14 days" is for a new membership, until the end of ${lastDay} (UTC).`,
   /** The rest of the explanation: what the button does. `held`: this month's amount is only held on the card so far. */
   fourteenWhat: (hostName: string, held: boolean): Part[] => [

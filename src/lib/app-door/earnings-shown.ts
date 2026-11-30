@@ -52,6 +52,20 @@ function reasonOf(one: Earning, disputes: ReadonlyMap<string, { lost: boolean }>
   }
 }
 
+/**
+ * The two totals of a host's unsent shares: everything that is ready, and everything that is not
+ * ready yet. Of each share only the amount is read, whatever it came from. The earnings screen and
+ * the screen before deleting an account both show these, so they are added in this one place.
+ */
+export function totalsOf(earnings: readonly Pick<Earning, "shareCents" | "heldBack">[]): { readyCents: number; waitingCents: number } {
+  const totals = { readyCents: 0, waitingCents: 0 };
+  for (const one of earnings) {
+    if (one.heldBack === null) totals.readyCents += one.shareCents;
+    else totals.waitingCents += one.shareCents;
+  }
+  return totals;
+}
+
 export type SharesShown = {
   /** Everything that is ready, whatever it came from: one collection sends it all. */
   readyCents: number;
@@ -68,7 +82,7 @@ export type SharesShown = {
  * `disputes` says, for a disputed share that is shown as a line, whether its dispute is lost.
  */
 export function sharesShown(earnings: readonly Earning[], disputes: ReadonlyMap<string, { lost: boolean }>, money: (cents: number) => string): SharesShown {
-  const shown: SharesShown = { readyCents: 0, from: [], waitingCents: 0, lines: [] };
+  const shown: SharesShown = { ...totalsOf(earnings), from: [], lines: [] };
   // Calls, not payments: a call that was made longer has two payments and is one call.
   const readyCalls = new Set<string>();
   let readyExpired = false;
@@ -78,13 +92,11 @@ export function sharesShown(earnings: readonly Earning[], disputes: ReadonlyMap<
   for (const one of earnings) {
     const kind = kindOfShare(one.payment.kind);
     if (one.heldBack === null) {
-      shown.readyCents += one.shareCents;
       if (kind === "call" && one.call) readyCalls.add(one.call.id);
       else if (kind === "expired") readyExpired = true;
       else readyOther = true;
       continue;
     }
-    shown.waitingCents += one.shareCents;
     if (kind === "call" && one.call) {
       shown.lines.push({
         words: [`${W.callOn} `, { time: one.call.startsAt.toISOString() }, `${one.payment.extensionId ? W.addedTime : ""}, ${money(one.shareCents)}: `, ...reasonOf(one, disputes)],

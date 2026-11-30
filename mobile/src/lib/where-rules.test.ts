@@ -1,7 +1,7 @@
 import type { AppStart } from "../../../src/lib/app-door/types";
 import { firstTimeZone, frontStart, isWelcome, whereFor, zonesMatching } from "./where-rules";
 
-const start: AppStart = { updateNeeded: false, switches: { memberships: "on", tips: false, availableNow: true }, me: null, termsVersion: "2026-11-rules", supportEmail: "support@connect.example" };
+const start: AppStart = { updateNeeded: false, switches: { memberships: "on", tips: false, availableNow: true, accountDeletion: false }, me: null, termsVersion: "2026-11-rules", supportEmail: "support@connect.example" };
 const me = { id: "u1", name: "Ada", email: "ada@example.com", timeZone: null, paused: false, next: null, host: null };
 
 describe("which part of the app a person is in", () => {

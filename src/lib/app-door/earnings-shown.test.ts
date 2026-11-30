@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Earning } from "@/lib/payments/collect";
 import { COLLECT_REFUSALS, EARNINGS_WORDS } from "@/lib/payments/earnings-words";
-import { disputedShown, kindOfShare, NAMED_KINDS, refusalForApp, sharesShown } from "./earnings-shown";
+import { disputedShown, kindOfShare, NAMED_KINDS, refusalForApp, sharesShown, totalsOf } from "./earnings-shown";
 
 const money = (cents: number) => `$${(cents / 100).toFixed(2)}`;
 const at = (iso: string) => new Date(iso);
@@ -25,6 +25,17 @@ function share(over: { kind?: string; cents?: number; heldBack?: Earning["heldBa
 }
 const none = new Map<string, { lost: boolean }>();
 const text = (value: unknown) => JSON.stringify(value);
+
+describe("the two totals of a host's unsent shares", () => {
+  it("everything ready and everything not ready yet, each share by its amount alone, a tip counted in like a call", () => {
+    const earnings = [share({ cents: 1238 }), share({ kind: "contribution", cents: 500, tip: { callId: "call-9", callStartsAt: null } }), share({ cents: 1558, heldBack: "not_yet" }), share({ kind: "contribution", cents: 1558, heldBack: "founder" })];
+    expect(totalsOf(earnings)).toEqual({ readyCents: 1738, waitingCents: 3116 });
+    expect(totalsOf([])).toEqual({ readyCents: 0, waitingCents: 0 });
+    // The earnings screen shows the very same two totals.
+    const shown = sharesShown(earnings, none, money);
+    expect({ readyCents: shown.readyCents, waitingCents: shown.waitingCents }).toEqual(totalsOf(earnings));
+  });
+});
 
 describe("what of a host's earnings the app is shown", () => {
   it("a share is sorted by the kind of its payment, and by nothing else", () => {

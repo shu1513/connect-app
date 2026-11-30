@@ -13,6 +13,8 @@ import { finishSignUp } from "./actions";
 import { acceptedBefore, WELCOME_PROBLEMS } from "@/lib/welcome";
 import { SitePage } from "@/components/site-page";
 import { warm } from "@/components/warm-ui";
+import { DELETE_WORDS } from "@/lib/profiles/delete-words";
+import { switches } from "@/lib/safety/switches";
 
 export const metadata: Metadata = { title: "One last step" };
 
@@ -44,6 +46,7 @@ export default async function WelcomePage(props: PageProps<"/welcome">) {
   // knows of it before agreeing. Also for the two documents that are told and not accepted (the Privacy Policy, the
   // Copyright Policy). The same list, in the same words, that the phone app's step is sent (without the summary).
   const coming = comingAtSignUp(now);
+  const deletion = (await switches()).accountDeletion;
   const documentLinks = agreements.map((agreement, index) => (
     <span key={agreement.name}>
       {index > 0 && (index === agreements.length - 1 ? " and the " : ", the ")}
@@ -116,6 +119,14 @@ export default async function WelcomePage(props: PageProps<"/welcome">) {
       <p className="mt-6 text-sm">
         Not you? <SignOutButton />
       </p>
+      {/* Someone who came back only to delete their account does not have to accept new terms first (plans/45-phone-apps/19). */}
+      {deletion && (
+        <p className="mt-2 text-sm">
+          <Link href="/account/delete" className="underline underline-offset-2 opacity-70 hover:opacity-100">
+            {DELETE_WORDS.link}
+          </Link>
+        </p>
+      )}
     </SitePage>
   );
 }

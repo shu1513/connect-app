@@ -6,6 +6,7 @@ import { safeNext } from "@/lib/safe-next";
 import { getSignedIn } from "@/lib/session";
 import { SitePage } from "@/components/site-page";
 import { warm } from "@/components/warm-ui";
+import { DELETE_WORDS } from "@/lib/profiles/delete-words";
 
 export const metadata: Metadata = { title: "Log in" };
 
@@ -14,6 +15,8 @@ const NOTICES: Record<string, string> = {
   reset: "Your password was changed. Log in with the new one.",
   link: "That link has expired or was already used. Log in to get a new one.",
   secured: "Your second step is set up. Log in with your password and a code from your app.",
+  // After a person deleted their own account (plans/45-phone-apps/19).
+  deleted: DELETE_WORDS.done,
 };
 
 function errorText(code: string): string {

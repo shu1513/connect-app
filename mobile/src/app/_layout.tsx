@@ -100,6 +100,12 @@ function Opened() {
         <Stack.Protected guard={where === "welcome"}>
           <Stack.Screen name="(welcome)" />
         </Stack.Protected>
+        {/* "Delete your account": for someone signed in, while the server says it is switched on. Also at the "18 and
+            terms" step, which lets this one screen through and no other: a person who came back only to delete does
+            not have to accept new terms first (plans/45-phone-apps/19-deleting-your-account.md). */}
+        <Stack.Protected guard={where !== "front" && opening.start.switches.accountDeletion}>
+          <Stack.Screen name="delete-account" />
+        </Stack.Protected>
         <Stack.Protected guard={where === "front"}>
           <Stack.Screen name="(front)" />
         </Stack.Protected>
