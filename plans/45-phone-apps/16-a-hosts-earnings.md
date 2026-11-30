@@ -204,3 +204,217 @@ founder's rule is that the project and everything about it stay out of the apps.
 decision 5 now says: the nameless group may be counted in wherever her money is counted,
 and nothing may be about one contribution or one tip. The build plan says the same for
 every part, and puts it to the founder.
+
+## Read against the code on the day it is built (30 November 2026): the code-level plan
+
+Read against `main` after pull request 146 (part 15). **Where this section and the plan above
+disagree, this section wins.** No new package and no migration.
+
+**For the founder, in plain words.** Maya is a host. She opens "Your earnings" in the app and
+reads what the website's Hosting page tells her: how much is ready, how much is not ready yet
+and why, and what her last collection did. She presses "Collect earnings", the app asks once
+more with the amount, and the money goes to her Stripe payout account. Every amount is her
+true amount. Money from a tip or from her project is counted in under the two words "other
+earnings", and nothing more is said about it.
+
+### 1. What the day's code changes in the plan's decisions
+
+1. *A paused host may collect.* The website allows it on purpose (the note on
+   `collectEarningsAction`: "pausing stops new requests and calls, it does not keep back money
+   already earned"). So both addresses are for "member". The brief for this section asked for
+   "active" on the press; that would be a rule of the app's own, so this section follows the
+   website (question 1).
+2. *Memberships are never "off" for a host in the apps.* In every position of the switch a
+   host sees her members (`mayInApp`, the step "host_see"). So a member's call is shown as a
+   call and expired member time is named, always. Decision 2's "inside Other earnings when
+   they are not on" falls away, and so does the check "memberships on and off" (question 2).
+3. *The website shows a collection as totals only:* what was sent, the charge, what is being
+   checked, what was not sent. It has no split by kind. The app says the same sentence with
+   the same true totals. Decision 5's split of a collection into calls and "Other earnings",
+   "a collection of Other earnings" and "a call's true figures inside a collection" have
+   nothing to show, and are not built.
+4. *"Ready to collect" is one amount with a short caption, not a list.* Only "Not ready yet"
+   has lines. So "other earnings" appears in exactly two places: as words in the caption, and
+   as one line among what is not ready yet.
+5. *The founder's collection for a closed account has no sentence of its own on the website;*
+   only the one Connect starts after 12 months has (`STARTED_BY_CONNECT`). The app says what
+   the website says. The check case for the founder's collection falls away.
+6. *Money owed back that was called off is not in the website's list* (`debtsOfHost`). So
+   decision 6's sentence is said exactly when that list holds an entry about a call or a
+   member's time. A host whose only entry was called off reads nothing, as on the website.
+   Part 16b is the next part and puts its list in the sentence's place.
+7. *Reading only reads.* The screen uses what Connect last knew about the payout account. The
+   press asks Stripe afresh before any money moves, as the website's press does
+   (`collectEarnings`).
+
+Decisions 3 (the app asks once more), 4 (the reason, and the way to the payout account only
+when that is the reason) and 7 (the yearly statement stays on the website) stand as written.
+
+### 2. The build, file by file
+
+**`src/lib/payments/earnings-words.ts` (new, with a test).** The sentences of the website's
+earnings box that the app says too, moved word for word. `src/app/host/earnings.tsx`,
+`src/app/host/page.tsx` and `src/app/host/actions.ts` read them from there; nothing a host
+sees on the website changes.
+
+- The title "Your earnings", and the paragraph of rules from the Hosting page ("You collect
+  your earnings yourself, with the button below. ... Our fee is 4.9% plus 30 cents per paid
+  call ..., and 25 cents each time you collect."), with its paragraph for a host abroad.
+- "Ready to collect: $29.36", and the pieces of its caption: "1 call" / "2 calls", "expired
+  member time", and how they are joined ("a, b and c").
+- Why she cannot collect now: "That is not more than the 25-cent collection charge, so there
+  is nothing to collect yet." "Your payout account at Stripe is not ready yet (see above).
+  Once it is, you can collect this." "You can collect again from [time]."
+- Beside the button: "$29.36, less the $0.25 collection charge: $29.11 will be sent to your
+  Stripe payout account. Stripe then pays your bank." (with the ending for a host abroad),
+  and the button's words, "Collect earnings".
+- "Not ready yet: $31.16", the two kinds of line ("Call on [time]", with "(added time)";
+  "Expired member time, month to [time]") and each reason: "ready on [time]", "a refund is on
+  its way", "waiting for your answer to a refund request", "your answer to a refund request
+  is being applied", "being checked with Stripe", "the customer's bank is disputing this
+  charge", "the customer's bank decided for the customer on this charge", "not ready yet".
+- "Your last collection, on [time]:" and one function for everything after it ("$29.11 sent
+  to your Stripe payout account, after the $0.25 collection charge.", "Nothing is confirmed
+  as sent yet.", "... is being checked. You do not need to press again.", "... was not sent
+  in this collection.", and the rest). The sentence for a collection Connect started stays
+  in `uncollected-words.ts` and is read from there.
+- The two closing paragraphs about Stripe paying her bank (at home, abroad).
+- What the press answers: "Your collection was accepted. What was sent is shown ...", the
+  ending " Nothing was sent and no charge was taken.", and "We could not confirm what
+  happened. ...". The website says "under "Getting paid""; the app says "below".
+- **Said by the app only:** "other earnings" (the caption's piece), "Other earnings" (the
+  line), "Collecting is not possible right now. Please try again in a few minutes.", the
+  payout sentence without "(see above)", "Not now", decision 6's sentence, and "Your yearly
+  statement is on the website."
+
+**What stays written in the website's page, and in no file the door reads:** the pieces
+"1 tip" and "2 contributions", the lines "Tip for the call ..." and "Contribution to ...",
+"held back by Connect for now" (only a contribution's share can be), the website's sentence
+about a disputed charge, and the whole list of money owed back. The test of the words file
+looks for "project", "contribut", "diary" and "tip" in it and must find none.
+
+**`src/lib/app-door/earnings.ts` (new) and its answer type `AppEarnings` (in `types.ts`).**
+It calls the website's own functions (`unsentEarnings`, `wouldCollect`, `lastCollectionOf`,
+`disputeMessageWaiting`, `collectEarnings`) and builds the answer field by field:
+
+- `title`; `none` (a sentence when there is no earnings box at all: Stripe switched off, or no
+  payout account begun, in the payout screen's own sentences) and `toPayouts` (the button to
+  the payout screen, only when the payout account is the reason);
+- `rules` (the paragraphs above, when the payout account is ready);
+- `ready` (the one sentence) and `why` (the one reason she cannot collect now, or nothing);
+- `collect`, only when the website would show its button: the collection's number (made by
+  the server for this reading, as the website makes it when it draws the button), the
+  sentence with the two amounts, and the words of the buttons;
+- `waiting`: the total, and lines of words; a call's line also carries the call's number, so
+  the app can open that call's results screen (part 10);
+- `last` (the sentence about her last collection), `news` (decision 6's sentence, or
+  nothing), `after` (Stripe pays her bank) and `statement` (the one line).
+
+**How anything about a project, a contribution, a diary or a tip is left out.** Each share
+has a kind in the database, and the database itself ties the kind to what the share belongs
+to. One plain function (with its own test) sorts by that kind and by nothing else:
+
+- "card" and "member_call" are a **call**: its start, "(added time)", the amount, the reason.
+- "member_expired" is **expired member time**: the month's end, the amount, the reason.
+- Everything else, a kind this code does not know included, is **other earnings**: only its
+  amount is read, to be added up. Its project's name, the call a tip was given for, the day
+  it was taken, its own reason and its number are never read into the answer.
+
+What Maya then reads. She has two calls and a tip ready, and yesterday's call and a
+contribution not ready yet. The website says "Ready to collect: $29.36 (from 2 calls and 1
+tip)"; the app says "Ready to collect: $29.36 (from 2 calls and other earnings)", with no
+count. Under "Not ready yet: $31.16" the app has two lines: "Call on [time], $12.38: ready on
+[time]" and "Other earnings, $18.78: not ready yet". All other earnings that wait are that one
+line, with one amount and always those words, last in the list. **The totals are the true
+totals:** ready, not ready, the amount beside the button, the charge and the last collection
+all count everything, because one collection sends everything. Nothing leads anywhere from
+"other earnings".
+
+A disputed call's line says the website's words without a link (the dispute's screen is part
+16c). While a message from Stripe about any bank dispute waits, the reading and a refused
+press both say the neutral sentence; the website's own sentence is never sent.
+
+For `news`, the website's list of money owed back is read and every entry whose payment is of
+the kind "contribution" is dropped first. If anything is left, the one sentence is said.
+
+**Routes.**
+
+- `GET /api/app/hosting/earnings`, gate "member": the answer above.
+- `POST /api/app/hosting/earnings/collect`, gate "member" (point 1), with the collection's
+  number: `collectEarnings`, exactly as the website's button. Accepted: the sentence for
+  that. Refused: the website's reason and " Nothing was sent and no charge was taken." A
+  fault after which nobody can say what happened: "We could not confirm what happened ...",
+  never "nothing was sent". A number that is not one, or is another host's, gets the door's
+  plain "That could not be used. Please try again."
+
+**The app.** `mobile/src/app/hosting/earnings.tsx`, a shape check in
+`mobile/src/lib/earnings-rules.ts` (with a test), and a button "Your earnings" on the Hosting
+screen for everyone with a host profile. The steps:
+
+1. The screen asks the server each time it comes to the front, and shows the waiting sign
+   until the answer is there (as the payout screen does).
+2. Maya reads the box. If she cannot collect, she reads the one reason; "Getting paid: your
+   payout account" is offered only when the payout account is that reason.
+3. She presses "Collect earnings". The app asks once more in the page, with the same
+   sentence ("... $29.11 will be sent ..."): "Collect earnings" or "Not now".
+4. On yes, the app sends the number it was given. Two quick presses are one request, and the
+   same number is one collection in any case.
+5. Whatever comes back, or nothing, the app says it and reads again. The screen then shows
+   "Your last collection ..." and "You can collect again from ...", and no button. An answer
+   that arrives after she left the screen is not said on a later visit.
+
+### 3. How it is tried
+
+**`scripts/app-earnings-check.ts` (new),** through the app's two addresses, with its own
+people, removed at the end, and Stripe's test mode for the sending.
+
+- *Each refusal:* signed out, at both addresses; a host with no payout account (the sentence
+  and the way to the payout screen; a press refused); a payout account that is not ready;
+  nothing ready; exactly 25 cents ready; a second collection within 24 hours; a number that
+  is not one; another host's number; a waiting message about a bank dispute (the neutral
+  sentence in the reading and in the refusal, and the word "disputed" in neither).
+- *Each step:* a call's share not ready yet ("ready on"); with a refund request not answered;
+  ready, with the right two amounts beside the button; the press accepted and the share
+  sent; the same number sent twice is one collection; read again: the last collection, "You
+  can collect again from", no button; a paused host reads and collects; a host abroad reads
+  the two sentences for abroad; a collection Connect started (written into the database)
+  carries Connect's sentence and not "You do not need to press again"; one share still being
+  checked (written into the database) reads as that.
+- *What no answer holds:* Maya with a tip ready, a contribution waiting and one call: both
+  totals count them; the caption says "other earnings"; there is one line "Other earnings"
+  with the right amount. One collection sends the call and the tip together, and the last
+  collection's amounts count both. In every answer of the run, refusals included: no project
+  name, no contributor's name, not the number of the call the tip was for, none of the words
+  "project", "contribut", "diary", "tip", no payment number, no number of Stripe's, no email
+  address.
+- *Decision 6:* money owed back for a call: the sentence; only for a contribution: no
+  sentence; none: no sentence.
+- *The statement:* the line is the same for a host with only calls and one with only tips,
+  and no address of the app answers with a statement.
+
+**Unit tests:** the words file (the website's sentences to the letter, every case of the
+last collection, and none of the four words); the sorting function (a record that carries a
+project's name and a tip's call gives an answer with neither); the app's shape check.
+
+**The website's own checks, unchanged and green:** `payments-check` (with `--payouts`),
+`contribution-check`, `abroad-check`, and `tip-check`, which reads the earnings box on the
+page itself. Lint, the type check and the unit tests, website and app.
+
+**On the phones,** Android test phone and iPhone simulator, with pictures: nothing ready;
+money not ready yet with its reasons; money ready, the question, and the collection
+accepted; the screen afterwards; a host with other earnings in both places; the payout
+account not ready, with the way to its screen.
+
+### 4. Questions for the checker
+
+1. The website lets a paused host collect, on purpose. This section does the same from the
+   app (gate "member" on the press), against the brief's "active". Is that right, or should
+   the app refuse a paused host and send her to the website?
+2. Is it right that expired member time is named in every position of the apps' switch,
+   because a host always sees her members in the app? Or should it sit inside "other
+   earnings" while the switch is not "on", as the plan first said?
+3. The line "Other earnings" always reads "not ready yet", with no day. Would a day (the
+   first day some of it becomes ready) still be about her total, or already about one
+   contribution or one tip?
+4. For decision 6's sentence, is the kind of the payment on the entry itself the right test
+   of what money owed back is about, for a refund and for a lost bank dispute alike?
