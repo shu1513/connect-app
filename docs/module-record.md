@@ -7336,6 +7336,11 @@ throwaway copies that also accepted the builder's scratch database.
   the founders get the email that exists for a failed refund, and refund again by hand.
 - A customer who reports before the call is over is not shown the exception sentence on the
   form, only in the thank-you.
+- The review list's "Charge" and "Release" refuse a payment that waits for a report, but they
+  look before the money step takes its lock. If a payment is already under review because its
+  record did not add up, and staff press an old "Charge" in the very instant the customer's
+  report is saved, the charge can still go through (CodeRabbit's second look, not taken).
+  "Someone else took this call" on the report then gives that money back in full.
 - A host is told nothing while Connect looks, and has no form to object with. The plan's open
   points 3, 4 and 5 (does a confirmed stand-in pause by itself, who decides at weekends, is the
   host told) are the founder's.
