@@ -203,3 +203,250 @@ after pull request 123. What was added:
 Still to do before it is built: Astra's check, and one more read against the code of that
 day. The sentences of each state are still written inside the website's pages, so decision
 3 (one shared function) stands as written.
+
+## Read against the code on the day it is built (30 November 2026): the code-level plan
+
+Read against `main` after pull request 146 (part 15), and against part 16's own code-level
+plan (the last section of `16-a-hosts-earnings.md`), which is built just before this part.
+**Where this section and the plan above disagree, this section wins.** No new package and no
+migration. Before the first line is written, part 16's "As built" is read: this part stands
+on its earnings screen and on its function that sorts money by kind.
+
+**For the founder, in plain words.** Maya is a host. Ben paid her for a call, she collected
+her share, and afterwards Connect gave Ben $20.00 back. Maya now owes her share of that,
+$12.38. In the app, her earnings screen says so under "Money you owe back, or that was taken
+back", in the website's words, with the day from which it is taken. She touches "Read about
+this" and reads the whole story on one screen. If she thinks it is wrong, she types why and
+presses "I think this is wrong". From that moment nothing is taken until a person at Connect
+has answered her. That is all this part builds. Money owed back for a tip or for her project
+is not in the app at all; for that she has the email and the website, as today.
+
+### 1. What the day's code changes in the plan's decisions
+
+1. *A paused host may object.* The website's button asks only that she is signed in
+   (`objectDebtAction` uses `requireUser`, not `requireActiveUser`). An objection takes
+   nothing and stops a taking, so a paused host must not lose it. Both addresses are
+   therefore for "member". The brief for this section asked for "active" on the press; that
+   would be a rule of the app's own, so this section follows the website (question 1).
+2. *The app's list is the website's list* (`debtsOfHost`): everything still open, and the
+   latest ten that were taken or settled. Two things the plan added are not built. Decision
+   1's "the latest ones that were called off": the website's list has none, and part 16
+   already says so (its point 6). Decision 9's "stays in the list until she has really
+   received it": the code keeps no record of the day she received money back, and the
+   website does not do it either. One that was called off still opens by its number (from a
+   touched notification) and says "Called off. Nothing is taken, and nothing is owed for
+   it." (question 2).
+3. *Memberships are never "off" for a host in the apps* (part 16, point 2). So money owed
+   back for a member's call is always shown, as a call. Decision 9's "left out while they
+   are off" and the check case "memberships on and off" fall away. Whatever the checker
+   answers to part 16's question 2 holds here too.
+4. *The website words a take-back in three places, not two:* the list in the earnings box,
+   the page of one from a refund (`/debts/[id]`), and a paragraph on the bank dispute's own
+   page. Decision 3 becomes: the host's sentences of the first two move to one file. The
+   dispute's page is not touched (its screen is part 16c). The app's one screen uses the
+   sentences of `/debts/[id]` for both causes.
+5. *The server's half of decision 10 is built* (part 12): the notice, and our answer to her
+   objection, already make the notification "Connect has written to you." Touched today, it
+   shows one sentence. This part makes it open the screen.
+6. *One bank dispute behind several amounts needs nothing of its own.* `objectToDebt`
+   already works with one take-back and its own host. The check case is "somebody else's
+   take-back".
+
+Decisions 2, 4, 4a, 5, 6, 7, 8 and 11 stand as written.
+
+### 2. The build, file by file
+
+**`src/lib/disputes/owed-words.ts` (new, with a test).** What a host reads about money she
+owes back, moved word for word out of two website files. `src/app/host/earnings.tsx`,
+`src/app/debts/[id]/page.tsx` and `src/app/debts/[id]/actions.ts` read them from there.
+The founder's sentences stay written in the page. Nothing anyone sees on the website
+changes. A day is handed over as a day, not as words: the website shows it as it does today,
+the app in the phone's own time.
+
+- *From the earnings box:* the heading "Money you owe back, or that was taken back"; one
+  function for an entry's sentence ("$12.38 is owed back: you had collected your share of a
+  payment that Connect then refunded. Connect asks Stripe to take it from your Stripe balance
+  from [day]. If you think this is wrong, you can say so on its page; nothing is taken then
+  until we have answered you.", with its other endings: "the customer's bank then took
+  back", "not before 14 days after our email about it reached you", "not before 3 days after
+  our answer to your objection reached you by email", "We could not reach you by email about
+  this ...", "... and you told us this is wrong. Nothing is taken until we have answered
+  you.", "... Connect does not take it by itself; a person at Connect will write to you
+  about it.", "is being taken back now.", "was taken back from your Stripe balance on
+  [day].", "It has since turned out not to be owed: a person at Connect gives it back to
+  you.", "Another $1.00 was taken on top of it: a person at Connect gives that back to
+  you.", "was settled with Connect outside the app. Nothing more is owed for it."); and the
+  link's words, "Read about this".
+- *From the page of one take-back, the host's side only:* the title "Money owed back after a
+  refund" / "after a lost bank dispute"; "Connect has given Ben $20.00 back for [which
+  payment]. You had already collected your share of that payment, so the money came from
+  Connect."; "Why Connect decided this refund: "; "Your share of that payment was $24.76
+  before this refund and is $12.38 after it. What you owe back: $12.38." with its other
+  labels ("What you still owe back", "What you owed back", "What had been written as owed
+  back") and "(It is less than the difference: ...)"; one function for where it stands
+  ("From [day], Connect asks Stripe to take it back from your Stripe balance. Until then
+  nothing is taken.", and the sentences for: no day yet, the email not confirmed, waiting,
+  objected, answered, being taken, taken, paid in full, settled, called off); "Stripe could
+  not take it back yet. It is tried again once a day."; "A person at Connect is checking
+  something about this one. Nothing is taken until they have."; the sentences for money
+  that is hers and comes back, and for "This refund did not go through after all."; "What
+  you wrote: " and "Our answer: "; the box's label "If you think this is wrong, tell us why.
+  Nothing is taken until a person at Connect has answered you." and its button "I think
+  this is wrong"; "If you think this is wrong, write to [Connect's support address]."; and
+  what the press answers, "We have your objection. Nothing is taken until a person at
+  Connect has answered you."
+- *From the notice email* (`takeback-words.ts`), for one after a lost dispute: "The dispute
+  Ben's bank had opened over [which payment] is lost: the bank decided for the customer and
+  took the money back from Connect. You had already collected your share of that payment."
+  That sentence stands twice in the file today; it becomes one small function there, and the
+  screen reads it. The emails do not change.
+- **Said by the app only:** "The reason is in the email we sent you, and on the website."
+  (in place of the reason a person at Connect typed, and in place of our typed answer), and
+  "We have your objection, sent by email." (in place of a note a person at Connect typed).
+
+The refusals of an objection stay where they are, in `takeback.ts` ("Please say in a
+sentence or two why you think this is wrong.", "Please keep it under 2,000 characters.",
+"We already have your objection. ...", "We have answered your objection. ...", "This can no
+longer be objected to here. Please write to us."), and go to the app as they are. The test
+of the words file checks every state to the letter, and looks for "project", "contribut",
+"diary" and "tip" in the file and must find none.
+
+**`src/lib/app-door/owed.ts` (new) and its answer types (in `types.ts`).** It calls the
+website's own functions (`debtsOfHost`, `debtForPage`, `objectToDebt`, `canObject`) and
+builds each answer field by field.
+
+- *In part 16's earnings answer,* the field `owed` takes the place of `news`: the heading,
+  and for each entry its number, its sentence and the link's words. Nothing when the list
+  is empty. Part 16's one sentence ("There is news about one of your past payments ...") is
+  removed.
+- *`AppOwed`, one take-back:* `title`; `lines` (the paragraphs above, in the website's
+  order); `object` (the box's label, the button's words, and the two lengths 10 and 2,000),
+  only while the server would take an objection (`canObject`: it only has its notice);
+  `write` (the line with Connect's support address), where the website shows it: waiting,
+  or answered.
+- *What the team typed* (decision 4a): the refund's reason and our answer are never read
+  into the answer; the fixed sentence stands there. Her own objection is shown under "What
+  you wrote: ". When the record says a person at Connect held it for her (the founder's
+  action "take-back held for an objection" on this take-back), the typed note is not shown,
+  and "We have your objection, sent by email." stands there.
+- *Never in any answer:* the founder's notes, what Stripe said when it refused, any number
+  of Stripe's, the payment's number, how the amount was worked out inside, and no email
+  address but Connect's own support address.
+
+**How anything about a project, a contribution, a diary or a tip is left out.** The
+website's list mixes them in: a take-back about a tip stands there beside one about a call.
+Every take-back names the share it was taken from, and that share has a kind in the
+database. The door asks part 16's sorting function about that kind, and about nothing else,
+before it does anything:
+
+- a call (paid by card or with a member's time) or expired member time: in the app;
+- everything else, a kind this code does not know included: not in the app. Not in the
+  list, and asked for by its number it is "Not found.", exactly like one that does not
+  exist or is somebody else's. An objection to it is refused the same way, and nothing is
+  changed.
+
+The same test stands in front of all three: the list, the one screen, the objection. (The
+website's function picks its "latest ten" first and the door sorts afterwards. A host with
+many old take-backs about tips may so see fewer than ten finished ones; nothing more is
+done about that.)
+
+What Maya then reads. She owes $12.38 back for her call with Ben, and $4.75 back for a tip.
+The website lists both. The app lists one entry, the $12.38. There is no "and 1 more", no
+count and no sum: the website has no total of money owed back either, each entry carries
+its own amount. **The totals of part 16 do not change:** "Ready to collect", "Not ready
+yet" and her last collection are what they were, because money owed back is never taken
+out of a collection; it is taken from her Stripe balance. The app says nothing about the
+tip's $4.75; she has the email and the website's page for it, with its button.
+
+**Routes.**
+
+- `GET /api/app/hosting/earnings` (part 16's), gate "member": now with `owed`.
+- `GET /api/app/hosting/owed/[id]`, gate "member": one take-back of the signed-in host.
+- `POST /api/app/hosting/owed/[id]/object`, gate "member" (point 1), with her text:
+  `objectToDebt`, exactly as the website's button. Taken: the website's sentence for that.
+  Refused: the library's sentence, and nothing was changed. A fault: the website's
+  "Something went wrong. Nothing was changed. Please try again."
+- `noticeFor` in `src/lib/notifications/phone-notices.ts`: a touched notification about
+  money owed back now answers with this screen and the take-back's number. (A copy of the
+  app from before this part does not know that screen and would say "That notification is
+  no longer open." That is acceptable only while no copy is in the stores; the builder
+  checks that first, and otherwise leaves this step out.)
+
+**The app.** `mobile/src/app/hosting/owed/[id].tsx`, a shape check in
+`mobile/src/lib/owed-rules.ts` (with a test), the list inside part 16's
+`mobile/src/app/hosting/earnings.tsx`, and one more screen in
+`mobile/src/lib/phone-notice-rules.ts`. The steps:
+
+1. On her earnings screen Maya reads the list where the website has it, under her last
+   collection. Each entry is its sentence and "Read about this".
+2. The screen for one take-back asks the server each time it comes to the front, and shows
+   the waiting sign until the answer is there.
+3. She reads the paragraphs. While the server offers the box, she sees it with its button.
+   The button does nothing while the box is empty; the server judges everything else.
+4. She presses "I think this is wrong". There is no "are you sure". Two quick presses are
+   one request. If sending fails, what she typed stays on the screen.
+5. Whatever comes back, the app shows the server's sentence as a plain notice and reads the
+   take-back again. The box is gone once the server no longer offers it. An answer that
+   arrives after she left the screen is not said on a later visit.
+
+### 3. How it is tried
+
+**`scripts/app-owed-check.ts` (new),** through the app's addresses, with its own people,
+removed at the end. The take-backs are written into the database in each state; the taking
+itself is the website's, and `owed-check` tries it at Stripe.
+
+- *Each refusal:* signed out, at all three addresses; a number that is not one; one that
+  does not exist; somebody else's take-back, read and objected to (both "Not found.", and
+  nothing changed); one the helper wrote as "nothing owed"; an objection that is too short,
+  too long, sent twice (one objection, and the second is told "We already have your
+  objection."), sent after our answer, sent after the money was taken, sent to one that is
+  waiting.
+- *Each step:* told without a day, and with a day; the list's sentence for each; the
+  objection taken: its day is gone, the founders are told, the list and the screen say so,
+  and her words are shown; a paused host reads and objects; one a person at Connect held
+  for her by email (the fixed sentence, and not the typed note); answered (the fixed
+  sentence in place of the answer, the line with the support address, no box); being
+  taken; taken; settled; called off (opens by its number, is not in the list); the refund
+  that did not go through after all; money taken on top that is hers; one after a lost
+  bank dispute (its own opening sentence, "the customer's bank then took back" in the
+  list); one for a member's call (named as a call); a touched notification about one
+  (leads to this screen), and somebody else's (leads nowhere).
+- *What no answer holds:* Maya with one take-back about a tip and one about a contribution,
+  first alone and then beside one about a call: nothing in the list, "Not found." by
+  number, an objection refused and the row unchanged. In every answer of the run, refusals
+  included: none of the marked words the script typed as the refund's reason, as our
+  answer, as the founder's note and as Stripe's refusal; no number of Stripe's; no payment
+  number; no email address but the support address; none of the words "project",
+  "contribut", "diary", "tip".
+
+**Unit tests:** the words file; `takeback-words.test.ts` unchanged; the app's shape check;
+the app's notification rules with the new screen.
+
+**The website's own checks, unchanged and green:** `dispute-takeback-check`,
+`dispute-answers-check`, `disputes-check`, `payments-check` (with `--payouts`),
+`contribution-check`, `tip-check` and `member-calls-check`. `owed-check` stays green with
+one line changed: it touches the notification about money owed back and expects the
+sentence today; it then expects this part's screen. Part 16's `app-earnings-check` changes
+in its cases for money owed back only (the list in place of the one sentence). Lint, the
+type check and the unit tests, website and app.
+
+**On the phones,** Android test phone and iPhone simulator, with pictures: the list on the
+earnings screen; the screen of one take-back with its day; the phone offline while the
+objection is sent, with the text still there; the screen after the objection; our answer;
+taken; a touched notification opening the screen.
+
+### 4. Questions for the checker
+
+1. The website lets a paused host object. This section does the same from the app (gate
+   "member" on the press), against the brief's "active". Is that right?
+2. The app's list leaves out a take-back that was called off, as the website's list does.
+   The plan's decision 1 wanted the latest of them shown, because the apps have no Messages
+   screen. Is the email, and the screen that still opens by its number, enough?
+3. Is the kind of the share a take-back was taken from the right single test of what it is
+   about, for a refund and for a lost bank dispute alike? And is it right that one after a
+   lost dispute over a membership month is shown in every position of the apps' switch,
+   with the website's word "membership", although its notification is only made while the
+   switch is "on" (`mayWriteAbout`)?
+4. Decision 4a hides what a person at Connect typed: the reason for the refund, and our
+   answer to her objection. On this screen every take-back is about a call. Is hiding both
+   still wanted, or may the app show them as the website does?
