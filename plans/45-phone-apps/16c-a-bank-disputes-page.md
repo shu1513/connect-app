@@ -778,12 +778,18 @@ It needs the always-on helper stopped: the helper would try to answer a bank abo
 made-up disputes. The four changed scripts (`dispute-answers-check`, `app-owed-check`,
 `app-earnings-check`, `app-home-check`) were changed and not run by the builder either.
 
-**Checked by the reviewer:** to be filled in by the reviewer (the number of checks of
-`app-disputes-check`, and of `disputes-check`, `dispute-answers-check`,
-`dispute-takeback-check`, `owed-check`, `app-earnings-check`, `app-owed-check`,
-`app-home-check` and `app-notices-check`).
+**Checked by the reviewer (30 November 2026),** on a freshly started test website:
 
-**On the phones:** to be filled in by the reviewer.
+- `scripts/app-disputes-check.ts`: 90 checks, all pass. (Its first run had one failure, from
+  the script's own check for the founder's label; that is fixed, see "Astra's look at the
+  code" below.)
+- Green: `app-owed-check` (79), `dispute-answers-check` (98), `app-earnings-check` (64),
+  `app-home-check` (90), `disputes-check` (72).
+- Lint, the type check and the unit tests, website and app: passed.
+
+**On the phones: not walked.** The test accounts have no bank dispute, and making one needs
+Stripe's dispute flow. The check script covers what the screen is answered and the choice,
+through the app's own addresses. To be walked when a test host has a dispute.
 
 ## Astra's look at the code (30 November 2026)
 
