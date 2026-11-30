@@ -525,3 +525,58 @@ closes (hers: her name and address are still there for the notice); a dispute th
 after her wipe (called off, and the books show Connect's cost); your final collection for
 an account you closed (sent whole, 20 cents included). `payments-check` changes in that
 one line.
+
+### Revised a third time after Astra's third check (30 November 2026)
+
+Astra again found both recommendations safe to build on. Three must-fix points touch this
+part. **Where this disagrees with anything above, this wins.**
+
+1. *An objection that is not answered stops any fresh request to Stripe.* Maya objects
+   while Stripe's answer to a taking is missing. Today the helper that clears up such a
+   taking may send the same request to Stripe once more, and that repeat could take her
+   money for the first time *after* you recorded her email. So:
+   - While an objection is on record and **not answered**, that helper only looks in
+     Stripe's own list for a reversal that already happened, and sends nothing again. If it
+     finds none, the debt goes to "objected".
+   - "Not answered" is the test everywhere in point 1 of the second revision, not "has an
+     objection": the website keeps the objection's time on the debt after you have
+     answered it, and an answered objection must not hold anything a second time.
+   - "In time" is judged by Stripe's own time on the reversal, not by `takenAt`. `takenAt`
+     is when Connect learned of it, which can be a day later.
+2. *"Owed by hand" is written by the steps that already tell you to pay, so nothing is
+   missed and nothing is counted twice.* The second revision worked the list out from a
+   few fields, and missed amounts: Maya paid $30 back for Ben's refund and the refund then
+   failed (her $30 was not on it); too much taken for a later refund; and a short payment
+   on a tip or a contribution, whose refund has no ordinary refund record. The existing
+   steps already work each of these out and email you "this one needs you: send $30 to the
+   host". In that same database step, and under that email's own key, they now also write
+   one line. The table of the second revision changes shape to hold these lines:
+   - **`owed_by_hand`, one line per amount:** who is owed, how much, **the reason** (taken
+     on top; paid back for a take-back that fell away; a share never sent; too much taken
+     for a later refund; a refund that failed; an objection made in time), the debt or
+     refund it belongs to, how much of it has been paid, and whether it is closed. The
+     email's key is on the line and can exist only once, so each amount is counted once.
+   - **A payment by hand is recorded on one line,** so it always says what it settled.
+     Maya has an objection and a separate $20 taken on top, on the same debt: two lines.
+     "Nothing is owed" can only close the objection's line. A part payment only lowers the
+     line it was entered on. Who recorded it, when, how much and your note go into your
+     existing record of actions.
+   - **Ben's line for a refund that failed** closes by itself when a new refund of the
+     same payment goes through for that amount.
+   - Your section "Owed by hand" on the debts list shows the open lines with their reason.
+     Part 19c's wipe asks the same lines.
+3. *Which disputes and refunds can still lead to a take-back* is said by the helper's own
+   two selections, not by a rule of this plan (point 4 of the second revision is narrowed;
+   the details are in part 19c, point 2 of its third revision).
+
+**What changes in "How it is tried".** In `scripts/app-delete-check.ts`: an objection
+recorded while Stripe's answer is missing: the helper sends no second request; with a
+reversal already in Stripe's list it is booked and a line "an objection made in time" is
+written; with none the debt is "objected". An objection that was answered, and a later
+missing answer from Stripe: the helper works as it does today. An email that arrived after
+Stripe's time on the reversal and before Connect learned of it: not in time. Maya paid $30
+back and Ben's refund then failed: two lines, Ben's refund and Maya's $30. Too much taken
+for a later refund: a line. A tip's refund that failed after she collected less: a line.
+Every one of these appears once, also when the step runs twice. An objection and $20 taken
+on top on one debt: "nothing is owed" closes only the first, and $20 paid closes only the
+second. A new refund to Ben that goes through closes his line.

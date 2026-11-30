@@ -687,3 +687,28 @@ disagrees with anything above, this wins.**
   that step lets through, and to nothing else.
 - *The support address* is Connect's own fixed address and is allowed in the phone's
   answers. The check for "no email address in any answer" allows exactly that one.
+
+### Revised a third time after Astra's third check (30 November 2026)
+
+Astra found the 14-day warning, the phone's navigation and the support address resolved.
+One must-fix point and two smaller ones touch this part. **Where this disagrees with
+anything above, this wins.**
+
+1. *Both of the bank's decisions are tried, and they end differently.* Ben's membership was
+   ended by a bank dispute over a month, and he deletes his account.
+   - *Connect wins:* the month goes on from where it stood, and what Ben had not used is
+     paid back to him, once. A second run of the helper pays nothing more.
+   - *Connect loses:* the bank has taken the payment back. Nothing is paid to Ben, and the
+     website keeps that month frozen for good, as its rule says (`recordMonthDispute`).
+   The check of the second revision expected a pay-back after either decision; that is
+   corrected. And a month frozen by a **lost** dispute is finished as far as deleting goes:
+   by itself it keeps neither Ben's cards nor his name (part 19c, point 1 of its third
+   revision).
+2. *"Here" is the membership's page.* For a request on record the membership's own words
+   end "... and you can press the button again here." On the deletion screen there is no
+   such button. The shared words get one option for the place, and the deletion screen
+   says "... on the membership's page", with the planned way there. The membership's own
+   screen and the website's page keep "here".
+3. *The lock's email ends* "A second email tells you when we have finished removing your
+   details.", not "when everything is removed": reports and payment records stay, and
+   Stripe can finish later.

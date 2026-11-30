@@ -709,3 +709,49 @@ above, this wins.**
 - *The proof, by person:* only the host wiped (Ben's name and address are in it, the host
   is "the host"); only the customer wiped; both.
 - `refunds-check` is unchanged and green.
+
+### Revised a third time after Astra's third check (30 November 2026)
+
+Astra found the daily rounds, the separate handling of ID pictures and saved cards, and
+the unchanged yearly clean-up sound. Three must-fix points and one smaller one touch this
+part. **Where this disagrees with anything above, this wins.**
+
+1. *A month frozen by a lost bank dispute is not an open case.* The bank took the payment
+   back, nothing more is paid, and the website keeps that month frozen for good. Counted
+   as "not finished" it would keep Ben's cards and name for ever. So for the wipe a
+   membership month is open only while money can still move: its dispute is undecided, or
+   it was won and the pay-back has not arrived.
+2. *The wipe waits only for take-backs the helper will really look at.* The second
+   revision waited for every closed dispute and every refund "until its take-back is
+   written or nothing is found owed". For Ben's refund that went through *before* Maya
+   collected, the helper never looks, so that wait would never end. The wipe now asks the
+   helper's own two selections in `src/lib/disputes/takeback.ts`, and nothing else:
+   - a refund counts only while the helper has it on its list: given after her share was
+     sent, confirmed, and not yet looked at (`refundsWithoutRow`);
+   - a lost dispute counts while one of its shares is on the helper's list: sent with a
+     real transfer and still without its take-back (`sharesWithoutRow`). A dispute over
+     several paid shares waits for each of them.
+   A share whose transfer is still under way is already open as "a collection without its
+   answer".
+3. *The message on the "Messages" page goes with its email.* Maya's take-back notice names
+   Ben, and it exists twice: as an email and as a message in her "Messages", written
+   together under one key (`tell`). When the round empties that email, it finds the
+   message by the same key and replaces its heading and text with "This message was
+   removed." The same holds for every email of point 3 of the second revision that has
+   such a twin. The check looks at both copies.
+4. *The "Owed by hand" lines are part 19b's* (its third revision, point 2): a person with
+   an open line there keeps their name and address until the line is closed.
+
+**What changes in "How it is tried".**
+
+- *A lost month:* Ben's membership month was lost to the bank. On day 31 his cards are
+  asked to be removed and his name goes; the month is still frozen, and nothing is paid.
+  *A won month:* his name and customer record stay until the pay-back has arrived, once.
+- *Take-backs:* a refund given before Maya collected holds nothing back, for her or for
+  Ben. A refund given after she collected holds until the helper has looked at it. A lost
+  dispute over two paid shares holds until both have their take-back.
+- *The twin:* Maya's notice that names Ben is emptied as an email and reads "This message
+  was removed." on her Messages page; a message of hers about someone else is untouched.
+- *The proof during a partial wipe:* Maya on day 31 with her dispute still open: the proof
+  names her by the shown name that was kept. After the dispute has closed and that name is
+  cleared, a new dispute over another of her payments says "the host".
