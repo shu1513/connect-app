@@ -10,7 +10,38 @@ vi.mock("@/lib/safety/may-act", () => ({ mayActWith: vi.fn() }));
 import { followedHosts, type FollowedHost } from "@/lib/follows/follows";
 import { mayActWith } from "@/lib/safety/may-act";
 import { markFor } from "./mark";
-import { followingFor, readChoices } from "./people";
+import { END_WORDS } from "@/lib/call-page/end-words";
+import { limitWords, refusalWords } from "@/lib/conversations/words";
+import { followingFor, inSentences, named, readChoices } from "./people";
+
+describe("a name with an email address in it is never sent to the app", () => {
+  it("a person who saved their address as their name is called by what they are to the reader", () => {
+    expect(named("cory@example.test", "customer")).toEqual({ name: "A customer", inWords: "this customer", nameless: true });
+    expect(named("Write me: hana@example.test", "host")).toEqual({ name: "A host", inWords: "this host", nameless: true });
+    expect(named("  ", "customer").nameless).toBe(true);
+    expect(named("Cory Customer", "customer")).toEqual({ name: "Cory Customer", inWords: "Cory Customer", nameless: false });
+  });
+
+  it("the sentences of a conversation made with it read as sentences, and hold no address", () => {
+    const cory = named("cory@example.test", "customer");
+    const said = [
+      inSentences(refusalWords("not_taking", cory.inWords), cory),
+      inSentences(refusalWords("page_not_public", cory.inWords), cory),
+      inSentences(limitWords("in_a_row", cory.inWords), cory),
+      inSentences(END_WORDS.blockWhat(cory.inWords, { memberships: true }), cory),
+    ];
+    expect(said[0]).toBe("This customer is not taking messages right now.");
+    expect(said[1]).toBe("Your page is not public right now, so you can write to this customer only around a call.");
+    expect(said[2]).toBe("You have sent 5 messages in a row. You can write again when this customer has answered.");
+    expect(said[3]).toBe("This customer can no longer ask you for calls or write to you. Your other calls with this customer that are still to come are cancelled at no charge, and any membership between you ends. This customer is told that those have ended, never that you blocked them.");
+    expect(said.join(" ")).not.toContain("@");
+  });
+
+  it("a sentence made with a real name is left exactly as it is, also a name written small", () => {
+    const ben = named("ben", "customer");
+    expect(inSentences(refusalWords("not_taking", ben.inWords), ben)).toBe("ben is not taking messages right now.");
+  });
+});
 
 describe("what the app may send as a choice of emails about a host", () => {
   it("the tick, the hours, or both: only what was sent is handed on", () => {
@@ -71,7 +102,7 @@ describe("the order of the hosts a person follows, in the app", () => {
         const other = blocker === "maya" ? "olga" : "maya";
         vi.mocked(followedHosts).mockResolvedValue([host(blocker, true), host(other, false)]);
         vi.mocked(mayActWith).mockResolvedValue(new Set([other]));
-        const page = await followingFor(ben, { memberships: "on", tips: true, availableNow: true }, new Date("2026-11-30T12:00:00Z"));
+        const page = await followingFor(ben, { memberships: "on", tips: true, availableNow: true, messages: true }, new Date("2026-11-30T12:00:00Z"));
         // The call is not sent, and nothing of it is anywhere in the answer.
         expect(page.hosts.every((one) => one.nextCall === null)).toBe(true);
         expect(JSON.stringify(page)).not.toContain("call-with-");

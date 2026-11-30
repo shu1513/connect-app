@@ -145,7 +145,10 @@ function ReportForm({ from }: { from: ReturnType<typeof reportPlace> }) {
     const conversation = await ask<AppConversation>(`/api/app/conversations/${found.conversationId}`);
     const readable = conversation.ok ? isConversation(conversation.data) : conversation.code === "unreachable";
     let on = messagesOn(opening.kind === "ready" ? opening.start : null);
-    if (!readable) {
+    // The server has just said that messages are off for the apps: the place "Messages" is not there, whatever the
+    // opening question would add, and whether or not it can be asked.
+    if (!conversation.ok && conversation.code === "switched_off") on = false;
+    else if (!readable) {
       // Otherwise to Messages, if the app has that place right now: asked afresh.
       const start = await askOpening();
       if (start.ok && isStart(start.data)) on = messagesOn(start.data);

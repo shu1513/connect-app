@@ -77,5 +77,6 @@ export async function POST(request: Request, context: { params: Promise<{ key: s
     if (!(error instanceof MembershipError)) console.error("[membership] an invitation step failed for the app", error);
     return refuse("not_valid", error instanceof MembershipError ? error.message : CONTACTS_WORDS.wentWrong);
   }
-  return answer(await contactsFor(me, position, new Date(), step === "invite" ? CONTACTS_WORDS.invited : CONTACTS_WORDS.takenBack));
+  const write = asked.switches.appConversations && !asked.switches.conversationsOff;
+  return answer(await contactsFor(me, position, new Date(), step === "invite" ? CONTACTS_WORDS.invited : CONTACTS_WORDS.takenBack, write));
 }

@@ -40,7 +40,7 @@ import http from "node:http";
 import { and, desc, eq, inArray, like, or, sql } from "drizzle-orm";
 import { APP_ORIGIN } from "../src/lib/auth-rules";
 import { APP_HEADER, SIGN_IN_HEADER } from "../src/lib/app-door/rules";
-import type { AppBlocked, AppBooking, AppConversation, AppConversationCount, AppConversationOpened, AppConversations, AppMessageSent, AppReportForm, AppReportSent, AppResults, AppStart, Refusal } from "../src/lib/app-door/types";
+import type { AppBlocked, AppBooking, AppContacts, AppConversation, AppConversationCount, AppConversationOpened, AppConversations, AppMessageSent, AppReportForm, AppReportSent, AppResults, AppStart, Refusal } from "../src/lib/app-door/types";
 import { TERMS_VERSION } from "../src/lib/terms";
 import { requireLocalDatabase } from "./local-only";
 
@@ -101,8 +101,10 @@ function plain(path: string, options: { body?: unknown; headers?: Record<string,
   });
 }
 const asCookie = (jar: Jar) => [...jar].map(([name, value]) => `${name}=${value}`).join("; ");
-/** Every answer the addresses for conversations gave in this run that was not a refusal: read at the end for what no answer may hold. */
-const answered: Array<{ path: string; json: unknown; text: string }> = [];
+/** Every answer the addresses for conversations gave in this run, a refusal too: read at the end for what no answer may hold. */
+const answered: Array<{ path: string; status: number; json: unknown; text: string }> = [];
+/** Every Send of the run, with the key it was sent under and what came back. */
+const sends: Array<{ key: string; reply: Reply }> = [];
 /** A request the way the phone app sends it: to the door with its sign-in in the app's own header, to the login tool as the kit does. */
 async function asApp(path: string, options: { body?: unknown; jar?: Jar; version?: string } = {}): Promise<Reply> {
   const kept = options.jar?.size ? asCookie(options.jar) : null;
@@ -114,7 +116,7 @@ async function asApp(path: string, options: { body?: unknown; jar?: Jar; version
     if (kept) headers.cookie = kept;
   }
   const reply = await plain(path, { body: options.body, jar: options.jar, headers });
-  if (path.startsWith("/api/app/conversations") && reply.status === 200) answered.push({ path, json: reply.json, text: reply.text });
+  if (path.startsWith("/api/app/conversations") || path.startsWith("/api/app/contacts")) answered.push({ path, status: reply.status, json: reply.json, text: reply.text });
   return reply;
 }
 /** A request the way a browser on our own site sends it. */
@@ -155,6 +157,7 @@ async function main() {
   const { isBooking } = await import("../mobile/src/lib/book-rules");
   const { isResults } = await import("../mobile/src/lib/results-rules");
   const { isReportSent } = await import("../mobile/src/lib/room-rules");
+  const { isContacts } = await import("../mobile/src/lib/people-rules");
   const { isConversation, isConversationCount, isConversationOpened, isConversations, isMessageSent } = await import("../mobile/src/lib/conversation-rules");
 
   const conversations = schema.conversations;
@@ -306,10 +309,14 @@ async function main() {
   const pageOf = async (who: Person, id: string, from?: number) => (await get(who, `/${id}${from ? `?from=${from}` : ""}`)).json as AppConversation;
   const listOf = async (who: Person) => (await get(who)).json as AppConversations;
   const countOf = async (who: Person) => ((await get(who, "/count")).json as AppConversationCount).count;
-  const send = (who: Person, id: string, text: string, key: string = randomUUID()) => post(who, `/${id}/send`, { text, key });
+  const send = async (who: Person, id: string, text: string, key: string = randomUUID()) => {
+    const reply = await post(who, `/${id}/send`, { text, key });
+    sends.push({ key, reply });
+    return reply;
+  };
   /** Every address for conversations, asked one after the other. Only ever called where each of them must be refused. */
-  const everyAddress = async (who: Person | null, id: string, callId: string, more: { version?: string } = {}) => {
-    const ask = (path: string, body?: unknown) => asApp(`${CONV}${path}`, { jar: who?.jar, body, ...more });
+  const everyAddress = async (who: Person | null, id: string, callId: string, more: { version?: string; browser?: boolean } = {}) => {
+    const ask = (path: string, body?: unknown) => (more.browser ? asBrowser(`${CONV}${path}`, { jar: who?.jar, body }) : asApp(`${CONV}${path}`, { jar: who?.jar, body, version: more.version }));
     const replies = [await ask(""), await ask("/count"), await ask("", { call: callId }), await ask(`/${id}`), await ask(`/${id}/send`, { text: "never sent", key: randomUUID() }), await ask(`/${id}/shown`, { from: 1, to: 1 }), await ask(`/${id}/mute`, { on: true }), await ask(`/${id}/block`, {}), await ask("/alerts", { on: false })];
     return replies.map(refusal);
   };
@@ -350,10 +357,10 @@ async function main() {
     check("\"Write to\" from a call of one's own opens the conversation of its two people, and answers its id and nothing else", opened.status === 200 && isConversationOpened(opened.json) && keysOf(opened.json) === "id" && (await rowOf(c1))?.hostId === hana.id && (await rowOf(c1))?.customerId === cory.id);
     check("the other person of the call gets the same conversation", ((await post(hana, "", { call: first.callId })).json as AppConversationOpened | null)?.id === c1);
     const strangers = await post(olga, "", { call: first.callId });
-    check("from someone else's call: refused with the website's sentence, and nothing is made", strangers.status === 400 && refusal(strangers) === "not_valid" && sentence(strangers) === CONVERSATION_WORDS.cannotWrite && (await conversationsOf(olga.id)).length === 0);
+    check("from someone else's call: refused with the website's sentence, and nothing is made", strangers.status === 400 && refusal(strangers) === "not_valid" && sentence(strangers) === CONVERSATION_WORDS.cannotWrite && (await db.select({ id: conversations.id }).from(conversations).where(or(eq(conversations.hostId, olga.id), eq(conversations.customerId, olga.id)))).length === 0);
     check("a call that is none, and no call at all: the same refusal", sentence(await post(cory, "", { call: randomUUID() })) === CONVERSATION_WORDS.cannotWrite && sentence(await post(cory, "", { call: "abc" })) === CONVERSATION_WORDS.cannotWrite && sentence(await post(cory, "", {})) === CONVERSATION_WORDS.cannotWrite);
 
-    check("a request that does not come the app's way is refused at every address", refusal(await asBrowser(CONV, { jar: cory.jar })) === "not_the_app" && refusal(await asBrowser(`${CONV}/${c1}`, { jar: cory.jar })) === "not_the_app" && refusal(await asBrowser(`${CONV}/${c1}/send`, { jar: cory.jar, body: { text: "x", key: randomUUID() } })) === "not_the_app");
+    check("a request that does not come the app's way (a browser's, with his sign-in) is refused at every address", allAre(await everyAddress(cory, c1, first.callId, { browser: true }), "not_the_app"));
     check("nobody signed in: every address says \"log in\"", allAre(await everyAddress(null, c1, first.callId), "not_signed_in"));
     await db.update(schema.user).set({ emailVerified: false }).where(eq(schema.user.id, nina.id));
     check("an email address that is not confirmed: every address says so", allAre(await everyAddress(nina, c1, first.callId), "confirm_email"));
@@ -568,7 +575,9 @@ async function main() {
       await db.update(schema.memberships).set({ currentMonthId: month.id, agreementId: agreement.id }).where(eq(schema.memberships.id, membership.id));
       const stand = async (position: "on" | "use_only" | "off", status: "running" | "held") => {
         await setSwitches({ appMemberships: position });
-        await db.update(schema.membershipMonths).set({ status }).where(eq(schema.membershipMonths.id, month.id));
+        // The table's own rule: a month whose money is taken has all of it in its places (here: all still free); one
+        // that is only held has nothing in any place yet. So the free amount moves with the status.
+        await db.update(schema.membershipMonths).set({ status, freeCents: status === "running" ? 6000 : 0, usedCents: 0 }).where(eq(schema.membershipMonths.id, month.id));
         return pageOf(cory, cMember);
       };
       const again = `You can write to ${mem.displayName} again around your next call.`;
@@ -586,6 +595,11 @@ async function main() {
       check("a message sent then gets the same sentence: the one decision answers both", lateNoWay.status === 400 && sentence(lateNoWay) === closed);
       const offPaid = await stand("off", "running");
       check("memberships off for the apps: no button and \"closed\", also for a paid month", offPaid.book === null && offPaid.closed === closed);
+      // A month that is paid for and all used up: no length of call fits into what is left.
+      await stand("on", "running");
+      await db.update(schema.membershipMonths).set({ freeCents: 0, usedCents: 6000 }).where(eq(schema.membershipMonths.id, month.id));
+      const spent = await pageOf(cory, cMember);
+      check("a month with no time left in it: no button and \"closed\", though the website's lookup still finds a way", spent.book === null && spent.closed === closed && (await viewFor(cory.id, cMember, new Date()))?.bookWay?.way === "member");
       await stand("on", "running");
       const lateWithWay = await send(cory, cMember, "Hello again");
       check("with a way to book, a message sent too late gets the neutral sentence, never the website's", lateWithWay.status === 400 && sentence(lateWithWay) === again);
@@ -666,20 +680,22 @@ async function main() {
       const page = await pageOf(cory, cShown);
       const countBefore = await countOf(cory);
       check("the server says which stretch may be reported as shown", page.shown?.from === 1 && page.shown.to === 3 && (await listOf(cory)).list.find((one) => one.id === cShown)?.new === "New");
+      // A fourth message arrives after the phone read the stretch and before it reports it.
+      await raw(cShown, sue.id, 1, 1000);
       const marked = await post(cory, `/${cShown}/shown`, { from: 1, to: 3 });
       const count = (marked.json as AppConversationCount).count;
-      check("reported: his own mark moves, hers does not, and the answer is the number for \"Messages\" as it now stands", marked.status === 200 && isConversationCount(marked.json) && (await rowOf(cShown))?.customerShownNumber === 3 && (await rowOf(cShown))?.hostShownNumber === 0 && count === countBefore - 1 && count === (await newConversationCount(cory.id)));
-      check("...and nothing is left to report", (await pageOf(cory, cShown)).shown === null && (await listOf(cory)).list.find((one) => one.id === cShown)?.new === null);
+      check("reported: his own mark moves to the end of the stretch he was given, hers does not move", marked.status === 200 && isConversationCount(marked.json) && (await rowOf(cShown))?.customerShownNumber === 3 && (await rowOf(cShown))?.hostShownNumber === 0);
+      const afterNew = await pageOf(cory, cShown);
+      check("the message that arrived in between stays \"New\": the number does not drop, and it can be reported in its turn", count === countBefore && count === (await newConversationCount(cory.id)) && (await listOf(cory)).list.find((one) => one.id === cShown)?.new === "New" && afterNew.shown?.from === 1 && afterNew.shown.to === 4);
+      const markedAll = await post(cory, `/${cShown}/shown`, { from: 1, to: 4 });
+      check("reported in its turn: the number drops, the answer is the number for \"Messages\" as it now stands, and nothing is left to report", (markedAll.json as AppConversationCount).count === countBefore - 1 && (markedAll.json as AppConversationCount).count === (await newConversationCount(cory.id)) && (await pageOf(cory, cShown)).shown === null && (await listOf(cory)).list.find((one) => one.id === cShown)?.new === null);
       await post(cory, `/${cShown}/shown`, { from: 1, to: 2 });
-      check("the mark never goes down", (await rowOf(cShown))?.customerShownNumber === 3);
-      check("a B past the last message is refused, not cut down", refusal(await post(cory, `/${cShown}/shown`, { from: 1, to: 4 })) === "not_valid" && (await rowOf(cShown))?.customerShownNumber === 3);
+      check("the mark never goes down", (await rowOf(cShown))?.customerShownNumber === 4);
+      check("a B past the last message is refused, not cut down", refusal(await post(cory, `/${cShown}/shown`, { from: 1, to: 5 })) === "not_valid" && (await rowOf(cShown))?.customerShownNumber === 4);
       const bad = [{ from: 3, to: 2 }, { from: 0, to: 2 }, { from: "1", to: "3" }, { from: 1.5, to: 3 }, { from: 1 }, {}];
       const refused: string[] = [];
       for (const one of bad) refused.push(refusal(await post(cory, `/${cShown}/shown`, one)));
       check("A above B, zero, words in place of numbers, half a number, a part missing: each refused", refused.every((code) => code === "not_valid"), refused.join(" "));
-      await raw(cShown, sue.id, 1, 1000);
-      const afterNew = await pageOf(cory, cShown);
-      check("a message that arrives after the answer stays \"New\", and can be reported in its turn", afterNew.shown?.to === 4 && (await listOf(cory)).list.find((one) => one.id === cShown)?.new === "New" && (await rowOf(cShown))?.customerShownNumber === 3);
 
       // A long conversation: more unshown messages than one stretch holds.
       const lena = await asHost(await known("lena"), "lena");
@@ -785,7 +801,7 @@ async function main() {
       const place = (id: string, number: number) => `${id}/${number}`;
       const form = await asApp(`/api/app/report?message=${encodeURIComponent(place(cReport, 2))}`, { jar: cory.jar });
       const formBody = form.json as AppReportForm;
-      check("the report form opens for a message, with the website's reasons, and names no rules page", form.status === 200 && formBody.rules === null && formBody.reasons.length === REPORT_REASONS.length && formBody.words === REPORT_WORDS.aboutPerson && !/rules/i.test(formBody.words) && keysOf(formBody) === "choose,danger,more,reasons,rules,send,stopped,textMax,title,what,words");
+      check("the report form opens for a message, with the website's reasons, and names no rules page", form.status === 200 && formBody.rules === null && JSON.stringify(formBody.reasons) === JSON.stringify(REPORT_REASONS.map((one) => ({ key: one.key, label: one.label }))) && formBody.words === REPORT_WORDS.aboutPerson && !/rules/i.test(formBody.words) && keysOf(formBody) === "choose,danger,more,reasons,rules,send,stopped,textMax,title,what,words");
       const profileForm = (await asApp(`/api/app/report?profile=${rita.handle}`, { jar: cory.jar })).json as AppReportForm;
       const callForm = (await asApp(`/api/app/report?call=${first.callId}`, { jar: cory.jar })).json as AppReportForm;
       // The report form's reader as it was before this part: the rules sentence must be there, whole.
@@ -802,14 +818,18 @@ async function main() {
       const sentBody = sent.json as AppReportSent;
       const [written] = await reportsBy(cory.id);
       const kept = written ? await db.select().from(schema.reportConversations).where(eq(schema.reportConversations.reportId, written.id)) : [];
-      check("a report from a message is saved, about the writer, with its copy of the messages around it", sent.status === 200 && written?.context === "message" && written.reportedId === rita.id && kept.length === 1);
+      const copy = kept[0] ? (JSON.parse(kept[0].messages) as Array<{ number: number; from: string; body: string }>) : [];
+      check("a report from a message is saved, about the writer, with the reason that was chosen", sent.status === 200 && written?.context === "message" && written.reportedId === rita.id && written.reason === reason && written.text === "Please look at this." && kept.length === 1);
+      check("its kept copy holds the reported message and those around it, each with its number, its writer and its exact words", kept[0]?.conversationId === cReport && kept[0].reportedNumber === 2 && kept[0].keptCount === 5 && kept[0].olderLeftOut === 0 && copy.map((one) => `${one.number}:${one.from}:${one.body}`).join(" | ") === "1:reported:written 1 | 2:reported:written 2 | 3:reported:written 3 | 4:reporter:written 4 | 5:reporter:written 5");
       check("the reported person is blocked, and the thank-you is the website's, with the report's number and no receipt", (await blocksOf(cory.id, rita.id)).length === 1 && sentBody.notice === REPORT_WORDS.thanksPerson(written.reference) && sentBody.receipt === null && keysOf(sentBody) === "notice,receipt" && isReportSent(sentBody));
       check("the report's answer holds no message and no conversation", !sent.text.includes(cReport) && !sent.text.includes("written 2"));
 
       // The receipt's "Block": named by the report's number alone, for the person signed in now.
       const receiptBlock = (who: Person | null, reference: string, more: { version?: string } = {}) => asApp(`/api/app/report/saved/${reference}/block`, { jar: who?.jar, body: {}, ...more });
+      // The receipt's button is for a report whose own block did not go through: so the block is taken away first.
+      await db.delete(schema.blocks).where(and(eq(schema.blocks.blockerId, cory.id), eq(schema.blocks.blockedId, rita.id)));
       const pressed = await receiptBlock(cory, String(written.reference));
-      check("\"Block\" on a report's receipt blocks the person that report was about, answers one sentence, and makes no second report", pressed.status === 200 && (pressed.json as AppBlocked).notice === BLOCK_WORDS.done && keysOf(pressed.json) === "notice" && (await blocksOf(cory.id, rita.id)).length === 1 && (await reportsBy(cory.id)).length === 1);
+      check("\"Block\" on a report's receipt blocks the person that report was about (who was not blocked), answers one sentence, and makes no second report", pressed.status === 200 && (pressed.json as AppBlocked).notice === BLOCK_WORDS.done && keysOf(pressed.json) === "notice" && (await blocksOf(cory.id, rita.id)).length === 1 && (await reportsBy(cory.id)).length === 1);
       check("someone else's number, a number that is no report, and nobody signed in: not found, not found, \"log in\"", refusal(await receiptBlock(olga, String(written.reference))) === "not_found" && (await blocksOf(olga.id, rita.id)).length === 0 && refusal(await receiptBlock(cory, "999999999")) === "not_found" && refusal(await receiptBlock(cory, "abc")) === "not_found" && refusal(await receiptBlock(null, String(written.reference))) === "not_signed_in");
 
       // A paused person; messages off for everyone and for the apps; a copy of the app that has become too old.
@@ -826,33 +846,101 @@ async function main() {
     }
 
     // ----------------------------------------------------------------------
-    console.log("\n11. The rule of the apps: nothing about a project, a contribution, a diary or a tip");
+    console.log("\n11. A name with an email address in it, and \"Write to\" from Contacts");
+    await settleMinute();
+    {
+      // Eve saved her email address as her name. Hana, her host, is never sent it by the app.
+      const eve = await known("eve");
+      const address = `eve.${RUN}@example.test`;
+      await db.update(schema.user).set({ name: address }).where(eq(schema.user.id, eve.id));
+      const evesCall = await talked(hana.id, eve.id);
+      const withEve = await conversation(hana.id, eve.id);
+      await raw(withEve, eve.id, 1);
+      const page = await pageOf(hana, withEve);
+      check("a customer whose name is her email address is \"A customer\" in the heading and \"this customer\" in every sentence", page.name === "A customer" && page.box?.label === "Write to this customer" && page.block?.label === "Block this customer" && (page.block?.sure ?? "").startsWith("This customer can no longer ask you for calls or write to you.") && (page.block?.sure ?? "").includes(". This customer is told"));
+      check("...and in her list", (await listOf(hana)).list.find((one) => one.id === withEve)?.name === "A customer");
+      await raw(withEve, hana.id, 5);
+      const limit = await send(hana, withEve, "One more");
+      check("...and in a refusal by a limit", limit.status === 400 && sentence(limit) === "You have sent 5 messages in a row. You can write again when this customer has answered.");
+      await db.update(conversations).set({ customerMutedAt: new Date() }).where(eq(conversations.id, withEve));
+      const closedPage = await pageOf(hana, withEve);
+      const late = await send(hana, withEve, "Are you there?");
+      check("...and in the sentence why she cannot write, on the screen and for a message sent too late", closedPage.closed === "This customer is not taking messages right now." && late.status === 400 && sentence(late) === closedPage.closed);
+      await db.update(conversations).set({ customerMutedAt: null }).where(eq(conversations.id, withEve));
+      const evesResults = (await asApp(`/api/app/calls/${evesCall.callId}/results`, { jar: hana.jar })).json as AppResults;
+      check("...and in \"Write to\" on the page after a call", evesResults.write === "Write to this customer");
+
+      // Contacts: "Write to" beside someone who was her customer, named by the mark her own list sent.
+      const kit = await known("kit"); // a past customer she has no conversation with yet
+      await talked(hana.id, kit.id);
+      await call({ hostId: ava.id, customerId: hana.id, startsInDays: -10, joined: true }); // Ava was Hana's host, never her customer
+      const contactsReply = await asApp("/api/app/contacts", { jar: hana.jar });
+      const contacts = contactsReply.json as AppContacts;
+      const entry = (name: string) => contacts.people.find((one) => one.name === name);
+      check("her Contacts list offers \"Write to\" beside each past customer, and not beside someone who was only her host", contactsReply.status === 200 && isContacts(contacts) && entry(kit.name)?.write === `Write to ${kit.name}` && entry(carl.name)?.write === `Write to ${carl.name}` && entry("A customer")?.write === "Write to this customer" && entry(ava.displayName)?.write === null && contacts.people.every((one) => keysOf(one) === "calls,invite,key,membership,name,note,page,write"));
+      check("a customer's own list has none", ((await asApp("/api/app/contacts", { jar: cory.jar })).json as AppContacts).people.every((one) => one.write === null));
+      const between = async (hostId: string, customerId: string) => db.select({ id: conversations.id }).from(conversations).where(and(eq(conversations.hostId, hostId), eq(conversations.customerId, customerId)));
+      const fromContact = await post(hana, "", { contact: entry(kit.name)?.key });
+      const withKit = (fromContact.json as AppConversationOpened | null)?.id ?? "";
+      check("pressed: the conversation with that customer is opened, with her as its host", fromContact.status === 200 && isConversationOpened(fromContact.json) && (await between(hana.id, kit.id))[0]?.id === withKit);
+      check("one that is there already is opened again, not made twice", ((await post(hana, "", { contact: entry(carl.name)?.key })).json as AppConversationOpened | null)?.id === hQuiet && (await between(hana.id, carl.id)).length === 1);
+      const hostOnly = await post(hana, "", { contact: entry(ava.displayName)?.key });
+      check("the mark of someone who was only her host: refused, and nothing is made", hostOnly.status === 400 && sentence(hostOnly) === CONVERSATION_WORDS.cannotWrite && (await between(hana.id, ava.id)).length === 0);
+      // Olga is Dan's host. Her mark for him means nothing on Hana's list.
+      const olgasMark = ((await asApp("/api/app/contacts", { jar: olga.jar })).json as AppContacts).people.find((one) => one.write !== null)?.key;
+      const anothers = await post(hana, "", { contact: olgasMark });
+      check("another host's mark, a mark that is none, and a call and a mark together: refused, and nothing is made", typeof olgasMark === "string" && anothers.status === 400 && sentence(anothers) === CONVERSATION_WORDS.cannotWrite && sentence(await post(hana, "", { contact: "not-a-mark" })) === CONVERSATION_WORDS.cannotWrite && sentence(await post(hana, "", { contact: entry(kit.name)?.key, call: past.callId })) === CONVERSATION_WORDS.cannotWrite && (await between(hana.id, `ac-${RUN}-dan`)).length === 0);
+      // Kit blocks her: he is no longer on her list, so the mark she was sent is stale.
+      await db.insert(schema.blocks).values({ blockerId: kit.id, blockedId: hana.id });
+      const stale = await post(hana, "", { contact: entry(kit.name)?.key });
+      check("a mark that has gone stale (he blocked her meanwhile) is refused; the conversation that is there stays readable", stale.status === 400 && sentence(stale) === CONVERSATION_WORDS.cannotWrite && (await get(hana, `/${withKit}`)).status === 200);
+      await setSwitches({ conversationsOff: true });
+      const whileOff = ((await asApp("/api/app/contacts", { jar: hana.jar })).json as AppContacts).people;
+      await setSwitches({ conversationsOff: false, appConversations: false });
+      const whileAppsOff = ((await asApp("/api/app/contacts", { jar: hana.jar })).json as AppContacts).people;
+      await setSwitches({ appConversations: true });
+      check("with messages off for everyone, or off for the apps, the list offers no \"Write to\", and is otherwise the same list", whileOff.length > 0 && whileOff.every((one) => one.write === null) && whileAppsOff.every((one) => one.write === null) && JSON.stringify(whileAppsOff.map((one) => ({ ...one, write: null }))) === JSON.stringify(whileOff));
+      check("no answer of this part holds her address", !answered.some((one) => one.text.includes(address)));
+    }
+
+    // ----------------------------------------------------------------------
+    console.log("\n12. The rule of the apps: nothing about a project, a contribution, a diary or a tip");
     {
       // The same people and the same messages, read before and after Cory gets an unread notice from Connect about a
-      // contribution and gives a tip. Nothing about conversations has changed, so no answer may change.
+      // contribution, contributes to Ines's project, and gives her a tip. Everything those need (the call the tip
+      // is for, her project) is made BEFORE the first reading, so that nothing but the three is new between the two.
+      const projectName = `Garden Diary ${RUN}`;
+      const tippedCall = await talked(ines.id, cory.id);
+      const [project] = await db.insert(schema.projects).values({ hostId: ines.id, name: projectName, startedAt: new Date(Date.now() - 20 * DAY) }).returning({ id: schema.projects.id });
       const read = async () => ({ list: await listOf(cory), count: await countOf(cory), one: await pageOf(cory, cInside), web: await topBarCount(cory.id) });
       const beforeNotice = await read();
-      const project = `Garden Diary ${RUN}`;
-      await db.insert(schema.messages).values({ userId: cory.id, subject: `Your contribution to ${project}`, body: `Your monthly contribution of $5.00 to the project ${project} could not be taken.`, path: "/account", key: `appconv-${RUN}-notice` });
-      await db.insert(schema.contributions).values({ callId: (await talked(ines.id, cory.id)).callId, hostId: ines.id, contributorId: cory.id, kind: "tip", amountCents: 530, tipCents: 500, status: "running", requestKey: `appconv-${RUN}-tip` });
+      await db.insert(schema.messages).values({ userId: cory.id, subject: `Your contribution to ${projectName}`, body: `Your monthly contribution of $5.00 to the project ${projectName} could not be taken.`, path: "/account", key: `appconv-${RUN}-notice` });
+      await db.insert(schema.contributions).values({ projectId: project.id, hostId: ines.id, contributorId: cory.id, kind: "once", amountCents: 500, status: "running", requestKey: `appconv-${RUN}-once` });
+      await db.insert(schema.contributions).values({ callId: tippedCall.callId, hostId: ines.id, contributorId: cory.id, kind: "tip", amountCents: 530, tipCents: 500, status: "running", requestKey: `appconv-${RUN}-tip` });
       const afterNotice = await read();
       check("the website's number for Cory went up by one: the notice from Connect counts there", afterNotice.web === beforeNotice.web + 1);
       check("the app's number did not move, and the list and the time of each latest message are the same", afterNotice.count === beforeNotice.count && JSON.stringify(afterNotice.list) === JSON.stringify(beforeNotice.list));
       check("one conversation is the same too", JSON.stringify(afterNotice.one) === JSON.stringify(beforeNotice.one));
 
-      // Every answer of the run that was not a refusal, with what people wrote themselves taken out: what Connect says.
+      // Every answer of the run, refusals too. Only what people wrote themselves is taken out (each message's own
+      // words): everything else is what Connect says, the fields beside a message and the sentence of a refusal included.
       const said = answered.map((one) => {
         const json = one.json as { messages?: unknown } | null;
-        return JSON.stringify(json && Array.isArray(json.messages) ? { ...json, messages: [] } : json);
+        const messagesOf = json && Array.isArray(json.messages) ? (json.messages as Array<Record<string, unknown>>) : null;
+        return JSON.stringify(messagesOf ? { ...json, messages: messagesOf.map((message) => ({ ...message, words: "" })) } : json);
       });
       const all = said.join("\n");
-      const people = await db.select({ id: schema.user.id, email: schema.user.email }).from(schema.user).where(inArray(schema.user.id, made));
-      check(`no answer of the ${answered.length} holds the id or the email address of a person`, people.every((one) => !all.includes(one.id) && !all.includes(one.email)));
-      check("none holds the rules' own name for a refusal, or one of the facts the rules decide by", !/"(book_again|not_taking|you_blocked|you_muted|page_not_public|switched_off|verdict|facts|shownRefusal|bookHref|hostShownNumber|customerShownNumber|senderId|sendKey)"/.test(all) && !/book_again|not_taking|you_muted|page_not_public/.test(all));
-      const keysSent = (await db.select({ key: messages.sendKey, senderId: messages.senderId }).from(messages).where(inArray(messages.senderId, made))).map((one) => one.key);
-      const inReadings = answered.filter((one) => !one.path.endsWith("/send")).map((one) => one.text).join("\n");
-      check("no reading holds a message's once-only key; a key is only ever in the answer to its own sender's Send", keysSent.length > 0 && keysSent.every((key) => !inReadings.includes(key)));
-      check("nothing Connect itself says in them is about a project, a contribution, a diary or a tip", !/project|contribut|diary|\btips?\b/i.test(all) && !all.includes(project));
+      const refused = answered.filter((one) => one.status !== 200);
+      check(`the ${answered.length} answers that are read hold refusals too, each with its sentence`, refused.length > 20 && refused.every((one) => typeof (one.json as Refusal | null)?.error?.message === "string") && answered.some((one) => one.status === 200 && Array.isArray((one.json as { messages?: unknown[] } | null)?.messages) && ((one.json as { messages: unknown[] }).messages.length > 1)));
+      const people = await db.select({ id: schema.user.id, email: schema.user.email, name: schema.user.name }).from(schema.user).where(inArray(schema.user.id, made));
+      check("no answer holds the id or the email address of a person, also not one saved as a name", people.every((one) => !all.includes(one.id) && !all.includes(one.email)) && !all.includes("@example.test"));
+      check("none holds the rules' own name for a refusal, or one of the facts the rules decide by", !/"(book_again|not_taking|you_blocked|you_muted|page_not_public|verdict|facts|shownRefusal|bookHref|bookWay|hostShownNumber|customerShownNumber|senderId|sendKey)"/.test(all) && !/book_again|not_taking|you_muted|page_not_public/.test(all));
+      const good = sends.filter((one) => one.reply.status === 200);
+      check(`each of the ${good.length} messages that went through was answered with the very key of its own request, and with no other`, good.length > 5 && good.every((one) => (one.reply.json as AppMessageSent).key === one.key && keysOf(one.reply.json) === "key,number,sent"));
+      const keysSent = (await db.select({ key: messages.sendKey }).from(messages).where(inArray(messages.senderId, made))).map((one) => one.key);
+      const notSends = answered.filter((one) => !(one.path.endsWith("/send") && one.status === 200)).map((one) => one.text).join("\n");
+      check("no other answer holds a message's once-only key: not a reading, and not a refused Send", keysSent.length > 0 && keysSent.every((key) => !notSends.includes(key)));
+      check("nothing Connect itself says in them is about a project, a contribution, a diary or a tip", !/project|contribut|diary|\btips?\b/i.test(all) && !all.includes(projectName));
     }
   } finally {
     await switchesBack();
@@ -878,6 +966,7 @@ async function main() {
     if (mine.length) await quietly(db.delete(messages).where(inArray(messages.conversationId, mine)));
     if (mine.length) await quietly(db.delete(conversations).where(inArray(conversations.id, mine)));
     await quietly(db.delete(schema.contributions).where(or(inArray(schema.contributions.hostId, ids), inArray(schema.contributions.contributorId, ids))));
+    await quietly(db.delete(schema.projects).where(inArray(schema.projects.hostId, ids)));
     if (memberships.length) {
       await quietly(db.update(schema.memberships).set({ currentMonthId: null, agreementId: null }).where(inArray(schema.memberships.id, memberships)));
       await quietly(db.delete(schema.membershipMonths).where(inArray(schema.membershipMonths.membershipId, memberships)));

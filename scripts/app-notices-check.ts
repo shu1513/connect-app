@@ -688,6 +688,8 @@ async function main() {
         await setSwitches({ appConversations: true, conversationsOff: false });
         // A phone of her own for this part, and one for the customer she writes to: whatever the parts above left open or ended.
         const hanasOwn = await registered(hana.jar, "messages");
+        // A second phone of hers: every message writes a row for it too, and an alert sent to one phone opens nothing from the other.
+        const hanasOther = await registered(hana.jar, "messages-two");
         const custsOwn = await registered(cust.jar, "cust-messages");
         const DAYS = 24 * 60 * MINUTE;
         /** A call still to come between Hana and a customer, written by hand: around a call both may write. */
@@ -708,6 +710,15 @@ async function main() {
         const statesOn = async (conversationId: string, phoneId: string) => (await rowsOn(conversationId, phoneId)).map((row) => `${row.variant}:${row.status}`).join(" ");
         const toHana = (messages: Outgoing[]) => messages.filter((message) => message.to === address("messages"));
         const lastOn = async (conversationId: string, phoneId: string) => (await rowsOn(conversationId, phoneId)).at(-1)!;
+        /** A message is written, and the very row it wrote for one phone is found by the message's own number. */
+        const writtenFor = async (conversationId: string, senderId: string, phoneId: string) => {
+          const sent = await write(conversationId, senderId);
+          const row = sent.ok ? (await rowsOn(conversationId, phoneId)).find((one) => one.variant === String(sent.number)) : undefined;
+          return { sent: sent.ok, queued: row?.status === "queued", id: row?.id ?? null };
+        };
+        /** That message was saved and wrote its row; that very row was not wanted when its turn came; and its id never reached the outside service. */
+        const heldBack = async (one: { sent: boolean; queued: boolean; id: string | null }, handed: Outgoing[]) =>
+          one.sent && one.queued && one.id !== null && (await noticeOf(one.id)).status === "not_wanted" && !JSON.stringify(handed).includes(one.id);
 
         // Lee writes to Hana, as from the website: the sending step itself writes the row.
         const firstSent = await write(withLee, lee.id);
@@ -734,18 +745,17 @@ async function main() {
         check("touched by the person it was written for, on that phone, it opens the conversation", JSON.stringify((await touch(hana.jar, third.id, hanasOwn)).json) === JSON.stringify({ screen: "conversation", id: withLee }));
         await markShownUpTo(hana.id, withLee, 3);
         check("it still opens after she has read the message elsewhere", JSON.stringify((await touch(hana.jar, third.id, hanasOwn)).json) === JSON.stringify({ screen: "conversation", id: withLee }));
-        check("touched as the conversation's other person, from another phone of hers, or by nobody: it opens nothing", refusal(await touch(lee.jar, third.id, leesPhone)) === "not_found" && refusal(await touch(lee.jar, third.id, hanasOwn)) === "not_found" && refusal(await touch(hana.jar, third.id, randomUUID())) === "not_found" && refusal(await touch(undefined, third.id, hanasOwn)) === "not_signed_in");
+        check("touched as the conversation's other person, from another phone of hers, or by nobody: it opens nothing", refusal(await touch(lee.jar, third.id, leesPhone)) === "not_found" && refusal(await touch(lee.jar, third.id, hanasOwn)) === "not_found" && refusal(await touch(hana.jar, third.id, hanasOther)) === "not_found" && refusal(await touch(undefined, third.id, hanasOwn)) === "not_signed_in");
         await setSwitches({ appConversations: false });
         const offTouch = refusal(await touch(hana.jar, third.id, hanasOwn));
         await setSwitches({ appConversations: true });
         check("with messages off for the apps a touch opens nothing; switched on again, it opens", offTouch === "not_found" && (await touch(hana.jar, third.id, hanasOwn)).status === 200);
 
         // The look before sending.
-        await write(withLee, lee.id);
+        const fourth = await writtenFor(withLee, lee.id, hanasOwn);
         await markShownUpTo(hana.id, withLee, 4);
         await dueNow(withLee);
-        await deliver();
-        check("a message she was shown before the alert was due: nothing is sent", (await lastOn(withLee, hanasOwn)).variant === "4" && (await lastOn(withLee, hanasOwn)).status === "not_wanted");
+        check("a message she was shown before the alert was due: nothing is sent", await heldBack(fourth, (await deliver()).handed));
         // Lee's fifth message, and then Hana's own reply, which has the higher number.
         await write(withLee, lee.id);
         const reply = await write(withLee, hana.id);
@@ -766,40 +776,36 @@ async function main() {
 
         // The message is deleted before the alert is due (messages are deleted after 12 months; the conversation stays).
         await db.delete(schema.conversationMessages).where(and(eq(schema.conversationMessages.conversationId, withLee), eq(schema.conversationMessages.sendKey, key)));
+        const seventhRow = once.ok ? (await rowsOn(withLee, hanasOwn)).find((one) => one.variant === String(once.number)) : undefined;
         await dueNow(withLee);
-        await deliver();
-        check("a message that is no longer there: nothing is sent", (await lastOn(withLee, hanasOwn)).variant === "7" && (await lastOn(withLee, hanasOwn)).status === "not_wanted");
+        check("a message that is no longer there: nothing is sent", await heldBack({ sent: once.ok, queued: seventhRow?.status === "queued", id: seventhRow?.id ?? null }, (await deliver()).handed));
 
         // A block, in either direction, after the message was saved.
-        await write(withLee, lee.id);
+        const beforeHerBlock = await writtenFor(withLee, lee.id, hanasOwn);
         await db.insert(schema.blocks).values({ blockerId: hana.id, blockedId: lee.id });
         await dueNow(withLee);
-        await deliver();
-        const blockedByHer = (await lastOn(withLee, hanasOwn)).status;
+        const blockedByHer = await heldBack(beforeHerBlock, (await deliver()).handed);
         await db.delete(schema.blocks).where(and(eq(schema.blocks.blockerId, hana.id), eq(schema.blocks.blockedId, lee.id)));
-        await write(withLee, lee.id);
+        const beforeHisBlock = await writtenFor(withLee, lee.id, hanasOwn);
         await db.insert(schema.blocks).values({ blockerId: lee.id, blockedId: hana.id });
         await dueNow(withLee);
-        await deliver();
-        const blockedByHim = (await lastOn(withLee, hanasOwn)).status;
+        const blockedByHim = await heldBack(beforeHisBlock, (await deliver()).handed);
         await db.delete(schema.blocks).where(and(eq(schema.blocks.blockerId, lee.id), eq(schema.blocks.blockedId, hana.id)));
-        check("across a block, in either direction: nothing is sent", blockedByHer === "not_wanted" && blockedByHim === "not_wanted");
+        check("across a block, in either direction: the message was saved, and its own alert is not sent", blockedByHer && blockedByHim);
 
         // Her own switch for these alerts, and the apps' switch.
-        await write(withLee, hana.id);
-        await write(withLee, lee.id);
+        const herReply = await write(withLee, hana.id);
+        const beforeAlertsOff = await writtenFor(withLee, lee.id, hanasOwn);
         await db.update(schema.user).set({ messageAlerts: false }).where(eq(schema.user.id, hana.id));
         await dueNow(withLee);
-        await deliver();
-        const withAlertsOff = (await lastOn(withLee, hanasOwn)).status;
+        const withAlertsOff = await heldBack(beforeAlertsOff, (await deliver()).handed);
         await db.update(schema.user).set({ messageAlerts: true }).where(eq(schema.user.id, hana.id));
-        await write(withLee, lee.id);
+        const beforeAppsOff = await writtenFor(withLee, lee.id, hanasOwn);
         await setSwitches({ appConversations: false });
         await dueNow(withLee);
-        await deliver();
-        const withAppsOff = (await lastOn(withLee, hanasOwn)).status;
+        const withAppsOff = await heldBack(beforeAppsOff, (await deliver()).handed);
         await setSwitches({ appConversations: true });
-        check("with her own switch for these alerts off, and with messages off for the apps: nothing is sent", withAlertsOff === "not_wanted" && withAppsOff === "not_wanted");
+        check("with her own switch for these alerts off, and with messages off for the apps: the message was saved, and its own alert is not sent", herReply.ok && withAlertsOff && withAppsOff);
 
         // Two conversations on one phone: each saved message has a row of its own, also where the numbers are the same.
         await write(withCust, cust.id);

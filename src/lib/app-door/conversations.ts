@@ -10,6 +10,10 @@
  * refusal, the other person's "shown" mark, each message's writer and its once-only key. Only the
  * fields named below are copied, so none of those can travel by accident.
  *
+ * The other person's name is decided once for each answer (`otherOf`): a person can save their
+ * email address as their name, and the app is never sent one. Such a person is called "A
+ * customer" or "A host", and "this customer" or "this host" inside a sentence.
+ *
  * Only conversations are read. What Connect itself wrote to a person ("From Connect" on the
  * website's Messages page) is never read here, and the number on the app's "Messages" counts
  * conversations only.
@@ -29,6 +33,7 @@ import { block, BlockError } from "@/lib/safety/blocks";
 import { REPORT_WORDS } from "@/lib/safety/report-words";
 import { SUPPORT_EMAIL } from "@/lib/terms";
 import { type AppRequest, appRequest, refuse } from "./gate";
+import { contactByKey, inSentences, named } from "./people";
 import { mayInApp } from "./rules";
 import type { AppConversation, AppConversationCount, AppConversationOpened, AppConversations, AppMessageSent, AppSwitches } from "./types";
 
@@ -54,7 +59,7 @@ export async function conversationsFor(person: { id: string }): Promise<AppConve
   const [me] = await db.select({ alerts: schema.user.messageAlerts }).from(schema.user).where(eq(schema.user.id, person.id));
   return {
     title: CONVERSATION_WORDS.messagesTitle,
-    list: list.map((one) => ({ id: one.id, name: one.name, at: one.lastMessageAt.toISOString(), new: one.hasNew ? CONVERSATION_WORDS.isNew : null })),
+    list: list.map((one) => ({ id: one.id, name: named(one.name, one.role === "host" ? "customer" : "host").name, at: one.lastMessageAt.toISOString(), new: one.hasNew ? CONVERSATION_WORDS.isNew : null })),
     none: list.length === 0 ? APP_CONVERSATION_WORDS.noConversations : null,
     alerts: { label: APP_CONVERSATION_WORDS.alerts, on: me?.alerts ?? true },
     reach: APP_CONVERSATION_WORDS.reach(SUPPORT_EMAIL),
@@ -72,15 +77,19 @@ export async function setAlertsFor(person: { id: string }, on: boolean): Promise
   return conversationsFor(person);
 }
 
+/** The other person of a conversation as the app may be sent them: by name, or, for a name with an email address in it, by what they are to the reader. */
+const otherOf = (view: ConversationView) => named(view.other.name, view.role === "host" ? "customer" : "host");
+
 /**
  * Whether the app has a way for the customer of this conversation to book its host, and her page
  * if so (decision 13, as changed by the code-level plan and Astra's point 1).
  *
  * The ordinary way counts as on the website. A member's way (her page is hidden from the public)
  * counts only by the question the app's host page asks before it offers a member's times: is
- * there a month he can book from, and may the app use it as the apps' switch for memberships
- * stands (a month whose money is only held is booked from only where the app may take a monthly
- * payment). The website's own lookup asks neither, so it is not enough here.
+ * there a month he can book from, with enough time left in it for at least one length of call,
+ * and may the app use it as the apps' switch for memberships stands (a month whose money is only
+ * held is booked from only where the app may take a monthly payment). The website's own lookup
+ * asks none of these, so it is not enough here.
  */
 async function appBookWay(view: ConversationView, switches: AppSwitches, now: Date): Promise<{ handle: string } | null> {
   const found = view.bookWay;
@@ -88,7 +97,7 @@ async function appBookWay(view: ConversationView, switches: AppSwitches, now: Da
   if (found.way === "ordinary") return { handle: found.handle };
   if (switches.memberships === "off") return null;
   const member = await memberBookingView(view.conversation.customerId, view.conversation.hostId, now);
-  if (!member) return null;
+  if (!member || member.lengths.length === 0) return null;
   return mayInApp(switches.memberships, member.month.status === "held" ? "book_held" : "book_paid") ? { handle: found.handle } : null;
 }
 
@@ -102,7 +111,9 @@ export async function conversationPageFor(person: { id: string }, id: string, sw
   if (view && options.from !== undefined && view.messages.length === 0) view = await viewFor(person.id, id, now);
   if (!view) return null;
   const { conversation, role, facts, verdict, messages } = view;
-  const name = view.other.name;
+  const other = otherOf(view);
+  // The name as a heading, and as it stands inside a sentence.
+  const name = other.inWords;
   const book = await appBookWay(view, switches, now);
   const highest = messages.length > 0 ? messages[messages.length - 1].number : 0;
   // Only this person's own mark is read, and only to say whether there is anything to report as shown.
@@ -114,7 +125,7 @@ export async function conversationPageFor(person: { id: string }, id: string, sw
   const mayBlock = !facts.blockedByMe || (await callStillToCome(conversation.hostId, conversation.customerId, now));
   return {
     id: conversation.id,
-    name,
+    name: other.name,
     you: CONVERSATION_WORDS.you,
     // "Mine or not" is worked out here: the writer's id does not travel. The words are the person's own, exactly as written.
     messages: messages.map((message) => ({ number: message.number, mine: message.senderId === person.id, at: message.createdAt.toISOString(), words: message.body })),
@@ -123,14 +134,14 @@ export async function conversationPageFor(person: { id: string }, id: string, sw
     none: messages.length > 0 ? null : conversation.lastNumber > 0 ? CONVERSATION_WORDS.noneRemain : CONVERSATION_WORDS.noMessagesYet,
     // The line beside the box names no rules page: the website's speaks about things the apps do not have (decision 6).
     box: verdict.ok ? { label: CONVERSATION_WORDS.write(name), max: CONVERSATION.maxChars, send: CONVERSATION_WORDS.send, sending: CONVERSATION_WORDS.sending, line: CONVERSATION_WORDS.staysOnConnect } : null,
-    closed: verdict.ok ? null : appRefusalWords(verdict.why, name, book !== null, facts.stopped),
+    closed: verdict.ok ? null : inSentences(appRefusalWords(verdict.why, name, book !== null, facts.stopped), other),
     book: book ? { label: CONVERSATION_WORDS.bookATime(name), handle: book.handle } : null,
     mute: showSwitch
       ? { button: facts.muted ? CONVERSATION_WORDS.unmute(name) : CONVERSATION_WORDS.mute(name), explanation: facts.muted ? null : CONVERSATION_WORDS.muteExplained(name), set: !facts.muted }
       : null,
     // The question before blocking is the app's own sentence about what blocking ends: it says that writing stops,
     // names a membership only while memberships are in the apps, and never names anything else that ends.
-    block: mayBlock ? { label: BLOCK_WORDS.label(name), sure: END_WORDS.blockWhat(name, { memberships: switches.memberships !== "off" }), yes: BLOCK_WORDS.yes, no: BLOCK_WORDS.no } : null,
+    block: mayBlock ? { label: BLOCK_WORDS.label(name), sure: inSentences(END_WORDS.blockWhat(name, { memberships: switches.memberships !== "off" }), other), yes: BLOCK_WORDS.yes, no: BLOCK_WORDS.no } : null,
     report: REPORT_WORDS.reportMessage,
     // By the website's own test: never across a message this person has not been shown that lies before the stretch.
     shown: highest > ownMark && mayMarkShown(view) && view.firstNumber !== null ? { from: view.firstNumber, to: highest } : null,
@@ -144,12 +155,25 @@ export async function conversationPageFor(person: { id: string }, id: string, sw
  * "Write to …" from a call: opens the conversation of the call's two people and gives back its
  * id, or null when this person may not (the website's `openConversation`: someone else's call, a
  * call that is none, two people who could not write at all). A refusal makes nothing.
- *
- * (A host's way from Contacts names a past customer by a mark only the server can make. That is
- * part 17's, which is not on this branch: its few lines go here, beside the call.)
  */
 export async function openFromCall(person: { id: string }, callId: string): Promise<AppConversationOpened | null> {
   const id = await openConversation({ userId: person.id, callId });
+  return id ? { id } : null;
+}
+
+/**
+ * "Write to …" from Contacts: a host beside someone who was her customer, named by the mark her
+ * own list sent for him (part 17). The mark is resolved against her list as it is at this moment,
+ * and only an entry that says he was her customer counts; then the website's own
+ * `openConversation`, with her as the host. A mark that stands for nobody on her list (a stale
+ * one, another host's, someone who was only her host) is refused like every other refusal. Someone
+ * she has blocked, or who blocked her, is no longer on that list; a conversation that is already
+ * there stays readable from Messages.
+ */
+export async function openFromContact(person: { id: string }, key: string, now: Date): Promise<AppConversationOpened | null> {
+  const contact = await contactByKey(person.id, key, now);
+  if (!contact?.wasMyCustomer) return null;
+  const id = await openConversation({ userId: person.id, customerId: contact.userId });
   return id ? { id } : null;
 }
 
@@ -165,8 +189,14 @@ export async function sendFor(person: { id: string }, conversationId: string, in
   if (result.ok) return { sent: { sent: true, key: input.key, number: result.number } };
   if (result.kind === "not_found") return { notFound: true };
   // The one decision of the reading above, asked again for a message sent a moment too late.
-  const words = await refusedWords(person.id, conversationId, result, async (view, refused) => appRefusalWords(refused.why, view.other.name, (await appBookWay(view, switches, new Date())) !== null, refused.stopped));
-  return { refused: words };
+  // The sentence names the other person as every other answer of this door does.
+  const seen: { other: ReturnType<typeof otherOf> | null } = { other: null };
+  const called = (view: ConversationView) => (seen.other = otherOf(view)).inWords;
+  const words = await refusedWords(person.id, conversationId, result, {
+    name: called,
+    refusal: async (view, refused) => appRefusalWords(refused.why, called(view), (await appBookWay(view, switches, new Date())) !== null, refused.stopped),
+  });
+  return { refused: seen.other ? inSentences(words, seen.other) : words };
 }
 
 /**

@@ -236,6 +236,20 @@ describe("writing a message", () => {
     expect(server.saved.size).toBe(2);
   });
 
+  it("words changed and then put back as they were are a new message too: the old key is let go at the first change", () => {
+    const server = standIn();
+    const makeKey = keys();
+    const begun = beginSend(typed(NO_DRAFT, "Hello"), makeKey)!;
+    const lost = afterSend(begun.draft, begun.send, UNREACHABLE);
+    const back = typed(typed(lost.draft, "Hello!"), "Hello");
+    expect(back).toMatchObject({ words: "Hello", tried: null, notKnown: false });
+    const sent = press(back, server, makeKey);
+    expect(sent.outcome).toBe("sent");
+    expect(sent.key).not.toBe(begun.send.key);
+    // Typing nothing new (the same words handed in again) keeps the key of a try in doubt.
+    expect(typed(lost.draft, "Hello")).toBe(lost.draft);
+  });
+
   it("a refusal on a first try: it is known that it was not sent; the words stay with the server's sentence", () => {
     const server = standIn();
     server.state.closed = true;

@@ -25,8 +25,10 @@ export default function MessagesPlace() {
   const [page, setPage] = useState<AppConversations | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [pulling, setPulling] = useState(false);
-  const [saving, setSaving] = useState(false);
   const newest = useRef(0);
+  /** The switch for alerts is being saved, and a reading of the list was asked for meanwhile. */
+  const savingNow = useRef(false);
+  const owed = useRef(false);
 
   /** Takes an answer that should be the list. Only the answer to the newest question is used. */
   const settle = useCallback(
@@ -50,6 +52,12 @@ export default function MessagesPlace() {
   );
 
   const load = useCallback(async () => {
+    // Not while the switch for alerts is being saved: a reading begun now could bring the old position and push the
+    // save's own answer aside. It is made once the save is through.
+    if (savingNow.current) {
+      owed.current = true;
+      return;
+    }
     const mine = ++newest.current;
     settle(await ask<AppConversations>("/api/app/conversations"), mine);
   }, [settle]);
@@ -76,11 +84,15 @@ export default function MessagesPlace() {
 
   /** The person's own switch for alerts. The server's answer is the list again, with the switch as it now stands. */
   async function setAlerts(on: boolean) {
-    if (saving) return;
-    setSaving(true);
+    if (savingNow.current) return;
+    savingNow.current = true;
     const mine = ++newest.current;
     settle(await ask<AppConversations>("/api/app/conversations/alerts", { body: { on } }), mine);
-    setSaving(false);
+    savingNow.current = false;
+    if (owed.current) {
+      owed.current = false;
+      void load();
+    }
   }
 
   if (!page) return problem ? <Problem words={problem} onRetry={() => void load()} /> : <Loading />;

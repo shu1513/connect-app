@@ -10,11 +10,13 @@ import { Button, Notice } from "@/ui/pieces";
 
 /**
  * "Write to …" (plans/45-phone-apps/17b-messages-between-two-people.md, decision 10): the way from
- * a call into the conversation of its two people. The app names the call and nothing else; who the
- * two are, and whether they may write at all, is worked out on the server. A refusal makes nothing
- * and is said in the server's sentence. A screen shows this only where the server offered it.
+ * a call into the conversation of its two people, and, for a host on Contacts, from a past
+ * customer. The app names the call, or the person by the mark her own list sent for him, and
+ * nothing else; who the two are, and whether they may write at all, is worked out on the server.
+ * A refusal makes nothing and is said in the server's sentence. A screen shows this only where
+ * the server offered it.
  */
-export function WriteTo({ label, callId }: { label: string; callId: string }) {
+export function WriteTo({ label, ...from }: { label: string } & ({ callId: string } | { contact: string })) {
   const { refresh: askOpening } = useOpening();
   const watch = useWatch();
   const [busy, setBusy] = useState(false);
@@ -28,7 +30,7 @@ export function WriteTo({ label, callId }: { label: string; callId: string }) {
     const still = watch();
     setBusy(true);
     setSaid(null);
-    const answer = await ask<AppConversationOpened>("/api/app/conversations", { body: { call: callId } });
+    const answer = await ask<AppConversationOpened>("/api/app/conversations", { body: "callId" in from ? { call: from.callId } : { contact: from.contact } });
     acting.current = false;
     setBusy(false);
     if (!still()) return;

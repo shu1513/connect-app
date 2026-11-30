@@ -1589,6 +1589,8 @@ export type AppContact = {
   page: { handle: string; label: string } | null;
   membership: { words: AppPart[]; takeBack: { label: string; invitation: string } | null } | null;
   invite: string | null;
+  /** "Write to Ben", for a host beside someone who was her customer, while messages are on: the app names this person by `key` to POST /api/app/conversations. Null otherwise. */
+  write: string | null;
   note: { title: string; hint: string; text: string | null; max: number; save: string; notSaved: string } | null;
 };
 

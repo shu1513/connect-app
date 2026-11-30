@@ -63,7 +63,7 @@ function Conversation({ id }: { id: string }) {
   const [draft, setDraft] = useState<Draft>(NO_DRAFT);
   /** The draft as it stands right now, for steps that go on after a wait. */
   const draftNow = useRef<Draft>(NO_DRAFT);
-  const turns = useRef(new Turns()).current;
+  const [turns] = useState(() => new Turns());
   /** This screen is the one in front. */
   const inFront = useRef(false);
   /** This screen is still there (it goes when the person leaves, and when somebody else signs in). */
@@ -72,6 +72,8 @@ function Conversation({ id }: { id: string }) {
   const from = useRef<number | null>(null);
   /** Up to which message this screen has told the server "shown". */
   const reported = useRef(0);
+  /** A first message was sent while another screen stood over this one: the question about notifications waits until this one is in front again. */
+  const askOnReturn = useRef(false);
   /** How many readings have ended with an answer the screen could go on from: the next one is asked a few seconds after each. */
   const [round, setRound] = useState(0);
   /** The box's words as the server last sent them: the button of a try in doubt keeps its label after the conversation has closed. */
@@ -169,6 +171,10 @@ function Conversation({ id }: { id: string }) {
   useFocusEffect(
     useCallback(() => {
       inFront.current = true;
+      if (askOnReturn.current && me) {
+        askOnReturn.current = false;
+        void askForNotices("writer", me);
+      }
       void read();
       const listener = AppState.addEventListener("change", (state) => {
         if (state === "active") void read();
@@ -180,7 +186,7 @@ function Conversation({ id }: { id: string }) {
         listener.remove();
         turns.leave();
       };
-    }, [read, turns]),
+    }, [read, turns, me]),
   );
   // The next question: a few seconds after the last one ended, with an answer or with none. (Not after the door
   // said no: then nothing is asked again.)
@@ -203,11 +209,21 @@ function Conversation({ id }: { id: string }) {
     void ask<AppConversationCount>(`${path}/shown`, { body: stretch }).then((answer) => {
       if (!there.current) return;
       // The server answers with the number for the place "Messages" as it now stands.
-      if (answer.ok && isConversationCount(answer.data)) takeMessagesCount(answer.data.count);
+      if (answer.ok && isConversationCount(answer.data)) {
+        takeMessagesCount(answer.data.count);
+        return;
+      }
       // Not told after all: the next reading brings the stretch again, and it is reported then.
-      else if (reported.current === stretch.to) reported.current = before;
+      if (reported.current === stretch.to) reported.current = before;
+      // The door itself said no (signed out, this copy too old, messages off for the apps, not found): this person
+      // may no longer read the conversation. It is taken off the screen at once, as after a refused reading, and a
+      // reading still on its way no longer counts.
+      if (!answer.ok && answer.code !== "unreachable" && answer.code !== "not_valid") {
+        turns.leave();
+        settle(answer as Answer<AppConversation>);
+      }
     });
-  }, [shown, path]);
+  }, [shown, path, settle, turns]);
 
   /** "Send". One send at a time; the key is made here, from the phone's safe random numbers. */
   async function send() {
@@ -230,10 +246,13 @@ function Conversation({ id }: { id: string }) {
       from.current = null;
       stick.current = true;
       // The one more moment at which the app asks about notifications: after a first message, if it never asked.
-      if (me) void askForNotices("writer", me);
+      // Not over another screen (the report form, say): then it waits until this one is in front again.
+      if (me && inFront.current) void askForNotices("writer", me);
+      else if (me) askOnReturn.current = true;
     }
-    // Whatever came back: the conversation is read afresh, so the screen shows how it now stands.
-    void read();
+    // Whatever came back: the conversation is read afresh, so the screen shows how it now stands. (When another
+    // screen stands over this one, coming back reads it.)
+    if (inFront.current) void read();
   }
 
   /** The customer's switch, and Block: each waits for its own answer, which is the conversation as it now stands. */
@@ -248,7 +267,7 @@ function Conversation({ id }: { id: string }) {
     if (!there.current) return;
     setBusy(null);
     if (settle(answer) === "other") setSaid(answer.ok ? UNREACHABLE : answer.message);
-    void read();
+    if (inFront.current) void read();
   }
 
   const back = () => (router.canGoBack() ? router.back() : router.replace("/"));

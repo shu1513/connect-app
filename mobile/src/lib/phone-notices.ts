@@ -322,17 +322,17 @@ export async function soundOnce(): Promise<void> {
  * deliver it: the look, the sound and the channel can then be seen and heard without one. The
  * words are samples typed here; the real ones are the server's.
  */
-export async function showSample(kind: "urgent" | "ordinary", notice: string | null, seconds = 5): Promise<void> {
+export async function showSample(kind: "urgent" | "ordinary" | "message", notice: string | null, seconds = 5): Promise<void> {
   const urgent = kind === "urgent";
   await Notifications.scheduleNotificationAsync({
     content: {
       title: "Connect",
-      body: urgent ? "Someone is asking for a call now." : "You have a call in an hour.",
+      body: urgent ? "Someone is asking for a call now." : kind === "message" ? "You have a new message." : "You have a call in an hour.",
       sound: urgent ? NOW_SOUND : true,
       ...(urgent ? { interruptionLevel: "timeSensitive" as const } : {}),
       data: notice ? { notice } : {},
     },
-    trigger: { type: SchedulableTriggerInputTypes.TIME_INTERVAL, seconds, channelId: urgent ? CHANNELS.urgent : CHANNELS.ordinary },
+    trigger: { type: SchedulableTriggerInputTypes.TIME_INTERVAL, seconds, channelId: urgent ? CHANNELS.urgent : kind === "message" ? CHANNELS.messages : CHANNELS.ordinary },
   });
 }
 

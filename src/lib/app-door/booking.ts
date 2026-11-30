@@ -26,6 +26,7 @@ import { mayActWith } from "@/lib/safety/may-act";
 import { REPORT_WORDS } from "@/lib/safety/report-words";
 import { conversationsOn } from "@/lib/safety/switches";
 import { publicProfile, sellerLine } from "@/lib/profiles/profiles";
+import { named } from "./people";
 import { answerFor } from "./requests";
 import { mayInApp } from "./rules";
 import type { AppBooking, AppBookSummary, AppSwitches } from "./types";
@@ -237,7 +238,8 @@ export async function bookingPageFor(person: { id: string; paused: boolean }, bo
         : null,
     // What else the call's own page is for is said once the app has that page (part 08).
     call: booking.callId ? { id: booking.callId } : null,
-    write: mayWriteTo ? CONVERSATION_WORDS.write(otherName) : null,
+    // (A name with an email address in it is not sent in this new label: the person is then "this customer".)
+    write: mayWriteTo ? CONVERSATION_WORDS.write(named(otherName, mine ? "host" : "customer").inWords) : null,
     // A member's booking that waits for its month's payment: carrying it on takes the month's money, so it is offered
     // only where the apps may take one (plans/45-phone-apps/13-memberships.md, decision 1), and never to a paused person.
     finish: !withheld && mine && booking.source === "member" && booking.stage === "paying" && !person.paused && mayInApp(switches.memberships, "book_held") ? { words: MEMBER_BOOK_WORDS.paying, button: MEMBER_BOOK_WORDS.finish } : null,

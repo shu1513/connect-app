@@ -22,6 +22,7 @@ import { NOTE_MAX } from "@/lib/people/contacts";
 import { BLOCK_WORDS } from "@/lib/safety/block-words";
 import { REPORT_WORDS } from "@/lib/safety/report-words";
 import { conversationsOn } from "@/lib/safety/switches";
+import { named } from "./people";
 import type { AppReceipt, AppResults, AppSwitches } from "./types";
 
 /**
@@ -97,7 +98,7 @@ export async function resultsFor(person: { id: string }, callId: string, now: Da
     // "Write to …", on the website's own condition (not after an old "End call and report", not for a cancelled
     // call, and only while messages are on), and only while messages are on for the apps
     // (plans/45-phone-apps/17b-messages-between-two-people.md, decision 10).
-    write: !results.oldStop && !call.cancelledAt && switches.messages && (await conversationsOn()) ? CONVERSATION_WORDS.write(otherName) : null,
+    write: !results.oldStop && !call.cancelledAt && switches.messages && (await conversationsOn()) ? CONVERSATION_WORDS.write(named(otherName, role === "host" ? "customer" : "host").inWords) : null,
     afterEnd: choices ? { label: END_WORDS.reportOrBlock(otherName) } : null,
     report: choices ? null : { label: REPORT_WORDS.reportPerson(otherName) },
     // The question before blocking is the app's own sentence about what blocking ends (plans/45-phone-apps/09a, decision 2).

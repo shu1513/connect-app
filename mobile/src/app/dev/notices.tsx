@@ -73,6 +73,7 @@ export default function NoticesTest() {
         <Field label="A notice's id (optional)" value={notice} onChangeText={setNotice} autoCapitalize="none" autoCorrect={false} problem={typed !== "" && !carried ? "Not an id." : undefined} />
         <Button label="Someone is asking for a call now" onPress={run(() => showSample("urgent", carried), "It comes in 5 seconds.")} />
         <Button label="An ordinary one" kind="plain" onPress={run(() => showSample("ordinary", carried), "It comes in 5 seconds.")} />
+        <Button label="A new message" kind="plain" onPress={run(() => showSample("message", carried), "It comes in 5 seconds.")} />
         <Button label="Take the urgent ones away" kind="plain" onPress={run(clearUrgent, "Taken away.")} />
         <Button label="The plain sound, as at the front" kind="plain" onPress={run(soundOnce, "Sounded, if the phone allows notifications.")} />
       </Card>

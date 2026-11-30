@@ -100,17 +100,22 @@ export type Draft = {
 
 export const NO_DRAFT: Draft = { words: "", tried: null, sending: false, notKnown: false, refused: null };
 
-/** The person typed. Not while a send waits for its answer. Other words are another message: what was said about the one before no longer stands over them. */
+/**
+ * The person typed. Not while a send waits for its answer. Other words are another message: the
+ * key of the try before is let go at the first real change, so words that are changed and then
+ * put back as they were are sent under a new key too, and what was said about the try before no
+ * longer stands over them.
+ */
 export function typed(draft: Draft, words: string): Draft {
   if (draft.sending || words === draft.words) return draft;
-  return { ...draft, words, notKnown: false, refused: null };
+  return { ...draft, words, tried: null, notKnown: false, refused: null };
 }
 
 /**
  * "Send" was pressed. Null when nothing is sent: a send is already waiting, or the box is empty.
- * One key for one message: the key of the last try is kept while the words are the very same (so
- * a press after an answer that never came can never make a second message), and a new one is made
- * for other words and after the server has confirmed the last one.
+ * One key for one message: the key of the last try is kept while the words have not been touched
+ * (so a press after an answer that never came can never make a second message), and a new one is
+ * made once they were changed and after the server has confirmed the last one.
  */
 export function beginSend(draft: Draft, makeKey: () => string): { draft: Draft; send: { key: string; words: string } } | null {
   if (draft.sending || draft.words === "") return null;

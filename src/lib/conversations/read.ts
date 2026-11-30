@@ -195,23 +195,25 @@ export async function viewFor(userId: string, conversationId: string, now: Date,
 /**
  * Why a message was not sent, in words for the person who pressed. Asked only after a refusal.
  * One function for the website's box and for the phone app's door, so the two cannot say
- * different things. `ownRefusal`: the door hands in its own wording for a refusal by the writing
- * rules, because one sentence differs in the app (plans/45-phone-apps/17b-messages-between-two-people.md,
- * decision 13). Everything else is said here, for both.
+ * different things. `own`: what the door says its own way. The name the other person is called by
+ * (the app is never sent a name with an email address in it), and the wording for a refusal by the
+ * writing rules, because one sentence differs in the app
+ * (plans/45-phone-apps/17b-messages-between-two-people.md, decision 13). Everything else is said
+ * here, for both.
  */
 export async function refusedWords(
   userId: string,
   conversationId: string,
   result: Extract<SendResult, { ok: false }>,
-  ownRefusal?: (view: ConversationView, refused: Extract<SendResult, { kind: "refused" }>) => string | Promise<string>,
+  own?: { name: (view: ConversationView) => string; refusal: (view: ConversationView, refused: Extract<SendResult, { kind: "refused" }>) => string | Promise<string> },
 ): Promise<string> {
   if (result.kind === "not_found") return CONVERSATION_WORDS.notFound;
   if (result.kind === "text") return result.which === "too_long" ? CONVERSATION_WORDS.tooLong : result.which === "empty" ? CONVERSATION_WORDS.empty : CONVERSATION_WORDS.wrong;
   // Only the name and whether he can book are needed here, not the messages.
   const view = await viewFor(userId, conversationId, new Date(), { messages: false });
   if (!view) return CONVERSATION_WORDS.notFound;
-  if (result.kind === "limit") return limitWords(result.problem, view.other.name);
-  if (ownRefusal) return ownRefusal(view, result);
+  if (result.kind === "limit") return limitWords(result.problem, own ? own.name(view) : view.other.name);
+  if (own) return own.refusal(view, result);
   // The same sentence the page itself shows for this state: a form sent a moment too late gives nothing else away.
   return refusalWords(shownRefusalFor(result.why, view.bookHref !== null, result.stopped), view.other.name);
 }
@@ -249,7 +251,8 @@ export async function topBarCount(userId: string): Promise<number> {
   return Number(rows[0]?.n ?? 0);
 }
 
-export type ListedConversation = { id: string; name: string; lastMessageAt: Date; hasNew: boolean };
+/** `role`: what the reader is in this conversation, its host or its customer. */
+export type ListedConversation = { id: string; name: string; role: Role; lastMessageAt: Date; hasNew: boolean };
 
 /**
  * This person's conversations that hold a message: those with something new first, then the
@@ -271,6 +274,7 @@ export async function conversationsOf(userId: string): Promise<ListedConversatio
     id: conversation.id,
     // Chosen for each conversation: where this person is the customer, the other one is named as his host.
     name: nameIn(known.get(otherOf(conversation)), conversation.customerId === userId ? "customer" : "host"),
+    role: conversation.customerId === userId ? ("customer" as const) : ("host" as const),
     lastMessageAt: conversation.lastMessageAt ?? conversation.createdAt,
     hasNew: Boolean(isNew),
   }));

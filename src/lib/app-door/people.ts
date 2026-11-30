@@ -14,6 +14,7 @@
  */
 import "server-only";
 import { WAITING_WORDS } from "@/lib/booking/waiting-words";
+import { CONVERSATION_WORDS } from "@/lib/conversations/words";
 import { followEmailsOf } from "@/lib/follows/emails";
 import { followedHosts } from "@/lib/follows/follows";
 import { FOLLOW, followEmailsOn, inListOrder } from "@/lib/follows/rules";
@@ -38,9 +39,20 @@ const invitationMark = (hostId: string, customerId: string, membershipId: string
  * from this. A name with an email address in it is not shown (part 13b's rule); the person is
  * then called by what they were to the asker.
  */
-function named(name: string, role: keyof typeof NAMELESS): { name: string; inWords: string } {
+export function named(name: string, role: keyof typeof NAMELESS): { name: string; inWords: string; nameless: boolean } {
   const known = shownName(name);
-  return known ? { name: known, inWords: known } : { name: NAMELESS[role].name, inWords: NAMELESS[role].inWords };
+  return known ? { name: known, inWords: known, nameless: false } : { name: NAMELESS[role].name, inWords: NAMELESS[role].inWords, nameless: true };
+}
+
+/**
+ * A text that was made with "this customer" in a name's place: where those words begin a sentence
+ * they get their capital letter ("This customer is not taking messages right now."). A text made
+ * with a real name is left exactly as it is.
+ */
+export function inSentences(text: string, who: { inWords: string; nameless: boolean }): string {
+  if (!who.nameless) return text;
+  const capital = `${who.inWords[0].toUpperCase()}${who.inWords.slice(1)}`;
+  return text.split(`. ${who.inWords}`).join(`. ${capital}`).replace(new RegExp(`^${who.inWords}`), capital);
 }
 
 // ---------------------------------------------------------------------------
@@ -51,9 +63,11 @@ function named(name: string, role: keyof typeof NAMELESS): { name: string; inWor
  * The Contacts screen. `position` is the apps' switch for memberships: an open invitation and the
  * two buttons about inviting are only there while memberships are fully on for the apps, and
  * never for a paused host; that someone is a member, a paused member, or joining is said in
- * every position. `said`: what a step just did.
+ * every position. `said`: what a step just did. `write`: whether "Write to …" is offered beside
+ * someone who was her customer, which the caller says from the switches (messages on for the
+ * apps, and on for everyone, as the website's page asks).
  */
-export async function contactsFor(person: Asker, position: AppMemberships, now: Date, said: string | null = null): Promise<AppContacts> {
+export async function contactsFor(person: Asker, position: AppMemberships, now: Date, said: string | null = null, write = false): Promise<AppContacts> {
   const contacts = await contactsOf(person.id, now);
   // For a host: who she can invite, and where each invitation or membership stands. Only her own.
   const inviting = contacts.some((contact) => contact.wasMyCustomer) ? await invitingFor(person.id) : null;
@@ -84,6 +98,9 @@ export async function contactsFor(person: Asker, position: AppMemberships, now: 
         page: contact.hostHandle ? { handle: contact.hostHandle, label: CONTACTS_WORDS.theirPage } : null,
         membership,
         invite: standing?.kind === "invite" && sells && !person.paused ? CONTACTS_WORDS.invite(shown.inWords) : null,
+        // "Write to …", for a host beside someone who was her customer, as on the website's page (plans/45-phone-apps/17b).
+        // The app hands this person's mark to POST /api/app/conversations.
+        write: write && contact.wasMyCustomer ? CONVERSATION_WORDS.write(shown.inWords) : null,
         // Her notepad, only about someone who was her customer in a call that took place: where the website has its note box.
         note: contact.wasMyCustomer ? { title: WAITING_WORDS.noteTitle(shown.inWords), hint: WAITING_WORDS.noteHint, text: contact.note, max: NOTE_MAX, save: WAITING_WORDS.noteSave, notSaved: WAITING_WORDS.noteNotSaved } : null,
       };

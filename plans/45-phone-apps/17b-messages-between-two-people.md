@@ -1375,8 +1375,8 @@ the stand-in was handed; nothing was added around "shown".
 
 **Not built, on purpose**
 
-- *"Write to" from Contacts.* Part 17 is not on this branch. The address that opens a
-  conversation takes a call only; the door's `openFromCall` says where a contact's mark goes.
+- *"Write to" from Contacts* was left out when this was first built, because part 17 was not
+  on the branch then. It was added after Astra's look at the code (the last section).
 - *From decision 19, as the code-level plan says:* the second number that lets a newer alert
   take an older one's place, and "no banner while the app is in front". An alert waits 10
   seconds instead, which makes for fewer alerts and does not promise exactly one.
@@ -1487,10 +1487,105 @@ refused message writing no row; two conversations on one phone.
   kept", and then makes the second case on purpose.
 - A member's month is written straight to the database, not paid for at Stripe.
 
-**Checked by the reviewer:** to be filled in by the reviewer (the check counts of
-`app-conversations-check` and `app-notices-check`; and, unchanged and green,
-`conversation-check`, `journey-check`, `safety-check`, `app-door-check`, `app-booking-check`,
-`app-results-check`).
+**Checked by the reviewer (30 November 2026),** on top of main with part 17, before the
+changes of the last section: `app-conversations-check` 133 checks, `conversation-check` 166,
+`app-notices-check` 91, `app-results-check` 84, `app-booking-check` 196, `app-door-check` 134.
+All pass. (The first run of `app-conversations-check` stopped in its part 4, in its own
+set-up: a member's month was switched to "only held" with money still written as free, which
+the database refuses. The script was put right; nothing in the app was wrong.)
 
-**On the phones:** to be filled in by the reviewer (Android test phone and iPhone simulator,
-after both test apps were built again).
+**On the phones (30 November 2026),** Android test phone (rebuilt with expo-crypto) as the
+test customer: a fifth place "Messages" with "You have no conversations yet…", the alerts
+tick and the support line; "Write to Hana Host" on an accepted booking opened the
+conversation screen (Book a time, Stop messages between calls, Block, the box and "Send"); a
+message sent from the app arrived on the website, where the host answered; the answer showed
+in the app with "Report this message". The test conversation was removed afterwards. Not
+walked: the iPhone, a notification on a locked screen.
+
+## Astra's look at the code (30 November 2026)
+
+Astra read the code of this part and said "not ready". It found the heart of it sound: the
+server uses the website's own rules, nobody but a conversation's two people can read it, and
+nobody can send what the website would refuse. Six points had to be put right, and eight
+smaller ones. All are taken. The check scripts were changed and not run again by the builder;
+the counts above are from before these changes.
+
+### The six that had to be put right
+
+1. *A customer's email address could reach the host's phone.* Cory can save
+   "cory@example.test" as his name. Hana would then have read his address in her Messages
+   list, above the conversation, and in sentences like "cory@example.test is not taking
+   messages right now." **Now** the app is sent no name with an email address in it, by the
+   rule the app already had for a host's members. Such a person is "A customer" (or "A host")
+   as a heading and "this customer" inside a sentence, with a capital letter where a sentence
+   begins. This holds for the list, the conversation, the buttons, "Write to" on a request,
+   after a call and on Contacts, and a refusal of a message. The website is as it was, and
+   what Cory writes in a message is his own.
+2. *The phone could keep a conversation on the screen after the server had said no.* Cory has
+   Hana's conversation open; the founder switches messages off for the apps; the phone tells
+   the server "I have shown these messages" and is refused. The phone took no notice, and with
+   the connection lost a moment later the messages stayed. **Now** a plain "no" to that step
+   takes the messages, the buttons and what was typed off the screen at once, like a refused
+   reading, and a reading still on its way no longer counts.
+3. *"Write to" from Contacts.* Part 17 is on main now. Hana finds Ben, a past customer, on
+   "People you have talked to", and there is a button "Write to Ben". The app names Ben by the
+   mark her own list sent for him. The server looks the mark up on her list as it is at that
+   moment, takes it only if Ben was her customer, and then opens the conversation the
+   website's way. A mark that has gone stale (Ben blocked her meanwhile), another host's mark,
+   and the mark of someone who was only her host are refused, and nothing is made.
+4. *The alerts tick could show the opposite of what was saved.* Cory ticks "Tell me about new
+   messages on my phone" and pulls the list down while the saving is slow. The reading could
+   bring the old position and push the save's own answer aside. **Now** no reading of the list
+   begins while the tick is being saved; one that was asked for is made right after.
+5. *Two check scripts were wrong.* The member's month in `app-conversations-check` (above), and
+   `app-room-check`, which expected the thank-you after a report to have one part where it now
+   has two (the sentence, and the receipt, which is empty when the block went through).
+6. *Two checks could pass while what they claim was broken.* The look for forbidden things
+   read only answers that went well, and threw away the whole list of messages. **Now** it
+   reads refusals too, takes out only each message's own words, and compares every message
+   that went through with the key of its own request. The before-and-after comparison now
+   makes the call and the project first, and adds a real contribution to a project beside the
+   tip and the notice. In `app-notices-check`, "nothing is sent across a block" looked at the
+   last row there was, whatever it belonged to. **Now** each such case must have saved its
+   message, finds the very row that message wrote, sees that row held back, and sees that its
+   id never reached the stand-in for the outside service.
+
+### Smaller, all taken
+
+- *A member with no time left* no longer gets "Book a time with Hana" for her hidden page: at
+  least one length of call must fit into what is left of his month.
+- *A draft changed and put back* gets a new key. Cory's Send got no answer; he adds a word and
+  takes it away again. That is a new message now, as decision 9 says.
+- *A slow Send and another screen.* If Cory opens "Report" while his Send is still on its way,
+  the question about notifications and the fresh reading wait until the conversation is in
+  front again.
+- *"Done" after a report, with messages just switched off:* the app goes Home on the server's
+  own "this is not available", without asking anything more.
+- *In the check script:* "nothing is made" looks at the rows that are stored, not at a list
+  that hides empty conversations; a browser's request is tried at every address; the message
+  that arrives late is put between the reading and the report; a report's reasons and its
+  kept copy are compared word for word; the receipt's "Block" starts with nobody blocked.
+- *In the notifications script,* "another phone of hers" is a second phone she really
+  registered. The app's test screen for notifications has a sample "A new message".
+
+### What changed, file by file
+
+- The name rule: `src/lib/app-door/people.ts` (`named` is shared now, and `inSentences` was
+  added; with tests in `people.test.ts`), used by `conversations.ts`, `booking.ts` and
+  `results.ts`. `src/lib/conversations/read.ts`: the list says the reader's role in each
+  conversation, and the wording of a refused message takes the name the door hands in.
+- Contacts: `src/lib/app-door/conversations.ts` (`openFromContact`),
+  `src/app/api/app/conversations/route.ts` (a call or a contact's mark), `people.ts` and the
+  two contacts addresses (the new field `write`), `mobile/src/app/contacts.tsx` and
+  `mobile/src/messages/write-to.tsx`.
+- The app: `mobile/src/app/conversations/[id].tsx` (points 2 and the slow Send),
+  `mobile/src/app/(tabs)/messages.tsx` (point 4), `mobile/src/lib/conversation-rules.ts` (the
+  draft's key, with a test), `mobile/src/app/report.tsx`, and the sample in
+  `mobile/src/lib/phone-notices.ts` and `mobile/src/app/dev/notices.tsx`.
+- The scripts: `app-conversations-check.ts` (a new part 11 for names and Contacts; the rule of
+  the apps is part 12 now), `app-notices-check.ts`, `app-room-check.ts`, and
+  `app-people-check.ts` (a contact has one more part, `write`).
+
+**Checked by the builder after these changes:** the type check, lint and unit tests, website
+(1463 of 1463) and app (297 of 297): passed. **To be run again by the reviewer:**
+`app-conversations-check`, `app-notices-check`, `app-room-check` and `app-people-check`.
