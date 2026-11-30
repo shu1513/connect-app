@@ -7442,3 +7442,31 @@ already does by email while the walk's helper was off (an invitation taken back,
 **Checked.** Type check, lint and unit tests of the website (1,518) and of the app (337); the
 Android bundle builds (`npx expo export --platform android`), so the bundler resolves every file
 the app imports. No check script and nothing on a phone was run.
+
+## The rest of the walk of the phone apps (plan 45, part 20, 30 November 2026)
+
+**What it is.** The rest of part 20's walk, on the Android test phone and the iPhone simulator
+(steered with idb, installed for this), against the test website on that day's `main`. Nothing
+was built. The whole record is in `plans/45-phone-apps/20-the-whole-journey.md`, under "As
+walked, the rest": each step of section 3 with its proof, every finding with where it went, and
+what is still owed.
+
+**Walked.** Steps 1 to 25 of section 3, some with gaps: signing up, following, asking, accepting
+and paying (on the iPhone with the card that needs the bank's approval); the call and its chat;
+a refund; "available now" both ways; "End call now" six times; messages, reports and blocks;
+memberships in each position of the switch, the 14 days, and a paused member's "Resume";
+becoming a host; hours and a kept time; earnings with "Other earnings" on the iPhone; the
+password change with two sign-ins; a paused account; the switches one by one; the two wipes;
+every screen in dark with the largest text; the refused states. People were made for the walk
+and removed, and everything was put back.
+
+**What it found** went into plan 61 (pull request 164), which fixed most of it and lists what
+was left and why. The founder's decisions of the same day are plans 58, 59 and 60 (pull requests
+159, 160, 161). A few small notes of the walker are in neither list of plan 61; the plan names
+them.
+
+**Still owed.** A real iPhone (VoiceOver, the camera and microphone, "Return to the Connect
+app", the bottom edge under the tab bar). The video service reaching the server (a count of
+time, a charge, a rating, added time, a member's call). The ID key (a real age result). Four
+decisions of the founder left open by plan 61. And for the walker alone: a store-style build
+(step 26), the legal pictures as a step (step 27), and plan 61's fixes looked at on a phone.
