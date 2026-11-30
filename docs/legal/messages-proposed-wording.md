@@ -65,10 +65,12 @@ and the matching ones for the Terms of Service, the Payment Terms and the Host A
 > (c) *What messages are.* Messages are plain text. They are stored by Connect on its servers.
 > **They are not end-to-end encrypted:** Connect is able to read them.
 >
-> (d) *When we read them.* We do not read your conversations as a matter of routine, and we do
-> not scan them. When one of the two people reports a message, we keep a copy of that part of the
-> conversation with the report, and our staff read it to decide what to do. Every such look is
-> recorded.
+> (d) *When we read them.* We do not read your conversations as a matter of routine. Before a
+> message is sent, our software checks it for words we do not allow (slurs and a few crude
+> sexual words). A message with such a word is not sent and not stored, and no person looks at
+> it. We do not scan messages in any other way. When one of the two people reports a
+> message, we keep a copy of that part of the conversation with the report, and our staff read
+> it to decide what to do. Every such look is recorded.
 >
 > (e) *When we hand them on.* We give messages to the authorities when the law requires it, for
 > example when a report shows that a child is being exploited, and we keep what we have reported

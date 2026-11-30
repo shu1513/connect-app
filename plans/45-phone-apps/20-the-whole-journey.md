@@ -741,7 +741,9 @@ iPhone app builds and runs in the simulator.
      messages, and no filter on what is written. A reviewer may refuse the app for it.
      The founder's choice: send it in as it is and say so in the notes, switch messages
      off for the apps for the first review (the switch exists), or have a filter built
-     first, as a piece of work of its own.
+     first, as a piece of work of its own. *The founder chose the filter on 30 November
+     2026: a word filter, built (`plans/60-message-word-filter.md`, which also has the text
+     for the review notes).*
    - The small choices the builders made alone, gathered in the record: read them once.
    - Two small proposals left open: showing the last day of the 14 days in the reader's own
      time (part 13c), and a member's call after the host ended the membership (part 09a).
@@ -1102,7 +1104,8 @@ section 4.
    - A real support address, and who reads reports and how fast (the stores ask).
    - Messages and Apple's review: Apple asks for a filter on what people write, and Connect
      has none. Send it in as it is and say so, switch messages off for the apps for the
-     first review, or have a filter built first.
+     first review, or have a filter built first. *Decided on 30 November 2026: a word
+     filter, built (`plans/60-message-word-filter.md`).*
    - One finding from the walk: on a bank dispute's screen the call's time is in the
      account's time zone and the two deadlines are in the phone's own. One way or two?
    - The small choices the builders made alone, gathered in `docs/module-record.md`: read

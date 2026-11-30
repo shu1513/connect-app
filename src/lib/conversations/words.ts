@@ -50,6 +50,8 @@ export function limitWords(problem: LimitProblem, name: string): string {
 export const CONVERSATION_WORDS = {
   tooLong: `Please keep a message under ${CONVERSATION.maxChars} characters.`,
   empty: "Write something first.",
+  /** The word filter found a word in the message (plans/60-message-word-filter.md). What was typed stays in the box. */
+  notAllowed: "Your message was not sent. It has words that Connect does not allow. Please take them out and send it again.",
   notFound: "This conversation is not there.",
   wrong: "Something went wrong. Your message was not sent. Please try again.",
   /** The line beside the box (decision 25). */

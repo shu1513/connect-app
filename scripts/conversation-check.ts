@@ -82,7 +82,8 @@ async function main() {
   requireLocalDatabase();
   const { db, schema } = await import("../src/db");
   const { openConversation, sendMessage } = await import("../src/lib/conversations/send");
-  const { conversationFor, conversationsOf, markShownUpTo, newConversationCount, setMuted, topBarCount, viewFor } = await import("../src/lib/conversations/read");
+  const { conversationFor, conversationsOf, markShownUpTo, newConversationCount, refusedWords, setMuted, topBarCount, viewFor } = await import("../src/lib/conversations/read");
+  const { CONVERSATION_WORDS } = await import("../src/lib/conversations/words");
   const { CONVERSATION } = await import("../src/lib/conversations/rules");
   const { block, unblock } = await import("../src/lib/safety/blocks");
   const { setSwitches, switches } = await import("../src/lib/safety/switches");
@@ -220,7 +221,9 @@ async function main() {
   /** A pair who talked ten days ago: the call is over, both joined it, and its 7 days have passed. */
   const talkedPair = async (hostId: string, customerId: string) => agreed({ hostId, customerId, startsInDays: -10, joined: [hostId, customerId] });
 
-  const say = (conversationId: string, senderId: string, text = `hello ${randomUUID().slice(0, 6)}`, sendKey: string = randomUUID()) => sendMessage({ conversationId, senderId, text, sendKey });
+  // A random id as letters that make no word: by chance a random id can spell a word the filter refuses ("abeed"), and the message would not be sent.
+  const lettersOf = (id: string) => id.replace(/[0-9a-f]/g, (one) => "hjlmnqrvwxyzhjlm"[parseInt(one, 16)]);
+  const say = (conversationId: string, senderId: string, text = `hello ${lettersOf(randomUUID().slice(0, 6))}`, sendKey: string = randomUUID()) => sendMessage({ conversationId, senderId, text, sendKey });
   const sent = (result: Awaited<ReturnType<typeof sendMessage>>) => result.ok;
   const refusedAs = (result: Awaited<ReturnType<typeof sendMessage>>) => (result.ok ? "sent" : result.kind === "refused" ? result.why : result.kind === "limit" ? result.problem : result.kind);
   const rowOf = async (id: string) => (await db.select().from(schema.conversations).where(eq(schema.conversations.id, id)))[0];
@@ -293,6 +296,21 @@ async function main() {
 
       check("other words under a key that was already used are not called sent, and nothing more is saved", refusedAs(await say(talk, cory.id, "Other words", key)) === "text" && (await messagesIn(talk)).every((m) => m.body !== "Other words"));
       check("an empty message, one that is too long and one without a proper key are refused", refusedAs(await say(talk, cory.id, "   ")) === "text" && refusedAs(await say(talk, cory.id, "x".repeat(CONVERSATION.maxChars + 1))) === "text" && refusedAs(await say(talk, cory.id, "hi", "short")) === "text");
+      // The word filter (plans/60-message-word-filter.md). A refused message saves nothing, so no count below changes.
+      const before = (await messagesIn(talk)).length;
+      const listed = await say(talk, cory.id, "Hello, you SLUT");
+      check(
+        "a message with a word the filter refuses is not sent, in capitals too, nothing of it is saved, and the sender reads why",
+        !listed.ok && listed.kind === "text" && listed.which === "not_allowed" && (await refusedWords(cory.id, talk, listed)) === CONVERSATION_WORDS.notAllowed && (await messagesIn(talk)).length === before && (await messagesIn(talk)).every((m) => !/slut/i.test(m.body)),
+      );
+      check("a stranger who writes such a word still reads only \"not found\"", refusedAs(await say(talk, olga.id, "you slut")) === "not_found");
+      // A message that went through before the filter refused its word: the same press again is still answered "sent".
+      // Made here by giving a saved message such a word for a moment, and its own words back afterwards.
+      const savedAs = (words: string) => db.update(schema.conversationMessages).set({ body: words }).where(and(eq(schema.conversationMessages.conversationId, talk), eq(schema.conversationMessages.sendKey, key)));
+      await savedAs("Only once, slut");
+      const pressedAgain = await say(talk, cory.id, "Only once, slut", key);
+      await savedAs("Only once");
+      check("the same press again of a saved message with a refused word gives its number back, and saves nothing more", pressedAgain.ok && press[0].ok && pressedAgain.number === press[0].number && (await messagesIn(talk)).length === before);
       check("a stranger cannot write into it, and gets the same answer as for one that does not exist", refusedAs(await say(talk, olga.id)) === "not_found" && refusedAs(await say(randomUUID(), olga.id)) === "not_found" && refusedAs(await say("not-an-id", olga.id)) === "not_found");
       check("nothing of the stranger's was saved", (await messagesIn(talk)).every((m) => m.senderId !== olga.id));
 
@@ -770,7 +788,7 @@ async function main() {
       const at = new Date(Date.now() - 2 * DAY);
       await db.insert(schema.conversationMessages).values(Array.from({ length: 200 }, (_, i) => ({ conversationId: id, number: i + 1, senderId: i % 2 === 0 ? host.id : guest.id, body: `earlier words ${i + 1} ${RUN}`, sendKey: randomUUID(), createdAt: at })));
       await db.update(schema.conversations).set({ lastNumber: 200, lastMessageAt: at }).where(eq(schema.conversations.id, id));
-      const SECRET = `pay me outside ${RUN}`;
+      const SECRET = `pay me outside ${lettersOf(RUN)}`;
       const bad = await say(id, host.id, `Please ${SECRET}.`);
       const after = await say(id, guest.id, "No, thank you.");
       check("the two more messages are numbers 201 and 202", bad.ok && bad.number === 201 && after.ok && after.number === 202);

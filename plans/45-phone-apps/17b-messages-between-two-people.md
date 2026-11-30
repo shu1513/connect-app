@@ -562,7 +562,8 @@ has reviewed the app.
   - **No filter on what is written.** Reports, blocks, the limits and the founder's look at
     reported messages are what Connect has. No exception for messages between two people who
     had a call was found in Apple's rules. Building a filter is not planned here; it would be
-    a plan of its own.
+    a plan of its own. *(Since 30 November 2026 there is one: a word filter,
+    `plans/60-message-word-filter.md`.)*
   - **The switch of decision 3 is a way to take messages out of the apps at once,** not a
     promise that Apple then approves, or approves without the app being sent in again.
     Reviewers are told about messages and about the switch.
