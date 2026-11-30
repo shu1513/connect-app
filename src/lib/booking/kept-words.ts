@@ -32,6 +32,8 @@ export const KEPT_WORDS = {
   tooSoon: (hours: number, paid: boolean) =>
     // (The rule takes a paid start exactly that many hours ahead, and a free one only later than that.)
     `That is too soon for the time to be booked${paid ? " and paid for" : ""}. A time you keep must start ${paid ? "at least" : "more than"} ${hours} hours from now.`,
+  /** The same rule, said under the section's words before anything is pressed (plans/61-walk-findings.md). */
+  soonest: (hours: number, paid: boolean) => `A time you keep must start ${paid ? "at least" : "more than"} ${hours} hours from now.`,
   tooFar: `A time can be kept at most ${KEPT.daysAhead} days ahead.`,
   taken: "You are already taken at that time: by a call, your break after one, a request of your own, or another time you are keeping.",
   tooMany: `You are already keeping ${KEPT.perHost} times. Remove one first.`,

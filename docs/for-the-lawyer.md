@@ -1460,3 +1460,30 @@ and safe, that a host cannot answer such a report with one of her own?**
 *(Parts 2, 3 and 4 add their points here when they are built: the still picture sent with a
 report, staff looking at the ID picture at Stripe, the tick before the ID check, taking an
 account off a page, approval with no person, the heading, and the face check.)*
+## 35. Small points from the walk of the phone apps (new, plan 61, 30 November 2026)
+
+**"Sign in", not "log in".** The website and the apps now say "Sign in" and "Sign out"
+everywhere a person reads them. The draft legal documents still say "log in" and "login" (the
+Terms of Service and the Privacy Policy). Nothing was changed in them, because a changed word is
+a new version. **When the documents are next revised, should they say "sign in" too?**
+
+**A follow is refused across a block.** A person a host has blocked can no longer start to
+follow her; he reads "You cannot follow this host." Until now he could, so that nothing told
+him of the block. The sentence does not say "blocked", but a person who is refused may guess.
+**Is that acceptable, or should the refusal look like something else?**
+
+**Amounts are written with a mark at every thousand** ("$2,000.00", before "$2000.00"), also
+inside the sentences a person ticks before a card is saved or a contribution is made. The words
+of those sentences and their version are unchanged; only the way the number is written changed.
+**Does a different way of writing the same amount need a new version of those sentences?**
+
+**The tick box for a kept time says "if my request is accepted".** A time a host keeps for one
+person is booked at once, without her accepting anything (plan 56). The sentence the person
+ticks before the card is saved is the general one, so it still speaks of a request being
+accepted. It was not changed: a new sentence is a new version of words people agree to.
+**Should a kept time get its own sentence, and may it simply say "when I book this time"?**
+
+**Blocking is now said without "ask you for calls".** "Blocked. You will have no more calls with
+each other, and any requests or future calls between you have ended.", and after an unblock
+"You can have calls with each other again." The old sentences were only true for a host.
+**Do the new ones say anything that a block does not do?**

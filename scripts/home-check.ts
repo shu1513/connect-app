@@ -216,7 +216,7 @@ async function main() {
       check("and none that is cancelled, ended with a report, or over", !listed(home.html, cancelledSoon.id) && !listed(home.html, reported.id) && !listed(home.html, over.id));
       const past = await page("/calls", cust.jar);
       check("past calls hold exactly the others", listed(past.html, cancelledSoon.id) && listed(past.html, reported.id) && listed(past.html, over.id) && !listed(past.html, twoHours.id) && !listed(past.html, threeDays.id));
-      check("with what became of each", past.words.includes("Cancelled") && past.words.includes("Ended") && past.words.includes(anna.displayName));
+      check("with what became of each", past.words.includes("Cancelled") && past.words.includes("Finished") && past.words.includes(anna.displayName));
     }
 
     // ----------------------------------------------------------------------

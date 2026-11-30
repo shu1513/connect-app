@@ -14,7 +14,7 @@ export default function ForgotPasswordPage() {
       <ForgotPasswordForm />
       <p className="mt-6 text-sm">
         <Link href="/login" className="inline-flex min-h-11 items-center underline underline-offset-2">
-          Back to log in
+          Back to sign in
         </Link>
       </p>
     </SitePage>

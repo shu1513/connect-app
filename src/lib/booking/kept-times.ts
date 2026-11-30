@@ -44,6 +44,17 @@ export async function peopleToKeepFor(hostId: string, now: Date): Promise<Array<
  * `startsAt` is an exact moment; a page reads what the host typed in her calendar's time zone
  * first (`momentIn`). A refusal is a CalendarError, with a sentence for the host.
  */
+/**
+ * The section's words on a host's calendar page, with how far ahead a kept time must start for her (it depends on
+ * her price and her cancelling rule). Without the second sentence for a host who cannot be booked yet.
+ */
+export async function keptIntroWords(hostId: string): Promise<string> {
+  const offer = await offerOf(hostId);
+  if (!offer) return KEPT_WORDS.words;
+  const terms = { paid: offer.pricePer15Cents > 0, freeCancelMinutes: offer.freeCancelMinutes };
+  return `${KEPT_WORDS.words} ${KEPT_WORDS.soonest(keptLeadHours(terms), terms.paid)}`;
+}
+
 export async function keepTime(input: { hostId: string; customerId: string; startsAt: Date | null; lengthMinutes: number; now: Date }): Promise<KeptTime> {
   const { hostId, customerId, startsAt, lengthMinutes, now } = input;
   if (customerId === hostId) throw new CalendarError(KEPT_WORDS.notYourself);

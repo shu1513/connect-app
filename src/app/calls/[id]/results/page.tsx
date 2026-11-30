@@ -20,6 +20,7 @@ import { firstLines } from "@/lib/projects/rules";
 import { conversationsOn } from "@/lib/safety/switches";
 import { WriteTo } from "@/components/write-to";
 import { gatherRefund } from "@/lib/call-page/refund";
+import { isBlockedEitherWay } from "@/lib/safety/block-check";
 import { refundLineWords, type GiveBackWords } from "@/lib/call-page/refund-words";
 import { gatherResults, type ResultsReceipt } from "@/lib/call-page/results";
 import { receiptWords, RESULTS_WORDS } from "@/lib/call-page/results-words";
@@ -118,7 +119,7 @@ export default async function ResultsPage(props: PageProps<"/calls/[id]/results"
               </button>
             </form>
           ) : (
-            <p className="opacity-80">{RESULTS_WORDS.rateNotYet}</p>
+            <p className="opacity-80">{RESULTS_WORDS.rateNotYet()}</p>
           )}
         </section>
       )}
@@ -200,7 +201,8 @@ export default async function ResultsPage(props: PageProps<"/calls/[id]/results"
         </p>
       )}
 
-      {role !== "admin" && !oldStop && !call.cancelledAt && (await conversationsOn()) && (
+      {/* Not across a block, whoever made it (a report blocks too): nobody writes across one (plans/61-walk-findings.md). */}
+      {role !== "admin" && !oldStop && !call.cancelledAt && (await conversationsOn()) && !(await isBlockedEitherWay(call.hostId, call.customerId)) && (
         <div className="mt-4">
           <WriteTo callId={call.id} name={otherName} back={`/calls/${call.id}/results`} />
         </div>

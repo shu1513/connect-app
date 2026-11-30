@@ -438,9 +438,10 @@ async function main() {
       const reading = await get(ben);
       const pressed = await right(ben);
       check("off: the app is told so, and both addresses refuse as switched off; nothing is deleted", start.switches.accountDeletion === false && start.deleteAccountLabel === null && refusal(reading) === "switched_off" && refusal(pressed) === "switched_off" && (await isOpen(ben)), `${refusal(reading)} / ${refusal(pressed)}`);
+      check("and both say so in the deletion's own sentence, that nothing was deleted (plans/61)", [reading, pressed].every((reply) => (reply.json as Refusal | null)?.error?.message === W.off) && /Nothing was deleted/.test(W.off));
       const page = await sitePage(ben.web);
       const account = words((await asBrowser("/account", { jar: ben.web })).text);
-      check("off: the website's page is not there, and the account page still says to contact support", page.status === 404 && account.includes(ACCOUNT_WORDS.close) && !account.includes(W.link), `${page.status}`);
+      check("off: the website's page is not there, and the account page still says to contact support", page.status === 404 && account.includes(ACCOUNT_WORDS.close(SUPPORT_EMAIL)) && !account.includes(W.link), `${page.status}`);
     }
 
     // ----------------------------------------------------------------------
@@ -449,7 +450,7 @@ async function main() {
     {
       const start = await startOf(ben);
       const account = (await asBrowser("/account", { jar: ben.web })).text;
-      check("on: the app is told so, with the button's name, and the website's account page ends with the link", start.switches.accountDeletion === true && start.deleteAccountLabel === W.link && account.includes('href="/account/delete"') && words(account).includes(W.link) && !words(account).includes(ACCOUNT_WORDS.close));
+      check("on: the app is told so, with the button's name, and the website's account page ends with the link", start.switches.accountDeletion === true && start.deleteAccountLabel === W.link && account.includes('href="/account/delete"') && words(account).includes(W.link) && !words(account).includes(ACCOUNT_WORDS.close(SUPPORT_EMAIL)));
       check("nobody signed in is refused at both addresses, and a browser is not the app", refusal(await get(null)) === "not_signed_in" && refusal(await press(null, { understood: true, password: "x" })) === "not_signed_in" && refusal(await asBrowser(DEL, { jar: ben.web })) === "not_the_app");
       const signedOut = await sitePage();
       const said = words(signedOut.text);
@@ -1595,6 +1596,8 @@ async function main() {
       const zoePast = await asApp("/api/app/calls?kind=past&page=1", { jar: zoe.jar });
       const zoeCall = await asApp(`/api/app/calls/${asCustomer.callId}`, { jar: zoe.jar });
       check("Zoe's calls list and that call's page say \"A deleted account\", and hold neither his name nor an email address of his", zoePast.status === 200 && zoeCall.status === 200 && zoePast.text.includes(DELETED_NAME) && zoeCall.text.includes(DELETED_NAME) && ![zoePast.text, zoeCall.text].some((text) => text.includes(rex.name) || text.includes(rex.email) || text.includes("@deleted.invalid")), zoeCall.text.slice(0, 300));
+      const zoeResults = (await asApp(`/api/app/calls/${asCustomer.callId}/results`, { jar: zoe.jar })).json as { afterEnd: unknown; report: unknown; block: unknown; write: unknown } | null;
+      check("and neither offers \"Report or block A deleted account\", nor to write to it (plans/61)", (zoeCall.json as { afterEnd: unknown } | null)?.afterEnd === null && zoeResults !== null && zoeResults.afterEnd === null && zoeResults.report === null && zoeResults.block === null && zoeResults.write === null && !zoeCall.text.includes("Report or block"));
       check("no app address answers anything of his old sign-in", (await startOf(rex)).me === null && refusal(await get(rex)) === "not_signed_in" && refusal(await asApp("/api/app/calls?kind=past&page=1", { jar: rex.jar })) === "not_signed_in");
 
       // A bank dispute that only arrives now: as a customer of Zoe's, and as the host of somebody else.

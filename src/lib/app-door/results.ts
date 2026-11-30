@@ -19,9 +19,11 @@ import { CALL_WORDS } from "@/lib/call-page/words";
 import { CONVERSATION_WORDS } from "@/lib/conversations/words";
 import { currentSplit } from "@/lib/payments/actions";
 import { NOTE_MAX } from "@/lib/people/contacts";
+import { isBlockedEitherWay } from "@/lib/safety/block-check";
 import { BLOCK_WORDS } from "@/lib/safety/block-words";
 import { REPORT_WORDS } from "@/lib/safety/report-words";
 import { conversationsOn } from "@/lib/safety/switches";
+import { detailsRemoved } from "./calls";
 import { named } from "./people";
 import type { AppReceipt, AppResults, AppSwitches } from "./types";
 
@@ -53,6 +55,10 @@ export async function resultsFor(person: { id: string }, callId: string, now: Da
   // "Report" and "Block" are the screen of three choices for a call that has it. A cancelled call has none (nor has
   // one that is not over yet): for it the report form and the block step are offered here, as on the website's page.
   const choices = hasEndedScreen(call, now);
+  const otherId = role === "host" ? call.customerId : call.hostId;
+  // Someone whose details have been removed can be neither reported nor blocked nor written to; and nobody writes
+  // across a block, whoever made it (a report blocks too). So those are not offered (plans/61-walk-findings.md).
+  const [gone, blocked] = await Promise.all([detailsRemoved(otherId), isBlockedEitherWay(person.id, otherId)]);
 
   return {
     id: call.id,
@@ -77,8 +83,15 @@ export async function resultsFor(person: { id: string }, callId: string, now: Da
                 no: RESULTS_WORDS.rateNo,
               }
             : rating.state === "not_yet"
-              ? { state: "not_yet", words: RESULTS_WORDS.rateNotYet }
-              : null,
+              ? { state: "not_yet", words: RESULTS_WORDS.rateNotYet(true) }
+              : // Not for a cancelled call or one ended with the earlier button: nothing was ever promised there.
+                call.cancelledAt || results.oldStop
+                ? null
+                : rating.state === "too_late"
+                  ? { state: "too_late", words: RESULTS_WORDS.rateTooLate }
+                  : rating.state === "never" && result.status !== "in_progress"
+                    ? { state: "never", words: RESULTS_WORDS.rateNever }
+                    : null,
     note: results.note?.allowed ? { title: WAITING_WORDS.noteTitle(otherName), hint: WAITING_WORDS.noteHint, text: results.note.text, max: NOTE_MAX, save: WAITING_WORDS.noteSave, notSaved: WAITING_WORDS.noteNotSaved } : null,
     follow:
       follow && hostProfile
@@ -98,15 +111,15 @@ export async function resultsFor(person: { id: string }, callId: string, now: Da
     // "Write to …", on the website's own condition (not after an old "End call and report", not for a cancelled
     // call, and only while messages are on), and only while messages are on for the apps
     // (plans/45-phone-apps/17b-messages-between-two-people.md, decision 10).
-    write: !results.oldStop && !call.cancelledAt && switches.messages && (await conversationsOn()) ? CONVERSATION_WORDS.write(named(otherName, role === "host" ? "customer" : "host").inWords) : null,
-    afterEnd: choices ? { label: END_WORDS.reportOrBlock(otherName) } : null,
-    report: choices ? null : { label: REPORT_WORDS.reportPerson(otherName) },
+    write: !gone && !blocked && !results.oldStop && !call.cancelledAt && switches.messages && (await conversationsOn()) ? CONVERSATION_WORDS.write(named(otherName, role === "host" ? "customer" : "host").inWords) : null,
+    afterEnd: choices && !gone ? { label: END_WORDS.reportOrBlock(otherName) } : null,
+    report: choices || gone ? null : { label: REPORT_WORDS.reportPerson(otherName) },
     // The question before blocking is the app's own sentence about what blocking ends (plans/45-phone-apps/09a, decision 2).
-    block: choices ? null : { label: BLOCK_WORDS.label(otherName), sure: END_WORDS.blockWhat(otherName, { memberships: switches.memberships !== "off" }), yes: BLOCK_WORDS.yes, no: BLOCK_WORDS.no },
+    block: choices || gone ? null : { label: BLOCK_WORDS.label(otherName), sure: END_WORDS.blockWhat(otherName, { memberships: switches.memberships !== "off" }, role === "host" ? "customer" : "host"), yes: BLOCK_WORDS.yes, no: BLOCK_WORDS.no },
     receipts,
     free: receipts.length === 0 ? RESULTS_WORDS.free : null,
     record: {
-      ...RESULTS_WORDS.record(result),
+      ...RESULTS_WORDS.record(result, true),
       // Why a record needs review is the founder's to read; the two people are told that somebody looks at it.
       byHand: result.reasons.length > 0 ? RESULTS_WORDS.byHand : null,
       totals: [

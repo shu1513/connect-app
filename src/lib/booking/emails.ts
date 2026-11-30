@@ -9,6 +9,7 @@ import type { Booking } from "@/db/schema";
 import { queueEmail } from "@/lib/email";
 import { SUPPORT_EMAIL } from "@/lib/terms";
 import { PASSED_OVER } from "./rules";
+import { moneyText } from "@/lib/format";
 
 type Writer = Pick<typeof db, "insert" | "select">;
 type Person = { id: string; name: string; email: string; timeZone: string | null };
@@ -113,7 +114,7 @@ export async function queueBookingEmails(tx: Writer, booking: Booking, event: Bo
 
   if (booking.source === "member") {
     // Booked from a membership: no request, no answer from the host, and no hold on a card.
-    const amount = "$" + (booking.totalCents / 100).toFixed(2);
+    const amount = moneyText(booking.totalCents);
     const back =
       memberMoney === "free"
         ? "The time for it is back in your membership and can be booked again."
@@ -159,7 +160,7 @@ export async function queueBookingEmails(tx: Writer, booking: Booking, event: Bo
 
   if (booking.source === "now") {
     // Instant calls: short emails, and only where they help. The live pages carry the rest.
-    const price = booking.totalCents > 0 ? ` ($${(booking.totalCents / 100).toFixed(2)})` : "";
+    const price = booking.totalCents > 0 ? ` (${moneyText(booking.totalCents)})` : "";
     switch (event) {
       case "sent":
         // Dropped by itself if it is not out before the host's time to answer is up.
@@ -176,7 +177,7 @@ export async function queueBookingEmails(tx: Writer, booking: Booking, event: Bo
           [
             `${hostShown} accepted. Your ${length} call starts at ${whenC}, in about a minute.`,
             booking.totalCents > 0
-              ? `The booked price of $${(booking.totalCents / 100).toFixed(2)} is being held on your card. You are charged after the call, for the time you were both in it.`
+              ? `The booked price of ${moneyText(booking.totalCents)} is being held on your card. You are charged after the call, for the time you were both in it.`
               : "This call is free.",
           ],
           `${appUrl()}/calls/${booking.callId}`,
@@ -240,7 +241,7 @@ export async function queueBookingEmails(tx: Writer, booking: Booking, event: Bo
       await toCustomer(kept ? `Your call with ${hostShown} is booked` : `${hostShown} accepted your request`, [
         `Your ${length} call with ${hostShown} is booked for ${whenC}.`,
         booking.totalCents > 0
-          ? `The booked price of $${(booking.totalCents / 100).toFixed(2)} will be held on your card 2 days before the call (or right away if the call is sooner). You are charged after the call, for the time that counted.`
+          ? `The booked price of ${moneyText(booking.totalCents)} will be held on your card 2 days before the call (or right away if the call is sooner). You are charged after the call, for the time that counted.`
           : "This call is free.",
       ]);
       await toHost(kept ? `${customer.name} booked the time you kept for them` : `You accepted a call with ${customer.name}`, [

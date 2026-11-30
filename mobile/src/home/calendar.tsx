@@ -13,6 +13,13 @@ const LOOK = {
   booked: { fill: "#99f6e4", ink: "#134e4a" },
   finished: { fill: "#e7e5e4", ink: "#44403c" },
 } as const;
+/**
+ * How far the words inside the grid grow with the phone's text size. The grid's hours and columns have a fixed
+ * size, so at the largest text the hours wrapped ("1 A" / "M") and a call's words no longer fitted its block
+ * (plans/61-walk-findings.md). The words inside a call's block do not grow at all: the shortest call's block is
+ * exactly one line of them high. The row under the grid, and the list view, grow all the way.
+ */
+const GRID_TEXT = 1.3;
 const lookOf = (call: AppCall) => (call.finished ? LOOK.finished : call.hosting ? LOOK.hosting : LOOK.booked);
 const clock = (iso: string) => new Date(iso).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
 
@@ -73,11 +80,11 @@ export function Calendar({ calls, asks, serverNow, day, moving, cut, most, nextI
           {cut ? " from the calls shown" : ""}
         </Text>
       ) : null}
-      <View style={styles.tabs} accessibilityRole="tablist">
-        <Pressable accessibilityRole="tab" accessibilityState={{ selected: view === "calendar" }} style={tab(view === "calendar")} onPress={() => setView("calendar")}>
+      <View style={styles.tabs}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Show as a calendar" accessibilityState={{ selected: view === "calendar" }} style={tab(view === "calendar")} onPress={() => setView("calendar")}>
           <Text style={[styles.small, view === "calendar" ? { color: colors.page, fontWeight: "700" } : { color: colors.text }]}>Calendar</Text>
         </Pressable>
-        <Pressable accessibilityRole="tab" accessibilityState={{ selected: view === "list" }} style={tab(view === "list")} onPress={() => setView("list")}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Show as a list" accessibilityState={{ selected: view === "list" }} style={tab(view === "list")} onPress={() => setView("list")}>
           <Text style={[styles.small, view === "list" ? { color: colors.page, fontWeight: "700" } : { color: colors.text }]}>List</Text>
         </Pressable>
       </View>
@@ -88,7 +95,7 @@ export function Calendar({ calls, asks, serverNow, day, moving, cut, most, nextI
           <View style={styles.heads}>
             <View style={styles.gutter} />
             {days.map((one) => (
-              <Text key={one} style={[styles.head, { borderBottomColor: colors.edge, color: one === today ? colors.accentDeep : colors.soft }, one === today ? styles.bold : null]}>
+              <Text key={one} numberOfLines={1} maxFontSizeMultiplier={GRID_TEXT} style={[styles.head, { borderBottomColor: colors.edge, color: one === today ? colors.accentDeep : colors.soft }, one === today ? styles.bold : null]}>
                 {dayName(one)}
               </Text>
             ))}
@@ -97,7 +104,7 @@ export function Calendar({ calls, asks, serverNow, day, moving, cut, most, nextI
             <View style={[styles.gutter, { height }]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
               {Array.from({ length: hours.to - hours.from }, (_, index) =>
                 index === 0 ? null : (
-                  <Text key={index} style={[styles.hour, { top: index * CALENDAR.hourPixels - 8, color: colors.soft }]}>
+                  <Text key={index} numberOfLines={1} maxFontSizeMultiplier={GRID_TEXT} style={[styles.hour, { top: index * CALENDAR.hourPixels - 8, color: colors.soft }]}>
                     {new Date(Date.UTC(2020, 0, 1, hours.from + index)).toLocaleTimeString(undefined, { hour: "numeric", timeZone: "UTC" })}
                   </Text>
                 ),
@@ -123,7 +130,7 @@ export function Calendar({ calls, asks, serverNow, day, moving, cut, most, nextI
                           accessibilityLabel={`${dayName(dayOf(new Date(piece.ask.startsAt), zone), true)}, ${clock(piece.ask.startsAt)}, ${words} waiting for your answer`}
                           style={[styles.block, styles.ask, place, { borderColor: colors.soft, backgroundColor: colors.surface }]}
                         >
-                          <Text numberOfLines={1} style={[styles.blockWords, { color: colors.text }]}>
+                          <Text numberOfLines={1} allowFontScaling={false} style={[styles.blockWords, { color: colors.text }]}>
                             {words}
                           </Text>
                         </View>
@@ -141,7 +148,7 @@ export function Calendar({ calls, asks, serverNow, day, moving, cut, most, nextI
                         hitSlop={6}
                         style={[styles.block, place, { backgroundColor: look.fill }, chosen === call.id ? { borderWidth: 2, borderColor: colors.text } : null]}
                       >
-                        <Text numberOfLines={1} style={[styles.blockWords, { color: look.ink }]}>
+                        <Text numberOfLines={1} allowFontScaling={false} style={[styles.blockWords, { color: look.ink }]}>
                           {/* A finished call she hosted says what it earned, first, so it is what stays when the block is narrow. */}
                           {call.earned ? (
                             <>
@@ -182,7 +189,7 @@ export function Calendar({ calls, asks, serverNow, day, moving, cut, most, nextI
             if (starting.length === 0) return null;
             return (
               <View key={one} style={styles.listDay}>
-                <Text accessibilityRole="header" style={[styles.small, styles.bold, { color: colors.accentDeep }]}>
+                <Text accessibilityRole="header" maxFontSizeMultiplier={1.5} style={[styles.small, styles.bold, { color: colors.accentDeep }]}>
                   {one === today ? "Today" : one === dayAfter(today) ? "Tomorrow" : dayName(one, true)}
                 </Text>
                 {starting.map((call) => (
@@ -221,7 +228,8 @@ const styles = StyleSheet.create({
   tiny: { fontSize: 12, lineHeight: 16 },
   bold: { fontWeight: "700" },
   heads: { flexDirection: "row" },
-  gutter: { width: 44 },
+  // Wide enough for "12 PM" at the grid's largest text.
+  gutter: { width: 52 },
   head: { flex: 1, textAlign: "center", fontSize: 12, paddingBottom: 4, borderBottomWidth: 1 },
   grid: { flexDirection: "row" },
   hour: { position: "absolute", right: 6, fontSize: 11 },

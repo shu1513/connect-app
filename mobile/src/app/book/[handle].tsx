@@ -111,7 +111,8 @@ function OneSummary({ handle, time, nowLength, kept }: { handle: string; time: {
       setAgreedTo(null);
       setGone(false);
       setProblem(answer.message);
-      if (answer.code !== "paused") void askOpening();
+      // The opening question is asked for a pause too: the host's page behind this screen then says it at its top.
+      void askOpening();
     } else {
       // Not reached: said beside what is on the screen.
       setGone(false);
@@ -159,7 +160,7 @@ function OneSummary({ handle, time, nowLength, kept }: { handle: string; time: {
       // before the server looked whether the first sending had arrived. What became of it is still not known: what
       // was sent stays on the screen as it is, to be tried again.
       setSaid(answer.message);
-      if (answer.code !== "paused") void askOpening();
+      void askOpening();
     } else if (!answer.ok && answer.code !== "unreachable") {
       // The server's own sentence, and with it the certainty that no request was made (one that had been made is
       // answered as made, whatever else has changed). The form is live again.
@@ -187,7 +188,7 @@ function OneSummary({ handle, time, nowLength, kept }: { handle: string; time: {
         // Said in the place of the page, and nowhere else: when the page can be read again, the sentence goes with it.
         setSaid(null);
         setProblem(answer.message);
-        if (answer.code !== "paused") void askOpening();
+        void askOpening();
       }
     } else {
       // It may or may not have arrived.
@@ -224,8 +225,9 @@ function OneSummary({ handle, time, nowLength, kept }: { handle: string; time: {
     // they pressed the button. Nothing here can be changed until the server has said what became of it.
     const was = sentView.shown;
     return (
-      <Page>
-        <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>
+      // The warning that the request may have arrived is at the top: the page goes there when it appears.
+      <Page said={unsure ? (said ?? UNREACHABLE) : null}>
+        <Text accessibilityRole="header" maxFontSizeMultiplier={1.5} style={[styles.title, { color: colors.text }]}>
           {was.title}
         </Text>
         {unsure ? (
@@ -282,13 +284,13 @@ function OneSummary({ handle, time, nowLength, kept }: { handle: string; time: {
       </Page>
     );
   }
-  if (!summary) return problem ? <Problem words={problem} onRetry={() => void load()} /> : <Loading />;
+  if (!summary) return problem ? <Problem words={problem} onRetry={() => void load()} onBack={back} /> : <Loading />;
 
   if (summary.kind !== "ok" && summary.kind !== "now") {
     return (
-      <Page>
+      <Page said={said}>
         <BackLink onBack={back} />
-        <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>
+        <Text accessibilityRole="header" maxFontSizeMultiplier={1.5} style={[styles.title, { color: colors.text }]}>
           {summary.title}
         </Text>
         {problem ? <Notice>{problem}</Notice> : null}
@@ -313,12 +315,15 @@ function OneSummary({ handle, time, nowLength, kept }: { handle: string; time: {
   }
 
   return (
-    <Page>
+    // What a press was answered with is said at the top, and the page goes there: said beside the button it lay
+    // below the screen's edge, and the button seemed to do nothing (plans/61-walk-findings.md).
+    <Page said={said}>
       <BackLink onBack={back} />
-      <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>
+      <Text accessibilityRole="header" maxFontSizeMultiplier={1.5} style={[styles.title, { color: colors.text }]}>
         {summary.title}
       </Text>
       {problem ? <Notice>{problem}</Notice> : null}
+      {said ? <Notice>{said}</Notice> : null}
 
       <Card>
         <When summary={summary} />
@@ -351,7 +356,6 @@ function OneSummary({ handle, time, nowLength, kept }: { handle: string; time: {
         />
       ) : null}
       {summary.idLine ? <Words soft>{summary.idLine}</Words> : null}
-      {said ? <Notice>{said}</Notice> : null}
       <Button
         label={summary.button}
         busy={sending}

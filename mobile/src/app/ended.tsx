@@ -107,7 +107,7 @@ function Ended({ id }: { id: string | null }) {
       </Page>
     );
   }
-  if (!screen) return problem ? <Problem words={problem} onRetry={() => void load()} /> : <Loading />;
+  if (!screen) return problem ? <Problem words={problem} onRetry={() => void load()} onBack={() => router.replace("/")} /> : <Loading />;
 
   return (
     <Page title={screen.title}>

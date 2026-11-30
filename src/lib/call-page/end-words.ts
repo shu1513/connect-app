@@ -121,9 +121,11 @@ export const END_WORDS = {
    * `forApp`: the app's sentence. It never names a contribution (projects are not in the apps), and names a
    * membership only while memberships are on for the apps.
    */
-  blockWhat: (name: string, forApp?: { memberships: boolean }) => {
+  blockWhat: (name: string, forApp?: { memberships: boolean }, other: "host" | "customer" = "customer") => {
     const also = !forApp ? ", and any membership or monthly contribution between you ends" : forApp.memberships ? ", and any membership between you ends" : "";
-    return `${name} can no longer ask you for calls or write to you. Your other calls with ${name} that are still to come are cancelled at no charge${also}. ${name} is told that those have ended, never that you blocked them.`;
+    // `other`: who is being blocked. A host does not ask a customer for calls, so a customer who blocks a host is told it the other way round.
+    const first = other === "host" ? `You will have no more calls with ${name}, and ${name} can no longer write to you.` : `${name} can no longer ask you for calls or write to you.`;
+    return `${first} Your other calls with ${name} that are still to come are cancelled at no charge${also}. ${name} is told that those have ended, never that you blocked them.`;
   },
   /** The block stands. Nothing more is claimed: whether every call still to come was cancelled is said when the block is made. */
   blocked: (name: string) => `You have blocked ${name}.`,

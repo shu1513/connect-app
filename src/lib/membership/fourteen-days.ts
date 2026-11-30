@@ -38,6 +38,7 @@ import { lockPeople } from "./join";
 import { lockCalendar, lockMembership, lockMonth } from "./locks";
 import { MembershipError } from "./rules";
 import { endMembership } from "./state";
+import { moneyText } from "@/lib/format";
 
 /** How many days after the day of joining a membership can be cancelled this way. */
 export const RIGHT_DAYS = 14;
@@ -163,7 +164,7 @@ export async function fourteenDayCase(reader: Reader, membership: Membership, no
   return { ok: true, month, joinedAt: month.authorisedAt, lastDay: lastDayFor(month.authorisedAt) };
 }
 
-const money = (cents: number) => `$${(cents / 100).toFixed(2)}`;
+const money = moneyText;
 
 /**
  * What the member is told beside "your membership has ended": that it was within the 14 days, what goes back, and

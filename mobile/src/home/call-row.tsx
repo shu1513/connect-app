@@ -49,9 +49,9 @@ export function AboutLines({ name, about, short = false }: { name: string; about
  * `plain`: without what a host is told about the customer (on the card of the next call that is
  * shown once, above). `alone`: not in a list, so without the line that parts it from the row before.
  */
-export function CallRow({ call, withTimeOnly = false, plain = false, alone = false }: { call: AppCall; withTimeOnly?: boolean; plain?: boolean; alone?: boolean }) {
+export function CallRow({ call, withTimeOnly = false, plain = false, alone = false, status = null }: { call: AppCall; withTimeOnly?: boolean; plain?: boolean; alone?: boolean; /** The list's own word for how a past call stands ("Finished", "Cancelled"): said in the place of "Finished", so a row has one state word. */ status?: string | null }) {
   const colors = useColors();
-  const facts = [`${call.minutes} minutes`, call.payment, call.hosting ? "You host this call" : null, call.open && !call.finished ? "Open now" : null, call.finished ? "Finished" : null].filter(Boolean).join(" · ");
+  const facts = [`${call.minutes} minutes`, call.payment, call.hosting ? "You host this call" : null, call.open && !call.finished ? "Open now" : null, status ?? (call.finished ? "Finished" : null)].filter(Boolean).join(" · ");
   return (
     <View style={[styles.row, { borderTopColor: colors.line }, alone ? styles.alone : null]}>
       <Photo photoId={call.photoId} name={call.name} small />

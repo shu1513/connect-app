@@ -62,6 +62,10 @@ describe("the results of a call", () => {
     expect(isResults({ ...results, rating: open, follow, bookAgain: { label: "Book another call with Maya", handle: "maya" } })).toBe(true);
     expect(isResults({ ...results, rating: { state: "given", words: "You gave Maya 5 stars." } })).toBe(true);
     expect(isResults({ ...results, rating: { state: "not_yet", words: "You can rate this call a few minutes after its booked end." } })).toBe(true);
+    // A call that can no longer, or never, be rated keeps its own state and says so (plans/61).
+    expect(isResults({ ...results, rating: { state: "too_late", words: "The time to rate this call is over." } })).toBe(true);
+    expect(isResults({ ...results, rating: { state: "never", words: "This call cannot be rated." } })).toBe(true);
+    expect(isResults({ ...results, rating: { state: "never", words: "" } })).toBe(false);
     expect(isResults({ ...results, role: "host", note, who: "Call with Cory", roleWords: "(you are the host)" })).toBe(true);
     expect(isResults({ ...results, receipts: [], free: "This was a free call. Nothing is charged." })).toBe(true);
     expect(isResults({ ...results, ended: ["Maya ended this call on ", { time: "2026-11-20T17:10:00.000Z" }, ', with "End call now".'] })).toBe(true);
@@ -107,7 +111,9 @@ describe("the results of a call", () => {
     expect(isResults({ ...cancelled, afterEnd: { label: "Report or block Maya" } })).toBe(false);
     expect(isResults({ ...cancelled, block: null })).toBe(false);
     expect(isResults({ ...cancelled, report: null })).toBe(false);
-    expect(isResults({ ...results, afterEnd: null })).toBe(false);
+    // Neither way, for someone whose details have been removed (plans/61): the answer is still whole.
+    expect(isResults({ ...results, afterEnd: null })).toBe(true);
+    expect(isResults({ ...cancelled, report: null, block: null })).toBe(true);
     expect(isResults({ ...cancelled, block: { ...cancelled.block, sure: " " } })).toBe(false);
   });
 

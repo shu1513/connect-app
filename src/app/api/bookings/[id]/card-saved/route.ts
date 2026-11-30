@@ -8,7 +8,7 @@ import { getUser } from "@/lib/session";
  */
 export async function POST(_request: Request, ctx: RouteContext<"/api/bookings/[id]/card-saved">) {
   const user = await getUser();
-  if (!user) return Response.json({ error: "Please log in." }, { status: 401 });
+  if (!user) return Response.json({ error: "Please sign in." }, { status: 401 });
   const { id } = await ctx.params;
   const found = await bookingFor(id, user.id);
   if (!found || found.role !== "customer") return Response.json({ error: "Request not found." }, { status: 404 });

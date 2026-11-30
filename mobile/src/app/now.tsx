@@ -87,7 +87,7 @@ export default function AvailableNowScreen() {
   }
 
   const back = () => (router.canGoBack() ? router.back() : router.replace("/"));
-  if (!read || !now) return problem ? <Problem words={problem} onRetry={() => void look()} /> : <Loading />;
+  if (!read || !now) return problem ? <Problem words={problem} onRetry={() => void look()} onBack={back} /> : <Loading />;
   const sinceRead = tick - read.at;
   return (
     <Page refreshing={pulling} onRefresh={() => void pull()}>

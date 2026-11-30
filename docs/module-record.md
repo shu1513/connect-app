@@ -7349,3 +7349,96 @@ throwaway copies that also accepted the builder's scratch database.
 **For the lawyer** (`docs/for-the-lawyer.md`, section 34): holding a customer's charge on his
 word alone and never charging it when staff do not decide in time; pausing a host on two
 reports with no person deciding and no warning; that a host's own report changes nothing here.
+## The walk's findings put right (plan 61, 30 November 2026)
+
+**What it is.** The walk of plan 45 on the Android test phone (30 November 2026) ended with
+about thirty findings. This change fixes them in one go, each the simple way; the plan,
+`plans/61-walk-findings.md`, lists every finding with what was done, and what was left and why.
+The founder's rules for it: no live push and no timer, one wording for one thing, say a refusal
+early where the app already knows the state, and leave what needs new server work.
+
+**What changed, in short.**
+
+- *Safety.* Every form that takes a password or an email address posts (`method="post"`), so a
+  form pressed before the page has come alive never writes what was typed into the address
+  (`src/components/auth-forms.tsx`, `src/app/admin/secure/secure-form.tsx`). A follow is refused
+  for a blocked pair, whoever blocked (`follow` in `src/lib/follows/follows.ts`,
+  `FOLLOW_REFUSED`); the automatic follow after a call is as plan 30 left it.
+- *The app reads again.* The opening question (`/api/app/start`) is asked whenever one of the
+  places at the bottom comes into view, and when Home or Account is pulled down. A pause, its
+  lifting, and the switches for "available now", messages and "Delete my account" then show
+  without reopening the app. An unchanged answer keeps the same object, so nothing is redrawn
+  (`openingAfter`).
+- *Nothing happens silently.* The asking screen says the answer to a press at its top and goes
+  there. Every "Try again" screen opened from another screen has "Back". "Please update" names
+  the store in one line (no button: the app has no store address yet). When a person is sent
+  home because "Messages" or "Delete my account" was switched off under their finger, Home says
+  why, once (`mobile/src/lib/home-word.ts`). A host's page tells a paused person at its top that
+  they cannot follow or ask.
+- *One wording.* "Sign in" and "Sign out" on the website and in the apps (the page's address
+  stays `/login`; the admin pages and the legal documents are unchanged). "Nobody can come back
+  in." "Finished" or "Cancelled" on a call's row, one of them. Weekly hours in the 12-hour clock,
+  with "midnight" for the end of a day (`clockWords`, `hoursLine`). Time zone names with a
+  space. "write to support@…" in the two Account sentences. Amounts with a thousands mark, from
+  one writer (`moneyText` in `src/lib/format.ts`, used by `formatMoney`, `dollars` and the small
+  local helpers). A customer who blocks a host reads the sentence the right way round
+  (`END_WORDS.blockWhat`, third part).
+- *Said only when true.* "The booked start was …" only once the server's own time has reached
+  the start (`startLine`); in between "The call starts now." and one more question to the
+  server. No host rating line for someone with no host profile. A paused person's home says
+  "You have no call coming up." "Write to" is not offered across a block, and neither it nor
+  "Report or block" for a person whose details have been removed (`detailsRemoved`). The app
+  says "Pull this page down to update." where the website says "Refresh this page".
+- *Largest text.* On Android the tab bar shows icons only from 1.3 times the ordinary text size;
+  the names under the call room's round buttons and the tick in its box keep their size; the
+  words inside the home calendar's grid grow to 1.3 times at most.
+- *Order.* "Back" stands first on "Report" and "Test your connection".
+
+**What the app's answers changed.** `AppResults`: `afterEnd`, `report` and `block` can now all
+be null together (a person whose details were removed); the app's own check of the answer
+allows it. `AppAccount.ratings.lines` has one line for someone with no host profile. No new
+address, no new field, no migration.
+
+**Left as it is.** Saying the requests stop and the joining stop at the top of a page: the app
+is not told those two stops outside the refusal itself, and telling it is new server work. The
+developer-only "Tools" button and the seeded customer's test bank disputes. Why "was just now"
+showed early was not found in the code; the new rule cannot say it early, and the phone's count
+is to be looked at on the next walk.
+
+**Checked.** The type check, the lint and the unit tests of the website (1,518) and of the app
+(337) pass. The check scripts that pin changed words were brought in line and not run, and
+nothing was tried on a phone: both are still to do before this is relied on. The points for the
+lawyer are in `docs/for-the-lawyer.md`, section 35.
+
+### Second round: the review's points and the two later walks (plan 61, 30 November 2026)
+
+**The review.** The money writer moved to `src/lib/home/money.ts`, a folder the phone's bundler
+reads (`mobile/metro.config.js`); `src/lib/format.ts` hands it on. The asking screen goes to its
+top after a lost answer too. A pause met on the asking screen is told to the whole app, and a
+host's page asks the opening question whenever it comes into view. The delete refusal is the
+deletion's own sentence (`DELETE_WORDS.off`) and is said on Home or on the "18 and terms" step.
+The website's results page offers no "Write to" across a block. `BLOCK_WORDS` and the unblock
+sentence no longer say who asks whom. A call's words in the home calendar keep their size.
+
+**New on the server.** `setAvailableNow` refuses switching on while a call of hers is under way
+(`NOW_WORDS.callUnderWay`). A calendar page says how far ahead a kept time must start
+(`keptIntroWords`). The app's results say when a call can no longer, or never, be rated. A
+receipt and a refund answer speak to their reader. After "Accept" the app's notice is
+`WAITING_WORDS.acceptedOthersTold`. The website's countdown follows the app's rule for "The
+booked start was …".
+
+**New in the app.** `EXPO_PUBLIC_STORE_PAGE` (a button on "Please update"; one sentence without
+it). Titles grow to 1.5 times at most. A day and a time are joined with a comma (no "at" on an
+iPhone). The chat box is emptied at the press. Radio buttons carry "checked". A phone signed out
+from elsewhere says so on its first screen (`SIGNED_OUT_HERE`). Times on forms are read in the
+12-hour clock (`clockRead`); "Remove" for a kept time asks first; its answers are said beside
+the button. The report form shows the message it is about. Collecting asks "Are you sure?".
+
+**Left, with the reason,** is in the plan under "Second round": what needs a real iPhone, what
+needs new server work (a saved card for paying by hand and for adding time), what is a decision
+(what an app may say about joining a membership elsewhere; "Member since"), and what the code
+already does by email while the walk's helper was off (an invitation taken back, a pause lifted).
+
+**Checked.** Type check, lint and unit tests of the website (1,518) and of the app (337); the
+Android bundle builds (`npx expo export --platform android`), so the bundler resolves every file
+the app imports. No check script and nothing on a phone was run.

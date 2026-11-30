@@ -387,7 +387,7 @@ async function main() {
     // Her dispute's row before anybody else asks or presses, the signed-out press included.
     const tomsBefore = await snap(toms);
     const signedOut = [await get(null, toms), await press(null, toms, "fight"), await asApp("/api/app/hosting/earnings"), await asApp("/api/app/home"), await asApp(`/api/app/hosting/owed/${randomUUID()}`)];
-    check("nobody signed in is refused at every address, with \"Please log in.\"", signedOut.every((reply) => refusal(reply) === "not_signed_in" && (reply.json as Refusal).error.message === "Please log in."), signedOut.map((reply) => reply.status).join(" "));
+    check("nobody signed in is refused at every address, with \"Please sign in.\"", signedOut.every((reply) => refusal(reply) === "not_signed_in" && (reply.json as Refusal).error.message === "Please sign in."), signedOut.map((reply) => reply.status).join(" "));
     check("a number that is not in the form of one: not found, read and pressed", refusal(await get(hana, "not.a.number")) === "not_found" && refusal(await press(hana, "not.a.number", "fight")) === "not_found" && refusal(await get(hana, "du")) === "not_found");
     const missing = await get(hana, unknown);
     check("one that does not exist: \"Not found.\", read and pressed", refusal(missing) === "not_found" && (missing.json as Refusal).error.message === "Not found." && refusal(await press(hana, unknown, "fight")) === "not_found", missing.text);

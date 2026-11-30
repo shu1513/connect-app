@@ -17,7 +17,7 @@ export default async function PausedPage() {
     <SitePage className="mx-auto w-full max-w-xl px-4 py-16">
       <h1 className="text-2xl font-semibold">Your account is paused</h1>
       <p className="mt-4 text-sm">
-        You can still log in and see your past calls and receipts, but you cannot book, host or join calls for now.
+        You can still sign in and see your past calls and receipts, but you cannot book, host or join calls for now.
       </p>
       {row?.reason && <p className="mt-3 text-sm">Reason: {row.reason}</p>}
       <p className="mt-3 text-sm">

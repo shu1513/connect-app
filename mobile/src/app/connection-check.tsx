@@ -2,7 +2,7 @@ import { router, useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
 import { checkWords } from "@/lib/connection-rules";
 import { ConnectionCheck } from "@/room/connection-check";
-import { BackLink, Page } from "@/ui/pieces";
+import { BackLink, Page, Title } from "@/ui/pieces";
 
 /**
  * The connection check on a screen of its own, for any time: well before a call
@@ -19,8 +19,9 @@ export default function ConnectionCheckScreen() {
     }, []),
   );
   return (
-    <Page title={checkWords("app").start}>
+    <Page>
       <BackLink onBack={() => (router.canGoBack() ? router.back() : router.replace("/"))} />
+      <Title>{checkWords("app").start}</Title>
       {inFront ? <ConnectionCheck /> : null}
     </Page>
   );

@@ -9,6 +9,7 @@
 import { splitCharge, type FeeTerms } from "@/lib/payments/pricing";
 import type { RateState } from "@/lib/ratings/rules";
 import { CONTRIBUTION, ContributionError, readSum } from "./rules";
+import { moneyText } from "@/lib/format";
 
 export const TIP = {
   /** The smallest tip: $2.00. */
@@ -135,7 +136,7 @@ export function callDay(person: { timeZone: string | null }, startsAt: Date): st
  */
 export const TIP_WORDING_VERSION = "2026-11-20";
 
-const money = (cents: number) => `$${(cents / 100).toFixed(2)}`;
+const money = moneyText;
 const cents = (amount: number) => (amount < 100 ? `${amount} cents` : money(amount));
 
 export function tipSentences(input: { tipCents: number; hostName: string; callOn: string }): string[] {

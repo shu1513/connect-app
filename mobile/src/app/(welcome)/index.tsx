@@ -1,9 +1,10 @@
-import { router } from "expo-router";
+import { router, useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { AppWelcome, AppWelcomeDone } from "../../../../src/lib/app-door/types";
 import { ask } from "@/lib/api";
 import { UNREACHABLE } from "@/lib/api-rules";
 import { deleteLink } from "@/lib/delete-rules";
+import { forgetHomeWord, useHomeWord } from "@/lib/home-word";
 import { useOpening } from "@/lib/opening";
 import { gotThrough } from "@/lib/opening-rules";
 import { openWebsite } from "@/lib/website";
@@ -55,6 +56,9 @@ export default function Welcome() {
   const [problem, setProblem] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const sending = useRef(false);
+  // A sentence kept for the screen a person is sent back to (lib/home-word.ts): said here once, gone when this screen is left.
+  const sentHere = useHomeWord();
+  useFocusEffect(useCallback(() => () => forgetHomeWord(), []));
 
   /** The server decides where this person belongs. True when it was asked; false (and said on the screen) when it could not be. */
   const sortOut = useCallback(async () => {
@@ -137,20 +141,22 @@ export default function Welcome() {
   if (!step) return <Loading />;
   const found = zonesMatching(typed, step.timeZones);
   return (
-    <Page title={step.returning ? "We have updated our terms" : "One last step"}>
+    <Page title={step.returning ? "We have updated our terms" : "One last step"} said={sentHere}>
+      {/* Why the person is back here, when "Delete my account" was switched off under their finger. Said once. */}
+      {sentHere ? <Notice>{sentHere}</Notice> : null}
       <Words soft>{step.returning ? `${name}, please read the current terms and accept them to carry on.` : `Welcome, ${name}. Your email address is confirmed.`}</Words>
       <Tick label="I am 18 or older." checked={adult} onChange={setAdult} />
       <Card>
         <Heading>Your time zone</Heading>
         <Words soft>Used for the times in your emails.</Words>
-        <Words>{zone ?? "Not chosen yet."}</Words>
+        <Words>{zone ? zone.replace(/_/g, " ") : "Not chosen yet."}</Words>
         {choosing ? (
           <>
             <Field label="Find your time zone" value={typed} onChangeText={setTyped} autoCapitalize="none" autoCorrect={false} placeholder="A city, for example London" />
             {found.map((name) => (
               <Button
                 key={name}
-                label={name}
+                label={name.replace(/_/g, " ")}
                 kind="plain"
                 onPress={() => {
                   setZone(name);

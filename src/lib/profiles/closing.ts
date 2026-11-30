@@ -62,7 +62,7 @@ export async function closeAccount(input: {
       await queueEmail(tx, {
         to: closed[0].email,
         subject: "Your Connect account has been closed",
-        text: `Hi ${closed[0].name},\n\nYour Connect account has been closed. You can no longer log in. Requests that were waiting are ended, and calls that had not started are cancelled at no charge to anyone. Memberships and monthly contributions you were part of have ended.\n\nThe reason:\n\n${input.reason}\n\nIf you think this is a mistake, write to ${SUPPORT_EMAIL} and say what you want looked at again. A person reads it.\n\n—\nConnect · questions: ${SUPPORT_EMAIL}`,
+        text: `Hi ${closed[0].name},\n\nYour Connect account has been closed. You can no longer sign in. Requests that were waiting are ended, and calls that had not started are cancelled at no charge to anyone. Memberships and monthly contributions you were part of have ended.\n\nThe reason:\n\n${input.reason}\n\nIf you think this is a mistake, write to ${SUPPORT_EMAIL} and say what you want looked at again. A person reads it.\n\n—\nConnect · questions: ${SUPPORT_EMAIL}`,
         key: `account-closed:${input.userId}:${now.getTime()}`,
       });
     }

@@ -78,6 +78,8 @@ describe("a charge that is still to be taken", () => {
   it("says what the record gives now, and when it is taken", () => {
     const words = receiptWords(input({ waiting: { cents: 1333, takeAt, decided: false, askedFor: false } }, held));
     expect(words.headline).toBe("$40.00 is held on the customer's card. The charge is worked out after the call.");
+    // The customer reads it about his own card (plans/61).
+    expect(receiptWords({ ...input({ waiting: { cents: 1333, takeAt, decided: false, askedFor: false } }, held), role: "customer" }).headline).toBe("$40.00 is held on your card. The charge is worked out after the call.");
     expect(words.toBe).toEqual({ label: "To be charged", amount: "$13.33", after: [", on ", { time: takeAt.toISOString() }, ". Nothing is taken from the card before then."] });
     expect(words.rows).toEqual([]);
   });

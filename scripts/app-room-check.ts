@@ -379,10 +379,10 @@ async function main() {
           const useOnly = await blockOf();
           await setSwitches({ appMemberships: "off" });
           const off = await blockOf();
-          check("the app's sentence under \"Block\" is not the website's: it names no contribution", on !== undefined && on.what !== END_WORDS.blockWhat(hostName) && [on, useOnly, off].every((block) => block !== undefined && !/contribution/i.test(`${block.what} ${block.sure}`)), `${on?.what}`);
+          check("the app's sentence under \"Block\" is not the website's: it names no contribution", on !== undefined && on.what !== END_WORDS.blockWhat(hostName, undefined, "host") && [on, useOnly, off].every((block) => block !== undefined && !/contribution/i.test(`${block.what} ${block.sure}`)), `${on?.what}`);
           check("the question the app asks before blocking is that same sentence", [on, useOnly, off].every((block) => block !== undefined && block.sure === block.what));
-          check("with memberships on for the apps (also when nothing is bought in the app) it names a membership", on?.what === END_WORDS.blockWhat(hostName, { memberships: true }) && useOnly?.what === on?.what && /any membership between you ends/.test(on?.what ?? ""), `${on?.what}`);
-          check("with memberships off for the apps it names calls and nothing else", off?.what === END_WORDS.blockWhat(hostName, { memberships: false }) && !/membership/i.test(`${off?.what} ${off?.sure}`), `${off?.what}`);
+          check("with memberships on for the apps (also when nothing is bought in the app) it names a membership", on?.what === END_WORDS.blockWhat(hostName, { memberships: true }, "host") && useOnly?.what === on?.what && /any membership between you ends/.test(on?.what ?? ""), `${on?.what}`);
+          check("with memberships off for the apps it names calls and nothing else", off?.what === END_WORDS.blockWhat(hostName, { memberships: false }, "host") && !/membership/i.test(`${off?.what} ${off?.sure}`), `${off?.what}`);
           const webEnded = await asBrowser(`/calls/${id}/ended`, { jar: cust.jar });
           check("the website's own page keeps its sentence, with the membership and the monthly contribution", webEnded.status === 200 && webEnded.text.includes("any membership or monthly contribution between you ends"), `${webEnded.status}`);
         } finally {
@@ -439,7 +439,7 @@ async function main() {
       check("while the room's closing is not confirmed, the form says the call is being ended, not that it has been", (await form(`call=${unproven.call.id}`, cust.jar)).body?.stopped === REPORT_WORDS.stopping);
       // An entry pass handed out just before the stop stays good until the video service has confirmed the closing,
       // so that sentence must not say that nobody can come back in.
-      check("and that sentence does not promise that nobody can join again", !/nobody can/i.test(REPORT_WORDS.stopping) && /being ended/.test(REPORT_WORDS.stopping) && /Nobody can rejoin/.test(REPORT_WORDS.stopped));
+      check("and that sentence does not promise that nobody can join again", !/nobody can/i.test(REPORT_WORDS.stopping) && /being ended/.test(REPORT_WORDS.stopping) && /Nobody can come back in/.test(REPORT_WORDS.stopped));
       const { closeCallIfDue } = await import("../src/lib/video/closing");
       check("a call that is not there is never taken for a closed room", (await closeCallIfDue(randomUUID())) === "no such call");
       check("it says that reporting someone also blocks them", body?.words.includes("Reporting someone also blocks them") === true);

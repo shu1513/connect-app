@@ -19,7 +19,7 @@ import type { Refusal, RefusalCode } from "./types";
 const SENTENCES: Record<RefusalCode, string> = {
   not_the_app: "This address is for the Connect app.",
   update_needed: "This version of the Connect app is too old. Please update the app to carry on.",
-  not_signed_in: "Please log in.",
+  not_signed_in: "Please sign in.",
   confirm_email: "Please confirm your email address first. Open the link in the email we sent you.",
   welcome_needed: "Please confirm that you are 18 or older and accept the terms first.",
   paused: "Your account is paused.",

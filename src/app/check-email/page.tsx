@@ -14,7 +14,7 @@ export default async function CheckEmailPage(props: PageProps<"/check-email">) {
     <SitePage bare className={warm.auth}>
       <h1 className={warm.title}>Check your email</h1>
       <p className="mt-4 text-sm">
-        We have sent you an email with a link. Open it within one hour to confirm your address. You can log in once that
+        We have sent you an email with a link. Open it within one hour to confirm your address. You can sign in once that
         is done.
       </p>
       <p className="mt-2 text-sm opacity-70">It can take a minute to arrive. Look in your spam folder too.</p>
@@ -24,7 +24,7 @@ export default async function CheckEmailPage(props: PageProps<"/check-email">) {
 
       <p className="mt-8 text-sm">
         <Link href={next === "/" ? "/login" : `/login?next=${encodeURIComponent(next)}`} className="inline-flex min-h-11 items-center underline underline-offset-2">
-          Back to log in
+          Back to sign in
         </Link>
       </p>
     </SitePage>

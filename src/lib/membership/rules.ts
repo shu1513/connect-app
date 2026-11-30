@@ -5,6 +5,7 @@
  */
 import { DEADLINE_CUSHION_MS, TAKE_BEFORE_EXPIRY_MS } from "@/lib/payments/rules";
 import type { FeeTerms } from "@/lib/payments/pricing";
+import { moneyText } from "@/lib/format";
 
 /** A problem the person can understand and act on. Its message is safe to show them. */
 export class MembershipError extends Error {}
@@ -48,7 +49,7 @@ export const MEMBERSHIP = {
 export function offerProblem(input: { pricePer15Cents: number; includedMinutes: number; regularPricePer15Cents: number }): string | null {
   const { pricePer15Cents, includedMinutes, regularPricePer15Cents } = input;
   if (!Number.isInteger(pricePer15Cents) || pricePer15Cents < MEMBERSHIP.minPricePer15Cents) {
-    return `The member price must be at least $${(MEMBERSHIP.minPricePer15Cents / 100).toFixed(2)} per 15 minutes.`;
+    return `The member price must be at least ${moneyText(MEMBERSHIP.minPricePer15Cents)} per 15 minutes.`;
   }
   if (regularPricePer15Cents <= 0) return "A host whose calls are free cannot offer a membership.";
   if (pricePer15Cents > regularPricePer15Cents) return "The member price cannot be more than your regular price.";
@@ -57,7 +58,7 @@ export function offerProblem(input: { pricePer15Cents: number; includedMinutes: 
   }
   // Only a host with a top price of her own can get here: at $1,000 or less, 100 hours cost at most this.
   if ((pricePer15Cents * includedMinutes) / 15 > MEMBERSHIP.maxMonthCents) {
-    return `A month can cost at most $${(MEMBERSHIP.maxMonthCents / 100).toFixed(2)}. Choose less time, or a lower member price.`;
+    return `A month can cost at most ${moneyText(MEMBERSHIP.maxMonthCents)}. Choose less time, or a lower member price.`;
   }
   return null;
 }

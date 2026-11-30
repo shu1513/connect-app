@@ -232,14 +232,14 @@ async function main() {
     // ----------------------------------------------------------------------
     console.log("\n3. Weekly hours");
     const add = (weekday: number, from: string, to: string, more: Record<string, unknown> = {}) => post(maya, "hours", { add: { weekday, from, to, ...more } });
-    check("hours added: the website's sentence, and the stretch is listed in the calendar's own time", said(await add(1, "18:00", "21:00")) === CALENDAR_WORDS.hoursAdded && lines(await read(maya)) === "Monday, 18:00 to 21:00");
-    check("to end at midnight, 00:00 is typed as the end: listed as 24:00, and sent back as 00:00 for the form", said(await add(2, "22:00", "00:00")) === CALENDAR_WORDS.hoursAdded && lines(await read(maya)) === "Monday, 18:00 to 21:00 | Tuesday, 22:00 to 24:00" && (await read(maya)).hours.list[1].to === "00:00" && (await read(maya)).hours.list[1].from === "22:00");
+    check("hours added: the website's sentence, and the stretch is listed in the calendar's own time", said(await add(1, "18:00", "21:00")) === CALENDAR_WORDS.hoursAdded && lines(await read(maya)) === "Monday, 6:00 PM to 9:00 PM");
+    check("to end at midnight, 00:00 is typed as the end: listed as midnight, and sent back as 00:00 for the form", said(await add(2, "22:00", "00:00")) === CALENDAR_WORDS.hoursAdded && lines(await read(maya)) === "Monday, 6:00 PM to 9:00 PM | Tuesday, 10:00 PM to midnight" && (await read(maya)).hours.list[1].to === "00:00" && (await read(maya)).hours.list[1].from === "22:00");
     check("a stretch past midnight is refused, with the way to enter it", said(await add(3, "22:00", "02:00")) === "refused: The end must be later than the start. To go past midnight, add the rest on the next day.");
     check("an overlap, a day that is none, a time that is none: each refused with the website's sentence", said(await add(1, "20:00", "22:00")) === "refused: Those hours overlap hours you already have on that day." && said(await add(8, "09:00", "10:00")) === "refused: Choose a day of the week." && said(await add(4, "9 o'clock", "10:00")) === "refused: Enter both times, for example 18:00 and 21:00.");
     check("a field missing or of the wrong kind, and a request that is no change at all: refused, nothing added", said(await post(maya, "hours", { add: { weekday: 4, from: "09:00" } })) === `refused: ${CALENDAR_WORDS.needsAll}` && said(await post(maya, "hours", { add: "Thursday" })) === `refused: ${CALENDAR_WORDS.needsAll}` && said(await post(maya, "hours", { add: { weekday: "4", from: "09:00", to: "10:00" } })) === `refused: ${CALENDAR_WORDS.needsAll}` && said(await post(maya, "hours", {})) === `refused: ${CALENDAR_WORDS.needsAll}` && (await hoursOf(maya)).length === 2);
     check("\"Members only\" for a host who offers no membership: refused, nothing added", said(await add(4, "09:00", "10:00", { membersOnly: true })) === `refused: ${CALENDAR_WORDS.membersNotYetAdd}` && (await hoursOf(maya)).length === 2);
     const monday = (await read(maya)).hours.list[0];
-    check("a stretch changed in one go: the website's sentence, the old one is gone and the new one is there", said(await post(maya, "hours", { remove: monday.id, add: { weekday: 3, from: "10:00", to: "12:30" } })) === CALENDAR_WORDS.hoursChanged && lines(await read(maya)) === "Tuesday, 22:00 to 24:00 | Wednesday, 10:00 to 12:30");
+    check("a stretch changed in one go: the website's sentence, the old one is gone and the new one is there", said(await post(maya, "hours", { remove: monday.id, add: { weekday: 3, from: "10:00", to: "12:30" } })) === CALENDAR_WORDS.hoursChanged && lines(await read(maya)) === "Tuesday, 10:00 PM to midnight | Wednesday, 10:00 AM to 12:30 PM");
     check("changing a stretch that is no longer there (or never was hers): refused, and nothing is added in its place", said(await post(maya, "hours", { remove: monday.id, add: { weekday: 5, from: "10:00", to: "11:00" } })) === `refused: ${CALENDAR_WORDS.hoursGone}` && said(await post(maya, "hours", { remove: randomUUID(), add: { weekday: 5, from: "10:00", to: "11:00" } })) === `refused: ${CALENDAR_WORDS.hoursGone}` && (await hoursOf(maya)).length === 2);
     // Olga has hours of her own. Maya can neither remove them nor put hers in their place.
     const [olgasHours] = await db.insert(schema.weeklyHours).values({ hostId: olga.id, weekday: 4, startMinute: 600, endMinute: 660 }).returning();
@@ -251,7 +251,7 @@ async function main() {
     const olgaLooks = await post(olga, "hours", { remove: randomUUID(), look: true });
     check("a look at the step for hours that are not there is refused, and makes no calendar for a host who has none", said(olgaLooks) === `refused: ${CALENDAR_WORDS.hoursGone}` && (await calendarOf(olga)) === undefined);
     const wednesday = (await read(maya)).hours.list[1];
-    check("a stretch removed (a cut that touches nobody is saved directly): the website's sentence", said(await post(maya, "hours", { remove: wednesday.id })) === CALENDAR_WORDS.hoursRemoved && lines(await read(maya)) === "Tuesday, 22:00 to 24:00");
+    check("a stretch removed (a cut that touches nobody is saved directly): the website's sentence", said(await post(maya, "hours", { remove: wednesday.id })) === CALENDAR_WORDS.hoursRemoved && lines(await read(maya)) === "Tuesday, 10:00 PM to midnight");
 
     // ----------------------------------------------------------------------
     console.log("\n4. Time off, and her own bookings");
@@ -404,7 +404,7 @@ async function main() {
       const mondayId = (await stretch(1)).id;
       const asked = await post(maya, "hours", { remove: mondayId });
       const ask = askOf(asked);
-      check("a cut that would take an invitation back is not saved: the step is shown first, naming the invitation", ask !== null && ask.title === CUT_WORDS.title && ask.change === "The change: Monday, 09:00 to 10:00 is removed." && ask.lines.includes(cutInvitations(1, jay.name)) && ask.lines[0] === cutNeeded(120, 120) && ask.intro === CUT_WORDS.allFit && (await untouchedBy(asked, 2)) === "", JSON.stringify(ask?.lines));
+      check("a cut that would take an invitation back is not saved: the step is shown first, naming the invitation", ask !== null && ask.title === CUT_WORDS.title && ask.change === "The change: Monday, 9:00 AM to 10:00 AM is removed." && ask.lines.includes(cutInvitations(1, jay.name)) && ask.lines[0] === cutNeeded(120, 120) && ask.intro === CUT_WORDS.allFit && (await untouchedBy(asked, 2)) === "", JSON.stringify(ask?.lines));
       check("Ben is listed with his time and what can be chosen for him: keep, less time (30 minutes to 1 hour 30 minutes), pause after this month", ask?.members.length === 1 && ask.members[0].membershipId === bens.membershipId && ask.members[0].words === cutMember(ben.name, 120) && ask.members[0].keep === CUT_WORDS.keep && ask.members[0].less?.choices.map((one) => one.value).join(",") === "30,60,90" && ask.members[0].less.start === 90 && ask.members[0].pause === CUT_WORDS.pauseLater && ask.members[0].suggested === "keep", JSON.stringify(ask?.members));
       const keepBen = { mark: ask?.mark ?? "", members: [{ membershipId: bens.membershipId, choice: "keep" }] };
       const stale = await post(maya, "hours", { remove: mondayId, cut: { ...keepBen, mark: "0000" } });
@@ -464,7 +464,7 @@ async function main() {
       await setSwitches({ appMemberships: "on" });
       const shrink = await post(maya, "hours", moved);
       const second = askOf(shrink);
-      check("with the switch on, that same change is answered with the step: the change in words, his open offer said, and \"pause\" suggested", second !== null && second.change === "The change: Tuesday, 09:00 to 09:30 becomes Thursday, 09:00 to 09:10." && second.intro === CUT_WORDS.notAllFit && second.members[0]?.notes.length === 1 && second.members[0].less === null && second.members[0].suggested === "pause" && (await hoursOf(maya)).some((one) => one.id === tuesdayId), JSON.stringify(second?.members));
+      check("with the switch on, that same change is answered with the step: the change in words, his open offer said, and \"pause\" suggested", second !== null && second.change === "The change: Tuesday, 9:00 AM to 9:30 AM becomes Thursday, 9:00 AM to 9:10 AM." && second.intro === CUT_WORDS.notAllFit && second.members[0]?.notes.length === 1 && second.members[0].less === null && second.members[0].suggested === "pause" && (await hoursOf(maya)).some((one) => one.id === tuesdayId), JSON.stringify(second?.members));
     }
 
     // ----------------------------------------------------------------------

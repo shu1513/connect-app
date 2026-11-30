@@ -117,6 +117,14 @@ describe("what blocking ends, said before it is done", () => {
       "Maya can no longer ask you for calls or write to you. Your other calls with Maya that are still to come are cancelled at no charge, and any membership or monthly contribution between you ends. Maya is told that those have ended, never that you blocked them.",
     );
   });
+  it("a customer who blocks a host is told it the other way round: a host does not ask a customer for calls (plans/61)", () => {
+    const said = END_WORDS.blockWhat("Hana", undefined, "host");
+    expect(said.startsWith("You will have no more calls with Hana, and Hana can no longer write to you. Your other calls with Hana that are still to come are cancelled at no charge")).toBe(true);
+    expect(said).not.toContain("ask you for calls");
+    // A host who blocks a customer reads what she always read.
+    expect(END_WORDS.blockWhat("Maya", undefined, "customer")).toBe(END_WORDS.blockWhat("Maya"));
+  });
+
   it("the phone app's sentence never names a contribution, and a membership only while memberships are on for the apps", () => {
     const on = END_WORDS.blockWhat("Maya", { memberships: true });
     const off = END_WORDS.blockWhat("Maya", { memberships: false });

@@ -1,11 +1,12 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { usePathname } from "expo-router";
 import { NativeTabs } from "expo-router/native-tabs";
-import { useEffect } from "react";
-import { AppState } from "react-native";
+import { useEffect, useRef } from "react";
+import { AppState, useWindowDimensions } from "react-native";
 import { badgeWords, isPlace, messagesOn } from "@/lib/conversation-rules";
+import { forgetHomeWord, sayOnHome } from "@/lib/home-word";
 import { askMessagesCount, forgetMessagesCount, useMessagesCount } from "@/lib/messages-count";
-import { useStart } from "@/lib/opening";
+import { useOpening, useStart } from "@/lib/opening";
 import { useColors } from "@/ui/theme";
 
 /**
@@ -19,10 +20,26 @@ import { useColors } from "@/ui/theme";
  * person wrote something this person has not been shown. It is asked when the app opens or comes
  * to the front and whenever one of the places comes in front, which is also what happens after a
  * conversation's screen is left.
+ *
+ * Whenever one of the places comes in front, the opening question is asked again, quietly
+ * (plans/61-walk-findings.md): a pause, its lifting, and the switches for "available now", messages
+ * and "Delete my account" then show without the app being closed first. When "Messages" is taken
+ * away while the app is open, the home screen says so once.
+ *
+ * At the phone's largest text sizes an Android phone shows the icons without the names under them,
+ * which would be cut ("Mess…"); a screen reader still says each name. (An iPhone does not enlarge
+ * these names.)
  */
+/** Said on the home screen when the "Messages" place is taken away while the app is open. */
+const MESSAGES_OFF = "Messages are not available in the app right now.";
+/** From this text size on (the phone's setting; 1 is the ordinary size), the names under the icons no longer fit. */
+const LARGE_TEXT = 1.3;
+
 export default function Places() {
   const colors = useColors();
   const on = messagesOn(useStart());
+  const { refresh: askOpening } = useOpening();
+  const { fontScale } = useWindowDimensions();
   const badge = badgeWords(useMessagesCount());
   const path = usePathname();
   const atPlace = isPlace(path);
@@ -39,10 +56,29 @@ export default function Places() {
     return () => listener.remove();
   }, [on, atPlace, path]);
   // These places are made anew when the signed-in person changes: the number of the person before is dropped with them.
-  useEffect(() => () => forgetMessagesCount(), []);
+  useEffect(
+    () => () => {
+      forgetMessagesCount();
+      forgetHomeWord();
+    },
+    [],
+  );
+
+  // A place came in front (also on coming back from another screen): what the server says about this person and
+  // the switches is read again. No timer and no push: only when a place is looked at.
+  useEffect(() => {
+    if (atPlace) void askOpening();
+  }, [atPlace, path, askOpening]);
+
+  // "Messages" was there and is taken away while the app is open: the person is sent home, and home says why, once.
+  const wasOn = useRef(on);
+  useEffect(() => {
+    if (wasOn.current && !on) sayOnHome(MESSAGES_OFF);
+    wasOn.current = on;
+  }, [on]);
 
   return (
-    <NativeTabs backgroundColor={colors.surface} indicatorColor={colors.notice} iconColor={{ default: colors.soft, selected: colors.accent }} labelStyle={{ default: { color: colors.soft }, selected: { color: colors.accent } }}>
+    <NativeTabs labelVisibilityMode={fontScale > LARGE_TEXT ? "unlabeled" : undefined} backgroundColor={colors.surface} indicatorColor={colors.notice} iconColor={{ default: colors.soft, selected: colors.accent }} labelStyle={{ default: { color: colors.soft }, selected: { color: colors.accent } }}>
       <NativeTabs.Trigger name="index">
         <NativeTabs.Trigger.Label>Home</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon src={<NativeTabs.Trigger.VectorIcon family={Ionicons} name="home-outline" />} />

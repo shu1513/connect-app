@@ -4,10 +4,11 @@
  * Change a sentence, change the version.
  */
 import { timeWords } from "./rules";
+import { moneyText } from "@/lib/format";
 
 export const MEMBERSHIP_WORDING_VERSION = "2026-11-26";
 
-const money = (cents: number) => `$${(cents / 100).toFixed(2)}`;
+const money = moneyText;
 
 /** What the person agrees to, with this host's numbers in it. */
 export function agreementSentences(input: { hostName: string; monthlyCents: number; includedMinutes: number }): string[] {

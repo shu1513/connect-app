@@ -152,6 +152,12 @@ async function main() {
       const [testBooking] = await db.select().from(schema.bookings).where(eq(schema.bookings.callId, callId));
       await db.update(schema.busyEntries).set({ startsAt: new Date(now.getTime() - 5 * MINUTE), endsAt: new Date(now.getTime() + 10 * MINUTE) }).where(eq(schema.busyEntries.bookingId, testBooking.id));
       check("a host who is in something right now (in either role) is not available", (await B.instantOffer(host.id, now)) === null);
+      // The call itself is under way: switching on is refused (plans/61). Once its room is written down as closed,
+      // before its booked end, it is over and she can switch on.
+      await db.update(schema.calls).set({ startsAt: new Date(now.getTime() - 5 * MINUTE), endsAt: new Date(now.getTime() + 10 * MINUTE) }).where(eq(schema.calls.id, callId));
+      check("with a call under way, switching on is refused in a plain sentence", await refusedWith(N.setAvailableNow({ hostId: host.id, minutes: 120, now }), "call under way"));
+      await db.update(schema.calls).set({ closedAt: now }).where(eq(schema.calls.id, callId));
+      check("once that call's room is closed, before its booked end, she can switch on", (await N.setAvailableNow({ hostId: host.id, minutes: 120, now })).on === true);
       await db.delete(schema.busyEntries).where(eq(schema.busyEntries.bookingId, testBooking.id));
       await db.delete(schema.bookings).where(eq(schema.bookings.id, testBooking.id));
       await db.delete(schema.calls).where(eq(schema.calls.id, callId));

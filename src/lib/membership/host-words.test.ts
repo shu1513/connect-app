@@ -166,12 +166,12 @@ describe("the page that shows a change before it is saved, word for word as the 
     expect(points({ pricePer15Cents: 600, monthlyCents: 4800, newInvitations: true, invitationsTakenBack: 2, lowered: 1, loweredFromPer15Cents: 750, lessPerMonthCents: 1200, lessForHostCents: 1141, paying: 3 })).toEqual([
       "*Members pay $48.00 a month for 2 hours* ($6.00 per 15 minutes). Your regular price for 2 hours is $80.00.",
       "New invitations get this price and time.",
-      "2 open invitations are taken back, because they were for the membership as it was. You can invite those people again.",
+      "2 open invitations are taken back, because they were for the membership as it was, and the people are told. You can invite those people again.",
       "1 member pays $7.50 per 15 minutes now. From their next month they will pay $6.00, like new members, for good. Together they will pay $12.00 less a month. After our fee that is about $11.41 less for you. They are told by email.",
       "Nothing changes for your other members: they keep their time, and their price only ever goes down.",
       "A month that is already running, held or being paid for never changes.",
     ]);
-    expect(points({ invitationsTakenBack: 1 })[1]).toBe("1 open invitation is taken back, because they were for the membership as it was. You can invite those people again.");
+    expect(points({ invitationsTakenBack: 1 })[1]).toBe("1 open invitation is taken back, because they were for the membership as it was, and the people are told. You can invite those people again.");
   });
 
   it("members who will pay less: one price said when they all pay the same now, and none when they do not", () => {

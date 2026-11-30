@@ -507,7 +507,7 @@ async function main() {
       const tooDear = changeOf(await get(nora, "/change?on=1&price=2000.00&minutes=6000"));
       const tooDearSaved = await direct({ on: true, priceCents: 200_000, minutes: 6000, mark: "a-made-up-mark" });
       await db.update(schema.hostProfiles).set({ pricePer15Cents: PRICE, topPricePer15Cents: null }).where(eq(schema.hostProfiles.userId, nora.id));
-      check("a price under her regular one that makes a month cost more than the most a month may: refused at the reading and at saving", tooDear?.kind === "cannot_save" && tooDear.problem.startsWith("A month can cost at most $400000.00.") && refusal(tooDearSaved) === "not_valid" && sentence(tooDearSaved) === tooDear.problem && (await norasPrice()) === MEMBER_PRICE, `${tooDear?.kind === "cannot_save" ? tooDear.problem : tooDear?.kind} / ${told(tooDearSaved)}`);
+      check("a price under her regular one that makes a month cost more than the most a month may: refused at the reading and at saving", tooDear?.kind === "cannot_save" && tooDear.problem.startsWith("A month can cost at most $400,000.00.") && refusal(tooDearSaved) === "not_valid" && sentence(tooDearSaved) === tooDear.problem && (await norasPrice()) === MEMBER_PRICE, `${tooDear?.kind === "cannot_save" ? tooDear.problem : tooDear?.kind} / ${told(tooDearSaved)}`);
       // A lower price promises nobody a new place: it can be saved with no room to spare. But only the terms the mark was made for.
       const cheaper = okOf(await get(nora, "/change?on=1&price=7.00&minutes=120"));
       const otherTerms = await direct({ ...saving(cheaper), priceCents: 650 });

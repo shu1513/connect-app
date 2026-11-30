@@ -1,5 +1,5 @@
-import { router } from "expo-router";
-import { useEffect, useState } from "react";
+import { router, useFocusEffect } from "expo-router";
+import { useCallback, useEffect, useState } from "react";
 import { Pressable } from "react-native";
 import { dayOf } from "../../../../src/lib/home/rules";
 import { Calendar } from "@/home/calendar";
@@ -9,7 +9,8 @@ import { useHome } from "@/home/use-home";
 import { takeHostPage } from "@/lib/after-sign-in";
 import { plainWords } from "@/lib/book-rules";
 import { localTime, phoneZone } from "@/lib/home-rules";
-import { useStart } from "@/lib/opening";
+import { forgetHomeWord, useHomeWord } from "@/lib/home-word";
+import { useOpening, useStart } from "@/lib/opening";
 import { pausedWords } from "@/lib/opening-rules";
 import { Button, Card, Heading, Loading, Notice, Page, Problem, Words } from "@/ui/pieces";
 
@@ -27,6 +28,12 @@ export default function HomePlace() {
   // The day the calendar shows; null is today. It is part of the question to the server.
   const [day, setDay] = useState<string | null>(null);
   const { home, problem, pulling, pull, reload, asking, refused } = useHome(day);
+  // Pulling the page down also asks the opening question again: a pause, its lifting and the switches then show
+  // without the app being closed first (plans/61-walk-findings.md).
+  const { refresh: askOpening } = useOpening();
+  // Why the person was sent here, when something was switched off under their finger. Said once: gone when home is left.
+  const sentHere = useHomeWord();
+  useFocusEffect(useCallback(() => () => forgetHomeWord(), []));
 
   // Someone who picked a time on a host's page before signing in is taken back to that page, once.
   useEffect(() => {
@@ -41,9 +48,10 @@ export default function HomePlace() {
   const today = dayOf(new Date(home.serverNow), phoneZone());
   const moving = asking && (day ?? today) !== (home.calendar.day ?? today);
   return (
-    <Page title={home.firstName ? `Hello, ${home.firstName}` : "Hello"} refreshing={pulling} onRefresh={() => void pull()}>
+    <Page title={home.firstName ? `Hello, ${home.firstName}` : "Hello"} refreshing={pulling} onRefresh={() => (void askOpening(), void pull())}>
       {/* What is on the screen is the last answer that came. If a newer one did not come, that is said. */}
       {problem ? <Notice>{problem}</Notice> : null}
+      {sentHere ? <Notice>{sentHere}</Notice> : null}
       {me?.paused ? (
         // Told in the app, in fixed words: that the account is paused, what it can still do, where the reason is, and
         // where to write. The reason itself is not sent to the app (it is typed by a person at Connect).

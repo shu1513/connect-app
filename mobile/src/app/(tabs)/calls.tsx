@@ -92,8 +92,7 @@ function Calls({ list, earlier, further, onPage }: { list: AppCalls; earlier: st
       {list.calls.map((call, index) => (
         <Pressable key={call.id} accessibilityRole="link" accessibilityLabel={`Call with ${call.name}. Open this call.`} onPress={() => router.push({ pathname: "/calls/[id]", params: { id: call.id } })} style={styles.row}>
           <View style={styles.rowMain}>
-            <CallRow call={call} plain alone={index === 0} />
-            {call.status ? <Text style={[styles.small, { color: colors.soft }]}>{call.status}</Text> : null}
+            <CallRow call={call} plain alone={index === 0} status={call.status} />
           </View>
           <Text style={[styles.small, { color: colors.accent }]}>›</Text>
         </Pressable>

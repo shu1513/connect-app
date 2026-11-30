@@ -92,7 +92,7 @@ async function SiteHeader({ bare }: { bare: boolean }) {
             ) : (
               <>
                 <Link href="/login" className={warm.navLink}>
-                  Log in
+                  Sign in
                 </Link>
                 <Link href="/signup" className={warm.signup}>
                   Create an account

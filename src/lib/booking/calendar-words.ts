@@ -14,6 +14,24 @@ export function clockText(minutes: number): string {
   return `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
 }
 
+/**
+ * A time of day as every other time on Connect is written (plans/61-walk-findings.md): 1110 → "6:30 PM",
+ * 0 → "12:00 AM", and the end of a day, 1440 → "midnight". (The forms themselves still take "18:30".)
+ */
+export function clockWords(minutes: number): string {
+  if (minutes === 1440) return "midnight";
+  const hour = Math.floor(minutes / 60);
+  return `${hour % 12 === 0 ? 12 : hour % 12}:${String(minutes % 60).padStart(2, "0")} ${hour < 12 ? "AM" : "PM"}`;
+}
+
+/** The same for a time as a form sends it ("18:30"). As the end of a stretch, "00:00" is midnight. */
+export function typedClockWords(typed: string, end = false): string {
+  const [hour, minute] = typed.split(":").map(Number);
+  const minutes = hour * 60 + minute;
+  if (!Number.isInteger(minutes) || minutes < 0 || minutes > 1440) return typed;
+  return clockWords(end && minutes === 0 ? 1440 : minutes);
+}
+
 export const CALENDAR_WORDS = {
   title: "Your calendar",
   intro: "People can ask you for a call in the hours you set here. Several people may ask for the same time, and you choose who you take.",
@@ -75,7 +93,7 @@ export const CALENDAR_WORDS = {
 } as const;
 
 export const zoneWords = (timeZone: string) => `Times are in your calendar's time zone (${timeZone.replace(/_/g, " ")}). They stay the same for you when the clocks change.`;
-export const hoursLine = (hours: { weekday: number; startMinute: number; endMinute: number }) => `${DAYS[hours.weekday - 1]}, ${clockText(hours.startMinute)} to ${clockText(hours.endMinute)}`;
+export const hoursLine = (hours: { weekday: number; startMinute: number; endMinute: number }) => `${DAYS[hours.weekday - 1]}, ${clockWords(hours.startMinute)} to ${clockWords(hours.endMinute)}`;
 export const noticeChoice = (hours: number) => `${hours / 24} ${hours === 24 ? "day" : "days"}`;
 export const horizonChoice = (weeks: number) => `${weeks} weeks`;
 export const breakChoice = (minutes: number) => `${minutes} minutes`;
@@ -111,7 +129,7 @@ export const CUT_WORDS = {
 } as const;
 
 export const cutChange = (removed: { weekday: number; startMinute: number; endMinute: number }, add: { weekday: number; from: string; to: string; membersOnly?: boolean } | undefined) =>
-  `The change: ${hoursLine(removed)}${add ? ` becomes ${DAYS[add.weekday - 1] ?? "?"}, ${add.from} to ${add.to === "00:00" ? "24:00" : add.to}${add.membersOnly ? " (members only)" : ""}.` : " is removed."}`;
+  `The change: ${hoursLine(removed)}${add ? ` becomes ${DAYS[add.weekday - 1] ?? "?"}, ${typedClockWords(add.from)} to ${typedClockWords(add.to, true)}${add.membersOnly ? " (members only)" : ""}.` : " is removed."}`;
 export const cutNeeded = (needed: number, hoursAfter: number) => `Your members need ${timeWords(needed)} a month from their next payment on. With these hours you offer ${timeWords(hoursAfter)}.`;
 export const cutOwed = (owed: number) =>
   `This month you still owe ${timeWords(owed)}. Months that have already started go on whatever you choose here, so for a while you may owe more than your new hours hold. Nobody loses anything in the middle of a month they paid for.`;

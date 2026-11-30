@@ -979,12 +979,16 @@ export type AppResults = {
   /**
    * The rating, private and final. "given": this person has rated. "open": the stars to choose from, each with the
    * question the app asks once more before it sends it (`send` is the yes, `no` the no). "not_yet": a few minutes
-   * after the booked end. Null when this call is not rated, or no longer.
+   * after the booked end. "too_late": the days to rate it are over. "never": it cannot be rated (the two were not in
+   * it together for long enough, or its record is not clear). Null for a call that was never to be rated: a
+   * cancelled one, or one ended with the earlier button.
    */
   rating:
     | { state: "given"; words: string }
     | { state: "open"; title: string; hint: string; choices: Array<{ stars: number; label: string; sure: string }>; send: string; no: string }
     | { state: "not_yet"; words: string }
+    | { state: "too_late"; words: string }
+    | { state: "never"; words: string }
     | null;
   /** For the host: her private notepad about the customer; null when she may not keep one about them. Never in a customer's answer. */
   note: { title: string; hint: string; text: string | null; max: number; save: string; notSaved: string } | null;
@@ -1003,9 +1007,9 @@ export type AppResults = {
   bookAgain: { label: string; handle: string } | null;
   /** "Write to Maya", on the website's condition and while messages are on for the apps: the app names this call to POST /api/app/conversations. Null otherwise. */
   write: string | null;
-  /** For a call that took place or was ended: the way to the screen with "Report", "Block" and "Neither". */
+  /** For a call that took place or was ended: the way to the screen with "Report", "Block" and "Neither". Null also when the other person's details have been removed. */
   afterEnd: { label: string } | null;
-  /** For a call that has no such screen (a cancelled one): the report form, and blocking the other person, with the question to ask first. */
+  /** For a call that has no such screen (a cancelled one): the report form, and blocking the other person, with the question to ask first. Both null when the other person's details have been removed. */
   report: { label: string } | null;
   block: { label: string; sure: string; yes: string; no: string } | null;
   /** One for each payment of the call. Empty for a free call: then `free` says so. */

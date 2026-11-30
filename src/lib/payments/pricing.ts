@@ -7,6 +7,7 @@
  *
  * All money is in whole cents. All time is in whole seconds.
  */
+import { moneyText } from "@/lib/format";
 
 /** The fee settings a call is created with. Fixed for the life of that call. */
 export type FeeTerms = {
@@ -47,8 +48,8 @@ export const STRIPE_MAX_CHARGE_CENTS = 99_999_999;
  */
 export function hostPriceProblem(pricePer15Cents: number, topPricePer15Cents: number = MAX_PRICE_PER_15_CENTS): string | null {
   if (!Number.isInteger(pricePer15Cents) || pricePer15Cents < 0) return "The price must be a whole number of cents.";
-  if (pricePer15Cents < MIN_PRICE_PER_15_CENTS) return `Your price must be at least $${(MIN_PRICE_PER_15_CENTS / 100).toFixed(2)} per 15 minutes.`;
-  if (pricePer15Cents > topPricePer15Cents) return `Your price can be at most $${(topPricePer15Cents / 100).toFixed(2)} per 15 minutes.`;
+  if (pricePer15Cents < MIN_PRICE_PER_15_CENTS) return `Your price must be at least ${moneyText(MIN_PRICE_PER_15_CENTS)} per 15 minutes.`;
+  if (pricePer15Cents > topPricePer15Cents) return `Your price can be at most ${moneyText(topPricePer15Cents)} per 15 minutes.`;
   return null;
 }
 
@@ -61,9 +62,9 @@ export function topPriceOf(host: { topPricePer15Cents: number | null } | null | 
 export function topPriceProblem(topPricePer15Cents: number): string | null {
   if (!Number.isInteger(topPricePer15Cents)) return "Type the top price in dollars, for example 2000 or 1500.50.";
   if (topPricePer15Cents <= MAX_PRICE_PER_15_CENTS) {
-    return `Every host can already charge up to $${(MAX_PRICE_PER_15_CENTS / 100).toFixed(2)} per 15 minutes, so a top price of a host's own must be more than that.`;
+    return `Every host can already charge up to ${moneyText(MAX_PRICE_PER_15_CENTS)} per 15 minutes, so a top price of a host's own must be more than that.`;
   }
-  if (topPricePer15Cents > HIGHEST_TOP_PRICE_PER_15_CENTS) return `The highest top price a host can be given is $${(HIGHEST_TOP_PRICE_PER_15_CENTS / 100).toFixed(2)} per 15 minutes.`;
+  if (topPricePer15Cents > HIGHEST_TOP_PRICE_PER_15_CENTS) return `The highest top price a host can be given is ${moneyText(HIGHEST_TOP_PRICE_PER_15_CENTS)} per 15 minutes.`;
   return null;
 }
 /** Our charge for one collection of earnings by a host. Covers Stripe's payout charge. */

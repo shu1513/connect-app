@@ -153,7 +153,7 @@ export const HOST_WORDS = {
       ` (${formatMoney(input.pricePer15Cents)} per 15 minutes).${input.regularMonthCents === null ? "" : ` Your regular price for ${timeWords(input.minutes)} is ${formatMoney(input.regularMonthCents)}.`}`,
     ],
     ...(input.newInvitations ? [["New invitations get this price and time."]] : []),
-    ...(input.invitationsTakenBack > 0 ? [[`${people(input.invitationsTakenBack, "open invitation is", "open invitations are")} taken back, because they were for the membership as it was. You can invite those people again.`]] : []),
+    ...(input.invitationsTakenBack > 0 ? [[`${people(input.invitationsTakenBack, "open invitation is", "open invitations are")} taken back, because they were for the membership as it was, and the people are told. You can invite those people again.`]] : []),
     ...(input.lowered > 0
       ? [
           [

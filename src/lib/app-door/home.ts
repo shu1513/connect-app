@@ -68,7 +68,7 @@ export async function homeFor(person: { id: string; name: string; paused: boolea
     hosting: home.hosts ? { page: home.ownProfile?.status === "approved" && !home.ownProfile.hidden ? home.ownProfile.handle : null } : null,
     calls: home.listed.map(callFor),
     next: home.next ? { id: home.next.id, opensAt: roomOpensAt(home.next).toISOString(), notPaid: notPaidYet(home.paymentsOf.get(home.next.id) ?? []) } : null,
-    noCall: home.next ? null : noCallWords(home.followed.length === 0 && home.requests.length === 0),
+    noCall: home.next ? null : noCallWords(home.followed.length === 0 && home.requests.length === 0, person.paused),
     calendar: {
       shown: home.hasCalls || home.toAnswer.length > 0,
       day: home.day,

@@ -29,8 +29,9 @@ describe("a host's calendar, as the website and the app both say it", () => {
 
   it("the sentences the page writes around a value: the pieces are in its source", () => {
     expect(zoneWords("America/New_York")).toBe("Times are in your calendar's time zone (America/New York). They stay the same for you when the clocks change.");
-    for (const piece of ["Times are in your calendar's time zone (", "). They stay the same for you when the clocks change.", "{DAYS[h.weekday - 1]}, {clockText(h.startMinute)} to {clockText(h.endMinute)}", '{hours / 24} {hours === 24 ? "day" : "days"}', "{weeks} weeks", "{minutes} minutes"]) expect(page).toContain(piece);
-    expect(hoursLine({ weekday: 1, startMinute: 1110, endMinute: 1440 })).toBe("Monday, 18:30 to 24:00");
+    for (const piece of ["Times are in your calendar's time zone (", "). They stay the same for you when the clocks change.", "{hoursLine(h)}", '{hours / 24} {hours === 24 ? "day" : "days"}', "{weeks} weeks", "{minutes} minutes"]) expect(page).toContain(piece);
+    expect(hoursLine({ weekday: 1, startMinute: 1110, endMinute: 1440 })).toBe("Monday, 6:30 PM to midnight");
+    expect(hoursLine({ weekday: 1, startMinute: 0, endMinute: 725 })).toBe("Monday, 12:00 AM to 12:05 PM");
     expect(clockText(65)).toBe("01:05");
     expect([noticeChoice(24), noticeChoice(48), horizonChoice(4), breakChoice(2)]).toEqual(["1 day", "2 days", "4 weeks", "2 minutes"]);
     expect(ownLine({ from: "A", to: "B", hostName: "Maya", waiting: true, freeAgain: "C" })).toBe("A to B: your request to Maya, waiting for an answer. You can be booked again from C.");
@@ -44,8 +45,8 @@ describe("a host's calendar, as the website and the app both say it", () => {
     for (const sentence of after) expect(cut).toContain(sentence);
     expect(cut).toContain(`← ${back}`);
     expect(cut).toContain(`/> ${less}`);
-    expect(cutChange({ weekday: 2, startMinute: 600, endMinute: 720 }, undefined)).toBe("The change: Tuesday, 10:00 to 12:00 is removed.");
-    expect(cutChange({ weekday: 2, startMinute: 600, endMinute: 720 }, { weekday: 3, from: "10:00", to: "00:00", membersOnly: true })).toBe("The change: Tuesday, 10:00 to 12:00 becomes Wednesday, 10:00 to 24:00 (members only).");
+    expect(cutChange({ weekday: 2, startMinute: 600, endMinute: 720 }, undefined)).toBe("The change: Tuesday, 10:00 AM to 12:00 PM is removed.");
+    expect(cutChange({ weekday: 2, startMinute: 600, endMinute: 720 }, { weekday: 3, from: "10:00", to: "00:00", membersOnly: true })).toBe("The change: Tuesday, 10:00 AM to 12:00 PM becomes Wednesday, 10:00 AM to midnight (members only).");
     expect(cutNeeded(120, 60)).toBe("Your members need 2 hours a month from their next payment on. With these hours you offer 1 hour.");
     expect(cutOwed(90)).toContain("This month you still owe 1 hour 30 minutes. Months that have already started go on whatever you choose here");
     expect(cutInvitations(1, "Ben")).toBe("1 open invitation no longer fits and is taken back: Ben. They are told. Invitations give way before members.");

@@ -17,6 +17,7 @@ import { instantOffer } from "@/lib/booking/bookings";
 import { isAvailableNow } from "@/lib/booking/now-rules";
 import { SETTLE_SECONDS } from "@/lib/calls";
 import { publicProfile } from "@/lib/profiles/profiles";
+import { isBlockedEitherWay } from "@/lib/safety/block-check";
 import { FOLLOW, followsAfterCall, inListOrder } from "./rules";
 
 /** A problem the person can understand. Its message is safe to show them. */
@@ -71,11 +72,14 @@ export async function dropWaiting(tx: Pick<typeof db, "update">, followerId: str
     .where(and(eq(schema.emailOutbox.kind, "follow"), inArray(schema.emailOutbox.status, ["queued", "sending"]), or(...keys.map((key) => like(schema.emailOutbox.dedupeKey, key)))));
 }
 
+/** Said to someone the host has blocked who presses "Follow". It does not say why. */
+export const FOLLOW_REFUSED = "You cannot follow this host.";
+
 /**
  * A person follows the host whose page has this handle. The page must be open to everyone, so a
- * page that cannot be opened and one that does not exist give the same answer. Someone the host
- * has blocked can follow like anyone else: it stays quiet (see `followedHosts`), because a
- * refusal would tell them.
+ * page that cannot be opened and one that does not exist give the same answer. A block between
+ * the two, whoever made it, refuses the follow (plans/61-walk-findings.md): their own block with
+ * the way to undo it, the host's with a plain sentence that does not say "blocked".
  */
 export async function follow(input: { followerId: string; handle: string; now: Date }): Promise<{ hostId: string; displayName: string }> {
   const { followerId, now } = input;
@@ -92,6 +96,8 @@ export async function follow(input: { followerId: string; handle: string; now: D
       .from(schema.blocks)
       .where(and(eq(schema.blocks.blockerId, followerId), eq(schema.blocks.blockedId, profile.userId)));
     if (mine) throw new FollowError("You have blocked this person. To follow them, unblock them on your account page first.");
+    // The host's block of this person refuses it too. (A follow that began before the block stays, quietly: see `followedHosts`.)
+    if (await isBlockedEitherWay(followerId, profile.userId, tx)) throw new FollowError(FOLLOW_REFUSED);
     const [line] = await tx.select().from(schema.follows).where(pair(followerId, profile.userId));
     if (line && !line.unfollowedAt) return;
     if ((await listed(tx, followerId)) >= FOLLOW.limit) throw new FollowError(`You can follow at most ${FOLLOW.limit} hosts. Unfollow one first.`);

@@ -278,7 +278,7 @@ function OneMembership({ id }: { id: string }) {
       </Page>
     );
   }
-  if (!page) return problem ? <Problem words={problem} onRetry={() => void read()} /> : <Loading />;
+  if (!page) return problem ? <Problem words={problem} onRetry={() => void read()} onBack={back} /> : <Loading />;
   const { cancel, offer, pay, check, join, resume, keep, book, renewal } = page;
   const agree = join ?? resume;
   const ticked = agree !== null && agreedTo !== null && agreedTo === agreedFor(agree);
@@ -287,7 +287,7 @@ function OneMembership({ id }: { id: string }) {
   return (
     <Page refreshing={pulling} onRefresh={() => void pull()} said={unsure ? page.notKnown : (said?.words ?? null)}>
       <BackLink onBack={back} />
-      <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>
+      <Text accessibilityRole="header" maxFontSizeMultiplier={1.5} style={[styles.title, { color: colors.text }]}>
         {page.title}
       </Text>
       {problem ? <Notice>{problem}</Notice> : null}

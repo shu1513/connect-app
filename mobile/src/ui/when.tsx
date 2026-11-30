@@ -1,7 +1,7 @@
 import DateTimePicker, { DateTimePickerAndroid } from "@react-native-community/datetimepicker";
 import { useState } from "react";
 import { Platform, View } from "react-native";
-import { clockDate, clockOf, dayWithClock, stampDate, stampOf, stampWords } from "@/lib/calendar-rules";
+import { clockDate, clockOf, clockRead, dayWithClock, stampDate, stampOf, stampWords } from "@/lib/calendar-rules";
 import { Button, Words } from "./pieces";
 
 /**
@@ -24,7 +24,7 @@ export function WhenField({ label, kind, value, onChange, disabled = false }: { 
     setSeen(value);
     if (!value) setDraft(null);
   }
-  const shown = kind === "clock" ? value : stampWords(value);
+  const shown = kind === "clock" ? clockRead(value) : stampWords(value);
   const start = () => (kind === "clock" ? clockDate(value) : stampDate(value));
   const written = (chosen: Date) => (kind === "clock" ? clockOf(chosen) : stampOf(chosen));
 
@@ -37,7 +37,7 @@ export function WhenField({ label, kind, value, onChange, disabled = false }: { 
       DateTimePickerAndroid.open({
         value: start(),
         mode: "time",
-        is24Hour: true,
+        is24Hour: false,
         timeZoneName: "UTC",
         onValueChange: (_event, chosen) => onChange(written(day ? dayWithClock(day, chosen) : chosen)),
       });
@@ -66,7 +66,7 @@ export function WhenField({ label, kind, value, onChange, disabled = false }: { 
           />
         </>
       ) : (
-        <Button label={shown ? `Change (${label.toLowerCase()})` : `Choose (${label.toLowerCase()})`} kind="plain" disabled={disabled} onPress={choose} />
+        <Button label={`${shown ? "Change" : "Choose"}: ${label}`} kind="plain" disabled={disabled} onPress={choose} />
       )}
     </View>
   );

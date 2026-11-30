@@ -20,6 +20,8 @@ export const NOW_WORDS = {
   intro: `For calls right away, outside your calendar. People on your page see "Available now" and can ask for a call that starts a minute after you accept. You have ${NOW.answerMinutes} minutes to answer each request. You are charged nothing; the customer pays for the time you are both in the call.`,
   /** In place of the switch, for a host who cannot be booked at all yet, or cannot be paid yet. */
   notApproved: "To be available now, your profile must be approved and your calendar set up (at least one call length and some hours).",
+  /** Said to a host who presses the switch while a call of hers is under way: nobody could be offered "Call now" then (plans/61-walk-findings.md). */
+  callUnderWay: "You have a call under way. You can be available now when it is over.",
   noPayout: (where: Where) => (where === "app" ? "Finish your payout setup before you can be available now." : "Finish your payout setup on the Hosting page first."),
   onHeading: "You are available now",
   forAnother: (seconds: number) => `For another ${Math.floor(seconds / 60)} min ${seconds % 60} s. `,

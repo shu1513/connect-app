@@ -379,7 +379,7 @@ export default async function HostPage(props: PageProps<"/host">) {
                 Connect your TikTok
               </button>
               <p className="mt-1 text-sm opacity-70">
-                For TikTok there is no code: you log in at TikTok, and your account is confirmed at once. We never see your
+                For TikTok there is no code: you sign in at TikTok, and your account is confirmed at once. We never see your
                 TikTok password.
               </p>
             </form>
@@ -390,7 +390,7 @@ export default async function HostPage(props: PageProps<"/host">) {
                 Connect your Instagram
               </button>
               <p className="mt-1 text-sm opacity-70">
-                A way to confirm your Instagram account without a code: log in at Meta and share the account with us. It works for
+                A way to confirm your Instagram account without a code: sign in at Meta and share the account with us. It works for
                 Creator and Business accounts. Meta will ask you to pick a business portfolio and the account to share; share only
                 the one for your page. Meta&apos;s screen says we can &quot;access profile and posts&quot;; we read the account&apos;s number
                 and name and nothing else. We never see your password.
@@ -499,7 +499,7 @@ export default async function HostPage(props: PageProps<"/host">) {
                 longer). You have one photo at a time, and {PHOTO.triesPerDay} tries in 24 hours. Of a picture you upload, the middle is
                 shown, in a circle. When you ask another host for a call, they see this photo beside your name.
                 {Boolean(checkSettings.instagram) && " On Instagram it works for Creator and Business accounts."}
-                {tiktokOn && " For TikTok you log in at TikTok once more: that is how we get the picture. Your account on this page is not changed by it."}
+                {tiktokOn && " For TikTok you sign in at TikTok once more: that is how we get the picture. Your account on this page is not changed by it."}
               </p>
               <div className="mt-3 flex items-center gap-4">
                 <HostPhoto photoId={photoState.photo?.id ?? null} name={profile.displayName} />

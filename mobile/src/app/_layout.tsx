@@ -1,12 +1,14 @@
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
-import { useColorScheme } from "react-native";
+import { Linking, useColorScheme } from "react-native";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import { useCardReturns } from "@/lib/card";
+import { PLATFORM, STORE_PAGE } from "@/lib/config";
 import { deletionOn } from "@/lib/delete-rules";
 import { NowProvider } from "@/lib/now";
 import { OpeningProvider, useOpening } from "@/lib/opening";
+import { notInStoreYet, storeName } from "@/lib/opening-rules";
 import { makeChannels, useTouchedNotices } from "@/lib/phone-notices";
 import { whereFor } from "@/lib/where-rules";
 import { Loading, Problem } from "@/ui/pieces";
@@ -123,7 +125,17 @@ function Opened() {
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.page }}>
       {opening.kind === "asking" ? <Loading words="Opening Connect…" /> : null}
       {opening.kind === "unreachable" ? <Problem words={opening.message} onRetry={askAgain} /> : null}
-      {opening.kind === "update" ? <Problem words={opening.message} /> : null}
+      {/* With a store page built in: a button that opens it. While the app is in no store: one sentence that says the
+          new version is not there yet (plans/61-walk-findings.md). "Try again" asks the server once more, so an app left
+          open here carries on as soon as it may. */}
+      {opening.kind === "update" ? (
+        <Problem
+          words={opening.message}
+          more={STORE_PAGE ? undefined : notInStoreYet(PLATFORM)}
+          also={STORE_PAGE ? { label: `Open ${storeName(PLATFORM)}`, onPress: () => void Linking.openURL(STORE_PAGE).catch(() => {}) } : undefined}
+          onRetry={askAgain}
+        />
+      ) : null}
     </SafeAreaView>
   );
 }

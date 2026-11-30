@@ -33,7 +33,7 @@ import {
   type HoursInput,
   type MemberChoice,
 } from "@/lib/booking/calendar";
-import { keepTime, keptTimesOfHost, peopleToKeepFor, removeKeptTime } from "@/lib/booking/kept-times";
+import { keepTime, keptIntroWords, keptTimesOfHost, peopleToKeepFor, removeKeptTime } from "@/lib/booking/kept-times";
 import { KEPT_WORDS } from "@/lib/booking/kept-words";
 import {
   breakChoice,
@@ -130,7 +130,7 @@ export async function calendarFor(person: Host, position: AppMemberships, now: D
     },
     kept: {
       title: KEPT_WORDS.title,
-      words: KEPT_WORDS.words,
+      words: await keptIntroWords(person.id),
       none: keepFor.length === 0 ? KEPT_WORDS.noPeople : null,
       people: keepFor.map((one) => ({ key: personKey(person.id, one.userId), name: one.name })),
       labels: { person: KEPT_WORDS.person, start: KEPT_WORDS.start(zone), length: KEPT_WORDS.length, keep: KEPT_WORDS.keep, remove: KEPT_WORDS.remove },

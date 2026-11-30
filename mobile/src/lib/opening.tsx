@@ -8,7 +8,8 @@ import type { AppStart } from "../../../src/lib/app-door/types";
 import { ask } from "./api";
 import type { Answer } from "./api-rules";
 import { RENEW_LOOK_MS, renewSignIn, signOut, startLeaving } from "./auth";
-import { isStart, openingAfter, signedOut, withDetails, type Opening } from "./opening-rules";
+import { forFront, keepForFront } from "./delete-rules";
+import { isStart, openingAfter, signedOut, SIGNED_OUT_HERE, withDetails, type Opening } from "./opening-rules";
 import { syncPhone } from "./phone-notices";
 import { forgetPhotos } from "./photos";
 import { whereFor } from "./where-rules";
@@ -49,6 +50,10 @@ export function OpeningProvider({ children }: { children: ReactNode }) {
       if (answer.ok && isStart(answer.data)) {
         const now = answer.data.me?.id ?? null;
         if (who.current !== undefined && who.current !== now) forgetPhotos();
+        // Somebody was signed in here, and the server now says nobody is, without "Sign out" having been pressed on this
+        // phone (pressing it clears `who` first): the first screen says so, unless it already has a sentence to say
+        // (plans/61-walk-findings.md).
+        if (who.current && now === null && forFront() === null) keepForFront(SIGNED_OUT_HERE);
         who.current = now;
         // This phone's registration for notifications follows who is signed in and at home in the app: registered
         // for them, ended for whoever was there before (plans/45-phone-apps/12-notifications.md, decision 8).

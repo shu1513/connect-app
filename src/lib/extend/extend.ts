@@ -37,6 +37,7 @@ import { isBlockedEitherWay } from "@/lib/safety/block-check";
 import { switches } from "@/lib/safety/switches";
 import { PASSED_OVER, takenUntil } from "@/lib/booking/rules";
 import { askWindow, canStillAccept, extensionPriceCents, MAX_REQUESTS_PER_CALL, minutesProblem, minutesThatFit } from "./rules";
+import { moneyText } from "@/lib/format";
 
 type Reader = Pick<typeof db, "select">;
 
@@ -161,7 +162,7 @@ export class WayChanged extends ExtendError {
   constructor(readonly way: Way) {
     super(
       way.paidFrom === "card"
-        ? "Your membership time no longer covers this. It would be paid by card: $" + (way.priceCents / 100).toFixed(2) + ". Nothing was asked yet; press again if you want it."
+        ? "Your membership time no longer covers this. It would be paid by card: " + moneyText(way.priceCents) + ". Nothing was asked yet; press again if you want it."
         : "This can now be paid from your membership instead of your card. Nothing was asked yet; press again if you want it.",
     );
   }

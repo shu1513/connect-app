@@ -19,6 +19,7 @@ import { averageFor } from "@/lib/ratings/ratings";
 import { averageText, type ShownAverage } from "@/lib/ratings/rules";
 import { blockedBy } from "@/lib/safety/blocks";
 import { identityState } from "@/lib/safety/identity";
+import { SUPPORT_EMAIL } from "@/lib/terms";
 import { timeZones } from "@/lib/time-zones";
 import { hasProfile } from "./hosting";
 import type { AppAccount, AppHostingPhoto } from "./types";
@@ -39,14 +40,15 @@ export async function accountFor(person: { id: string; name: string; email: stri
   return {
     details: {
       title: ACCOUNT_WORDS.detailsTitle,
-      email: emailWords(person.email),
+      email: emailWords(person.email, SUPPORT_EMAIL),
       name: { label: ACCOUNT_WORDS.name, value: person.name, min: ACCOUNT_LIMITS.nameMin, max: ACCOUNT_LIMITS.nameMax },
       zone: { label: ACCOUNT_WORDS.zone, saved: person.timeZone, zones: timeZones() },
       save: ACCOUNT_WORDS.save,
     },
     // A host's photo is on the Hosting screens; anyone else's is here.
     photo: host ? { title: PHOTO_WORDS.title, onHosting: PHOTO_WORDS.onHosting, own: null, open: null } : await ownPhotoOf(person),
-    ratings: { title: ACCOUNT_WORDS.ratingsTitle, words: ACCOUNT_WORDS.ratings, lines: [ratingLine(ACCOUNT_WORDS.asHost, asHost), ratingLine(ACCOUNT_WORDS.asCustomer, asCustomer)] },
+    // The host's line only for someone with a host profile (plans/61-walk-findings.md).
+    ratings: { title: ACCOUNT_WORDS.ratingsTitle, words: ACCOUNT_WORDS.ratings, lines: [...(host ? [ratingLine(ACCOUNT_WORDS.asHost, asHost)] : []), ratingLine(ACCOUNT_WORDS.asCustomer, asCustomer)] },
     identity: {
       title: ACCOUNT_WORDS.idTitle,
       confirmed: identity.passed,
@@ -78,7 +80,7 @@ export async function accountFor(person: { id: string; name: string; email: stri
       list: blocked.map(({ id, name }) => ({ id, name })),
       unblock: ACCOUNT_WORDS.unblock,
     },
-    close: ACCOUNT_WORDS.close,
+    close: ACCOUNT_WORDS.close(SUPPORT_EMAIL),
   };
 }
 

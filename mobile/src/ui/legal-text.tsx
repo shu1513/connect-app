@@ -61,7 +61,7 @@ export function LegalText({ blocks }: { blocks: AppLegalBlock[] }) {
         if (block.t === "heading") {
           // Every heading is drawn, the document's own title too: nothing of a legal text is left out here.
           return (
-            <Text key={index} accessibilityRole="header" style={[block.level === 3 ? styles.part : styles.section, { color: colors.text }]}>
+            <Text key={index} accessibilityRole="header" maxFontSizeMultiplier={1.5} style={[block.level === 3 ? styles.part : styles.section, { color: colors.text }]}>
               <Inline parts={block.c} />
             </Text>
           );

@@ -327,7 +327,7 @@ function OneRequest({ id }: { id: string }) {
       </Page>
     );
   }
-  if (!page) return problem ? <Problem words={problem} onRetry={() => void look(true)} /> : <Loading />;
+  if (!page) return problem ? <Problem words={problem} onRetry={() => void look(true)} onBack={back} /> : <Loading />;
   // "Check again" belongs to a request that still stands at its card step.
   const mayCheck = unchecked && page.card !== null;
   const takeBackLabel = page.takeBack;
@@ -345,7 +345,7 @@ function OneRequest({ id }: { id: string }) {
   return (
     <Page refreshing={pulling} onRefresh={() => void pull()}>
       <BackLink onBack={back} />
-      <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>
+      <Text accessibilityRole="header" maxFontSizeMultiplier={1.5} style={[styles.title, { color: colors.text }]}>
         {page.title}
       </Text>
       {problem ? <Notice>{problem}</Notice> : null}

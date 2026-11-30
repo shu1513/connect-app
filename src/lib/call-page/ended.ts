@@ -111,7 +111,7 @@ export async function endedScreenFor(userId: string, callId: string, now: Date, 
     what: END_WORDS.what,
     report: { label: REPORT_WORDS.reportPerson(otherName), what: END_WORDS.reportWhat(otherName), money: reportMoney },
     // A block that stands can be made again: that tries once more to cancel the calls still to come, and is safe.
-    block: { label: blockDone ? END_WORDS.blockAgain(otherName) : BLOCK_WORDS.label(otherName), what: blockDone ? END_WORDS.blockAgainWhat(otherName) : END_WORDS.blockWhat(otherName, forApp), done: blockDone, doneWords: END_WORDS.blocked(otherName) },
+    block: { label: blockDone ? END_WORDS.blockAgain(otherName) : BLOCK_WORDS.label(otherName), what: blockDone ? END_WORDS.blockAgainWhat(otherName) : END_WORDS.blockWhat(otherName, forApp, role === "host" ? "customer" : "host"), done: blockDone, doneWords: END_WORDS.blocked(otherName) },
     neither: { label: END_WORDS.neither, what: END_WORDS.neitherWhat(otherName) },
     rate,
   };

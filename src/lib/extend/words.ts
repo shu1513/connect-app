@@ -6,8 +6,9 @@
  * the one reckoning is the price of the extra minutes, by the one rule for it (rules.ts).
  */
 import { extensionPriceCents, MAX_EXTENSION_MINUTES, MIN_EXTENSION_MINUTES } from "./rules";
+import { moneyText } from "@/lib/format";
 
-const dollars = (cents: number) => `$${(cents / 100).toFixed(2)}`;
+const dollars = moneyText;
 
 /** What the customer may add right now, as the server says it: how many minutes fit, the call's price, and for a member's call how many minutes the membership covers. */
 export type MoreTimeChoices = { fits: number; pricePer15Cents: number; membershipCovers?: number };

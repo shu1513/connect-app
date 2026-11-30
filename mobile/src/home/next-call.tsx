@@ -2,7 +2,7 @@ import { router } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import type { AppCall, AppHome } from "../../../src/lib/app-door/types";
-import { agoWords, clockWords, countdownWords, localTime } from "@/lib/home-rules";
+import { countdownWords, localTime, startLine } from "@/lib/home-rules";
 import { Photo } from "@/ui/photo";
 import { Button } from "@/ui/pieces";
 import { type, useColors } from "@/ui/theme";
@@ -37,7 +37,9 @@ export function NextCall({ call, next, serverNow, onDue }: { call: AppCall; next
   const endsAt = Date.parse(call.endsAt);
   // The room should be open by now and the server has not said so yet, or the call's booked end has
   // passed: the server is asked once for each, for this answer.
-  const due = now >= endsAt ? "ended" : !call.open && now >= opensAt ? "opened" : null;
+  // Also once when the phone's count has reached the booked start while this answer is from before it: only the
+  // server's own time says that the start has come (plans/61-walk-findings.md).
+  const due = now >= endsAt ? "ended" : !call.open && now >= opensAt ? "opened" : call.open && now >= startsAt && drawnAt < startsAt ? "started" : null;
   const asked = useRef<string | null>(null);
   useEffect(() => {
     if (!due) return;
@@ -48,7 +50,6 @@ export function NextCall({ call, next, serverNow, onDue }: { call: AppCall; next
   }, [due, call.id, serverNow, onDue]);
 
   const words = countdownWords((opensAt - now) / 1000);
-  const untilStart = (startsAt - now) / 1000;
   const earlyMinutes = Math.round((startsAt - opensAt) / 60_000);
   return (
     <View style={[styles.card, { backgroundColor: call.open ? colors.notice : colors.surface, borderColor: call.open ? colors.noticeLine : colors.line }]}>
@@ -73,7 +74,7 @@ export function NextCall({ call, next, serverNow, onDue }: { call: AppCall; next
       ) : call.open ? (
         <View>
           <Text style={[styles.open, { color: colors.text }]}>The room is open</Text>
-          <Text style={[styles.small, { color: colors.soft }]}>{untilStart > 0 ? `The call starts in ${clockWords(untilStart)}.` : `The booked start was ${agoWords(-untilStart)}.`}</Text>
+          <Text style={[styles.small, { color: colors.soft }]}>{startLine(startsAt, drawnAt, now)}</Text>
           {next.notPaid ? <Text style={[styles.small, { color: colors.soft }]}>This call is waiting for its payment.</Text> : null}
         </View>
       ) : (

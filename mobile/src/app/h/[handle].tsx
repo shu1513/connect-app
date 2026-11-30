@@ -32,10 +32,15 @@ export default function HostPage() {
   return <OneHostPage key={handle} handle={handle} />;
 }
 
+/** Said at the top of a host's page to a paused person, who may look but not follow or ask. */
+const PAUSED_HERE = "Your account is paused. You can look at this page, but you cannot follow a host or ask for a call.";
+
 function OneHostPage({ handle }: { handle: string }) {
   const colors = useColors();
   const { opening, refresh: askOpening } = useOpening();
   const signedIn = opening.kind === "ready" && opening.start.me !== null;
+  // A paused person may look, and is refused when they follow or ask: that is said at the top of the page (plans/61-walk-findings.md).
+  const paused = opening.kind === "ready" && opening.start.me?.paused === true;
   const [page, setPage] = useState<AppHostPage | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [gone, setGone] = useState(false);
@@ -112,6 +117,8 @@ function OneHostPage({ handle }: { handle: string }) {
     useCallback(() => {
       setClock(Date.now());
       void load();
+      // Also who is looking: a pause found out on the asking screen, or lifted meanwhile, shows in the line at the top.
+      void askOpening();
       const listener = AppState.addEventListener("change", (state) => {
         if (state === "active") {
           setClock(Date.now());
@@ -126,7 +133,7 @@ function OneHostPage({ handle }: { handle: string }) {
         listener.remove();
         clearInterval(timer);
       };
-    }, [load]),
+    }, [load, askOpening]),
   );
 
   async function pull() {
@@ -182,7 +189,7 @@ function OneHostPage({ handle }: { handle: string }) {
       </Page>
     );
   }
-  if (!page) return problem ? <Problem words={problem} onRetry={() => void load()} /> : <Loading />;
+  if (!page) return problem ? <Problem words={problem} onRetry={() => void load()} onBack={back} /> : <Loading />;
   const membership = page.membership;
   const member = membership?.member ?? null;
   /** The viewer's own membership with this host, on its own screen: the invitation, the card step, paying, cancelling, the receipts. */
@@ -196,7 +203,7 @@ function OneHostPage({ handle }: { handle: string }) {
         <View style={styles.head}>
           <Photo photoId={page.photoId} name={page.name} />
           <View style={styles.headWords}>
-            <Text accessibilityRole="header" style={[styles.name, { color: colors.text }]}>
+            <Text accessibilityRole="header" maxFontSizeMultiplier={1.5} style={[styles.name, { color: colors.text }]}>
               {page.name}
             </Text>
             <Text style={[styles.small, { color: colors.soft }]}>@{page.handle}</Text>
@@ -205,6 +212,7 @@ function OneHostPage({ handle }: { handle: string }) {
           </View>
         </View>
 
+        {paused && !page.own ? <Notice>{PAUSED_HERE}</Notice> : null}
         {problem ? <Notice>{problem}</Notice> : null}
         {notice ? <Notice>{notice}</Notice> : null}
         {page.own ? <Words soft>This is your own page, as others see it.</Words> : null}
@@ -353,7 +361,7 @@ function Lengths({ lengths, chosen, onChoose }: { lengths: AppHostPage["ask"]["l
             <Pressable
               key={one.minutes}
               accessibilityRole="radio"
-              accessibilityState={{ selected: on }}
+              accessibilityState={{ selected: on, checked: on }}
               accessibilityLabel={one.words}
               onPress={() => onChoose(one.minutes)}
               style={[styles.length, on ? { backgroundColor: colors.text, borderColor: colors.text } : { borderColor: colors.edge }]}

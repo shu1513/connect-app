@@ -149,6 +149,8 @@ export default function AccountPlace() {
         // Not while a step is under way: its own reading must be the newest, so that it is the one that counts.
         if (busy) return;
         setPulling(true);
+        // The opening question too: the pause notice and the "Delete my account" link follow it (plans/61-walk-findings.md).
+        void askOpening();
         void read().finally(() => setPulling(false));
       }}
     >
