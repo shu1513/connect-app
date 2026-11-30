@@ -76,6 +76,8 @@ function plain(path: string, options: { body?: unknown; raw?: { bytes: Buffer; k
   return new Promise((resolve, reject) => {
     const request = http.request(url, { method: payload !== undefined ? "POST" : "GET", headers }, (response) => {
       const chunks: Buffer[] = [];
+      // An answer that breaks off after its first lines fails this request: the run then stops in the usual way, and tidies up.
+      response.on("error", reject);
       response.on("data", (chunk: Buffer) => chunks.push(chunk));
       response.on("end", () => {
         const text = Buffer.concat(chunks).toString("utf8");
@@ -146,6 +148,7 @@ function postForm(path: string, fields: Record<string, string>, jar: Jar): Promi
   const headers = { origin: BASE, "sec-fetch-site": "same-origin", "sec-fetch-mode": "navigate", "sec-fetch-dest": "document", cookie: asCookie(jar), "content-type": `multipart/form-data; boundary=${boundary}`, "content-length": String(body.length) };
   return new Promise((resolve, reject) => {
     const request = http.request(new URL(`${BASE}${path}`), { method: "POST", headers }, (response) => {
+      response.on("error", reject);
       response.resume();
       response.on("end", () => resolve({ status: response.statusCode ?? 0, to: String(response.headers.location ?? "") }));
     });
@@ -246,6 +249,8 @@ async function main() {
       if (!link) await pause(200);
     }
     if (!link) throw new Error(`No confirmation email for ${person.email}`);
+    // The link carries a secret: it is only ever opened on the app this script was pointed at.
+    if (new URL(link).origin !== new URL(BASE).origin) throw new Error(`The confirmation link leads to ${new URL(link).origin}, not to ${BASE}. Start the app with its own address set to ${BASE}.`);
     await asBrowser(link, { jar: new Map() });
     const [row] = await db.select().from(schema.user).where(eq(schema.user.email, person.email));
     made.push(row.id);
@@ -346,7 +351,8 @@ async function main() {
       const [born] = await db.select().from(schema.siteSwitches).where(eq(schema.siteSwitches.id, 1));
       check("with no switch ever saved, and in a row the database makes by itself, deleting is off", none.accountDeletion === false && born.accountDeletion === false);
       await switchesBack();
-      await setSwitches({ accountDeletion: false });
+      // (The oldest allowed version is cleared for the run: this tool asks as version 1.0.0, and a higher floor would refuse every address before the switch is looked at.)
+      await setSwitches({ accountDeletion: false, appOldestVersion: "" });
       const start = await startOf(ben);
       const reading = await get(ben);
       const pressed = await right(ben);
@@ -358,7 +364,7 @@ async function main() {
 
     // ----------------------------------------------------------------------
     console.log("\n2. On: who gets in, and each refusal");
-    await setSwitches({ accountDeletion: true });
+    await setSwitches({ accountDeletion: true, appOldestVersion: "" });
     {
       const start = await startOf(ben);
       const account = (await asBrowser("/account", { jar: ben.web })).text;
@@ -738,6 +744,25 @@ async function main() {
         const month = await monthOf(monthId);
         return [month.freeCents, month.setAsideCents, month.usedCents, month.expiredCents, month.toPayBackCents, month.paidBackCents].join("/");
       };
+      // A paid month that runs, with nothing used and no dispute: the deletion ends the membership the ordinary way, and
+      // exactly what was not used (here the whole month) is owed back to the card, once.
+      const ivy = await newPerson("ivy");
+      const ivys = await member(ivy);
+      await C.takeNow(ivys.monthId, new Date());
+      const ivyBefore = await monthOf(ivys.monthId);
+      const ivyPress = await right(ivy);
+      const ivyAfter = await monthOf(ivys.monthId);
+      const ivyLines = await refundsOf(ivys.monthId);
+      const owed = (lines: Array<{ amountCents: number }>) => lines.reduce((sum, line) => sum + line.amountCents, 0);
+      check(
+        "a member with a paid month that runs deletes: the membership ends, and exactly what was not used (all of it) is owed back to the card",
+        isDeleteDone(ivyPress.json) && (await isDeleted(ivy)) && (await membershipOf(ivys.membershipId)).status === "ended" && ivyBefore.status === "running" && ivyBefore.freeCents === ivyBefore.totalCents && ivyBefore.totalCents > 0 && ivyAfter.freeCents === 0 && ivyAfter.toPayBackCents + ivyAfter.paidBackCents === ivyBefore.totalCents && owed(ivyLines) === ivyBefore.totalCents,
+        `${ivyBefore.status} ${ivyBefore.freeCents}/${ivyBefore.totalCents} -> ${await placesOf(ivys.monthId)}, lines: ${ivyLines.map((line) => line.amountCents).join(",")}`,
+      );
+      await S.cleanUpEndedMemberships([ivys.membershipId], new Date());
+      const ivyAgain = await refundsOf(ivys.monthId);
+      check("a second clean-up adds no pay-back", ivyAgain.length === ivyLines.length && owed(ivyAgain) === ivyBefore.totalCents && (await monthOf(ivys.monthId)).toPayBackCents + (await monthOf(ivys.monthId)).paidBackCents === ivyBefore.totalCents, await placesOf(ivys.monthId));
+
       async function disputed(name: string) {
         const person = await newPerson(name);
         const theirs = await member(person);
@@ -820,7 +845,16 @@ async function main() {
     if (withStripe) {
       // Nothing of this run stays open at Stripe: a hold that is still there is let go, and its test customers are removed.
       const { stripe } = await import("../src/lib/payments/stripe");
-      for (const month of theirMonths) if (month.stripePaymentIntentId && (month.status === "to_pay" || month.status === "held")) await stripe().paymentIntents.cancel(month.stripePaymentIntentId).catch(() => undefined);
+      for (const month of theirMonths) {
+        const intent = month.stripePaymentIntentId;
+        if (!intent || (month.status !== "to_pay" && month.status !== "held")) continue;
+        const noHoldLeft = await stripe()
+          .paymentIntents.cancel(intent)
+          .then(() => true)
+          // Refused: the app's own steps may have let it go already. Stripe is asked how it stands, and only a hold that is really gone counts.
+          .catch(() => stripe().paymentIntents.retrieve(intent).then((asItStands) => asItStands.status === "canceled" || asItStands.status === "succeeded", () => false));
+        if (!noHoldLeft) check(`the hold ${intent} of a test month was let go at Stripe`, false, "look at it in Stripe's test dashboard; a hold that is not taken ends by itself after seven days");
+      }
       for (const one of await db.select().from(schema.stripeCustomers).where(inArray(schema.stripeCustomers.userId, ids))) {
         const removed = await stripe()
           .customers.del(one.stripeCustomerId)

@@ -23,10 +23,12 @@ type Value = {
   forgetQuestions: () => void;
   /** Signs out. The app shows nobody signed in at once, whether or not the server can be reached. False, and nothing changed, in the rare case that this phone could not do its own part. */
   leave: () => Promise<boolean>;
+  /** Who the server last said is signed in on this phone (null: nobody, or not known yet). For an answer that comes back late: it is only acted on for the person who asked. */
+  signedInNow: () => string | null;
   /** The Account screen has read this person's name and time zone from the server: the rest of the app shows them from now on. The opening question is not asked again for it. */
   nowCalled: (id: string, details: { name: string; timeZone: string | null }) => void;
 };
-const OpeningContext = createContext<Value>({ opening: { kind: "asking" }, askAgain: () => {}, refresh: async () => ({ ok: false, code: "unreachable", message: "" }), forgetQuestions: () => {}, leave: async () => false, nowCalled: () => {} });
+const OpeningContext = createContext<Value>({ opening: { kind: "asking" }, askAgain: () => {}, refresh: async () => ({ ok: false, code: "unreachable", message: "" }), forgetQuestions: () => {}, leave: async () => false, signedInNow: () => null, nowCalled: () => {} });
 
 export function OpeningProvider({ children }: { children: ReactNode }) {
   const [opening, setOpening] = useState<Opening>({ kind: "asking" });
@@ -101,11 +103,13 @@ export function OpeningProvider({ children }: { children: ReactNode }) {
     return true;
   }, [put]);
 
+  const signedInNow = useCallback(() => who.current ?? null, []);
+
   const nowCalled = useCallback((id: string, details: { name: string; timeZone: string | null }) => {
     setOpening((now) => withDetails(now, id, details));
   }, []);
 
-  return <OpeningContext.Provider value={{ opening, askAgain, refresh, forgetQuestions, leave, nowCalled }}>{children}</OpeningContext.Provider>;
+  return <OpeningContext.Provider value={{ opening, askAgain, refresh, forgetQuestions, leave, signedInNow, nowCalled }}>{children}</OpeningContext.Provider>;
 }
 
 export function useOpening(): Value {

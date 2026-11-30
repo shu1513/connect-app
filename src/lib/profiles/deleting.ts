@@ -112,7 +112,8 @@ export async function whatDeletingDoes(userId: string, now: Date = new Date()): 
     memberships: own,
     fourteen,
     host,
-    photo: Boolean(photo.photo) && !photo.locked,
+    // Their current photo goes, also when Connect keeps an older one of theirs locked for a report.
+    photo: Boolean(photo.photo),
   };
 }
 
@@ -207,11 +208,15 @@ export async function deleteOwnAccount(input: { userId: string; signIn: Headers;
     // The account is locked in one database step; what that step leaves over, the helper finishes (closing.ts).
     await closeAccount({ userId: input.userId, by: input.userId, byOwner: true });
   } catch (error) {
-    if (error instanceof ProfileError) return { refused: error.message };
     // The lock is one database step. Once it is made the account is deleted, whatever failed after it (the
-    // helper finishes that), and the person must not read "nothing was deleted".
+    // helper finishes that), and the person must not read "nothing was deleted". That holds for a second press
+    // at the same moment too: the first one made the lock, and this one finds the account closed already.
     const [locked] = await db.select({ at: schema.user.deletedByOwnerAt }).from(schema.user).where(eq(schema.user.id, input.userId));
-    if (!locked?.at) throw error;
+    if (!locked?.at) {
+      if (error instanceof ProfileError) return { refused: error.message };
+      throw error;
+    }
+    if (error instanceof ProfileError) return { done: true };
     console.error("[accounts] an account was deleted, and a step after the lock failed; the helper finishes it", error instanceof Error ? `${error.name}: ${error.message.slice(0, 300)}` : "error");
   }
   return { done: true };

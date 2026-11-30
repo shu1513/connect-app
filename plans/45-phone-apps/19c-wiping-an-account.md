@@ -793,3 +793,16 @@ that the helper has not settled yet, and a refund marked to be undone, each hold
 until the helper has recorded the result. Maya's two-year-old message that names Ben,
 whose email was already emptied by age, reads "This message was removed." afterwards; an
 old message of hers about another customer is untouched.
+
+### One correction after the review of part 19's pull request (30 November 2026)
+
+**Where this disagrees with anything above, this wins.**
+
+*The first wipe starts within the promised 30 days.* The round runs once a day. With "at
+least 30 days after the mark", Ben, who deletes his account at noon, would wait for the
+midnight round of day 30 and a half, and his screen promised "within 30 days". So the daily
+round, and `wipe` itself, take an account from **29 days** after the mark: the promised
+number of days less one, a named number beside the 30. The latest a first pass can then
+start is 29 days and one day's round, which is inside the promise. Wherever the text above
+says "day 30", "30 days after the deletion" or "at least 30 days after the mark" for when
+the first pass runs, read 29 days. What the person is promised stays 30 days.

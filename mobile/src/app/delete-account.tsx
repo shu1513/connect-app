@@ -5,7 +5,7 @@ import { ask } from "@/lib/api";
 import { UNREACHABLE } from "@/lib/api-rules";
 import { isDeleteAccount, isDeleteDone, keepForFront } from "@/lib/delete-rules";
 import { useOpening, useStart } from "@/lib/opening";
-import { gotThrough, someoneSignedIn } from "@/lib/opening-rules";
+import { nobodySignedIn } from "@/lib/opening-rules";
 import { whereFor } from "@/lib/where-rules";
 import { BackLink, Button, Card, Field, Loading, Notice, Page, Problem, TextLink, Tick, Title, Words } from "@/ui/pieces";
 import { Sentence } from "@/ui/sentence";
@@ -30,7 +30,7 @@ import { Sentence } from "@/ui/sentence";
  * drawn for someone who has the rest of the app.
  */
 export default function DeleteAccountScreen() {
-  const { refresh: askOpening, leave } = useOpening();
+  const { refresh: askOpening, leave, signedInNow } = useOpening();
   const start = useStart();
   const atHome = start ? whereFor(start) === "home" : false;
   const [page, setPage] = useState<AppDeleteAccount | null>(null);
@@ -74,13 +74,19 @@ export default function DeleteAccountScreen() {
   );
 
   async function submit() {
-    if (sending.current || !page || !understood || !password || (page.codeLabel !== null && !code)) return;
+    // The person this press is made as. An answer that comes back after somebody else has signed in on this phone is not acted on.
+    const askedAs = start?.me?.id ?? null;
+    if (sending.current || !page || !askedAs || !understood || !password || (page.codeLabel !== null && !code)) return;
     sending.current = true;
     setBusy(true);
     setProblem(null);
     try {
       const answer = await ask<AppDeleteDone>("/api/app/account/delete", { body: { understood: true, password, ...(page.codeLabel !== null ? { code } : {}) } });
       if (answer.ok && isDeleteDone(answer.data)) {
+        // The answer is only acted on while the person who pressed is still the one signed in on this phone. If
+        // they left this screen and signed out, and above all if somebody else has signed in since, nothing is done:
+        // nobody is signed out by a late answer, and its sentence is not kept for anybody's first screen.
+        if (signedInNow() !== askedAs) return;
         // Deleted. The phone forgets what it kept, as on signing out, and the first screen says the server's sentence.
         keepForFront(answer.data.said);
         if (!(await leave())) void askOpening();
@@ -96,15 +102,20 @@ export default function DeleteAccountScreen() {
         return;
       }
       // No answer, or one that cannot be read: the account may be deleted or not. Said as that, and the server is
-      // asked who is signed in. If nobody is, the first screen opens and says the sentence there.
+      // asked who is signed in. In this order: the sentence is kept first, so that the first screen has it the
+      // moment it opens; then, only once the server has said that nobody is signed in, the phone forgets the
+      // sign-in it kept, as on signing out. While anything else comes back (somebody is signed in, the server
+      // cannot be reached), the kept sign-in stays: the deletion may not have happened.
       keepForFront(page.noAnswer);
       const now = await askOpening();
-      if (someoneSignedIn(now) || !gotThrough(now)) {
-        keepForFront(null);
-        setPassword("");
-        setCode("");
-        setProblem(page.noAnswer);
+      if (nobodySignedIn(now)) {
+        await leave();
+        return;
       }
+      keepForFront(null);
+      setPassword("");
+      setCode("");
+      setProblem(page.noAnswer);
     } finally {
       sending.current = false;
       setBusy(false);

@@ -74,6 +74,11 @@ export function someoneSignedIn(answer: Answer<AppStart>): boolean {
   return answer.ok && isStart(answer.data) && answer.data.me !== null;
 }
 
+/** Whether an answer of the opening address says, as a whole answer, that nobody is signed in. (Not getting through, a refusal, and "please update" say nothing about it.) */
+export function nobodySignedIn(answer: Answer<AppStart>): boolean {
+  return answer.ok && isStart(answer.data) && !saysUpdate(answer.data) && answer.data.me === null;
+}
+
 /**
  * Where an answer of the opening address leads. An answer that says "update" leads to the update
  * screen even though the address itself answered; a refusal of any other kind is treated as not
