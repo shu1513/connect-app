@@ -16,6 +16,8 @@ import { SUPPORT_EMAIL } from "@/lib/terms";
 import { deleteAccountAction } from "./actions";
 
 export const metadata: Metadata = { title: W.title };
+// Made on request, never while the site is built: the page reads the founder's switch before anything else, and a build has no database.
+export const dynamic = "force-dynamic";
 
 const HERE = "/account/delete";
 
