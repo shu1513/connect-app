@@ -208,7 +208,11 @@ export async function refusedWords(
   own?: { name: (view: ConversationView) => string; refusal: (view: ConversationView, refused: Extract<SendResult, { kind: "refused" }>) => string | Promise<string> },
 ): Promise<string> {
   if (result.kind === "not_found") return CONVERSATION_WORDS.notFound;
-  if (result.kind === "text") return result.which === "too_long" ? CONVERSATION_WORDS.tooLong : result.which === "empty" ? CONVERSATION_WORDS.empty : CONVERSATION_WORDS.wrong;
+  if (result.kind === "text") {
+    if (result.which === "too_long") return CONVERSATION_WORDS.tooLong;
+    if (result.which === "empty") return CONVERSATION_WORDS.empty;
+    return result.which === "not_allowed" ? CONVERSATION_WORDS.notAllowed : CONVERSATION_WORDS.wrong;
+  }
   // Only the name and whether he can book are needed here, not the messages.
   const view = await viewFor(userId, conversationId, new Date(), { messages: false });
   if (!view) return CONVERSATION_WORDS.notFound;

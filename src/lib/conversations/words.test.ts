@@ -18,6 +18,8 @@ describe("the sentences of a conversation, as the website and the app both say t
     expect([CONVERSATION_WORDS.send, CONVERSATION_WORDS.sending]).toEqual(["Send", "Sending…"]);
     expect(CONVERSATION_WORDS.notConfirmed).toBe("We could not confirm that this was sent. Press Send again: it will not be sent twice.");
     expect(CONVERSATION_WORDS.notSentCopy).toBe("What you wrote was not sent. You can still copy it.");
+    // A word the filter refuses (plan 60).
+    expect(CONVERSATION_WORDS.notAllowed).toBe("Your message was not sent. It has words that Connect does not allow. Please take them out and send it again.");
     expect(CONVERSATION_WORDS.write("Hana")).toBe("Write to Hana");
     // The actions.
     expect(CONVERSATION_WORDS.muted).toBe("Done. They can write to you only around a call you booked with them.");

@@ -1358,3 +1358,34 @@ for a long time" are the builder's.)
   is dealt with as the law on unclaimed property requires?
 - **Should a host be reminded** (once a year, say) that she has money waiting? Nobody asked
   for a reminder and none is built; the question is only whether the law expects one.
+## 33. A word filter that stops some messages before they are sent (new, plan 60, 30 November 2026)
+
+Apple asks an app in which people write to each other for a way to filter objectionable
+material. So every message between a host and a customer is now checked by the software,
+before it is sent, for slurs and a few crude sexual words
+(`src/lib/conversations/filter.ts`). Ordinary swearing and the words people need to talk
+about their life are let through on purpose (the founder: "I don't want to restrict
+people"). Most of the words are not Connect's own: they come from
+an open-source package, `obscenity`, which runs on Connect's server and which Connect has
+tuned (some words taken off, some added). No outside company sees a
+message. A message with such a word is not sent. The sender is told so and can take the word
+out. Nothing of a refused message is stored, no person looks at it, and nothing is counted
+against the sender. The plan is `plans/60-message-word-filter.md`.
+
+- **"We do not scan them."** The proposed Privacy Policy wording for messages said that
+  Connect does not scan conversations. That is no longer true as written, so the proposed
+  sentence was changed to describe the word filter
+  (`docs/legal/messages-proposed-wording.md`, point (d)). **Is the new sentence right, and
+  does a check by software of every private message need anything more for customers in the
+  UK and the EU (a reason in law, a line in the Privacy Policy's table)?**
+- **What the filter does not promise.** It knows English only, it can be got round on
+  purpose, it refuses little on purpose, and it sometimes refuses an innocent message ("a
+  fag" for a cigarette, the Spanish short name "Kike"). **Should the Terms say that the filter is no promise that a message is
+  free of offensive words, and does filtering some words make Connect more responsible for
+  the messages it lets through?**
+- **Someone else's software.** `obscenity` is used under the MIT licence, at one fixed
+  version, on the server only; it is not part of the phone apps. Its licence text stays with
+  the code. **Is anything more owed for using it (a mention in the product, a list of
+  open-source parts)?**
+- **Saying what is refused.** The Community Rules already forbid hate, harassment and sexual
+  content. **Must they or the Terms also say that a message with certain words is not sent?**

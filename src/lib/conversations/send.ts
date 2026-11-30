@@ -18,6 +18,7 @@ import { queueNewMessage } from "@/lib/notifications/phone-notices";
 import { isBlockedEitherWay } from "@/lib/safety/block-check";
 import { switches } from "@/lib/safety/switches";
 import { callFacts, factsFor, type Pair } from "./facts";
+import { hasNotAllowedWord } from "./filter";
 import { isSendKey, type LimitProblem, limitProblem, mayWrite, type Refusal, tidyMessage } from "./rules";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -79,7 +80,8 @@ export async function openConversation(input: { userId: string; callId?: string;
 export type SendResult =
   | { ok: true; number: number }
   | { ok: false; kind: "not_found" }
-  | { ok: false; kind: "text"; which: "empty" | "too_long" | "key" }
+  /** `not_allowed`: the word filter found a word in the message (plans/60-message-word-filter.md). */
+  | { ok: false; kind: "text"; which: "empty" | "too_long" | "key" | "not_allowed" }
   /** `stopped`: an old "End call and report" stands between the two, so "book again" is not offered. */
   | { ok: false; kind: "refused"; why: Refusal; stopped: boolean }
   | { ok: false; kind: "limit"; problem: LimitProblem };
@@ -116,6 +118,12 @@ export async function sendMessage(input: { conversationId: string; senderId: str
     const facts = await factsFor(tx, conversation, input.senderId, now);
     const verdict = mayWrite(facts, now);
     if (!verdict.ok) return { ok: false, kind: "refused", why: verdict.why, stopped: facts.stopped };
+
+    // The word filter (plans/60-message-word-filter.md): a new message with a word it refuses is not sent, and
+    // nothing of it is kept. Asked only here, after the two answers above: the same press again of a message that
+    // went through (before the filter refused its word) is still answered "sent", and someone who may not write
+    // reads why.
+    if (hasNotAllowedWord(body)) return { ok: false, kind: "text", which: "not_allowed" };
 
     // The limits. This person's other sends wait for the same calendar lock, so these counts cannot be passed together.
     const bySender = eq(messages.senderId, input.senderId);

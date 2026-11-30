@@ -6981,3 +6981,88 @@ is told once), `scripts/tip-check.ts` (the tip-only collection is now a left-ove
 Those cases cannot happen for an open account any more. For a deleted account they are covered
 only as far as `scripts/app-delete-check.ts`, journeys 9 and 10, go.
 
+## A word filter for messages (plan 60, 30 November 2026)
+
+**What it is.** Apple asks an app in which people write to each other for "a method for
+filtering objectionable material", besides report, block and a contact address, which Connect
+had. The founder asked for "the simple word-list filter" (`plans/60-message-word-filter.md`),
+and the same day for "some kind of existing tried and true standard open source thing" in
+place of a list written by hand. Now a message between a host and a customer in which the
+filter finds a word is not sent. The sender reads "Your message was not sent. It has words
+that Connect does not allow. Please take them out and send it again.", and what they typed
+stays in the box. Nothing of a refused message is saved, and nothing else happens to the
+sender.
+
+**Where the words come from.** The open-source package `obscenity` (by jo3-l, MIT licence),
+pinned at exactly version 0.4.6 in `package.json`, is the base: its English word set and its
+recommended English way of matching. It runs on Connect's server; no outside service, no AI.
+
+**Tuned for Connect, by the founder's rule "I don't want to restrict people".** As it comes,
+obscenity refuses all swearing, the word "sex" and even "room 455". A host and a customer are
+adults who booked a paid call, and report and block exist for anything abusive. So the filter
+refuses only what is almost never part of a natural, friendly conversation, and lets a word
+through when in doubt. It is tuned in the one file `src/lib/conversations/filter.ts`, with
+obscenity's own means (`removePhrasesIf`, `addPhrase`, allowed terms):
+
+- *Still refused:* slurs (the n-word, "chink", "kike", "fag", "tranny", "abo" and a few rarer
+  ones); the crude names that degrade a person ("cunt", "slut", "whore", "cocksucker"); crude
+  words for sex acts ("blowjob", "handjob", "deepthroat", "gangbang", "cum", "jizz",
+  "fisting").
+- *Taken off, 43 of obscenity's 69 words:* ordinary swearing, "fuck" and "bitch" included;
+  the words people need for real life ("sex", "rape", "porn", the body and health words, also
+  "cock", "pussy", "tits"); and words with an everyday meaning or a name ("retard", "negro",
+  "spastic", "scat", "dyke", "hooker", "dick").
+- *Let through as phrases:* "cum laude", "cumin", "Cummings", "cummerbund", "a chink of
+  light", "a chink in the armour", "ABO blood", "a fag end", "fagioli", "slut-shaming". The
+  word by itself stays refused.
+- *Added, as whole words:* "spic", "gook", "paki", "wetback", "beaner", "raghead",
+  "towelhead", "shemale", "trannies", "jizz", "cocksucker".
+- *One step left out:* the one that reads digits and symbols as letters. No whole number and
+  no email address is refused for it; a digit in place of a letter ("5lut") is not caught.
+
+The plan lists every sentence that was tried and each borderline call with its reason, and
+the unit test holds each sentence.
+
+**Where it is asked.** One place: `sendMessage` in `src/lib/conversations/send.ts`, through
+which the website and the phone apps both send, after the "same press again" answer and the
+writing rules. The sentence is in `src/lib/conversations/words.ts` and reaches both through
+`refusedWords`, so no page and no app screen changed.
+
+**Whose decisions.** The founder's: a filter in our own code, no outside service and no AI;
+`obscenity` 0.4.6 as the base; the rule (refuse only slurs and the few crude sexual words
+used mainly to degrade or harass a person; ordinary swearing and the words for real life go
+through; in doubt, let through); no strike counting and no automatic pause. The builder's,
+because the founder said "you decide the list": every single word. The calls that could have
+gone the other way: "bitch", "cock", "pussy", "dyke", "negro", "spastic" and "retard" go
+through; "cunt", "slut", "whore", "fag", "kike" and "cum" stay refused. Also the builder's:
+digits and symbols are not read as letters; the sentence does not name the word.
+
+**What it still gets wrong.** Three innocent uses are refused because the word is a slur or
+stays refused: "a fag" (a cigarette in the UK), "Kike" (a Spanish short name) and "a
+kitchen-cum-diner". No word about disability is refused, because both that obscenity knows
+are also ordinary words. It knows English only.
+
+**Reviews.** Astra, on the hand-made list: "ready with changes", 5 points, all taken. The
+filter is asked after the "same press again" answer and the writing rules, so a message that
+went through earlier is still answered "sent"; the note for Apple asks for a conversation
+that already holds a message and says only that people agree to the terms before they can
+send messages. The change to `obscenity` and its tuning came after that review.
+
+**For Apple.** The plan has the text for the review notes, and the three things that must be
+true before it is sent (two test accounts with a conversation that already holds a message, a
+real support address, who answers reports and how fast). Whether Apple finds a word filter
+enough, only its review shows.
+
+**For the lawyer.** `docs/for-the-lawyer.md`, section 33. The proposed Privacy Policy wording
+said "we do not scan them"; that sentence was changed in
+`docs/legal/messages-proposed-wording.md`.
+
+**Checks.** Unit tests for the filter and the sentence (run, they pass).
+`scripts/conversation-check.ts` and `scripts/app-conversations-check.ts` each have the case "a
+message with a refused word is not sent, and nothing is saved", and the first one "the same
+press again of a saved message gets its number back". The random ids that
+`scripts/conversation-check.ts` and `scripts/app-notices-check.ts` put into test messages are
+now written in letters that make no word: a random id can spell a refused word by chance.
+
+**What was not tried.** The check scripts were not run in this build, and the box was not
+tried in a browser or on a phone.
