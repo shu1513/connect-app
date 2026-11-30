@@ -338,27 +338,62 @@ and the founder can change any of it.
 24. **A page goes live by itself. (founder)** One function, `approveIfReady`: a "pending" page
     whose owner has passed the ID check (18 or older), has at least one proven account, and
     whose account is neither paused nor closed, becomes "approved", and the host gets the email
-    that exists. It is asked right after each step that can make it true: an account is proven
-    (`profiles.ts:535`, `:607`, `:764`, `:844`), an ID result is saved (`identity.ts:133`), a
-    profile is made (`profiles.ts:158`). Pages that are ready on the day this is merged are
-    approved once by the migration. Nobody compares a name with anything.
-25. **An X account read by a person counts too. (builder)** X is the one network Connect cannot
-    read itself. Staff only read a code in a bio there; they do not judge the host. See Open
-    points.
+    that exists. It is asked right after each step that can make it true:
+    - an account is proven. In `src/lib/profiles/profiles.ts` these are `confirmSocialByLogin`
+      (`:551`), `confirmInstagramBySignIn` (`:632`), `checkBioNow` (`:774`) and staff's
+      `confirmSocialName` (`:888`). The last one knows only the account today, so it must also
+      give back whose account it was;
+    - an adult ID result is saved (`src/lib/safety/identity.ts:142`);
+    - a profile is made (`createHostProfile`, `profiles.ts:159`);
+    - staff lift a pause (`liftPause`, `src/lib/safety/reports.ts:605`). Mia's ID result can
+      arrive while she is paused. Lifting the pause is then the last step, and without this her
+      page would stay waiting for good.
+
+    Pages that are ready on the day this is merged are approved once by the migration. That
+    one-time step sends no email: there are only test accounts today (open point 6). Nobody
+    compares a name with anything.
+25. **An account read by a person counts too. (builder)** Some accounts Connect cannot read
+    itself, and a person on staff reads the code in the bio instead: X always, and Instagram or
+    YouTube while Connect's keys for reading them are missing (`socialNameReady`,
+    `profiles.ts:684`). Every account staff confirm this way (`confirmSocialName`) lets a page
+    go live, whichever network it is. Staff only read a code; they do not judge the host. See
+    Open points.
 26. **Nothing is sent back to waiting by an edit. (founder for the rename; the rest is the
-    builder's)** `profiles.ts:222-230` no longer changes the status. A declined or suspended
+    builder's)** `profiles.ts:223-231` no longer changes the status. A declined or suspended
     page stays so until staff change it; otherwise an edit would make it live again by itself.
-27. **Staff's waiting list goes. (founder)** The list on `src/app/admin/people/page.tsx:130-200`,
-    with its sentence about checking the name, is removed. Pages that are not complete show in
-    the table below it, with what is missing. "Suspend" and "Approve" stay there for the rare
-    case. The Hosting checklist, on the website and the phone, says which of the two steps is
-    missing instead of "waiting for approval".
+    Two sentences promise a declined host "change it and we will look again" today: the line on
+    her Hosting page (`src/lib/profiles/hosting-words.ts:35`) and the email
+    (`src/lib/profiles/decision-email.ts:34`). Both will say to write to support instead, as
+    the suspended ones do.
+27. **Staff's waiting list goes. (founder)** The list on `src/app/admin/people/page.tsx:133-205`,
+    with its sentence about checking the name and its "Decline" button, is removed. Pages that
+    are not complete show in the table below it, with what is missing. "Suspend" and "Approve"
+    stay there for the rare case. "Suspend" is offered for a waiting page too (today only for
+    an approved one, `:290-306`; `decideProfile` allows it already). The reason: when staff
+    take Mia's last proven account off, her page is waiting, and whoever holds that account
+    could prove it again and bring the page back with nobody looking. "Suspend" keeps it down.
+    The Hosting checklist, on the website and the phone, says which of the two steps is missing
+    instead of "waiting for approval".
 28. **The heading. (founder; the details are the builder's)** One helper builds it for every
-    place: the network and the account name, linked to that account, as the big line ("YouTube
-    @miacooks"); the typed name below it ("Mia"). With several proven accounts, the one proven
-    first is the heading and the others stay listed below. The Connect handle is no longer shown
-    as "@handle" in these places; where a host needs it, it reads "Your Connect address:
-    /h/mia-cooks". The name on the video stays the typed name.
+    place: the network and the account name as the big line ("YouTube @miacooks"); the typed
+    name below it ("Mia"). With several proven accounts, the one proven first is the heading
+    and the others stay listed below. The Connect handle is no longer shown as "@handle" in
+    these places; where a host needs it, it reads "Your Connect address: /h/mia-cooks". The
+    name on the video stays the typed name. Four details:
+    - *Where it links to.* On the host's own page the heading is a link to that account. On a
+      card (search, suggestions) it leads to her Connect page, as the name does today, so a fan
+      can still book from the card.
+    - *The booking pages.* The pages where a fan asks, calls now or books as a member show the
+      heading at the top, on the website and the phone, so two hosts named Mia can still be
+      told apart at the last step. Their sentences keep the typed name.
+    - *No proven account to show.* A member or an invited person can open a page that is hidden
+      from the public, and Connect leaves her accounts out there on purpose
+      (`src/lib/profiles/host-page.ts:35-42`). The helper then shows the typed name alone. That
+      rule is not loosened.
+    - *Signing in again.* When Mia signs in to TikTok or Instagram once more with the same
+      account, the day it was first proven is kept (`writeConfirmed`, `profiles.ts:587-591`,
+      writes a new day today). Otherwise a routine sign-in would hand the heading to another
+      account. A different account on that network gets a new day.
 28a. **A track record stays out of the rules. (Fable, at the founder's request, 30 November
     2026)** The founder asked whether a customer's or a host's track record should count in
     refunds and in the fraud rules, and left the answer to Fable. The answer is no. There is no
@@ -369,9 +404,11 @@ and the founder can change any of it.
     "Someone else took my call" report, and only that card, gets two sentences:
     - "Mia was paid by 14 different people in the last 90 days." These are the different
       customers who had a really paid call with her as the host in that time. "Really paid" is
-      plan 52's rule (`paidCallOf`, `src/lib/safety/auto-pause.ts:36-48`). The question at
-      `auto-pause.ts:113-123` already counts such people, in both roles; this one counts only
-      her customers.
+      plan 52's rule, and it has two halves: the call was not cancelled, and `paidCallOf`
+      (`src/lib/safety/auto-pause.ts:36-48`) holds. Both are needed, because a late
+      cancellation can be charged and `paidCallOf` alone would count it. The question at
+      `auto-pause.ts:113-123` already counts such people this way, in both roles; this one
+      counts only her customers.
     - "This customer has made 2 earlier reports of this kind, about 2 hosts." These are Lena's
       other reports with this reason, made before this one, open or closed, whatever staff
       found.
@@ -382,9 +419,10 @@ and the founder can change any of it.
 28c. **"Calls together" counts only paid calls. (Fable, at the founder's request)** The line at
     `src/app/admin/reports/page.tsx:169`, counted in `src/lib/safety/reports.ts:257-260`, counts
     every call today, also a cancelled one and one nobody paid for. It will count with the rule
-    of decision 28b and read "They have had 3 paid calls together." The line is the same on
-    every report's card, so it changes for every reason. A call whose money still waits, as the
-    reported call mostly does, is not in the number.
+    of decision 28b (both halves) and read "They have had 3 paid calls together." The line is
+    the same on every report's card, so it changes for every reason. A call for which nothing
+    has been charged yet, as the reported call mostly is, is not in the number. A call whose
+    first payment was charged while added time still waits is in it.
 28d. **Not built, and why. (Fable, at the founder's request)**
     - *Plan 52's "1 in 10" share on the stand-in pause:* a host with many customers would then
       need more than two reports, and the founder's rule is two.
@@ -398,33 +436,46 @@ and the founder can change any of it.
 
 ### What gets built
 
-- `src/lib/profiles/profiles.ts` (`approveIfReady`; `:222-230`; the proven accounts in a fixed
-  order at `:443-446`), `src/lib/safety/identity.ts:133`, `src/lib/profiles/hosting-steps.ts`
-  and `hosting-words.ts`.
+- `src/lib/profiles/profiles.ts`: `approveIfReady` and its calls (decision 24); `:223-231`; the
+  proven accounts in the order they were proven at `:453-456`; `writeConfirmed` (`:587-591`)
+  keeps the first day. `src/lib/safety/identity.ts:142`, `src/lib/safety/reports.ts:605`
+  (`liftPause`), `src/lib/profiles/hosting-steps.ts` and `hosting-words.ts` (`:34-35`),
+  `src/lib/profiles/decision-email.ts:34`.
 - `src/lib/profiles/host-page-words.ts`: the heading helper.
+- What the cards are made from: search sends the proven accounts without their order
+  (`src/lib/profiles/search.ts:94-98`), and the suggestions send none
+  (`src/lib/suggestions/suggestions.ts:37`). Both get the account proven first.
 - The website: `src/app/h/[handle]/page.tsx:43` (title) and `:65-66`,
   `src/app/search/page.tsx:54-57`, `src/components/suggested-hosts.tsx:21-23`,
-  `src/app/h/[handle]/book/page.tsx:101`, `src/app/host/page.tsx:320`,
-  `src/app/admin/people/page.tsx:130-200`.
-- The phone app: `mobile/src/app/h/[handle].tsx:202`, `mobile/src/hosts/search.tsx:53-61`,
-  `mobile/src/home/sections.tsx:160-162`, and the heading in what `src/lib/app-door/host-page.ts`
-  and `home.ts` send.
+  `src/app/h/[handle]/book/page.tsx:101` and `:215` (as a member),
+  `src/app/h/[handle]/now/page.tsx:71`, `src/app/host/page.tsx:321-323`,
+  `src/app/admin/people/page.tsx:133-205` and `:290-306`.
+- The phone app: `mobile/src/app/h/[handle].tsx:209`, `mobile/src/hosts/search.tsx:53-61`,
+  `mobile/src/home/sections.tsx:160-162`, and the heading in what `src/lib/app-door/host-page.ts`,
+  `home.ts`, `booking.ts` (`bookSummaryFor`), `now.ts` (`nowSummaryFor`) and `membership.ts`
+  (`memberBookFor`) send.
 - One migration: the one-time approval of pages that are ready.
-- For decisions 28b and 28c: `paidCallOf` (`src/lib/safety/auto-pause.ts:36-48`) is shared;
-  `openReports` (`src/lib/safety/reports.ts:257-260`) counts the paid calls together and, for a
-  report of this reason, the two numbers; `src/app/admin/reports/page.tsx:169` gets the
-  sentences. No database change, nothing on the phone, nothing a customer or a host sees.
+- For decisions 28b and 28c: `paidCallOf` (`src/lib/safety/auto-pause.ts:36-48`) is shared,
+  and each count also asks that the call was not cancelled; `openReports`
+  (`src/lib/safety/reports.ts:257-260`) counts the paid calls together and, for a report of
+  this reason, the two numbers; `src/app/admin/reports/page.tsx:169` gets the sentences. No
+  database change, nothing on the phone, nothing a customer or a host sees.
 
 ### How it is checked
 
 - `verified-check` and `accounts-check`: a page goes live after the second of the two steps, in
-  either order; not for a paused account; not for a suspended or declined page; a rename changes
-  nothing; the last account taken off hides the page, and a new one brings it back.
+  either order; not for a paused account, and lifting the pause then makes it live; with an
+  account staff confirmed; not for a suspended or declined page; a rename changes nothing; the
+  last account taken off hides the page, and a new one brings it back, unless staff suspended
+  the waiting page.
 - `home-check`, `suggestions-check`, `booking-check`, `app-hosts-check`, `app-home-check`,
   `app-booking-check`, `app-hosting-check`: the heading in each place, with two hosts who typed
-  the same name.
-- `stand-in-check`: Mia has paid calls from three people, one cancelled call and one unpaid
-  call, and the card says "3 different people"; Lena's second report, about another host, says
+  the same name; signing in again with the same account leaves the heading as it was; a hidden
+  page opened by a member shows the typed name and still none of her accounts (the test at
+  `scripts/app-hosts-check.ts:294` stays).
+- `stand-in-check`: Mia has paid calls from three people, one late-cancelled call that was
+  charged and one unpaid call, and the card says "3 different people"; Lena's second report,
+  about another host, says
   "1 earlier report of this kind, about 1 host"; her calls together count only the paid ones; a
   report with another reason shows neither sentence; the second fan still pauses Mia, whatever
   the numbers are.
@@ -531,8 +582,12 @@ Nothing is sold here.
    her videos). So outside the EU and UK, a host who does not tick the box is treated like a
    failed check (no entry to that call). In the EU and UK (the host's country is known), she may
    still enter, and staff get an email to do the eye check.
-2. **X accounts** are still proven by a person reading the bio, and such an account lets a page
-   go live (decision 25). Is that wanted, or must an X-only host prove another network first?
+2. **Accounts a person reads** (X always; Instagram or YouTube while Connect's keys are
+   missing) are still proven by staff reading the bio, and such an account lets a page go live
+   (decision 25). Is that wanted, or must an X-only host prove another network first?
+2a. **The lists of hosts a fan already follows** (on Home and on Following, website and phone)
+   keep the typed name. The fan chose each of those hosts on a page that shows the heading, and
+   the booking pages show it again. Say if the heading is wanted in those lists too.
 3. **Does "Someone else took this call" pause or suspend by itself?** The builder's choice is no
    (decision 7). A report staff closed as a confirmed stand-in still counts toward the
    second-report pause (decision 8), and staff can use Pause or Suspend on the same card.
