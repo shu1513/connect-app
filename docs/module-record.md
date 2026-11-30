@@ -7432,8 +7432,8 @@ one was opened for it in Stripe's test area, the way `abroad-check` opens its ow
   logged in, a stranger, the reported person, the reporter and an admin without the second
   step cannot load the picture, staff can, and staff's card shows it; and a report sent the
   phone app's way answers with the button and the report's page.
-- Grown: `scripts/stand-in-check.ts`, 136 checks after Astra's look (133 before it, 100 before
-  this part), "All checks passed." New parts
+- Grown: `scripts/stand-in-check.ts`, 140 checks after Astra's two rounds (133 before them, 100
+  before this part), "All checks passed." New parts
   10 and 11, with staff's buttons pressed through the page's own forms: an account taken off
   (the photo from it goes, the host is emailed, the last one hides the page, nothing moves by
   itself); the box before the identity check (without the tick nothing starts and nothing is
@@ -7517,6 +7517,39 @@ Checks after these changes, each "All checks passed.": `report-picture-check` (4
 (85), `accounts-check` (219), `conversation-check` (169). Unit tests: 103 files, 1,556 tests.
 Lint and the type check are clean. Nothing in `mobile/` was touched.
 
+**Astra's second round (30 November 2026):** "request changes", four points (seven in the
+first round), all about staff's two buttons.
+
+Taken, each a few lines:
+
+- *Staff could approve a suspended page on an ID result they never saw* (point 1). True, and it
+  is the step decision 22 ends on: after a check is set aside, staff approve by hand once the
+  person customers see has passed. The row with "Approve" showed no name from the ID and did
+  not say which check staff had seen, so a page opened while nobody had passed could approve
+  a pass by the manager under his own name. The row now shows whose ID passed, or that none
+  has, and sends that back; an approval is refused when it is no longer what the page showed.
+- *A press that stopped half way could leave future calls booked* (point 2). The check was set
+  aside before her requests and calls were ended, and the button is only there, and only
+  works, while the check still counts as passed. The order is now: suspend, end her requests
+  and calls, set the check aside. A press that stops anywhere before the end can be made again.
+- *Staff were told "the check can be taken again" while a second passed check remained*
+  (point 3). Someone who starts a second check while the first is still being looked at can
+  pass twice. Staff are now told that another passed check remains, to look at its name, and
+  to press again. Only the check staff saw is set aside, as before.
+
+Not taken, with the reason:
+
+- *A different account under the very same name on the same line* (point 4): the account
+  "@mia" moves to another TikTok account, the host connects that one, and staff press an old
+  page's button. Three rare things at once, and staff decided to take "@mia" off this page:
+  that is what happens. Written down under "What is open".
+
+Checks after these changes, each "All checks passed.": `stand-in-check` (140, with four new
+checks: no approval on an ID result the page never showed, the name beside "Approve", and two
+passed checks set aside one after the other), `accounts-check` (219), `agreements-check` (85).
+Unit tests: 103 files, 1,556 tests. Lint and the type check are clean. Nothing in `mobile/`
+was touched.
+
 **Check scripts that had to follow.** `agreements-check` named the first version by its date in
 several places and now asks which version is in effect. `app-booking-check` sends the tick.
 `app-room-check` and `app-conversations-check` expect the new part of the thank-you.
@@ -7550,6 +7583,9 @@ were not run again: this part does not change what they exercise.
   check again with their own ID (a fresh one, or an older attempt that was never finished).
   The page stays suspended until staff approve it, and staff see the name on the ID; they
   press the button again if it is the manager's.
+- "Take this account off this profile" goes by the account's name as staff saw it. If that
+  very name has moved to another account at the network, and the host has connected it since
+  staff opened the page, an old page's button takes that one off.
 - "The ID check was done by someone else" leaves the account with whoever holds its login.
   The creator takes the check on that same account. Moving a page to another login is not
   built.

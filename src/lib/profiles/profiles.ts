@@ -351,7 +351,9 @@ export async function decideProfile(input: {
   if (input.decision === "approved") {
     const identity = await identityState(input.userId);
     if (!identity.passed) throw new ProfileError("This host has not passed the identity check yet, so the profile cannot be approved.");
-    if (input.seen?.identityCheckId && identity.checkId !== input.seen.identityCheckId) {
+    // What the page showed, when the page says so: also "no passed check" (an empty value). A page opened before
+    // anyone had passed cannot approve on a result staff never saw (plans/62-stand-in-hosts.md, decision 22).
+    if (input.seen?.identityCheckId !== undefined && identity.checkId !== input.seen.identityCheckId) {
       throw new ProfileError("The identity result changed while you were looking at it. Check it again.");
     }
   }

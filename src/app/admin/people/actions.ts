@@ -40,8 +40,9 @@ export async function decideProfileAction(formData: FormData) {
       by: admin.id,
       // The rule and the facts, for "declined" and "suspended": the host is told them (plans/46, decision 11).
       reason: decision === "approved" ? undefined : { ruleKey: String(formData.get("ruleKey") ?? ""), note: String(formData.get("reasonNote") ?? "") },
-      // What the founder had on screen when deciding.
-      seen: { displayName: String(formData.get("seenName") ?? ""), about: String(formData.get("seenAbout") ?? ""), identityCheckId: String(formData.get("seenIdentity") ?? "") || undefined },
+      // What the founder had on screen when deciding. The passed identity check goes along as the page showed it,
+      // also when it showed none: an approval then needs a fresh look at the page.
+      seen: { displayName: String(formData.get("seenName") ?? ""), about: String(formData.get("seenAbout") ?? ""), identityCheckId: formData.has("seenIdentity") ? String(formData.get("seenIdentity")) : undefined },
     });
     await recordAdminAction({ adminId: admin.id, action: `profile ${decision}`, targetUserId: String(formData.get("userId") ?? "") });
     notice = { approved: "The profile is approved and public.", declined: "The profile was declined.", suspended: "The profile is suspended and no longer public." }[decision];
@@ -90,7 +91,9 @@ const CHECK_BY_SOMEONE_ELSE = "The identity check for this page was done by some
  * "The ID check was done by someone else" (plans/62-stand-in-hosts.md, part 2, decision 22). Behind a tick box. The
  * page is suspended first, with the step that exists, so it is hidden whatever becomes of the rest; then the passed
  * check is set aside, so the check can be taken again. When the person customers see has passed it, staff approve
- * the page by hand. If it stops half way, the same button is pressed again: a page that is suspended already stays so.
+ * the page by hand. If it stops half way, the same button is pressed again: a page that is suspended already stays
+ * so. The check is set aside last, after her requests and calls are ended, because the button is only there, and
+ * only works, while the check still counts as passed.
  *
  * The form names the passed check staff were looking at. If that is no longer the person's passed check (another
  * admin set it aside, and perhaps the person customers see has passed since), nothing at all is done: a page left
@@ -107,11 +110,16 @@ export async function identityAsideAction(formData: FormData) {
     if (!now.passed || now.checkId !== checkId) throw new ProfileError("The identity result changed while you were looking at it. Nothing was changed. Reload the page and check it again.");
     await decideProfile({ userId, decision: "suspended", by: admin.id, reason: { ruleKey: "impersonation", note: CHECK_BY_SOMEONE_ELSE } });
     await recordAdminAction({ adminId: admin.id, action: "profile suspended", targetUserId: userId });
+    const bookings = await endBookingsWords(userId);
     const aside = await setIdentityAside({ userId, adminId: admin.id, checkId });
+    // Someone who started a second check while the first was still being looked at can have passed twice.
+    const another = aside > 0 && (await identityState(userId)).passed;
     notice =
-      (aside > 0
-        ? "The identity check is set aside and the profile is suspended. The host was emailed the reason. The check can be taken again; approve the page once the person customers see has passed it."
-        : "The profile is suspended, and the host was emailed the reason. But the identity check was not set aside: it changed meanwhile. Reload the page and look again.") + (await endBookingsWords(userId));
+      (aside === 0
+        ? "The profile is suspended, and the host was emailed the reason. But the identity check was not set aside: it changed meanwhile. Reload the page and look again."
+        : another
+          ? "The identity check is set aside and the profile is suspended. The host was emailed the reason. This person has another passed check, so the check cannot be taken again yet: reload the page, look at the name on it, and press the button again if it is not the person customers see."
+          : "The identity check is set aside and the profile is suspended. The host was emailed the reason. The check can be taken again; approve the page once the person customers see has passed it.") + bookings;
   } catch (error) {
     notice = problem(error);
   }

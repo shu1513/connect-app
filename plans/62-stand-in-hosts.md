@@ -721,6 +721,11 @@ Changed after Astra's look at the code (30 November 2026; what was taken and wha
 - **A copy of the app from before the box** is told to update when it starts a check.
 - **The picture check script no longer runs the whole hourly clean-up;** a unit test shows
   that the clean-up calls the deleting step.
+- **(Second round.) The row with "Approve" shows whose ID passed,** and an approval is refused
+  when that is no longer what the page showed.
+- **(Second round.) "The ID check was done by someone else" ends her requests and calls before
+  it sets the check aside,** so a press that stopped half way can be made again; and staff are
+  told when another passed check of the same person remains.
 
 Not done by hand: the walk in a browser and on the Android test phone (report in the app,
 press the button, add a picture in the phone's browser, see it on staff's card). The scripts

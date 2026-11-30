@@ -278,6 +278,15 @@ export default async function AdminPeoplePage(props: PageProps<"/admin/people">)
                       <input type="hidden" name="userId" value={profile.userId} />
                 <input type="hidden" name="seenName" value={profile.displayName} />
                 <input type="hidden" name="seenAbout" value={profile.about} />
+                      {/* Whose ID an approval would stand on: shown, and sent back as shown (plans/62-stand-in-hosts.md, decision 22). */}
+                      <input type="hidden" name="seenIdentity" value={identity.get(profile.userId)?.checkId ?? ""} />
+                      {profile.status !== "approved" && (
+                        <p data-approve-identity>
+                          {identity.get(profile.userId)?.passed
+                            ? `Identity confirmed. Name on the ID: ${identity.get(profile.userId)?.verifiedName ?? "(not given)"}.`
+                            : "Identity not confirmed: this profile cannot be approved until it is."}
+                        </p>
+                      )}
                       {profile.status === "approved" && (
                         <>
                 <label className="block text-sm">

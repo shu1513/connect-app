@@ -831,12 +831,31 @@ async function main() {
       const again = await press("/identity", ['name="own"'], { own: "on" }, tomJar);
       const checks = await checksOf(tom.id);
       check("the check can be taken again", /^https:\/\/verify\.stripe\.com\//.test(again.to) && checks.length === 2 && checks[1].status === "started" && checks[0].status === I.SET_ASIDE);
+      // A page of staff's that was opened before she passed shows no ID result beside "Approve".
+      const approveRow = [`name="userId" value="${tom.id}"`, 'value="approved"'];
+      const rowBefore = (await send("/admin/people", { jar: staffJar })).text;
       await db.update(schema.identityChecks).set({ status: "verified", adult: true, verifiedName: "Mia Creator", checkedAt: new Date() }).where(eq(schema.identityChecks.id, checks[1].id));
-      await P.decideProfile({ userId: tom.id, decision: "approved", by: admin.id, seen: { displayName: "Mia Cooks", about: "" } });
+      const unseen = await press("/admin/people", approveRow, { decision: "approved", seenIdentity: "" }, staffJar);
+      check("staff cannot approve on an ID result their page never showed", words(rowBefore).includes("Identity not confirmed: this profile cannot be approved until it is.") && /identity result changed while you were looking at it/.test(noticeOf(unseen.to)) && (await profileOf(tom.id)).status === "suspended", noticeOf(unseen.to));
+      const rowNow = (await send("/admin/people", { jar: staffJar })).text;
+      const approved = await press("/admin/people", approveRow, { decision: "approved" }, staffJar);
+      check('the page then shows whose ID passed, beside "Approve", and the approval goes through', words(rowNow).includes("Identity confirmed. Name on the ID: Mia Creator.") && noticeOf(approved.to) === "The profile is approved and public.", noticeOf(approved.to));
       check("once she has passed herself, staff approve the page by hand, and it is up again", (await I.identityState(tom.id)).verifiedName === "Mia Creator" && (await profileOf(tom.id)).status === "approved" && (await P.publicProfile(handle)) !== null);
       // A page left open from before: it still names the check that was set aside. It must not touch her own check or her page.
       const old = await press("/admin/people", [`name="userId" value="${tom.id}"`, "The ID check was done by someone else"], { sure: "on", seenIdentity: started.id }, staffJar);
       check("a page left open from before her own check changes nothing: her check stays passed and her page stays up", /changed while you were looking at it\. Nothing was changed/.test(noticeOf(old.to)) && (await I.identityState(tom.id)).verifiedName === "Mia Creator" && (await profileOf(tom.id)).status === "approved" && (await emailsTo(tom.email, "Your Connect host page has been suspended")).length === 1, noticeOf(old.to));
+      // Someone who started a second check while the first was still being looked at can have passed twice.
+      const twice = await hostPerson("t11");
+      await db.insert(schema.identityChecks).values([
+        { userId: twice.id, stripeSessionId: `vs_standincheck_${RUN}_a`, status: "verified", adult: true, verifiedName: "Tom First", checkedAt: new Date(), createdAt: new Date(Date.now() - DAY) },
+        { userId: twice.id, stripeSessionId: `vs_standincheck_${RUN}_b`, status: "verified", adult: true, verifiedName: "Tom Second", checkedAt: new Date() },
+      ]);
+      const asideForm = [`name="userId" value="${twice.id}"`, "The ID check was done by someone else"];
+      const one = await press("/admin/people", asideForm, { sure: "on" }, staffJar);
+      const left = await I.identityState(twice.id);
+      check("with two passed checks, staff are told that another one remains, and not that the check can be taken again", noticeOf(one.to).includes("This person has another passed check") && !noticeOf(one.to).includes("The check can be taken again") && left.passed && left.verifiedName === "Tom First" && (await profileOf(twice.id)).status === "suspended", noticeOf(one.to).slice(0, 200));
+      const two = await press("/admin/people", asideForm, { sure: "on" }, staffJar);
+      check("the same button, pressed again from the page as it is now, sets that one aside too", noticeOf(two.to).includes("The check can be taken again") && !(await I.identityState(twice.id)).passed && (await actionsOn(twice.id, "identity check set aside")) === 2, noticeOf(two.to).slice(0, 120));
       const none = await hostPerson("n11");
       check("for a host with no passed check, nothing is set aside", (await I.setIdentityAside({ userId: none.id, adminId: admin.id, checkId: randomUUID() })) === 0 && (await I.setIdentityAside({ userId: none.id, adminId: admin.id, checkId: checks[1].id })) === 0 && (await actionsOn(none.id, "identity check set aside")) === 0);
     }
