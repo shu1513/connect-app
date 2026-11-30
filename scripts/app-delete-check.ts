@@ -956,12 +956,16 @@ async function main() {
       const said = (accepting: Promise<unknown>) => accepting.then(() => "accepted", (error: Error) => error.message);
       const freeWhileOpen = await said(Collect.acceptCollection({ collectionId: randomUUID(), hostId: tiny.id, startedBy: null, noCharge: true }));
       check("\"no charge\" is refused for an account that is open", freeWhileOpen === Collect.OPEN_ACCOUNT && (await collectionsOf(tiny)).length === 0, freeWhileOpen);
-      await deleteAsOwner(tiny);
       const refusedWithCharge = await said(Collect.acceptCollection({ collectionId: randomUUID(), hostId: tiny.id, startedBy: tiny.id }));
+      await deleteAsOwner(tiny);
+      // After she deleted, only the helper collects for her: her own press that arrives late and the founder's button are both refused.
+      const ownPressLate = await said(Collect.acceptCollection({ collectionId: randomUUID(), hostId: tiny.id, startedBy: tiny.id }));
+      const foundersButton = await said(Collect.collectForClosedHost({ collectionId: randomUUID(), hostId: tiny.id, adminId: payer.id }));
+      check("after she deleted: her own press that arrives late is refused, and so is the founder's final collection; nothing was accepted", ownPressLate === Collect.DELETED_ACCOUNT && foundersButton === Collect.DELETED_ACCOUNT && (await collectionsOf(tiny)).length === 0, `${ownPressLate} / ${foundersButton}`);
       const whole = randomUUID();
       await Collect.acceptCollection({ collectionId: whole, hostId: tiny.id, startedBy: null, noCharge: true });
       const wholeItems = await itemsOf(whole);
-      check("20 cents: refused with the charge (\"not more than the charge\"), accepted whole without it", refusedWithCharge === COLLECT_REFUSALS.tooLittle && wholeItems.length === 1 && wholeItems[0].amountCents === 20 && wholeItems[0].payoutFeeCents === 0, `${refusedWithCharge} ${JSON.stringify(wholeItems)}`);
+      check("20 cents: refused with the charge while her account was open (\"not more than the charge\"), accepted whole without it for the helper once she deleted", refusedWithCharge === COLLECT_REFUSALS.tooLittle && wholeItems.length === 1 && wholeItems[0].amountCents === 20 && wholeItems[0].payoutFeeCents === 0, `${refusedWithCharge} ${JSON.stringify(wholeItems)}`);
 
       // A collection of hers from 13 months ago without its answer stops a new one, however old it is.
       const una = await newPerson("una");
@@ -1086,6 +1090,17 @@ async function main() {
       check("while a line that names a person is open she is on the list part 19c asks; once every line is closed she is not", openOfHers.length === 2 && (await itemsFor(ines)).length === 0, openOfHers.length);
       const listed = await Owed.owedByHandForFounder(50);
       check("the founder's list shows the open lines with the person's name, and the closed ones with their note", listed.open.some((one) => one.personId === payer.id && one.personName === payer.name) && listed.closed.some((one) => one.personId === ines.id && one.closedNote === "Sent to her in Stripe."));
+      check("each line about a refund carries Stripe's number of that refund, so two of the same amount can be told apart", twoOfHis.every((line) => listed.open.concat(listed.closed).some((one) => one.id === line.id && one.refundRef !== null && one.refundRef === [refundB1, refundB2].find((refund) => refund.id === line.refundId)?.stripeRefundId)) && listed.open.some((one) => one.refundId === refundC.id && one.refundRef === refundC.stripeRefundId));
+
+      // Connect never carries a tip or a contribution: a take-back for one cannot be called off. (Pretended rows; nothing is asked of Stripe.)
+      const gift = await otherShare(ines, payer, { tipFor: shareA.callId! }, { share: 500, readyAt: earlier });
+      const giftTransfer = `tr_appdel${randomUUID().replace(/-/g, "")}`;
+      await db.update(schema.payments).set({ transferStatus: "sent", transferCents: 500, payoutFeeCents: 0, stripeTransferId: giftTransfer }).where(eq(schema.payments.id, gift.paymentId));
+      const [giftRefund] = await db.insert(schema.refunds).values({ paymentId: gift.paymentId, amountCents: 546, decidedBy: adminA.id, decidedAs: "admin", status: "done", stripeRefundId: `re_appdel${randomUUID()}`, finishedAt: noticed, afterCollection: true, hostOwesCents: 500, debtLookedAt: noticed }).returning();
+      const [giftDebt] = await db.insert(schema.hostDebts).values({ refundId: giftRefund.id, paymentId: gift.paymentId, hostId: ines.id, stripeTransferId: giftTransfer, amountCents: 500, status: "told", toldAt: noticed }).returning();
+      const calledOff = await TB.cancelDebt({ debtId: giftDebt.id, adminId: adminA.id }).then((done) => `answered ${done}`, (error: Error) => (error instanceof TB.DebtError ? error.message : `threw ${error.message}`));
+      const carried = await db.select({ id: schema.ledgerEntries.id }).from(schema.ledgerEntries).where(and(eq(schema.ledgerEntries.paymentId, gift.paymentId), eq(schema.ledgerEntries.kind, "connect_cost")));
+      check("a take-back for a tip cannot be called off: it stays as it is, and nothing is booked as Connect's cost", calledOff === TB.GIFT_NOT_CARRIED && (await debtNow(giftDebt.id)).status === "told" && carried.length === 0, calledOff);
     }
 
     // ----------------------------------------------------------------------
@@ -1275,6 +1290,25 @@ async function main() {
       await pause(5000);
       const eEntered = await TB.holdDebt({ debtId: e.debt.id, adminId: payer.id, note: "Her email of today.", arrivedAt: new Date() });
       check("an objection that arrived after the money was taken is written down, and gives no line", eEntered === "late" && (await debtNow(e.debt.id)).objection === "Her email of today." && (await itemsOfDebt(e.debt.id)).length === 0, eEntered);
+
+      // (f) Each taking is judged by Stripe's own time of it. $1.00 is taken by hand BEFORE her email arrives, and the
+      // founder counts it only afterwards; then the app takes the other $1.00 AFTER her email. One line, for that $1.00.
+      const [refundF] = await db.insert(schema.refunds).values({ paymentId: one.paymentId, amountCents: 216, decidedBy: payer.id, decidedAs: "admin", status: "done", stripeRefundId: `re_appdel${randomUUID()}`, finishedAt: anHourAgo(), afterCollection: true, hostOwesCents: 200, debtLookedAt: anHourAgo() }).returning();
+      const [debtF] = await db.insert(schema.hostDebts).values({ refundId: refundF.id, paymentId: one.paymentId, hostId: sol.id, stripeTransferId: transferId, amountCents: 200, status: "told", toldAt: new Date(Date.now() - 15 * DAY) }).returning();
+      const byHand = await stripe().transfers.createReversal(transferId, { amount: 100 });
+      await pause(5000);
+      const herEmail = new Date();
+      await pause(5000);
+      const counted = await TB.countHandReversal({ debtId: debtF.id, adminId: payer.id, reversalId: byHand.id, as: "paid", cents: 100 });
+      const paramsF = { debtId: debtF.id, transferId, amountCents: 100, labelled: true };
+      await db.update(schema.hostDebts).set({ status: "taking" }).where(eq(schema.hostDebts.id, debtF.id));
+      const [operationF] = await db.insert(schema.moneyOperations).values({ paymentId: one.paymentId, kind: "take_back", label: `takeback:${debtF.id}:1`, params: JSON.stringify(paramsF), createdAt: anHourAgo() }).returning();
+      await TB.reverseAtStripe(paramsF, operationF.label);
+      await TB.recoverTakeback(operationF, paramsF, true);
+      const fEntered = await TB.holdDebt({ debtId: debtF.id, adminId: payer.id, note: "Her email, after the first dollar and before the second.", arrivedAt: herEmail });
+      const fItems = await itemsOfDebt(debtF.id);
+      const fNow = await debtNow(debtF.id);
+      check("$1.00 taken by hand before her email (counted after it) and $1.00 taken by the app after it: one line, for the $1.00 taken after", counted === true && fNow.status === "taken" && fNow.byHandCents === 100 && fEntered === "in_time" && fItems.length === 1 && fItems[0].amountCents === 100, `${counted} ${fNow.status} ${fNow.byHandCents} ${fEntered} ${JSON.stringify(fItems.map((item) => item.amountCents))}`);
 
       await lend(seeded.id);
       check("host@test.local has the test payout account again", (await db.select().from(schema.hostSettings).where(eq(schema.hostSettings.userId, seeded.id)))[0]?.stripeAccountId === testAccount);

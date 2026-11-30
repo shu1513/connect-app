@@ -1111,7 +1111,9 @@ account, without her signing in and without anyone at Connect pressing anything.
 charge is taken, and an amount of 25 cents or less is sent too: the Host Agreement (7.7) says
 "If your account is closed, we send what is due to your payout account without the collection
 charge." The founder's own "final collection" for an account the founder closed now follows
-the same sentence (before, it took the 25 cents). She is told by email each time, only of what
+the same sentence (before, it took the 25 cents). For an account its owner deleted only the
+helper collects: the founder's button is refused there, and so is a press of her own that
+arrives after she has deleted. She is told by email each time, only of what
 Stripe has confirmed.
 
 - Money that cannot be sent (her payout account was never finished, or a bank dispute holds
@@ -1135,9 +1137,11 @@ Stripe has confirmed.
   the account's address, a fit way to object, and is "when it arrived" the right moment?**
 - An objection can be entered for as long as the take-back only has its notice, also after
   day 14: the 14 days are the earliest day of taking, not the end of her right to object. If
-  the money was already taken and her email had arrived before Stripe took it (by Stripe's own
-  time), nothing is given back by the app: the amount goes onto a list for the founder, "taken
-  after an objection made in time: to look at, and to give back by hand if she is right".
+  money was already taken, each taking is judged by Stripe's own time of it: only what Stripe
+  took AFTER her email had arrived counts. Nothing is given back by the app: that amount goes
+  onto a list for the founder, "taken after an objection made in time: to look at, and to give
+  back by hand if she is right". While her objection is on record and not answered, the app
+  sends no request for that money to Stripe.
   **Is "a person looks at it and gives it back by hand" enough, or must the app give it back
   at once?**
 - **May Connect keep her email address while she owes money back?** (Part 19c keeps her name
@@ -1151,6 +1155,14 @@ show it as Connect's cost, and nothing of hers is kept "just in case". A dispute
 that was already under way before the wipe is still hers. **Who should carry a refund or a
 lost dispute that begins after she has left: is "Connect carries it" right, or may (or must)
 her address be kept apart for a limited time so that she can be reached?**
+
+**Not for a tip or a contribution.** The founder's earlier rule (26 November 2026) is that
+Connect never pays for a tip or a contribution. So a take-back for one of those is never
+called off, before or after a wipe: the app refuses it, and the page offers no such button.
+After a wipe such a take-back therefore stays open with nobody to tell: its notice cannot
+arrive, nothing is taken, and Connect does not book it as its own cost. **What may, or must,
+happen to it: may her address be kept for this case alone, or does the amount have to be
+written off some other way, and by whom?**
 
 **Money owed by hand.** In a few rare cases the app works out that somebody is owed money it
 cannot send by itself (too much was taken from a host; a customer's refund failed at Stripe

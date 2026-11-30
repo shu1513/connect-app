@@ -72,8 +72,15 @@ export async function answerDebtAction(formData: FormData) {
 export async function cancelDebtAction(formData: FormData) {
   const admin = await requireAdmin();
   const { id, page } = debtOf(formData, "/admin");
-  const cancelled = await cancelDebt({ debtId: id, adminId: admin.id });
-  redirect(withNotice(page, cancelled ? "Called off. Nothing is taken, Connect carries the amount, and the host has been told." : "This take-back can no longer be called off: the app has started it, or it has ended."));
+  let notice: string;
+  try {
+    const cancelled = await cancelDebt({ debtId: id, adminId: admin.id });
+    notice = cancelled ? "Called off. Nothing is taken, Connect carries the amount, and the host has been told." : "This take-back can no longer be called off: the app has started it, or it has ended.";
+  } catch (error) {
+    // (A take-back for a tip or a contribution is never called off: Connect does not carry those.)
+    notice = said(error, "calling a take-back off");
+  }
+  redirect(withNotice(page, notice));
 }
 
 /** The founder sends the notice (or the answer) again when the first did not arrive. */

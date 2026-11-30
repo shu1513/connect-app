@@ -68,12 +68,21 @@ export async function closeOwedByHand(input: { itemId: string; adminId: string; 
   });
 }
 
-/** For the founder's list: every open line, the oldest first, and the latest that were closed. Each with the person's name. */
-export async function owedByHandForFounder(closedShown = 20): Promise<{ open: Array<OwedByHand & { personName: string }>; closed: Array<OwedByHand & { personName: string }> }> {
-  const read = (where: ReturnType<typeof isNull>) => db.select({ item: owed, personName: schema.user.name }).from(owed).innerJoin(schema.user, eq(schema.user.id, owed.personId)).where(where);
+/** A line as the founder's list shows it: with the person's name, and Stripe's number of the refund it is about, where it has one. */
+export type OwedLine = OwedByHand & { personName: string; /** Stripe's number of the refund ("re_…"), which tells two refunds of the same amount to the same person apart. */ refundRef: string | null };
+
+/** For the founder's list: every open line, the oldest first, and the latest that were closed. */
+export async function owedByHandForFounder(closedShown = 20): Promise<{ open: OwedLine[]; closed: OwedLine[] }> {
+  const read = (where: ReturnType<typeof isNull>) =>
+    db
+      .select({ item: owed, personName: schema.user.name, refundRef: schema.refunds.stripeRefundId })
+      .from(owed)
+      .innerJoin(schema.user, eq(schema.user.id, owed.personId))
+      .leftJoin(schema.refunds, eq(schema.refunds.id, owed.refundId))
+      .where(where);
   const open = await read(isNull(owed.closedAt)).orderBy(asc(owed.createdAt));
   const closed = await read(isNotNull(owed.closedAt)).orderBy(desc(owed.closedAt)).limit(closedShown);
-  const flat = (row: { item: OwedByHand; personName: string }) => ({ ...row.item, personName: row.personName });
+  const flat = (row: { item: OwedByHand; personName: string; refundRef: string | null }): OwedLine => ({ ...row.item, personName: row.personName, refundRef: row.refundRef });
   return { open: open.map(flat), closed: closed.map(flat) };
 }
 

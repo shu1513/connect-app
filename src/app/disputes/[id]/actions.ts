@@ -50,8 +50,16 @@ export async function cancelDebtAction(formData: FormData) {
   const id = String(formData.get("dispute") ?? "");
   if (!DISPUTE_ID.test(id)) redirect("/admin");
   const debtId = String(formData.get("debt") ?? "");
-  const cancelled = /^[0-9a-f-]{36}$/.test(debtId) && (await cancelDebt({ debtId, disputeId: id, adminId: admin.id }));
-  redirect(withNotice(`/disputes/${id}`, cancelled ? "Cancelled. Nothing is taken back, and the host has been told." : "This take-back can no longer be cancelled: the app has started it, or it was already settled."));
+  let notice: string;
+  try {
+    const cancelled = /^[0-9a-f-]{36}$/.test(debtId) && (await cancelDebt({ debtId, disputeId: id, adminId: admin.id }));
+    notice = cancelled ? "Cancelled. Nothing is taken back, and the host has been told." : "This take-back can no longer be cancelled: the app has started it, or it was already settled.";
+  } catch (error) {
+    // (A take-back for a tip or a contribution is never cancelled: Connect does not carry those.)
+    if (!(error instanceof DebtError)) console.error("[disputes] cancelling a take-back failed", error);
+    notice = error instanceof DebtError ? error.message : "Something went wrong. Nothing was changed. Please try again.";
+  }
+  redirect(withNotice(`/disputes/${id}`, notice));
 }
 
 const DEBT_ID = /^[0-9a-f-]{36}$/;

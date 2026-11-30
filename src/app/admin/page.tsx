@@ -39,7 +39,9 @@ export default async function AdminPage(props: PageProps<"/admin">) {
     .innerJoin(schema.calls, eq(schema.calls.id, schema.payments.callId))
     .orderBy(desc(schema.calls.startsAt))
     .limit(200);
-  const people = await db.select({ id: schema.user.id, name: schema.user.name, closedAt: schema.user.closedAt }).from(schema.user);
+  const people = await db.select({ id: schema.user.id, name: schema.user.name, closedAt: schema.user.closedAt, deletedByOwnerAt: schema.user.deletedByOwnerAt }).from(schema.user);
+  // An account its owner deleted has no button: the helper sends what she left.
+  const deletedByOwner = new Set(people.filter((p) => p.deletedByOwnerAt).map((p) => p.id));
   const nameOf = new Map(people.map((p) => [p.id, p.name]));
   const closed = new Set(people.filter((p) => p.closedAt).map((p) => p.id));
 
@@ -347,7 +349,8 @@ export default async function AdminPage(props: PageProps<"/admin">) {
                   <td className="py-1.5 pr-3 text-right tabular-nums">{formatMoney(row.readyCents)}</td>
                   <td className="py-1.5 pr-3">{row.oldestReady ? <LocalTime iso={row.oldestReady.toISOString()} /> : "—"}</td>
                   <td className="py-1.5">
-                    {closed.has(hostId) && (
+                    {deletedByOwner.has(hostId) && "Deleted by its owner: the helper sends it"}
+                    {closed.has(hostId) && !deletedByOwner.has(hostId) && (
                       <form action={finalCollection}>
                         <input type="hidden" name="hostId" value={hostId} />
                         <input type="hidden" name="collectionId" value={randomUUID()} />

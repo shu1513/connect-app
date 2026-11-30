@@ -4,8 +4,8 @@ import Link from "next/link";
 import { LocalTime } from "@/components/local-time";
 import { SitePage } from "@/components/site-page";
 import { db, schema } from "@/db";
-import type { HostDebt, OwedByHand } from "@/db/schema";
-import { OWED_REASONS, owedByHandForFounder, type OwedReason } from "@/lib/disputes/owed-by-hand";
+import type { HostDebt } from "@/db/schema";
+import { OWED_REASONS, owedByHandForFounder, type OwedLine, type OwedReason } from "@/lib/disputes/owed-by-hand";
 import { debtsForFounder } from "@/lib/disputes/takeback";
 import { toGiveBackCents } from "@/lib/disputes/takeback-rules";
 import { readNotice } from "@/lib/notice";
@@ -40,10 +40,12 @@ export default async function DebtsPage(props: PageProps<"/admin/debts">) {
   await requireAdmin();
   const notice = readNotice("/admin/debts", await props.searchParams);
   const byHand = await owedByHandForFounder();
-  const owedLine = (item: OwedByHand & { personName: string }) => (
+  const owedLine = (item: OwedLine) => (
     <>
       <span className="font-medium">{formatMoney(item.amountCents)}</span> {item.reason === "objection_in_time" ? "from" : "to"} {item.personName}: {OWED_REASONS[item.reason as OwedReason] ?? item.reason}. On the list since{" "}
       <LocalTime iso={item.createdAt.toISOString()} />.
+      {/* Which refund: two failed refunds of the same amount to the same person are told apart by this. */}
+      {item.refundId && <span data-owed-refund> Refund {item.refundRef ?? item.refundId}.</span>}
       {item.debtId && (
         <>
           {" "}

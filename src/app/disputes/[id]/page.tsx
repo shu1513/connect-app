@@ -13,7 +13,7 @@ import { answerWords, chooseByWords, chosenWords, DISPUTE_WORDS, giveBackWords, 
 import { disputeForViewer } from "@/lib/disputes/pages";
 import { aboutOwner, ownerOf } from "@/lib/disputes/record";
 import { canChoose, planFor, stopsPaying } from "@/lib/disputes/rules";
-import { debtsOfDispute } from "@/lib/disputes/takeback";
+import { debtsOfDispute, isGiftDebt } from "@/lib/disputes/takeback";
 import { canHold, toGiveBackCents } from "@/lib/disputes/takeback-rules";
 import { isAppeal, reasonWords, standingOf } from "@/lib/disputes/status";
 import { readNotice } from "@/lib/notice";
@@ -82,6 +82,8 @@ export default async function DisputePage(props: PageProps<"/disputes/[id]">) {
   const mayChoose = asHost && canChoose(dispute, now);
   // What is taken back from the host after a loss, if they had collected their share (plans/47, part 3).
   const takeBacks = await debtsOfDispute(dispute.id);
+  // A dispute over a tip or a contribution: its take-backs are never cancelled, because Connect does not carry those.
+  const gift = founder && takeBacks.length > 0 && (await isGiftDebt(takeBacks[0]));
   const button = "rounded border border-neutral-500 px-4 py-2 text-sm font-medium";
   // What only the founder sees and can do. Shown beside the host's own view when the founder is this dispute's host.
   const founderTools = (
@@ -440,7 +442,7 @@ export default async function DisputePage(props: PageProps<"/disputes/[id]">) {
                     </button>
                   </form>
                 )}
-                {founder && (debt.status === "told" || debt.status === "objected" || debt.status === "answered") && (
+                {founder && !gift && (debt.status === "told" || debt.status === "objected" || debt.status === "answered") && (
                   <form action={cancelDebtAction} className="mt-2" data-cancel-take-back>
                     <input type="hidden" name="dispute" value={dispute.id} />
                     <input type="hidden" name="debt" value={debt.id} />

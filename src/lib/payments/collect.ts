@@ -44,6 +44,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export const NOT_VALID = "This request is not valid. Reload the page and try again.";
 export const CLOSED_ACCOUNT = "This account is closed. The founder's final collection is for it.";
 export const OPEN_ACCOUNT = "This account is open, so a collection for it takes the usual charge.";
+export const DELETED_ACCOUNT = "This account was deleted by its owner. What is left is sent by Connect by itself, without the collection charge.";
 export const DISPUTE_MESSAGE_WAITING =
   "Stripe has told us about a disputed charge and we are still checking which one. Please try again in a few minutes.";
 
@@ -250,19 +251,18 @@ export async function acceptCollection(input: CollectionInput): Promise<{ existi
   const notAsked = await countPairsOf(input.hostId, input.now ?? new Date());
 
   return db.transaction(async (tx) => {
-    if (input.openAccountOnly) {
-      // The person's row is held (shared) until this step ends: closing the account changes that row, so it
-      // either is seen here or waits until the collection is accepted. Taken before the host's collection row:
-      // person rows come first in the one order of locks (membership/locks.ts).
-      const [person] = await tx.select({ closedAt: schema.user.closedAt }).from(schema.user).where(eq(schema.user.id, input.hostId)).for("share");
-      if (!person || person.closedAt) throw new MoneyError(CLOSED_ACCOUNT);
-    }
-    if (input.noCharge) {
-      // Without the charge only for a closed account (the Host Agreement, section 7.7). Read with the person's row
-      // held, as above, so that an account opened again in this very moment is not collected for free.
-      const [person] = await tx.select({ closedAt: schema.user.closedAt }).from(schema.user).where(eq(schema.user.id, input.hostId)).for("share");
-      if (!person?.closedAt) throw new MoneyError(OPEN_ACCOUNT);
-    }
+    // Whether the account is closed, and by whom, is read here for every collection, with the person's row held
+    // (shared) until this step ends: closing, deleting or opening the account changes that row, so it either is
+    // seen here or waits until the collection is accepted. Taken before the host's collection row: person rows
+    // come first in the one order of locks (membership/locks.ts).
+    const [person] = await tx.select({ closedAt: schema.user.closedAt, deletedAt: schema.user.deletedByOwnerAt }).from(schema.user).where(eq(schema.user.id, input.hostId)).for("share");
+    if (input.openAccountOnly && (!person || person.closedAt)) throw new MoneyError(CLOSED_ACCOUNT);
+    // Without the charge only for a closed account (the Host Agreement, section 7.7).
+    if (input.noCharge && !person?.closedAt) throw new MoneyError(OPEN_ACCOUNT);
+    // An account its owner deleted is the helper's alone (uncollected.ts): it sends without the charge, waits for
+    // every transfer without its answer, and tells her by email. So her own press that arrives after she deleted
+    // (Stripe was being asked meanwhile) is refused, and so is the founder's final collection.
+    if (person?.deletedAt && input.startedBy !== null) throw new MoneyError(DELETED_ACCOUNT);
     const [host] = await tx.select().from(schema.hostSettings).where(eq(schema.hostSettings.userId, input.hostId)).for("update");
     // The moment of acceptance is read here, with the host's row locked, not when the press arrived:
     // the 24 hours until the next collection are counted from it.
@@ -448,14 +448,17 @@ export async function collectEarnings(input: CollectionInput): Promise<void> {
 
 /**
  * The founder's final collection for a host whose account is closed and who can therefore not log
- * in to collect. Refused for an open account: that host collects for themselves. Otherwise it is an
+ * in to collect. Refused for an open account: that host collects for themselves. Refused for an account
+ * its owner deleted: the helper sends what she left, by its own rules. Otherwise it is an
  * ordinary collection, to the host's own payout account, and the record says who pressed. It takes
  * no collection charge and sends every ready cent (the Host Agreement, section 7.7).
  */
 export async function collectForClosedHost(input: { collectionId: string; hostId: string; adminId: string; now?: Date }): Promise<void> {
-  const [host] = await db.select({ closedAt: schema.user.closedAt }).from(schema.user).where(eq(schema.user.id, input.hostId));
+  const [host] = await db.select({ closedAt: schema.user.closedAt, deletedAt: schema.user.deletedByOwnerAt }).from(schema.user).where(eq(schema.user.id, input.hostId));
   if (!host) throw new MoneyError("Host not found.");
   if (!host.closedAt) throw new MoneyError("This host's account is open, so they collect their earnings themselves.");
+  // (Asked again, with her row held, when the collection is accepted.)
+  if (host.deletedAt) throw new MoneyError(DELETED_ACCOUNT);
   await collectEarnings({ collectionId: input.collectionId, hostId: input.hostId, startedBy: input.adminId, noCharge: true, now: input.now });
 }
 

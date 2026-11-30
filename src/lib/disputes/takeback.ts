@@ -45,7 +45,7 @@ import { appUrl, tell } from "@/lib/messages/messages";
 import { formatMoney } from "@/lib/payments/access";
 import { currentSplit } from "@/lib/payments/actions";
 import { inTime } from "@/lib/payments/disputes";
-import { addLedgerEntry, failOwnedOperation, finishOperation, lockPayment, MoneyError, OutcomeUnknownError, runMoneyOperation, type OperationPlan, type Tx } from "@/lib/payments/operations";
+import { addLedgerEntry, failOwnedOperation, finishOperation, lockPayment, MoneyError, NotSentError, OutcomeUnknownError, runMoneyOperation, type OperationPlan, type Tx } from "@/lib/payments/operations";
 import { splitAfterRefunds } from "@/lib/payments/pricing";
 import { stripe } from "@/lib/payments/stripe";
 import { SUPPORT_EMAIL } from "@/lib/terms";
@@ -797,15 +797,38 @@ export async function objectToDebt(input: { debtId: string; hostId: string; obje
 }
 
 /**
- * When Stripe took the money of a take-back that is "taken": Stripe's own time on the reversal, found by the number
- * saved on the row. (`takenAt` is when Connect booked it, which can be a day later.) One that a reversal made by hand
- * paid in full has no reversal of the app's own: for it, the moment Connect booked it. Throws when Stripe cannot be asked.
+ * Every taking of a take-back's money so far, with Stripe's own time on each: the app's own reversal, and each
+ * reversal made by hand that the founder counted as having paid it (all its parts counted for this take-back
+ * together). The time is Stripe's, read by the reversal's number: when Connect booked or counted it can be days
+ * later. Throws when Stripe cannot be asked.
  */
-async function reversedAtStripe(debt: Pick<HostDebt, "stripeTransferId" | "stripeReversalId" | "takenAt" | "updatedAt">): Promise<Date> {
-  if (!debt.stripeReversalId) return debt.takenAt ?? debt.updatedAt;
-  const reversal = await lookUp(() => stripe().transfers.retrieveReversal(debt.stripeTransferId, debt.stripeReversalId!, {}, { maxNetworkRetries: 0 }));
-  return new Date(reversal.created * 1000);
+async function takingsOf(debt: Pick<HostDebt, "id" | "status" | "amountCents" | "stripeTransferId" | "stripeReversalId">): Promise<Array<{ reversalId: string; cents: number; at: Date }>> {
+  const taken = await db
+    .select({ reversalId: counts.stripeReversalId, cents: sql<number>`sum(${counts.cents})::int` })
+    .from(counts)
+    .where(and(eq(counts.debtId, debt.id), eq(counts.kind, "paid")))
+    .groupBy(counts.stripeReversalId);
+  if (debt.status === "taken" && debt.stripeReversalId) taken.push({ reversalId: debt.stripeReversalId, cents: debt.amountCents });
+  const takings: Array<{ reversalId: string; cents: number; at: Date }> = [];
+  for (const one of taken) {
+    const reversal = await lookUp(() => stripe().transfers.retrieveReversal(debt.stripeTransferId, one.reversalId, {}, { maxNetworkRetries: 0 }));
+    takings.push({ ...one, at: new Date(reversal.created * 1000) });
+  }
+  return takings;
 }
+
+/**
+ * One line on "Owed by hand" for one taking that Stripe made after her objection had arrived: that taking's own
+ * amount, under that reversal's number, so each taking is on the list once and nothing is added up.
+ */
+const objectionLine = (tx: Tx, debt: Pick<HostDebt, "id" | "hostId" | "paymentId">, reversalKey: string, cents: number) =>
+  writeOwedByHand(tx, { personId: debt.hostId, reason: "objection_in_time", amountCents: cents, event: `debt:${debt.id}:${reversalKey}`, paymentId: debt.paymentId, debtId: debt.id });
+
+/**
+ * Held while an objection is being written down, and while a request for a take-back's money is being sent to Stripe
+ * (sendUnlessObjected): the two never overlap. Taken before any other lock, and let go when the step ends.
+ */
+const sendLock = (tx: Tx, debtId: string) => tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`takeback-send:${debtId}`}))`);
 
 /** What entering an objection came to: held; written down while it is being taken; or, for one already taken, in time or too late. */
 export type Held = "held" | "recorded" | "in_time" | "late";
@@ -817,10 +840,11 @@ export type Held = "held" | "recorded" | "in_time" | "late";
  *   - It only has its notice (also after its day has come: the 14 days are the earliest day of taking, not the end
  *     of her right to object): held, the same as by the host's own button.
  *   - It is being taken: written down, and the taking is left alone until Stripe has answered. Nothing is sent to
- *     Stripe again from this moment (recoverTakeback). If Stripe did not take it, it is then "objected" (backToTold);
+ *     Stripe from this moment (sendUnlessObjected). If Stripe did not take it, it is then "objected" (backToTold);
  *     if Stripe did, and her email had arrived before, a line "an objection made in time" is written (applyTaken).
- *   - It was taken: written down. If her email arrived before Stripe took the money, by Stripe's own time on the
- *     reversal, the same line is written here.
+ *   - It was taken: written down.
+ * Whatever its state: each taking that Stripe made AFTER her email arrived, by Stripe's own time on that reversal,
+ * gets a line "an objection made in time" for that taking's own amount. What was taken before her email is not on it.
  * Once only: not where an objection is on record already. False when it is not possible (any more).
  */
 export async function holdDebt(input: { debtId: string; adminId: string; note: string; arrivedAt?: Date; disputeId?: string; now?: Date }): Promise<Held | false> {
@@ -831,26 +855,21 @@ export async function holdDebt(input: { debtId: string; adminId: string; note: s
   const [seen] = await db.select().from(debts).where(eq(debts.id, input.debtId));
   if (!seen || (input.disputeId !== undefined && seen.disputeId !== input.disputeId) || !canHold(seen)) return false;
   // Stripe is asked before any lock is taken.
-  const reversedAt = seen.status === "taken" ? await reversedAtStripe(seen) : null;
+  const takings = await takingsOf(seen);
   return db.transaction(async (tx) => {
+    // First of all: no request for this money is being sent to Stripe while this is written, and none after it.
+    await sendLock(tx, input.debtId);
     const found = await lockedDebt(tx, input.debtId);
     if (!found || !canHold(found.debt)) return false;
     const { debt } = found;
-    if (debt.status === "taken" && reversedAt === null) throw new DebtError("This take-back was taken a moment ago. Nothing was written down. Please send the form again.");
+    // Taken, or a part of it counted, while Stripe was asked: what was read above is no longer the whole of it.
+    if (debt.status !== seen.status || debt.byHandCents !== seen.byHandCents) throw new DebtError("This take-back changed a moment ago. Nothing was written down. Please send the form again.");
     const record = { objectedAt: arrivedAt, objection: note.slice(0, 2000), updatedAt: now };
-    let outcome: Held;
-    if (debt.status === "told") {
-      await tx.update(debts).set({ ...record, status: "objected", dueAt: null }).where(eq(debts.id, debt.id));
-      outcome = "held";
-    } else {
-      // Nothing else reads these two fields on a take-back that is being taken or was taken: its state stays as it is.
-      await tx.update(debts).set(record).where(eq(debts.id, debt.id));
-      if (debt.status === "taking") outcome = "recorded";
-      else if (objectedInTime(arrivedAt, reversedAt!)) {
-        await writeOwedByHand(tx, { personId: debt.hostId, reason: "objection_in_time", amountCents: debt.amountCents + debt.byHandCents, event: `debt:${debt.id}`, paymentId: debt.paymentId, debtId: debt.id });
-        outcome = "in_time";
-      } else outcome = "late";
-    }
+    // (Nothing else reads these two fields on a take-back that is being taken or was taken: its state stays as it is.)
+    await tx.update(debts).set(debt.status === "told" ? { ...record, status: "objected", dueAt: null } : record).where(eq(debts.id, debt.id));
+    const after = takings.filter((one) => objectedInTime(arrivedAt, one.at));
+    for (const one of after) await objectionLine(tx, debt, one.reversalId, one.cents);
+    const outcome: Held = debt.status === "told" ? "held" : debt.status === "taking" ? "recorded" : after.length > 0 ? "in_time" : "late";
     await tx.insert(schema.adminActions).values({ adminId: input.adminId, action: outcome === "held" ? "take-back held for an objection" : "objection to a take-back entered", targetUserId: debt.hostId, targetId: debt.id, detail: `The host's email arrived ${arrivedAt.toISOString()}.` });
     return outcome;
   });
@@ -922,7 +941,23 @@ export async function reverseAtStripe(params: TakeParams, label: string): Promis
   // transfer. A taking that was written down before labels existed is sent again exactly as it first was, without
   // one: the same label must carry the same request.
   const metadata: Record<string, string> = params.labelled ? { debtId: params.debtId, attempt: label } : { debtId: params.debtId };
-  return stripe().transfers.createReversal(params.transferId, { amount: params.amountCents, metadata }, { idempotencyKey: label });
+  // One try, within a limit of time: a request that Stripe's library sent again by itself could reach Stripe after an
+  // objection was written down. Without an answer, the helper finds out what happened (recoverTakeback).
+  return stripe().transfers.createReversal(params.transferId, { amount: params.amountCents, metadata }, { idempotencyKey: label, maxNetworkRetries: 0, timeout: SEARCH_WITHIN_MS });
+}
+
+/**
+ * Sends a take-back's request to Stripe, the first one or a repeat, unless an objection is on record and not
+ * answered. The look and the sending are one step under the lock an objection is written under (holdDebt): an
+ * objection is either seen here, or it waits until this request has gone out. Null when nothing was sent.
+ */
+async function sendUnlessObjected(params: TakeParams, label: string): Promise<{ id: string; created: number } | null> {
+  return db.transaction(async (tx) => {
+    await sendLock(tx, params.debtId);
+    const [row] = await tx.select({ objectedAt: debts.objectedAt, answeredAt: debts.answeredAt }).from(debts).where(eq(debts.id, params.debtId));
+    if (!row || objectionOpen(row)) return null;
+    return reverseAtStripe(params, label);
+  });
 }
 
 /**
@@ -945,7 +980,9 @@ export async function applyTaken(tx: Tx, params: TakeParams, reversalId: string,
   await addLedgerEntry(tx, { paymentId: debt.paymentId, kind: "host_takeback", amountCents: debt.amountCents, stripeRef: reversalId, note: `Taken back from the host after ${why}.` });
   if (cause) await tellHost(tx, debt, cause, "taken", isRefund(cause) ? refundTakenWords : takenWords);
   if (objectionOpen(debt) && objectedInTime(debt.objectedAt!, reversedAt)) {
-    await writeOwedByHand(tx, { personId: debt.hostId, reason: "objection_in_time", amountCents: debt.amountCents, event: `debt:${debt.id}`, paymentId: debt.paymentId, debtId: debt.id });
+    // This taking's own amount, under its reversal's number. (What a reversal by hand had taken before is judged by
+    // its own time, where the objection is entered or the reversal is counted.)
+    await objectionLine(tx, debt, reversalId, debt.amountCents);
     if (cause) await tellFounders(tx, debt, cause, "objection-in-time", objectionInTimeWordsForFounder, true);
   }
 }
@@ -1006,7 +1043,10 @@ export function takePlan(debt: Pick<HostDebt, "id" | "paymentId">, now: Date = n
       return { debtId: row.id, transferId: row.stripeTransferId, amountCents: row.amountCents, labelled: true };
     },
     execute: async (params, label) => {
-      const reversal = await reverseAtStripe(params, label);
+      const reversal = await sendUnlessObjected(params, label);
+      // An objection was written down between the step that started this taking and the request: nothing was sent,
+      // and the take-back goes to "objected" (backToTold).
+      if (!reversal) throw new NotSentError("An objection was entered before the request went out, so nothing was asked of Stripe.");
       return { stripeId: reversal.id, result: { reversedAt: reversal.created } };
     },
     apply: (_payment, params, outcome, tx) => applyTaken(tx, params, outcome.stripeId, new Date(outcome.result.reversedAt * 1000)),
@@ -1159,7 +1199,8 @@ export async function recoverTakeback(operation: { id: string; paymentId: string
   // while Stripe still knows the label.
   if (resend && age() < RESEND_UNTIL_MS) {
     try {
-      reversal = await reverseAtStripe(params, operation.label);
+      // (Looked at once more in the same step as the sending: an objection written down since the look above stops it.)
+      reversal = (await sendUnlessObjected(params, operation.label)) ?? undefined;
     } catch (error) {
       // Whatever a repeat is answered with, a "no" included, proves nothing about the first request (it may have gone
       // through before, say, a permission was taken away): the transfer's own list is what settles it.
@@ -1204,16 +1245,24 @@ export async function refuseTakeback(operation: { id: string; paymentId: string 
 // The founder
 // ---------------------------------------------------------------------------
 
+/** Whether a take-back is about the share of a tip or a contribution. Connect never carries those (the founder's rule; plans/50-giving-back-after-collecting.md). */
+export const isGiftDebt = async (debt: Pick<HostDebt, "paymentId">): Promise<boolean> => (await ownerOfShare(db, debt.paymentId)).kind === "contribution";
+export const GIFT_NOT_CARRIED = "A take-back for a tip or a contribution cannot be called off: Connect does not carry those. Nothing was changed.";
+
 /**
  * The founder calls a take-back off, which is how a host's objection is honoured. Possible until the app starts
  * taking it. Written down as an admin action in the same step, and the host is told. For one that comes from a
  * refund, Connect carries the amount, and the books say so (a cost of Connect's own), once.
+ *
+ * Not for a tip or a contribution: calling it off would book the host's share as Connect's cost, and Connect never
+ * pays for those. That holds after her details are removed too (plans/45-phone-apps/19b-settling-money.md).
  */
 export async function cancelDebt(input: { debtId: string; adminId: string; disputeId?: string; now?: Date }): Promise<boolean> {
   const now = input.now ?? new Date();
   const [found] = await db.select({ paymentId: debts.paymentId, disputeId: debts.disputeId }).from(debts).where(eq(debts.id, input.debtId));
   // (A take-back named together with another dispute's page is not this page's to cancel.)
   if (!found || (input.disputeId !== undefined && found.disputeId !== input.disputeId)) return false;
+  if (await isGiftDebt(found)) throw new DebtError(GIFT_NOT_CARRIED);
   return db.transaction(async (tx) => {
     await lockPayment(tx, found.paymentId);
     const [debt] = await tx.select().from(debts).where(eq(debts.id, input.debtId)).for("update");
@@ -1809,6 +1858,8 @@ export async function countHandReversal(input: { debtId: string; adminId: string
         .where(eq(debts.id, debt.id))
         .returning();
       await freeSetAside(tx, debt.paymentId, debt.disputeId);
+      // A reversal by hand that Stripe made after her objection had arrived, and before it was answered: to look at.
+      if (objectionOpen(debt) && objectedInTime(debt.objectedAt!, reversal.at)) await objectionLine(tx, debt, `${reversal.id}:${already}`, cents);
       await tellHost(tx, after, cause, `hand:${reversal.id}:${already}`, (facts) => handCountedWords(facts, formatMoney(cents), left > 0 ? formatMoney(left) : null));
     } else if (input.as === "twice") {
       await addLedgerEntry(tx, { paymentId: debt.paymentId, kind: "host_takeback", amountCents: cents, stripeRef: reversal.id, note: `Taken from the host by a reversal made by hand at Stripe on top of take-back ${debt.id}, which had ended: owed back to the host.` });

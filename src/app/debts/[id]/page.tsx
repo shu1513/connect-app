@@ -7,7 +7,7 @@ import { SitePage } from "@/components/site-page";
 import { warm } from "@/components/warm-ui";
 import type { Refund } from "@/db/schema";
 import { byHandWords, fellAwayWords, overpaidWords, OWED_WORDS, refundedWords, refundSumWords, standingWords, titleWords } from "@/lib/disputes/owed-words";
-import { debtForPage, handReversalsOpen, pageOfDebt } from "@/lib/disputes/takeback";
+import { debtForPage, handReversalsOpen, isGiftDebt, pageOfDebt } from "@/lib/disputes/takeback";
 import { canHold, paidBackCents, toGiveBackCents } from "@/lib/disputes/takeback-rules";
 import { readNotice } from "@/lib/notice";
 import { formatMoney } from "@/lib/payments/access";
@@ -63,6 +63,8 @@ export default async function DebtPage(props: PageProps<"/debts/[id]">) {
   const paid = paidBackCents(debt);
   const giveBack = toGiveBackCents(debt);
   const now = new Date();
+  // A take-back for a tip or a contribution is never called off: Connect does not carry those.
+  const gift = asFounder && (await isGiftDebt(debt));
   const button = "rounded border border-neutral-500 px-4 py-2 text-sm font-medium";
   const box = "mt-1 block w-full rounded border border-neutral-400 p-2";
   const waitingForDay = (debt.status === "told" || debt.status === "answered") && !debt.dueAt;
@@ -187,7 +189,7 @@ export default async function DebtPage(props: PageProps<"/debts/[id]">) {
                     From <LocalTime iso={debt.dueAt.toISOString()} />, the app asks Stripe to take it back.
                   </>
                 ) : debt.noticeProblemToldAt ? (
-                  "The email about this is not confirmed as delivered to the host, so nothing is taken. Send it again (once the host's address works), or call it off."
+                  `The email about this is not confirmed as delivered to the host, so nothing is taken. Send it again (once the host's address works)${gift ? "." : ", or call it off."}`
                 ) : debt.status === "answered" ? (
                   "The objection was answered. It gets its day once the answer's email has arrived."
                 ) : (
@@ -372,13 +374,19 @@ export default async function DebtPage(props: PageProps<"/debts/[id]">) {
                 Record as settled
               </button>
             </form>
-            <form action={cancelDebtAction} className="mt-4" data-cancel-take-back>
-              <input type="hidden" name="debt" value={debt.id} />
-            {view}
-              <button type="submit" className={button}>
-                Call it off (Connect carries {formatMoney(debt.amountCents)})
-              </button>
-            </form>
+            {gift ? (
+              <p className="mt-4 opacity-80" data-not-called-off>
+                This one is for a tip or a contribution, so it cannot be called off: Connect does not carry those.
+              </p>
+            ) : (
+              <form action={cancelDebtAction} className="mt-4" data-cancel-take-back>
+                <input type="hidden" name="debt" value={debt.id} />
+                {view}
+                <button type="submit" className={button}>
+                  Call it off (Connect carries {formatMoney(debt.amountCents)})
+                </button>
+              </form>
+            )}
           </>
         )}
       </div>
