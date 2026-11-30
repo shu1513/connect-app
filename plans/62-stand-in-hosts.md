@@ -66,7 +66,7 @@ and the founder can change any of it.
    charged, staff get an email, no automatic pause. A few tries.
 10. Consent for the face check by an unticked tick box with a short notice. A public deletion
     rule. Amazon's opt-out switched on. Stripe's keeping time shortened (founder's side). In the
-    EU and UK a "no" must not mean "cannot host" (not answered yet; see Open points).
+    EU and UK a "no" must not mean "cannot host": staff compare by eye instead (founder; see Open points).
 11. Stripe stays for the ID check. Before it opens: one plain sentence and a tick that the person
     fans will see must do it with their own ID. If staff learn a manager did it, they hide the
     page until the creator passes it herself.
@@ -472,13 +472,11 @@ Nothing is sold here.
 
 ## Open points
 
-1. **EU and UK hosts who say no to the face check.** There, a "no" must not mean "cannot host".
-   The reviewers proposed that staff look themselves instead (a person compares, no machine) for
-   a host who says no. **The founder has not answered this.** Part 4 is switched on anyway (the
-   founder's decision). Until this is answered, the builder's choice: outside the EU and UK, a
-   host who does not tick the box is treated like a failed check (no entry to that call). In the
-   EU and UK (the host's country is known), she may still enter, and staff get an email to do the
-   eye check instead, as the reviewers proposed.
+1. **EU and UK hosts who say no to the face check. Answered (founder, 30 November 2026):** a
+   person on staff compares her photos by eye instead (the Stripe ID selfie, the fan's picture,
+   her videos). So outside the EU and UK, a host who does not tick the box is treated like a
+   failed check (no entry to that call). In the EU and UK (the host's country is known), she may
+   still enter, and staff get an email to do the eye check.
 2. **X accounts** are still proven by a person reading the bio, and such an account lets a page
    go live (decision 25). Is that wanted, or must an X-only host prove another network first?
 3. **Does "Someone else took this call" pause or suspend by itself?** The builder's choice is no
