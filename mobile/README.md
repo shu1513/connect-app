@@ -33,6 +33,11 @@ Nothing here needs a store account. It needs Android Studio (installed) and the 
    `EXPO_PUBLIC_SERVER_URL` is the website the app talks to: the one running on this Mac. A real
    app is built with the real address instead.
 
+   A build for a store is also given `EXPO_PUBLIC_STORE_PAGE`: the address of the app's own page
+   in that store. The "Please update" screen then has a button that opens it. Without it (as long
+   as the app is in no store) that screen says in one sentence that the new version is not in the
+   store yet.
+
 2. Start the test phone, and let it reach this Mac's website and the app's own code server:
 
    ```bash

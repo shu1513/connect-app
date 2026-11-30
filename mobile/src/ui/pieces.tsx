@@ -76,10 +76,14 @@ export function usePageView(): { settled: number; top: number; bottom: number } 
   return useContext(Settled);
 }
 
+/**
+ * A screen's title. It grows with the phone's text size to one and a half times, and no further: at an iPhone's
+ * largest sizes a title broke inside its words ("Messa-ges"). Ordinary words grow all the way (plans/61-walk-findings.md).
+ */
 export function Title({ children }: { children: ReactNode }) {
   const colors = useColors();
   return (
-    <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>
+    <Text accessibilityRole="header" maxFontSizeMultiplier={1.5} style={[styles.title, { color: colors.text }]}>
       {children}
     </Text>
   );
@@ -88,7 +92,7 @@ export function Title({ children }: { children: ReactNode }) {
 export function Heading({ children }: { children: ReactNode }) {
   const colors = useColors();
   return (
-    <Text accessibilityRole="header" style={[styles.heading, { color: colors.text }]}>
+    <Text accessibilityRole="header" maxFontSizeMultiplier={1.8} style={[styles.heading, { color: colors.text }]}>
       {children}
     </Text>
   );
@@ -160,7 +164,12 @@ export function Tick({ label, checked, onChange, children }: { label: string; ch
   return (
     <Pressable accessibilityRole="checkbox" accessibilityLabel={label} accessibilityState={{ checked }} onPress={() => onChange(!checked)} style={styles.tick}>
       <View style={[styles.tickBox, { borderColor: checked ? colors.accent : colors.edge, backgroundColor: checked ? colors.accent : colors.surface }]}>
-        {checked ? <Text style={[styles.tickMark, { color: colors.onAccent }]}>✓</Text> : null}
+        {/* The box has one size, so its tick has one too: at the phone's largest text it would spill out of the box. */}
+        {checked ? (
+          <Text allowFontScaling={false} style={[styles.tickMark, { color: colors.onAccent }]}>
+            ✓
+          </Text>
+        ) : null}
       </View>
       <Text style={[styles.words, styles.tickWords, { color: colors.text }]}>{children ?? label}</Text>
     </Pressable>
@@ -211,15 +220,22 @@ export function Loading({ words = "One moment…" }: { words?: string }) {
   );
 }
 
-/** Something went wrong: what the server said (or that it could not be reached), and a way to try again. */
-export function Problem({ words, onRetry }: { words: string; onRetry?: () => void }) {
+/**
+ * Something went wrong: what the server said (or that it could not be reached), and a way to try again. On a screen
+ * that was opened from another, also the way back (`onBack`): "Try again" cannot help while the answer stays "no",
+ * and an iPhone has no back button of its own (plans/61-walk-findings.md). `more`: one more line under the sentence.
+ */
+export function Problem({ words, more, also, onRetry, onBack }: { words: string; more?: string; /** The one thing to do about it, where there is one (opening the store's page). */ also?: { label: string; onPress: () => void }; onRetry?: () => void; onBack?: () => void }) {
   const colors = useColors();
   return (
     <View style={styles.centre}>
       <Text accessibilityRole="alert" style={[styles.words, styles.centred, { color: colors.text }]}>
         {words}
       </Text>
+      {more ? <Text style={[styles.words, styles.centred, { color: colors.soft }]}>{more}</Text> : null}
+      {also ? <Button label={also.label} onPress={also.onPress} /> : null}
       {onRetry ? <Button label="Try again" onPress={onRetry} kind="plain" /> : null}
+      {onBack ? <Button label="Back" onPress={onBack} kind="plain" /> : null}
     </View>
   );
 }

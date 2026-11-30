@@ -182,7 +182,7 @@ export async function enterCall(user: { id: string; name: string; paused: boolea
       return no(409, "not_now", MESSAGES.closed);
     }
     if (error instanceof Error && error.message === "paused") return no(403, "paused", PAUSED);
-    if (error instanceof Error && error.message === "closed") return no(401, "signed_out", "Please log in.");
+    if (error instanceof Error && error.message === "closed") return no(401, "signed_out", "Please sign in.");
     console.error(`[calls] could not hand out an entry pass for call ${call.id}`, error);
     return no(503, "failed", "Could not connect you just now. Please try again.");
   }

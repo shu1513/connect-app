@@ -20,10 +20,11 @@ import { queueEmail } from "@/lib/email";
 import type { Tx } from "@/lib/payments/operations";
 import { tellFounders } from "@/lib/projects/picture-steps";
 import { SUPPORT_EMAIL } from "@/lib/terms";
+import { moneyText } from "@/lib/format";
 
 type Person = { id: string; name: string; email: string; timeZone: string | null };
 
-const money = (cents: number) => `$${(cents / 100).toFixed(2)}`;
+const money = moneyText;
 const footer = `—\nConnect · questions: ${SUPPORT_EMAIL}`;
 
 function appUrl(): string {

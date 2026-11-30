@@ -55,7 +55,7 @@ export function SecureForm() {
 
   if (step === "password") {
     return (
-      <form onSubmit={start} className="mt-6 space-y-4">
+      <form method="post" onSubmit={start} className="mt-6 space-y-4">
         <label className="block text-sm">
           Your password
           <input name="password" type="password" autoComplete="current-password" required className={input} />
@@ -74,7 +74,7 @@ export function SecureForm() {
 
   if (step === "scan") {
     return (
-      <form onSubmit={confirm} className="mt-6 space-y-4 text-sm">
+      <form method="post" onSubmit={confirm} className="mt-6 space-y-4 text-sm">
         <ol className="list-decimal space-y-2 pl-5">
           <li>On your phone, open an authenticator app (Google Authenticator, Microsoft Authenticator, 1Password, Authy).</li>
           <li>

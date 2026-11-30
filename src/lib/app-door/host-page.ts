@@ -148,7 +148,7 @@ export async function hostPageFor(viewer: { id: string } | null, handle: string,
                       ? null
                       : memberCanBook
                         ? `This month's ${formatMoney(member.month.totalCents)} is only held on your card so far. It is taken when you make your first booking of the month.`
-                        : `This month's ${formatMoney(member.month.totalCents)} is only held on your card so far.`,
+                        : `This month's ${formatMoney(member.month.totalCents)} is only held on your card so far. A call cannot be booked with it in the app yet.`,
                   tooLittle: memberCanBook && !page.memberChosen,
                   canBook: memberCanBook,
                   lengths: memberCanBook ? member.lengths.map((minutes) => ({ minutes, words: lengthWords(minutes) })) : [],

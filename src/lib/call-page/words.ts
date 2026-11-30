@@ -116,7 +116,8 @@ export const CALL_WORDS = {
   noPast: "No past calls yet.",
   noMore: "No more calls.",
   statusCancelled: "Cancelled",
-  statusEnded: "Ended",
+  /** One word for a call that is over, as the call's row and the calendar say it (plans/61-walk-findings.md). */
+  statusEnded: "Finished",
   aboutTitle: (customerName: string) => `About ${customerName}`,
   /** What cancelling means changed between the page being shown and the button being pressed. */
   cancelChanged: "Cancelling this call is no longer free: it would now be charged in full. Nothing was cancelled. Please read what cancelling means now.",

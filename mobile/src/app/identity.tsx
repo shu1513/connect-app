@@ -142,7 +142,7 @@ export default function IdentityScreen() {
   }
 
   const back = () => (router.canGoBack() ? router.back() : router.replace("/"));
-  if (!state) return problem ? <Problem words={problem} onRetry={() => void load()} /> : <Loading />;
+  if (!state) return problem ? <Problem words={problem} onRetry={() => void load()} onBack={back} /> : <Loading />;
   return (
     <Page refreshing={pulling} onRefresh={() => void pull()}>
       <BackLink onBack={back} />

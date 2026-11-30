@@ -278,7 +278,7 @@ export function RefundBox({ id, refund, onSettled }: { id: string; refund: AppRe
                 const charge = payment.charge!;
                 const chosen = choices[payment.paymentId];
                 const row = (choice: Choice, label: string) => (
-                  <Pressable accessibilityRole="radio" accessibilityState={{ selected: chosen === choice, disabled: off }} accessibilityLabel={label} disabled={off} onPress={() => setChoices((all) => ({ ...all, [payment.paymentId]: choice }))} style={styles.row}>
+                  <Pressable accessibilityRole="radio" accessibilityState={{ selected: chosen === choice, checked: chosen === choice, disabled: off }} accessibilityLabel={label} disabled={off} onPress={() => setChoices((all) => ({ ...all, [payment.paymentId]: choice }))} style={styles.row}>
                     <View style={[styles.dot, { borderColor: chosen === choice ? colors.accent : colors.edge }]}>{chosen === choice ? <View style={[styles.dotIn, { backgroundColor: colors.accent }]} /> : null}</View>
                     <Text style={[styles.words, { color: colors.text }]}>{label}</Text>
                   </Pressable>

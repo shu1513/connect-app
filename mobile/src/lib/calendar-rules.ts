@@ -94,11 +94,19 @@ export function dayWithClock(day: Date, time: Date): Date {
   return new Date(Date.UTC(day.getUTCFullYear(), day.getUTCMonth(), day.getUTCDate(), time.getUTCHours(), time.getUTCMinutes()));
 }
 
-/** "2026-12-24T09:00" for a person to read: "Thu, Dec 24, 2026, 09:00". */
+/** "18:05" for a person to read, as every other time in the app is written: "6:05 PM". (What is sent stays "18:05".) */
+export function clockRead(clock: string): string {
+  const match = /^(\d{1,2}):(\d{2})$/.exec(clock);
+  if (!match) return clock;
+  const hour = Number(match[1]);
+  return `${hour % 12 === 0 ? 12 : hour % 12}:${match[2]} ${hour < 12 ? "AM" : "PM"}`;
+}
+
+/** "2026-12-24T09:00" for a person to read: "Thu, Dec 24, 2026, 9:00 AM". */
 export function stampWords(stamp: string): string {
   if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(stamp)) return "";
   const day = new Intl.DateTimeFormat("en-US", { timeZone: "UTC", weekday: "short", month: "short", day: "numeric", year: "numeric" }).format(stampDate(stamp));
-  return `${day}, ${stamp.slice(11)}`;
+  return `${day}, ${clockRead(stamp.slice(11))}`;
 }
 
 // ---------------------------------------------------------------------------

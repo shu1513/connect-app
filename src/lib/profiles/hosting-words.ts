@@ -183,10 +183,10 @@ export const ACCOUNT_WORDS = {
   removed: "That account is no longer on your profile.",
   tryLater: "We could not check right now. Please try again in a few minutes.",
   // Said by the phone app only, where the website has a button that leads to TikTok or Meta (part 14b brings those).
-  tiktokOnWebsite: "A TikTok account is confirmed by logging in at TikTok. That is done on Connect's website for now, under \"Hosting\".",
-  instagramOnWebsite: "You can also confirm it by logging in at Meta, on Connect's website for now.",
+  tiktokOnWebsite: "A TikTok account is confirmed by signing in at TikTok. That is done on Connect's website for now, under \"Hosting\".",
+  instagramOnWebsite: "You can also confirm it by signing in at Meta, on Connect's website for now.",
   /** The same, for a host who has not typed an Instagram name in: where that other way is. */
-  instagramElsewhere: "An Instagram account can also be confirmed without a code, by logging in at Meta. That is done on Connect's website for now, under \"Hosting\".",
+  instagramElsewhere: "An Instagram account can also be confirmed without a code, by signing in at Meta. That is done on Connect's website for now, under \"Hosting\".",
   needsProfile: "You do not have a host profile yet.",
   nameAsTyped: "Type the account's name, in at most 200 characters.",
 } as const;

@@ -15,7 +15,7 @@ export function SignOutButton() {
         router.refresh();
       }}
     >
-      Log out
+      Sign out
     </button>
   );
 }

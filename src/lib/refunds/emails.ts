@@ -9,11 +9,12 @@ import { db, schema } from "@/db";
 import { whenFor } from "@/lib/booking/emails";
 import { queueEmail } from "@/lib/email";
 import { isAnswered } from "./requests";
+import { moneyText } from "@/lib/format";
 
 type Writer = Pick<typeof db, "insert" | "select">;
 type Person = { id: string; name: string; email: string; timeZone: string | null };
 
-const money = (cents: number) => `$${(cents / 100).toFixed(2)}`;
+const money = moneyText;
 
 function appUrl(): string {
   return (process.env.BETTER_AUTH_URL || "http://localhost:3000").replace(/\/$/, "");

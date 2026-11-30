@@ -7,7 +7,7 @@ import { getUser } from "@/lib/session";
  */
 export async function GET(request: Request) {
   const user = await getUser();
-  if (!user) return new Response("Please log in.", { status: 401 });
+  if (!user) return new Response("Please sign in.", { status: 401 });
   const years = await statementYears(user.id, new Date());
   if (!years) return new Response("Not found.", { status: 404 });
   const asked = new URL(request.url).searchParams.getAll("year");

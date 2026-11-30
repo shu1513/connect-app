@@ -10,7 +10,7 @@ import { getUser } from "@/lib/session";
  */
 export async function GET(_request: Request, ctx: RouteContext<"/api/calls/[id]/live">) {
   const user = await getUser();
-  if (!user) return Response.json({ error: "Please log in." }, { status: 401 });
+  if (!user) return Response.json({ error: "Please sign in." }, { status: 401 });
   const { id } = await ctx.params;
   const live = await liveFor(user.id, id);
   if (!live) return Response.json({ error: "Call not found." }, { status: 404 });

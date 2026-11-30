@@ -2,9 +2,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { TimeZoneSelect } from "@/components/time-zone-select";
 import { calendarOf, clockText, hoursAndTimeOff, inZone, mayKeepMemberHours } from "@/lib/booking/calendar";
+import { hoursLine } from "@/lib/booking/calendar-words";
 import { AFTER_CALL_MINUTES, BREAK_CHOICES_MINUTES, DEFAULT_LENGTHS, firstLength, HORIZON_CHOICES_WEEKS, LENGTH_CHOICES_MINUTES, lengthWords, NOTICE_CHOICES_HOURS, readLengths } from "@/lib/booking/rules";
 import { ownBookingsTakingTime } from "@/lib/booking/bookings";
-import { keptTimesOfHost, peopleToKeepFor } from "@/lib/booking/kept-times";
+import { keptIntroWords, keptTimesOfHost, peopleToKeepFor } from "@/lib/booking/kept-times";
 import { KEPT_WORDS } from "@/lib/booking/kept-words";
 import { readNotice } from "@/lib/notice";
 import { requireUser } from "@/lib/session";
@@ -68,7 +69,7 @@ export default async function HostCalendarPage(props: PageProps<"/host/calendar"
             {hours.map((h) => (
               <li key={h.id} className="flex flex-wrap items-center gap-3">
                 <span className="w-56">
-                  {DAYS[h.weekday - 1]}, {clockText(h.startMinute)} to {clockText(h.endMinute)}
+                  {hoursLine(h)}
                   {h.membersOnly && <span className="ml-2 rounded border border-neutral-400 px-1.5 py-0.5 text-xs">Members only</span>}
                 </span>
                 <form action={removeHours}>
@@ -211,7 +212,7 @@ export default async function HostCalendarPage(props: PageProps<"/host/calendar"
 
       <section className="mt-10" data-kept-times>
         <h2 className="text-lg font-semibold">{KEPT_WORDS.title}</h2>
-        <p className="mt-1 text-sm opacity-70">{KEPT_WORDS.words}</p>
+        <p className="mt-1 text-sm opacity-70">{await keptIntroWords(user.id)}</p>
         {keepFor.length === 0 ? (
           <p className="mt-3 text-sm">{KEPT_WORDS.noPeople}</p>
         ) : (

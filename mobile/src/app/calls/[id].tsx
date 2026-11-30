@@ -8,7 +8,7 @@ import { sameId } from "@/lib/book-rules";
 import { isCallPage, isPayStep } from "@/lib/call-rules";
 import { placeHold, type CardOutcome } from "@/lib/card";
 import { useWatch } from "@/lib/here";
-import { agoWords, clockWords, countdownWords, localTime } from "@/lib/home-rules";
+import { countdownWords, localTime, startLine } from "@/lib/home-rules";
 import { useOpening } from "@/lib/opening";
 import { BackLink, Button, Card, Heading, Loading, Notice, Page, Problem, TextLink, Words } from "@/ui/pieces";
 import { Sentence } from "@/ui/sentence";
@@ -279,7 +279,7 @@ function OneCall({ id }: { id: string }) {
       </Page>
     );
   }
-  if (!page) return problem ? <Problem words={problem} onRetry={() => void look(true)} /> : <Loading />;
+  if (!page) return problem ? <Problem words={problem} onRetry={() => void look(true)} onBack={back} /> : <Loading />;
   const saying = said && said.state === page.state ? said.words : null;
   const mayCheck = unchecked && page.pay !== null;
   const cancelling = page.cancel;
@@ -287,7 +287,7 @@ function OneCall({ id }: { id: string }) {
     <Page refreshing={pulling} onRefresh={() => void pull()}>
       <BackLink onBack={back} />
       <View>
-        <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>
+        <Text accessibilityRole="header" maxFontSizeMultiplier={1.5} style={[styles.title, { color: colors.text }]}>
           {page.title}
         </Text>
         <Text style={[styles.small, { color: colors.soft }]}>{page.roleWords}</Text>
@@ -391,7 +391,9 @@ function Countdown({ page, room, onDue, onEnter }: { page: AppCallPage; room: No
   const now = drawnAt + passed;
   const opensAt = Date.parse(room.opensAt);
   const startsAt = Date.parse(page.startsAt);
-  const due = !room.open && now >= opensAt;
+  // The server is asked again when the room should be open by now, and when the phone's count has reached the
+  // booked start while the answer on the screen is from before it (only the server's own time says the start has come).
+  const due = (!room.open && now >= opensAt) || (room.open && now >= startsAt && drawnAt < startsAt);
   const asked = useRef(false);
   useEffect(() => {
     if (!due || asked.current) return;
@@ -400,13 +402,12 @@ function Countdown({ page, room, onDue, onEnter }: { page: AppCallPage; room: No
   }, [due, onDue]);
 
   const words = countdownWords((opensAt - now) / 1000);
-  const untilStart = (startsAt - now) / 1000;
   return (
     <View style={[styles.room, { backgroundColor: room.open ? colors.notice : colors.surface, borderColor: room.open ? colors.noticeLine : colors.line }]}>
       {room.open ? (
         <>
           <Heading>The room is open</Heading>
-          <Words soft>{untilStart > 0 ? `The call starts in ${clockWords(untilStart)}.` : `The booked start was ${agoWords(-untilStart)}.`}</Words>
+          <Words soft>{startLine(startsAt, drawnAt, now)}</Words>
           {/* On to the call's own screen: the camera check, and then the room. Whether one may enter is the server's word there. */}
           <Button label={room.enter} onPress={onEnter} />
         </>

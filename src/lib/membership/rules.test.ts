@@ -25,9 +25,9 @@ describe("what a host can offer", () => {
     // At $2,500 per 15 minutes, 40 hours are exactly the ceiling.
     const high = { pricePer15Cents: 250_000, includedMinutes: 40 * 60, regularPricePer15Cents: 250_000 };
     expect(offerProblem(high)).toBeNull();
-    expect(offerProblem({ ...high, includedMinutes: 40 * 60 + 30 })).toBe("A month can cost at most $400000.00. Choose less time, or a lower member price.");
-    expect(offerProblem({ ...high, includedMinutes: 100 * 60 })).toMatch(/at most \$400000\.00/);
-    expect(offerProblem({ pricePer15Cents: 100_001, includedMinutes: 100 * 60, regularPricePer15Cents: 250_000 })).toMatch(/at most \$400000\.00/);
+    expect(offerProblem({ ...high, includedMinutes: 40 * 60 + 30 })).toBe("A month can cost at most $400,000.00. Choose less time, or a lower member price.");
+    expect(offerProblem({ ...high, includedMinutes: 100 * 60 })).toMatch(/at most \$400,000\.00/);
+    expect(offerProblem({ pricePer15Cents: 100_001, includedMinutes: 100 * 60, regularPricePer15Cents: 250_000 })).toMatch(/at most \$400,000\.00/);
   });
   it("refuses a host whose calls are free", () => {
     expect(offerProblem({ ...ok, regularPricePer15Cents: 0 })).toMatch(/free/);

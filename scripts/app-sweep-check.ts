@@ -171,7 +171,8 @@ const centsIn = (words: string) => {
   const found = words.match(/\$([\d,]+)\.(\d\d)/);
   return found ? Number(found[1].replace(/,/g, "")) * 100 + Number(found[2]) : 0;
 };
-const money = (cents: number) => `$${Math.floor(cents / 100)}.${String(cents % 100).padStart(2, "0")}`;
+/** As the server writes an amount: with a mark at every thousand (plans/61). */
+const money = (cents: number) => `$${String(Math.floor(cents / 100)).replace(/\B(?=(\d{3})+(?!\d))/g, ",")}.${String(cents % 100).padStart(2, "0")}`;
 
 /**
  * The only places that may differ between two readings by themselves: each is one exact field of

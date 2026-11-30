@@ -48,7 +48,7 @@ export const REPORT_WORDS = {
   reportPage: "Report this page",
   reportPerson: (name: string) => `Report ${name}`,
   /** Said only when true: the call really was ended with the call's button ("End call now", or the earlier "End call and report"). */
-  stopped: "The call has been ended for both of you. Nobody can rejoin.",
+  stopped: "The call has been ended for both of you. Nobody can come back in.",
   /**
    * For the phone app, while the room's closing is not confirmed yet: nothing is promised that is not known. Not
    * "nobody can join it again": no new entry pass is handed out, but one handed out just before stays good until

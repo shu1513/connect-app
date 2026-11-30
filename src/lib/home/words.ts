@@ -23,7 +23,11 @@ export function requestWords(booking: { source: string; stage: string; endedReas
   return (booking.source === "member" ? MEMBER_REQUEST_LABEL[booking.stage] : booking.endedReason === PASSED_OVER.ownCall ? PASSED_OVER.ownCall : REQUEST_LABEL[booking.stage]) ?? booking.stage;
 }
 
-/** What the "Your next call" card says when no call is coming. `nothingYet`: the person follows nobody and has asked nobody. */
-export function noCallWords(nothingYet: boolean): string {
+/**
+ * What the "Your next call" card says when no call is coming. `nothingYet`: the person follows nobody and has asked nobody.
+ * `paused`: a paused person may not ask anyone, so the card does not invite them to (plans/61-walk-findings.md).
+ */
+export function noCallWords(nothingYet: boolean, paused = false): string {
+  if (paused) return "You have no call coming up.";
   return nothingYet ? "Welcome to Connect. Find someone you follow, and ask them for a call." : "You have no call coming up. Find a host to ask for one.";
 }

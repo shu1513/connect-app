@@ -27,6 +27,8 @@ import { removeOwnPhoto, saveAccount, saveFollowEmails, saveReminders } from "./
 import { SitePage } from "@/components/site-page";
 import { DELETE_WORDS } from "@/lib/profiles/delete-words";
 import { switches } from "@/lib/safety/switches";
+import { SUPPORT_EMAIL } from "@/lib/terms";
+import { moneyText } from "@/lib/format";
 
 export const metadata: Metadata = { title: ACCOUNT_WORDS.title };
 
@@ -91,7 +93,7 @@ export default async function AccountPage(props: PageProps<"/account">) {
 
       <section className="mt-8">
         <h2 className="text-lg font-semibold">{ACCOUNT_WORDS.detailsTitle}</h2>
-        <p className="mt-1 text-sm opacity-70">{emailWords(user.email)}</p>
+        <p className="mt-1 text-sm opacity-70">{emailWords(user.email, SUPPORT_EMAIL)}</p>
         <form action={saveAccount} className="mt-3 max-w-sm space-y-3">
           <label className="block text-sm">
             {ACCOUNT_WORDS.name}
@@ -159,9 +161,11 @@ export default async function AccountPage(props: PageProps<"/account">) {
       <section className="mt-10">
         <h2 className="text-lg font-semibold">{ACCOUNT_WORDS.ratingsTitle}</h2>
         <p className="mt-1 text-sm opacity-70">{ACCOUNT_WORDS.ratings}</p>
-        <p className="mt-2 text-sm">
-          {ACCOUNT_WORDS.asHost} <Rating shown={asHost} newText={ACCOUNT_WORDS.notEnough} />
-        </p>
+        {hostProfile && (
+          <p className="mt-2 text-sm">
+            {ACCOUNT_WORDS.asHost} <Rating shown={asHost} newText={ACCOUNT_WORDS.notEnough} />
+          </p>
+        )}
         <p className="mt-1 text-sm">
           {ACCOUNT_WORDS.asCustomer} <Rating shown={asCustomer} newText={ACCOUNT_WORDS.notEnough} />
         </p>
@@ -189,8 +193,8 @@ export default async function AccountPage(props: PageProps<"/account">) {
           <ChangePasswordForm />
         ) : (
           <p className="mt-2 text-sm opacity-70">
-            You log in with Google, so there is no password here. To add one, log out and use &quot;Forgot password&quot;
-            on the login page.
+            You sign in with Google, so there is no password here. To add one, sign out and use &quot;Forgot password&quot;
+            on the sign-in page.
           </p>
         )}
       </section>
@@ -223,7 +227,7 @@ export default async function AccountPage(props: PageProps<"/account">) {
                   {projectName}, by {hostName}
                 </Link>
                 <span className="ml-2 opacity-70">
-                  ${(contribution.amountCents / 100).toFixed(2)}
+                  {moneyText(contribution.amountCents)}
                   {contribution.kind === "monthly" ? " every month" : ", once"}.{" "}
                   {contribution.status === "ended" ? (
                     contribution.endedHow === "paid" ? "Paid." : "Ended."
@@ -259,7 +263,7 @@ export default async function AccountPage(props: PageProps<"/account">) {
               return (
                 <li key={tip.id}>
                   <Link href={`/contributions/${tip.id}`} className="inline-flex min-h-11 items-center underline underline-offset-2">
-                    ${(tipCents / 100).toFixed(2)} for {hostName}
+                    {moneyText(tipCents)} for {hostName}
                   </Link>
                   <span className="ml-2 opacity-70">
                     {callStartsAt && (
@@ -273,7 +277,7 @@ export default async function AccountPage(props: PageProps<"/account">) {
                       </>
                     ) : state === "taken" ? (
                       row.payment.refundedCents > 0 ? (
-                        `Paid; $${(row.payment.refundedCents / 100).toFixed(2)} of it was paid back to your card.`
+                        `Paid; ${moneyText(row.payment.refundedCents)} of it was paid back to your card.`
                       ) : (
                         "Paid."
                       )
@@ -364,7 +368,7 @@ export default async function AccountPage(props: PageProps<"/account">) {
             </Link>
           </p>
         ) : (
-          <p className="mt-4 opacity-70">{ACCOUNT_WORDS.close}</p>
+          <p className="mt-4 opacity-70">{ACCOUNT_WORDS.close(SUPPORT_EMAIL)}</p>
         )}
       </section>
     </SitePage>

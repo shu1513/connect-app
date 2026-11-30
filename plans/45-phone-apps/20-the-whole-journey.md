@@ -876,7 +876,8 @@ two. The next run's numbers are written here when it is made.
 dispute) have never been opened on a phone; they were checked only through the app's
 addresses. Part 16 was not looked at on the iPhone, and part 17b not either. The walk of
 section 3 is still to do, and "On the phones" is written after it. *(Later the same day both
-were walked on the Android test phone: see "As walked" at the end.)*
+were walked on the Android test phone: see "As walked" at the end. The rest of the walk, the
+iPhone included, is in "As walked, the rest".)*
 
 **The files.**
 
@@ -1032,16 +1033,8 @@ away again afterwards. Pictures are kept outside the repository.
   sentence from the server), while "Opened" and "Choose by" are in the phone's own zone
   ("PST"). Two ways of showing time on one screen.
 
-**Not walked that day; still to do, as section 3 lists.**
-
-- Sittings 1 to 4 and 6 as whole journeys. Each part was walked on Android when it was
-  built, except parts 16b and 16c, which are the two walked above.
-- The iPhone steps: earnings on the iPhone, and the card that needs the bank's approval.
-- "End call now" as the host, with all three choices.
-- The password change with two phones signed in.
-- A customer with a bank dispute being refused a new booking. (`app-booking-check` proves
-  the refusal.)
-- The screen reader.
+**Not walked that day:** the rest was walked later the same day. See "As walked, the rest"
+below, which also says what is still owed.
 
 **Since parts 19b and 19c were merged (pull requests 155 and 157).** Every part of plan 45 is
 on `main` now, so no step of the walk waits for a part any more. What waited, and where it
@@ -1051,14 +1044,272 @@ stands:
 - *The Account screen and the "18 and terms" step once more:* walked with step 23.
 - *Step 23, the two wipes* (one person with nothing open, one with something open): **can be
   walked now,** with the dates moved in the checking database and the helper's round run.
-  Not walked yet. `app-delete-check` proves both (230 checks passed, with payouts and real
-  test money at Stripe).
+  `app-delete-check` proves both (230 checks passed, with payouts and real test money at
+  Stripe).
 - *Step 22, the switches one by one, with "Delete my account" among them:* can be walked
-  now. Not walked yet; only the deletion switch was seen, switched on, with step 23.
+  now. With step 23 only the deletion switch was seen, switched on.
 - *The sweep once more:* run on the merged code, 72 checks passed.
 
-Everything else that is still to do is the list just above; none of it waits for anything
-but the walker.
+Both were walked later the same day. What is still to do is at the end of the next section.
+
+### As walked, the rest (30 November 2026)
+
+By the walker, later the same day, in three parts: the Android test phone, then the iPhone
+simulator, then on both phones the steps not reached before.
+
+**How.**
+
+- The Android test phone was steered with adb. The iPhone simulator (iPhone 18 Pro, iOS
+  27.2) was steered with idb, which was installed for this. The other person was on the
+  test website, in a hidden browser on the Mac. Everything ran against the test website on
+  that day's `main` and the checking database.
+- Ten people were made for the walk and removed at the end with everything that hung on
+  them. Hana and Cory, the test host and the test customer, were used too.
+- The switches were turned in the checking database's own row, not on the admin page. A
+  pause, its lifting and a host's approval were done with the admin page's own functions,
+  because clicking the admin page needs the founder's second sign-in step.
+- The helper was off. Where a step needs it, its own function was run once by hand, for the
+  walk's people only. **The video service's messages cannot reach this Mac,** so no call
+  here has a count of time.
+- Everything was put back and checked at the end of each part: the switches' row as found,
+  no walk person, block, report or email left, the phones as found. What could not be put
+  back is in outside test areas only: test customers, cards, a few test payments and one
+  finished test ID check at Stripe, and one picture from the test phone's pretend camera at
+  the three photo-checking companies. The test website was restarted once.
+- The pictures and the walker's full notes are kept outside the repository.
+
+**The steps of section 3.** "iPhone" marks what was walked on the iPhone simulator; the
+rest was on Android.
+
+1. *Sign up, confirm the email, "18 and terms":* walked, **iPhone.** The account's row has
+   the email confirmed and the age and terms accepted; three acceptance rows (terms,
+   payment terms, community rules, version 2026-11-20). The terms link opens the website's
+   page inside the app.
+2. *Find a host, follow:* walked, **iPhone.** The follow's row; the website's "Hosts you
+   follow" lists Hana.
+3. *Ask for a paid call, save a card, the ID check:* walked, with one gap.
+   - Asked and a card saved on Android and on the **iPhone**: each request's row went from
+     "card" to "waiting".
+   - The ID check, **iPhone**: the notice, "I agree, continue to Stripe", Stripe's own
+     page, passed with Stripe's test result. The notice's acceptance row and the check's
+     row ("verified") are there.
+   - *The gap:* "ID confirmed" was never reached. This Mac has no ID key, so the server
+     cannot read the age. The paid requests were sent with Hana's "confirmed ID only"
+     setting off for that moment.
+   - The "private person, not a business" line was seen before booking with a host who has
+     it set (steps 8 and 16). Hana has none set, so her page shows none.
+   - Google's first-use screens in the test phone's Chrome were pressed by the walker.
+4. *The host accepts in the app:* walked on Android and on the **iPhone.** Each request's
+   row says "accepted", with its call.
+5. *Pay:* walked. The ordinary card on Android, and on the **iPhone** the card that needs
+   the bank's approval: the bank's page opened inside the app and came back into it. Both
+   payments' rows say "held".
+6. *The connection check and the call:* walked on the **iPhone**, in part. The check said
+   "We could not measure your connection on this device" (the simulator has no camera).
+   Both were in the room; the chat went both ways. "Other" minutes were asked for (7) and
+   refused: "Time cannot be added to this call, because the card that paid for it was not
+   saved." *Not proven:* the server's count of time, and an added time's row.
+7. *The page after, a refund:* walked, except the rating. The customer asked on the
+   **iPhone**, the host answered "charge nothing" in the app on Android. The refund
+   request's row says "answered"; the payment's row says the hold was let go. *The rating
+   was never offered,* because the call's record showed no time together.
+8. *"Available now", both ways:* walked (the host on Android with the customer on the
+   website; the host on the website with the customer on the **iPhone**). A request that
+   arrived while the app was open was heard once: the phone's audio record shows one sound
+   of two seconds. A request left alone ended as "not answered in time". Both accepted
+   requests' payments were "held" at once. The host stayed available when the request ran
+   out; the switch went off when she accepted. *That is as designed, not a finding:* only
+   a period that lives "until its time is up" ends at the first unanswered request, and
+   that kind is given only to a phone the server can notify
+   (`plans/45-phone-apps/11-available-now.md`). On this Mac no phone can be notified, so
+   the period was "while the app is open" and stays on. The proof line of step 8 in
+   section 3 ("the switch went off") was worded too broadly.
+9. *"End call now":* walked, all six. As the host on Android three times: each call's row
+   says the host ended it; "Report" wrote a report and a block, "Block" a block, "Neither"
+   nothing. As the customer on the **iPhone** three times, the same rows. A picture of the
+   other person's screen each time. The question on a paid call was read too: "The time you
+   were both in the call is charged."
+10. *A conversation, a reported message, a block:* walked, **iPhone** and the website. Two
+    message rows; the row written for the phone ("new message", waiting); the report with
+    its kept copy of both messages; the block.
+11. *A report from a host's page, a block from a request, "Unblock":* walked, **iPhone.**
+    The report's and the block's rows; after "Unblock" the block's row is gone.
+12. *Memberships "on":* walked, except the member's call itself. The host invited from
+    Contacts on Android; the customer joined with a card on the **iPhone** and booked a
+    member's call at once. The membership's row is "active"; the month went from "held" to
+    "running" with $20.00 taken. A second membership was cancelled within 14 days: its row
+    says so, and the pay-back of $30.00 is done.
+13. *"Use only" and "off":* walked, a picture of each. "Use only": a member with a paid
+    month books; nobody can join; the host sees her members and cannot invite. "Off": the
+    member sees the membership and "Cancel membership", and nothing else.
+14. *A paused member, the price raised, "Resume":* walked, **iPhone.** Paused: the
+    membership's row says "paused", the coming member's call was cancelled at no charge,
+    $20.00 was paid back. After the lifting the row stayed "paused". After "Resume": active
+    again, a new month at his old $10.00, not the host's new $15.00.
+15. *Becoming a host from nothing:* walked on Android, with three things done for her. The
+    profile's row went from "pending" to "approved"; the Host Agreement's acceptance row;
+    the social account "confirmed"; the photo passed its check. *Done for her, because this
+    Mac cannot:* a passed ID check was written in, the approval was the admin function, and
+    the test payout account was lent to her. Stripe's payout page was opened, not finished.
+16. *Hours, a kept time:* walked. The hours' row. A time kept for one person was booked and
+    paid by card on the **iPhone**: the kept time's row says "booked", the payment "held". A
+    second kept time was removed: "removed".
+17. *Earnings:* walked on the **iPhone** only. The screen says "Other earnings, $23.78: not
+    ready yet" and has no word "tip", "contribution" or "project". Collected: the
+    collection's row, $12.13 sent after the $0.25 charge. "Your yearly statement is on the
+    website." is there.
+18. *Money owed back:* walked on Android in the earlier section. Today both screens were
+    opened on the **iPhone** for their pictures.
+19. *A customer with a bank dispute books again:* walked. Refused: "You cannot start
+    anything new that costs money on Connect right now. Connect has written to you about
+    it…". No booking row was written.
+20. *The Account screen; the password change:* walked. Changed on Android with an app
+    sign-in and a website sign-in beside it: four sign-in rows before, one new one after.
+    Again with the **iPhone** signed in as the same person: its row was gone and it showed
+    the front screen.
+21. *A paused account:* walked. The notice's words; "Follow" and asking for a call refused;
+    looking, the Calls list, Messages and the Account screen still work. The row's pause
+    was set and emptied again; her coming call was cancelled by the pause.
+22. *The switches, one by one:* walked, all of them. Requests stop, "available now",
+    messages, tips (the results page reads word for word the same on and off), joining
+    stop, "Delete my account", and the oldest version: "Please update" and nothing else.
+    Raised in the middle of a call, "End call now", "Block" and "Report" all went through
+    (the call's, the block's and the report's rows). The switches' row at the end is as
+    found.
+23. *The two wipes:* walked. Ben, with nothing open: one round turned him into "A deleted
+    account" on the host's phone and wrote the last email, once. Maya, with a line open on
+    "Owed by hand": her name and email stayed and no last email was written; after the line
+    was closed the next round finished and wrote it, once. A third round changed nothing.
+24. *Every screen, dark, largest text, the screen reader:* walked, with gaps. Android: 70
+    pictures in dark with the largest text, and what a screen reader is given for 64
+    screens. **iPhone:** light, and dark with the largest text; what the Mac's tool reads
+    for 58 screens. Every pressable thing has a name on both. *Not captured:* the code
+    step of signing in, a membership's two screens, and on Android a conversation; on the
+    iPhone also deleting an account and the room.
+25. *The refused and out-of-date states:* walked, a picture of each: a refused card, a
+    request that ran out, "This host's price or cancelling rule changed while you were
+    looking", no connection, a paused account, a blocked pair.
+26. *Store-style builds:* **not walked.**
+27. *The four places that lead to legal text:* not walked as a step. Pictures of the terms
+    page, the ID notice and the Host Agreement's link were taken by the way.
+
+**What was found, and where it went.**
+
+*Fixed in plan 61 (`plans/61-walk-findings.md`, pull request 164):*
+
+- The website's sign-in form could put the email and password into the address bar.
+- A blocked person could still press "Follow" on the host who blocked him.
+- On the asking screen every answer to "Continue to card details" landed below the screen's
+  edge; the same for a kept time's refusal on the calendar screen.
+- A pause, its lifting, the switches and the "Delete my account" link showed only after the
+  app was reopened; a host's page did not read the account's state again.
+- A host's page offered everything to a paused person and said nothing.
+- The one-sentence "Try again" screens had no "Back". From outside, an iPhone had no way
+  out of them.
+- "Please update" had no way to the store, and stayed after the switch was put back.
+- A refused "Delete my account" press and the vanishing Messages tab said nothing.
+- A phone signed out by a new password did not say why.
+- Wording: "come back in" and "rejoin"; "sign in" and "log in"; two state words on one
+  call's row; "The booked start was just now" before the start; "Write to" offered across
+  a block; "Refresh this page" in the app; "contact support" with no address; "As a host"
+  said to a customer; "Find someone you follow" under the pause notice; hours in the
+  24-hour clock; "America/Los_Angeles"; amounts with no thousands mark; "can ask you for
+  calls" said to a customer about a host; dates with "at" on the iPhone; "accepted" said
+  twice; a receipt that spoke of "the customer" to the customer.
+- Largest text: tab names cut, the room's button names and the titles broken inside words,
+  the home calendar unreadable, the tick and a picture's two letters spilling out.
+- The title above "Back" on two screens; "Report or block A deleted account".
+- The chat could send a text twice; radio buttons did not say which one is chosen.
+- A call that cannot be rated said nothing; the report form for a message did not show the
+  message; "Collect earnings" confirmed with a button of the same name.
+- "Available now" could be switched on with a call under way, and then offered nothing.
+- A kept time: nothing said "at least 32 hours" beforehand; the start button's label; two
+  clocks in one section; "Remove" did not ask.
+- A member whose month is only held was not told he cannot book with it in the app.
+
+*Decided by the founder the same day, each a plan of its own:*
+
+- Two time zones on a bank dispute's screen (the earlier section's finding): one time zone
+  on a screen, plan 58 (pull request 159).
+- Earnings wait for the host, with no send after 12 months: plan 59 (pull request 160).
+- A word filter for messages, the open point for Apple's review: plan 60 (pull request
+  161).
+
+*Left, with plan 61's reason:*
+
+- A page still offers the thing under the requests stop and the joining stop: the app is
+  not told these two stops; new server work.
+- "Add time" offered to a customer who paid by hand, and the whole card typed again to pay
+  by hand or to resume: the server would have to save the card.
+- Nothing is said after the hold goes through: a decision (below).
+- The email link leads to the website's "One last step": needs links that open the app,
+  which come with the store set-up.
+- Times breaking inside "AM", text showing through the iPhone's tab bar, and "Return to
+  the Connect app" doing nothing: a real iPhone.
+- A person who passed at Stripe is told nothing without the ID key: this Mac's set-up; on
+  the go-live list.
+- The long "Not ready yet" list: a layout choice for the founder (below).
+- No word to an invited person when the price is raised, and no email after a pause is
+  lifted: the code writes both emails; the helper was off. To look for on the next walk.
+- "Use only" tells an invited person nothing, and "Member since" shows the resume time:
+  decisions (below).
+- The last day of the 14 days written "2026-12-14 (UTC)": the open point of part 13c.
+- The kept time's tick box says "if my request is accepted", and the legal documents say
+  "log in": versioned words; in the lawyer's file.
+- "Cancelling now is free" on the website after the start: the press is refused; the page
+  is old until loaded again.
+- "Getting started" has five steps, then six: as built.
+- Why "was just now" showed early was not found; the new rule cannot say it early.
+- Two "Save" buttons on the Account screen, a long button name at the left, the server's
+  address in a test build, "They" in "Blocked.": not on the founder's list, not touched.
+- The developer "Tools" button, the test customer's five test disputes, the iPhone's "Save
+  Password?" box: left, as told.
+
+*In the walker's notes, and in neither list of plan 61:*
+
+- "This is not available in the app right now." does not say what "this" is.
+- The pause notice lists "book, host or join calls" and leaves out following.
+- A call cancelled by a pause stands under "Past calls" with a date still to come, and its
+  page does not say who cancelled it.
+- The dispute refusal comes only at the last press, and says "right now".
+- After "Blocked.", "Neither" still says "You can still report or block … later"; after a
+  report, "Report this message" is still offered.
+- A screen reader is given "›", "‹", "✓" and "•" alone; on the iPhone a host's own open
+  times have no day, and one-of-many choices on the hosting form are read as tick boxes.
+- In dark, the loading screen after an unknown link is pure black.
+- "Sign in" is switched off while empty; "Create account" answers with a sentence.
+- The terms page inside the app shows the website's "Log in · Create an account" line.
+- The room reads its "Time left" once.
+- The chat box says "Write a message" in the app and "Enter a message..." on the website,
+  where 13 buttons of the video box have no name.
+- The "Unblocked." sentence appears at the top while the person is at the bottom.
+- A request that ran out stays "waiting" on the customer's page until the helper's round.
+- A started call has no way to cancel on the host's page.
+
+**Still owed, and why.**
+
+- *Needs a real iPhone:* VoiceOver; the camera and the microphone; the button "Return to
+  the Connect app" after the ID check; the bottom edge under the tab bar.
+- *Needs the video service to reach the server* (a real address, the founder's list): the
+  count of time, a charge, a rating, added time, a member's call.
+- *Needs the ID key:* a real age result, and with it "ID confirmed".
+- *The founder's open decisions from plan 61:* what "Member since" shows after resuming;
+  what to say to an invited person under "use only"; whether the call's page says
+  something after the hold; whether the "Not ready yet" list is folded.
+- *Not walked, and waiting for nobody but the walker:* step 26; step 27 as a step; steps 1
+  and 2 on Android; step 17 on Android with "Other earnings"; the screens step 24 could not
+  reach; the admin page clicked by hand; Stripe's ID page on Android; and plan 61's fixes
+  looked at on a phone.
+
+**After the walk.** Run on the final code (`main` at 7f02949d, 30 November 2026), against the
+test website and Stripe's test mode, with no failure:
+
+- `payments-check --payouts`: 158 checks passed.
+- `tip-check --payouts`: 154 checks passed.
+- `app-sweep-check`: 72 checks passed.
+
+The other app checks were run on the branches of plans 58 to 61, just before each was merged.
+Their numbers are on pull requests 159, 160, 161 and 164.
 
 ## The list for the founder, as it stands with every part merged (30 November 2026)
 
@@ -1108,6 +1359,12 @@ section 4.
      filter, built (`plans/60-message-word-filter.md`).*
    - One finding from the walk: on a bank dispute's screen the call's time is in the
      account's time zone and the two deadlines are in the phone's own. One way or two?
+     *Decided on 30 November 2026: one, the account's own (`plans/58-one-time-zone-on-a-screen.md`).*
+   - Four more from the rest of the walk, left open by plan 61: what "Member since" shows
+     after a member resumes (today the moment of resuming); what the app says to an
+     invited person while memberships are "use only" (today nothing); whether the call's
+     page says something once the hold has gone through (today nothing); whether the long
+     "Not ready yet" list on the earnings screen is folded.
    - The small choices the builders made alone, gathered in `docs/module-record.md`: read
      them once.
    - Two small proposals left open: showing the last day of the 14 days in the reader's own
@@ -1123,17 +1380,24 @@ section 4.
      removal of the person's details. **Nothing in the app clears the mark.** Until a way
      is built, the builder clears it by hand in the database once the founder has settled
      the payment.
-5. **The rest of the walk.** *Who: the builder and the reviewer; it waits for nobody.* What
-   is still to walk is listed under "As walked": the journeys as wholes, the iPhone steps,
-   the two wipes, the switches one by one, "End call now" as the host, the password change
-   with two phones, and the screen reader.
+5. **The walk: done as far as this Mac allows.** *Who: the builder and the reviewer.* The
+   rest was walked on 30 November 2026 on both phones ("As walked, the rest"), and what it
+   found was fixed (plan 61) or is listed there. What is still owed waits for other points
+   of this list: a real iPhone (point 8), the video service reaching the server (point 6),
+   the ID key (point 7), and four decisions (point 3). Only a store-style build (step 26)
+   and a few screens wait for the walker alone.
 6. **A real address for the server,** with the helper and the outside companies' messages
    reaching it. A test address is enough to begin. *Who: the founder buys it; the builder
    sets it up.* It unblocks: real phones reaching the server; a store-style build that can
    sign in; the link that only the real app can open; and with that, proving a TikTok or
-   Instagram account from the app (built then, and shown to Astra again).
+   Instagram account from the app (built then, and shown to Astra again). It also lets the
+   video service reach the server, and so the last of the walk: a call's count of time, a
+   charge, a rating, added time and a member's call.
 7. **The accounts that cost money or need the founder's own sign-in.** *Who: the founder;
-   nothing is signed up without a yes.* A Google account for Android notifications (free);
+   nothing is signed up without a yes.* Stripe's restricted key for reading an ID check's
+   result (the founder must be signed in to Stripe): without it nobody's ID is ever
+   "confirmed", and the walk could not see a real age result. A Google account for Android
+   notifications (free);
    an account at the service that passes notifications on (free); Apple's developer
    membership (about $99 a year); a Google Play developer account (about $25, once). *Then
    the builder:* the apps get their real names and signatures; notifications are switched
@@ -1147,7 +1411,8 @@ section 4.
    back from a bank's approval after the app was closed; whether the connection check says
    "weak" too often on real Wi-Fi and on a mobile network; that a picture of the call
    screen is black on an iPhone; the iPhone's screen reader; the home screen's bottom edge
-   on an iPhone.
+   on an iPhone, under the tab bar; and the button "Return to the Connect app" after the ID
+   check, which did nothing in the simulator.
 9. **The store listings.** *Who: the founder, from the builder's drafts.* Name, pictures,
    description. The privacy forms (messages count as collected). The page for deleting an
    account, `/account/delete`: it is built, and it only works for people once the switch of

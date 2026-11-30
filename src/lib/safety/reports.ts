@@ -433,7 +433,7 @@ async function pause(input: {
     if (input.tellPerson !== false) await queueEmail(tx, {
       to: person.email,
       subject: "Your Connect account is paused",
-      text: `Hi ${person.name},\n\nYour account has been paused ${input.because}\n\nYou can still log in and see your past calls and receipts, but you cannot book, host or join calls until the pause is lifted. We are ending your requests that were waiting and cancelling your calls that have not started, at no charge to anyone. If you think this is a mistake, write to ${SUPPORT_EMAIL}.`,
+      text: `Hi ${person.name},\n\nYour account has been paused ${input.because}\n\nYou can still sign in and see your past calls and receipts, but you cannot book, host or join calls until the pause is lifted. We are ending your requests that were waiting and cancelling your calls that have not started, at no charge to anyone. If you think this is a mistake, write to ${SUPPORT_EMAIL}.`,
       key: input.emailKey,
     });
     if (input.adminId) await recordAdminAction({ adminId: input.adminId, action: "account paused", targetUserId: person.id, detail: reason }, tx);

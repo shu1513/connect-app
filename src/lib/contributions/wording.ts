@@ -4,9 +4,10 @@
  * place: the page shows them from here and `start.ts` records the version, so the two can never
  * differ. Change a sentence, change the version.
  */
+import { moneyText } from "@/lib/format";
 export const CONTRIBUTION_WORDING_VERSION = "2026-11-20";
 
-const money = (cents: number) => `$${(cents / 100).toFixed(2)}`;
+const money = moneyText;
 
 /** What the page says before they pay, with this contribution's numbers in it. */
 export function summarySentences(input: { kind: "once" | "monthly"; amountCents: number; hostName: string; projectName: string }): string[] {

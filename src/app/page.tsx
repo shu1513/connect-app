@@ -33,7 +33,7 @@ function FrontPage() {
         </Link>
         <nav aria-label="Main" className="flex flex-wrap items-center gap-5 text-[15px]">
           <Link href="/login" className={`inline-flex min-h-11 min-w-11 items-center text-[#44403c] hover:underline ${focus}`}>
-            Log in
+            Sign in
           </Link>
           <Link href="/signup" className={`inline-flex min-h-11 items-center rounded-full bg-[#1c1917] px-[18px] py-2.5 font-semibold text-white hover:bg-[#44403c] ${focus}`}>
             Sign up

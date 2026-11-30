@@ -17,6 +17,7 @@ import { cardPayment } from "./own";
 import { MIN_CHARGE_CENTS, splitAfterRefunds, splitCharge } from "./pricing";
 import { canMovePayment, COLLECTED_WORDS, decisionDeadline, readyToCollectAt } from "./rules";
 import { stripe } from "./stripe";
+import { moneyText } from "@/lib/format";
 
 export type FrozenTotals = { hostSeconds: number; customerSeconds: number; togetherSeconds: number };
 /**
@@ -25,7 +26,7 @@ export type FrozenTotals = { hostSeconds: number; customerSeconds: number; toget
  */
 export type ChargeReason = "attendance" | "customer_ended" | "late_cancel" | "admin";
 
-const formatCents = (cents: number) => "$" + (cents / 100).toFixed(2);
+const formatCents = moneyText;
 const isForeignCard = (payment: Payment) => payment.cardCountry !== null && payment.cardCountry !== "US";
 
 /** The host's share and our fee as they stand now, after any refunds. */

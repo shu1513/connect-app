@@ -133,7 +133,7 @@ export async function POST(request: Request, ctx: RouteContext<"/api/app/booking
       if (!(error instanceof BookingError)) console.error(`[bookings] the step "${step}" failed for the app`, error);
       return refuse("not_valid", error instanceof BookingError ? error.message : WRONG);
     }
-    return page(step === "take-back" ? REQUEST_WORDS.takenBack : step === "accept" ? WAITING_WORDS.accepted : WAITING_WORDS.declined);
+    return page(step === "take-back" ? REQUEST_WORDS.takenBack : step === "accept" ? WAITING_WORDS.acceptedOthersTold : WAITING_WORDS.declined);
   }
 
   if (step === "note") {

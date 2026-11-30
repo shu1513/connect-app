@@ -25,6 +25,7 @@ import { stripe } from "@/lib/payments/stripe";
 import { queueRefundEmail } from "./emails";
 import { lockForPayment, lockShare, paymentOwner, type LockedPayment } from "./locks";
 import { ContributionError } from "./rules";
+import { moneyText } from "@/lib/format";
 
 /** What a host is told about a tip or a contribution she has collected. */
 export const COLLECTED_FOR_HOST = "This contribution has already been collected, so only Connect can refund it now. If Connect does, you owe your share of it back.";
@@ -76,7 +77,7 @@ export async function refundContribution(input: { paymentId: string; amountCents
       // (A line whose refund failed after Stripe had confirmed it is over: it owes nothing any more.)
       .where(and(eq(lines.contributionPaymentId, payment.id), notInArray(lines.status, ["done", "failed"])));
     const left = (payment.takenCents ?? 0) - payment.refundedCents - owed;
-    if (input.amountCents > left) throw new ContributionError(left > 0 ? `At most $${(left / 100).toFixed(2)} of this payment can still be refunded.` : "All of this payment has been refunded already.");
+    if (input.amountCents > left) throw new ContributionError(left > 0 ? `At most ${moneyText(left)} of this payment can still be refunded.` : "All of this payment has been refunded already.");
     const [line] = await tx
       .insert(lines)
       .values({ contributionPaymentId: payment.id, sourceKey: `refund:${input.requestKey}`, amountCents: input.amountCents, decidedBy: input.by, deciderId: input.deciderId, reason: input.reason.replace(/\s+/g, " ").trim().slice(0, 500) || "Refunded.", afterCollection: sent })

@@ -50,7 +50,9 @@ export function Countdown(props: {
   const endsAt = Date.parse(props.endsAt);
   // The room should be open by now and the server has not said so yet, or the call's booked end has
   // passed: the server is asked once for each, for this call. (A new answer comes with a new `serverNow`.)
-  const due = now >= endsAt ? "ended" : !props.open && now >= opensAt ? "opened" : null;
+  // Also once when the count here has reached the booked start while the page was drawn before it: only the server's
+  // own time says that the start has come (plans/61-walk-findings.md).
+  const due = now >= endsAt ? "ended" : !props.open && now >= opensAt ? "opened" : props.open && now >= startsAt && drawnAt < startsAt ? "started" : null;
   const asked = useRef<string | null>(null);
   useEffect(() => {
     if (!due) return;
@@ -73,7 +75,7 @@ export function Countdown(props: {
     return (
       <div className="mt-4" data-countdown="open">
         <p className="text-lg font-bold">The room is open</p>
-        <p className="mt-1 text-sm text-[#57534e]">{untilStart > 0 ? `The call starts in ${formatDuration(untilStart)}.` : `The booked start was ${agoWords(-untilStart)}.`}</p>
+        <p className="mt-1 text-sm text-[#57534e]">{untilStart > 0 ? `The call starts in ${formatDuration(untilStart)}.` : drawnAt >= startsAt ? `The booked start was ${agoWords(-untilStart)}.` : "The call starts now."}</p>
         <p className="mt-4">
           <Link href={href} className={props.notPaid ? warm.secondary : warm.button} data-enter={props.notPaid ? "not-paid" : "open"}>
             {props.notPaid ? "Open the call" : "Enter the room"}

@@ -33,7 +33,7 @@ export function Slots({ starts, marked, markedLabel, onChoose }: { starts: strin
         const label = (iso: string, index: number) => (twice ? timeOnly(iso) : plain[index]);
         return (
         <View key={day} style={styles.day}>
-          <Text accessibilityRole="header" style={[styles.small, styles.bold, { color: colors.text }]}>
+          <Text accessibilityRole="header" maxFontSizeMultiplier={1.5} style={[styles.small, styles.bold, { color: colors.text }]}>
             {dayName(day, true)}
           </Text>
           <View style={styles.times}>

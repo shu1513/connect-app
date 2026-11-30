@@ -21,8 +21,9 @@
  * A bank does not open links, so there are none.
  */
 import type { Stage } from "./status";
+import { moneyText } from "@/lib/format";
 
-const money = (cents: number) => `$${(cents / 100).toFixed(2)}`;
+const money = moneyText;
 /** Every time is written in UTC and says so: a bank's reader may be anywhere. */
 const at = (moment: Date) => `${moment.toISOString().slice(0, 16).replace("T", " ")} UTC`;
 const day = (moment: Date) => moment.toISOString().slice(0, 10);

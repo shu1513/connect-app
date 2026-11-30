@@ -13,7 +13,7 @@ import { getUser } from "@/lib/session";
  */
 export async function POST(request: Request, ctx: RouteContext<"/api/memberships/[id]/sync">) {
   const user = await getUser();
-  if (!user) return Response.json({ error: "Please log in." }, { status: 401 });
+  if (!user) return Response.json({ error: "Please sign in." }, { status: 401 });
 
   const { id } = await ctx.params;
   const body = (await request.json().catch(() => null)) as { month?: unknown } | null;

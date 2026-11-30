@@ -12,7 +12,7 @@ export function FollowButton(props: { state: "following" | "ended" | "none" | "v
   if (props.state === "visitor") {
     return (
       <Link href={`/login?next=${encodeURIComponent(props.back)}`} className={warm.secondary}>
-        Log in to follow
+        Sign in to follow
       </Link>
     );
   }

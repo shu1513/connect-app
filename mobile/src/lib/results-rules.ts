@@ -29,7 +29,8 @@ function isReceipt(value: unknown): value is AppReceipt {
 function isRating(value: unknown): boolean {
   if (value === null) return true;
   if (!isThing(value)) return false;
-  if (value.state === "given" || value.state === "not_yet") return said(value.words);
+  // One sentence and nothing to press: rated already, not yet, no longer, or never.
+  if (value.state === "given" || value.state === "not_yet" || value.state === "too_late" || value.state === "never") return said(value.words);
   if (value.state !== "open" || !said(value.title) || !said(value.hint) || !said(value.send) || !said(value.no) || !Array.isArray(value.choices) || value.choices.length === 0) return false;
   // Each choice is a whole number of stars from 1 to 5, with its own words and its own question.
   return value.choices.every((choice) => isThing(choice) && typeof choice.stars === "number" && Number.isInteger(choice.stars) && choice.stars >= 1 && choice.stars <= 5 && said(choice.label) && said(choice.sure));
@@ -54,8 +55,9 @@ export function isResults(data: unknown): data is AppResults {
   if (bookAgain !== null && !(isThing(bookAgain) && said(bookAgain.label) && isHandle(bookAgain.handle))) return false;
   if (!(afterEnd === null || labelled(afterEnd)) || !(report === null || labelled(report))) return false;
   if (block !== null && !(isThing(block) && said(block.label) && said(block.sure) && said(block.yes) && said(block.no))) return false;
-  // "Report" and "Block" are either the screen of three choices, or the report form and the block step: one way, and only one.
-  if ((afterEnd !== null) === (report !== null) || (report !== null) !== (block !== null)) return false;
+  // "Report" and "Block" are either the screen of three choices, or the report form and the block step: never both
+  // ways. Neither is offered for someone whose details have been removed (plans/61-walk-findings.md).
+  if ((afterEnd !== null && report !== null) || (report !== null) !== (block !== null)) return false;
   if (!Array.isArray(data.receipts) || !data.receipts.every(isReceipt) || !saidOrNull(data.free)) return false;
   if (!isThing(record) || !said(record.label) || !said(record.note) || !saidOrNull(record.byHand) || !said(record.small)) return false;
   if (!Array.isArray(record.totals) || !record.totals.every((total) => isThing(total) && said(total.label) && said(total.value))) return false;

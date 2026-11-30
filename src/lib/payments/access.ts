@@ -5,6 +5,7 @@ import { eq } from "drizzle-orm";
 import { db, schema } from "@/db";
 import type { Call, Payment } from "@/db/schema";
 import { roleOnCall } from "@/lib/calls";
+import { moneyText } from "@/lib/format";
 import { ownPaymentOf, paymentsOfCall } from "./own";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -57,9 +58,7 @@ export async function isAdmin(userId: string): Promise<boolean> {
   return Boolean(row);
 }
 
-/** "$13.33" */
+/** "$13.33", "$1,250.00" */
 export function formatMoney(cents: number): string {
-  const sign = cents < 0 ? "-" : "";
-  const abs = Math.abs(cents);
-  return `${sign}$${Math.floor(abs / 100)}.${String(abs % 100).padStart(2, "0")}`;
+  return moneyText(cents);
 }

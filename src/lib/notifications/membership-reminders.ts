@@ -16,10 +16,11 @@ import { whenFor } from "@/lib/booking/emails";
 import { queueEmail } from "@/lib/email";
 import { minutesCovered, monthTotalCents, timeWords } from "@/lib/membership/rules";
 import { membershipsOnFor } from "@/lib/safety/switches";
+import { moneyText } from "@/lib/format";
 
 export const REMINDER_BEFORE_MS = 3 * 24 * 3_600_000;
 
-const money = (cents: number) => `$${(cents / 100).toFixed(2)}`;
+const money = moneyText;
 const keyFor = (monthId: string) => `month-reminder:${monthId}`;
 
 function appUrl(): string {

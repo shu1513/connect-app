@@ -97,7 +97,7 @@ export const DELETE_WORDS = {
   wrongCode: "That code is not right. Nothing was deleted.",
   tooManyTries: "Too many wrong tries. Please try again in an hour. Nothing was deleted.",
   /** Website only: the app has no Google sign-in, so everyone signed in there has a password. */
-  noPassword: 'You log in with Google, so there is no password to confirm with. To add one, log out and use "Forgot password" on the login page. Then come back here.',
+  noPassword: 'You sign in with Google, so there is no password to confirm with. To add one, sign out and use "Forgot password" on the sign-in page. Then come back here.',
   off: "Deleting an account is not available right now. Nothing was deleted.",
   failed: "Something went wrong. Nothing was deleted. Please try again.",
 
@@ -107,8 +107,8 @@ export const DELETE_WORDS = {
   noAnswer: (supportEmail: string) => `We could not confirm that your account was deleted. Check your email, or write to ${supportEmail}.`,
 
   // ---- The website's page for someone who is not logged in.
-  logIn: "Log in to delete your account",
-  cannotLogIn: (supportEmail: string) => `If you cannot log in, write to ${supportEmail} from the account's email address.`,
+  logIn: "Sign in to delete your account",
+  cannotLogIn: (supportEmail: string) => `If you cannot sign in, write to ${supportEmail} from the account's email address.`,
 } as const;
 
 /**

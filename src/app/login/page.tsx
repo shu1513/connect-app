@@ -8,25 +8,25 @@ import { SitePage } from "@/components/site-page";
 import { warm } from "@/components/warm-ui";
 import { DELETE_WORDS } from "@/lib/profiles/delete-words";
 
-export const metadata: Metadata = { title: "Log in" };
+export const metadata: Metadata = { title: "Sign in" };
 
 /** Fixed messages only. Text from the address bar is never shown as it is. */
 const NOTICES: Record<string, string> = {
-  reset: "Your password was changed. Log in with the new one.",
-  link: "That link has expired or was already used. Log in to get a new one.",
-  secured: "Your second step is set up. Log in with your password and a code from your app.",
+  reset: "Your password was changed. Sign in with the new one.",
+  link: "That link has expired or was already used. Sign in to get a new one.",
+  secured: "Your second step is set up. Sign in with your password and a code from your app.",
   // After a person deleted their own account (plans/45-phone-apps/19).
   deleted: DELETE_WORDS.done,
 };
 
 function errorText(code: string): string {
   if (code === "account_not_linked") {
-    return 'This email address already has an account that was never confirmed. Use "Forgot password" to make it yours, then log in.';
+    return 'This email address already has an account that was never confirmed. Use "Forgot password" to make it yours, then sign in.';
   }
   if (code === "email_not_verified") {
     return "Google says the email address of that account has not been confirmed. Confirm it with Google first, or sign up with a password.";
   }
-  return "Logging in with Google did not work. Please try again.";
+  return "Signing in with Google did not work. Please try again.";
 }
 
 export default async function LoginPage(props: PageProps<"/login">) {
@@ -39,7 +39,7 @@ export default async function LoginPage(props: PageProps<"/login">) {
 
   return (
     <SitePage bare className={warm.auth}>
-      <h1 className={warm.title}>Log in</h1>
+      <h1 className={warm.title}>Sign in</h1>
       {message && (
         <p role="status" className="mt-4 rounded border border-neutral-400 p-3 text-sm">
           {message}

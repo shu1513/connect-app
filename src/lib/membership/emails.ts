@@ -13,13 +13,14 @@ import { whenFor } from "@/lib/booking/emails";
 import { queueEmail } from "@/lib/email";
 import { PAUSED_WHY } from "./member-words";
 import { ACCOUNT_PAUSE, ENDED_BY_DISPUTE, timeWords } from "./rules";
+import { moneyText } from "@/lib/format";
 
 export { timeWords };
 
 type Writer = Pick<typeof db, "insert" | "select">;
 type Person = { id: string; name: string; email: string; timeZone: string | null };
 
-const money = (cents: number) => `$${(cents / 100).toFixed(2)}`;
+const money = moneyText;
 
 function appUrl(): string {
   return (process.env.BETTER_AUTH_URL || "http://localhost:3000").replace(/\/$/, "");

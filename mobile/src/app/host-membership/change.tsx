@@ -157,7 +157,7 @@ export default function HostMembershipChangeScreen() {
       </Page>
     );
   }
-  if (!page) return problem ? <Problem words={problem} onRetry={() => void read()} /> : <Loading />;
+  if (!page) return problem ? <Problem words={problem} onRetry={() => void read()} onBack={back} /> : <Loading />;
 
   return (
     <Page refreshing={pulling} onRefresh={() => void pull()} said={unsure ? page.notKnown : said}>

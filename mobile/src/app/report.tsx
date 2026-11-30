@@ -11,7 +11,7 @@ import { isStart } from "@/lib/opening-rules";
 import { blockSent } from "@/lib/requests-fresh";
 import { isBlocked, isReportForm, isReportSent, pictureOf, receiptOf, reportPlace } from "@/lib/room-rules";
 import { openWebsite } from "@/lib/website";
-import { BackLink, Button, Card, Field, Loading, Notice, Page, Problem, Words } from "@/ui/pieces";
+import { BackLink, Button, Card, Field, Loading, Notice, Page, Problem, Title, Words } from "@/ui/pieces";
 import { type, useColors } from "@/ui/theme";
 
 /**
@@ -34,13 +34,16 @@ import { type, useColors } from "@/ui/theme";
  * if it can still be read, otherwise to Messages if the app has that place, otherwise Home.
  */
 export default function ReportScreen() {
-  const params = useLocalSearchParams<{ call?: string; booking?: string; profile?: string; message?: string }>();
+  const params = useLocalSearchParams<{ call?: string; booking?: string; profile?: string; message?: string; quote?: string }>();
   const from = reportPlace(params);
+  // For a report about a message: its words as the conversation's screen showed them, so the form says which message
+  // it is about (plans/61-walk-findings.md). Only shown; what is reported is the message the server finds by its place.
+  const quote = from?.place === "message" && typeof params.quote === "string" && params.quote.trim() !== "" ? params.quote : null;
   // A form of its own for each place: what was chosen and typed about one person is never sent about another.
-  return <ReportForm key={from ? `${from.place}:${from.id}` : "nowhere"} from={from} />;
+  return <ReportForm key={from ? `${from.place}:${from.id}` : "nowhere"} from={from} quote={quote} />;
 }
 
-function ReportForm({ from }: { from: ReturnType<typeof reportPlace> }) {
+function ReportForm({ from, quote }: { from: ReturnType<typeof reportPlace>; quote: string | null }) {
   const colors = useColors();
   const { opening, refresh: askOpening } = useOpening();
   const watch = useWatch();
@@ -184,11 +187,13 @@ function ReportForm({ from }: { from: ReturnType<typeof reportPlace> }) {
       </Page>
     );
   }
-  if (!form) return problem ? <Problem words={problem} onRetry={() => void load()} /> : <Loading />;
+  if (!form) return problem ? <Problem words={problem} onRetry={() => void load()} onBack={back} /> : <Loading />;
 
   return (
-    <Page title={form.title}>
+    <Page>
       <BackLink onBack={back} />
+      <Title>{form.title}</Title>
+      {quote ? <Words soft>The message: “{quote}”</Words> : null}
       {form.stopped ? <Notice>{form.stopped}</Notice> : null}
       {form.rules ? (
         <Words soft>
@@ -210,7 +215,7 @@ function ReportForm({ from }: { from: ReturnType<typeof reportPlace> }) {
           {form.reasons.map((one) => {
             const chosen = reason === one.key;
             return (
-              <Pressable key={one.key} accessibilityRole="radio" accessibilityState={{ selected: chosen }} accessibilityLabel={one.label} onPress={() => {
+              <Pressable key={one.key} accessibilityRole="radio" accessibilityState={{ selected: chosen, checked: chosen }} accessibilityLabel={one.label} onPress={() => {
                   setReason(one.key);
                   // "Choose a reason." has been answered.
                   setSaid(null);

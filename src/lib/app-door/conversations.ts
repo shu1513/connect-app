@@ -141,7 +141,7 @@ export async function conversationPageFor(person: { id: string }, id: string, sw
       : null,
     // The question before blocking is the app's own sentence about what blocking ends: it says that writing stops,
     // names a membership only while memberships are in the apps, and never names anything else that ends.
-    block: mayBlock ? { label: BLOCK_WORDS.label(name), sure: inSentences(END_WORDS.blockWhat(name, { memberships: switches.memberships !== "off" }), other), yes: BLOCK_WORDS.yes, no: BLOCK_WORDS.no } : null,
+    block: mayBlock ? { label: BLOCK_WORDS.label(name), sure: inSentences(END_WORDS.blockWhat(name, { memberships: switches.memberships !== "off" }, role === "host" ? "customer" : "host"), other), yes: BLOCK_WORDS.yes, no: BLOCK_WORDS.no } : null,
     report: REPORT_WORDS.reportMessage,
     // By the website's own test: never across a message this person has not been shown that lies before the stretch.
     shown: highest > ownMark && mayMarkShown(view) && view.firstNumber !== null ? { from: view.firstNumber, to: highest } : null,

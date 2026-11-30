@@ -4,7 +4,7 @@ import { getUser } from "@/lib/session";
 /** The host accepts or declines a request for more time, from inside the call. The body is { extensionId, accept }. */
 export async function POST(request: Request, ctx: RouteContext<"/api/calls/[id]/extend/answer">) {
   const user = await getUser();
-  if (!user) return Response.json({ error: "Please log in." }, { status: 401 });
+  if (!user) return Response.json({ error: "Please sign in." }, { status: 401 });
   const { id } = await ctx.params;
   const body = (await request.json().catch(() => null)) as { extensionId?: unknown; accept?: unknown } | null;
   const extensionId = String(body?.extensionId ?? "");

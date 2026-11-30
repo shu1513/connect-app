@@ -17,7 +17,8 @@ export const ACCOUNT_WORDS = {
   // Your details.
   detailsTitle: "Your details",
   emailLead: "Email:",
-  emailChange: "To change your email address, contact support.",
+  /** How an email address is changed: with the address to write to (`supportEmail`). */
+  emailChange: (supportEmail: string) => `To change your email address, write to ${supportEmail}.`,
   name: "Your name",
   zone: "Your time zone (used for the times in your emails)",
   save: "Save",
@@ -47,7 +48,7 @@ export const ACCOUNT_WORDS = {
   passwordNew: "New password (at least 12 characters)",
   passwordButton: "Change password",
   passwordWrong: "Your current password is not right.",
-  passwordChanged: "Your password was changed. Your other devices have been logged out.",
+  passwordChanged: "Your password was changed. Your other devices have been signed out.",
   // Said by the phone app only, when no clear answer to a new password came back: it may have been changed or not.
   passwordNotKnown: "We could not tell whether your password was changed. If you are asked to sign in, try the new password first, then the old one.",
 
@@ -63,16 +64,17 @@ export const ACCOUNT_WORDS = {
   blockedTitle: "People you have blocked",
   blockedNone: "Nobody. You can block someone from a request or a call's page.",
   unblock: "Unblock",
-  unblocked: "Unblocked. They can ask you for calls again.",
+  // Said to a host about a customer and to a customer about a host alike: it does not say who asks whom.
+  unblocked: "Unblocked. You can have calls with each other again.",
 
   // The end of the page.
-  close: "To close your account, contact support.",
+  close: (supportEmail: string) => `To close your account, write to ${supportEmail}.`,
 } as const;
 
 /** The two limits of a name, and of a new password, as the website's forms have them. */
 export const ACCOUNT_LIMITS = { nameMin: 2, nameMax: 50, passwordMin: 12, passwordMax: 128 } as const;
 
 /** The line under "Your details": the person's own email address, and how it is changed. */
-export function emailWords(email: string): string {
-  return `${ACCOUNT_WORDS.emailLead} ${email}. ${ACCOUNT_WORDS.emailChange}`;
+export function emailWords(email: string, supportEmail: string): string {
+  return `${ACCOUNT_WORDS.emailLead} ${email}. ${ACCOUNT_WORDS.emailChange(supportEmail)}`;
 }

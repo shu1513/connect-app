@@ -329,7 +329,7 @@ async function main() {
       const { tryHoldOnce } = await import("../src/lib/booking/jobs");
       const { settleFinishedCalls } = await import("../src/lib/payments/jobs");
       const price = hanaOffer.pricePer15Cents;
-      const dollars = `$${(price / 100).toFixed(2)}`;
+      const dollars = `$${(price / 100).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ",")}`;
       const far = (await B.openTimes(hanaOffer, 15, new Date())).filter((t) => t.getTime() > Date.now() + 96 * HOUR);
       const paidSlot: Date | undefined = far[Math.floor(Math.random() * Math.min(far.length, 150))];
       if (!paidSlot) {

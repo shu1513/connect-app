@@ -10,7 +10,7 @@ import { getUser } from "@/lib/session";
  */
 export async function GET(request: Request) {
   const user = await getUser();
-  if (!user) return Response.json({ error: "Please log in." }, { status: 401 });
+  if (!user) return Response.json({ error: "Please sign in." }, { status: 401 });
   const place = placeFrom("web", new URL(request.url).searchParams.get("place"));
   return Response.json(await liveForHost(user.id, new Date(), place), { headers: { "cache-control": "no-store" } });
 }
@@ -28,7 +28,7 @@ export async function GET(request: Request) {
  */
 export async function POST(request: Request) {
   const user = await getUser();
-  if (!user) return Response.json({ error: "Please log in." }, { status: 401 });
+  if (!user) return Response.json({ error: "Please sign in." }, { status: 401 });
   if (user.paused) return Response.json({ error: "Your account is paused." }, { status: 403 });
   const body = (await request.json().catch(() => ({}))) as { minutes?: number | null; heartbeat?: boolean; place?: unknown; period?: unknown; until?: unknown };
   const now = new Date();

@@ -90,11 +90,12 @@ describe("a refund request", () => {
   it("an answer is read back with who gave it, and each charge's line", () => {
     const answeredAt = new Date("2026-11-20T20:00:00.000Z");
     const words = requestWords(input({ answered: true, charges: [], answers: [{ choice: "full", maxCents: null }, { choice: "less", maxCents: 700 }] }, { status: "answered", decidedAt: answeredAt, decidedAs: "host", message: "Sorry." }));
-    expect(said(words.decided?.head)).toBe(`Maya answered on <${answeredAt.toISOString()}>:`);
+    // (Read by the host who answered: "You", not her own name.)
+    expect(said(words.decided?.head)).toBe(`You answered on <${answeredAt.toISOString()}>:`);
     expect(words.decided?.lines).toEqual(["Charge 1: the charge stays as the call's record gives it", "Charge 2: charge at most $7.00"]);
-    expect(words.message).toBe('Message from Maya: "Sorry."');
+    expect(words.message).toBe('Your message: "Sorry."');
     expect(words.standing).toBeNull();
-    expect(said(requestWords(input({ answered: true }, { status: "declined", decidedAt: answeredAt, decidedAs: "host" })).decided?.head)).toBe(`Maya answered on <${answeredAt.toISOString()}>: no refund.`);
+    expect(said(requestWords(input({ answered: true }, { status: "declined", decidedAt: answeredAt, decidedAs: "host" })).decided?.head)).toBe(`You answered on <${answeredAt.toISOString()}>: no refund.`);
     expect(said(requestWords(input({ answered: true }, { status: "closed", decidedAt: answeredAt, decidedAs: "admin" })).decided?.head)).toBe(`Connect closed this request on <${answeredAt.toISOString()}>.`);
   });
 
@@ -102,7 +103,7 @@ describe("a refund request", () => {
     const byConnect = { status: "declined", decidedAt: ASKED, decidedAs: "admin", message: "We looked at the record." };
     expect(requestWords(input({ answered: true }, byConnect)).message).toBe('Message from Connect: "We looked at the record."');
     expect(requestWords(input({ answered: true, app: true }, byConnect)).message).toBe(REFUND_WORDS.reasonElsewhere);
-    expect(requestWords(input({ answered: true, app: true }, { ...byConnect, decidedAs: "host" })).message).toBe('Message from Maya: "We looked at the record."');
+    expect(requestWords(input({ answered: true, app: true }, { ...byConnect, decidedAs: "host" })).message).toBe('Your message: "We looked at the record."');
     expect(refundLineWords("Refund of $5.00 by Connect: sent", { reason: "A typed reason.", decidedAs: "admin" })).toBe('Refund of $5.00 by Connect: sent. Message: "A typed reason."');
     expect(refundLineWords("Refund of $5.00 by Connect: sent", { reason: "A typed reason.", decidedAs: "admin" }, true)).toBe(`Refund of $5.00 by Connect: sent. ${REFUND_WORDS.reasonElsewhere}`);
     expect(refundLineWords("Refund of $5.00 by the host: sent", { reason: "Sorry about the noise.", decidedAs: "host" }, true)).toBe('Refund of $5.00 by the host: sent. Message: "Sorry about the noise."');

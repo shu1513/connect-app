@@ -37,13 +37,14 @@ import { SUPPORT_EMAIL } from "@/lib/terms";
 import { askUntilFor, planFor, stopsPaying, waits } from "./rules";
 import { isAppeal, isCompliance, outcomeOf, reasonWords, stageOf, standingOf, type Outcome } from "./status";
 import { appealWords, beganWords, choiceWords, endedWords, lateWords, type Facts, type Role, type Told } from "./words";
+import { moneyText } from "@/lib/format";
 
 /** What a dispute is about: a call's card payment, a membership's month, or a contribution's payment (tips are contributions). */
 export type Owner = { kind: "payment" | "month" | "contribution"; id: string };
 
 type Person = { id: string; name: string; email: string; timeZone: string | null };
 
-const money = (cents: number) => `$${(cents / 100).toFixed(2)}`;
+const money = moneyText;
 const ownerKey = (owner: Owner) => `${owner.kind}:${owner.id}`;
 
 /** The owners of these charges at Stripe, by PaymentIntent. A charge that is not one of ours is simply not in the answer. */

@@ -144,6 +144,7 @@ async function main() {
   if (!up || up.status !== 200) throw new Error(`The app is not running at ${BASE}. Start it first.`);
   await db.delete(schema.rateLimit);
   const { ACCOUNT_WORDS, emailWords } = await import("../src/lib/account/account-words");
+  const { SUPPORT_EMAIL } = await import("../src/lib/terms");
   const { ownPhotoIntro, PHOTO_WORDS, photoNotice } = await import("../src/lib/profiles/photo-words");
   const { supportedBy } = await import("../src/lib/contributions/views");
   const { tipsBy } = await import("../src/lib/contributions/tips");
@@ -264,8 +265,8 @@ async function main() {
     // ----------------------------------------------------------------------
     console.log("\n1. Who may ask");
     const steps = ["details", "reminders", "unblock"];
-    check("signed out, the answer is refused with \"Please log in.\"", refusal(await get(null)) === "not_signed_in" && refusedWith(await get(null)) === "Please log in.");
-    check("signed out, every step is refused the same way, the photo's two addresses too", (await Promise.all([...steps.map((step) => post(null, step, {})), upload(null, { raw: form("picture") }), post(null, "photo/remove")])).every((reply) => refusal(reply) === "not_signed_in" && refusedWith(reply) === "Please log in."));
+    check("signed out, the answer is refused with \"Please sign in.\"", refusal(await get(null)) === "not_signed_in" && refusedWith(await get(null)) === "Please sign in.");
+    check("signed out, every step is refused the same way, the photo's two addresses too", (await Promise.all([...steps.map((step) => post(null, step, {})), upload(null, { raw: form("picture") }), post(null, "photo/remove")])).every((reply) => refusal(reply) === "not_signed_in" && refusedWith(reply) === "Please sign in."));
     check("a step that does not exist is not found", refusal(await post(hana, "anything", {})) === "not_found");
     check("there is no step for the emails about hosts a person follows: not found, whatever is sent", refusal(await post(hana, "follow-emails", { on: false })) === "not_found" && refusal(await post(hana, "follows", { on: false })) === "not_found" && (await rowOf(hana)).followEmails === true);
 
@@ -274,10 +275,10 @@ async function main() {
     const before = await rowOf(hana);
     const first = await read(hana);
     check("the answer has these parts and no other", keys(first) === "blocked,close,details,identity,notifications,password,photo,ratings", keys(first));
-    check("her details: her own email address with how it is changed, her name with its two limits, her time zone, the list of time zones", keys(first.details) === "email,name,save,title,zone" && first.details.title === ACCOUNT_WORDS.detailsTitle && first.details.email === emailWords(hana.email) && first.details.email === `Email: ${hana.email}. To change your email address, contact support.` && keys(first.details.name) === "label,max,min,value" && first.details.name.value === hana.name && first.details.name.min === 2 && first.details.name.max === 50 && keys(first.details.zone) === "label,saved,zones" && first.details.zone.saved === "America/New_York" && first.details.zone.zones.length > 300 && first.details.zone.zones.includes("UTC") && first.details.save === "Save");
+    check("her details: her own email address with how it is changed, her name with its two limits, her time zone, the list of time zones", keys(first.details) === "email,name,save,title,zone" && first.details.title === ACCOUNT_WORDS.detailsTitle && first.details.email === emailWords(hana.email, SUPPORT_EMAIL) && first.details.email === `Email: ${hana.email}. To change your email address, write to ${SUPPORT_EMAIL}.` && keys(first.details.name) === "label,max,min,value" && first.details.name.value === hana.name && first.details.name.min === 2 && first.details.name.max === 50 && keys(first.details.zone) === "label,saved,zones" && first.details.zone.saved === "America/New_York" && first.details.zone.zones.length > 300 && first.details.zone.zones.includes("UTC") && first.details.save === "Save");
     check("the password form's words and its two limits; the three sentences the form says", keys(first.password) === "button,changed,current,max,min,next,notKnown,title,wrong" && first.password.notKnown === ACCOUNT_WORDS.passwordNotKnown && first.password.min === 12 && first.password.max === 128 && first.password.current === "Current password" && first.password.next === "New password (at least 12 characters)" && first.password.button === "Change password" && first.password.wrong === ACCOUNT_WORDS.passwordWrong && first.password.changed === ACCOUNT_WORDS.passwordChanged);
     check("notifications: the website's sentence and label, the app's one added sentence about phones, and the switch as it stands", keys(first.notifications) === "reminders,save,title,words" && keys(first.notifications.reminders) === "also,label,on" && first.notifications.words === ACCOUNT_WORDS.notices && first.notifications.reminders.label === "Email me reminders before my calls and about requests" && first.notifications.reminders.also === "This also controls call and request reminders on your phones." && first.notifications.reminders.on === true);
-    check("nobody is blocked, which is said; the closing sentence", keys(first.blocked) === "list,none,title,unblock" && first.blocked.none === ACCOUNT_WORDS.blockedNone && first.blocked.list.length === 0 && first.blocked.unblock === "Unblock" && first.close === "To close your account, contact support.");
+    check("nobody is blocked, which is said; the closing sentence", keys(first.blocked) === "list,none,title,unblock" && first.blocked.none === ACCOUNT_WORDS.blockedNone && first.blocked.list.length === 0 && first.blocked.unblock === "Unblock" && first.close === `To close your account, write to ${SUPPORT_EMAIL}.`);
     const after = await rowOf(hana);
     check("reading wrote nothing: her row is as it was, and no photo, try, calendar or settings were made", JSON.stringify(after) === JSON.stringify(before) && (await photosOf(hana)).length === 0 && (await triesOf(hana)).length === 0 && (await db.select().from(schema.hostCalendars).where(eq(schema.hostCalendars.userId, hana.id))).length === 0 && (await db.select().from(schema.hostSettings).where(eq(schema.hostSettings.userId, hana.id))).length === 0);
 
@@ -319,7 +320,7 @@ async function main() {
     // Ben sends the same id. He is answered as the website answers (it never says whether there was a block), and Hana's block stands.
     const bens = await post(ben, "unblock", { id: maya.id });
     check("another person sending the same id changes nothing of Hana's", said(bens) === ACCOUNT_WORDS.unblocked && (await blocksOf(hana)).length === 1 && (await read(hana)).blocked.list.length === 1);
-    check("\"Unblock\": the website's sentence, and the block is gone", said(await post(hana, "unblock", { id: maya.id })) === "Unblocked. They can ask you for calls again." && (await blocksOf(hana)).length === 0);
+    check("\"Unblock\": the website's sentence, and the block is gone", said(await post(hana, "unblock", { id: maya.id })) === "Unblocked. You can have calls with each other again." && (await blocksOf(hana)).length === 0);
     blockStands = false;
     const unblocked = await read(hana);
     check("then nobody is blocked, which is said", unblocked.blocked.none === "Nobody. You can block someone from a request or a call's page." && unblocked.blocked.list.length === 0);
@@ -355,7 +356,8 @@ async function main() {
 
     // ----------------------------------------------------------------------
     console.log("\n7. Her ratings and her ID");
-    check("no ratings yet, in either role: said twice", JSON.stringify(first.ratings.lines) === JSON.stringify(["As a host: not enough ratings yet", "As a customer: not enough ratings yet"]) && first.ratings.words === ACCOUNT_WORDS.ratings && keys(first.ratings) === "lines,title,words");
+    check("no ratings yet: said once, as a customer, since she has no host profile (plans/61)", JSON.stringify(first.ratings.lines) === JSON.stringify(["As a customer: not enough ratings yet"]) && first.ratings.words === ACCOUNT_WORDS.ratings && keys(first.ratings) === "lines,title,words");
+    check("a host reads both lines, as a host first", JSON.stringify((await read(maya)).ratings.lines) === JSON.stringify(["As a host: not enough ratings yet", "As a customer: not enough ratings yet"]));
     // Five different hosts rated Hana as a customer, for calls that ended more than a week ago: 5, 5, 5, 4, 4.
     const stars = [5, 5, 5, 4, 4];
     for (const [index, given] of stars.entries()) {
@@ -364,7 +366,7 @@ async function main() {
       await db.insert(schema.ratings).values({ callId: call.id, raterId: rater, ratedId: hana.id, ratedAs: "customer", stars: given });
     }
     const rated = (await read(hana)).ratings.lines;
-    check("an average that can be shown beside a role that has none: \"As a customer: ★ 4.6 from 5 ratings\"", JSON.stringify(rated) === JSON.stringify(["As a host: not enough ratings yet", "As a customer: ★ 4.6 from 5 ratings"]), JSON.stringify(rated));
+    check("an average that can be shown: \"As a customer: ★ 4.6 from 5 ratings\", and still no line as a host", JSON.stringify(rated) === JSON.stringify(["As a customer: ★ 4.6 from 5 ratings"]), JSON.stringify(rated));
     check("her ID is not confirmed: the website's sentence, with the button that leads to the ID screen", keys(first.identity) === "button,confirmed,small,title,words" && first.identity.confirmed === false && first.identity.words === "Not confirmed. Confirm who you are with a photo of your ID and a selfie. Hosts need it, and some hosts only take calls from people who have done it." && first.identity.button === "Confirm who you are" && first.identity.small === ACCOUNT_WORDS.idSmall);
     await db.insert(schema.identityChecks).values({ userId: hana.id, stripeSessionId: `vs_check_${RUN}_hana`, status: "verified", adult: true, checkedAt: now });
     const confirmed = (await read(hana)).identity;
@@ -496,7 +498,7 @@ async function main() {
       let rest = one.text;
       const body = one.json as AppAccount | null;
       if (one.path === ACCOUNT && one.status === 200 && asker && body?.details && body.blocked) {
-        if (body.details.email === emailWords(asker.email)) ownEmails++;
+        if (body.details.email === emailWords(asker.email, SUPPORT_EMAIL)) ownEmails++;
         else strays.push(`${asker.name}: the email sentence is not their own`);
         const allowed = asker === hana && one.blockStood ? [maya.id] : [];
         const listed = body.blocked.list.map((person) => person.id);

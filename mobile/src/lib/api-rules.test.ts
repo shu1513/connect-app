@@ -103,7 +103,7 @@ describe("reading an answer", () => {
   });
 
   it("takes a refusal of the door with its code and its sentence", () => {
-    expect(readAnswer(401, { error: { code: "not_signed_in", message: "Please log in." } })).toEqual({ ok: false, code: "not_signed_in", message: "Please log in." });
+    expect(readAnswer(401, { error: { code: "not_signed_in", message: "Please sign in." } })).toEqual({ ok: false, code: "not_signed_in", message: "Please sign in." });
     expect(readAnswer(426, { error: { code: "update_needed", message: "Please update." } })).toEqual({ ok: false, code: "update_needed", message: "Please update." });
   });
 
