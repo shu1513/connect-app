@@ -2,6 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { momentIn } from "@/lib/booking/calendar";
+import { zoneFor } from "@/lib/booking/emails";
 import { chooseAnswer, ChoiceError } from "@/lib/disputes/choose";
 import { OWED_WORDS } from "@/lib/disputes/owed-words";
 import { DISPUTE_WORDS } from "@/lib/disputes/page-words";
@@ -93,7 +94,8 @@ export async function holdDebtAction(formData: FormData) {
   const debtId = String(formData.get("debt") ?? "");
   let notice: string;
   try {
-    const arrivedAt = momentIn(admin.timeZone ?? "UTC", String(formData.get("arrivedAt") ?? ""));
+    // Read in the very zone the page writes its times in and names beside the box: a time copied from the page means the same moment.
+    const arrivedAt = momentIn(zoneFor(admin), String(formData.get("arrivedAt") ?? ""));
     notice = heldNotice(DEBT_ID.test(debtId) && (await holdDebt({ debtId, disputeId: id, adminId: admin.id, note: String(formData.get("note") ?? ""), arrivedAt: arrivedAt ?? new Date(Number.NaN) })));
   } catch (error) {
     if (!(error instanceof DebtError)) console.error("[disputes] entering an objection failed", error);

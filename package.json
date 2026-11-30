@@ -29,6 +29,7 @@
     "livekit-server-sdk": "^2.19.2",
     "next": "16.4.5",
     "nsfwjs": "4.3.0",
+    "obscenity": "0.4.6",
     "postgres": "^4.1.0",
     "qrcode": "^1.5.4",
     "react": "19.3.0",

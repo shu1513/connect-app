@@ -123,7 +123,7 @@ function asBrowser(path: string, options: { body?: unknown; jar?: Jar } = {}): P
 }
 const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 const refusal = (reply: Reply) => (reply.json as Refusal | null)?.error?.code ?? `no code, status ${reply.status}`;
-/** A sentence that came in parts, as one line: a moment reads as "[2026-12-01T18:30:00.000Z]". */
+/** A sentence that came in parts, as one line. A moment left for the phone to write would read as "[2026-12-01T18:30:00.000Z]": on these screens there is none, the server writes each time out. */
 const flat = (parts: AppPart[] | null | undefined) => (parts ?? []).map((part) => (typeof part === "string" ? part : "bold" in part ? part.bold : `[${part.time}]`)).join("");
 const money = (cents: number) => `$${Math.floor(cents / 100)}.${String(cents % 100).padStart(2, "0")}`;
 
@@ -152,6 +152,9 @@ async function main() {
   const { PAYOUT_WORDS } = await import("../src/lib/payments/payout-words");
   const { STARTED_BY_CONNECT } = await import("../src/lib/payments/uncollected-words");
   const { refreshPayoutsReady } = await import("../src/lib/payments/hosts");
+  const { whenFor } = await import("../src/lib/booking/emails");
+  /** A moment as the server writes it on these screens: for the time zone saved on the host's account (every person of this run has New York), in the emails' words (plans/58-one-time-zone-on-a-screen.md). */
+  const when = (moment: Date) => whenFor({ timeZone: "America/New_York" }, moment);
   const withPayouts = process.argv.includes("--payouts");
   const debts = schema.hostDebts;
   const pays = schema.contributionPayments;
@@ -372,8 +375,8 @@ async function main() {
     const waitingCall = await callShare(maya, sam, { readyAt: soon });
     await unknownAccount(maya, true);
     const notYet = await read(maya);
-    check("a call's share that is not ready yet: one line with its start, its amount and \"ready on\" its day, and the call's number to open its results", lines(notYet).join(" | ") === `Call on [${waitingCall.call.startsAt.toISOString()}], $12.38: ready on [${soon.toISOString()}]` && notYet.box?.waiting?.lines[0].callId === waitingCall.call.id && flat(notYet.box.waiting.words) === "Not ready yet: $12.38" && flat(notYet.box.ready) === "Ready to collect: $0.00", lines(notYet));
-    check("the amounts and moments travel as the app's sentence parts: a stressed total, plain words and exact moments", JSON.stringify(notYet.box?.waiting?.words) === JSON.stringify([{ bold: "Not ready yet: $12.38" }]) && JSON.stringify(notYet.box?.waiting?.lines[0].words) === JSON.stringify(["Call on ", { time: waitingCall.call.startsAt.toISOString() }, ", $12.38: ", "ready on ", { time: soon.toISOString() }]));
+    check("a call's share that is not ready yet: one line with its start, its amount and \"ready on\" its day, and the call's number to open its results", lines(notYet).join(" | ") === `Call on ${when(waitingCall.call.startsAt)}, $12.38: ready on ${when(soon)}` && notYet.box?.waiting?.lines[0].callId === waitingCall.call.id && flat(notYet.box.waiting.words) === "Not ready yet: $12.38" && flat(notYet.box.ready) === "Ready to collect: $0.00", lines(notYet));
+    check("the amounts and times travel as the app's sentence parts: a stressed total and plain words, each time written out for her account's time zone and none left for the phone to write (plans/58-one-time-zone-on-a-screen.md)", JSON.stringify(notYet.box?.waiting?.words) === JSON.stringify([{ bold: "Not ready yet: $12.38" }]) && JSON.stringify(notYet.box?.waiting?.lines[0].words) === JSON.stringify(["Call on ", when(waitingCall.call.startsAt), ", $12.38: ", "ready on ", when(soon)]) && /\b(EST|EDT)$/.test(when(soon)) && !JSON.stringify(notYet).includes('"time":'));
     await db.insert(schema.refundRequests).values({ callId: waitingCall.call.id, customerId: sam.id, reason: "other", askedAt: now });
     check("with a refund request she has not answered: the line says so", lines(await read(maya))[0]?.endsWith(`, $12.38: ${W.request}`), lines(await read(maya)));
     await db.delete(schema.refundRequests).where(eq(schema.refundRequests.callId, waitingCall.call.id));
@@ -439,15 +442,16 @@ async function main() {
       const checking = await callShare(tia, sam);
       hidden.push(checking.paymentId);
       const collectionId = randomUUID();
-      await db.insert(schema.collections).values({ id: collectionId, hostId: tia.id, startedBy: null, acceptedAt: new Date(now.getTime() - 2 * HOUR) });
+      const acceptedAt = new Date(now.getTime() - 2 * HOUR);
+      await db.insert(schema.collections).values({ id: collectionId, hostId: tia.id, startedBy: null, acceptedAt });
       // A transfer that was written down and has no answer: to a payout account and from a charge that do not exist, so nothing can move.
       const [operation] = await db.insert(schema.moneyOperations).values({ paymentId: checking.paymentId, kind: "transfer", label: `transfer:${checking.paymentId}:appearn-${RUN}`, params: JSON.stringify({ amountCents: 1213, payoutFeeCents: 25, destination: "acct_appearn_not_real", group: checking.call.id }), status: "started" }).returning({ id: schema.moneyOperations.id });
       await db.insert(schema.collectionItems).values({ collectionId, paymentId: checking.paymentId, operationId: operation.id, amountCents: 1213, payoutFeeCents: 25 });
       const started = await read(tia);
       const last = flat(started.box?.last);
-      check("her last collection carries Connect's sentence, says what is being checked, and not \"You do not need to press again\"", last.includes("Nothing is confirmed as sent yet. $12.13 is being checked.") && last.includes(STARTED_BY_CONNECT) && !last.includes("You do not need to press again") && last.startsWith("Your last collection, on ["), last);
-      check("the share reads as being checked with Stripe, and is not counted as ready", lines(started).join(" | ") === `Call on [${checking.call.startsAt.toISOString()}], $12.38: ${W.beingSent}` && flat(started.box?.ready) === "Ready to collect: $7.00 (from other earnings)", lines(started));
-      check("within 24 hours of it, \"You can collect again from\" stands beside the money that is ready, and there is no button", flat(started.box?.why).startsWith(`${W.collectAgain} [`) && started.box?.collect === null && !last.includes(W.collectAgain), flat(started.box?.why));
+      check("her last collection carries Connect's sentence, says what is being checked, and not \"You do not need to press again\"", last.includes("Nothing is confirmed as sent yet. $12.13 is being checked.") && last.includes(STARTED_BY_CONNECT) && !last.includes("You do not need to press again") && last.startsWith(`Your last collection, on ${when(acceptedAt)}: `), last);
+      check("the share reads as being checked with Stripe, and is not counted as ready", lines(started).join(" | ") === `Call on ${when(checking.call.startsAt)}, $12.38: ${W.beingSent}` && flat(started.box?.ready) === "Ready to collect: $7.00 (from other earnings)", lines(started));
+      check("within 24 hours of it, \"You can collect again from\" stands beside the money that is ready, and there is no button", flat(started.box?.why) === `${W.collectAgain} ${when(new Date(acceptedAt.getTime() + DAY))}.` && started.box?.collect === null && !last.includes(W.collectAgain), flat(started.box?.why));
       // Taken away again at once, so that nothing of it is left for the helper.
       await db.delete(schema.collectionItems).where(eq(schema.collectionItems.collectionId, collectionId));
       await db.delete(schema.moneyOperations).where(eq(schema.moneyOperations.id, operation.id));
@@ -555,13 +559,13 @@ async function main() {
       check("the same number sent twice is one collection: accepted again, and nothing new was started", said(again) === W.acceptedApp && (await collectionsOf(maya)).length === 1 && (await db.select().from(schema.collectionItems).where(eq(schema.collectionItems.collectionId, number))).length === 2, said(again));
       const afterwards = await read(maya);
       const lastNow = flat(afterwards.box?.last);
-      check("read again: her last collection with the amounts of both shares together, as totals", lastNow === `Your last collection, on [${collection?.acceptedAt.toISOString()}]: ${lastCollectionWords({ sentCents: total - 25, feeCents: 25, checkingCents: 0, checkingFeeCents: 0, unanswered: 0, refusedCents: 0, startedAs: "host" }, money)} ${W.collectAgain} [${new Date((collection?.acceptedAt.getTime() ?? 0) + DAY).toISOString()}].`, lastNow);
+      check("read again: her last collection with the amounts of both shares together, as totals", lastNow === `Your last collection, on ${when(collection?.acceptedAt ?? new Date(0))}: ${lastCollectionWords({ sentCents: total - 25, feeCents: 25, checkingCents: 0, checkingFeeCents: 0, unanswered: 0, refusedCents: 0, startedAs: "host" }, money)} ${W.collectAgain} ${when(new Date((collection?.acceptedAt.getTime() ?? 0) + DAY))}.`, lastNow);
       check("with nothing left to collect there is no button and no reason; \"You can collect again from\" stands with the last collection", afterwards.box?.collect === null && afterwards.box.why === null && flat(afterwards.box.ready) === "Ready to collect: $0.00");
       // Something becomes ready within her 24 hours (pretended; it is never sent).
       await db.update(schema.payments).set({ transferDueAt: earlier }).where(eq(schema.payments.id, readyCall.paymentId));
       const tooSoon = await read(maya);
       const second = await press(maya, randomUUID());
-      check("with money ready within 24 hours: \"You can collect again from\" stands beside it, once, and there is no button", flat(tooSoon.box?.why) === `${W.collectAgain} [${new Date((collection?.acceptedAt.getTime() ?? 0) + DAY).toISOString()}].` && !flat(tooSoon.box?.last).includes(W.collectAgain) && tooSoon.box?.collect === null, flat(tooSoon.box?.why));
+      check("with money ready within 24 hours: \"You can collect again from\" stands beside it, once, and there is no button", flat(tooSoon.box?.why) === `${W.collectAgain} ${when(new Date((collection?.acceptedAt.getTime() ?? 0) + DAY))}.` && !flat(tooSoon.box?.last).includes(W.collectAgain) && tooSoon.box?.collect === null, flat(tooSoon.box?.why));
       check("a second collection within 24 hours, under a new number, is refused in the website's words", said(second) === `refused: ${COLLECT_REFUSALS.tooSoon}${W.nothingSent}` && (await collectionsOf(maya)).length === 1, said(second));
 
       // ----------------------------------------------------------------------

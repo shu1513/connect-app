@@ -394,7 +394,11 @@ export type AppHostPage = {
   } | null;
 };
 
-/** A piece of a sentence: plain words, words to stress, or an exact moment, which the phone writes in its own time zone. */
+/**
+ * A piece of a sentence: plain words, words to stress, or an exact moment, which the phone writes in its own time zone.
+ * The screens about a host's money (her earnings, a take-back, a bank dispute) are sent no moments: the server writes
+ * each time out for the time zone saved on her account, so that a screen has one zone (plans/58-one-time-zone-on-a-screen.md).
+ */
 export type AppPart = string | { bold: string } | { time: string };
 
 /**
@@ -1681,6 +1685,9 @@ export type AppDisputeList = { title: string; entries: Array<{ id: string; about
 /**
  * One bank dispute, for its own screen: what the website's page tells the host, and nothing of
  * what it tells the founder.
+ *
+ * Every time in it is written out by the server, for the time zone saved on her account, like the
+ * call's time in the opening sentence (plans/58-one-time-zone-on-a-screen.md).
  *
  * `about` is the opening sentence. `facts` are the four labelled lines (the amount, the bank's
  * reason, when it was opened, where it stands). `choose` is there only while the server would

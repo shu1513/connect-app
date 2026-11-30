@@ -894,3 +894,13 @@ press became one). `app-disputes-check`, `app-owed-check` and the test phone
 again. The other scripts that use the test phone should be run once more too, since its
 "now" changed: `dispute-answers-check`, `owed-check`, `payments-check`, `refunds-check`,
 `tip-check`, `app-booking-check` and `app-calendar-check`.
+
+## Changed on 30 November 2026: one time zone on the screen (plan 58)
+
+Decision 8 ("moments are shown in the phone's own time") is replaced, for a dispute's own screen
+and for the list on the earnings screen, by `plans/58-one-time-zone-on-a-screen.md`: the founder
+saw the call's time in the account's zone and "Opened" and "Choose by" in the phone's zone on
+one screen, and decided that every time there is in the account's own zone. The server now
+writes each of them out in the emails' words, and the phone only shows them. The line on the
+home screen still carries a moment, like every other time on the home screen. Everything else
+in this plan stays as built.

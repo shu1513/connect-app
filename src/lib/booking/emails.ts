@@ -17,10 +17,17 @@ function appUrl(): string {
   return (process.env.BETTER_AUTH_URL || "http://localhost:3000").replace(/\/$/, "");
 }
 
+/**
+ * The time zone a person's times are written in: the one saved on their account, or New York when none is saved.
+ * Also the zone a time that the person types is read in, so that what a page shows and what a form takes can
+ * never be two zones (plans/58-one-time-zone-on-a-screen.md).
+ */
+export const zoneFor = (person: { timeZone: string | null }): string => person.timeZone ?? "America/New_York";
+
 /** A moment written out for one person, in their own time zone. */
 export function whenFor(person: { timeZone: string | null }, moment: Date): string {
   return new Intl.DateTimeFormat("en-US", {
-    timeZone: person.timeZone ?? "America/New_York",
+    timeZone: zoneFor(person),
     weekday: "long",
     month: "long",
     day: "numeric",

@@ -6939,6 +6939,178 @@ are in each plan under "The builder's choices (small, unconfirmed)" (parts 15b, 
 stores, with who can do each point, is in `plans/45-phone-apps/20-the-whole-journey.md`, "The
 list for the founder, brought up to date". The lawyer's points are in `docs/for-the-lawyer.md`.
 
+## Earnings wait for the host: the 12-month send is switched off (plan 59, 30 November 2026)
+
+**What it is.** Since plan 46, part 3b, the helper collected for a host with an open account who
+had not collected for 12 months. The founder: "if hosts never collect the money (what she earned
+or tips) the money should just sit with us until the host collects"
+(`plans/59-earnings-wait-for-the-host.md`). Now the helper's daily round
+(`src/lib/payments/uncollected.ts`) looks only at hosts who deleted their own account (plan 45,
+part 19b, unchanged). A host with an open account is never sent anything without her press, and
+the founder's final collection for an account the founder closed is as before. The 12 months and
+everything that counted them are out of the code, and so is the option "only for an open
+account" in `collectEarnings`, which only that collection used. No change to the database or to
+the phone apps' own code.
+
+**What was already started.** A collection the helper started before is still told to its host.
+A try that was written down and not run ends with "nothing".
+
+**The words.** The draft Host Agreement, section 7.7, no longer speaks of 12 months: "While your
+account is open, we do not send them to you ourselves: they wait until you collect them." The
+email about a collection Connect started, and the line beside one on the website and in the
+phone apps, now say what happened and that "Connect no longer does this".
+
+**Whose decisions.** The founder's: the money waits; a deleted account and a closed account are
+as before; nothing promises the 12-month send. The builder's: the draft Host Agreement was
+edited in place (no real host has accepted it; a new version would send every host back to
+accept again); section 7.7 now also names long-uncollected money beside the law on unclaimed
+property; old collections keep a true sentence.
+
+**For the lawyer.** `docs/for-the-lawyer.md`, section 32: money held with no end date and the
+law on unclaimed property. Section 22 is marked as switched off.
+
+**Checks.** Type check, lint, and the unit tests of the changed files. Updated and **not run**
+in this change: `scripts/payments-check.ts` (journey 29, rewritten: an open account is left
+alone after 12 months and after three years, her own press then collects with the usual charge,
+a closed account is not touched, a left-over try ends with nothing, a collection started before
+is told once), `scripts/tip-check.ts` (the tip-only collection is now a left-over one) and
+`scripts/app-delete-check.ts` (two lines). They have to be run before this is merged.
+
+**What was lost in the checks.** Journey 29 used to try the helper's mechanics through the
+12-month collection (two helpers at once, a try stopped in the middle, a share with no answer).
+Those cases cannot happen for an open account any more. For a deleted account they are covered
+only as far as `scripts/app-delete-check.ts`, journeys 9 and 10, go.
+
+## A word filter for messages (plan 60, 30 November 2026)
+
+**What it is.** Apple asks an app in which people write to each other for "a method for
+filtering objectionable material", besides report, block and a contact address, which Connect
+had. The founder asked for "the simple word-list filter" (`plans/60-message-word-filter.md`),
+and the same day for "some kind of existing tried and true standard open source thing" in
+place of a list written by hand. Now a message between a host and a customer in which the
+filter finds a word is not sent. The sender reads "Your message was not sent. It has words
+that Connect does not allow. Please take them out and send it again.", and what they typed
+stays in the box. Nothing of a refused message is saved, and nothing else happens to the
+sender.
+
+**Where the words come from.** The open-source package `obscenity` (by jo3-l, MIT licence),
+pinned at exactly version 0.4.6 in `package.json`, is the base: its English word set and its
+recommended English way of matching. It runs on Connect's server; no outside service, no AI.
+
+**Tuned for Connect, by the founder's rule "I don't want to restrict people".** As it comes,
+obscenity refuses all swearing, the word "sex" and even "room 455". A host and a customer are
+adults who booked a paid call, and report and block exist for anything abusive. So the filter
+refuses only what is almost never part of a natural, friendly conversation, and lets a word
+through when in doubt. It is tuned in the one file `src/lib/conversations/filter.ts`, with
+obscenity's own means (`removePhrasesIf`, `addPhrase`, allowed terms):
+
+- *Still refused:* slurs (the n-word, "chink", "kike", "fag", "tranny", "abo" and a few rarer
+  ones); the crude names that degrade a person ("cunt", "slut", "whore", "cocksucker"); crude
+  words for sex acts ("blowjob", "handjob", "deepthroat", "gangbang", "cum", "jizz",
+  "fisting").
+- *Taken off, 43 of obscenity's 69 words:* ordinary swearing, "fuck" and "bitch" included;
+  the words people need for real life ("sex", "rape", "porn", the body and health words, also
+  "cock", "pussy", "tits"); and words with an everyday meaning or a name ("retard", "negro",
+  "spastic", "scat", "dyke", "hooker", "dick").
+- *Let through as phrases:* "cum laude", "cumin", "Cummings", "cummerbund", "a chink of
+  light", "a chink in the armour", "ABO blood", "a fag end", "fagioli", "slut-shaming". The
+  word by itself stays refused.
+- *Added, as whole words:* "spic", "gook", "paki", "wetback", "beaner", "raghead",
+  "towelhead", "shemale", "trannies", "jizz", "cocksucker".
+- *One step left out:* the one that reads digits and symbols as letters. No whole number and
+  no email address is refused for it; a digit in place of a letter ("5lut") is not caught.
+
+The plan lists every sentence that was tried and each borderline call with its reason, and
+the unit test holds each sentence.
+
+**Where it is asked.** One place: `sendMessage` in `src/lib/conversations/send.ts`, through
+which the website and the phone apps both send, after the "same press again" answer and the
+writing rules. The sentence is in `src/lib/conversations/words.ts` and reaches both through
+`refusedWords`, so no page and no app screen changed.
+
+**Whose decisions.** The founder's: a filter in our own code, no outside service and no AI;
+`obscenity` 0.4.6 as the base; the rule (refuse only slurs and the few crude sexual words
+used mainly to degrade or harass a person; ordinary swearing and the words for real life go
+through; in doubt, let through); no strike counting and no automatic pause. The builder's,
+because the founder said "you decide the list": every single word. The calls that could have
+gone the other way: "bitch", "cock", "pussy", "dyke", "negro", "spastic" and "retard" go
+through; "cunt", "slut", "whore", "fag", "kike" and "cum" stay refused. Also the builder's:
+digits and symbols are not read as letters; the sentence does not name the word.
+
+**What it still gets wrong.** Three innocent uses are refused because the word is a slur or
+stays refused: "a fag" (a cigarette in the UK), "Kike" (a Spanish short name) and "a
+kitchen-cum-diner". No word about disability is refused, because both that obscenity knows
+are also ordinary words. It knows English only.
+
+**Reviews.** Astra, on the hand-made list: "ready with changes", 5 points, all taken. The
+filter is asked after the "same press again" answer and the writing rules, so a message that
+went through earlier is still answered "sent"; the note for Apple asks for a conversation
+that already holds a message and says only that people agree to the terms before they can
+send messages. The change to `obscenity` and its tuning came after that review.
+
+**For Apple.** The plan has the text for the review notes, and the three things that must be
+true before it is sent (two test accounts with a conversation that already holds a message, a
+real support address, who answers reports and how fast). Whether Apple finds a word filter
+enough, only its review shows.
+
+**For the lawyer.** `docs/for-the-lawyer.md`, section 33. The proposed Privacy Policy wording
+said "we do not scan them"; that sentence was changed in
+`docs/legal/messages-proposed-wording.md`.
+
+**Checks.** Unit tests for the filter and the sentence (run, they pass).
+`scripts/conversation-check.ts` and `scripts/app-conversations-check.ts` each have the case "a
+message with a refused word is not sent, and nothing is saved", and the first one "the same
+press again of a saved message gets its number back". The random ids that
+`scripts/conversation-check.ts` and `scripts/app-notices-check.ts` put into test messages are
+now written in letters that make no word: a random id can spell a refused word by chance.
+
+**What was not tried.** The check scripts were not run in this build, and the box was not
+tried in a browser or on a phone.
+## One time zone on a screen: a bank dispute, a take-back and a host's earnings (plan 58, 30 November 2026)
+
+**What it is.** On the phone's screen of one bank dispute the call's time stood in the time zone
+saved on the account ("2:15 AM EST", a sentence the server writes) and "Opened" and "Choose by"
+in the phone's own zone ("PST"). The founder decided on 30 November 2026 that every time on that
+screen is in the account's own zone, the one the website and the emails use, with the zone's
+short name. The plan is `plans/58-one-time-zone-on-a-screen.md`.
+
+**What was built.**
+
+- *The phone's screens of one bank dispute, of one take-back, and of a host's earnings.* The
+  server writes every time out for the account's zone, with the writer the emails use
+  (`whenFor`): "Tuesday, December 1 at 2:15 AM EST". The app is sent words where it was sent a
+  moment, so nothing in `mobile/` changed but comments, and an installed app shows the new
+  words at once. (`src/lib/app-door/account-time.ts`, new; `disputes.ts`, `owed.ts`,
+  `earnings.ts` and `earnings-shown.ts` beside it.)
+- *The website's page of one bank dispute and of one take-back,* for the host and for the
+  founder: the same, where the browser used to write every time but the call's in its own zone
+  (`src/app/disputes/[id]/page.tsx`, `src/app/debts/[id]/page.tsx`,
+  `src/components/owed-parts.tsx`).
+- *After Astra's check:* the founder's box "When the host's email arrived" on those two pages is
+  named and read in the same zone the page writes its times in (`zoneFor` in
+  `src/lib/booking/emails.ts`; an account without a saved zone was read as UTC there and shown
+  New York time beside it). "What was sent to the bank" stays word for word as it was sent, in
+  UTC, and its heading now says so.
+- *Left as they were,* because nothing is mixed there: the line about a waiting dispute on the
+  phone's home screen (the phone's zone, like the rest of that screen) and the website's Hosting
+  page (the browser's zone throughout).
+
+**Whose choices.** The founder's: one zone on the dispute's screen, and that it is the
+account's. The builder's, unconfirmed: that the times read as in the emails, with the weekday
+("Tuesday, December 1 at 2:15 AM EST") and not in the short form the phone used ("Dec 1, 2:15
+AM"); that the phone's take-back screen, which was all in the phone's zone and mixed nothing,
+now reads in the account's zone like the two screens that lead to it; that the whole earnings
+screen changed and not only its two lists; and that the website's take-back page was put right
+with the dispute's page.
+
+**How it is checked.** `app-disputes-check` reads a dispute's screen with New York and then with
+Los Angeles saved on the account: every time must be in that zone, and none may be left for the
+phone to write. `app-owed-check` and `app-earnings-check` expect the written times, and the unit
+test of the earnings lines was brought in line. The type check, the lint and that unit test pass.
+The three scripts were changed and not run by the builder; the reviewer runs them.
+
+**For the lawyer.** Nothing new: no deadline moves, only the zone a moment is written in.
+
 ## Stand-in hosts, part 1: the report, the money, the pause (plan 62, 30 November 2026)
 
 **What it is.** The founder's decisions of 30 November 2026 (`plans/62-stand-in-hosts.md`): one
@@ -7169,6 +7341,6 @@ throwaway copies that also accepted the builder's scratch database.
   host told) are the founder's.
 - Parts 2, 3 and 4 of the plan are not built. No person stops approving hosts until part 3.
 
-**For the lawyer** (`docs/for-the-lawyer.md`, section 32): holding a customer's charge on his
+**For the lawyer** (`docs/for-the-lawyer.md`, section 34): holding a customer's charge on his
 word alone and never charging it when staff do not decide in time; pausing a host on two
 reports with no person deciding and no warning; that a host's own report changes nothing here.

@@ -951,7 +951,7 @@ async function main() {
       await round(lena, new Date(t0.getTime() + 2 * HOUR));
       check("a second round two hours later writes no second try", (await triesOf(lena)).length === 1);
       await round(lena, new Date(t0.getTime() + 25 * HOUR));
-      check("a day later it is tried again (a day, not a week)", (await triesOf(lena)).length === 2 && U.nextTryAt(t0, true)?.getTime() === t0.getTime() + DAY);
+      check("a day later it is tried again", (await triesOf(lena)).length === 2 && U.nextTryAt(t0)?.getTime() === t0.getTime() + DAY);
 
       // Who is not touched: an account the founder closed (no mark), and an open host whose share is new.
       const fern = await newPerson("fern");
@@ -1004,7 +1004,7 @@ async function main() {
       await db.insert(schema.collectionItems).values({ collectionId: oldCollection, paymentId: old.id, operationId: unanswered.id, amountCents: 875, payoutFeeCents: 25 });
       await deleteAsOwner(una);
       await round(una, new Date());
-      check("a collection of hers from 13 months ago with no answer from Stripe: nothing new is started", U.blocksWhileUnanswered(longAgo, new Date()) === false && (await triesOf(una)).length === 0 && (await collectionsOf(una)).length === 1);
+      check("a collection of hers from 13 months ago with no answer from Stripe: nothing new is started", (await triesOf(una)).length === 0 && (await collectionsOf(una)).length === 1);
       await db.update(schema.moneyOperations).set({ status: "failed", error: "pretended: Stripe shows it did not happen", finishedAt: new Date() }).where(eq(schema.moneyOperations.id, unanswered.id));
       await round(una, new Date());
       check("once it has its answer, the helper tries", (await triesOf(una)).length === 1);

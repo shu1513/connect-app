@@ -703,8 +703,10 @@ async function main() {
         const withLee = await openConversation({ userId: lee.id, callId: await callWith(lee.id) });
         const withCust = await openConversation({ userId: cust.id, callId: await callWith(cust.id) });
         if (!withLee || !withCust) throw new Error("Could not open the conversations for the part about messages.");
-        const SECRET = `only-in-the-message-${RUN}`;
-        const write = (conversationId: string, senderId: string, sendKey: string = randomUUID()) => sendMessage({ conversationId, senderId, text: `${SECRET} ${randomUUID().slice(0, 6)}`, sendKey });
+        // A random id as letters that make no word: by chance a random id can spell a word the filter refuses ("abeed"), and the message would not be sent.
+        const lettersOf = (id: string) => id.replace(/[0-9a-f]/g, (one) => "hjlmnqrvwxyzhjlm"[parseInt(one, 16)]);
+        const SECRET = `only-in-the-message-${lettersOf(RUN)}`;
+        const write = (conversationId: string, senderId: string, sendKey: string = randomUUID()) => sendMessage({ conversationId, senderId, text: `${SECRET} ${lettersOf(randomUUID().slice(0, 6))}`, sendKey });
         /** The rows about new messages in one conversation, on one phone, oldest first. */
         const rowsOn = async (conversationId: string, phoneId: string) => (await db.select().from(notices).where(and(eq(notices.kind, "new_message"), eq(notices.aboutId, conversationId), eq(notices.phoneId, phoneId))).orderBy(notices.createdAt)).sort((a, b) => Number(a.variant) - Number(b.variant));
         const statesOn = async (conversationId: string, phoneId: string) => (await rowsOn(conversationId, phoneId)).map((row) => `${row.variant}:${row.status}`).join(" ");

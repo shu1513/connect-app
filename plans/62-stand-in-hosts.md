@@ -510,7 +510,7 @@ Nothing is sold here.
     findings" in another session, so this plan is 62. Check the next migration number against
     the other sessions before merging.
 
-## For the lawyer (each goes into `docs/for-the-lawyer.md`, as a new section 32, in the pull request that raises it)
+## For the lawyer (each goes into `docs/for-the-lawyer.md`, as section 34, in the pull request that raises it)
 
 **Part 1**
 - Holding a fan's charge on his word alone, and never charging it when staff do not decide in

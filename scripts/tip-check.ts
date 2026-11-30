@@ -611,11 +611,12 @@ async function main() {
             const about = debt ? await TB.debtForPage(debt.id, "host", { timeZone: null }) : null;
             check("its page says what it is about: a tip for that call", /^a tip for the call on /.test(about?.what ?? ""), about?.what);
           }
-          // Plans/45, part 20: a collection that Connect starts itself, of nothing but a tip. Another host, whose only
-          // earnings are one tip, has not collected for 12 months (pretended: the helper's round is run for her alone,
-          // with a clock a year ahead), and takes over the test payout account for it. Played through the helper's own
-          // two rounds, the one that collects and the one that tells her: so it is the sender that is proven to write
-          // nothing for her phone, and not only the rule it asks.
+          // Plans/45, part 20: a collection that Connect started itself, of nothing but a tip. Since
+          // plans/59-earnings-wait-for-the-host.md Connect starts none for an open account; one it started before can
+          // still be waiting to be told. So one is written here as the helper left it (its try, and the collection
+          // under the try's own id), for another host whose only earnings are one tip and who takes over the test
+          // payout account for it. The helper's own follow-up round then tells her: so it is the sender that is
+          // proven to write nothing for her phone, and not only the rule it asks.
           {
             const { collectUncollected, followUpUncollected } = await import("../src/lib/payments/uncollected");
             const nia = await asHost(await quiet("Nia"), "Nia");
@@ -625,13 +626,22 @@ async function main() {
             await give(host.id, nia.id);
             try {
               const niasPhone = await phoneProbe(nia.id);
+              // First the rule of today: the helper's daily round, with the tip more than a year old, sends nothing.
               const yearOn = new Date(loneShare.transferDueAt!.getTime() + 367 * DAY);
               await collectUncollected(yearOn, { hostIds: [nia.id] });
               await followUpUncollected(yearOn, { hostIds: [nia.id] });
+              const waiting = await shareOf(lone.paymentId);
+              const triesOfNia = await db.select().from(schema.uncollectedTries).where(eq(schema.uncollectedTries.hostId, nia.id));
+              const collectionsOfNia = await db.select().from(schema.collections).where(eq(schema.collections.hostId, nia.id));
+              check("a tip nobody collected for more than 12 months waits: the daily round sends nothing and writes no try", waiting.transferStatus !== "sent" && waiting.transferStatus === loneShare.transferStatus && triesOfNia.length === 0 && collectionsOfNia.length === 0, `${waiting.transferStatus} ${triesOfNia.length} try(s) ${collectionsOfNia.length} collection(s)`);
+              const then = new Date(loneShare.transferDueAt!.getTime() + DAY);
+              const [left] = await db.insert(schema.uncollectedTries).values({ hostId: nia.id, claimedAt: then, uncollectedSince: loneShare.transferDueAt! }).returning();
+              await collectEarnings({ collectionId: left.id, hostId: nia.id, startedBy: null, now: then });
+              await followUpUncollected(new Date(then.getTime() + 3 * 60_000), { hostIds: [nia.id] });
               const [started] = await db.select().from(schema.collections).where(eq(schema.collections.hostId, nia.id));
               const toldOfIt = await db.select().from(schema.messages).where(and(eq(schema.messages.userId, nia.id), like(schema.messages.key, "uncollected:%")));
               const loneSent = await shareOf(lone.paymentId);
-              check("after 12 months Connect itself collects for a host whose only earnings are a tip: it is sent, and she is told by message", started?.startedAs === "helper" && loneSent.transferStatus === "sent" && toldOfIt.length === 1, `${started?.startedAs} ${loneSent.transferStatus} ${toldOfIt.length} message(s)`);
+              check("a collection Connect itself started for a host whose only earnings are a tip: it is sent, and she is told by message", started?.startedAs === "helper" && loneSent.transferStatus === "sent" && toldOfIt.length === 1, `${started?.startedAs} ${loneSent.transferStatus} ${toldOfIt.length} message(s)`);
               check("the helper wrote nothing for her phone: a collection of nothing but a tip makes no notification", (await niasPhone.wrote()).length === 0, await niasPhone.wrote());
               await niasPhone.remove();
             } finally {

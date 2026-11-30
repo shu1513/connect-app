@@ -23,6 +23,9 @@ type Choice = "fight" | "give_back";
  * asks the server afresh. A press asks once more, sends her choice, says what the server
  * answered, and reads the dispute again: what stands on the screen afterwards is whatever that
  * reading says.
+ *
+ * Every time on it comes written out by the server, for the time zone saved on her account and
+ * naming that zone: the screen has one zone (plans/58-one-time-zone-on-a-screen.md).
  */
 export default function DisputeScreen() {
   const { id: given } = useLocalSearchParams<{ id?: string | string[] }>();

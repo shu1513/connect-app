@@ -2,12 +2,12 @@ import type { Metadata } from "next";
 import { eq } from "drizzle-orm";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { LocalTime } from "@/components/local-time";
 import { OwedParts } from "@/components/owed-parts";
 import { SitePage } from "@/components/site-page";
 import { warm } from "@/components/warm-ui";
 import { db, schema } from "@/db";
 import type { Dispute } from "@/db/schema";
+import { whenFor, zoneFor } from "@/lib/booking/emails";
 import { disputeEntryWords, disputeOverpaidWords, leftoverWords, OWED_WORDS } from "@/lib/disputes/owed-words";
 import { answerWords, chooseByWords, chosenWords, DISPUTE_WORDS, giveBackWords, meansWords, openingWords, titleWords, whereWords } from "@/lib/disputes/page-words";
 import { disputeForViewer } from "@/lib/disputes/pages";
@@ -31,21 +31,16 @@ export const dynamic = "force-dynamic";
  * What became of the answer to the bank, in a sentence. Null while nothing has been sent or decided.
  * The host's sentences are in the shared words (page-words.ts); the founder's are written here.
  */
-function AnswerLine({ dispute, asHost }: { dispute: Dispute; asHost: boolean }) {
+function AnswerLine({ dispute, asHost, reader }: { dispute: Dispute; asHost: boolean; reader: { timeZone: string | null } }) {
   if (asHost) {
     const words = answerWords(dispute);
     return words ? (
       <p data-answer={dispute.answer}>
-        <OwedParts parts={words} />
+        <OwedParts parts={words} reader={reader} />
       </p>
     ) : null;
   }
-  const when = dispute.answeredAt ? (
-    <>
-      {" "}
-      on <LocalTime iso={dispute.answeredAt.toISOString()} />
-    </>
-  ) : null;
+  const when = dispute.answeredAt ? ` on ${whenFor(reader, dispute.answeredAt)}` : null;
   if (dispute.answer === "proof") return <p data-answer="proof">The app sent the bank its record of this payment{when}.</p>;
   if (dispute.answer === "given_in") return <p data-answer="given_in">The app told the bank that it does not contest this dispute{when}.</p>;
   if (dispute.answer === "sending") return <p data-answer="sending">The app is sending its answer to the bank now.</p>;
@@ -69,6 +64,9 @@ export default async function DisputePage(props: PageProps<"/disputes/[id]">) {
   const asHost = dispute.hostId === user.id;
   const notice = readNotice(`/disputes/${dispute.id}`, await props.searchParams);
   const now = new Date();
+  // Every time on this page is written for the time zone saved on the reader's account, like the call's time in the
+  // opening sentence and like the emails: one zone on the page (plans/58-one-time-zone-on-a-screen.md).
+  const when = (moment: Date) => whenFor(user, moment);
 
   const about = await aboutOwner(db, ownerOf(dispute));
   const [customer] = await db.select({ name: schema.user.name }).from(schema.user).where(eq(schema.user.id, dispute.customerId));
@@ -103,7 +101,8 @@ export default async function DisputePage(props: PageProps<"/disputes/[id]">) {
       {stopsPaying(dispute) === "open" && <p className="mt-2">While this dispute is open, {names.customer} cannot start new bookings or payments. That ends by itself when the dispute does, unless it is lost after the app&apos;s own proof.</p>}
       {dispute.answer === "proof" && dispute.proof && (
         <details className="mt-4" data-proof>
-          <summary className="cursor-pointer font-medium">What was sent to the bank</summary>
+          {/* Shown as it was sent, word for word: its times are in UTC and say so (proof.ts), the one exception to "one zone on this page". */}
+          <summary className="cursor-pointer font-medium">What was sent to the bank (as sent: its times are in UTC)</summary>
           <dl className="mt-2 space-y-2">
             {Object.entries(JSON.parse(dispute.proof) as Record<string, unknown>)
               .filter(([, value]) => typeof value === "string" && value.length > 0)
@@ -146,15 +145,13 @@ export default async function DisputePage(props: PageProps<"/disputes/[id]">) {
           <dt className="opacity-70">{DISPUTE_WORDS.reason}</dt>
           <dd>{reasonWords(dispute.reason)}</dd>
           <dt className="opacity-70">{DISPUTE_WORDS.opened}</dt>
-          <dd>
-            <LocalTime iso={dispute.openedAt.toISOString()} />
-          </dd>
+          <dd data-opened>{when(dispute.openedAt)}</dd>
           <dt className="opacity-70">{DISPUTE_WORDS.where}</dt>
           <dd data-where>{whereWords(dispute)}</dd>
           {founder && standing === "waiting" && (
             <>
               <dt className="opacity-70">The bank&apos;s deadline</dt>
-              <dd data-due>{dispute.noAnswer ? "The bank takes no answer to this one." : dispute.dueBy ? <LocalTime iso={dispute.dueBy.toISOString()} /> : "Stripe gives no date."}</dd>
+              <dd data-due>{dispute.noAnswer ? "The bank takes no answer to this one." : dispute.dueBy ? when(dispute.dueBy) : "Stripe gives no date."}</dd>
             </>
           )}
         </dl>
@@ -164,7 +161,7 @@ export default async function DisputePage(props: PageProps<"/disputes/[id]">) {
         <div className="mt-6 rounded border border-neutral-400 p-4 text-sm" data-choose>
           <h2 className="text-base font-semibold">{DISPUTE_WORDS.chooseHead}</h2>
           <p className="mt-2">
-            <OwedParts parts={chooseByWords(dispute.askUntil!)} />
+            <OwedParts parts={chooseByWords(dispute.askUntil!)} reader={user} />
           </p>
           <div className="mt-4 grid gap-4 sm:grid-cols-2">
             <form action={chooseAction}>
@@ -203,12 +200,12 @@ export default async function DisputePage(props: PageProps<"/disputes/[id]">) {
                   : "No choice was made by the host in time (or nobody was asked), which counts as \"fight\"."}
             </p>
           )}
-          <AnswerLine dispute={dispute} asHost={asHost} />
+          <AnswerLine dispute={dispute} asHost={asHost} reader={user} />
         </div>
       )}
       {dispute.stage === "question" && dispute.answer !== "none" && (
         <div className="mt-6 space-y-2 text-sm" data-answered>
-          <AnswerLine dispute={dispute} asHost={asHost} />
+          <AnswerLine dispute={dispute} asHost={asHost} reader={user} />
         </div>
       )}
 
@@ -261,7 +258,7 @@ export default async function DisputePage(props: PageProps<"/disputes/[id]">) {
                   "The app sends the answer to the bank now."
                 ) : dispute.askUntil ? (
                   <>
-                    The host can choose until <LocalTime iso={dispute.askUntil.toISOString()} />. Then the app answers the bank; with no choice it fights.
+                    The host can choose until {when(dispute.askUntil)}. Then the app answers the bank; with no choice it fights.
                   </>
                 ) : (
                   "Nobody is asked: the app sends its record of this payment to the bank."
@@ -303,7 +300,7 @@ export default async function DisputePage(props: PageProps<"/disputes/[id]">) {
                 <p>
                   {asHost ? (
                     // The host's side (what was first owed, what was already taken by hand, where it stands) is in the shared words; the founder's stays here.
-                    <OwedParts parts={disputeEntryWords(debt, formatMoney)} />
+                    <OwedParts parts={disputeEntryWords(debt, formatMoney)} reader={user} />
                   ) : (
                     <>
                       {/* What was first owed. Where a reversal made by hand has paid part of it, what is left is said after it. */}
@@ -316,7 +313,7 @@ export default async function DisputePage(props: PageProps<"/disputes/[id]">) {
                         (debt.dueAt ? (
                           <>
                             {debt.status === "answered" ? ": the objection was answered. From " : ": the host was told. From "}
-                            <LocalTime iso={debt.dueAt.toISOString()} />
+                            {when(debt.dueAt)}
                             {" the app asks Stripe to take it back."}
                           </>
                         ) : debt.status === "answered" ? (
@@ -329,7 +326,7 @@ export default async function DisputePage(props: PageProps<"/disputes/[id]">) {
                       {/* A day only for what the app itself took: what a person at Connect took by hand has its own day at Stripe. */}
                       {debt.status === "taken" && debt.takenAt && debt.amountCents > 0 && (
                         <>
-                          : taken back{debt.byHandCents > 0 ? `, the last ${formatMoney(debt.amountCents)}` : ""} on <LocalTime iso={debt.takenAt.toISOString()} />.
+                          : taken back{debt.byHandCents > 0 ? `, the last ${formatMoney(debt.amountCents)}` : ""} on {when(debt.takenAt)}.
                         </>
                       )}
                       {debt.status === "taken" && (!debt.takenAt || debt.amountCents === 0) && ": taken back."}
@@ -418,7 +415,7 @@ export default async function DisputePage(props: PageProps<"/disputes/[id]">) {
                 )}
                 {founder && debt.objection && debt.objectedAt && (debt.status === "taking" || debt.status === "taken") && !debt.answeredAt && (
                   <p className="mt-2 whitespace-pre-wrap opacity-80" data-objection-entered>
-                    The host objected by email, which arrived <LocalTime iso={debt.objectedAt.toISOString()} />: {debt.objection}
+                    The host objected by email, which arrived {when(debt.objectedAt)}: {debt.objection}
                   </p>
                 )}
                 {founder && canHold(debt) && (
@@ -434,7 +431,7 @@ export default async function DisputePage(props: PageProps<"/disputes/[id]">) {
                       <input type="text" name="note" maxLength={2000} className="mt-1 block w-full rounded border border-neutral-400 p-2" />
                     </label>
                     <label className="block">
-                      When the host&apos;s email arrived ({user.timeZone ?? "UTC"} time). This is what counts, not when you read it.
+                      When the host&apos;s email arrived ({zoneFor(user)} time, like every time on this page). This is what counts, not when you read it.
                       <input name="arrivedAt" type="datetime-local" step="1" required className="mt-1 block w-full rounded border border-neutral-400 p-2" />
                     </label>
                     <button type="submit" className={button}>

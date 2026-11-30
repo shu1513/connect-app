@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { LocalTime } from "@/components/local-time";
 import { OwedParts } from "@/components/owed-parts";
 import { SitePage } from "@/components/site-page";
 import { warm } from "@/components/warm-ui";
 import type { Refund } from "@/db/schema";
+import { whenFor, zoneFor } from "@/lib/booking/emails";
 import { byHandWords, fellAwayWords, overpaidWords, OWED_WORDS, refundedWords, refundSumWords, standingWords, titleWords } from "@/lib/disputes/owed-words";
 import { debtForPage, handReversalsOpen, isGiftDebt, pageOfDebt } from "@/lib/disputes/takeback";
 import { canHold, paidBackCents, toGiveBackCents } from "@/lib/disputes/takeback-rules";
@@ -63,6 +63,9 @@ export default async function DebtPage(props: PageProps<"/debts/[id]">) {
   const paid = paidBackCents(debt);
   const giveBack = toGiveBackCents(debt);
   const now = new Date();
+  // Every time on this page is written for the time zone saved on the reader's account, like the call's time in the
+  // sentence about what was refunded and like the emails: one zone on the page (plans/58-one-time-zone-on-a-screen.md).
+  const when = (moment: Date) => whenFor(user, moment);
   // A take-back for a tip or a contribution is never called off: Connect does not carry those.
   const gift = asFounder && (await isGiftDebt(debt));
   const button = "rounded border border-neutral-500 px-4 py-2 text-sm font-medium";
@@ -118,7 +121,7 @@ export default async function DebtPage(props: PageProps<"/debts/[id]">) {
           <>
             <p>
               {asHost ? (
-                <OwedParts parts={refundedWords({ fellAway, customerName: found.customerName, refunded: formatMoney(refund.amountCents), what })} />
+                <OwedParts parts={refundedWords({ fellAway, customerName: found.customerName, refunded: formatMoney(refund.amountCents), what })} reader={user} />
               ) : (
                 <>
                   {fellAway ? `You had wanted to give ${found.customerName} ` : `You gave ${found.customerName} `}
@@ -132,7 +135,7 @@ export default async function DebtPage(props: PageProps<"/debts/[id]">) {
             </p>
             <p className="mt-2" data-debt-how>
               {asHost ? (
-                <OwedParts parts={refundSumWords(debt, refund, fellAway, formatMoney)} />
+                <OwedParts parts={refundSumWords(debt, refund, fellAway, formatMoney)} reader={user} />
               ) : (
                 <>
                   The host&apos;s share of that payment was {formatMoney(refund.shareBeforeCents ?? 0)} before this refund and is {formatMoney(refund.shareAfterCents ?? 0)} after it.{" "}
@@ -179,14 +182,14 @@ export default async function DebtPage(props: PageProps<"/debts/[id]">) {
         <p className="mt-3 font-medium" data-debt-state>
           {asHost ? (
             // The host's side, in every state, is in the shared words; the founder's stays here.
-            <OwedParts parts={standingWords(debt, fellAway, formatMoney)} />
+            <OwedParts parts={standingWords(debt, fellAway, formatMoney)} reader={user} />
           ) : (
             <>
               {debt.status === "waiting" && "The app does not take this one by itself: the host had not accepted a published Host Agreement before the customer's payment was held. Settle it with the host, then record that here, or call it off."}
               {(debt.status === "told" || debt.status === "answered") &&
                 (debt.dueAt ? (
                   <>
-                    From <LocalTime iso={debt.dueAt.toISOString()} />, the app asks Stripe to take it back.
+                    From {when(debt.dueAt)}, the app asks Stripe to take it back.
                   </>
                 ) : debt.noticeProblemToldAt ? (
                   `The email about this is not confirmed as delivered to the host, so nothing is taken. Send it again (once the host's address works)${gift ? "." : ", or call it off."}`
@@ -200,7 +203,7 @@ export default async function DebtPage(props: PageProps<"/debts/[id]">) {
               {/* A day only for what the app itself took: what a person at Connect took by hand has its own day at Stripe. */}
               {debt.status === "taken" && debt.takenAt && debt.amountCents > 0 && !fellAway && (
                 <>
-                  Taken back from the host&apos;s Stripe balance{debt.byHandCents > 0 ? `, the last ${formatMoney(debt.amountCents)}` : ""} on <LocalTime iso={debt.takenAt.toISOString()} />. Nothing more is owed for it.
+                  Taken back from the host&apos;s Stripe balance{debt.byHandCents > 0 ? `, the last ${formatMoney(debt.amountCents)}` : ""} on {when(debt.takenAt)}. Nothing more is owed for it.
                 </>
               )}
               {debt.status === "cancelled" && !fellAway && "Called off. Nothing is taken, and nothing is owed for it."}
@@ -222,7 +225,7 @@ export default async function DebtPage(props: PageProps<"/debts/[id]">) {
         {/* An objection that came by email and was entered while it was being taken, or after: the founder's own note, with when the email arrived. */}
         {asFounder && debt.objection && debt.objectedAt && (debt.status === "taking" || debt.status === "taken") && !debt.answeredAt && (
           <p className="mt-2 whitespace-pre-wrap opacity-80" data-objection-entered>
-            The host objected by email, which arrived <LocalTime iso={debt.objectedAt.toISOString()} />: {debt.objection}
+            The host objected by email, which arrived {when(debt.objectedAt)}: {debt.objection}
           </p>
         )}
         {debt.answer && debt.status === "answered" && (
@@ -288,7 +291,7 @@ export default async function DebtPage(props: PageProps<"/debts/[id]">) {
               {byHand.map((one) => (
                 <li key={one.id} data-hand-reversal={one.id}>
                   {formatMoney(one.openCents)}
-                  {one.openCents < one.amountCents ? ` (what is left of a reversal of ${formatMoney(one.amountCents)})` : ""}, made <LocalTime iso={one.at.toISOString()} />
+                  {one.openCents < one.amountCents ? ` (what is left of a reversal of ${formatMoney(one.amountCents)})` : ""}, made {when(one.at)}
                   <form action={countReversalAction} className="flex flex-wrap items-end gap-2 pt-1">
                     <input type="hidden" name="debt" value={debt.id} />
                     <input type="hidden" name="reversal" value={one.id} />
@@ -339,7 +342,7 @@ export default async function DebtPage(props: PageProps<"/debts/[id]">) {
               <input type="text" name="note" maxLength={2000} className={box} />
             </label>
             <label className="block">
-              When the host&apos;s email arrived ({user.timeZone ?? "UTC"} time). This is what counts, not when you read it.
+              When the host&apos;s email arrived ({zoneFor(user)} time, like every time on this page). This is what counts, not when you read it.
               {/* To the second: a taking half a minute after her email must not count as before it. */}
               <input name="arrivedAt" type="datetime-local" step="1" required className={box} />
             </label>

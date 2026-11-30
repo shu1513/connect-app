@@ -627,6 +627,9 @@ async function main() {
       const other = await send(cory, cAround, "Other words", key);
       check("the same key with other words is refused, and makes nothing", other.status === 400 && sentence(other) === CONVERSATION_WORDS.wrong && (await messagesIn(cAround)).length === 2);
       check("too long, empty, and a key that is none: each refused with the website's sentence", sentence(await send(cory, cAround, "x".repeat(CONVERSATION.maxChars + 1))) === CONVERSATION_WORDS.tooLong && sentence(await send(cory, cAround, "   ")) === CONVERSATION_WORDS.empty && sentence(await send(cory, cAround, "Hello", "short")) === CONVERSATION_WORDS.wrong);
+      // The word filter (plans/60-message-word-filter.md): the app's door says the website's sentence, and nothing is saved.
+      const listed = await send(cory, cAround, "Hello, you SLUT");
+      check("a message with a word the filter refuses is not sent: refused with the website's sentence, and nothing is saved", listed.status === 400 && refusal(listed) === "not_valid" && sentence(listed) === CONVERSATION_WORDS.notAllowed && (await messagesIn(cAround)).length === 2);
       check("words or a key that are missing altogether: refused", refusal(await post(cory, `/${cAround}/send`, { text: "Hello" })) === "not_valid" && refusal(await post(cory, `/${cAround}/send`, { key: randomUUID() })) === "not_valid" && (await messagesIn(cAround)).length === 2);
 
       // Five in a row.
