@@ -293,3 +293,260 @@ Read again against the code on `main` after pull request 123. What changed in th
 4. *The app's own figures at confirming are what stands then, not what is sent later.*
    Decision 3.
 5. *A paused account that deletes itself:* the mark stays, the typed reason goes. Decision 6b.
+
+## Read against the code on the day it is built (30 November 2026): the code-level plan
+
+Read against `main` after pull request 148 (part 16); parts 16b to 18 are built before this
+one, and where they named a file differently, their names are followed. **Where this section
+and the plan above disagree, this section wins.** One migration (two columns), no new package.
+
+**For the founder, in plain words.** Ben is a customer. He has a call with Maya on Friday and
+a membership with her. In the app he opens Account and touches "Delete my account". He reads
+what will happen: Friday's call is cancelled and nobody is charged, his membership ends, he
+is signed out everywhere, and this cannot be undone. He ticks "I understand that this cannot
+be undone", types his password and presses "Delete my account for good". His account is
+locked for good, an email tells him so, and Maya is told that the call is cancelled, exactly
+as when you close an account today.
+
+**The one idea of this section:** deleting is today's closing, done by the person
+themselves, with one more mark that never comes off. Everything the closing already does
+right is used as it is. Much of the plan above was written to make deleting behave
+*differently* from closing; almost none of that is needed.
+
+### 1. What the day's code changes in the plan's decisions
+
+1. *The website gives a person no way to do this today.* Its account page says "To close
+   your account, contact support.", and you close it for them with "At the person's own
+   request (no rule)". So the website changes first, in this part, and as little as can be:
+   one page and one press, on `closeAccount`.
+2. *Coming calls are cancelled at no charge, for everyone.* The Terms of Service (24.1) say
+   "calls you have booked that have not started are cancelled at no charge", `closeAccount`
+   does that, and the helper's tidying (`finishPausesAndClosures`) does it for anything left
+   over. So nothing is worked out per call, nothing is "written down per call", and no
+   tidying code is taught a difference: **decisions 2a, 5 and 6 are not built.** What it
+   costs: if Ben deletes ten minutes before a call, Maya gets no late charge (question 1).
+3. *A call that is under way ends for the person,* as a closing does today: they are put
+   out, and the call is settled by the time that counted. Decision 2's "that one call may
+   finish" would need every gate taught an exception, and is not built. The screen says so
+   to someone who is in a call (question 2).
+4. *The mark is one new field,* `deleted_by_owner_at` on the account. The founder's "Open
+   again" refuses an account that has it. Decision 2 otherwise stands.
+5. *A membership ends as on a closing:* at once and for good, with the month's unused money
+   handled by the code that handles it today. For a member still inside the 14 days the
+   screen says so and offers the way to the membership's page, to cancel the 14-day way
+   first. A 14-day request that is on record and not finished stays on your page, as it does
+   today whatever becomes of the membership (`openFourteenDayRequests`). The rest of
+   decision 6a (the deletion asking in the member's name, the cases a bank stops) is not
+   built (question 3).
+6. *A bank dispute that waits for a host's choice (decision 6d) is one sentence,* the same
+   for everyone, on the website too: no list of disputes and no second look at the press.
+   After the lock nobody is asked (`askUntilFor` gives nothing for a closed host) and
+   Connect sends its proof, as today.
+7. *Confirming is the password, and nothing else.* The app has no Google sign-in, so
+   everyone who is signed in there has a password. On the website an account without a
+   password reads how to set one first (the account page already says how). No emailed
+   link is built (question 4). The two-step code is only offered to admins (its one form is
+   on the admin pages), and an admin's account is refused here anyway.
+8. *The app shows no cost per call* (nothing costs anything), *and no debt or dispute.* For
+   a host it shows her earnings not yet collected as two true totals; see "How anything
+   about a project ... is left out" below. Decision 3's "from calls only" is replaced by
+   what part 16 built and you confirmed: every amount is the true amount, and nothing says
+   what it came from.
+9. *Both addresses are for "member".* The brief asked for "active" on the press. A paused
+   account must be able to delete itself (decision 6b; both stores ask it), so the press is
+   for "member" too.
+10. *Already true in the code, so nothing is built for it:* conversations close for a closed
+    account (`conversations/facts.ts`, `send.ts`); every gate refuses it (signing in, the
+    website's pages, the app's door, asking, accepting); a pause's mark stays; and the lock
+    is one database step whose leftovers the helper already finishes (decision 8).
+
+Decisions 1 (the request is always taken), 7 (no "keep my account"), 9 (where it is, the
+page for Google, an admin refused, your own "close" unchanged) and the switch that is born
+off stand as written.
+
+### 2. The build, file by file
+
+**The migration** (the next free number on the day; `0076` is the last on `main` today):
+`deleted_by_owner_at` on `user`, and `account_deletion` on `site_switches`, born off.
+
+**`src/lib/safety/switches.ts`:** one more switch, `accountDeletion`, off also when no
+switch was ever saved, with a tick box on your switches page. The website's page and press,
+the app's two addresses and the app's button all ask this one switch. The app learns it
+with the others when it opens (`AppSwitches`).
+
+**`src/lib/profiles/closing.ts`:**
+
+- `closeAccount` takes one more option, `byOwner`. With it, the same first database step
+  also writes the mark, stores the fixed reason "Deleted by its owner.", and sends the
+  deletion's email in place of the closing's. Nothing else in it changes, and your own
+  closing does not pass the option.
+- `reopenAccount` refuses a marked account: "This account was deleted by its owner and
+  cannot be opened again." Your list of closed accounts shows "deleted by its owner" and
+  the account's reference in place of "Open again".
+
+**`src/lib/profiles/deleting.ts` (new).** Two functions, used by the website and the door:
+
+- `whatDeletingDoes(userId, now)` reads, and writes nothing: the calls ahead (as host and
+  as customer), how many requests wait, whether a call is under way, the memberships as a
+  member (with the host's name, and whether the 14-day way is open, asked of
+  `fourteenDayCase`), for a host how many members she has, and her two totals of earnings
+  not collected.
+- `deleteOwnAccount({ userId, password, now })`: the switch; the password, checked by the
+  login library's own check (never compared by hand); five wrong passwords in an hour and
+  it refuses for the rest of that hour (counted in the login library's own counter table
+  under a key of ours, which the hourly clean-up already clears; the builder checks the
+  table's shape on the day); then `closeAccount` with `byOwner`. An admin is refused by
+  `closeAccount` itself.
+
+**`src/lib/profiles/delete-words.ts` (new, with a test): the shared words.** Today the
+website has only two places with words about this: the account page's one sentence (it
+stays in the page, shown while the switch is off) and the closing's email (it stays; your
+closing is unchanged). The page is new, so nothing moves word for word: its sentences are
+written here from the start, and the page and the door both read them.
+
+- "Delete your account". "This deletes your Connect account for good. It cannot be undone."
+- What happens now, one sentence each, only where it applies: "Your call with Maya on
+  [time] is cancelled. Nobody is charged for it." "1 request that is waiting is ended."
+  "You are in a call right now. Deleting takes you out of it at once." "Your membership
+  with Maya ends now." (followed by the sentence about the month's unused money that the
+  membership's own page says for a membership ended by Connect, read from there on the
+  day). "You joined Maya's membership less than 14 days ago. If you want to cancel it
+  within 14 days, do that first, on the membership's page." "Your host page is taken down.
+  Your membership ends for your 3 members, and they are told." "Earnings you have not
+  collected: $29.36 ready and $31.16 not ready yet. Collect what is ready first, under
+  "Your earnings"." "Your photo is deleted." "You are signed out everywhere and cannot
+  sign in again."
+- For everyone alike: "Deleting your account cancels no money you owe and stops no bank
+  dispute. A payment made in the past can still be disputed by a customer's bank." "If
+  Connect has asked you to answer something by a deadline, answer it on the website first.
+  After deleting you cannot."
+- What is wiped and when: three sentences that part 19c words (30 days, what is kept
+  without a name, and that it waits while money or a bank dispute is open).
+- "I understand that this cannot be undone." "Your password". "Delete my account for good".
+- The refusals: "Please tick the box first." "That password is not right. Nothing was
+  deleted." "Too many wrong tries. Please try again in an hour. Nothing was deleted." And,
+  website only: "You log in with Google, so there is no password to confirm with. To add
+  one, log out and use "Forgot password" on the login page. Then come back here."
+- Afterwards: "Your account is deleted. We have sent you an email that says so." The email
+  ("You deleted your Connect account") says the same things in the past tense and gives a
+  reference (the account's own number), to name when writing to support later.
+
+**What stays written in the website's page, and in no file the door reads:** "Your monthly
+contributions end, and a contribution or a tip that is only held is let go." and "Your
+project is taken down." The test of the words file looks for "project", "contribut",
+"diary" and "tip" in it and must find none.
+
+**The website.** `src/app/account/delete/page.tsx` at the plain address `/account/delete`
+(the page Google's listing links to): it asks a signed-out person to sign in and brings
+them back, and a paused account may open it. `src/app/account/delete/actions.ts`: the tick,
+the password, `deleteOwnAccount`, then the login page with "Your account is deleted. ...".
+On the account page the last line becomes the link "Delete my account" while the switch is
+on, and stays "To close your account, contact support." while it is off.
+
+**`src/lib/app-door/delete-account.ts` (new) and its answer type `AppDeleteAccount` (in
+`types.ts`).** It calls `whatDeletingDoes` and builds the answer field by field: `title`,
+`lead`, `now` (the sentences of what happens now, in order), `fourteen` (the sentence and
+the membership's number, so the app can open that membership's screen), `earnings` (the one
+sentence, or nothing) with `toEarnings`, `general`, `wiped`, `tick`, `passwordLabel`,
+`button`, and `noAnswer` (said when no answer comes back: "We could not confirm what
+happened. Try to sign in: if you cannot, your account is deleted."). The press answers
+`done` with the one sentence, or a refusal with its sentence. Both have the same fields for
+everyone.
+
+**How anything about a project, a contribution, a diary or a tip is left out.** The door
+never calls the lists of contributions or tips (`supportedBy`, `tipsBy`), so no sentence
+about them can be made. A host's earnings are read as part 16's door reads them: of each
+share only the amount, added into the same two totals the earnings screen shows ("Ready to
+collect" and "Not ready yet"; the builder moves that adding into one small function both
+doors use). No line, no kind and no caption is read. **The totals are the true totals:** a
+tip that is ready is counted in, because it is her money and one collection sends
+everything; nothing says it was a tip. A host with nothing uncollected reads no earnings
+sentence. Maya, with one call and one tip ready, reads "Earnings you have not collected:
+$17.38 ready and $0.00 not ready yet."
+
+**Routes.**
+
+- `GET /api/app/account/delete`, gate "member": the answer above. Switch off: the door's
+  "This is not available in the app right now."
+- `POST /api/app/account/delete`, gate "member" (point 9), with the password and the tick:
+  `deleteOwnAccount`. It answers `done`, or the refusal's sentence.
+
+**The app.** `mobile/src/app/delete-account.tsx`, a shape check in
+`mobile/src/lib/delete-rules.ts` (with a test), the screen's entry in `_layout.tsx`, and
+"Delete my account" as the last button of the Account screen, shown only while the switch
+is on. The steps:
+
+1. The screen asks the server each time it is opened and shows the waiting sign until the
+   answer is there.
+2. Ben reads what happens now, the sentences for everyone, and what is wiped. A line about
+   the 14 days opens that membership's screen; the earnings sentence has a button to "Your
+   earnings".
+3. He ticks the box and types his password. The button works only with both.
+4. He presses "Delete my account for good". Two quick presses are one request.
+5. On `done` the app wipes what the phone kept, as "Sign out" does, and shows the first
+   screens with the sentence. On a refusal it says the sentence and stays. With no answer it
+   says `noAnswer` and asks the server who is signed in.
+
+### 3. How it is tried
+
+**`scripts/app-delete-check.ts` (new;** the plan above called it `delete-account-check`),
+through the app's two addresses and the website's press, with its own people, removed at
+the end, and the switch on only for the run.
+
+- *Each refusal:* signed out, at both addresses; the switch off, at both and at the
+  website's press; no tick; a wrong password (nothing changed); a sixth wrong password in an
+  hour; an admin; on the website, an account made with Google.
+- *Each step:* a customer with nothing; with a call tomorrow and a call in ten minutes (both
+  cancelled free, the host told, the holds let go); with a waiting request (ended); a member
+  (the membership ended, the host told); a member on day 5 (the sentence and the
+  membership's number; the membership ends the ordinary way); a member with a 14-day request
+  on record (still on the founder's page afterwards); a host with coming calls (no customer
+  charged) and members; a host with earnings (the two totals equal the earnings screen's); a
+  paused account (it can delete, and is still marked paused); during a call (put out; the
+  other person can still end and report; the call is settled); the helper's tidying run
+  afterwards (nothing changes, nothing is done twice).
+- *Afterwards:* signing in is refused like a wrong password; the old sign-in is "not signed
+  in" at every app address; asking her for a call is refused; her conversation is closed
+  and sending is refused both ways; "Open again" is refused; a second press finds nobody
+  signed in.
+- *What no answer holds:* Maya with a project, a monthly contributor, a tip that is held and
+  a tip that is ready. Her answer has the same fields as a host's with only calls; her
+  totals count the tip; no answer of the run, refusals included, holds a project's name, a
+  giver's name, the words "project", "contribut", "diary" or "tip", a payment number, an
+  email address or an account number. The website's page for her does say that her
+  contributions end.
+
+**Unit tests:** the words file (none of the four words); the adding of the two totals; the
+app's shape check.
+
+**The website's own checks, unchanged and green:** `accounts-check`, `app-door-check`,
+`safety-check`, `booking-check`, `membership-check`, `member-calls-check`,
+`contribution-check`, `tip-check`, `photo-check`, `agreements-check`, `conversation-check`,
+`payments-check`, `app-earnings-check`. Lint, the type check and the unit tests, website and
+app.
+
+**On the phones,** Android test phone and iPhone simulator, with pictures, the switch on in
+the test database only: the Account screen with and without the button; the screen for a
+customer with a call and a membership; for a host with earnings; a wrong password; the
+deletion and the first screen afterwards; signing in refused. In a browser:
+`/account/delete` signed out (it asks to sign in) and signed in.
+
+**For the lawyer** (added to `docs/for-the-lawyer.md` with this part): the old question
+turned round. The plan asked whether a late cancellation may be charged when a customer
+deletes their account; this build charges nothing, because the Terms (24.1) say so. Is that
+the wording to keep?
+
+### 4. Questions for the checker
+
+1. Every coming call is cancelled free, as the Terms (24.1) and today's closing have it. The
+   plan wanted a customer's own cancellation rules, late charge included, which needed the
+   written outcomes and the retaught helper. Is free right, although a customer can escape
+   one late charge by giving up the account?
+2. A person who deletes during a call is put out of it, as a closing does today. Is that
+   enough, or must that one call be allowed to finish?
+3. For a member inside the 14 days: is a sentence and the way to the membership's page
+   enough? The other way is small too: before the lock, the deletion itself presses "Cancel
+   within 14 days" for each such membership (`cancelWithin14Days`, as the member), and goes
+   on if a rule stops it.
+4. On the website, an account made with Google must set a password before it can delete. Is
+   that acceptable for the page Google asks for, or must the emailed link be built?

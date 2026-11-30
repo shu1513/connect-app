@@ -315,3 +315,192 @@ goes to Astra with parts 19 and 19b before any of them is built.
    line that changes.
 5. *The question about coming back has four things in it, not three,* and the lawyer is asked
    about all four.
+
+## Read against the code on the day it is built (30 November 2026): the code-level plan
+
+Read against `main` after pull request 148 (part 16), together with the sections of the same
+day in parts 19 and 19b. **Where this section and the plan above disagree, this section
+wins.** One migration (one column), no new package. When this part is merged the three
+parts are complete; the switch stays off until you turn it on.
+
+**For the founder, in plain words.** Ben deleted his account on 1 December. Nothing of his
+is still open: no refund on its way, no bank dispute. On 31 December the helper wipes him.
+His name becomes "A deleted account" and his email address a made-up one. His password, his
+sign-ins, his photo, the notes he wrote when booking, the messages he wrote and the hosts he
+followed are gone. His paid calls with Maya stay as records, and Maya sees "A deleted
+account" where his name stood. Last of all an email, "Your Connect account has been
+deleted", goes to his real address. Had a refund of his still been on its way, all of this
+would have waited until it arrived.
+
+**The two ideas of this section.** First: **the wipe is all or nothing.** While anything of
+the person's is still open, nothing is wiped, and the helper looks again the next day. So
+nothing has to be "set aside" for an open case, and no address has to be kept apart for it.
+Second: **one rule in place of the table's fine print,** the privacy page's own sentence:
+after the wipe nothing in the database says who the person was. Records of what happened
+stay and point to an emptied account.
+
+### 1. What the day's code changes in the plan's decisions
+
+1. *The whole wipe waits while anything is open.* This replaces the piece-by-piece wiping of
+   decision 3, the setting aside of decision 3b, the kept address and the closing notices of
+   decision 5, and part 19b's "kept until then". One function says what is open; your list
+   of closed accounts shows the reasons (question 1).
+2. *Records that only hold numbers and dates are not touched.* A rating's row stays as it
+   is: a closed account's rating already does not count, so no group moves and nothing can
+   be worked out from a change. The table's "the stars are erased, the place stays" and
+   "ratings received: erase" are not built (question 2). The same holds for calls, money,
+   reports, blocks made against the person, acceptances of the legal documents, and your
+   own record of actions.
+3. *A bank dispute that only arrives after the wipe (decision 3b's open point).* It is built
+   with the plan's first value: the proof goes without the customer's name and email
+   address, and says that the account was deleted at its owner's wish. That is one place,
+   `gatherFacts` in `src/lib/disputes/evidence.ts`. If the lawyer says the details must be
+   kept, the answer is to make the wipe wait longer (one number), not to keep a copy apart
+   (question 3).
+4. *Coming back with the same address (decision 3a):* nothing is built, as the plan says.
+   The made-up address frees the real one, and it gets a new, empty account.
+5. *The yearly clean-up of refund texts (decision 6) is not this part's.* The wipe never
+   runs while a refund request or a bank dispute is open, so it cannot meet that fault. The
+   fault itself stays an open point of the website, and `refunds-check` is not changed.
+6. *Outside companies (decision 7):* two calls to Stripe, the two copies that matter most:
+   the customer record with its saved cards is deleted, and the ID check's pictures are
+   removed there. The payout account is left as part 19b says. Nothing is asked of the
+   email and video services; the privacy page names them.
+7. *The end dates far away are not built:* 3 years for reports and pauses, 7 years for money
+   records. Nothing reaches them before 2029. They stay owed, with the lawyer's times.
+8. *The other person sees "A deleted account" from the wipe on,* not from the lock on.
+   Until the wipe a deleted person reads like any closed account today.
+9. *A pause's typed reason* is emptied on the account's row. In your record of actions it
+   stays, as a pause's record (point 7).
+
+Decisions 1 (the row stays, emptied; the marks stay), 4 (the last email) and 8 (group by
+group, safe to run again, and a search that judges it) stand. The 30 days stand as a named
+number in the code.
+
+### 2. The build, file by file
+
+**The migration:** `wiped_at` on `user`.
+
+**`src/lib/profiles/wiping.ts` (new), beside `src/lib/retention.ts`,** which is not
+changed. Three functions:
+
+- `stillOpenFor(userId, now)` gives the reasons, in plain words, why this person cannot be
+  wiped yet; none means go. The kinds: a payment of theirs, on either side, that is not
+  finished (a hold, a refund or pay-back that is owed, on its way or stuck); earnings of
+  hers not sent that come to more than the collection charge; a collection without its
+  answer; money she owes back that is not over; a bank dispute that is not closed; a refund
+  request not decided; a membership month not finished; a 14-day request on record and not
+  settled; a contribution or tip payment whose outcome at Stripe is not settled; an email to
+  them or about them that is still waiting to be sent. The builder reads each table's
+  states on the day.
+- `wipe(userId, now)`: in one database step, so it happens whole or not at all, for an
+  account marked "deleted by its owner", not yet wiped, at least 30 days after the mark,
+  with nothing open. Then the two calls to Stripe, which are safe to repeat.
+- `wipeDeletedAccounts(now, only?)`: the helper's daily round; `only` is for the check
+  script.
+
+**What the one step does** (the builder goes through `src/db/schema.ts` table by table; the
+search in "How it is tried" is the judge of whether anything was missed):
+
+- *The account's row:* the name becomes "A deleted account"; the email address a made-up
+  one that no email can reach, different each time; the picture, time zone, the pause's
+  typed reason and the unsubscribe secret are emptied. Closed, deleted by its owner, paused
+  or not, and when the terms were accepted all stay. `wiped_at` is written.
+- *Rows that are deleted:* sign-ins, the password and a Google sign-in, the two-step
+  secret, one-time links; the phones and what waits for them; social accounts and the tries
+  at proving them; the photo's tries (a photo you locked for a report stays with it); weekly
+  hours, time off, kept times; notes about customers, in both directions; follows and
+  suggestions, in both directions; blocks the person made; request keys; messages "From
+  Connect"; the messages this person wrote to a host or a customer; invitations never
+  accepted; requests that never became a call, with their card references.
+- *Fields that are emptied, the row stays:* the host page (the shown name becomes "A deleted
+  account", the handle a made-up one, the words about her and the rest emptied); the note a
+  customer wrote on a call that was held; the texts of refund requests and their answers
+  (the amounts stay); the name on the ID; the stored words of proof sent to a bank; a
+  project that was ever paid into (its name becomes "A deleted project"; its posts and
+  pictures are deleted, and a project nobody paid into is deleted whole).
+- *Emails:* every email to their address, every email whose key holds their number, and
+  every email whose text holds their address or the link to their page is emptied the way
+  the two-year clean-up empties one (the same fields; that it was sent, its kind and date
+  stay). An email to someone else that names the person by name only is left to the
+  two-year clean-up (question 4).
+- *The last email* is queued in the same step, to the real address: "Your Connect account
+  has been deleted", with what was removed, what is kept and for how long, and the
+  reference. The next round finds it by its key and empties it once it is sent or given up.
+
+**`src/lib/disputes/evidence.ts`:** where the proof reads the customer's name, address and
+"member since": for a wiped customer the name and address are left out, and the proof says
+"The customer deleted their Connect account on [day]; Connect no longer holds their name or
+email address." It never sends "A deleted account" as a name.
+
+**Your pages:** the list of closed accounts says, for one deleted by its owner, "wiped on
+[day]" or "not wiped yet:" with the reasons from `stillOpenFor`.
+
+**The shared words file (`delete-words.ts`, part 19):** the three sentences about wiping get
+their final words: "Within 30 days we remove your name, your email address, your photo and
+what you wrote." "Records of your calls and payments are kept without your name, as the
+privacy page says." "If money or a bank dispute of yours is still open, this waits until it
+is closed. An email tells you when it is done." The 30 comes from the server's number.
+
+**The door, the routes and the app screen: nothing new.** There is no address for a wipe;
+part 19's gates are unchanged. An old sign-in of a wiped account is "not signed in", as for
+any closed account.
+
+**How anything about a project, a contribution, a diary or a tip is left out.** The three
+sentences name none of them. The website's page adds its own, written in the page: "Your
+project's name, posts and pictures are removed. Contributions that were paid are kept as
+payment records." The last email is an email, not the app, and may say it too.
+
+### 3. How it is tried
+
+**`scripts/app-delete-check.ts` grows by a second half,** on the database and the helper's
+round, with its own people and Stripe's test mode.
+
+- *Each refusal to wipe:* on day 29 nothing happens. Each open thing holds the whole wipe,
+  one at a time: a refund on its way, an open bank dispute, a debt that is "told", unsent
+  earnings above the charge, an email still waiting, a 14-day request on record. When it is
+  closed, the next round wipes. An account you closed yourself is never wiped.
+- *Each step:* Ben, with something in every group (the script makes it), deleted and wiped:
+  group by group, what is gone and what is left. **The search:** his name, email address,
+  handle and the note he typed are found nowhere in the database but on the lines this
+  section keeps (an email to someone else by name only; "do not email this address"). Two
+  wipes get two different made-up addresses. His old address signs up again and gets a new,
+  empty account. The last email arrives whole at his real address, and its row is emptied
+  the round after. A second round does nothing more. He is still closed and still marked,
+  "Open again" is refused, and a paused account is still paused with its typed reason gone
+  from the row. His acceptances of the legal documents are there. `runRetention` run
+  afterwards trips over nothing.
+- *The other person:* Maya's past calls with Ben say "A deleted account". Her average is the
+  same before and after. A paid contribution still has its project to point to. What Maya
+  wrote to Ben is still hers until its twelve months.
+- *A bank dispute opened after the wipe:* the proof has no name and no address, has the
+  sentence, and never says "A deleted account" as a name.
+- *At Stripe (test mode):* the customer record and its cards are gone.
+- *What no answer holds:* no app address answers anything of a wiped account, and Maya's
+  screens (her calls list, a call's page) show "A deleted account" and no email address.
+
+**The website's own checks, unchanged and green:** `retention-check`, `refunds-check`,
+`ratings-check`, `disputes-check`, `dispute-answers-check`, `payments-check`,
+`accounts-check`, `conversation-check`, `agreements-check`, `membership-check`,
+`contribution-check`. Lint, the type check and the unit tests.
+
+**On the phones:** Maya's phone, with a picture: a past call with Ben after his wipe.
+
+**For the lawyer** (added to `docs/for-the-lawyer.md` with this part): the plan's questions
+stand. New: the whole wipe waits while anything is open, so a person with a long bank
+dispute keeps their details longer than 30 days; and the proof for a dispute that arrives
+after a wipe goes without the customer's name. Are both acceptable?
+
+### 4. Questions for the checker
+
+1. The wipe is all or nothing. One thing that never closes (a payout account never
+   finished, with $40 unsent) keeps everything of that person until someone at Connect
+   deals with it. Is that right, or must the rest be wiped around it?
+2. Ratings are not touched: the stars stay, pointing to an account with no name, and do not
+   count. Is that enough, or must the stars a person gave and the ratings they received be
+   erased as the table said?
+3. The plan said the wipe is not built before the lawyer has answered about a dispute that
+   arrives afterwards. This section builds the first value behind the switch that is off.
+   Is that acceptable, or does the part wait?
+4. An email to another person that names the deleted one only by name ("Ben cancelled the
+   call") stays until its two years are over. Is that enough?

@@ -226,3 +226,138 @@ It goes to Astra with parts 19 and 19c before any of them is built.
 2. *Which debts can be objected to, and until when, was put too narrowly.* "What is there
    today"; decision 8.
 3. *A case's closing notice is queued after the case is closed.* Decision 8, with part 19c.
+
+## Read against the code on the day it is built (30 November 2026): the code-level plan
+
+Read against `main` after pull request 148 (part 16), together with part 19's section of the
+same day. **Where this section and the plan above disagree, this section wins.** No
+migration and no new package. The "Delete my account" button is still shown to nobody after
+this part.
+
+**For the founder, in plain words.** Maya is a host. She deletes her account with $29.36
+ready to collect and $31.16 not ready yet. The next day the helper sends her $29.11 (the
+$29.36 less the usual 25-cent collection charge) to her own payout account at Stripe, and an
+email tells her. Four days later the rest is ready, and the helper sends that too. Maya does
+not sign in, and nobody at Connect presses anything.
+
+**The one idea of this section:** the website already has almost all of it. The helper can
+already make a collection by itself (for a host who has not collected for 12 months). It
+only has to do the same for a host who deleted her account, without the 12 months.
+
+### 1. What the day's code changes in the plan's decisions
+
+1. *Today a closed host's earnings are sent by hand:* you press "final collection" on the
+   admin page (`collectForClosedHost`), and the helper's own collection never touches a
+   closed account. The smallest change that keeps "nothing by hand": the helper's collection
+   (`src/lib/payments/uncollected.ts`) also runs for an account with the mark "deleted by
+   its owner". Your button stays for accounts you closed yourself.
+2. *The usual rules and the usual charge hold:* 25 cents each time, nothing is sent when 25
+   cents or less is ready, and 24 hours between two collections. **Decision 2's "every cent,
+   and no charge" and decision 7's rules of its own are not built.** What that costs Maya: 25
+   cents for each collection. An amount of 25 cents or less stays in the books and on your
+   list "money not yet collected", as it does for any host today (question 1).
+3. *"First clear up what was under way" is already there.* A new try is refused while one of
+   her collections has no answer from Stripe (`recentUnanswered`), the money helper follows
+   every transfer to its answer, and the same number is always one collection.
+4. *Holds, charges and refunds (decisions 1 and 10) need nothing.* With part 19 every coming
+   call is cancelled free, so a deleting person's calls leave only holds to let go. A refund
+   that is on its way is finished by the helper, which needs the payment's record and not the
+   account; part 19c keeps those records.
+5. *Money she owes back (decision 8) goes on as for any closed host today:* the notice by
+   email, 14 days from its arrival, then the taking at Stripe. Nothing is built for it. What
+   is not there: she cannot sign in to object, and your debts page has no way to enter an
+   objection for her. Part 19's screen tells every person to answer anything with a deadline
+   before deleting (question 2).
+6. *A debt that begins after her details are wiped (decision 9) is already caught.* Its
+   notice cannot arrive at a made-up address, and today's code then leaves the debt without
+   a day and tells you (`takeback.ts`). So it waits for a person. Nothing is built.
+7. *A refund request she never answered (decision 3)* stays as today: you can close it.
+8. *Everyone's reference (decision 4)* is in part 19's email. No new list is built: what
+   could not be sent is on the list you have.
+9. *Her payout account at Stripe (decision 5) is not closed by the app* (question 3).
+10. *"Everything is settled" is not written down anywhere (decision 6).* Part 19c asks each
+    day what is still open.
+
+### 2. The build, file by file
+
+**`src/lib/payments/uncollected.ts`: four places, each with one more condition, "the account
+carries the mark".**
+
+- `claimTry` today gives up for a closed account. A marked one goes on. She is due as soon
+  as a share's date has come (no 12 months), and her next try is a day after the last one,
+  not a week.
+- `mayCollect` skips the 12-month question for her. A collection without its answer still
+  stops it.
+- `runTry` asks for "an open account only" for everyone else, not for her.
+- `collectUncollected` looks at her before its quick 12-month look would pass her over.
+
+The note at the top of the file ("A closed account is never touched") is put right.
+
+**`src/lib/payments/uncollected-words.ts`:** one more opening for a deletion: "You deleted
+your Connect account. We have sent you earnings you had not collected." The amounts after
+it are the sentences that exist (sent, the charge, not sent, being checked). `tellOfTry`
+sends it to her as an email only, straight to her address like the closing's email: no
+entry under "Messages", no link into the app, nothing to a phone. Once part 19c has
+replaced her address, nothing is sent.
+
+**The shared words file (`delete-words.ts`, part 19).** The earnings sentence gets its
+second half: "What you leave is sent to your payout account at Stripe by itself once it is
+ready, less the 25-cent collection charge each time. An amount of 25 cents or less is not
+sent." And for a host whose payout account is not ready: "Your payout account at Stripe is
+not ready, so nothing can be sent to you. Finish it first, under "Getting paid"." The
+amounts in them come from the server's own numbers.
+
+**The door, the routes and the app screen: nothing new.** Part 19's answer carries the
+longer sentence in its `earnings` field, and its two gates ("member" to read and to press)
+are unchanged. No address of the app ever says what was sent after a deletion: she is
+signed out, and it comes by email.
+
+**How anything about a project, a contribution, a diary or a tip is left out.** One
+collection sends everything that is hers, a tip's and a contribution's share included, as
+every collection does. The email gives totals only, with no kinds, in the sentences the
+12-month collection already uses. The app is told nothing at all. The two totals on part
+19's screen stay the true totals.
+
+### 3. How it is tried
+
+**`scripts/app-delete-check.ts` grows,** with `--payouts` on the test payout account, as
+`app-earnings-check` does.
+
+- *Each step:* a host with a share ready (the helper's round sends it less 25 cents, the
+  books show the usual charge, she is emailed); a share not ready yet (sent by a later
+  round); a second round within 24 hours (nothing); exactly 25 cents (not sent, still on
+  the founder's list); a payout account that is not ready (nothing sent, the try says why,
+  tried again a day later); a transfer without its answer (no second collection until it is
+  answered); the same try run twice (one collection).
+- *Who is not touched:* a host you closed yourself (no mark); an open host who collected
+  last month.
+- *What needs nothing built, shown to end:* a customer's hold on a cancelled call (let go);
+  a refund on its way at the deletion (it arrives); a debt that was "told" at the deletion
+  (it reaches its day); a debt written after the deletion (its notice goes to her address).
+- *What no answer holds:* Maya with a call and a tip ready: one collection sends both, and
+  the email has none of the words "project", "contribut", "diary" or "tip". No app address
+  answers with an amount sent.
+
+**The website's own checks, unchanged and green:** `payments-check` (with `--payouts`),
+`owed-check`, `refunds-check`, `dispute-takeback-check`, `membership-check`,
+`contribution-check`, `tip-check`, `app-earnings-check`. Lint, the type check and the unit
+tests.
+
+**On the phones:** one picture of part 19's screen for a host, with the new sentences.
+Nothing else changes on a phone.
+
+**For the lawyer** (added to `docs/for-the-lawyer.md` with this part): the plan's questions
+stand. One is new: the usual 25-cent charge is taken from a collection the helper makes
+after a deletion; is that covered by the Host Agreement's words about collecting?
+
+### 4. Questions for the checker
+
+1. The helper's collection for a deleted host takes the usual 25 cents and leaves 25 cents
+   or less unsent, as for every host. The plan wanted no charge and every cent, which needs
+   a second set of money rules. Is the usual rule right?
+2. A host who has left cannot object to money she owes back, and there is no page where you
+   could enter her objection. Is "answer it before you delete, afterwards write to support"
+   enough to switch the button on, or must entering an objection (with the day and time it
+   arrived) be built first?
+3. Her payout account at Stripe is left open; you can close it in Stripe's own pages. Is
+   that enough, or must the app close it when nothing is owed either way?
