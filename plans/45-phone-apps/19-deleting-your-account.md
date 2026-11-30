@@ -636,3 +636,54 @@ Google: "Forgot password" is the way to a password; no emailed link.
   calls only and one from a call and a tip. Their whole phone answers are the same, field
   by field, with every link and every refusal. A search for words cannot catch a date or a
   count that slipped in.
+
+### Revised again after Astra's second check (30 November 2026)
+
+Astra: still "not ready" for the three parts together. For this part it found the account
+chosen by the server, the second step, the gate, the signed-out page and the "no answer"
+sentence resolved. One must-fix point and three smaller ones are left. **Where this
+disagrees with anything above, this wins.**
+
+1. *The screen says about the 14 days what the membership's own screen says, in that
+   screen's own words, and works out no day or sentence of its own.* Ben asked on day 13
+   and comes back on day 20. His request was in time, so his button is still open, and the
+   sentence of the first revision ("until [day]") would have named a day that is over. The
+   membership's screen already has the right words for each case (`fourteenWords` and
+   `MEMBER_WORDS.fourteenBlocked` in `src/lib/app-door/membership.ts`, which the website's
+   page reads too). For each of Ben's own memberships the deletion screen shows those
+   words, with one sentence of its own after them:
+   - *the button is open and nothing is on record:* "If you want that, do it first, on the
+     membership's page.", with the way there;
+   - *a request is on record and nothing stops it* (the helper is finishing it): "Wait
+     until the membership's page shows it finished. Deleting now ends the membership the
+     ordinary way.", with the way there;
+   - *a request is on record and a rule stops it:* "Deleting your account does not finish
+     it. Write to [support address] about it.";
+   - *nothing of the kind:* no line.
+   The answer's field `fourteen` carries the membership's words, this sentence and the
+   membership's number. The three sentences of point 4 of the first revision are withdrawn.
+2. *A membership that a bank's dispute has already ended* has no 14-day line: it is no
+   longer a membership he can cancel, and the sentence for everyone about bank disputes
+   covers it. Nothing is built for it. What is checked is the money: the frozen month stays
+   on your page as not finished (also when the separate 14-day request has left your list),
+   and when the bank has decided, what is owed to Ben is paid **once**. Part 19c counts the
+   unfinished month as an open case.
+3. *The lock's email promises what part 19c really does.* In place of "Your details are
+   removed within 30 days": "Your details are removed within 30 days. If money of yours or
+   a bank dispute is still open then, your name, your email address and the records of
+   that payment are kept until it is closed. A second email tells you when everything is
+   removed."
+
+**What changes in "How it is tried".**
+
+- *The 14 days:* Ben asked on day 13 and opens the screen on day 20: the membership's own
+  words for a request on record, and no day that is over. A request that a rule stops: the
+  third sentence. A membership a bank's dispute ended, with a request on record: no 14-day
+  line; the month is on the founder's page; after the bank's decision the unused money is
+  paid back once, and a second run of the helper pays nothing more.
+- *The link on the phone's real "18 and terms" screen:* walked on the phones and tried in
+  the app's own tests. The app decides by itself which screens a person may open before
+  that step is done, apart from the server's gate, so the deletion screen is added to what
+  that step lets through, and to nothing else.
+- *The support address* is Connect's own fixed address and is allowed in the phone's
+  answers. The check for "no email address in any answer" allows exactly that one.

@@ -453,3 +453,75 @@ shown as "taken after an objection made in time" and is open until "settled by h
 objection entered on day 16 for a debt that still only has its notice holds it; money taken
 on top, and a refund that failed late, each stay open on the list until "settled by hand".
 `payments-check` changes in the one line of the final collection, if you choose option 1.
+
+### Revised again after Astra's second check (30 November 2026)
+
+Astra found the missing charge, the wait for every unanswered collection and the email's
+wording resolved, and both recommendations under "For the founder to decide" safe to build
+on. Two must-fix points are left. **Where this disagrees with anything above, this wins.**
+There is a migration after all: one small table (point 2).
+
+1. *Her objection while Stripe's answer is still out.* Maya's email arrives on day 13. You
+   read it on day 15, and at that moment the debt is being taken: the request is with
+   Stripe and has no answer yet. The first revision covered "not yet taken" and "already
+   taken", and not this. Now:
+   - Your form is there in this state too. It stores the arrival time and your note on the
+     debt at once (`objectedAt`, `objection`) and leaves the taking alone until Stripe has
+     answered. The builder checks that nothing else reads those two fields on a debt that
+     is being taken.
+   - *Stripe refused:* today the debt goes back to its notice and is tried again a day
+     later (`backToTold`). With an objection on record it goes to "objected" instead, so
+     there is no second try before you have decided.
+   - *Stripe took the money:* the debt is taken, and the amount becomes an entry "taken
+     after an objection made in time" on the list of point 2.
+   - One rule says what "in time" means, for all three states: her email arrived before
+     the money was taken (`takenAt`). It needs no new field.
+2. *What is owed by hand is one list, and each payment by hand is written down with who
+   got it and how much.* The first revision's button "settled by hand" on a debt's page is
+   withdrawn: it had no amount and no person, and for some of these amounts there is no
+   debt page at all.
+   - **A new small table, `hand_payments`:** the debt or the refund it belongs to, who was
+     paid, the amount, your note, who recorded it, and when.
+   - **One function, `owedByHand`,** gives every amount the app asks you to pay by hand,
+     less what is recorded as paid: money taken from a host on top of what she owed
+     (`overpaidCents`); what she had paid back for a debt whose bank dispute was then
+     decided the other way; her share when a refund failed late after she had collected
+     less because of it (`underpaidCents` on the refund); the customer's refund that failed
+     after Connect had counted it as paid; and an amount taken after an objection made in
+     time. That last kind has no fixed amount: it stays on the list until you record its
+     outcome, either an amount given back or "nothing is owed" with your reason.
+   - **Where you see it:** a section "Owed by hand" on your debts list
+     (`src/app/admin/debts/page.tsx`), each line with the person, the amount still open
+     and why, and a small form: the amount paid and a note. A second amount that arises
+     later on the same debt shows again, because the list is always "owed less paid".
+   - **One number everywhere:** the list and part 19c's wipe both ask `owedByHand`. While
+     an amount is open for Ben or for Maya, what is needed to pay them is kept.
+   - The app still moves no money for these.
+3. *Earnings that were never sent are not settled by hand in this build.* The only way
+   they end is a collection. Had you paid Maya's $40 another way, the helper would still
+   send the same share later; stopping that would need a way to retire a share, and that
+   is not built. Such money stays owed to her and on your list, as the Host Agreement
+   (7.7) says. What happens to money that can never be sent is the lawyer's question that
+   is already in the plan.
+4. *"A debt that begins after the wipe" is judged by when its cause began.* A bank dispute
+   or a refund that was already under way before Maya's details were removed is hers, also
+   when the helper writes the debt down days later. Part 19c therefore counts a dispute or
+   a refund as open until its take-back is written or the helper has found that nothing is
+   owed. Only a dispute or refund that itself begins after the wipe is carried by Connect,
+   with the existing "call it off" (which books the loss to Connect).
+5. *Both recommendations are built:* Connect carries a loss that is truly new after a
+   wipe, and your own "final collection" sends without the charge, 20 cents included.
+   Both stay yours to change.
+
+**What changes in "How it is tried".** In `scripts/app-delete-check.ts`: an objection
+entered while the debt is being taken, then Stripe refuses (the debt is "objected", and no
+second try is made); the same, then Stripe takes the money (an entry on "Owed by hand");
+an objection that arrived after the money was taken (recorded, and no entry); a refund
+that failed late for a call whose host had collected a reduced share (two lines: Ben's
+refund and Maya's share); $30 of a $50 line recorded (the line shows $20); a later amount
+on the same debt (it shows again); a dispute decided the other way after she had paid back
+(a line for her); a dispute open before her wipe whose debt is written a day after it
+closes (hers: her name and address are still there for the notice); a dispute that begins
+after her wipe (called off, and the books show Connect's cost); your final collection for
+an account you closed (sent whole, 20 cents included). `payments-check` changes in that
+one line.

@@ -617,3 +617,95 @@ Decision 3a keeps that open for you and the lawyer; nothing is built for it here
 - *Booking emails:* Maya's "Ben cancelled their call" is emptied once sent; an email of
   Maya's about another customer called Ben is untouched.
 - *The search* allows exactly the lines of point 2 and the money records, and nothing else.
+
+### Revised again after Astra's second check (30 November 2026)
+
+Astra found the rating rows and the protection of reported pictures to stand. Four must-fix
+points and one smaller one are left for this part. **Where this disagrees with anything
+above, this wins.**
+
+1. *The wipe looks every day, and each day keeps only what the cases still open need.*
+   Maya has a bank dispute about a call and $40 that cannot be sent. The first revision
+   would have kept that call's booking note and proof until the $40 was dealt with. Now,
+   from day 30 on, each daily round asks `stillOpenFor` afresh and removes everything that
+   no open case needs:
+   - *Her name and email address* stay while any case is open: every case needs a way to
+     reach her.
+   - *A call's or a payment's own records* (the booking note, the refund texts, the time in
+     the call, the proof sent to a bank, the emails of that case) stay only while a case
+     about **that** payment is open. When the dispute closes, they go at the next round,
+     whatever else is open.
+   - *Her shown name as a host* stays on her host page's row while a bank dispute over a
+     payment of hers is open, because the proof names her by it. Everything else on that
+     row goes on day 30.
+   - *A dispute or a refund counts as open until what follows from it is written:* its
+     take-back, or the helper's finding that nothing is owed (part 19b, point 4). An
+     amount on the list "Owed by hand" counts as open for the person it is owed to.
+   - `wiped_at` says the first round has run. **`wipe_finished_at` is written only when
+     nothing at all is kept for a case any more** and Stripe has confirmed (point 2). The
+     last email goes out with it, once.
+2. *What is asked of Stripe, when, and how it is known to be done.*
+   - **The ID check's pictures: on day 30, always.** No case needs them. Stripe can accept
+     the request and remove the pictures later. So each round asks Stripe how the check
+     stands and counts it as done only when Stripe says the removal is complete; until
+     then the reference stays, and after a lost answer the next round simply asks again.
+     When it is complete, **the ID check's row is deleted.** (Its reference to Stripe must
+     be there by the database's own rule, so the row cannot stay without it; and keeping
+     "passed, on this date" waits for the lawyer's word, as the plan's table says.) The
+     helper that finishes old ID checks skips an account marked "deleted by its owner".
+   - **The customer record with its saved cards:** on day 30, unless a payment of his as a
+     customer is not finished (a hold, a refund or pay-back that has not arrived, a
+     membership month not finished, an attempt not settled). A bank dispute, or a case of
+     hers as a host, does not keep it. Stripe confirms this one in its answer; a second
+     ask after a lost answer gets "already deleted". Then our row with the reference is
+     deleted.
+3. *Every stored copy that still names the person, found by the record's own number.*
+   - **Emails to other people.** Maya's "Ben's membership has ended" is filed under the
+     membership's number, and her email quoting Ben's refund request under the request's
+     number. So the rule is not "the booking's number" but: every email filed under the
+     number of a record that is Ben's (his requests, calls, memberships, refund requests,
+     refunds, and the other kinds the email-writing files use; the builder lists the forms
+     on the day). Each is emptied once it is sent, unless its record belongs to a case that
+     is still open.
+   - **Raw copies of what Stripe sent.** The 90 days of the first revision are withdrawn.
+     A message's text is emptied in the same write that marks it handled, and the ones
+     already handled are emptied once, in the migration. Its number and kind stay, so a
+     repeat is still recognised. A message not handled yet keeps its text, to be tried
+     again. The builder confirms first that nothing reads the text of a handled message.
+   - **Raw copies of what the video service sent** (`attendance_events.payload`) can hold
+     the name a person was shown under. For the messages about this person in their calls,
+     the text is emptied when that call's records go (the day-30 round, or when a case
+     about that call closes). The fields the time in the call is counted from stay.
+   - The check script looks at these actual copies before it calls Ben wiped.
+4. *The yearly clean-up of refund texts is not changed* (point 5 of the first revision is
+   withdrawn, and so is the plan's decision 6 for this build). The Privacy Policy (section
+   7) promises that these texts and the connection summary are removed after one year,
+   also from the emails that quoted them, with no exception for an open request; and that
+   clean-up runs for everyone, not behind the deletion switch. So `forgetOldRequests` and
+   `refunds-check` stay as they are. What this means is said plainly: a request or dispute
+   still open after a year is answered without those texts. An exception for open cases
+   goes to the lawyer; if it is approved, the policy, the clean-up and its check change
+   together, in a change of their own.
+5. *The bank proof is judged for each person by themselves.* If only Maya was wiped, Ben's
+   real name and email address still belong in the proof, and the reverse.
+
+**What changes in "How it is tried".**
+
+- *Each case lets go by itself:* Maya with a call dispute and $40 unsent. On day 31 her
+  sign-ins, follows and notes are gone; her name, her address, her shown name as a host,
+  that call's note and proof, and the $40 payment's records are there. The dispute closes
+  and nothing is owed: at the next round that call's note, proof and emails are gone and
+  her shown name with them, while her name and address stay for the $40. Nothing says
+  "finished" and no last email has gone out. When the $40 is sent, the next round finishes.
+- *Stripe:* her ID pictures and Ben's cards are asked to be removed on day 31 although a
+  host-side case is open; a customer with a refund still on its way keeps his customer
+  record until it arrives. A removal of ID pictures that Stripe has accepted and not
+  completed: the reference stays, no last email; completed on a later round: the row is
+  gone and the email goes out once.
+- *The copies:* Maya's "Ben's membership has ended" and her email quoting Ben's refund
+  request are emptied once sent; a Stripe message handled a minute ago has no text, one
+  not yet handled has its text and is handled on the retry; the video service's messages
+  about Ben in his calls have no text, and the time in those calls still adds up the same.
+- *The proof, by person:* only the host wiped (Ben's name and address are in it, the host
+  is "the host"); only the customer wiped; both.
+- `refunds-check` is unchanged and green.
