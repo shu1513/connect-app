@@ -141,3 +141,82 @@ nothing of a project.
    with no account id (decision 1); the check looks at Calls and Home afterwards.
 9. *Smaller:* "usual price, free or paid", said the same everywhere (decision 6); the question
    to the founder about including it is gone, since the founder answered.
+
+## Read against the code on the day it is built (30 November 2026)
+
+Read against `main` after part 15 (pull request 146). What the day's code changes in this
+plan's decisions:
+
+1. *Decision 1, the screen.* The host's side sits on part 15's calendar screen, which is now
+   merged (pull request 146): a section "A time for one person" between her time off and "Your
+   choices".
+2. *Decision 1, "a choice made by the server".* Each person Maya can keep a time for is sent to
+   the app as a keyed fingerprint of host and person together: a mark only the server can make.
+   It is never an account id, and the mark Maya was sent for Ben is of no use to another host.
+3. *Decision 7, the notifications, are built here,* because part 12 (notifications) is already
+   built.
+   - "A time was kept for you" and "it is no longer kept" are "Connect has written to you"
+     notifications on the person's phone. Touched, the first leads to the booking screen for
+     that very kept time, the second to the host's page.
+   - "The time you kept was booked" is a new kind, `kept_booked`, on the host's phone. Touched,
+     it leads to that request.
+
+## As built (30 November 2026)
+
+**For the founder, in plain words.** Maya has had a call with Ben. On her phone she opens her
+calendar, chooses Ben under "A time for one person", sets Tuesday 9:00 and a length, and
+presses "Keep this time". Nobody else can ask her for that time now. Ben's phone says "Connect
+has written to you"; when he touches it, the app opens the booking screen for exactly that
+time. He also finds the box "Maya has kept a time for you" at the top of her page in the app.
+He books it at her usual price, and it is fixed at once: a free call when he sends it, a paid
+one as soon as his card is saved. Maya has nothing to answer; her phone says "A time you kept
+was booked."
+
+If Maya removes the time before Ben has booked it, Ben is told. If he was just about to enter
+his card, the app says she is no longer keeping the time and does not ask for the card.
+
+**What was built**
+
+- `src/lib/app-door/calendar.ts`: the kept part of the calendar answer (the people she can
+  keep a time for, the lengths she offers, the times she is keeping), and two new steps,
+  `POST /api/app/hosting/calendar/kept` and `kept-remove`. Both call the website's own
+  functions, with the website's refusals.
+- `src/lib/app-door/host-page.ts`: the box on the host's page, for the person the time is
+  kept for and for nobody else.
+- `src/lib/app-door/booking.ts`: the summary carries `kept` (the kept time's id); a new kind
+  "taken" for a person who is busy at that time themselves (the explanation, a way to their
+  calls and requests, nothing to send); the card step says that the card books the call; no
+  card is asked for once the kept time is over.
+- `src/app/api/app/hosts/[handle]/book/route.ts`: `?kept=<id>` for the summary, and `kept` in
+  the request. The id alone decides the time and the length.
+- `src/app/api/app/bookings/[id]/[step]/route.ts`: refuses to open the card sheet once the
+  kept time is over, with the same sentence the screen shows.
+- `src/lib/home/words.ts`: Home's two sentences for such a booking, "card details needed to
+  book it" and "not booked".
+- The notifications: `src/lib/notifications/phone-words.ts`,
+  `src/lib/notifications/phone-notices.ts`, `src/lib/booking/kept-times.ts`,
+  `src/lib/booking/bookings.ts`.
+- The app: `mobile/src/app/hosting/calendar.tsx`, `mobile/src/app/h/[handle].tsx`,
+  `mobile/src/app/book/[handle].tsx`, `mobile/src/lib/phone-notice-rules.ts`,
+  `mobile/src/lib/phone-notices.ts`.
+
+**Checked:** `scripts/app-calendar-check.ts` (68 checks) for the host's side and what Ben's
+phone is told; `scripts/app-booking-check.ts` (194) for the box, booking a free and a paid
+kept time, a person who is busy then, a kept time removed at the card step, and what Maya's
+phone is told. Unchanged and green: `kept-time-check` (115, the website's own),
+`app-notices-check` (70), `booking-check` (151), and the unit tests of the website and of the
+app.
+
+**On the phones (30 November 2026).** Android test phone, as the test host: kept Tuesday 15
+December, 09:00 New York time, for the test customer; it was saved exactly so. iPhone
+simulator, as the test customer: the box "Hana Host has kept a time for you" at the top of her
+page, at 6:00 AM PST (the same moment); and the booking screen "Book the time Hana Host kept
+for you", with "This time is kept for you" and "Your call is booked as soon as your card is
+saved".
+
+**Not walked on the phones:** paying with the card, and removing a kept time. Both are covered
+by the check scripts.
+
+**The builder's choices (small, unconfirmed):** the person is told on the phone with the plain
+sentence "Connect has written to you", which names neither the host nor the time; a kept time
+that was removed leads to the host's page.
