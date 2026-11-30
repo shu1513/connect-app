@@ -155,12 +155,74 @@ When the accounts exist, three things are switched on together: fetching the rea
 
 ## The iPhone
 
-Building the iPhone app needs Xcode 26.4 or later. Until this Mac has it, only the Android app is
-built and tried; the iPhone app comes from the same code.
+The iPhone app is built from the same code, on this Mac (Xcode 26.4 or later is needed; this Mac
+has it since 27 November 2026). Stripe's iPhone kit needs "dynamic frameworks", which
+`expo-build-properties` sets in `app.json`.
+
+1. Make the iPhone project fresh, then build it and open it in a simulator (the first build takes
+   a while):
+
+   ```bash
+   npx expo prebuild --platform ios --clean --no-install
+   LANG=en_US.UTF-8 npx expo run:ios --device "iPhone 18 Pro" --no-bundler
+   ```
+
+2. Start the code server (`npx expo start --dev-client`) and point the app at it:
+
+   ```bash
+   xcrun simctl openurl booted "exp+connect://expo-development-client/?url=http%3A%2F%2Flocalhost%3A8081"
+   ```
+
+The simulator reaches this Mac's website at `localhost` by itself. It has no camera: the preview
+is black, and video itself can only be seen on a real iPhone. Its screen reader cannot be run
+either; the Mac's Accessibility Inspector reads each screen's labels.
+
+## An answer may only grow
+
+Until a copy of the app is in a store, the app and the server change together, and an answer's
+shape may change freely. **From the first copy in a store on, an answer may only grow:**
+
+- a part of an answer that an older copy reads must stay, with the same meaning;
+- a new part must be one an older copy can do without;
+- or the oldest version still allowed is raised in the same step (the founder's switch "the oldest
+  version of the app still allowed"), so that no copy is left reading an answer it cannot use.
+
+Whatever the oldest version is, a copy that has become too old must still get out of a call: the
+screen after "End call now", the report form and its sending, and "Block" stay answered (they are
+marked `safety` in the server's gate).
+
+**What holds the rule.** `scripts/app-sweep-check.ts` (in the main folder) reads every answer the
+app can read and hands each to the app's own reader for it, the `is…` functions in
+`src/lib/*-rules.ts`. It loads those readers from one folder, named at its top (`READERS`).
+
+**On the day the first store build is made:**
+
+1. Copy the app's readers as they are that day, **all of them, those for the answers to presses
+   too** (`src/lib/*-rules.ts`, without the tests), into `src/oldest-copy/`. The folder sits at the
+   same depth as `src/lib/` on purpose: a few readers read shared files of the server by a path
+   that counts folders upwards, and from a folder at another depth they would not be found.
+2. Point `READERS` in `scripts/app-sweep-check.ts` at `../mobile/src/oldest-copy`.
+3. Point the part scripts that hand a press's answer to a reader at the same folder (today
+   `scripts/app-conversations-check.ts`), and write down which other presses that copy depends on.
+
+From then on every answer the oldest copy depends on is read with that copy's own readers. When the
+oldest version allowed is raised, the folder is replaced by the readers of the new oldest copy.
+
+## Known limits
+
+- **Signing out on Android, in one rare moment.** The library that keeps the sign-in in the phone's
+  secure store (`expo-secure-store`) does not report, on Android, when the phone failed to write to
+  its storage. If that happens at the very moment someone presses "Sign out", and the app is closed
+  in the same second, the person could be signed in again when the app is next opened. The server
+  is told about the sign-out all the same, as soon as that request has its turn. Looked at on 30
+  November 2026: 58.0.3, the version in use, is the newest one its makers have published, so there
+  is no fix to take. The library is not mended by hand. Look again whenever Expo is updated; a
+  newer version is taken only after it was seen to report a failed write on the test phone.
 
 ## What is not decided yet
 
 - The app's lasting identity in the stores (`app.connect.mobile` in `app.json` is a stand-in).
 - The app's icon and opening picture (the template's are still in `assets/`).
 
-Both belong to part 20 of the plan.
+Both are on the founder's list in part 20 of the plan
+(`plans/45-phone-apps/20-the-whole-journey.md`).

@@ -33,6 +33,9 @@ Android apps now, with everything the website has except the things that would c
   are no store accounts. So every part is tried on the Android test phone on this Mac. The
   iPhone app is built from the same code once the Mac is upgraded. Real cameras, a call between
   two real phones, and notifications that really arrive need real phones and the accounts.
+  *(As it is on 30 November 2026: the Mac was upgraded on 27 November, the iPhone app builds
+  since pull request 127 and runs in the simulator, and the parts since then were looked at on
+  both phones. The rest of this point still holds.)*
 
 ## What the founder said (20 November 2026)
 
@@ -220,6 +223,10 @@ says otherwise.
   session's next plan.
 
 ## What only the founder can do, and when it starts to matter
+
+*(As it is on 30 November 2026: this list is kept up to date in part 20's plan,
+`plans/45-phone-apps/20-the-whole-journey.md`, "The list for the founder, brought up to date",
+in the order each point unblocks things. The first point below is done.)*
 
 - **Upgrade this Mac** (macOS, then Xcode 26.4 or later): before the iPhone app can be built.
 - **A Google account for notifications on Android** (free; it is enough to try real

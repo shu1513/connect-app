@@ -1,0 +1,768 @@
+/**
+ * Testing tool: the sweep that keeps projects, diaries, contributions and tips out of the phone
+ * apps (plans/45-phone-apps/20-the-whole-journey.md, step 3 and "The build, file by file").
+ *
+ * What it does, in order:
+ *   1. Makes three people and everything their screens need: Maya, a host; Ben, her customer and
+ *      member; Fay, who follows Maya. Maya's project exists already, empty.
+ *   2. Reads EVERYTHING the app can read (every operation that src/lib/app-door/addresses.ts
+ *      marks as a read), as each of the three, and keeps every answer. Each read must be answered
+ *      for real by at least one of them: a full answer that the app's own reader takes. A refusal
+ *      does not count for that.
+ *   3. Reads it all a second time with nothing in between: whatever differs is a number the
+ *      server makes afresh at each reading, and is left out below (and said).
+ *   4. Lets the hidden things happen, and sees that they did: Ben gives Maya a tip and starts a
+ *      monthly contribution to her project, each paid with a Stripe test card and found paid by
+ *      the website's own step; Maya writes in her diary, and the helper's own round announces it
+ *      to Fay.
+ *   5. Looks for silence: no new row for any of the three phones. Then reads everything again
+ *      and compares it with the first reading, field for field. Only Maya's earnings may differ,
+ *      by exactly Ben's two amounts, in words that say "other earnings" and nothing else.
+ *   6. Turns the website's own tip switch off and on, with the apps' tip switch off: nothing a
+ *      phone is sent changes.
+ *
+ * It sends nothing that changes anything through the app, except what sets a person up (signing
+ * in, registering a phone). Every such operation is played by its own part's script; the list at
+ * the end of the output names them, with the words to run each with.
+ *
+ * What is real and what is pretended:
+ *   real       every reading; signing up and in; registering a phone; Ben's membership month,
+ *              his tip and his contribution (Stripe's test mode: test cards, no real money); the
+ *              diary post and its announcement; the message Ben writes.
+ *   pretended  the founder's approval of a host; that calls took place (rows written straight
+ *              into the database); a hold on one call; a customer's lost bank dispute and the
+ *              take-back after it; a payout account under a number Stripe does not know; a photo
+ *              (three bytes); that Maya is "available now"; that time has passed (the moment a
+ *              payment is taken, the age of the diary post).
+ *
+ * What it needs:
+ *   - a database made for checking: DATABASE_URL must name one whose name ends in "_check";
+ *   - the app running on that same database (default http://localhost:3000, or --app=…), started
+ *     with the same Stripe test key;
+ *   - the Stripe TEST key (STRIPE_SECRET_KEY=sk_test_…) in .env.local;
+ *   - the always-on helper stopped (`npm run worker`): it would take Ben's payments and announce
+ *     the diary post at moments of its own.
+ * It sets FOLLOW_EMAILS_ADDRESS for its own process only (the round that announces the post runs
+ * inside this script). It makes its own people (email "appsweep-<run>-<name>@example.test") and
+ * removes them and what they made at the end; the founder's switches are put back exactly as they
+ * were found. What it made at Stripe stays there as test history.
+ *
+ * Usage: DATABASE_URL=…/something_check npx tsx scripts/app-sweep-check.ts [--app=http://localhost:3000]
+ */
+import { config } from "dotenv";
+config({ path: ".env.local", quiet: true });
+
+import { createHash, randomBytes, randomUUID } from "node:crypto";
+import http from "node:http";
+import { and, desc, eq, inArray, like, or, sql } from "drizzle-orm";
+import { APP_OPERATIONS, operationName } from "../src/lib/app-door/addresses";
+import { APP_ORIGIN } from "../src/lib/auth-rules";
+import { APP_HEADER, SIGN_IN_HEADER } from "../src/lib/app-door/rules";
+import type { AppEarnings, AppHostPage, AppPart, AppPhoneRegistered, AppStart } from "../src/lib/app-door/types";
+import { TERMS_VERSION } from "../src/lib/terms";
+import { requireLocalDatabase } from "./local-only";
+
+const BASE = process.argv.find((arg) => arg.startsWith("--app="))?.slice("--app=".length).replace(/\/$/, "") ?? "http://localhost:3000";
+const RUN = randomUUID().slice(0, 8);
+const MINUTE = 60_000;
+const HOUR = 60 * MINUTE;
+const DAY = 24 * HOUR;
+const RETURN = "https://example.com/return";
+
+/**
+ * The folder the app's own readers are loaded from. Today: the app as it is. From the day the first
+ * copy of the app is in a store, this names the frozen copy of the oldest version still allowed
+ * (mobile/README.md, "An answer may only grow").
+ */
+const READERS = "../mobile/src/lib";
+
+/** The scripts that prove the cases this one does not play itself, each with the words to run it with. */
+const PROVEN_ELSEWHERE: Array<[string, string]> = [
+  ["a take-back or a bank dispute about a tip or a contribution: no list, \"not found\", no notification", "app-owed-check, app-disputes-check, tip-check"],
+  ["a host who earned only tips reads \"Other earnings\"; the line about the yearly statement is the same for every host", "app-earnings-check"],
+  ["a collection of nothing but other earnings makes no notification; one with a call in it makes one", "tip-check --payouts, payments-check --payouts"],
+  ["the sentence under \"Block\" names no contribution", "app-room-check"],
+  ["a pause whose typed reason is about a diary: the words are in no answer", "app-account-check"],
+  ["a customer whose only bank dispute is about a contribution is refused a booking as for one about a call", "app-booking-check"],
+  ["each position of the membership switch, with every way to a membership payment", "app-membership-check, app-host-membership-check, app-calendar-check, app-people-check"],
+];
+
+let failures = 0;
+function check(label: string, ok: boolean, detail: unknown = "") {
+  const shown = typeof detail === "string" ? detail : JSON.stringify(detail);
+  console.log(`${ok ? "  ok  " : " FAIL "} ${label}${!ok && shown ? `  (${shown.slice(0, 700)})` : ""}`);
+  if (!ok) failures++;
+}
+
+type Jar = Map<string, string>;
+type Reply = { status: number; json: unknown; text: string; bytes: Buffer; headers: http.IncomingHttpHeaders };
+
+/**
+ * One request sent exactly as given, with nothing added. (The usual `fetch` of this tool adds a
+ * browser-like mark of its own to every request, which a phone app does not send, and which the
+ * door rightly refuses.)
+ */
+function plain(path: string, options: { body?: unknown; headers?: Record<string, string>; jar?: Jar } = {}): Promise<Reply> {
+  const url = new URL(path.startsWith("http") ? path : `${BASE}${path}`);
+  const payload = options.body !== undefined ? JSON.stringify(options.body) : undefined;
+  const headers: Record<string, string> = { ...options.headers };
+  if (payload !== undefined) {
+    headers["content-type"] = "application/json";
+    headers["content-length"] = String(Buffer.byteLength(payload));
+  }
+  return new Promise((resolve, reject) => {
+    const request = http.request(url, { method: payload !== undefined ? "POST" : "GET", headers }, (response) => {
+      const chunks: Buffer[] = [];
+      response.on("data", (chunk: Buffer) => chunks.push(chunk));
+      response.on("end", () => {
+        const bytes = Buffer.concat(chunks);
+        const text = bytes.toString("utf8");
+        for (const cookie of response.headers["set-cookie"] ?? []) {
+          const [pair, ...attributes] = cookie.split(";");
+          const at = pair.indexOf("=");
+          const name = pair.slice(0, at).trim();
+          const value = pair.slice(at + 1);
+          if (!value || attributes.some((a) => /^\s*max-age=0\s*$/i.test(a))) options.jar?.delete(name);
+          else options.jar?.set(name, value);
+        }
+        let json: unknown = null;
+        try {
+          json = JSON.parse(text);
+        } catch {
+          // not JSON
+        }
+        resolve({ status: response.statusCode ?? 0, json, text, bytes, headers: response.headers });
+      });
+    });
+    request.on("error", reject);
+    if (payload !== undefined) request.write(payload);
+    request.end();
+  });
+}
+const asCookie = (jar: Jar) => [...jar].map(([name, value]) => `${name}=${value}`).join("; ");
+/** A request the way the phone app sends it: to the door with its sign-in in the app's own header, to the login tool as the kit does. */
+function asApp(path: string, options: { body?: unknown; jar?: Jar } = {}): Promise<Reply> {
+  const kept = options.jar?.size ? asCookie(options.jar) : null;
+  const headers: Record<string, string> = { [APP_HEADER]: "android 1.0.0" };
+  if (path.startsWith("/api/app/")) {
+    if (kept) headers[SIGN_IN_HEADER] = kept;
+  } else {
+    headers["expo-origin"] = APP_ORIGIN;
+    if (kept) headers.cookie = kept;
+  }
+  return plain(path, { body: options.body, jar: options.jar, headers });
+}
+/** A request the way a browser on our own site sends it. */
+function asBrowser(path: string, options: { body?: unknown; jar?: Jar } = {}): Promise<Reply> {
+  const headers: Record<string, string> = { origin: BASE, "sec-fetch-site": "same-origin", "sec-fetch-mode": "cors", "sec-fetch-dest": "empty" };
+  if (options.jar?.size) headers.cookie = asCookie(options.jar);
+  return plain(path, { ...options, headers });
+}
+const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+const flat = (parts: AppPart[] | null | undefined) => (parts ?? []).map((part) => (typeof part === "string" ? part : "bold" in part ? part.bold : `[${part.time}]`)).join("");
+const isThing = (value: unknown): value is Record<string, unknown> => value !== null && typeof value === "object" && !Array.isArray(value);
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+/** The words the apps never say. (What a person wrote themselves is never tested with this.) */
+const FORBIDDEN = /project|contribut|diary|\btip(s|ped|ping)?\b/i;
+/** The first amount of money in a sentence, in cents; 0 when it names none. */
+const centsIn = (words: string) => {
+  const found = words.match(/\$([\d,]+)\.(\d\d)/);
+  return found ? Number(found[1].replace(/,/g, "")) * 100 + Number(found[2]) : 0;
+};
+
+/**
+ * Lists of open times, and the server's own clock. They move with the time of day whatever else
+ * happens, so they are left out of every comparison, by name.
+ */
+const MOVES = new Set(["serverNow", "starts", "times"]);
+/** Every place where two answers differ, each as a path into the answer ("box.waiting.words[0]"). */
+function differences(before: unknown, after: unknown, path = ""): string[] {
+  if (before === after) return [];
+  if (Array.isArray(before) && Array.isArray(after)) {
+    return Array.from({ length: Math.max(before.length, after.length) }, (_, at) => differences(before[at], after[at], `${path}[${at}]`)).flat();
+  }
+  if (isThing(before) && isThing(after)) {
+    return [...new Set([...Object.keys(before), ...Object.keys(after)])].flatMap((key) => (MOVES.has(key) ? [] : differences(before[key], after[key], path ? `${path}.${key}` : key)));
+  }
+  return [path || "(the whole answer)"];
+}
+/** What stands at a path of an answer. */
+function at(value: unknown, path: string): unknown {
+  let here = value;
+  for (const step of path.match(/[^.[\]]+/g) ?? []) {
+    if (Array.isArray(here)) here = here[Number(step)];
+    else if (isThing(here)) here = here[step];
+    else return undefined;
+  }
+  return here;
+}
+
+async function main() {
+  requireLocalDatabase();
+  // Before anything is made anywhere: only ever Stripe's test mode.
+  if (!process.env.STRIPE_SECRET_KEY?.startsWith("sk_test_")) throw new Error("This script needs the Stripe test key (sk_test_...) in .env.local.");
+  const setting = new URL(process.env.DATABASE_URL ?? "");
+  for (const override of ["database", "dbname", "host", "hostaddr", "port", "service"]) {
+    if (setting.searchParams.has(override)) throw new Error(`DATABASE_URL must name its database in the address itself, not with "?${override}=".`);
+  }
+  // For this process only: the round that announces a diary post runs inside this script.
+  process.env.FOLLOW_EMAILS_ADDRESS = "Connect Check, 1 Test Street, Springfield";
+  const { db, schema } = await import("../src/db");
+  const [{ name: database }] = (await db.execute(sql`select current_database() as name`)) as unknown as { name: string }[];
+  if (!database.endsWith("_check")) throw new Error(`This script changes the founder's switches and empties the attempt limits, so it only runs against a database made for checking (a name ending in "_check"), not "${database}".`);
+  const up = await asBrowser("/login").catch(() => null);
+  if (!up || up.status !== 200) throw new Error(`The app is not running at ${BASE}. Start it first.`);
+  await db.delete(schema.rateLimit);
+
+  const { stripe } = await import("../src/lib/payments/stripe");
+  const { createPaymentForCall } = await import("../src/lib/payments/hold");
+  const { currentSplit } = await import("../src/lib/payments/actions");
+  const { setSwitches, switches } = await import("../src/lib/safety/switches");
+  const { sendMessage } = await import("../src/lib/conversations/send");
+  const { startProject, changeSuggested } = await import("../src/lib/projects/projects");
+  const { writePost } = await import("../src/lib/projects/posts");
+  const { announcePosts } = await import("../src/lib/follows/emails");
+  const { EMAILS } = await import("../src/lib/follows/rules");
+  const J = await import("../src/lib/membership/join");
+  const M = await import("../src/lib/membership/charge");
+  const { MEMBERSHIP_WORDING_VERSION } = await import("../src/lib/membership/wording");
+  const T = await import("../src/lib/contributions/tip-start");
+  const S = await import("../src/lib/contributions/start");
+  const C = await import("../src/lib/contributions/charge");
+  const { TIP_WORDING_VERSION } = await import("../src/lib/contributions/tip-rules");
+  const { CONTRIBUTION_WORDING_VERSION } = await import("../src/lib/contributions/wording");
+  const pays = schema.contributionPayments;
+  const months = schema.membershipMonths;
+
+  // The app's own readers, one for each read. A reader that cannot be found stops the run: without it no read counts.
+  const readers = new Map<string, (value: unknown) => boolean>();
+  for (const operation of APP_OPERATIONS) {
+    if (operation.does !== "read" || !operation.reader || operation.reader === "picture") continue;
+    const [file, name] = operation.reader.split(":");
+    const found = ((await import(`${READERS}/${file}`)) as Record<string, unknown>)[name];
+    if (typeof found !== "function") throw new Error(`The app's reader ${operation.reader} was not found in ${READERS}.`);
+    readers.set(operationName(operation), found as (value: unknown) => boolean);
+  }
+
+  // The switches' row exactly as it is found (or no row at all): that is what is put back.
+  const [rowBefore] = await db.select().from(schema.siteSwitches).where(eq(schema.siteSwitches.id, 1));
+  const before = await switches();
+  const switchesBack = async () => {
+    if (!rowBefore) await db.delete(schema.siteSwitches).where(eq(schema.siteSwitches.id, 1));
+    else await db.insert(schema.siteSwitches).values(rowBefore).onConflictDoUpdate({ target: schema.siteSwitches.id, set: rowBefore });
+  };
+  // Is the app at BASE really working on this same database? A switch is turned here, the app is asked whether it
+  // sees it, and the row is put back. Nobody is signed up before this has passed.
+  {
+    let sees = false;
+    try {
+      await setSwitches({ appOldestVersion: "9000.0.0" });
+      const high = await asApp("/api/app/start");
+      await setSwitches({ appOldestVersion: "" });
+      const none = await asApp("/api/app/start");
+      sees = high.status === 200 && none.status === 200 && (high.json as AppStart | null)?.updateNeeded === true && (none.json as AppStart | null)?.updateNeeded === false;
+    } finally {
+      await switchesBack();
+    }
+    if (!sees) throw new Error(`The app at ${BASE} does not see changes made in the database "${database}". It is running against another database; nothing was changed there.`);
+  }
+
+  const now = new Date();
+  const made: string[] = [];
+  type Person = { id: string; name: string; email: string; jar: Jar };
+  /** Someone who reads in this run: their own phone's registration, and a notification of theirs that can be touched (or none). */
+  type Sweeper = Person & { phone: string; notice: string | null };
+
+  /** Signs up the app's way, confirms the email in a browser, finishes "18 and terms" (pretended), and signs in the app's way. */
+  async function newPerson(name: string): Promise<Person> {
+    await db.delete(schema.rateLimit);
+    const person = { name: `Sweep ${name} ${RUN}`, email: `appsweep-${RUN}-${name}@example.test`, password: randomBytes(12).toString("base64url"), jar: new Map() as Jar };
+    await asApp("/api/auth/sign-up/email", { body: { name: person.name, email: person.email, password: person.password, callbackURL: `${BASE}/welcome` } });
+    let link = "";
+    for (let i = 0; i < 25 && !link; i++) {
+      const found = await db.select().from(schema.emailOutbox).where(and(eq(schema.emailOutbox.to, person.email), like(schema.emailOutbox.subject, "%Confirm your email%"))).orderBy(desc(schema.emailOutbox.createdAt));
+      link = found[0]?.body.match(/https?:\/\/\S+/)?.[0] ?? "";
+      if (!link) await pause(200);
+    }
+    if (!link) throw new Error(`No confirmation email for ${person.email}`);
+    // The link carries a secret: it is only ever opened on the app this script was pointed at.
+    if (new URL(link).origin !== new URL(BASE).origin) throw new Error(`The confirmation link leads to ${new URL(link).origin}, not to ${BASE}. Start the app with its own address set to ${BASE}.`);
+    await asBrowser(link, { jar: new Map() });
+    const [row] = await db.select().from(schema.user).where(eq(schema.user.email, person.email));
+    made.push(row.id);
+    await db.update(schema.user).set({ adultConfirmedAt: now, termsAcceptedAt: now, termsVersion: TERMS_VERSION, timeZone: "America/New_York" }).where(eq(schema.user.id, row.id));
+    const signIn = await asApp("/api/auth/sign-in/email", { body: { email: person.email, password: person.password }, jar: person.jar });
+    if (signIn.status !== 200) throw new Error(`Could not sign in ${person.email} the app's way: ${signIn.status}`);
+    return { id: row.id, name: person.name, email: person.email, jar: person.jar };
+  }
+  /** A person who never signs in here, written straight to the database. */
+  async function known(name: string): Promise<{ id: string; name: string }> {
+    const id = `sw-${RUN}-${name}`;
+    await db.insert(schema.user).values({ id, name: `Sweep ${name} ${RUN}`, email: `appsweep-${RUN}-${name}@example.test`, emailVerified: true, adultConfirmedAt: now, termsAcceptedAt: now, termsVersion: TERMS_VERSION, timeZone: "America/New_York" });
+    made.push(id);
+    return { id, name: `Sweep ${name} ${RUN}` };
+  }
+  /** Registers this person's phone through the app's own address, inside their own sign-in. */
+  async function withPhone(person: Person, name: string): Promise<Sweeper> {
+    const reply = await asApp("/api/app/phones", { jar: person.jar, body: { address: `ExponentPushToken[made-up-${RUN}-${name}]`, platform: "android" } });
+    if (reply.status !== 200) throw new Error(`The phone of ${person.name} could not be registered: ${reply.status} ${reply.text.slice(0, 200)}`);
+    return { ...person, phone: (reply.json as AppPhoneRegistered).phone, notice: null };
+  }
+  /**
+   * Pretended: a host whose page is approved, with a calendar open all week, who can be paid (marked so: a payout
+   * account cannot be made ready from a script). `account`: a payout account under a number Stripe does not know,
+   * so that her earnings have a box to read.
+   */
+  async function asHost(who: { id: string }, name: string, options: { price: number; account?: boolean }) {
+    const handle = `sw${RUN}${name}`.toLowerCase();
+    const displayName = `${name[0].toUpperCase()}${name.slice(1)} Sweeps ${RUN}`;
+    await db.insert(schema.hostProfiles).values({ userId: who.id, handle, handleKey: handle, displayName, pricePer15Cents: options.price, status: "approved", usConfirmedAt: now, country: "US" });
+    await db.insert(schema.hostSettings).values({ userId: who.id, payoutsReady: true, ...(options.account ? { stripeAccountId: `acct_appsweep${RUN}${name}` } : {}) });
+    await db.insert(schema.hostCalendars).values({ userId: who.id, timeZone: "America/New_York", lengths: "15,30", noticeHours: 24, horizonWeeks: 2, breakMinutes: 5 });
+    await db.insert(schema.weeklyHours).values([1, 2, 3, 4, 5, 6, 7].map((weekday) => ({ hostId: who.id, weekday, startMinute: 0, endMinute: 1440 })));
+    return { handle, displayName };
+  }
+  /**
+   * Pretended: a call between these two, with the request it came from. `startsIn` is in minutes from now, negative
+   * for one that is over; a call that is over was joined by both, for 20 minutes, and its room is closed.
+   * `price`: per 15 minutes; a call with a price gets its payment's row, which is left as it is made (nothing held).
+   */
+  async function aCall(hostId: string, customerId: string, options: { startsIn: number; length?: number; price?: number }) {
+    const length = options.length ?? 30;
+    const startsAt = new Date(Math.floor((Date.now() + options.startsIn * MINUTE) / 1000) * 1000);
+    const endsAt = new Date(startsAt.getTime() + length * MINUTE);
+    const over = endsAt.getTime() < Date.now();
+    const price = options.price ?? 0;
+    const call = await db.transaction(async (tx) => {
+      const [row] = await tx.insert(schema.calls).values({ hostId, customerId, startsAt, endsAt, roomName: `appsweep-${randomUUID()}`, pricePer15Cents: price, freeCancelMinutes: 0, closedAt: over ? new Date(endsAt.getTime() + MINUTE) : null }).returning();
+      if (price > 0) await createPaymentForCall(tx, row);
+      return row;
+    });
+    const agreedAt = new Date(Math.min(Date.now(), startsAt.getTime()) - DAY);
+    const [booking] = await db
+      .insert(schema.bookings)
+      .values({ hostId, customerId, startsAt, endsAt, lengthMinutes: length, breakMinutes: 5, pricePer15Cents: price, totalCents: Math.round((price * length) / 15), freeCancelMinutes: 0, note: "", stage: "accepted", source: "customer", requestKey: randomUUID(), requestedAt: new Date(agreedAt.getTime() - HOUR), decidedAt: agreedAt, callId: call.id })
+      .returning({ id: schema.bookings.id });
+    if (over) {
+      for (const who of [hostId, customerId]) {
+        const event = (type: string, minutes: number) => ({ provider: "livekit", providerEventId: `EV_${randomUUID()}`, callId: call.id, type, roomSessionId: "RM_appsweep", participantIdentity: who, participantSessionId: `PA_${who.slice(-6)}_${call.id.slice(0, 6)}`, providerTime: new Date(startsAt.getTime() + minutes * MINUTE), payload: "{}" });
+        await db.insert(schema.attendanceEvents).values([event("participant_joined", 0), event("participant_left", Math.min(20, length))]);
+      }
+    }
+    const [payment] = price > 0 ? await db.select().from(schema.payments).where(eq(schema.payments.callId, call.id)) : [];
+    return { call, bookingId: booking.id, paymentId: payment?.id ?? null };
+  }
+  const contributionPayment = async (id: string) => (await db.select().from(pays).where(eq(pays.id, id)))[0];
+  const noticesOf = async (who: Person) => (await db.select({ id: schema.phoneNotices.id }).from(schema.phoneNotices).where(eq(schema.phoneNotices.userId, who.id))).length;
+  /** How many emails to this address have these words in their subject. It waits a little for the first one, as the other tools do. */
+  async function emailTo(to: string, subject: string): Promise<number> {
+    for (let i = 0; i < 15; i++) {
+      const found = await db.select({ id: schema.emailOutbox.id }).from(schema.emailOutbox).where(and(eq(schema.emailOutbox.to, to), like(schema.emailOutbox.subject, `%${subject}%`)));
+      if (found.length > 0) return found.length;
+      await pause(200);
+    }
+    return 0;
+  }
+
+  // While Maya is "available now", her phone says "still here" every few seconds; this run takes longer than that.
+  let stillHere: string | null = null;
+  const beating = setInterval(() => {
+    if (stillHere) void db.update(schema.hostCalendars).set({ availableSeenAt: new Date() }).where(eq(schema.hostCalendars.userId, stillHere)).catch(() => undefined);
+  }, 2000);
+
+  try {
+    // ------------------------------------------------------------------------
+    console.log("\n1. The people, and everything their screens need (made before anything is read)");
+    const PROJECT = `Riverbank ${RUN}`;
+    const POST = `POSTMARK${RUN}: a new page of the riverbank story.`;
+    const BEN_WROTE = "Thanks for the tip about the lighting.";
+    const PLACE = `sweep${RUN}`;
+
+    const mayaPerson = await newPerson("maya");
+    const benPerson = await newPerson("ben");
+    const fayPerson = await newPerson("fay");
+    const hana = await known("hana"); // a host Maya once called, as a customer
+    const cara = await known("cara"); // a customer of Maya's whose bank won a dispute
+    const mayaPage = await asHost(mayaPerson, "maya", { price: 2000, account: true });
+    await asHost(hana, "hana", { price: 0 });
+    await db.insert(schema.membershipOffers).values({ hostId: mayaPerson.id, on: true, pricePer15Cents: 750, includedMinutes: 120 });
+    const [photo] = await db.insert(schema.hostPhotos).values({ userId: mayaPerson.id, network: "upload", sha256: `sweep-${RUN}`, bytes: Buffer.from([255, 216, 255]), takenAt: new Date(now.getTime() - DAY), checkedBy: "a check", rulesVersion: "a check", width: 1, height: 1, byteLength: 3 }).returning({ id: schema.hostPhotos.id });
+
+    // The founder's switches for this run: memberships and projects open for Maya, tips on for the website, and for
+    // the apps everything on but tips. (Every reading below is made under these, until the last part turns one.)
+    await setSwitches({
+      ...before,
+      requestsOff: false,
+      joiningOff: false,
+      memberships: "named",
+      membershipsHosts: [...new Set([...before.membershipsHosts, mayaPerson.id])],
+      projects: "named",
+      projectsHosts: [...new Set([...before.projectsHosts, mayaPerson.id])],
+      tipsOff: false,
+      conversationsOff: false,
+      appMemberships: "on",
+      appTips: false,
+      appAvailableNow: true,
+      appConversations: true,
+      appOldestVersion: "",
+    });
+
+    // Phones first: a message written afterwards makes a notification that can be touched.
+    const maya = await withPhone(mayaPerson, "maya");
+    const ben = await withPhone(benPerson, "ben");
+    const fay = await withPhone(fayPerson, "fay");
+    const people: Array<[string, Sweeper]> = [["Maya", maya], ["Ben", ben], ["Fay", fay]];
+
+    // Calls. Ben and Maya: one long over (the one the tip will be for), one that ended 20 minutes ago with its
+    // money on hold (pretended), and one to come. Maya as a customer: one with Hana. Cara: one Maya was paid for.
+    const tipCall = await aCall(maya.id, ben.id, { startsIn: -2 * 24 * 60 });
+    const paidCall = await aCall(maya.id, ben.id, { startsIn: -30, length: 10, price: 2000 });
+    await db.update(schema.payments).set({ status: "held", heldAt: paidCall.call.startsAt, holdExpiresAt: new Date(paidCall.call.endsAt.getTime() + 5 * DAY) }).where(eq(schema.payments.id, paidCall.paymentId!));
+    const comingCall = await aCall(maya.id, ben.id, { startsIn: 3 * 24 * 60 });
+    await aCall(hana.id, maya.id, { startsIn: -3 * 24 * 60 });
+    const carasCall = await aCall(maya.id, cara.id, { startsIn: -5 * 24 * 60, price: 2000 });
+    // Cara's payment was charged and Maya's share of it was sent; then Cara's bank took the money back (all pretended).
+    await db
+      .update(schema.payments)
+      .set({ status: "charged", heldAt: carasCall.call.startsAt, chargedCents: 2571, chargeReason: "attendance", chargedAt: new Date(carasCall.call.endsAt.getTime() + 5 * MINUTE), originalFeeCents: 95, originalHostShareCents: 2476, stripeChargeId: `ch_appsweep${randomUUID().replace(/-/g, "")}`, transferStatus: "sent", transferCents: 2476, stripeTransferId: `tr_appsweep${randomUUID().replace(/-/g, "")}`, transferredAt: new Date(now.getTime() - 3 * DAY) })
+      .where(eq(schema.payments.id, carasCall.paymentId!));
+    const disputeId = `du_appsweep${randomUUID().replace(/-/g, "")}`;
+    await db.insert(schema.disputes).values({ id: disputeId, paymentId: carasCall.paymentId!, hostId: maya.id, customerId: cara.id, amountCents: 2571, reason: "fraudulent", stage: "chargeback", status: "lost", openedAt: new Date(now.getTime() - 2 * DAY), outcome: "lost", endedAt: now });
+    const [debt] = await db.insert(schema.hostDebts).values({ disputeId, paymentId: carasCall.paymentId!, hostId: maya.id, stripeTransferId: `tr_appsweep${randomUUID().replace(/-/g, "")}`, amountCents: 1238, status: "told", toldAt: now }).returning({ id: schema.hostDebts.id });
+
+    // Fay follows Maya, and has asked to be told when she writes in her diary.
+    await db.insert(schema.follows).values({ followerId: fay.id, hostId: maya.id, how: "self", tellOnline: false, tellPosts: true });
+
+    // Ben is Maya's member: invited, joined, the month held with a test card (Stripe's test mode).
+    const invitation = await J.invite({ hostId: maya.id, customerId: ben.id, now: new Date() });
+    const joined = await J.join({ customerId: ben.id, inviteId: invitation.inviteId, requestId: randomUUID(), agreed: true, wordingVersion: MEMBERSHIP_WORDING_VERSION, now: new Date() });
+    await M.payNow({ monthId: joined.monthId, memberId: ben.id });
+    await stripe().paymentIntents.confirm((await db.select().from(months).where(eq(months.id, joined.monthId)))[0].stripePaymentIntentId!, { payment_method: "pm_card_visa", return_url: RETURN });
+    const heldMonth = await M.syncMonth(joined.monthId, new Date());
+    if (heldMonth.status !== "held") throw new Error(`Ben's test month could not be held at Stripe: it is "${heldMonth.status}".`);
+
+    // A conversation, in which Ben writes a sentence of his own with the word "tip" in it. It is his: nothing below
+    // tests his words, and they must be in both readings unchanged. It also makes the notification Maya can touch.
+    const [conversation] = await db.insert(schema.conversations).values({ hostId: maya.id, customerId: ben.id }).returning({ id: schema.conversations.id });
+    const wrote = await sendMessage({ conversationId: conversation.id, senderId: ben.id, text: BEN_WROTE, sendKey: randomUUID() });
+    if (!wrote.ok) throw new Error(`Ben's message could not be sent: ${wrote.kind}`);
+    const [touchable] = await db.select({ id: schema.phoneNotices.id }).from(schema.phoneNotices).where(and(eq(schema.phoneNotices.userId, maya.id), eq(schema.phoneNotices.kind, "new_message")));
+    maya.notice = touchable?.id ?? null;
+
+    // Maya's project exists already, and is empty: no diary post, and no amount suggested, so it takes nothing yet.
+    const project = await startProject({ hostId: maya.id, name: PROJECT, description: "Told on the website only.", now: new Date() });
+
+    // Maya is "available now" (pretended: the row her phone would have written), and stays so while this runs.
+    await db.update(schema.hostCalendars).set({ availableUntil: new Date(Date.now() + 2 * HOUR), availableSeenAt: new Date(), availablePeriod: randomUUID(), availablePlace: `app:${PLACE}` }).where(eq(schema.hostCalendars.userId, maya.id));
+    stillHere = maya.id;
+
+    // Two addresses need a time that is open. It is taken from her page as Ben reads it, well ahead, so that it
+    // is still open at the last reading.
+    const pageForBen = (await asApp(`/api/app/hosts/${mayaPage.handle}?length=30&mlength=30`, { jar: ben.jar })).json as AppHostPage | null;
+    const openTime = pageForBen?.ask?.starts?.at(-1) ?? new Date(Date.now() + 5 * DAY).toISOString();
+    const memberTime = pageForBen?.membership?.member?.times?.at(-1)?.startsAt ?? openTime;
+
+    // ------------------------------------------------------------------------
+    // Everything the app can read: one working example, at least, for each read of the list.
+    type Example = { operation: string; label: string; ask: (who: Sweeper) => { path: string; body?: unknown } };
+    const get = (operation: string, path: string, label = path): Example => ({ operation: `GET ${operation}`, label, ask: () => ({ path: `/api/app/${path}` }) });
+    const examples: Example[] = [
+      get("start", "start"),
+      get("welcome", "welcome"),
+      get("home", "home"),
+      get("search", `search?q=${encodeURIComponent(`Sweeps ${RUN}`)}`, "search"),
+      get("hosts/[handle]", `hosts/${mayaPage.handle}?length=30&mlength=30`, "Maya's page"),
+      get("photos/[id]", `photos/${pageForBen?.photoId ?? photo.id}`, "Maya's photo"),
+      get("hosts/[handle]/book", `hosts/${mayaPage.handle}/book?length=30&start=${encodeURIComponent(openTime)}`, "asking Maya for a time"),
+      get("bookings/[id]", `bookings/${tipCall.bookingId}`, "Ben's request"),
+      get("identity", "identity"),
+      get("requests", "requests"),
+      get("calls", "calls?kind=coming&page=1", "calls to come"),
+      get("calls", "calls?kind=past&page=1", "past calls"),
+      get("calls/[id]", `calls/${comingCall.call.id}`, "the call to come"),
+      get("calls/[id]/room", `calls/${comingCall.call.id}/room`, "its room"),
+      get("calls/[id]/live", `calls/${comingCall.call.id}/live`, "where it stands"),
+      get("calls/[id]/ended", `calls/${tipCall.call.id}/ended`, "the screen after a call"),
+      get("calls/[id]/results", `calls/${tipCall.call.id}/results`, "the page after a call"),
+      get("calls/[id]/results", `calls/${paidCall.call.id}/results`, "the page after a paid call"),
+      get("calls/[id]/refund", `calls/${paidCall.call.id}/refund`, "a refund"),
+      get("calls/[id]/refund/[step]", `calls/${paidCall.call.id}/refund/record`, "the connection record"),
+      get("report", `report?call=${tipCall.call.id}`, "the report form"),
+      get("now", `now?place=${PLACE}`, "available now"),
+      get("hosts/[handle]/now", `hosts/${mayaPage.handle}/now?length=15`, "asking Maya for a call now"),
+      { operation: "POST phones/notice", label: "a touched notification", ask: (who) => ({ path: "/api/app/phones/notice", body: { phone: who.phone, notice: who.notice ?? randomUUID() } }) },
+      get("memberships", "memberships"),
+      get("memberships/[id]", `memberships/${joined.membershipId}`, "Ben's membership"),
+      get("hosts/[handle]/member-book", `hosts/${mayaPage.handle}/member-book?length=30&start=${encodeURIComponent(memberTime)}`, "booking as a member"),
+      get("host/membership", "host/membership"),
+      get("host/membership/change", "host/membership/change?on=1&price=7.50&minutes=120", "a change to her membership"),
+      get("hosting", "hosting"),
+      get("hosting/payouts", "hosting/payouts"),
+      get("hosting/calendar", "hosting/calendar"),
+      get("hosting/earnings", "hosting/earnings"),
+      get("hosting/owed/[id]", `hosting/owed/${debt.id}`, "money owed back"),
+      get("hosting/disputes/[id]", `hosting/disputes/${disputeId}`, "a bank dispute"),
+      get("contacts", "contacts"),
+      get("following", "following"),
+      get("conversations", "conversations"),
+      get("conversations/count", "conversations/count"),
+      get("conversations/[id]", `conversations/${conversation.id}`, "the conversation"),
+      get("account", "account"),
+    ];
+    const EARNINGS = "Maya: hosting/earnings";
+
+    /** One answer as it is kept: its status, and what it said. A picture is kept as its kind and the mark of its bytes. */
+    type Kept = { status: number; body: unknown; picture: boolean };
+    type Reading = Map<string, Kept>;
+    /** Asks every example as each of the three, one after the other. */
+    async function readAll(): Promise<Reading> {
+      await db.delete(schema.rateLimit);
+      const reading: Reading = new Map();
+      for (const example of examples) {
+        for (const [name, who] of people) {
+          const { path, body } = example.ask(who);
+          const reply = await asApp(path, { jar: who.jar, body });
+          const picture = String(reply.headers["content-type"] ?? "").startsWith("image/");
+          reading.set(`${name}: ${example.label}`, { status: reply.status, picture, body: picture ? { kind: reply.headers["content-type"], bytes: reply.bytes.length, mark: createHash("sha256").update(reply.bytes).digest("hex") } : (reply.json ?? reply.text) });
+        }
+      }
+      return reading;
+    }
+    /** What differs between two readings, as "who: what > where". `leftOut` are places known to be made afresh at every reading. */
+    function compare(first: Reading, later: Reading, leftOut: Set<string>): string[] {
+      return [...first].flatMap(([key, kept]) => {
+        const again = later.get(key);
+        if (!again) return [`${key} > (not asked again)`];
+        if (again.status !== kept.status) return [`${key} > the status went from ${kept.status} to ${again.status}`];
+        return differences(kept.body, again.body).map((path) => `${key} > ${path}`).filter((place) => !leftOut.has(place));
+      });
+    }
+
+    // ------------------------------------------------------------------------
+    console.log("\n2. The first reading: everything the app can read, as Maya, as Ben and as Fay");
+    const listed = APP_OPERATIONS.filter((operation) => operation.does === "read").map(operationName);
+    const asked = new Set(examples.map((example) => example.operation));
+    check("this script has an example for every read of the list, and for nothing that is not on it", listed.every((one) => asked.has(one)) && [...asked].every((one) => listed.includes(one)), [...listed.filter((one) => !asked.has(one)), ...[...asked].filter((one) => !listed.includes(one))]);
+    check(`(the list holds ${APP_OPERATIONS.length} operations: ${listed.length} that read, ${APP_OPERATIONS.length - listed.length} that change something and are not sent here)`, listed.length > 0);
+    const first = await readAll();
+    for (const operation of listed) {
+      const mine = examples.filter((example) => example.operation === operation);
+      const real: string[] = [];
+      const told: string[] = [];
+      for (const example of mine) {
+        for (const [name] of people) {
+          const kept = first.get(`${name}: ${example.label}`)!;
+          const whole = kept.status === 200 && (kept.picture ? (kept.body as { kind?: string; bytes?: number }).kind === "image/jpeg" && ((kept.body as { bytes?: number }).bytes ?? 0) > 0 : readers.get(operation)?.(kept.body) === true);
+          if (whole) real.push(name);
+          told.push(`${name} ${kept.status}${kept.status === 200 && !whole ? " (the app's reader does not take it)" : ""}`);
+        }
+      }
+      check(`${operation}: answered for real, with an answer the app's reader takes${real.length ? ` (${[...new Set(real)].join(", ")})` : ""}`, real.length > 0, told.join(", "));
+    }
+    const notRead = [...first].filter(([, kept]) => kept.status === 200 && !kept.picture && !isThing(kept.body));
+    check("every full answer is one the app can read as fields", notRead.length === 0, notRead.map(([key]) => key));
+    // Ben's own sentence is in the conversation, as he wrote it. (It has the word "tip" in it, and that is his business.)
+    check("Ben's own words are in the conversation, for him and for Maya", [`Ben: the conversation`, `Maya: the conversation`].every((key) => JSON.stringify(first.get(key)?.body ?? "").includes(BEN_WROTE)));
+
+    // ------------------------------------------------------------------------
+    console.log("\n3. The same again, with nothing in between: what the server makes afresh at every reading");
+    const control = await readAll();
+    const afresh = new Set(compare(first, control, new Set()));
+    console.log(`       ${afresh.size} place(s) differ between two readings with nothing in between; they are left out below:`);
+    for (const place of afresh) console.log(`         ${place}`);
+    const valueAt = (reading: Reading, place: string) => {
+      const [key, path] = place.split(" > ");
+      return at(reading.get(key)?.body, path);
+    };
+    /** A place that holds a number made afresh must still hold one of the same shape. */
+    const shapesHold = (later: Reading) => [...afresh].filter((place) => typeof valueAt(first, place) === "string" && UUID.test(valueAt(first, place) as string) && !(typeof valueAt(later, place) === "string" && UUID.test(valueAt(later, place) as string)));
+    check("each of them is a number or a moment of the server's own, never a sentence", [...afresh].every((place) => !/words|title|line|intro|said|name|label/i.test(place.split(" > ")[1] ?? "")), [...afresh]);
+    check("a number made afresh keeps its shape", shapesHold(control).length === 0, shapesHold(control));
+
+    // ------------------------------------------------------------------------
+    console.log("\n4. The hidden things happen, and are seen to have happened");
+    const noticesBefore = new Map<string, number>();
+    for (const [name, who] of people) noticesBefore.set(name, await noticesOf(who));
+
+    // A tip of $5.00 for the call of two days ago, through the website's own steps, paid with a test card.
+    const tip = await T.startTip({ customerId: ben.id, callId: tipCall.call.id, amount: "5.00", requestKey: randomUUID(), wordingVersion: TIP_WORDING_VERSION, now: new Date() });
+    await S.payNow({ paymentId: tip.paymentId, contributorId: ben.id });
+    await stripe().paymentIntents.confirm((await contributionPayment(tip.paymentId)).stripePaymentIntentId!, { payment_method: "pm_card_visa", return_url: RETURN });
+    await C.syncPayment(tip.paymentId, new Date());
+    await C.takePayment(tip.paymentId, (await contributionPayment(tip.paymentId)).takeAt ?? new Date());
+
+    // Maya now suggests an amount, so her project takes contributions; Ben starts one of $10.00 a month, the same way.
+    await changeSuggested({ hostId: maya.id, projectId: project.id, once: [], monthly: ["10"], now: new Date() });
+    const monthly = await S.startContribution({ contributorId: ben.id, projectId: project.id, kind: "monthly", amount: "10", requestKey: randomUUID(), agreed: true, wordingVersion: CONTRIBUTION_WORDING_VERSION, now: new Date() });
+    await S.payNow({ paymentId: monthly.paymentId, contributorId: ben.id });
+    await stripe().paymentIntents.confirm((await contributionPayment(monthly.paymentId)).stripePaymentIntentId!, { payment_method: "pm_card_visa", return_url: RETURN });
+    await C.syncPayment(monthly.paymentId, new Date());
+    await C.takePayment(monthly.paymentId, (await contributionPayment(monthly.paymentId)).takeAt ?? new Date());
+
+    const paidRows = [await contributionPayment(tip.paymentId), await contributionPayment(monthly.paymentId)];
+    check("Ben's tip and his contribution are paid: each was found paid by the website's own step, and its money taken", paidRows.every((row) => row.status === "taken"), paidRows.map((row) => row.status));
+    const shares = await db.select().from(schema.payments).where(inArray(schema.payments.contributionPaymentId, [tip.paymentId, monthly.paymentId]));
+    const expected = shares.reduce((sum, share) => sum + currentSplit(share).hostShareCents, 0);
+    check("each left Maya a share of her own", shares.length === 2 && expected > 0, `${shares.length} share(s), ${expected} cents`);
+    check("the emails those steps write are there: Maya is told of the tip, and Ben has his receipt for the contribution", (await emailTo(maya.email, "sent you a tip")) === 1 && (await emailTo(ben.email, "contribution to")) >= 1);
+
+    // Maya writes in her diary; half an hour later (pretended) the helper's own round tells her followers.
+    const post = await writePost({ hostId: maya.id, projectId: project.id, text: POST, links: [], now: new Date() });
+    const announced = await announcePosts(new Date(Date.now() + (EMAILS.postAfterMinutes + 1) * MINUTE), [post.id]);
+    check("the diary post was announced: Fay's email about it is there", announced === 1 && (await emailTo(fay.email, "wrote in their diary")) === 1, `${announced} email(s) written`);
+
+    // ------------------------------------------------------------------------
+    console.log("\n5. Silence on the phones, and the second reading, compared with the first field for field");
+    for (const [name, who] of people) check(`${name}'s phone was written nothing new`, (await noticesOf(who)) === noticesBefore.get(name), `${noticesBefore.get(name)} before, ${await noticesOf(who)} after`);
+    const second = await readAll();
+    const changed = compare(first, second, afresh);
+    const elsewhere = changed.filter((place) => !place.startsWith(`${EARNINGS} > `));
+    check("every answer is what it was: the same fields, numbers, counts, links and refusals (Maya's earnings apart)", elsewhere.length === 0, elsewhere);
+    check("a number made afresh still has its shape", shapesHold(second).length === 0, shapesHold(second));
+    check("Ben's own words are still there, unchanged", [`Ben: the conversation`, `Maya: the conversation`].every((key) => JSON.stringify(second.get(key)?.body ?? "").includes(BEN_WROTE)));
+
+    // The one difference that is allowed: Maya's earnings.
+    const earnedBefore = first.get(EARNINGS)?.body as AppEarnings | undefined;
+    const earnedAfter = second.get(EARNINGS)?.body as AppEarnings | undefined;
+    const total = (page: AppEarnings | undefined) => centsIn(flat(page?.box?.ready)) + centsIn(flat(page?.box?.waiting?.words));
+    const moved = changed.filter((place) => place.startsWith(`${EARNINGS} > `)).map((place) => place.split(" > ")[1]);
+    check("Maya's earnings did change (her money is counted in full)", moved.length > 0);
+    check("only her totals changed: what is ready, what is not ready yet, and the button that goes with them", moved.every((path) => /^(box\.(ready|waiting|collect|why)\b|none$)/.test(path)), moved);
+    check(`her totals grew by exactly Ben's two amounts (${expected} cents)`, total(earnedAfter) - total(earnedBefore) === expected, `${total(earnedBefore)} before, ${total(earnedAfter)} after`);
+    const earnedWords = JSON.stringify(earnedAfter ?? "");
+    check("the words that came with them say \"other earnings\"", /other earnings/i.test(earnedWords));
+    check("and nothing else: no word about a project, a contribution, a diary or a tip", !FORBIDDEN.test(earnedWords), earnedWords.match(new RegExp(`.{0,60}(${FORBIDDEN.source}).{0,60}`, "i"))?.[0]);
+
+    // What no answer of the second reading may hold, wherever it stands. (People's own words are theirs: the two
+    // conversations are looked at without Ben's sentence.)
+    const everything = [...second].map(([key, kept]) => [key, JSON.stringify(kept.body ?? "").split(BEN_WROTE).join("")] as const);
+    const marks = [PROJECT, POST, `POSTMARK${RUN}`, project.id, post.id, tip.contributionId, tip.paymentId, monthly.contributionId, monthly.paymentId, ...shares.map((share) => share.id)];
+    const carrying = everything.filter(([, text]) => marks.some((mark) => text.includes(mark))).map(([key]) => key);
+    check("no answer holds the project's name, the post, or the number of the tip, the contribution or their payments", carrying.length === 0, carrying);
+    const saying = everything.filter(([key, text]) => {
+      // The one allowed word: the yes-or-no "tips" among the switches of the opening answer, exactly that field.
+      const cleaned = key.endsWith(": start") ? text.replace(/"tips":(true|false)/, "") : text;
+      return FORBIDDEN.test(cleaned);
+    });
+    check("no answer says \"project\", \"contribut\", \"diary\" or \"tip\" (the switch named \"tips\" in the opening answer apart)", saying.length === 0, saying.map(([key, text]) => `${key}: ${text.match(new RegExp(`.{0,40}(${FORBIDDEN.source}).{0,40}`, "i"))?.[0]}`));
+    const opening = second.get("Ben: start")?.body as AppStart | undefined;
+    check("that switch is there, a plain no", opening?.switches.tips === false);
+
+    // ------------------------------------------------------------------------
+    console.log("\n6. The website's own tip switch, off and on, while the apps' tip switch is off");
+    await setSwitches({ tipsOff: true });
+    const whileOff = await readAll();
+    check("with tips switched off on the website, every answer is what it was", compare(second, whileOff, afresh).length === 0, compare(second, whileOff, afresh));
+    await setSwitches({ tipsOff: false });
+    const whileOn = await readAll();
+    check("and with tips switched on again", compare(second, whileOn, afresh).length === 0, compare(second, whileOn, afresh));
+    for (const [name, who] of people) check(`${name}'s phone was still written nothing new`, (await noticesOf(who)) === noticesBefore.get(name));
+
+    // ------------------------------------------------------------------------
+    console.log("\nNot played here. Each of these is proven by its own script; the guard is whole only when they are green on the same code:");
+    for (const [what, where] of PROVEN_ELSEWHERE) console.log(`   - ${what}\n       npx tsx scripts/<name>.ts for: ${where}`);
+    const changes = APP_OPERATIONS.filter((operation) => operation.does === "change");
+    console.log(`   - the ${changes.length} operations that change something, each by the script the list names: ${[...new Set(changes.map((operation) => operation.playedBy))].sort().join(", ")}`);
+  } finally {
+    clearInterval(beating);
+    // The founder's switches go back first, whatever becomes of the rest.
+    await switchesBack().catch(() => {
+      failures++;
+      console.log(" FAIL  could not put the founder's switches back as they were");
+    });
+    // Whatever could not be removed is said, counts as a failure of the check, and the rest is still removed.
+    const quietly = async (what: Promise<unknown>) =>
+      what.catch((error: Error) => {
+        failures++;
+        console.log(` FAIL  could not remove something of this run: ${error.message.slice(0, 120)}`);
+      });
+    // An account of this run that was made but never noted (its confirmation email did not come, say) is removed too.
+    for (const lost of await db.select({ id: schema.user.id }).from(schema.user).where(like(schema.user.email, `appsweep-${RUN}-%`))) if (!made.includes(lost.id)) made.push(lost.id);
+    const ids = made.length ? made : ["-"];
+    const some = (rows: string[]) => (rows.length ? rows : [randomUUID()]);
+    const callIds = some((await db.select({ id: schema.calls.id }).from(schema.calls).where(or(inArray(schema.calls.hostId, ids), inArray(schema.calls.customerId, ids)))).map((row) => row.id));
+    const bookingIds = some((await db.select({ id: schema.bookings.id }).from(schema.bookings).where(or(inArray(schema.bookings.hostId, ids), inArray(schema.bookings.customerId, ids)))).map((row) => row.id));
+    const contributionIds = some((await db.select({ id: schema.contributions.id }).from(schema.contributions).where(or(inArray(schema.contributions.hostId, ids), inArray(schema.contributions.contributorId, ids)))).map((row) => row.id));
+    const theirPays = await db.select().from(pays).where(inArray(pays.contributionId, contributionIds));
+    const cpIds = some(theirPays.map((row) => row.id));
+    const membershipIds = some((await db.select({ id: schema.memberships.id }).from(schema.memberships).where(or(inArray(schema.memberships.hostId, ids), inArray(schema.memberships.customerId, ids)))).map((row) => row.id));
+    const theirMonths = await db.select().from(months).where(inArray(months.membershipId, membershipIds));
+    const monthIds = some(theirMonths.map((row) => row.id));
+    const shares = await db.select({ id: schema.payments.id, intent: schema.payments.stripePaymentIntentId, status: schema.payments.status }).from(schema.payments).where(or(inArray(schema.payments.callId, callIds), inArray(schema.payments.contributionPaymentId, cpIds), inArray(schema.payments.monthId, monthIds)));
+    const paymentIds = some(shares.map((row) => row.id));
+    const projectIds = some((await db.select({ id: schema.projects.id }).from(schema.projects).where(inArray(schema.projects.hostId, ids))).map((row) => row.id));
+    const conversationIds = some((await db.select({ id: schema.conversations.id }).from(schema.conversations).where(or(inArray(schema.conversations.hostId, ids), inArray(schema.conversations.customerId, ids)))).map((row) => row.id));
+    // Nothing of this run stays held on a test card. (What was taken stays taken, in test money.)
+    for (const payment of theirPays) if (payment.stripePaymentIntentId && (payment.status === "to_pay" || payment.status === "held")) await stripe().paymentIntents.cancel(payment.stripePaymentIntentId).catch(() => undefined);
+    for (const month of theirMonths) if (month.stripePaymentIntentId && (month.status === "to_pay" || month.status === "held")) await stripe().paymentIntents.cancel(month.stripePaymentIntentId).catch(() => undefined);
+    for (const share of shares) if (share.intent && (share.status === "awaiting_payment" || share.status === "held")) await stripe().paymentIntents.cancel(share.intent).catch(() => undefined);
+    const steps: Array<() => Promise<unknown>> = [
+      () => db.delete(schema.phoneNotices).where(inArray(schema.phoneNotices.userId, ids)),
+      () => db.delete(schema.appPhones).where(inArray(schema.appPhones.userId, ids)),
+      async () => {
+        for (const owed of await db.select({ id: schema.hostDebts.id }).from(schema.hostDebts).where(inArray(schema.hostDebts.hostId, ids))) await db.delete(schema.emailOutbox).where(like(schema.emailOutbox.dedupeKey, `takeback:${owed.id}:%`));
+      },
+      () => db.delete(schema.hostDebts).where(inArray(schema.hostDebts.hostId, ids)),
+      () => db.delete(schema.disputes).where(or(inArray(schema.disputes.hostId, ids), inArray(schema.disputes.customerId, ids))),
+      () => db.delete(schema.refunds).where(inArray(schema.refunds.paymentId, paymentIds)),
+      () => db.delete(schema.refundRequests).where(inArray(schema.refundRequests.callId, callIds)),
+      () => db.delete(schema.membershipRefunds).where(inArray(schema.membershipRefunds.monthId, monthIds)),
+      () => db.delete(schema.ledgerEntries).where(or(inArray(schema.ledgerEntries.paymentId, paymentIds), inArray(schema.ledgerEntries.contributionPaymentId, cpIds), inArray(schema.ledgerEntries.monthId, monthIds))),
+      () => db.delete(schema.moneyOperations).where(or(inArray(schema.moneyOperations.paymentId, paymentIds), inArray(schema.moneyOperations.contributionPaymentId, cpIds), inArray(schema.moneyOperations.monthId, monthIds))),
+      () => db.delete(schema.payments).where(inArray(schema.payments.id, paymentIds)),
+      () => db.delete(schema.contributionRefunds).where(inArray(schema.contributionRefunds.contributionPaymentId, cpIds)),
+      () => db.delete(pays).where(inArray(pays.id, cpIds)),
+      () => db.delete(schema.contributionCards).where(inArray(schema.contributionCards.contributionId, contributionIds)),
+      () => db.delete(schema.contributionAgreements).where(inArray(schema.contributionAgreements.contributionId, contributionIds)),
+      () => db.delete(schema.contributions).where(inArray(schema.contributions.id, contributionIds)),
+      () => db.delete(schema.projectPosts).where(inArray(schema.projectPosts.projectId, projectIds)),
+      () => db.delete(schema.projects).where(inArray(schema.projects.id, projectIds)),
+      () => db.delete(schema.conversationMessages).where(inArray(schema.conversationMessages.conversationId, conversationIds)),
+      () => db.delete(schema.conversations).where(inArray(schema.conversations.id, conversationIds)),
+      () => db.delete(schema.follows).where(or(inArray(schema.follows.followerId, ids), inArray(schema.follows.hostId, ids))),
+      () => db.delete(schema.busyEntries).where(inArray(schema.busyEntries.bookingId, bookingIds)),
+      () => db.delete(schema.bookingCards).where(inArray(schema.bookingCards.bookingId, bookingIds)),
+      () => db.delete(schema.bookings).where(inArray(schema.bookings.id, bookingIds)),
+      () => db.delete(schema.attendanceEvents).where(inArray(schema.attendanceEvents.callId, callIds)),
+      () => db.delete(schema.calls).where(inArray(schema.calls.id, callIds)),
+      () => db.update(schema.memberships).set({ currentMonthId: null, agreementId: null, offerMonthId: null, fourteenAskedAt: null, fourteenMonthId: null }).where(inArray(schema.memberships.id, membershipIds)),
+      () => db.delete(months).where(inArray(months.id, monthIds)),
+      () => db.delete(schema.membershipCards).where(inArray(schema.membershipCards.membershipId, membershipIds)),
+      () => db.delete(schema.membershipAgreements).where(inArray(schema.membershipAgreements.membershipId, membershipIds)),
+      () => db.delete(schema.membershipInvitations).where(inArray(schema.membershipInvitations.membershipId, membershipIds)),
+      () => db.delete(schema.memberships).where(inArray(schema.memberships.id, membershipIds)),
+      () => db.delete(schema.spentRequestKeys).where(inArray(schema.spentRequestKeys.customerId, ids)),
+      async () => {
+        for (const one of await db.select().from(schema.stripeCustomers).where(inArray(schema.stripeCustomers.userId, ids))) {
+          const removed = await stripe()
+            .customers.del(one.stripeCustomerId)
+            .then(() => true)
+            .catch((error: { code?: string }) => error?.code === "resource_missing");
+          if (!removed) check(`the test customer ${one.stripeCustomerId} was removed at Stripe`, false, "remove it by hand in Stripe's test dashboard");
+        }
+      },
+      () => db.delete(schema.stripeCustomers).where(inArray(schema.stripeCustomers.userId, ids)),
+      () => db.delete(schema.messages).where(inArray(schema.messages.userId, ids)),
+      () => db.delete(schema.hostPhotos).where(inArray(schema.hostPhotos.userId, ids)),
+      () => db.delete(schema.membershipOffers).where(inArray(schema.membershipOffers.hostId, ids)),
+      () => db.delete(schema.weeklyHours).where(inArray(schema.weeklyHours.hostId, ids)),
+      () => db.delete(schema.hostCalendars).where(inArray(schema.hostCalendars.userId, ids)),
+      () => db.delete(schema.hostSettings).where(inArray(schema.hostSettings.userId, ids)),
+      () => db.delete(schema.hostProfiles).where(inArray(schema.hostProfiles.userId, ids)),
+      () => db.delete(schema.emailOutbox).where(like(schema.emailOutbox.to, `appsweep-${RUN}-%`)),
+      () => db.delete(schema.user).where(inArray(schema.user.id, ids)),
+    ];
+    // A step that fails is a failed check: what it should have removed may still be there.
+    for (const step of steps) await quietly(step());
+    await db.delete(schema.rateLimit);
+  }
+
+  console.log(failures === 0 ? "\nAll checks passed." : `\n${failures} check(s) FAILED.`);
+  process.exit(failures === 0 ? 0 : 1);
+}
+
+main().catch((error) => {
+  // Only the error's own words: an error from Stripe can carry a whole payment with it, and that must not be printed.
+  console.error(error instanceof Error ? `${error.name}: ${error.message}` : "The script stopped on something that is not an error.");
+  process.exit(1);
+});

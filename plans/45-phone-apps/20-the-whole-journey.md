@@ -847,3 +847,56 @@ Each point is taken with the smallest change that makes the step prove what it s
    membership's month in every position of the switch (section 1 and step 19).
 
 **Not taken as Astra wrote it:** only answer 7, for the reason given in decision 7.
+
+## As built: the code (30 November 2026)
+
+What section 2 names is built, except the walk and what waits for parts 19 to 19c. **The new
+check script was written and type-checked, and has not been run yet:** it needs the checking
+database, the running website and the Stripe test key, which the reviewer has. Its first run,
+and what it finds, is written here afterwards, with "On the phones".
+
+**The files.**
+
+- `src/lib/app-door/addresses.ts` (new): the list of the 77 operations, 39 that read and 38
+  that change something. `addresses.test.ts` (new) holds it against the folder, both ways
+  round, and checks that every reader and every named script exists. It runs on GitHub.
+- `scripts/app-sweep-check.ts` (new): the sweep, as section 2 describes it.
+- `mobile/README.md`: "An answer may only grow"; "The iPhone", put right; "Known limits".
+- `README.md`: the app's check scripts, and when the sweep is run.
+- `docs/module-record.md`: one section for parts 09a to 20.
+- `plans/45-phone-apps-the-build.md`: two notes (the iPhone app is built; where the founder's
+  list is kept).
+
+**Where the code differs from section 2, and why.**
+
+1. *The phones are registered through the app's own address,* inside each person's own
+   sign-in, not with `phone-probe`. One read, "a touched notification", only answers the
+   phone of the sign-in that asks, and a probe's phone belongs to a made-up sign-in.
+2. *A control reading.* Section 2 names two things that may differ by themselves (a number
+   made afresh, a moment that moves). The script finds them itself: it reads everything
+   twice with nothing in between, prints each place that differs, and leaves those places
+   out afterwards (a number among them must keep its shape). The lists of open times and
+   the server's clock are left out by name, because they can move later in the run too.
+3. *The frozen readers go to `mobile/src/oldest-copy/`,* not `mobile/oldest-copy/`. A few
+   readers find shared files of the server by a path that counts folders upwards, so the
+   copy must sit at the same depth as `mobile/src/lib/`.
+4. *The secure store (leftover 3).* Looked at on 30 November: 58.0.3, the version in use,
+   is the newest its makers have published. So there is no fix to take, and the limit is
+   written into `mobile/README.md` under "Known limits".
+5. *The website's tip switch is turned off and then on again,* and everything is read after
+   each turn: two readings, both equal to the second.
+
+**What the script's first run may still have to settle.** Each read needs a working example,
+and the examples were written from the other parts' scripts without a database to try them
+on. If one of them is not answered for real, the script says which read, and what each of
+the three people was answered. The likeliest to need a correction: "asking Maya for a call
+now" (she is marked "available now" by a row written for the run), the connection record,
+and the change to her membership.
+
+**Checked:** `npx next typegen`, `npx tsc --noEmit`, `npx eslint` on the new files, and
+`npx vitest run` (100 files, 1,492 tests) all pass; in `mobile/`: `npx tsc --noEmit`,
+`npx expo lint` and `npm test` (327 tests) pass.
+
+**Not built, on purpose:** the lines that wait for parts 19 to 19c (their two operations in
+the list, their switch, their paragraph in the record). Nothing on the server and nothing in
+the app was changed.
