@@ -2170,7 +2170,7 @@ async function main() {
         Object.keys(peopleSteps).join() === "POST" &&
         !/export async function (GET|PUT|PATCH|DELETE)\(/.test(inviteRoutes[0].text) &&
         inOrder('const inviting = step === "invite" || step === "take-back";', 'await appRequest(request, inviting ? "active" : "member")', 'if (inviting && !mayInApp(position, "host_sell")) return refuse("switched_off");', "contactByKey(me.id, key, now)", wasHerCustomer) &&
-        [/\bsaveHostNote\(\{ hostId: me\.id, customerId: contact\.userId,/, /\binvite\(\{ hostId: me\.id, customerId: contact\.userId, now \}\)/, /\bopenInvitationByMark\(me\.id, contact\.userId,/, /\btakeBackInvitation\(\{ hostId: me\.id, membershipId, now \}\)/].every((call) => inOrder(wasHerCustomer, call)) &&
+        [/\bsaveHostNote\(\{ hostId: me\.id, customerId: contact\.userId,/, /\binvite\(\{ hostId: me\.id, customerId: contact\.userId, now \}\)/, /\bopenInvitationByMark\(me\.id, contact\.userId,/, /\btakeBackInvitation\(\{ hostId: me\.id, membershipId, inviteId, now \}\)/].every((call) => inOrder(wasHerCustomer, call)) &&
         inOrder(/\bopenInvitationByMark\(/, /\btakeBackInvitation\(/) &&
         !/sent\.hostId|hostId: (sent|given)|get\("hostId"\)/.test(inviteRoutes[0].text),
       { routes: inviteRoutes.map((file) => file.path), steps: Object.keys(peopleSteps) },

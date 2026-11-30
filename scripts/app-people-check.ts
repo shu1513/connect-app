@@ -154,11 +154,12 @@ async function main() {
   const up = await asBrowser("/login").catch(() => null);
   if (!up || up.status !== 200) throw new Error(`The app is not running at ${BASE}. Start it first.`);
   await db.delete(schema.rateLimit);
-  const { appEmailNote, CONTACTS_WORDS, FOLLOWING_WORDS } = await import("../src/lib/people/people-words");
+  const { appEmailNote, CONTACTS_WORDS, FOLLOWING_WORDS, HOUR_NAMES } = await import("../src/lib/people/people-words");
+  const { followEmailsOn } = await import("../src/lib/follows/rules");
   const { WAITING_WORDS } = await import("../src/lib/booking/waiting-words");
   const { hasAskedHost } = await import("../src/lib/people/contacts");
   const { followedHosts } = await import("../src/lib/follows/follows");
-  const { endInvitation } = await import("../src/lib/membership/join");
+  const { endInvitation, takeBackInvitation } = await import("../src/lib/membership/join");
   const { lockCalendar, lockMembership } = await import("../src/lib/membership/locks");
   const { setSwitches, switches } = await import("../src/lib/safety/switches");
 
@@ -253,8 +254,11 @@ async function main() {
   const noteOf = async (hostId: string, customerId: string) => (await db.select().from(schema.hostNotes).where(and(eq(schema.hostNotes.hostId, hostId), eq(schema.hostNotes.customerId, customerId))))[0]?.text ?? null;
   const followOf = async (followerId: string, hostId: string) => (await db.select().from(schema.follows).where(and(eq(schema.follows.followerId, followerId), eq(schema.follows.hostId, hostId))))[0];
   const linksOf = async (hostId: string, customerId: string) => db.select().from(schema.memberships).where(and(eq(schema.memberships.hostId, hostId), eq(schema.memberships.customerId, customerId))).orderBy(schema.memberships.createdAt);
-  const setPaused = async (who: Person, paused: boolean) => db.update(schema.user).set(paused ? { pausedAt: new Date(), pausedReason: "paused by the check script" } : { pausedAt: null, pausedReason: null }).where(eq(schema.user.id, who.id));
-  const NOTE = `Likes mornings, said run ${RUN}.`;
+  /** What a person at Connect typed when pausing an account: never sent to the app. */
+  const PAUSE_REASON = `Paused by the check script, reason ${RUN}`;
+  const setPaused = async (who: Person, paused: boolean) => db.update(schema.user).set(paused ? { pausedAt: new Date(), pausedReason: PAUSE_REASON } : { pausedAt: null, pausedReason: null }).where(eq(schema.user.id, who.id));
+  // Her note is hers: it may hold the word "tip" and an address she typed. Only what the server writes itself is looked through for such words.
+  const NOTE = `Likes mornings, said run ${RUN}. Left a tip once. Writes from ben-${RUN}@example.test.`;
   const PROJECT = `Album ${RUN}`;
   const POST = `An entry ${RUN} about the album`;
 
@@ -296,20 +300,16 @@ async function main() {
       { followerId: ben.id, hostId: olga.id, how: "self" },
       { followerId: ben.id, hostId: hilda.id, how: "self" },
       { followerId: ben.id, hostId: clara.id, how: "self" },
+      // Olga follows Maya too: a second follower of the same host.
+      { followerId: olga.id, hostId: maya.id, how: "self" },
     ]);
     await db.update(schema.user).set({ closedAt: now }).where(eq(schema.user.id, clara.id));
-    // Maya runs a project with a diary; Ben gave to it and tipped her after their last call (records only, no payment).
-    const [project] = await db.insert(schema.projects).values({ hostId: maya.id, name: PROJECT, startedAt: new Date(now.getTime() - 30 * DAY) }).returning();
-    await db.insert(schema.projectPosts).values({ projectId: project.id, text: POST, createdAt: now, updatedAt: now });
-    const given = { hostId: maya.id, contributorId: ben.id, amountCents: 500, status: "ended", endedAt: now, endedHow: "paid" };
-    await db.insert(schema.contributions).values({ ...given, kind: "once", projectId: project.id, requestKey: randomUUID() });
-    await db.insert(schema.contributions).values({ ...given, kind: "tip", callId: lastWithBen.id, tipCents: 454, requestKey: randomUUID() });
 
     // ----------------------------------------------------------------------
     console.log("\n1. Who the seven addresses are for");
     const seven: Array<[string, unknown?]> = [[C], [`${C}/x/note`, {}], [`${C}/x/invite`, {}], [`${C}/x/take-back`, {}], [F], [`${F}/x/unfollow`, {}], [`${F}/x/choices`, {}]];
     check("nobody signed in is refused at each of the seven", (await Promise.all(seven.map(async ([path, body]) => refusal(await asApp(path, { body }))))).every((code) => code === "not_signed_in"));
-    check("a browser is refused at each of them, signed in or not", (await Promise.all(seven.map(async ([path, body]) => refusal(await asBrowser(path, { body, jar: ben.jar }))))).every((code) => code === "not_the_app"));
+    check("a browser is refused at each of them, signed in or not", (await Promise.all(seven.flatMap(([path, body]) => [asBrowser(path, { body, jar: ben.jar }), asBrowser(path, { body })]))).every((reply) => refusal(reply) === "not_the_app"));
     check("a step that does not exist is not found, on both lists", refusal(await press(maya, C, "x", "anything")) === "not_found" && refusal(await press(ben, F, "x", "anything")) === "not_found");
     check("a mark that is nobody's is not found, for every step", (await Promise.all([press(maya, C, "nobody", "note", { text: "x", shown: null }), press(maya, C, "nobody", "invite"), press(maya, C, "nobody", "take-back", { invitation: "x" }), press(ben, F, "nobody", "unfollow"), press(ben, F, "nobody", "choices", { tellOnline: false })])).every((reply) => refusal(reply) === "not_found"));
 
@@ -332,7 +332,22 @@ async function main() {
     check("she is offered to invite Ben, and reads that Mona is a member of hers", benForMaya?.invite === CONTACTS_WORDS.invite(ben.name) && benForMaya.membership === null && words(personOn(mayas, mona.name)?.membership?.words) === CONTACTS_WORDS.member && personOn(mayas, mona.name)?.invite === null);
     const sams = (await contacts(sam)).body;
     check("someone who has talked to nobody reads the website's sentence, and an empty list", sams?.none === CONTACTS_WORDS.none && sams.people.length === 0);
-    check("a tip and a contribution put nobody on a list and change no number", bens?.people.length === 2 && words(personOn(bens, olga.displayName)?.calls).startsWith("1 call, the last on ["));
+    // Maya runs a project with a diary. Ben gave to it and tipped her after their last call. Sam, who has never had a call
+    // with her, gave to it too. (Records only, no payment.) The three lists are read before and after.
+    const listed = (page: AppContacts | null) => (page === null ? "not read" : page.people.map((one) => `${one.name}: ${words(one.calls)}`).join(" | "));
+    const beforeGiving = [listed(mayas), listed(bens), listed(sams)];
+    const [project] = await db.insert(schema.projects).values({ hostId: maya.id, name: PROJECT, startedAt: new Date(now.getTime() - 30 * DAY) }).returning();
+    await db.insert(schema.projectPosts).values({ projectId: project.id, text: POST, createdAt: now, updatedAt: now });
+    const given = { hostId: maya.id, amountCents: 500, status: "ended", endedAt: now, endedHow: "paid" };
+    await db.insert(schema.contributions).values({ ...given, contributorId: ben.id, kind: "once", projectId: project.id, requestKey: randomUUID() });
+    await db.insert(schema.contributions).values({ ...given, contributorId: ben.id, kind: "tip", callId: lastWithBen.id, tipCents: 454, requestKey: randomUUID() });
+    await db.insert(schema.contributions).values({ ...given, contributorId: sam.id, kind: "once", projectId: project.id, requestKey: randomUUID() });
+    const afterGiving = [listed((await contacts(maya)).body), listed((await contacts(ben)).body), listed((await contacts(sam)).body)];
+    check(
+      "a tip and a contribution put nobody on a list and change no number and no date: not for Ben, who gave after their calls, and not for Sam, who gave and never had a call with her",
+      !beforeGiving.includes("not read") && JSON.stringify(afterGiving) === JSON.stringify(beforeGiving) && afterGiving[2] === "" && !afterGiving[0].includes(sam.name) && afterGiving[0].includes(`${ben.name}: 2 calls, the last on [${lastWithBen.startsAt.toISOString()}]`),
+      `${beforeGiving.join(" / ")} -> ${afterGiving.join(" / ")}`,
+    );
 
     // ----------------------------------------------------------------------
     console.log("\n3. A host's note");
@@ -340,8 +355,10 @@ async function main() {
     const mayaKey = mayaForBen?.key ?? "none";
     const saved = await press(maya, C, benKey, "note", { text: NOTE, shown: null });
     check("she saves a note, and is told so", saved.status === 200 && keys(saved.json) === "text,words" && (saved.json as AppNoteSaved).text === NOTE && (saved.json as AppNoteSaved).words === WAITING_WORDS.noteSaved && (await noteOf(maya.id, ben.id)) === NOTE, `${saved.status} ${saved.text.slice(0, 120)}`);
-    check("it is read back in her list", personOn((await contacts(maya)).body, ben.name)?.note?.text === NOTE);
-    check("and it is in nobody else's: not in Ben's, not in another host's who has also had him as a customer", !(await contacts(ben)).reply.text.includes(NOTE) && !(await contacts(olga)).reply.text.includes(NOTE));
+    check("it is read back in her list to the letter, the word \"tip\" and the address she typed included", personOn((await contacts(maya)).body, ben.name)?.note?.text === NOTE);
+    const bensAfterNote = await contacts(ben);
+    const olgasAfterNote = await contacts(olga);
+    check("and it is in nobody else's: Ben's list and the list of another host who has also had him as a customer are both read, and neither holds it", personOn(bensAfterNote.body, maya.displayName) !== null && personOn(olgasAfterNote.body, ben.name) !== null && !bensAfterNote.reply.text.includes(NOTE) && !olgasAfterNote.reply.text.includes(NOTE));
     const changed = await press(maya, C, benKey, "note", { text: `${NOTE} And evenings.`, shown: NOTE });
     check("she changes it", changed.status === 200 && (changed.json as AppNoteSaved).text === `${NOTE} And evenings.`);
     const older = await press(maya, C, benKey, "note", { text: "From an older copy.", shown: NOTE });
@@ -377,6 +394,8 @@ async function main() {
       check(`apps' switch "${position}": inviting and taking back are refused as "switched off", for a mark that is nobody's too, and nothing is written`, (await Promise.all([press(maya, C, benKey, "invite"), press(maya, C, benKey, "take-back", { invitation: "x" }), press(maya, C, "nobody", "invite")])).every((reply) => refusal(reply) === "switched_off") && (await linksOf(maya.id, ben.id)).length === 0);
     }
     await setSwitches({ appMemberships: "on" });
+    /** Whether the part that really invites was run: then there are invitations whose ids are looked for at the end. */
+    let invitesTried = false;
     if (!process.env.STRIPE_SECRET_KEY?.startsWith("sk_test_")) console.log("  SKIPPED: inviting needs Stripe set up for the app (a test key), and none is set here");
     else {
       await db.update(schema.membershipOffers).set({ on: false }).where(eq(schema.membershipOffers.hostId, maya.id));
@@ -428,6 +447,14 @@ async function main() {
       const staleSameRow = await press(maya, C, emmaKey, "take-back", { invitation: oneMark });
       check("invited again in the same row: the mark is another one all the same, and the older button takes nothing back", emmasRows.length === 1 && emmasRows[0].id === emmasRow.id && emmasRows[0].status === "invited" && emmasRows[0].inviteId !== emmasRow.inviteId && oneMark !== "none" && twoMark !== "none" && twoMark !== oneMark && sentence(staleSameRow) === CONTACTS_WORDS.invitationNotOpen && (await linksOf(maya.id, emma.id))[0].status === "invited", `${one.status} ${two.status} ${sentence(staleSameRow)}`);
 
+      // The taking back itself looks once more, with the row locked: handed the first invitation's id for this row (as when a
+      // newer invitation takes its place while the phone's request waits), it refuses and the newer one stays open.
+      const replaced = await takeBackInvitation({ hostId: maya.id, membershipId: emmasRow.id, inviteId: emmasRow.inviteId, now: new Date() }).then(
+        () => "taken back",
+        (error: Error) => error.message,
+      );
+      check("the taking back itself refuses an invitation that was replaced in its row, and the newer one stays open", replaced === CONTACTS_WORDS.invitationNotOpen && (await linksOf(maya.id, emma.id))[0].status === "invited", replaced);
+
       // An open invitation, in the two other positions of the apps' switch, and for a paused host.
       for (const position of ["use_only", "off"] as const) {
         await setSwitches({ appMemberships: position });
@@ -443,10 +470,7 @@ async function main() {
       const emmaTaken = await press(maya, C, emmaKey, "take-back", { invitation: twoMark });
       check("with the switch on and her account not paused, the newest button takes it back", (emmaTaken.json as AppContacts | null)?.said === CONTACTS_WORDS.takenBack && (await linksOf(maya.id, emma.id))[0].status === "ended", `${emmaTaken.status}`);
 
-      const rows = await db.select({ id: schema.memberships.id, inviteId: schema.memberships.inviteId }).from(schema.memberships).where(eq(schema.memberships.hostId, maya.id));
-      const invitations = await db.select({ inviteId: schema.membershipInvitations.inviteId }).from(schema.membershipInvitations).where(eq(schema.membershipInvitations.hostId, maya.id));
-      const all = answered.map((one) => one.text).join("\n");
-      check("no answer holds a membership's id or an invitation's id", rows.length >= 4 && invitations.length === 4 && rows.every((row) => !all.includes(row.id)) && invitations.every((row) => !all.includes(row.inviteId)), `${rows.length} ${invitations.length}`);
+      invitesTried = true;
     }
 
     // ----------------------------------------------------------------------
@@ -464,8 +488,9 @@ async function main() {
     const [coming] = await db.insert(schema.calls).values({ hostId: maya.id, customerId: ben.id, startsAt: nextStart, endsAt: new Date(nextStart.getTime() + 30 * MINUTE), roomName: `apppeople-${randomUUID()}`, pricePer15Cents: 0, freeCancelMinutes: 0 }).returning();
     const namesOf = (page: AppFollowing | null) => (page?.hosts ?? []).map((host) => host.name).join(" | ");
     const list = await bensList();
-    const emailsOn = list?.emails != null;
-    console.log(`  (emails to followers are switched ${emailsOn ? "ON" : "OFF"} for the whole site here)`);
+    // Whether emails to followers are on for the whole site is read from the setting itself (the postal address), not from the answer under test.
+    const emailsOn = followEmailsOn();
+    check(`emails to followers are switched ${emailsOn ? "ON" : "OFF"} for the whole site here, and the list agrees: for the list and for every host`, list !== null && (list.emails !== null) === emailsOn && list.hosts.every((host) => (host.emails !== null) === emailsOn));
     check("the list has its title, its intro, how often to ask again, and the words of its buttons", keys(list) === "emails,hosts,intro,labels,none,refreshSeconds,said,title" && list?.title === FOLLOWING_WORDS.title && list.intro === FOLLOWING_WORDS.intro && list.none === null && list.said === null && list.refreshSeconds === 60 && JSON.stringify(list.labels) === JSON.stringify({ available: FOLLOWING_WORDS.available, callNow: FOLLOWING_WORDS.callNow, unfollow: FOLLOWING_WORDS.unfollow, contacts: FOLLOWING_WORDS.toContacts }));
     check("each host is sent with exactly these parts", list !== null && list.hosts.every((host) => keys(host) === "available,emails,handle,key,name,nextCall,notTaking"), list?.hosts.map(keys).join(" | "));
     check("in the website's order: available now first, then a call coming up, then the rest; a host with a closed account is not listed", namesOf(list) === [olga.displayName, maya.displayName, hilda.displayName].join(" | "), namesOf(list));
@@ -478,6 +503,9 @@ async function main() {
     const samsList = (await following(sam)).body;
     check("someone who follows nobody reads the website's sentence, with the way to find a host, and no email part", samsList?.none?.words === FOLLOWING_WORDS.none && samsList.none.find === FOLLOWING_WORDS.findHost && samsList.hosts.length === 0 && samsList.emails === null);
     check("another person cannot use Ben's mark for Maya", refusal(await press(sam, F, mayaShown?.key ?? "none", "unfollow")) === "not_found" && refusal(await press(maya, F, mayaShown?.key ?? "none", "choices", { tellOnline: false })) === "not_found" && (await followOf(ben.id, maya.id)).unfollowedAt === null);
+    const olgasMaya = hostOn((await following(olga)).body, maya.displayName);
+    const usedByOlga = [await press(olga, F, mayaShown?.key ?? "none", "unfollow"), await press(olga, F, mayaShown?.key ?? "none", "choices", { tellOnline: false })];
+    check("another follower of Maya is sent her own mark for her, and cannot use Ben's: both still follow her", olgasMaya !== null && mayaShown !== null && olgasMaya.key !== mayaShown.key && usedByOlga.every((reply) => refusal(reply) === "not_found") && (await followOf(ben.id, maya.id)).unfollowedAt === null && (await followOf(olga.id, maya.id)).unfollowedAt === null);
     await setSwitches({ appAvailableNow: false });
     const noNow = await bensList();
     check("with \"available now\" switched off for the apps nobody is shown as available, and the order follows what is shown", noNow !== null && noNow.hosts.every((host) => !host.available) && namesOf(noNow) === [maya.displayName, hilda.displayName, olga.displayName].join(" | "), namesOf(noNow));
@@ -491,7 +519,9 @@ async function main() {
     const stillOnSite = (await followedHosts(ben.id, new Date())).find((host) => host.hostId === maya.id);
     check("Maya has blocked Ben: he still follows her, as before, and the website's own reading still holds the call", hostOn(blocked, maya.displayName) !== null && stillOnSite?.nextCall?.id === coming.id);
     check("the app is sent no next call with her, and she is in the list where a host with nothing coming up stands", hostOn(blocked, maya.displayName)?.nextCall === null && hostOn(blocked, maya.displayName)?.available === false && !JSON.stringify(blocked).includes(coming.id) && namesOf(blocked) === [olga.displayName, hilda.displayName, maya.displayName].join(" | "), namesOf(blocked));
-    check("and each is off the other's list of people, as on the website", personOn((await contacts(ben)).body, maya.displayName) === null && personOn((await contacts(maya)).body, ben.name) === null && refusal(await press(maya, C, benKey, "note", { text: "x", shown: NOTE })) === "not_found" && (await noteOf(maya.id, ben.id)) === NOTE);
+    const bensBlocked = (await contacts(ben)).body;
+    const mayasBlocked = (await contacts(maya)).body;
+    check("and each is off the other's list of people, as on the website (both lists were read, with the others still on them)", personOn(bensBlocked, olga.displayName) !== null && personOn(mayasBlocked, mona.name) !== null && personOn(bensBlocked, maya.displayName) === null && personOn(mayasBlocked, ben.name) === null && refusal(await press(maya, C, benKey, "note", { text: "x", shown: NOTE })) === "not_found" && (await noteOf(maya.id, ben.id)) === NOTE);
     await db.delete(schema.blocks).where(and(eq(schema.blocks.blockerId, maya.id), eq(schema.blocks.blockedId, ben.id)));
     await setPaused(maya, true);
     const hostPaused = await bensList();
@@ -524,14 +554,13 @@ async function main() {
       check(`hours with ${label} are refused in the website's sentence`, refusal(wrong) === "not_valid" && sentence(wrong) === FOLLOWING_WORDS.hoursWrong && (await followOf(ben.id, maya.id)).hoursFrom === null, sentence(wrong));
     }
     if (!emailsOn) {
-      check("emails are off for the whole site: the list has no email part, for the list or for any host", list?.emails === null && list.hosts.every((host) => host.emails === null));
       const off = await choose({ tellOnline: true, hours: { from: 540, to: 1020 } });
       const line = await followOf(ben.id, maya.id);
       check("saving a choice says so, and changes nothing: not the tick, not the hours, not the diary tick he made on the website", refusal(off) === "not_valid" && sentence(off) === "These emails are not available at the moment. Nothing was changed." && line.tellOnline === false && line.hoursFrom === null && line.tellPosts === true, sentence(off));
     } else {
       const part = list?.emails;
       check("the app's own sentence about how many emails there can be, with the website's two numbers and Ben's time zone", part?.note === appEmailNote("America/New_York") && part.note.includes("at most once in 20 hours") && part.note.includes("at most 5 emails") && part.accountOff === null, part?.note);
-      check("the words of the form, and the 24 hours by name", part?.online === FOLLOWING_WORDS.whenAvailable && part.between === FOLLOWING_WORDS.onlyBetween && part.and === FOLLOWING_WORDS.and && part.anyTime === FOLLOWING_WORDS.anyTime && part.save === FOLLOWING_WORDS.save && part.hours.length === 24 && JSON.stringify(part.hours[0]) === JSON.stringify({ value: 0, words: "12 am" }) && JSON.stringify(part.hours[23]) === JSON.stringify({ value: 1380, words: "11 pm" }));
+      check("the words of the form, and the 24 hours by name", part?.online === FOLLOWING_WORDS.whenAvailable && part.between === FOLLOWING_WORDS.onlyBetween && part.and === FOLLOWING_WORDS.and && part.anyTime === FOLLOWING_WORDS.anyTime && part.save === FOLLOWING_WORDS.save && part.hours.length === 24 && JSON.stringify(part.hours) === JSON.stringify(HOUR_NAMES.map(({ hour, label }) => ({ value: hour * 60, words: label }))) && part.hours[0].words === "12 am" && part.hours[13].words === "1 pm" && part.hours[23].words === "11 pm");
       check("each host has the tick and the hours as they stand, and nothing else of the line", keys(mayaShown?.emails) === "from,tellOnline,title,to" && mayaShown?.emails?.title === FOLLOWING_WORDS.emailsAbout(maya.displayName) && mayaShown.emails.tellOnline === false && mayaShown.emails.from === null && hildaShown?.emails != null);
       const on = await choose({ tellOnline: true, hours: { from: 540, to: 1020 } });
       const onPage = on.status === 200 ? (on.json as AppFollowing) : null;
@@ -567,6 +596,8 @@ async function main() {
     const hiddenGone = await press(ben, F, hildaShown?.key ?? "none", "unfollow");
     await setPaused(ben, false);
     check("a paused Ben can stop following; the host whose page is hidden can be taken off the list by her mark", (hiddenGone.json as AppFollowing | null)?.said === FOLLOWING_WORDS.unfollowed && hostOn(hiddenGone.json as AppFollowing | null, hilda.displayName) === null && (await followOf(ben.id, hilda.id)).unfollowedAt !== null, `${hiddenGone.status}`);
+    // Both ticks and both hours are set (written straight into his line), so that each is seen to end with the follow.
+    await db.update(schema.follows).set({ tellOnline: true, tellPosts: true, hoursFrom: 540, hoursTo: 1020 }).where(and(eq(schema.follows.followerId, ben.id), eq(schema.follows.hostId, maya.id)));
     const gone = await press(ben, F, mayaFollowKey, "unfollow");
     const gonePage = gone.status === 200 ? (gone.json as AppFollowing) : null;
     const after = await followOf(ben.id, maya.id);
@@ -578,12 +609,18 @@ async function main() {
     // ----------------------------------------------------------------------
     console.log("\n10. What no answer holds");
     const all = answered.map((one) => one.text).join("\n");
+    // What the server wrote itself: every answer without the text of a note. (A note's text is the only part named "text"; Maya typed it, and it is looked at on its own below.)
+    const authored = answered.map((one) => (one.json === null ? one.text : JSON.stringify(one.json, (name, inner: unknown) => (name === "text" ? null : inner)))).join("\n");
     const people = await db.select({ id: schema.user.id, email: schema.user.email }).from(schema.user).where(inArray(schema.user.id, made));
     const names = [...new Set(answered.flatMap((one) => [...namesIn(one.json)]))];
     check("no part of any answer is named for a project, a diary, a post, a contribution or a tip", answered.length > 60 && !names.some((name) => /project|diary|post|contribut|tip/i.test(name)), names.filter((name) => /project|diary|post|contribut|tip/i.test(name)).join(","));
-    check("no answer, a refusal included, holds a word of them, the project's name or the diary's text", !/project|contribut|diary|\btips?\b/i.test(all) && !all.includes(PROJECT) && !all.includes(POST) && !all.includes("tellPosts"));
-    check("none holds an account id or an email address of anyone", people.length === made.length && !all.includes("example.test") && people.every((person) => !all.includes(person.id) && !all.includes(person.email)));
-    check("Maya's note is in her own answers and in nobody else's", answered.some((one) => one.who === maya.id && one.text.includes(NOTE)) && !answered.some((one) => one.who !== maya.id && one.text.includes(NOTE)));
+    check("no answer, a refusal included, holds a word of them, the project's name or the diary's text", !/project|contribut|diary|\btips?\b/i.test(authored) && !all.includes(PROJECT) && !all.includes(POST) && !all.includes("tellPosts"));
+    check("none holds an account id or an email address of anyone", people.length === made.length && !authored.includes("example.test") && people.every((person) => !all.includes(person.id) && !all.includes(person.email)));
+    const rows = await db.select({ id: schema.memberships.id }).from(schema.memberships).where(eq(schema.memberships.hostId, maya.id));
+    const invitations = await db.select({ inviteId: schema.membershipInvitations.inviteId }).from(schema.membershipInvitations).where(eq(schema.membershipInvitations.hostId, maya.id));
+    check("none holds a membership's id or an invitation's id (Mona's membership, and every invitation of this run)", rows.length >= (invitesTried ? 4 : 1) && invitations.length === (invitesTried ? 4 : 0) && rows.every((row) => !all.includes(row.id)) && invitations.every((row) => !all.includes(row.inviteId)), `${rows.length} ${invitations.length}`);
+    check("none holds what a person at Connect typed when pausing an account", !all.includes(PAUSE_REASON) && !all.includes(`reason ${RUN}`) && !/paused by the check script/i.test(all));
+    check("Maya's note, with the word and the address she typed, is in her own answers and in nobody else's", answered.some((one) => one.who === maya.id && one.text.includes(NOTE)) && !answered.some((one) => one.who !== maya.id && (one.text.includes(NOTE) || one.text.includes(`ben-${RUN}@example.test`))));
   } finally {
     await switchesBack().catch(() => {
       failures++;

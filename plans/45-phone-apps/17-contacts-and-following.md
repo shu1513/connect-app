@@ -1,7 +1,8 @@
 # Phone apps, part 17: contacts, invitations, and the Following page
 
-**Status:** built on 30 November 2026 (see "As built" at the end); the reviewer's run of the
-check script and the walk on the phones are still to come. Written 20 November 2026 by the
+**Status:** built on 30 November 2026 (see "As built" at the end), checked by the reviewer,
+walked on the Android test phone, and read by Astra, whose points are taken (the last
+section). Written 20 November 2026 by the
 builder alone. Part of plan 45. Astra checked it once ("ready with changes"); its points are
 worked in (the list is at the end). Brought up to date on 27 November 2026, after the website
 changed (that list is at the end too). The code-level plan and Astra's check of it are of
@@ -573,9 +574,88 @@ words or texts, no account id, no email address, no membership or invitation id,
 note in nobody's answers but hers. The part that invites needs a Stripe test key on the test
 website and is skipped without one.
 
-**Checked by the reviewer:** to be filled in by the reviewer (the number of checks of
-`app-people-check`, and that `follow-check`, `follow-emails-check`, `ratings-check`,
-`home-check`, `membership-journey-check`, `app-hosts-check`, `app-calendar-check`,
-`app-host-membership-check` and `membership-check` are green).
+**Checked by the reviewer (30 November 2026)**, before Astra's look at the code: all green.
+`app-people-check` 91 checks, `follow-check` 90, `follow-emails-check` 99, `app-hosts-check`
+74, `app-home-check` 90, `app-host-membership-check` 119, `membership-check` 555.
 
-**On the phones:** to be filled in by the reviewer (the walk of section 3).
+**On the phones (30 November 2026),** Android test phone as the test customer: "People you
+have talked to" lists the test host with "1 call, the last on …" and "Their page: book
+another call"; "Hosts you follow" empty with its sentence, then after "Follow" on her page:
+the host, "Your next call", her email choices and "Unfollow", which answered with the
+website's sentence.
+
+## Astra's look at the code (30 November 2026)
+
+Astra read the finished code and said **"ready with changes"**. It found the server sound:
+every list, note and follow is tied to the person who is signed in, the membership switch
+works in all three positions, nothing of a project, a diary, a contribution or a tip is in
+the answers, and the website reads and behaves as before. Four things had to be put right,
+and the check script had gaps.
+
+**Taken, the four that had to be put right**
+
+1. *A note could stay on the screen after the sign-in ran out.* Maya has her note about Ben
+   open. Her sign-in runs out. She presses "Invite" and the server says "Please log in." The
+   app then read the list again, and if the connection dropped at that moment, the old list
+   and the note stayed. Now such a refusal (the sign-in ran out, the email address or "18 and
+   terms" is to be done again, the app is too old) takes the list and every note off the
+   screen at once, on both screens and also when it is the note's own "Save" that meets it;
+   an answer still on its way no longer counts. A plain refusal ("that could not be used")
+   still leaves what she typed.
+2. *A lost answer could invite Ben twice.* Maya presses "Invite". Connect saves it and emails
+   Ben, but the answer and the reading after it never reach her phone. The button was
+   usable again, and a second press would have replaced Ben's first invitation, made his
+   emailed link useless, and used up another of her three invitations to him in 30 days. Now,
+   when it is not known what a press did, "Invite" and "Take the invitation back" stay off
+   until the list has been read again (pulling the screen down does that).
+3. *"Take back" could end a newer invitation than the one Maya saw.* The button's mark was
+   compared before the server took its lock. If Maya's website replaced Ben's invitation in
+   that instant, the phone's press ended the new one. Now the taking back itself is handed
+   the invitation's own number and compares it with the row locked
+   (`takeBackInvitation`, a new optional `inviteId`). The website's form does not pass it and
+   is unchanged.
+4. *A withheld call could still be told from the order.* Ben follows Maya and Olga, and both
+   are shown as "Alex". Maya blocks Ben while their coming call still exists. The app sent
+   no call, but Maya still stood first, because the website's reading had put her there for
+   that call; when the call was tidied away she would have moved. Now hosts who are shown
+   alike stand in the order of their marks, whatever order they came in. A unit test tries
+   it both ways round.
+
+**Taken, in the check script**
+
+- *"A tip and a contribution put nobody on a list"* now proves it: the three lists (Maya's,
+  Ben's, and Sam's, who gives to her project and never had a call with her) are read before
+  and after the records are made, and must be the same, names, numbers and dates.
+- *"What no answer holds"* now looks through every answer of the run at the end: for a
+  membership's or an invitation's id (also without a Stripe key, since Mona's membership is
+  always there), and for what a person at Connect typed when pausing an account. Maya's note
+  now holds the word "tip" and an address, as the plan allows; it is checked on its own (to
+  the letter, and in nobody's answers but hers), and the search for forbidden words looks
+  only at what the server wrote itself.
+- *Smaller:* a browser is tried without a sign-in too; Olga, a second follower of Maya, tries
+  Ben's mark for her; "is not on the list" only counts in a list that was really read; the
+  site's switch for emails is read from the setting and the answer must agree; all 24 hours
+  are compared; both ticks and both hours are set before "Unfollow", so each is seen to end.
+- One check more than Astra asked for, because it is one line: the taking back itself is
+  handed an invitation's number that was since replaced in the same row, and refuses.
+
+**Taken, smaller, in the app**
+
+- "People you have talked to" reads again when the person comes back to the app with that
+  screen open, as "Hosts you follow" does. (Ben blocks Maya while her phone is in her pocket:
+  she no longer finds him there on her return.)
+- When the last reading of "Hosts you follow" failed, the list stays with what was chosen and
+  not saved, but "Available now" and "Call now" are no longer shown from it: they are only
+  true for a minute.
+
+**Left out, on purpose**
+
+- *Moving the app's own small labels to the server* ("Your note", "Close your note", "Change
+  the first hour", "See all", and the sentence for a press whose answer never came). They
+  say nothing about a rule, and several must be shown exactly when the server cannot be
+  reached. Not needed; it would be building for its own sake.
+
+**Checked after these changes:** the type check, the lint of the changed files and the unit
+tests pass, website (1450) and app (273). `app-people-check` and `membership-check` were
+changed and not run again by the builder: they need the shared test website, and the reviewer
+runs them. The numbers under "Checked by the reviewer" are from before these changes.

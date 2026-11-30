@@ -66,9 +66,12 @@ export async function POST(request: Request, context: { params: Promise<{ key: s
     if (step === "invite") await invite({ hostId: me.id, customerId: contact.userId, now });
     else {
       // Only the invitation the button was shown for. One that ran out, was answered, or was replaced by a newer one is not taken back.
-      const membershipId = await openInvitationByMark(me.id, contact.userId, (sent as { invitation?: unknown } | null)?.invitation, now);
-      if (!membershipId) return refuse("not_valid", CONTACTS_WORDS.invitationNotOpen);
-      await takeBackInvitation({ hostId: me.id, membershipId, now });
+      const open = await openInvitationByMark(me.id, contact.userId, (sent as { invitation?: unknown } | null)?.invitation, now);
+      if (!open) return refuse("not_valid", CONTACTS_WORDS.invitationNotOpen);
+      // The invitation's own id goes along: the taking back compares it once more with the row locked, so an
+      // invitation that replaced this one in the meantime is not the one that ends.
+      const { membershipId, inviteId } = open;
+      await takeBackInvitation({ hostId: me.id, membershipId, inviteId, now });
     }
   } catch (error) {
     if (!(error instanceof MembershipError)) console.error("[membership] an invitation step failed for the app", error);

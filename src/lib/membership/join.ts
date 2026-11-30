@@ -154,13 +154,19 @@ export async function invite(input: { hostId: string; customerId: string; now: D
   });
 }
 
-/** The host takes an invitation back, until it is accepted. */
-export async function takeBackInvitation(input: { hostId: string; membershipId: string; now: Date }): Promise<void> {
+/**
+ * The host takes an invitation back, until it is accepted.
+ *
+ * `inviteId`, where it is given: the one invitation the button was shown for. A new invitation to the same person can
+ * be written into the same row, so it is compared here, with the row locked: if another invitation has taken its
+ * place meanwhile, nothing is taken back. (The phone app passes it; the website's form names the row alone, as before.)
+ */
+export async function takeBackInvitation(input: { hostId: string; membershipId: string; inviteId?: string | null; now: Date }): Promise<void> {
   await db.transaction(async (tx) => {
     await lockCalendar(tx, input.hostId);
     const membership = await lockMembership(tx, input.membershipId).catch(() => null);
     if (!membership || membership.hostId !== input.hostId) throw new MembershipError("Invitation not found.");
-    if (membership.status !== "invited") throw new MembershipError("This invitation was already accepted, or is no longer open.");
+    if (membership.status !== "invited" || (input.inviteId !== undefined && membership.inviteId !== input.inviteId)) throw new MembershipError("This invitation was already accepted, or is no longer open.");
     await endInvitation(tx, membership, "taken_back", input.now);
   });
 }

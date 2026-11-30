@@ -3,7 +3,7 @@ import { useCallback, useRef, useState } from "react";
 import { AppState, Pressable, Text } from "react-native";
 import type { AppFollowing, AppNumberChoice } from "../../../src/lib/app-door/types";
 import { ask } from "@/lib/api";
-import { UNREACHABLE } from "@/lib/api-rules";
+import { UNREACHABLE, whereNext } from "@/lib/api-rules";
 import { useWatch } from "@/lib/here";
 import { useOpening } from "@/lib/opening";
 import { choicesBody, hourWords, isFollowing, type EmailChoice } from "@/lib/people-rules";
@@ -119,6 +119,12 @@ export default function FollowingScreen() {
       // Saved, or she is off the list: what was typed is over, and the screen shows what the server has.
       forget();
       if (still()) setSaid(answer.data.said);
+    } else if (!answer.ok && whereNext(answer.code) !== "stay") {
+      // The server no longer takes this person for who they were (the sign-in ran out, say): the list is taken off the
+      // screen at once, whatever becomes of a reading after it, and the opening question is asked.
+      setPage(null);
+      setProblem(answer.message);
+      void askOpening();
     } else {
       // A refusal is the server's own sentence, and what was chosen stays, to be put right. No answer, or one that
       // cannot be read, is "not known": then the screen must show what the server has, so the unsaved choice goes.
@@ -135,6 +141,9 @@ export default function FollowingScreen() {
   const back = () => (router.canGoBack() ? router.back() : router.replace("/"));
   const form = page?.emails ?? null;
   const off = busy !== null;
+  // Who is available changes by the minute. Once a reading has failed, the list on the screen is an older one: it
+  // stays, with what was chosen and not saved, but "Available now" and "Call now" are no longer shown from it.
+  const fresh = problem === null;
   return (
     <Page
       said={said}
@@ -177,7 +186,7 @@ export default function FollowingScreen() {
                 ) : (
                   <Heading>{host.name}</Heading>
                 )}
-                {host.available ? (
+                {host.available && fresh ? (
                   <>
                     <Words>
                       <Text style={{ fontWeight: "700" }}>{page.labels.available}</Text>

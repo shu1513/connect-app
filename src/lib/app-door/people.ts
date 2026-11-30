@@ -97,15 +97,16 @@ export async function contactByKey(askerId: string, key: string, now: Date): Pro
 }
 
 /**
- * The membership row of the invitation a "Take the invitation back" button was shown for, if that
- * very invitation is still the open one; null otherwise. A screen left open since an earlier
- * invitation carries that one's mark, and can never take a later invitation back.
+ * The invitation a "Take the invitation back" button was shown for, if that very invitation is
+ * still the open one: its membership row and its own id, both for the taking back, which
+ * compares them once more with the row locked. Null otherwise. A screen left open since an
+ * earlier invitation carries that one's mark, and can never take a later invitation back.
  */
-export async function openInvitationByMark(hostId: string, customerId: string, mark: unknown, now: Date): Promise<string | null> {
+export async function openInvitationByMark(hostId: string, customerId: string, mark: unknown, now: Date): Promise<{ membershipId: string; inviteId: string | null } | null> {
   if (typeof mark !== "string") return null;
   const { canInvite, byCustomer } = await invitingFor(hostId);
   const standing = membershipStanding(byCustomer.get(customerId) ?? null, canInvite, now);
-  return standing?.kind === "invited" && invitationMark(hostId, customerId, standing.membershipId, standing.inviteId) === mark ? standing.membershipId : null;
+  return standing?.kind === "invited" && invitationMark(hostId, customerId, standing.membershipId, standing.inviteId) === mark ? { membershipId: standing.membershipId, inviteId: standing.inviteId } : null;
 }
 
 // ---------------------------------------------------------------------------
@@ -117,7 +118,9 @@ export async function openInvitationByMark(hostId: string, customerId: string, m
  * are sent: a next call, and "Available now" with its "Call now", are only there while the two
  * may still act with each other (no block either way, neither account paused or closed); and
  * "Available now" follows the apps' own switch. The list is then put in the website's order by
- * what it really shows, so that something withheld cannot move a host up.
+ * what it really shows, so that something withheld cannot move a host up. Hosts who are shown
+ * alike (the same group, the same name) stand in the order of their marks, never in the order
+ * the website's reading handed them over: that order still knows the call that was withheld.
  *
  * The part about emails is only there while such emails are on for the whole site. The choice
  * about diary posts is in the website's reading and is never copied from it.
@@ -131,11 +134,14 @@ export async function followingFor(person: Asker, switches: AppSwitches, now: Da
   const emailsOn = followEmailsOn();
   const accountOn = emailsOn && followed.length > 0 ? await followEmailsOf(person.id) : true;
   const hosts = inListOrder(
-    followed.map((host) => {
-      const acts = may.has(host.hostId);
-      const nextCall = acts ? host.nextCall : null;
-      return { ...named(host.name, "host"), host, available: switches.availableNow && host.available && Boolean(host.handle) && acts, nextCall, nextCallAt: nextCall?.startsAt ?? null };
-    }),
+    followed
+      .map((host) => {
+        const acts = may.has(host.hostId);
+        const nextCall = acts ? host.nextCall : null;
+        return { ...named(host.name, "host"), key: followedKey(person.id, host.hostId), host, available: switches.availableNow && host.available && Boolean(host.handle) && acts, nextCall, nextCallAt: nextCall?.startsAt ?? null };
+      })
+      // By mark first: the ordering after it keeps this order wherever it finds two hosts equal.
+      .sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : 0)),
   );
   return {
     title: FOLLOWING_WORDS.title,
@@ -158,8 +164,8 @@ export async function followingFor(person: Asker, switches: AppSwitches, now: Da
             hours: HOUR_NAMES.map(({ hour, label }) => ({ value: hour * 60, words: label })),
           }
         : null,
-    hosts: hosts.map(({ host, name, inWords, available, nextCall }) => ({
-      key: followedKey(person.id, host.hostId),
+    hosts: hosts.map(({ key, host, name, inWords, available, nextCall }) => ({
+      key,
       name,
       handle: host.handle,
       available,

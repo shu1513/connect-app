@@ -4,8 +4,13 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
 vi.mock("@/db", () => ({ db: {}, schema: {} }));
 
+vi.mock("@/lib/follows/follows", () => ({ followedHosts: vi.fn() }));
+vi.mock("@/lib/safety/may-act", () => ({ mayActWith: vi.fn() }));
+
+import { followedHosts, type FollowedHost } from "@/lib/follows/follows";
+import { mayActWith } from "@/lib/safety/may-act";
 import { markFor } from "./mark";
-import { readChoices } from "./people";
+import { followingFor, readChoices } from "./people";
 
 describe("what the app may send as a choice of emails about a host", () => {
   it("the tick, the hours, or both: only what was sent is handed on", () => {
@@ -48,6 +53,39 @@ describe("a mark for a person", () => {
     } finally {
       if (before === undefined) delete process.env.BETTER_AUTH_SECRET;
       else process.env.BETTER_AUTH_SECRET = before;
+    }
+  });
+});
+
+describe("the order of the hosts a person follows, in the app", () => {
+  it("a call that is withheld cannot be told from where a host stands among others shown alike", async () => {
+    const before = { secret: process.env.BETTER_AUTH_SECRET, address: process.env.FOLLOW_EMAILS_ADDRESS };
+    process.env.BETTER_AUTH_SECRET = "a secret for this test only";
+    delete process.env.FOLLOW_EMAILS_ADDRESS;
+    try {
+      // Ben follows Maya and Olga, who are both shown as "Alex". One of them has blocked him while their coming call
+      // still exists: the website's reading still puts her first, because of that call.
+      const host = (hostId: string, call: boolean): FollowedHost => ({ hostId, name: "Alex", handle: hostId, available: false, nextCall: call ? { id: `call-with-${hostId}`, startsAt: new Date("2026-12-02T18:00:00Z") } : null, tellOnline: false, tellPosts: true, hoursFrom: null, hoursTo: null });
+      const ben = { id: "ben", timeZone: null, paused: false };
+      const orderWhen = async (blocker: "maya" | "olga") => {
+        const other = blocker === "maya" ? "olga" : "maya";
+        vi.mocked(followedHosts).mockResolvedValue([host(blocker, true), host(other, false)]);
+        vi.mocked(mayActWith).mockResolvedValue(new Set([other]));
+        const page = await followingFor(ben, { memberships: "on", tips: true, availableNow: true }, new Date("2026-11-30T12:00:00Z"));
+        // The call is not sent, and nothing of it is anywhere in the answer.
+        expect(page.hosts.every((one) => one.nextCall === null)).toBe(true);
+        expect(JSON.stringify(page)).not.toContain("call-with-");
+        return page.hosts.map((one) => one.handle);
+      };
+      const byMark = ["maya", "olga"].sort((a, b) => (markFor("followed", "ben", a) < markFor("followed", "ben", b) ? -1 : 1));
+      // Whichever of the two it is, the two stand in the same order: that of their marks, not the order they came in.
+      expect(await orderWhen("maya")).toEqual(byMark);
+      expect(await orderWhen("olga")).toEqual(byMark);
+    } finally {
+      for (const [name, value] of [["BETTER_AUTH_SECRET", before.secret], ["FOLLOW_EMAILS_ADDRESS", before.address]] as const) {
+        if (value === undefined) delete process.env[name];
+        else process.env[name] = value;
+      }
     }
   });
 });
