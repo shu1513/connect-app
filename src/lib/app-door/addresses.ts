@@ -133,6 +133,10 @@ export const APP_OPERATIONS: AppOperation[] = [
   change("account/[step]", "app-account-check"),
   change("account/photo", "app-account-check"),
   change("account/photo/remove", "app-account-check"),
+
+  // Deleting one's own account (behind the founder's switch, born off).
+  read("account/delete", "delete-rules:isDeleteAccount"),
+  change("account/delete", "app-delete-check"),
 ];
 
 /** How an operation is named in a list or a message: "GET hosts/[handle]". */

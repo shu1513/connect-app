@@ -6673,9 +6673,10 @@ server and the same database as the website. Parts 01 to 09 have their own secti
 part 09a on, each part wrote what was built into its own plan, under "As built", and nothing
 here. This section is the one record of the rest: it says what was decided and points to each
 part. The rulebook is `plans/45-phone-apps-the-build.md`; the parts are in `plans/45-phone-apps/`.
-**Parts 19, 19b and 19c (deleting an account) are being built when this is written;** their
-paragraph is added here when they are merged. Part 20's walk on the phones is still to do, and
-is written into part 20's plan.
+**Part 19 (deleting an account: the request and the lock) is merged; parts 19b and 19c (settling
+the money, and the wiping) are being built when this is written,** and their paragraph is added
+here when they are merged. Part 20's walk on the phones is still to do, and is written into part
+20's plan.
 
 **What was decided.**
 
@@ -6687,7 +6688,8 @@ is written into part 20's plan.
 - *The switches,* turned on the founder's page without a new app version: memberships in the apps
   (on, use only, off; born off), tips in the apps (born off; no tip screen is built), "available
   now", messages (born on), and the oldest version of the app still allowed. A thing that is off
-  is not shown and is refused by the server.
+  is not shown and is refused by the server. Part 19 added one more, for the website and the
+  apps together: "Delete my account", born off.
 - *The founder's own decisions on the way:* a notification "Connect has written to you." and a
   bank dispute's own page in the apps (27 November); "Other" minutes for more time, asked from 2
   minutes before the end (28 November); a time kept for one person stays in the apps (29
@@ -6719,10 +6721,49 @@ built", what was tried on the phones, and the reviews.
   screen (#151).
 - **17**, contacts and following (#150); **17b**, messages between two people (#153).
 - **18**, the account page (#152).
+- **19**, deleting your own account, the first of three parts (#154). See the paragraph below.
 - **20**, the whole journey: the sweep that keeps projects and tips out of the apps
   (`scripts/app-sweep-check.ts`), the list of everything the app can ask
   (`src/lib/app-door/addresses.ts`, held by a test on GitHub), the rule "an answer may only
   grow" in `mobile/README.md`, and this section.
+
+**Part 19: deleting your own account, the request and the lock (#154).** Written from the plan's
+last revision and the merged code; the plan (`plans/45-phone-apps/19-deleting-your-account.md`)
+had no "As built" section of its own when this was written.
+
+- *What it is.* A person deletes their own account, on the website (`/account/delete`, which
+  can also be read signed out, as the page Google asks for) and in the app (a screen reached from
+  Account and from the "18 and terms" step). Both stores require it. **Nobody sees it yet:** it
+  sits behind the founder's switch "Delete my account", which is born off and stays off until
+  parts 19b and 19c are merged and the lawyer has answered.
+- *The one idea.* Deleting is the founder's own closing of an account, done by the person
+  themselves, with one more mark that never comes off (`deleted_by_owner_at`). So every gate that
+  refuses a closed account refuses this one, and the founder's "Open again" refuses it too. Much
+  of what the plan first wanted to do differently from a closing was not built: every coming call
+  is cancelled at no charge, as the Terms (24.1) say, and nothing is worked out per call; a
+  person who deletes during a call is put out of it, and is told so before the press.
+- *Who can, and how.* Whoever is signed in with a confirmed email address, a paused account and
+  one whose terms are out of date included. The account is always the one that is signed in:
+  nothing sent can name another. The press needs the tick "I understand that this cannot be
+  undone", the password, and the code of a second step where the account has one. An admin's
+  account is refused.
+- *What the screen says.* What happens now (calls cancelled, memberships ended, signed out
+  everywhere), what is removed later, and sentences that are the same for everyone about debts,
+  deadlines and bank disputes. For a membership still inside its 14 days it shows the
+  membership's own words and the way to its page; the deletion asks nothing in the member's
+  name. In the app a host reads her uncollected earnings as two true totals, with nothing that
+  says what they came from, and no debt or dispute is listed there.
+- *Reviews.* Astra read the plans of the three parts together and said "not ready" three times,
+  then found part 19 ready; each revision is at the end of the plan. Its points for this part:
+  the account must be chosen by the server alone, a second step must be asked for, someone with
+  old terms must still be able to delete, and the 14 days must be said in the membership's own
+  words.
+- *Checks.* `scripts/app-delete-check.ts`, and part 20's sweep reads the screen as one of the
+  app's reads.
+- *Not in this part:* a deleted host's last earnings (part 19b) and the removal of a person's
+  details about 30 days later, with its second email (part 19c).
+- *For the lawyer* (`docs/for-the-lawyer.md`): whether "cancelled at no charge" is the wording
+  to keep when a customer deletes shortly before a call.
 
 **What the reviewers found.** Astra read every plan before it was built and every part's code
 after; CodeRabbit read each pull request, and where its limit was reached the builder's own

@@ -85,6 +85,7 @@ const PROVEN_ELSEWHERE: Array<[string, string]> = [
   ["a pause whose typed reason is about a diary: the words are in no answer", "app-account-check"],
   ["a customer whose only bank dispute is about a contribution is refused a booking as for one about a call", "app-booking-check"],
   ["each position of the membership switch, with every way to a membership payment", "app-membership-check, app-host-membership-check, app-calendar-check, app-people-check"],
+  ["the screen before deleting an account: two hosts with the same totals, one from calls only and one with a tip, read the same answer field by field", "app-delete-check"],
 ];
 
 let failures = 0;
@@ -169,6 +170,8 @@ const centsIn = (words: string) => {
   const found = words.match(/\$([\d,]+)\.(\d\d)/);
   return found ? Number(found[1].replace(/,/g, "")) * 100 + Number(found[2]) : 0;
 };
+/** Every amount of money in a sentence, added up, in cents. */
+const allCentsIn = (words: string) => [...words.matchAll(/\$([\d,]+)\.(\d\d)/g)].reduce((sum, found) => sum + Number(found[1].replace(/,/g, "")) * 100 + Number(found[2]), 0);
 
 /**
  * Lists of open times, and the server's own clock. They move with the time of day whatever else
@@ -388,8 +391,9 @@ async function main() {
     await db.insert(schema.membershipOffers).values({ hostId: mayaPerson.id, on: true, pricePer15Cents: 750, includedMinutes: 120 });
     const [photo] = await db.insert(schema.hostPhotos).values({ userId: mayaPerson.id, network: "upload", sha256: `sweep-${RUN}`, bytes: Buffer.from([255, 216, 255]), takenAt: new Date(now.getTime() - DAY), checkedBy: "a check", rulesVersion: "a check", width: 1, height: 1, byteLength: 3 }).returning({ id: schema.hostPhotos.id });
 
-    // The founder's switches for this run: memberships and projects open for Maya, tips on for the website, and for
-    // the apps everything on but tips. (Every reading below is made under these, until the last part turns one.)
+    // The founder's switches for this run: memberships and projects open for Maya, tips on for the website, "Delete my
+    // account" on (it is born off, and its screen is one of the reads), and for the apps everything on but tips.
+    // (Every reading below is made under these, until the last part turns one.)
     await setSwitches({
       ...before,
       requestsOff: false,
@@ -400,6 +404,7 @@ async function main() {
       projectsHosts: [...new Set([...before.projectsHosts, mayaPerson.id])],
       tipsOff: false,
       conversationsOff: false,
+      accountDeletion: true,
       appMemberships: "on",
       appTips: false,
       appAvailableNow: true,
@@ -508,8 +513,10 @@ async function main() {
       get("conversations/count", "conversations/count"),
       get("conversations/[id]", `conversations/${conversation.id}`, "the conversation"),
       get("account", "account"),
+      get("account/delete", "account/delete", "deleting the account"),
     ];
     const EARNINGS = "Maya: hosting/earnings";
+    const DELETING = "Maya: deleting the account";
 
     /** One answer as it is kept: its status, and what it said. A picture is kept as its kind and the mark of its bytes. */
     type Kept = { status: number; body: unknown; picture: boolean };
@@ -616,8 +623,8 @@ async function main() {
     for (const [name, who] of people) check(`${name}'s phone was written nothing new`, (await noticesOf(who)) === noticesBefore.get(name), `${noticesBefore.get(name)} before, ${await noticesOf(who)} after`);
     const second = await readAll();
     const changed = compare(first, second, afresh);
-    const elsewhere = changed.filter((place) => !place.startsWith(`${EARNINGS} > `));
-    check("every answer is what it was: the same fields, numbers, counts, links and refusals (Maya's earnings apart)", elsewhere.length === 0, elsewhere);
+    const elsewhere = changed.filter((place) => !place.startsWith(`${EARNINGS} > `) && !place.startsWith(`${DELETING} > `));
+    check("every answer is what it was: the same fields, numbers, counts, links and refusals (Maya's earnings apart, on her earnings screen and on the screen before deleting)", elsewhere.length === 0, elsewhere);
     check("a number made afresh still has its shape", shapesHold(second).length === 0, shapesHold(second));
     check("Ben's own words are still there, unchanged", [`Ben: the conversation`, `Maya: the conversation`].every((key) => JSON.stringify(second.get(key)?.body ?? "").includes(BEN_WROTE)));
 
@@ -632,6 +639,13 @@ async function main() {
     const earnedWords = JSON.stringify(earnedAfter ?? "");
     check("the words that came with them say \"other earnings\"", /other earnings/i.test(earnedWords));
     check("and nothing else: no word about a project, a contribution, a diary or a tip", !FORBIDDEN.test(earnedWords), earnedWords.match(new RegExp(`.{0,60}(${FORBIDDEN.source}).{0,60}`, "i"))?.[0]);
+    // The same money is on one more screen: the one before deleting an account says what she has not collected yet,
+    // as two true totals (plans/45-phone-apps/19-deleting-your-account.md). Only that sentence, and the way to her
+    // earnings that comes with it, may differ there.
+    const sentenceOf = (reading: Reading) => (reading.get(DELETING)?.body as { earnings?: string | null } | undefined)?.earnings ?? "";
+    const movedThere = changed.filter((place) => place.startsWith(`${DELETING} > `)).map((place) => place.split(" > ")[1]);
+    check("on the screen before deleting, only the sentence about her uncollected earnings changed", movedThere.length > 0 && movedThere.every((path) => path === "earnings" || path === "toEarnings"), movedThere);
+    check(`its totals grew by exactly Ben's two amounts too (${expected} cents)`, allCentsIn(sentenceOf(second)) - allCentsIn(sentenceOf(first)) === expected, `${allCentsIn(sentenceOf(first))} before, ${allCentsIn(sentenceOf(second))} after`);
 
     // What no answer of the second reading may hold, wherever it stands. (People's own words are theirs: the two
     // conversations are looked at without Ben's sentence.)
@@ -647,6 +661,7 @@ async function main() {
     check("no answer says \"project\", \"contribut\", \"diary\" or \"tip\" (the switch named \"tips\" in the opening answer apart)", saying.length === 0, saying.map(([key, text]) => `${key}: ${text.match(new RegExp(`.{0,40}(${FORBIDDEN.source}).{0,40}`, "i"))?.[0]}`));
     const opening = second.get("Ben: start")?.body as AppStart | undefined;
     check("that switch is there, a plain no", opening?.switches.tips === false);
+    check("the opening answer says that deleting an account is switched on for this run", opening?.switches.accountDeletion === true);
 
     // ------------------------------------------------------------------------
     console.log("\n6. The website's own tip switch, off and on, while the apps' tip switch is off");

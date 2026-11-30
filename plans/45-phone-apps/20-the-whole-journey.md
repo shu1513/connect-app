@@ -900,3 +900,19 @@ and the change to her membership.
 **Not built, on purpose:** the lines that wait for parts 19 to 19c (their two operations in
 the list, their switch, their paragraph in the record). Nothing on the server and nothing in
 the app was changed.
+
+**Added after part 19 was merged (pull request 154).** What waited for part 19 is in:
+
+- *The list* has part 19's two operations at `account/delete`: the screen before deleting (a
+  read, with the app's reader `isDeleteAccount`) and the press (a change, played by
+  `app-delete-check`). It now holds 79 operations, 40 that read and 39 that change something.
+- *The sweep* turns the switch "Delete my account" on for its run, since it is born off and
+  the screen is refused while it is off, and reads that screen like every other. One more
+  difference is allowed and named: on Maya's screen before deleting, the sentence about her
+  uncollected earnings (and the way to her earnings that comes with it) may change, by exactly
+  Ben's two amounts. Everything else on that screen must stay as it was, for all three people.
+- *The record* has part 19's paragraph.
+
+Parts 19b and 19c are still not on `main`: their paragraph in the record, and step 23 of the
+walk, still wait. Their plans on `main` name no new address for the app; if one is added
+after all, the test on GitHub fails until the list has it.
