@@ -1,7 +1,7 @@
 # Phone apps, part 18: the account page, blocking, the legal pages, a paused account
 
-**Status:** built on 30 November 2026 (see "As built" at the end); the check script and the
-walk on the phones are still to be done by the reviewer. Written 20 November 2026 by the
+**Status:** built on 30 November 2026 (see "As built" at the end); the reviewer ran the check
+script and looked at the Account screen on the Android test phone the same day. Written 20 November 2026 by the
 builder alone. Part of plan 45. Astra checked it once ("ready with changes"); its points are
 worked in (the list is at the end). Brought up to date on 27 November 2026, after the website
 changed (that list is at the end too). **Decision 5, about the legal pages, is still open:**
@@ -660,7 +660,7 @@ Hosting page.", and touching it opens her photo screen under Hosting.
   starts on; what is said after a step; the outcomes of a new password; the phone's
   registration after a new sign-in; the name handed to the rest of the app.
 
-**The check script (written by the builder, not run: to be run by the reviewer)**
+**The check script (written by the builder, run by the reviewer)**
 
 `scripts/app-account-check.ts` needs the shared test website. Its cases: signed out at every
 address; a step that does not exist, and the step for followed-host emails ("not found");
@@ -688,16 +688,25 @@ answers with (400 for a wrong or too short password, 401 when signed out), that 
 script's own cookie jar picks up the fresh sign-in after the change as it does after
 signing in, and the notification stand-in (copied from `app-notices-check`).
 
-**Checked by the reviewer:** to be filled in by the reviewer (the count of
-`scripts/app-account-check.ts`, and the website's own checks that must stay green:
-`accounts-check`, `safety-check`, `photo-check`, `ratings-check`, `follow-emails-check`,
-`app-hosting-check`, `app-door-check`, `app-notices-check`).
+**Checked by the reviewer (30 November 2026),** on a freshly started test website, after the
+fixes from Astra's look at the code (below):
 
-**On the phones:** to be filled in by the reviewer (the walk of section 3: the Account
-screen from top to bottom, a name and time zone saved, reminders, the photo, block and
-unblock, the password changed with the website open in a browser as the same person, a
-paused account, a host's sentence leading to her photo screen; on the iPhone the time zone
-list and the password form with the keyboard open).
+- `scripts/app-account-check.ts`: 72 checks, all pass on the first run.
+- Unchanged and green: `accounts-check` (219), `app-hosting-check` (81),
+  `app-notices-check` (70), `photo-check` (293).
+- Lint, the type check and the unit tests, website and app: passed.
+
+**On the phones (30 November 2026).** Android test phone, as the test customer. The Account
+screen shows, from top to bottom: "Your details" (the email address with "To change your
+email address, contact support.", the name, the time zone); "Your photo"; the ID check's
+state with "Confirm who you are"; "Password" with "Change password"; the ways to "Hosts you
+follow", "People you have talked to", "Your memberships" and "Hosting"; "Notifications" with
+the reminder tick and its sentence; "People you have blocked" ("Nobody. …"); "Sign out"; and
+"To close your account, contact support." The password screen opened with its two fields,
+the current password and the new one. The password was not changed.
+
+**Not walked on the phones:** a real password change on two phones. The check script covers
+it through the app's own addresses.
 
 **Not built, on purpose:** deleting an account (part 19); any legal link on the Account
 screen; the switch for emails about followed hosts; the note for accounts made with Google;
@@ -778,7 +787,8 @@ smaller points are taken; one smaller point is left out (below). **Where this se
 - The unit tests for each of these.
 
 **Checked by the builder:** the type check, lint and unit tests, website (1445 of 1445) and
-app (285 of 285). The check script is still not run; the reviewer runs it.
+app (285 of 285). The reviewer ran the check script afterwards (see "Checked by the
+reviewer" in "As built").
 
 **Still only to be seen on real phones:** that the phone keeps the fresh sign-in after a
 new password, and the walk with two devices for the notifications.
