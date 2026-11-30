@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { IDENTITY_WORDS } from "@/lib/safety/identity-words";
 import { parse } from "./parse";
 import { agreementsToAccept, blanksIn, comingVersion, currentVersion, DOCUMENT_NAMES, DOCUMENTS, generalStamp, linkFor, registryProblems, TEXTS, textOf, versionHref, versionsOf, type DocumentVersion } from "./registry";
 
@@ -43,6 +44,25 @@ describe("the list of legal documents", () => {
     }
   });
 
+  // plans/62-stand-in-hosts.md, part 2, decision 23: the tick's sentence is part of the notice, whose version is written on
+  // the check's own line. So nothing more is stored for the tick, as long as the notice in effect holds the sentence.
+  it("the Identity Check Notice in effect holds the sentence of the box that is ticked before a check, word for word", () => {
+    const text = textOf("identity-check-notice", currentVersion("identity-check-notice", new Date()).version)!.replace(/\s+/g, " ");
+    expect(text).toContain(`"${IDENTITY_WORDS.own}"`);
+    expect(text).toContain("a member of our staff may look at the pictures of your check in Stripe's own dashboard");
+  });
+
+  // Decision 18: the three documents that forbid a picture of a call allow the one that is sent with a report.
+  it("the Terms, the Community Rules and the Host Agreement in effect allow one still picture sent only to Connect with a report", () => {
+    const now = new Date();
+    const textNow = (name: "terms-of-service" | "community-rules" | "host-agreement" | "privacy-policy") => textOf(name, currentVersion(name, now).version)!.replace(/\s+/g, " ");
+    expect(textNow("terms-of-service")).toContain("you may take one still picture of a call, without sound, and send it only to Connect with a report.");
+    expect(textNow("community-rules")).toContain("you may take one still picture of a call and send it only to Connect with a report.");
+    expect(textNow("host-agreement")).toContain("except one still picture that you send only to Connect with a report");
+    expect(textNow("privacy-policy")).toContain("| A picture you added to a report | Deleted 30 days after the report is closed |");
+    expect(textNow("privacy-policy")).not.toContain("We never see or keep your ID document");
+  });
+
   it("links between the documents lead to their pages", () => {
     expect(linkFor("payment-terms.md")).toEqual({ href: "/payment-terms", outside: false });
     expect(linkFor("https://stripe.com/privacy")).toEqual({ href: "https://stripe.com/privacy", outside: true });
@@ -68,7 +88,7 @@ describe("which version is in effect", () => {
 
   it("a version whose day has not come is coming, and becomes the current one on its day, at the start of the day in UTC", () => {
     withExtra(extra({}), () => {
-      expect(currentVersion("terms-of-service", at("2027-04-14T23:59:59Z")).version).toBe("2026-11-20");
+      expect(currentVersion("terms-of-service", at("2027-04-14T23:59:59Z")).version).toBe("2026-11-30");
       expect(comingVersion("terms-of-service", at("2027-04-14T23:59:59Z"))?.version).toBe("2027-03-01");
       expect(currentVersion("terms-of-service", at("2027-04-15T00:00:00Z")).version).toBe("2027-03-01");
       expect(comingVersion("terms-of-service", at("2027-04-15T00:00:00Z"))).toBeNull();
@@ -77,10 +97,12 @@ describe("which version is in effect", () => {
 
   it("the stamp names the three general documents, and changes only when one of them does", () => {
     const before = generalStamp(at("2026-12-01T00:00:00Z"));
-    expect(before).toBe("terms-of-service@2026-11-20|payment-terms@2026-11-20|community-rules@2026-11-20");
+    // (The Terms and the Community Rules have a second draft since 30 November 2026: plans/62-stand-in-hosts.md, part 2.)
+    expect(generalStamp(at("2026-11-29T23:59:59Z"))).toBe("terms-of-service@2026-11-20|payment-terms@2026-11-20|community-rules@2026-11-20");
+    expect(before).toBe("terms-of-service@2026-11-30|payment-terms@2026-11-20|community-rules@2026-11-30");
     withExtra(extra({}), () => {
       expect(generalStamp(at("2027-04-14T12:00:00Z"))).toBe(before);
-      expect(generalStamp(at("2027-04-15T12:00:00Z"))).toBe("terms-of-service@2027-03-01|payment-terms@2026-11-20|community-rules@2026-11-20");
+      expect(generalStamp(at("2027-04-15T12:00:00Z"))).toBe("terms-of-service@2027-03-01|payment-terms@2026-11-20|community-rules@2026-11-30");
     });
     // A new Host Agreement sends nobody back to the welcome step.
     DOCUMENTS["host-agreement"].versions.push(extra({}));
@@ -94,9 +116,9 @@ describe("which version is in effect", () => {
   it("what is asked at sign-up and for hosting, each with the address of exactly that version", () => {
     const signUp = agreementsToAccept("sign_up", at("2026-12-01T00:00:00Z"));
     expect(signUp.map((a) => [a.name, a.version, a.href])).toEqual([
-      ["terms-of-service", "2026-11-20", "/terms?version=2026-11-20"],
+      ["terms-of-service", "2026-11-30", "/terms?version=2026-11-30"],
       ["payment-terms", "2026-11-20", "/payment-terms?version=2026-11-20"],
-      ["community-rules", "2026-11-20", "/rules?version=2026-11-20"],
+      ["community-rules", "2026-11-30", "/rules?version=2026-11-30"],
     ]);
     expect(agreementsToAccept("hosting", at("2026-12-01T00:00:00Z")).map((a) => a.name)).toEqual(["host-agreement"]);
     expect(versionHref("privacy-policy", "2026-11-20")).toBe("/privacy?version=2026-11-20");

@@ -15,7 +15,7 @@ import { identityState } from "@/lib/safety/identity";
 import { requireAdmin } from "@/lib/session";
 import { RULES } from "@/lib/terms";
 import { HIGHEST_TOP_PRICE_PER_15_CENTS, MAX_PRICE_PER_15_CENTS, topPriceOf } from "@/lib/payments/pricing";
-import { closeAccountAction, decideProfileAction, decideSocialAction, lockPhotoAction, photoReportMadeAction, removePhotoAction, reopenAccountAction, setTopPriceAction } from "./actions";
+import { closeAccountAction, decideProfileAction, decideSocialAction, identityAsideAction, lockPhotoAction, photoReportMadeAction, removePhotoAction, reopenAccountAction, setTopPriceAction, takeAccountOffAction } from "./actions";
 import { SitePage } from "@/components/site-page";
 
 export const metadata: Metadata = { title: "Hosts and accounts" };
@@ -73,14 +73,17 @@ export default async function AdminPeoplePage(props: PageProps<"/admin/people">)
   const others = profiles.filter((p) => p.profile.status !== "pending");
   // The hosts the founder gave a higher top price than everyone's (plans/48).
   const raised = profiles.filter((p) => p.profile.topPricePer15Cents !== null);
-  // The confirmed accounts of each waiting host: what the founder compares the name and the handle with.
-  const confirmed = waiting.length
+  // The confirmed accounts of each host: what the founder compares a waiting host's name and handle with, and what
+  // can be taken off a profile (plans/62-stand-in-hosts.md, part 2, decision 21).
+  const confirmed = profiles.length
     ? await db
-        .select({ userId: schema.socialAccounts.userId, network: schema.socialAccounts.network, nameKey: schema.socialAccounts.nameKey, url: schema.socialAccounts.url })
+        .select({ id: schema.socialAccounts.id, userId: schema.socialAccounts.userId, network: schema.socialAccounts.network, nameKey: schema.socialAccounts.nameKey, url: schema.socialAccounts.url })
         .from(schema.socialAccounts)
-        .where(and(inArray(schema.socialAccounts.userId, waiting.map((p) => p.profile.userId)), isNotNull(schema.socialAccounts.confirmedAt)))
+        .where(and(inArray(schema.socialAccounts.userId, profiles.map((p) => p.profile.userId)), isNotNull(schema.socialAccounts.confirmedAt)))
         .orderBy(schema.socialAccounts.network)
     : [];
+  // The hosts with something to take away: a confirmed account, or a passed identity check.
+  const proven = profiles.filter(({ profile }) => identity.get(profile.userId)?.passed || confirmed.some((account) => account.userId === profile.userId));
   // Everyone's photo, a customer's as a host's, the removed-and-reported ones too (plans/29, plans/35). The facts only; a
   // photo itself comes from its own address.
   const photos = await photosForAdmin();
@@ -157,7 +160,7 @@ export default async function AdminPeoplePage(props: PageProps<"/admin/people">)
                     {confirmed
                       .filter((account) => account.userId === profile.userId)
                       .map((account, index) => (
-                        <span key={account.network}>
+                        <span key={account.id}>
                           {index > 0 && ", "}
                           <a href={account.url} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">
                             {isNetwork(account.network) ? NETWORKS[account.network].label : account.network} @{account.nameKey}
@@ -306,6 +309,55 @@ export default async function AdminPeoplePage(props: PageProps<"/admin/people">)
             </tbody>
           </table>
         </div>
+      )}
+
+      <h2 id="stand-in" className="mt-10 text-lg font-semibold">Confirmed accounts and identity checks ({proven.length})</h2>
+      <p className="mt-1 text-sm opacity-70">
+        For the rare case that a page is run by someone other than the person on its calls. &quot;Take this account off this profile&quot; deletes a confirmed account from a
+        page, with a photo taken from it, so that its real owner can confirm it; if it was the page&apos;s last confirmed account, the page is hidden. Nothing moves to another
+        host by itself. &quot;The ID check was done by someone else&quot; sets the passed check aside and suspends the page: its memberships and contributions end, its future
+        calls are cancelled at no charge, and the check can be taken again. Approve the page once the person customers see has passed it. The host is emailed each time.
+      </p>
+      {proven.length === 0 ? (
+        <p className="mt-3 text-sm opacity-70">No host has a confirmed account or a passed identity check.</p>
+      ) : (
+        <ul className="mt-3 space-y-3" data-stand-in-tools>
+          {proven.map(({ profile, email }) => (
+            <li key={profile.userId} className="rounded border border-neutral-400 p-3 text-sm" data-host={profile.handle}>
+              <p className="font-medium">
+                {profile.displayName} <span className="opacity-70">@{profile.handle}</span>, {email}: {STATUS_LABEL[profile.status] ?? profile.status}
+              </p>
+              {confirmed
+                .filter((account) => account.userId === profile.userId)
+                .map((account) => (
+                  <form key={account.id} action={takeAccountOffAction} className="mt-2 flex flex-wrap items-center gap-2">
+                    <input type="hidden" name="id" value={account.id} />
+                    <a href={account.url} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">
+                      {isNetwork(account.network) ? NETWORKS[account.network].label : account.network} @{account.nameKey}
+                    </a>
+                    <label className="flex items-center gap-1">
+                      <input type="checkbox" name="sure" /> I am sure
+                    </label>
+                    <button type="submit" className={button}>
+                      Take this account off this profile
+                    </button>
+                  </form>
+                ))}
+              {identity.get(profile.userId)?.passed && (
+                <form action={identityAsideAction} className="mt-2 flex flex-wrap items-center gap-2">
+                  <input type="hidden" name="userId" value={profile.userId} />
+                  <span>Identity confirmed. Name on the ID: {identity.get(profile.userId)?.verifiedName ?? "(not given)"}.</span>
+                  <label className="flex items-center gap-1">
+                    <input type="checkbox" name="sure" /> I am sure
+                  </label>
+                  <button type="submit" className="rounded border border-red-600 px-3 py-1.5">
+                    The ID check was done by someone else
+                  </button>
+                </form>
+              )}
+            </li>
+          ))}
+        </ul>
       )}
 
       <h2 id="top-price" className="mt-10 text-lg font-semibold">A higher top price for one host ({raised.length})</h2>

@@ -9,7 +9,7 @@
  */
 import { and, eq } from "drizzle-orm";
 import { db, schema } from "@/db";
-import { agreementsToAccept, currentVersion, generalStamp, GENERAL_DOCUMENTS, isDocumentName, type DocumentName, type Occasion } from "./versions";
+import { agreementsToAccept, currentVersion, DOCUMENTS, generalStamp, GENERAL_DOCUMENTS, isDocumentName, versionHref, type AgreementToAccept, type DocumentName, type Occasion } from "./versions";
 import { queueNoticesFor } from "./notices";
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
@@ -131,6 +131,52 @@ export async function acceptIdentityNotice(input: { userId: string; shown: Shown
   if (input.shown["identity-check-notice"] !== due) throw new AgreementError(STALE_AGREEMENTS);
   await db.transaction((tx) => writeLines(tx, input.userId, [{ name: "identity-check-notice", version: due }], "identity_check", input.now));
   return due;
+}
+
+/** Whether this person has agreed to the Identity Check Notice in the version in effect now. Staff's card says so before staff open a host's ID picture at Stripe (plans/62-stand-in-hosts.md, decision 19). */
+export async function holdsIdentityNotice(userId: string, now: Date, reader: Pick<typeof db, "select"> = db): Promise<boolean> {
+  const due = currentVersion("identity-check-notice", now).version;
+  const [line] = await reader
+    .select({ id: schema.agreementAcceptances.id })
+    .from(schema.agreementAcceptances)
+    .where(and(eq(schema.agreementAcceptances.userId, userId), eq(schema.agreementAcceptances.document, "identity-check-notice"), eq(schema.agreementAcceptances.version, due)));
+  return Boolean(line);
+}
+
+/**
+ * Whether this person passed the identity check under an earlier Identity Check Notice and has not agreed to the
+ * one in effect (plans/62-stand-in-hosts.md, decision 19). A host who does is asked in the box on her Hosting page,
+ * with the Host Agreement: one tick for both. Someone who never passed the check owes nothing: the notice is
+ * shown to them right before their check.
+ */
+export async function owesIdentityNotice(userId: string, now: Date, reader: Pick<typeof db, "select"> = db): Promise<boolean> {
+  if (await holdsIdentityNotice(userId, now, reader)) return false;
+  const [passed] = await reader
+    .select({ id: schema.identityChecks.id })
+    .from(schema.identityChecks)
+    .where(and(eq(schema.identityChecks.userId, userId), eq(schema.identityChecks.status, "verified"), eq(schema.identityChecks.adult, true)))
+    .limit(1);
+  return Boolean(passed);
+}
+
+/** What the box on the Hosting page asks this host to accept with its one tick: the Host Agreement, and the Identity Check Notice if she owes it. */
+export async function hostBoxAgreements(userId: string, now: Date): Promise<AgreementToAccept[]> {
+  const due = agreementsToAccept("hosting", now);
+  if (!(await owesIdentityNotice(userId, now))) return due;
+  const notice = currentVersion("identity-check-notice", now);
+  return [...due, { name: "identity-check-notice", title: DOCUMENTS["identity-check-notice"].title, version: notice.version, draft: notice.draft, href: versionHref("identity-check-notice", notice.version) }];
+}
+
+/**
+ * The Identity Check Notice, accepted in the box on the Hosting page by a host who owes it (see `owesIdentityNotice`),
+ * inside the step that accepts the Host Agreement. Writes nothing for a host who owes none. Throws when the box
+ * did not show the notice in effect.
+ */
+export async function acceptOwedIdentityNoticeIn(tx: Tx, input: { userId: string; shown: Shown; now: Date }): Promise<void> {
+  if (!(await owesIdentityNotice(input.userId, input.now, tx))) return;
+  const due = currentVersion("identity-check-notice", input.now).version;
+  if (input.shown["identity-check-notice"] !== due) throw new AgreementError(STALE_AGREEMENTS);
+  await writeLines(tx, input.userId, [{ name: "identity-check-notice", version: due }], "host_new_version", input.now);
 }
 
 /** For a page: the three general documents are the ones in the stamp. */

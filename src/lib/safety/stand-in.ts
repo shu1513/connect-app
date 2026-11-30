@@ -9,9 +9,11 @@
  * it go at the cut-off that exists if nobody decides (payments/jobs.ts, membership/calls.ts).
  */
 import { randomUUID } from "node:crypto";
-import { and, eq, gt, isNull, ne, or, sql } from "drizzle-orm";
+import { and, desc, eq, gt, isNotNull, isNull, ne, or, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
 import type { Call } from "@/db/schema";
+import { holdsIdentityNotice } from "@/legal/accept";
+import { isNetwork, NETWORKS } from "@/lib/profiles/social";
 import { loadAttendance } from "@/lib/attendance/load";
 import { total } from "@/lib/attendance/calc";
 import { wereTogether } from "@/lib/attendance/together";
@@ -23,7 +25,7 @@ import { refundReason } from "@/lib/payments/founder-refund";
 import { lockPayment, MoneyError, type Tx } from "@/lib/payments/operations";
 import { decisionDeadline } from "@/lib/payments/rules";
 import { ordinaryPayments } from "@/lib/payments/take";
-import { STAND_IN, STAND_IN_CONFIRMED, STAND_IN_WORDS, standInReviewReason } from "./stand-in-words";
+import { STAND_IN, STAND_IN_CONFIRMED, STAND_IN_WORDS, standInReviewReason, stripeIdentityUrl } from "./stand-in-words";
 
 type Reader = Pick<typeof db, "select">;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -222,5 +224,32 @@ export async function standInCard(callId: string, now: Date): Promise<{ together
     decideBy: cutOffs.length > 0 ? new Date(Math.min(...cutOffs)) : null,
     letGoOn: nothingLeft ? new Date(Math.max(...letGo)) : null,
     takenCents,
+  };
+}
+
+/**
+ * What staff put beside the reporter's picture (plans/62-stand-in-hosts.md, part 2, decision 20): the host's
+ * confirmed accounts, with their links, and the address of her passed identity check in Stripe's own dashboard,
+ * built from the check's Stripe number. A plain link: no picture from Stripe is ever fetched or shown by Connect.
+ *
+ * `agreed`: she has agreed to the Identity Check Notice in effect, which says that staff may look (decision 19).
+ * If not, staff do not open her picture at Stripe, and the page shows no link.
+ */
+export async function standInCompare(hostId: string, now: Date): Promise<{ accounts: Array<{ label: string; url: string }>; idCheckUrl: string | null; agreed: boolean }> {
+  const accounts = await db
+    .select({ network: schema.socialAccounts.network, nameKey: schema.socialAccounts.nameKey, url: schema.socialAccounts.url })
+    .from(schema.socialAccounts)
+    .where(and(eq(schema.socialAccounts.userId, hostId), isNotNull(schema.socialAccounts.confirmedAt)))
+    .orderBy(schema.socialAccounts.confirmedAt);
+  const [check] = await db
+    .select({ stripeSessionId: schema.identityChecks.stripeSessionId })
+    .from(schema.identityChecks)
+    .where(and(eq(schema.identityChecks.userId, hostId), eq(schema.identityChecks.status, "verified"), eq(schema.identityChecks.adult, true)))
+    .orderBy(desc(schema.identityChecks.createdAt))
+    .limit(1);
+  return {
+    accounts: accounts.map((account) => ({ label: `${isNetwork(account.network) ? NETWORKS[account.network].label : account.network} @${account.nameKey}`, url: account.url })),
+    idCheckUrl: check ? stripeIdentityUrl(check.stripeSessionId) : null,
+    agreed: await holdsIdentityNotice(hostId, now),
   };
 }

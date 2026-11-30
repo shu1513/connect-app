@@ -1,4 +1,4 @@
-import { clockLine, isBlocked, isCheckPass, isEnded, isEndedScreen, isLive, isMoreTime, isMoreTimeAnswered, isMoreTimeAsked, isPass, isReportForm, isReportSent, isRoom, receiptOf, laterEnd, notTheMoment, readRoomAgainAfterLoss, readRoomAgainAfterRefusal, reportPlace, ROOM_WORD_NAMES } from "./room-rules";
+import { clockLine, isBlocked, isCheckPass, isEnded, isEndedScreen, isLive, isMoreTime, isMoreTimeAnswered, isMoreTimeAsked, isPass, isReportForm, isReportSent, isRoom, pictureOf, receiptOf, laterEnd, notTheMoment, readRoomAgainAfterLoss, readRoomAgainAfterRefusal, reportPlace, ROOM_WORD_NAMES } from "./room-rules";
 
 const ID = "3f2c1b7a-9d4e-4f6a-8b1c-2d3e4f5a6b7c";
 const words = Object.fromEntries(ROOM_WORD_NAMES.map((name) => [name, `${name} words`]));
@@ -189,11 +189,18 @@ describe("the report form", () => {
     expect(isReportSent({ notice: " " })).toBe(false);
     // The receipt: only a whole one is used; an answer without one (an older server, or all went well) has none.
     const receipt = { reference: 12, words: "The button below blocks the person this report is about, or tries again.", button: "Block this person" };
-    expect(receiptOf({ notice: "Your report was saved: R-12.", receipt })).toEqual(receipt);
-    expect(receiptOf({ notice: "Thank you.", receipt: null })).toBeNull();
+    expect(receiptOf({ notice: "Your report was saved: R-12.", receipt, picture: null })).toEqual(receipt);
+    expect(receiptOf({ notice: "Thank you.", receipt: null, picture: null })).toBeNull();
     expect(receiptOf({ notice: "Thank you." } as never)).toBeNull();
-    expect(receiptOf({ notice: "x", receipt: { ...receipt, reference: 0 } })).toBeNull();
-    expect(receiptOf({ notice: "x", receipt: { ...receipt, button: " " } })).toBeNull();
+    expect(receiptOf({ notice: "x", receipt: { ...receipt, reference: 0 }, picture: null })).toBeNull();
+    expect(receiptOf({ notice: "x", receipt: { ...receipt, button: " " }, picture: null })).toBeNull();
+    // "Add a picture on the website": only a whole one, and only one that leads to a report's own page.
+    const picture = { button: "Add a picture on the website", href: "/report/saved/12" };
+    expect(pictureOf({ notice: "Thank you.", receipt: null, picture })).toEqual(picture);
+    expect(pictureOf({ notice: "Thank you.", receipt: null, picture: null })).toBeNull();
+    expect(pictureOf({ notice: "Thank you." } as never)).toBeNull();
+    expect(pictureOf({ notice: "x", receipt: null, picture: { ...picture, button: " " } })).toBeNull();
+    for (const href of ["/account", "/report/saved/12/../../admin", "https://example.com/report/saved/12", "/report/saved/abc"]) expect(pictureOf({ notice: "x", receipt: null, picture: { ...picture, href } })).toBeNull();
   });
   it("is opened from exactly one place", () => {
     expect(reportPlace({ call: ID })).toEqual({ place: "call", id: ID });

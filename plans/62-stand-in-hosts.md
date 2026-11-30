@@ -1,8 +1,8 @@
 # Plan 62: stand-in hosts (someone else takes a creator's calls)
 
 **Status:** a plan, written 30 November 2026 from the founder's decisions of that day and from
-the code as it is in this worktree (main after pull request 158). **Part 1 is built** (30
-November 2026; see "Part 1, as built" at the end). Parts 2, 3 and 4 are not.
+the code as it is in this worktree (main after pull request 158). **Parts 1 and 2 are built** (30
+November 2026; see "Part 1, as built" and "Part 2, as built" at the end). Parts 3 and 4 are not.
 
 **Its size, said plainly:** four parts, each its own pull request. Part 1 is the heart: one new
 report reason, the money waits, a second report pauses. Part 4 (the face check) is switched on
@@ -642,3 +642,75 @@ Not done by hand: the walk on the website and the Android test phone. The check 
 the form, the screen after the call, the call's page and staff's two pages through the running
 website as the test customer, the test host and the test admin; `app-room-check` sends the
 report the phone app's way.
+
+---
+
+## Part 2, as built (30 November 2026)
+
+Built as decisions 13 to 23 say, with one new table (`report_pictures`, migration 0081). Two
+decisions of the founder came after the plan was written and are followed: a report's picture
+is deleted 30 days after the report is closed, by the clean-up that exists; and, for part 4, a
+host in the EU or the UK who does not tick the face-check consent gets a staff eye-check
+instead (the new notice already says that staff may look at the ID picture after a report;
+part 4 adds the face-check words).
+
+What the builder chose where the plan left room, and where the code's reality was followed:
+
+- **The new versions are named 2026-11-30 and are in effect from that day**, not "2026-12-xx".
+  A draft follows a draft, so nothing waits 30 days, and the code that needs the new words (the
+  picture, the tick, staff's look) goes live when it is merged. Everyone is asked to accept the
+  Terms and the Community Rules again at their next visit, and every host is asked in the box
+  on the Hosting page. Only test accounts exist. On a test database, `npm run seed` puts the
+  four test accounts on the new versions.
+- **Which reports take a picture (decisions 13, 14).** Every report about a person: from a
+  call, a request, a host's page or a message, from a customer or a host. Not a report about a
+  diary post, and not the two reasons. The reporter cannot load the picture back, replace it or
+  remove it: the page only says that the report has one.
+- **The addresses.** The upload is `POST /api/report/[reference]/picture`, built like the two
+  upload addresses that exist. Staff load the picture from the same address with `GET`: only
+  an admin login with its second step gets it, and everyone else gets the same "not found".
+- **The thank-you (decision 13).** After a report about a person the website now always leads
+  to `/report/saved/[reference]`. A report about a diary post still says thank you on the home
+  page. The "Block" button is on that page only when the block that follows a report did not
+  go through cleanly, as before; the address carries a mark for it.
+- **Staff's card (decisions 15, 20).** The picture is shown on the open report's card, for
+  every reason that takes one. There is no list of closed reports: a closed report's picture
+  can be opened by its address for its 30 days. A look by staff is not written into the admins'
+  record. No checking service and no child-safety tool sees this picture.
+- **The box (decision 19).** Only the box on the Hosting page takes the new ID notice, not the
+  form that applies to host. So someone who passed the check as a customer under the earlier
+  notice and applies to host afterwards is shown the box once after applying. The box's words
+  say what is new in the notice. The line is written with the occasion "host_new_version".
+- **Whether she has ticked (decisions 19, 20).** Staff's card shows the link "Open this host's
+  ID check in Stripe" only when the host has agreed to the notice in effect; otherwise it says
+  that she has not, and that the picture at Stripe must not be opened. The link is
+  `dashboard.stripe.com/identity/verification-sessions/[the check's number]`, with `test/` in
+  front while Connect runs on a test key.
+- **"Take this account off this profile" (decision 21)** has a tick "I am sure". The page goes
+  back to "pending" only when it was approved; a declined or suspended page stays as it is.
+  Calls already booked, memberships and contributions are not touched by this button. Until
+  part 3, a page hidden this way waits for staff's "Approve" again after an account is
+  confirmed.
+- **"The ID check was done by someone else" (decision 22)** has a tick "I am sure". The page
+  is suspended first, with the step that exists (rule: "No pretending to be someone else",
+  and one fixed sentence the host is emailed), then every passed check of the person gets the
+  status "set_aside". A suspension does what it always does: her memberships and contributions
+  end and her future calls are cancelled at no charge. The check is taken again on the same
+  account; staff then approve by hand.
+- **The tick (decision 23).** The server refuses a start without it, on the website and for
+  the app, before anything is written. The sentence stands word for word in the new notice,
+  and a test keeps watch over that.
+- **The phone app (decision 17).** The button is on the thank-you for every report that takes
+  a picture. It opens the report's page in the phone's browser sheet. `mobile/src/lib/website.ts`
+  opened only pages anyone may read until now; this one page needs a login, and shows a report
+  only to the person who made it.
+- **Sentences that had to change with the notice.** Besides the ID page: the Privacy Policy's
+  short version, section 2.3 and "Face data", which all said Connect never sees or has access
+  to the pictures; and the sentence a customer reads when a host only takes people with a
+  confirmed ID ("Stripe's own pages, which we never see").
+
+Not done by hand: the walk in a browser and on the Android test phone (report in the app,
+press the button, add a picture in the phone's browser, see it on staff's card). The scripts
+send the report the app's way, press the website's own forms, upload through the upload
+address as a browser does, and read staff's two pages. Nobody opened the link to Stripe's
+dashboard.

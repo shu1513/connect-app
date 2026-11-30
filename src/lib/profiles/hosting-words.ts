@@ -95,8 +95,18 @@ export const topPriceWords = (amount: string) => `Your price can be up to ${amou
  * say "business or private". The words follow what is missing: a host who has said business or
  * private is only asked for the agreement, as "a new version" if she accepted an earlier one, and
  * as the one thing missing if not.
+ *
+ * `notice`: she passed the identity check under an earlier Identity Check Notice, and accepts the one in effect
+ * with the same tick (plans/62-stand-in-hosts.md, decision 19). "only": nothing else is owed.
  */
-export function hostBoxWords(owed: { agreementOnly: boolean; acceptedBefore: boolean }): { title: string; text: string } {
+export function hostBoxWords(owed: { agreementOnly: boolean; acceptedBefore: boolean; notice?: "also" | "only" }): { title: string; text: string } {
+  if (owed.notice === "only") return { title: "The Identity Check Notice has a new version", text: `${HOST_BOX_NOTICE} Please read the new version and accept it below. Your answer about how you offer calls is kept; you can change it here.` };
+  const words = hostBoxWordsWithoutNotice(owed);
+  return owed.notice === "also" ? { title: words.title, text: `${words.text} The Identity Check Notice has a new version too. ${HOST_BOX_NOTICE} The one tick below accepts both.` } : words;
+}
+/** What is new in the notice, for a host who passed the check before it. */
+export const HOST_BOX_NOTICE = "It says that our team may look at your ID picture at Stripe when a customer reports that someone else took one of your calls.";
+function hostBoxWordsWithoutNotice(owed: { agreementOnly: boolean; acceptedBefore: boolean }): { title: string; text: string } {
   if (!owed.agreementOnly) return { title: "Two things we need from you", text: "Hosts on Connect accept the Host Agreement and say how they offer their calls. Please answer both below." };
   return owed.acceptedBefore
     ? { title: "The Host Agreement has a new version", text: "Please read the new version and accept it below. Your answer about how you offer calls is kept; you can change it here." }

@@ -84,6 +84,34 @@ export const REPORT_WORDS = {
   wrong: "Something went wrong. Please try again.",
 } as const;
 
+// ---------------------------------------------------------------------------
+// The one picture a reporter may add (plans/62-stand-in-hosts.md, part 2, decisions 13 to 17)
+// ---------------------------------------------------------------------------
+
+/** A report for one of these takes no picture (decision 14): a picture of what such a report is about must not be made or sent. */
+export const NO_PICTURE_REASONS: readonly string[] = ["under18", "sexual"];
+/** A picture is deleted this many days after its report is closed (decision 16). */
+export const REPORT_PICTURE_DAYS = 30;
+
+export const REPORT_PICTURE_WORDS = {
+  title: "Add a picture (optional)",
+  words: `You can add one picture to this report, for example a screenshot. Only Connect's team sees it. It is deleted ${REPORT_PICTURE_DAYS} days after we close the report. You can also come back to this page and add it later, while the report is open.`,
+  choose: "The picture (JPEG, PNG or WebP, up to 10 MB)",
+  button: "Add the picture",
+  added: "Your picture was added to this report. Only Connect's team sees it.",
+  has: `This report has a picture. Only Connect's team sees it, and it is deleted ${REPORT_PICTURE_DAYS} days after we close the report.`,
+  already: "This report already has a picture. A report can have one.",
+  closed: "This report is closed, so no picture can be added to it.",
+  notForThis: "A picture cannot be added to a report for this reason.",
+  /** The phone app's button on its thank-you (decision 17): the picture is added on the website, where the report's page is. */
+  onWebsite: "Add a picture on the website",
+} as const;
+
+/** Whether a report made from this place for this reason may carry a picture at all: a report about a person, and not for one of the two reasons. */
+export function takesPicture(report: { context: string; reason: string }): boolean {
+  return report.context !== "post" && !NO_PICTURE_REASONS.includes(report.reason);
+}
+
 /**
  * Reports the other way round: how many the reported person has made about the reporter, and whether one of
  * them was made from the same call or the same request as this report.

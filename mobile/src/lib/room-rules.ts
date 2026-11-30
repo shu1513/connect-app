@@ -139,6 +139,17 @@ export function isReportSent(data: unknown): data is AppReportSent {
  * cleanly: the report's number and the words of its "Block" button. Null when there is none, when
  * the server does not send one yet, and when it is not whole: then the sentence alone is shown, as before.
  */
+/**
+ * The button "Add a picture on the website" of a thank-you (plans/62-stand-in-hosts.md, part 2, decision 17), or
+ * null: when the report takes no picture, when the server sent none, and when what it sent is not whole or does
+ * not lead to a report's own page.
+ */
+export function pictureOf(data: AppReportSent): NonNullable<AppReportSent["picture"]> | null {
+  const picture: unknown = (data as { picture?: unknown }).picture;
+  if (!isThing(picture) || !isText(picture.button) || picture.button.trim() === "" || !isText(picture.href)) return null;
+  return /^\/report\/saved\/[0-9]{1,12}$/.test(picture.href) ? { button: picture.button, href: picture.href } : null;
+}
+
 export function receiptOf(data: AppReportSent): NonNullable<AppReportSent["receipt"]> | null {
   const receipt: unknown = (data as { receipt?: unknown }).receipt;
   if (!isThing(receipt) || typeof receipt.reference !== "number" || !Number.isInteger(receipt.reference) || receipt.reference < 1) return null;

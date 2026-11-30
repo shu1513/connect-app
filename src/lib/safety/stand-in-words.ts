@@ -74,3 +74,8 @@ export const STAND_IN_WORDS = {
   buttonConfirmed: "Someone else took this call",
   buttonNotConfirmed: "The host took this call",
 } as const;
+
+/** Where one identity check is shown in Stripe's dashboard: in its test area unless Connect runs with a live key. */
+export function stripeIdentityUrl(stripeSessionId: string, live: boolean = Boolean(process.env.STRIPE_SECRET_KEY?.startsWith("sk_live_"))): string {
+  return `https://dashboard.stripe.com/${live ? "" : "test/"}identity/verification-sessions/${encodeURIComponent(stripeSessionId)}`;
+}

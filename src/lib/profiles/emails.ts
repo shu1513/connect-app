@@ -16,6 +16,32 @@ function appUrl(): string {
 }
 
 /**
+ * The email a host gets when staff take a confirmed account off her profile (plans/62-stand-in-hosts.md, part 2,
+ * decision 21), in the same database step. `hidden`: it was her last confirmed account, so her page is not shown.
+ * A closed account is not written to.
+ */
+export async function queueAccountTakenOffEmail(tx: Writer, input: { userId: string; accountId: string; account: string; hidden: boolean }): Promise<void> {
+  const [host] = await tx.select({ name: schema.user.name, email: schema.user.email, closedAt: schema.user.closedAt }).from(schema.user).where(eq(schema.user.id, input.userId));
+  if (!host || host.closedAt) return;
+  await queueEmail(tx, {
+    to: host.email,
+    subject: "An account was taken off your Connect profile",
+    text: [
+      `Hi ${host.name},`,
+      "",
+      `We took the account ${input.account} off your Connect profile, because we could not be sure that it is yours to show there.`,
+      ...(input.hidden ? ["", "It was your only confirmed account, so your page is not shown until an account is confirmed again."] : []),
+      "",
+      "If the account is yours, you can confirm it again on your Hosting page:",
+      `${appUrl()}/host`,
+      "",
+      "If you think this is a mistake, answer this email.",
+    ].join("\n"),
+    key: `account-taken-off:${input.accountId}`,
+  });
+}
+
+/**
  * Queues the email for one decision. The caller only calls this when the answer really changed
  * (under a lock), so each call is one event and gets a name of its own.
  */

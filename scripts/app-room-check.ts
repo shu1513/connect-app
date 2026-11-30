@@ -453,7 +453,7 @@ async function main() {
       const sent = await send({ place: "call", id: open.call.id, reason: "other", text: "  It went   badly. " }, cust.jar);
       const notice = (sent.json as AppReportSent | null)?.notice ?? "";
       const [report] = await db.select().from(schema.reports).where(eq(schema.reports.reporterId, cust.id));
-      check("the customer reports the call: thanked with the report's number, and with no receipt (the block went through)", noneYet === 0 && sent.status === 200 && keys(sent.json) === "notice,receipt" && (sent.json as AppReportSent).receipt === null && notice === REPORT_WORDS.thanksPerson(report?.reference ?? -1), `${sent.status} ${sent.text.slice(0, 160)}`);
+      check("the customer reports the call: thanked with the report's number, and with no receipt (the block went through)", noneYet === 0 && sent.status === 200 && keys(sent.json) === "notice,picture,receipt" && (sent.json as AppReportSent).receipt === null && notice === REPORT_WORDS.thanksPerson(report?.reference ?? -1), `${sent.status} ${sent.text.slice(0, 160)}`);
       check("who it is about was worked out on the server: the other person of that call", report?.reportedId === host.id && report.context === "call" && report.contextId === open.call.id && report.reason === "other" && report.text === "It went badly." && report.urgent === false);
       check("and the person reported is blocked for the reporter, as the form said", (await db.select().from(schema.blocks).where(and(eq(schema.blocks.blockerId, cust.id), eq(schema.blocks.blockedId, host.id)))).length === 1);
       check("the coming call between the two was cancelled by the block", (await callRow(ahead.call.id)).cancelledAt !== null);

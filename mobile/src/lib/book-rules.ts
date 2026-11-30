@@ -146,7 +146,8 @@ export function isIdentity(data: unknown): data is AppIdentity {
   if (!isThing(data) || typeof data.passed !== "boolean" || typeof data.pending !== "boolean" || !isText(data.title) || !isText(data.small)) return false;
   if (!Array.isArray(data.words) || !data.words.every(isText) || !isTextOrNull(data.button) || !isTextOrNull(data.tries)) return false;
   // The button that starts a check is the agreement to the notice: a button without its notice, whole, is no answer.
-  if (data.button !== null) return isIdentityNotice(data.notice);
+  // Nor is one without the sentence of the box that must be ticked first ("I am doing this check myself, with my own ID.").
+  if (data.button !== null) return isIdentityNotice(data.notice) && isText(data.own) && data.own.trim() !== "";
   return data.notice === null || isIdentityNotice(data.notice);
 }
 

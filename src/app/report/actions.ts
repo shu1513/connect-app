@@ -19,8 +19,9 @@ export async function sendReport(formData: FormData) {
   const contextId = String(formData.get("contextId") ?? "");
   let notice: string;
   let receipt: string | null;
+  let reference: number;
   try {
-    ({ notice, receipt } = await sendReportFor(user.id, { context, contextId, reason: String(formData.get("reason") ?? ""), text: String(formData.get("text") ?? "") }, new Date()));
+    ({ notice, receipt, reference } = await sendReportFor(user.id, { context, contextId, reason: String(formData.get("reason") ?? ""), text: String(formData.get("text") ?? "") }, new Date()));
   } catch (error) {
     if (!(error instanceof ReportError)) {
       // Never the error itself: a database error carries the statement's values, which here are what the reporter
@@ -30,8 +31,11 @@ export async function sendReport(formData: FormData) {
     }
     redirect(withNotice(`/report?${context}=${encodeURIComponent(contextId)}`, error.message));
   }
-  // All as it should be: the thank-you on the home page. Otherwise the receipt, which has the "Block" button.
-  redirect(withNotice(receipt ?? "/", notice));
+  // A report about a post: the thank-you on the home page, as before. A report about a person: the thank-you on the
+  // report's own page, where one picture can be added (plans/62-stand-in-hosts.md, part 2, decision 13). That page
+  // has the "Block" button only when the block that follows a report did not go through cleanly.
+  if (context === "post") redirect(withNotice("/", notice));
+  redirect(withNotice(`/report/saved/${reference}${receipt ? "?block=1" : ""}`, notice));
 }
 
 export async function blockAction(formData: FormData) {
@@ -61,7 +65,8 @@ export async function blockReportedAction(formData: FormData) {
   // The lookup and the block are one shared step, which the phone app's receipt uses too.
   const notice = await blockReported(user.id, reference, new Date());
   if (notice === null) redirect("/");
-  redirect(withNotice(`/report/saved/${reference}`, notice));
+  // The button stays on the page: it can be pressed again, to try once more to cancel the calls still to come.
+  redirect(withNotice(`/report/saved/${reference}?block=1`, notice));
 }
 
 export async function unblockAction(formData: FormData) {

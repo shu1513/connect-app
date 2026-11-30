@@ -22,6 +22,8 @@ export async function startIdentity(formData: FormData) {
   const carry = next ? `?next=${encodeURIComponent(next)}` : "";
   let url: string;
   try {
+    // The tick above the button (plans/62-stand-in-hosts.md, decision 23): without it nothing is written and nothing is started.
+    if (formData.get("own") !== "on") throw new IdentityError(IDENTITY_WORDS.ownNeeded);
     const noticeVersion = await acceptIdentityNotice({ userId: user.id, shown: readShown(formData.get("shown")), now: new Date() });
     url = await startIdentityCheck(user, `${publicAppUrl()}/identity/return${carry}`, noticeVersion);
   } catch (error) {

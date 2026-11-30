@@ -10,7 +10,15 @@ import { and, desc, eq, gt, inArray, isNull, ne, or, sql } from "drizzle-orm";
 import Stripe from "stripe";
 import { db, schema } from "@/db";
 import { stripe } from "@/lib/payments/stripe";
+import { recordAdminAction } from "./audit";
 import { IDENTITY_TRIES } from "./identity-rules";
+
+/**
+ * The status of a passed check that staff set aside because someone else did it (plans/62-stand-in-hosts.md,
+ * decision 22). Such a check no longer counts as passed or as a used try, and is never read from Stripe again,
+ * so the old result cannot come back and the person customers see can take the check herself.
+ */
+export const SET_ASIDE = "set_aside";
 
 /**
  * Reading the date of birth from a check needs a separate, restricted Stripe
@@ -39,7 +47,7 @@ type Reader = Pick<typeof db, "select">;
 export async function identityState(userId: string, reader: Reader = db): Promise<IdentityState> {
   const checks = await reader.select().from(schema.identityChecks).where(eq(schema.identityChecks.userId, userId)).orderBy(desc(schema.identityChecks.createdAt));
   const passed = checks.find((c) => c.status === "verified" && c.adult === true);
-  const used = checks.filter((c) => c.status !== "canceled").length;
+  const used = checks.filter((c) => c.status !== "canceled" && c.status !== SET_ASIDE).length;
   return {
     passed: Boolean(passed),
     checkId: passed?.id ?? null,
@@ -103,7 +111,8 @@ export async function refreshIdentity(userId: string): Promise<IdentityState> {
     .where(and(eq(schema.identityChecks.userId, userId)));
   for (const check of open) {
     // A passed check whose age could not be read yet (no restricted key at the time) is read again.
-    if ((check.status === "verified" && check.adult !== null) || check.status === "canceled") continue;
+    // And one that staff set aside is never read again: its result at Stripe is still "verified".
+    if ((check.status === "verified" && check.adult !== null) || check.status === "canceled" || check.status === SET_ASIDE) continue;
     const session = await identityResults().identity.verificationSessions.retrieve(check.stripeSessionId, identityResultsKeyConfigured() ? { expand: ["verified_outputs.dob"] } : {});
     if (session.metadata?.userId !== userId) continue; // not this person's: never record it for them
     let status = check.status;
@@ -139,15 +148,33 @@ export type IdentityResult = { status: string; adult: boolean | null; verifiedNa
 
 /**
  * Writes what Stripe said about one check, unless the check has its final answer already (passed with a known
- * age, or cancelled): a slower look at Stripe never writes over that. True when this call wrote it.
+ * age, cancelled, or set aside by staff): a slower look at Stripe never writes over that. True when this call wrote it.
  */
 export async function saveIdentityResult(writer: Pick<typeof db, "update">, checkId: string, result: IdentityResult): Promise<boolean> {
   const written = await writer
     .update(schema.identityChecks)
     .set(result)
-    .where(and(eq(schema.identityChecks.id, checkId), ne(schema.identityChecks.status, "canceled"), or(ne(schema.identityChecks.status, "verified"), isNull(schema.identityChecks.adult))))
+    .where(and(eq(schema.identityChecks.id, checkId), ne(schema.identityChecks.status, "canceled"), ne(schema.identityChecks.status, SET_ASIDE), or(ne(schema.identityChecks.status, "verified"), isNull(schema.identityChecks.adult))))
     .returning({ id: schema.identityChecks.id });
   return written.length > 0;
+}
+
+/**
+ * "The ID check was done by someone else" (plans/62-stand-in-hosts.md, decision 22): staff set this person's
+ * passed check aside. From then on they have not passed, the check does not count as a used try, and they can
+ * take the check again. Written in the admins' record in the same step. Returns how many checks were set aside
+ * (none when the person had not passed). Suspending the page is the caller's next step.
+ */
+export async function setIdentityAside(input: { userId: string; adminId: string }): Promise<number> {
+  return db.transaction(async (tx) => {
+    const aside = await tx
+      .update(schema.identityChecks)
+      .set({ status: SET_ASIDE })
+      .where(and(eq(schema.identityChecks.userId, input.userId), eq(schema.identityChecks.status, "verified"), eq(schema.identityChecks.adult, true)))
+      .returning({ id: schema.identityChecks.id });
+    if (aside.length > 0) await recordAdminAction({ adminId: input.adminId, action: "identity check set aside", targetUserId: input.userId, targetId: aside[0].id, detail: "Staff found that someone else did this identity check." }, tx);
+    return aside.length;
+  });
 }
 
 /** For the helper: finish checks that Stripe was still thinking about. */

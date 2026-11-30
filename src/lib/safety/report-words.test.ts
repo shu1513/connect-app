@@ -1,6 +1,31 @@
 import { describe, expect, it } from "vitest";
-import { reportedBackWords, reportNotice } from "./report-words";
-import { STAND_IN_WORDS, standInReferenceOf, standInReviewReason } from "./stand-in-words";
+import { NO_PICTURE_REASONS, REPORT_PICTURE_DAYS, REPORT_PICTURE_WORDS, reportedBackWords, reportNotice, takesPicture } from "./report-words";
+import { STAND_IN_WORDS, standInReferenceOf, standInReviewReason, stripeIdentityUrl } from "./stand-in-words";
+
+// plans/62-stand-in-hosts.md, part 2.
+describe("the one picture a reporter may add", () => {
+  it("is for a report about a person, and never for the two reasons whose picture must not be made", () => {
+    expect(NO_PICTURE_REASONS).toEqual(["under18", "sexual"]);
+    for (const context of ["call", "booking", "profile", "message"]) {
+      expect(takesPicture({ context, reason: "stand_in" })).toBe(true);
+      expect(takesPicture({ context, reason: "impersonation" })).toBe(true);
+      expect(takesPicture({ context, reason: "under18" })).toBe(false);
+      expect(takesPicture({ context, reason: "sexual" })).toBe(false);
+    }
+    expect(takesPicture({ context: "post", reason: "other" })).toBe(false);
+  });
+
+  it("is kept 30 days after the report is closed, and the page says so, and that only Connect's team sees it", () => {
+    expect(REPORT_PICTURE_DAYS).toBe(30);
+    expect(REPORT_PICTURE_WORDS.words).toContain("Only Connect's team sees it. It is deleted 30 days after we close the report.");
+    expect(REPORT_PICTURE_WORDS.onWebsite).toBe("Add a picture on the website");
+  });
+
+  it("staff's link to an identity check leads to Stripe's own dashboard: its test area unless the key is a live one", () => {
+    expect(stripeIdentityUrl("vs_1Abc", false)).toBe("https://dashboard.stripe.com/test/identity/verification-sessions/vs_1Abc");
+    expect(stripeIdentityUrl("vs_1Abc", true)).toBe("https://dashboard.stripe.com/identity/verification-sessions/vs_1Abc");
+  });
+});
 
 describe("what a reporter reads after a report was saved", () => {
   it("a report about a post, and a report whose block went through: the usual thank-you, no receipt", () => {

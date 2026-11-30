@@ -29,6 +29,13 @@ describe("the words of the Hosting page, as the website and the app both say the
     expect(hostBoxWords({ agreementOnly: false, acceptedBefore: true }).title).toBe("Two things we need from you");
     expect(hostBoxWords({ agreementOnly: true, acceptedBefore: true })).toEqual({ title: "The Host Agreement has a new version", text: "Please read the new version and accept it below. Your answer about how you offer calls is kept; you can change it here." });
     expect(hostBoxWords({ agreementOnly: true, acceptedBefore: false }).title).toBe("One thing we need from you");
+    // plans/62-stand-in-hosts.md, decision 19: a host who passed the identity check under an earlier notice accepts the new one with the same tick.
+    const also = hostBoxWords({ agreementOnly: true, acceptedBefore: true, notice: "also" });
+    expect(also.title).toBe("The Host Agreement has a new version");
+    expect(also.text).toContain("The Identity Check Notice has a new version too. It says that our team may look at your ID picture at Stripe when a customer reports that someone else took one of your calls. The one tick below accepts both.");
+    const only = hostBoxWords({ agreementOnly: false, acceptedBefore: true, notice: "only" });
+    expect(only.title).toBe("The Identity Check Notice has a new version");
+    expect(only.text).toContain("our team may look at your ID picture at Stripe");
   });
 
   it("\"Getting started\" for someone who has not applied: five steps, the account's waits for the profile", () => {

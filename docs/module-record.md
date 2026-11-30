@@ -7349,3 +7349,151 @@ throwaway copies that also accepted the builder's scratch database.
 **For the lawyer** (`docs/for-the-lawyer.md`, section 34): holding a customer's charge on his
 word alone and never charging it when staff do not decide in time; pausing a host on two
 reports with no person deciding and no warning; that a host's own report changes nothing here.
+
+## Stand-in hosts, part 2: the picture, the legal versions, the staff tools, the tick (plan 62, 30 November 2026)
+
+**What it is.** Part 2 of `plans/62-stand-in-hosts.md` (decisions 13 to 23). An example: Lena
+reported that Tom, the manager, took her call with "Mia". Part 1 made her money wait. Part 2
+gives staff what they need to decide, and the tools for what they find.
+
+- **One picture with a report.** After a report about a person, the website's thank-you is now
+  on the report's own page, `/report/saved/[reference]`. There the reporter, a customer or a
+  host, can add one picture while the report is open (`src/lib/safety/report-picture.ts`, the
+  upload address `src/app/api/report/[reference]/picture/route.ts`). Only the reporter, only
+  one, only while it is open. A report for "Someone under 18" or "Nudity or sexual content"
+  shows no form, and the server refuses one. What is kept is Connect's own clean copy
+  (`makeCopy`), in a new table `report_pictures` (migration 0081). Only an admin login with its
+  second step can load it. No machine compares it with a face.
+- **Deleted 30 days after the report is closed** (the founder's decision), by the hourly
+  clean-up that exists (`runRetention` now also calls `deleteOldReportPictures`).
+- **The phone app.** The black-out stays. The app's thank-you has one more button, "Add a
+  picture on the website", which opens the report's page in the phone's browser; the person
+  logs in there if the browser does not know them.
+- **New versions of five documents,** all still drafts, named 2026-11-30 and in effect from
+  that day: the Terms (7.2), the Community Rules (rule 7) and the Host Agreement (4.8) allow
+  "one still picture" sent "only to Connect with a report"; the Privacy Policy says what the
+  picture is, that only staff see it, and the 30 days; the Identity Check Notice says that
+  staff may look at a host's ID picture in Stripe's dashboard after a report that someone else
+  took a call, and holds the sentence of the tick. The ID page's "We never see or keep the
+  photos" changed with it.
+- **Hosts agree again.** The Terms and the Rules through the welcome step that exists; the Host
+  Agreement through the box on the Hosting page, on the website and in the app. A host who
+  passed the identity check under the earlier notice gets the new notice in that same box, one
+  tick for both.
+- **Staff's card for "Someone else took my call"** now has the three things to compare: the
+  reporter's picture, links to the host's confirmed accounts, and a plain link "Open this
+  host's ID check in Stripe", built from the check's Stripe number. The link is only there when
+  the host has agreed to the new notice; otherwise the card says not to open her picture.
+- **"Take this account off this profile"** (`takeAccountOff`), a button beside each confirmed
+  account on `/admin/people`: the account's line is deleted, with a photo taken from it; if it
+  was the last confirmed account, an approved page goes back to "pending", which hides it. The
+  host is emailed. Nothing moves to anyone by itself.
+- **"The ID check was done by someone else"** (`setIdentityAside`), on the same page: the page
+  is suspended and the passed check gets the status "set_aside". It no longer counts as passed
+  or as a used try, and is never read from Stripe again, so the check can be taken again. Staff
+  approve by hand once the person customers see has passed.
+- **The tick before the identity check.** An unticked box above the button: "I am doing this
+  check myself, with my own ID. If I host calls, I am the person customers will see on them. If
+  someone else manages my page, they must hand this step to me." Without it no check starts, on
+  the website and in the app. The sentence is part of the new notice, whose version is written
+  on each check's own line, so nothing new is stored.
+
+**Whose decisions.** The founder's: one optional picture, from a customer or a host, on the
+website only; not for the two reasons; staff only and never face-matched; deleted 30 days
+after the report is closed, by the clean-up that exists; new versions and hosts agreeing again;
+staff looking at the ID picture at Stripe, with no viewer in the app; the three things on
+staff's card; the two staff buttons; the sentence and tick before the check; the phone app's
+one button. The builder's (the plan's and this build's): that the picture is a second step on
+the report's page; the words of the five drafts, of the box and of the two emails; and the
+points under "Part 2, as built" at the end of the plan (the versions take effect at once;
+which reports take a picture; one address for the upload and for staff; no record of a look and
+no list of closed reports; the link to Stripe only for a host who has agreed; "I am sure" on
+both buttons; what each button does to a page that is not approved; that the box, not the
+application form, takes the new notice).
+
+**How it was built.** By Claude Fable 5.2 as the builder, from a brief, on the scratch database
+`influencer_app_standin` with its own website on port 3410. Nothing was committed by the
+builder. The scratch database's test host had no payout account, which `verified-check` needs;
+one was opened for it in Stripe's test area, the way `abroad-check` opens its own.
+
+**Checks (30 November 2026, all on the scratch database and Stripe's test area).**
+
+- New: `scripts/report-picture-check.ts`, 45 checks, "All checks passed." It needs no Stripe.
+  Only the reporter can add a picture, a stranger and the reported person cannot, and their
+  file is not even read; a file that is no picture is refused; the copy that is kept is a JPEG
+  with nothing hidden in it; a second one is refused; a closed report takes none; the two
+  reasons and a diary post take none, the five other reasons do; the picture stays while the
+  report is open, is still there 29 days after closing and is gone after 30, also through
+  `runRetention` itself; it goes with its report. Through the running website, with people the
+  script signs up: the report form is pressed and leads to the report's page with the thank-you
+  and the picture form; the upload from another website is refused, from the reported person
+  and a stranger "not found"; the reporter's upload is taken and a second is refused; nobody
+  logged in, a stranger, the reported person, the reporter and an admin without the second
+  step cannot load the picture, staff can, and staff's card shows it; and a report sent the
+  phone app's way answers with the button and the report's page.
+- Grown: `scripts/stand-in-check.ts`, 133 checks (100 before), "All checks passed." New parts
+  10 and 11, with staff's buttons pressed through the page's own forms: an account taken off
+  (the photo from it goes, the host is emailed, the last one hides the page, nothing moves by
+  itself); the box before the identity check (without the tick nothing starts and nothing is
+  written; with it a real check starts in Stripe's test area under the new notice); staff's
+  card with the picture, the accounts and the link to Stripe, and without the link for a host
+  who has not agreed; the check set aside (the page is suspended in the same press, it counts
+  neither as passed nor as a used try, the old result does not come back when Stripe is asked
+  again or from a late answer, staff cannot approve meanwhile, the check can be taken again,
+  and then staff approve by hand).
+- Run again, each "All checks passed.": `agreements-check` with the website's document pages
+  (85, with four new checks for the box and the new notice), `retention-check` (13),
+  `verified-check` (30), `accounts-check` (219), `photo-check` (293), `safety-check` (83),
+  `conversation-check` (169), and, from throwaway copies that also accept the scratch
+  database, `app-hosting-check` (81), `app-delete-check` (208), `app-room-check` (86),
+  `app-booking-check` (199, with three new checks for the tick sent the app's way) and
+  `app-conversations-check` (152).
+- Unit tests: 103 files, 1,555 tests passed, among them new ones for which reports take a
+  picture, the box's words, the link to Stripe, and that the documents in effect hold the
+  sentences this part relies on. Lint and the type check are clean.
+- The phone app (`mobile/`): the type check and lint are clean; 28 test files, 334 tests
+  passed, with new ones for the button's answer and the tick's sentence.
+
+**Check scripts that had to follow.** `agreements-check` named the first version by its date in
+several places and now asks which version is in effect. `app-booking-check` sends the tick.
+`app-room-check` and `app-conversations-check` expect the new part of the thank-you.
+`conversation-check` opens the report's page as the report's own step now leads to it when
+the block needs another try.
+
+**What was not tried.** The walk by hand, in a browser and on the Android test phone: report
+in the app, press "Add a picture on the website", choose a picture in the phone's browser, see
+it on staff's card. The scripts send the same requests, but nobody looked at a screen or used
+a phone's file chooser. Nobody opened the link to Stripe's dashboard, so its address is as
+Stripe documents it and not seen to work. The other checks of part 1 (`auto-pause-check`,
+`end-now-check`, `payments-check`, `refunds-check`, `member-calls-check`, `app-calls-check`)
+were not run again: this part does not change what they exercise.
+
+**What is open.**
+
+- **Before or right after merging, on the shared test database:** migration 0081 has to be
+  applied, and `npm run seed` run once, or the four test accounts are sent to the welcome step
+  (they hold the earlier Terms and Rules). Every other test person is asked to accept again at
+  their next visit, and every test host sees the box.
+- A picture that shows something illegal: there is no "remove and report" step for a report's
+  picture, and no checking service sees it. Staff can only close the report and let the 30
+  days run. For the lawyer.
+- The reporter cannot remove or replace a picture once it is added.
+- A look by staff at a report's picture is not written into the admins' record, and there is
+  no list of closed reports: a closed report's picture is reached by its address only.
+- A page hidden by "Take this account off this profile" keeps its booked calls, memberships
+  and contributions. If staff want those ended, they suspend the page.
+- A host who never ticks the box keeps hosting; staff then have no link to her ID check.
+- "The ID check was done by someone else" leaves the account with whoever holds its login.
+  The creator takes the check on that same account. Moving a page to another login is not
+  built.
+- Until part 3, a page that went back to "pending" needs staff's "Approve" again after an
+  account is confirmed.
+- Parts 3 and 4 of the plan are not built.
+
+**For the lawyer** (`docs/for-the-lawyer.md`, section 34): one still picture of a call sent to
+Connect, and whether the other person must be told or agree; the 30 days, and a picture that
+shows something illegal; staff looking at a host's ID picture at Stripe, the hosts who passed
+under the earlier notice, and whether a look by eye is "biometric" anywhere; whether the tick
+is enough to hold a manager; taking an account off and setting a check aside on staff's
+judgment; and that the new drafts took effect on the day they were written.
+

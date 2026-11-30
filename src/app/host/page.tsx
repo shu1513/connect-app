@@ -19,7 +19,7 @@ import { languageNames } from "@/lib/profiles/languages";
 import { PHOTO } from "@/lib/profiles/photo-rules";
 import { ACCOUNT_WORDS, CANCEL_RULE_LABEL, gettingStarted, hostBoxWords, HOSTING_WORDS, placeOf, topPriceWords } from "@/lib/profiles/hosting-words";
 import { ABOUT_MAX, NAME_MAX, NAME_MIN, sellerKindOf } from "@/lib/profiles/profiles";
-import { acceptedHostAgreementBefore, holdsHostAgreement, shownValue } from "@/legal/accept";
+import { acceptedHostAgreementBefore, holdsHostAgreement, hostBoxAgreements, shownValue } from "@/legal/accept";
 import { comingVersions, dayInWords } from "@/legal/notices";
 import { agreementsToAccept, versionHref } from "@/legal/versions";
 import { isNetwork, NETWORKS } from "@/lib/profiles/social";
@@ -64,11 +64,15 @@ export default async function HostPage(props: PageProps<"/host">) {
   const sellerKind = profile ? sellerKindOf(profile) : null;
   // A host from before the Host Agreement existed, or one who has not said business or private, is asked in a box at the top.
   const holdsAgreement = profile ? await holdsHostAgreement(user.id, new Date()) : true;
-  const boxNeeded = Boolean(profile) && (!holdsAgreement || sellerKind === null);
+  // What the box's one tick accepts: the Host Agreement, and, for a host who passed the identity check under an
+  // earlier Identity Check Notice, the notice in effect (plans/62-stand-in-hosts.md, decision 19).
+  const boxAgreements = profile ? await hostBoxAgreements(user.id, new Date()) : hostAgreements;
+  const owesNotice = boxAgreements.some((one) => one.name === "identity-check-notice");
+  const boxNeeded = Boolean(profile) && (!holdsAgreement || sellerKind === null || owesNotice);
   // The box's words follow what is missing. A host who has said business or private is only asked for the Host
   // Agreement: as "a new version" if she accepted an earlier one (part 2), and as the one thing missing if not.
   const agreementOnly = Boolean(profile) && !holdsAgreement && sellerKind !== null;
-  const boxWords = hostBoxWords({ agreementOnly, acceptedBefore: agreementOnly ? await acceptedHostAgreementBefore(user.id) : false });
+  const boxWords = hostBoxWords({ agreementOnly, acceptedBefore: agreementOnly ? await acceptedHostAgreementBefore(user.id) : false, notice: !owesNotice ? undefined : holdsAgreement && sellerKind !== null ? "only" : "also" });
   // A version of the Host Agreement whose day has not come: said here ahead of its day, as the email says it, also
   // to someone who is about to apply, beside the form that accepts today's version.
   const comingAgreements = comingVersions(new Date()).filter((one) => one.name === "host-agreement");
@@ -86,23 +90,27 @@ export default async function HostPage(props: PageProps<"/host">) {
       <span className="mt-1 block opacity-70">{HOSTING_WORDS.sellerHint}</span>
     </fieldset>
   );
-  const hostAgreementTick = (
+  const agreementTick = (agreements: typeof hostAgreements) => (
     <>
-      <input type="hidden" name="shown" value={shownValue(hostAgreements)} />
+      <input type="hidden" name="shown" value={shownValue(agreements)} />
       <label className="flex items-start gap-2 text-sm">
         <input type="checkbox" name="hostAgreement" required className="mt-1" />
         <span>
           I have read and accept the{" "}
-          {hostAgreements.map((agreement) => (
-            <Link key={agreement.name} href={agreement.href} target="_blank" className="underline underline-offset-2" data-agreement={`${agreement.name}@${agreement.version}`}>
-              {agreement.title}
-            </Link>
+          {agreements.map((agreement, index) => (
+            <span key={agreement.name}>
+              {index > 0 && " and the "}
+              <Link href={agreement.href} target="_blank" className="underline underline-offset-2" data-agreement={`${agreement.name}@${agreement.version}`}>
+                {agreement.title}
+              </Link>
+            </span>
           ))}
           .
         </span>
       </label>
     </>
   );
+  const hostAgreementTick = agreementTick(hostAgreements);
   const socials = profile
     ? await db.select().from(schema.socialAccounts).where(eq(schema.socialAccounts.userId, user.id)).orderBy(schema.socialAccounts.network)
     : [];
@@ -242,7 +250,7 @@ export default async function HostPage(props: PageProps<"/host">) {
           <p className="mt-2 text-sm">{boxWords.text}</p>
           <form action={answerHostBoxAction} className="mt-3 max-w-md space-y-3">
             {sellerChoice(sellerKind)}
-            {hostAgreementTick}
+            {agreementTick(boxAgreements)}
             <button type="submit" className="rounded bg-blue-600 px-4 py-2 font-medium text-white">
               Save
             </button>
