@@ -16,6 +16,7 @@ import {
   type HoursChange,
   type MemberChoice,
 } from "@/lib/booking/calendar";
+import { CALENDAR_WORDS } from "@/lib/booking/calendar-words";
 import { keepTime, removeKeptTime } from "@/lib/booking/kept-times";
 import { KEPT_WORDS } from "@/lib/booking/kept-words";
 import { hostMinutes } from "@/lib/membership/room";
@@ -30,7 +31,7 @@ function back(text: string): never {
 function problem(error: unknown): string {
   if (error instanceof CalendarError) return error.message;
   console.error("[calendar] action failed", error);
-  return "Something went wrong. Please reload the page to see what was saved, and try again.";
+  return CALENDAR_WORDS.wentWrong;
 }
 
 export async function saveChoices(formData: FormData) {
@@ -40,7 +41,7 @@ export async function saveChoices(formData: FormData) {
     await calendarOf(user.id, user.timeZone);
     // Both ends are checked before the list between them is made.
     const lengths = lengthRange(Number(formData.get("shortest")), Number(formData.get("longest")));
-    if (!lengths) throw new CalendarError("Choose your shortest and your longest call from the lists. The shortest cannot be longer than the longest.");
+    if (!lengths) throw new CalendarError(CALENDAR_WORDS.lengthsWrong);
     await saveCalendarChoices(user.id, {
       timeZone: String(formData.get("timeZone") ?? ""),
       lengths,
@@ -48,7 +49,7 @@ export async function saveChoices(formData: FormData) {
       horizonWeeks: Number(formData.get("horizonWeeks")),
       breakMinutes: Number(formData.get("breakMinutes")),
     });
-    notice = "Your calendar settings were saved. They apply to requests made from now on.";
+    notice = CALENDAR_WORDS.choicesSaved;
   } catch (error) {
     notice = problem(error);
   }
@@ -61,9 +62,9 @@ export async function addHours(formData: FormData) {
   try {
     const membersOnly = formData.get("membersOnly") === "on";
     // The same rule the page shows the tick by. A tick that cannot be kept is refused, never saved as hours for everyone.
-    if (membersOnly && !(await mayKeepMemberHours(user.id))) throw new CalendarError("Hours for members only can be added once you can offer a membership. Nothing was added.");
+    if (membersOnly && !(await mayKeepMemberHours(user.id))) throw new CalendarError(CALENDAR_WORDS.membersNotYetAdd);
     await addWeeklyHours(user.id, { weekday: Number(formData.get("weekday")), from: String(formData.get("from") ?? ""), to: String(formData.get("to") ?? ""), membersOnly });
-    notice = membersOnly ? "Those hours were added, for your members only." : "Those hours were added.";
+    notice = membersOnly ? CALENDAR_WORDS.hoursAddedMembers : CALENDAR_WORDS.hoursAdded;
   } catch (error) {
     notice = problem(error);
   }
@@ -74,7 +75,7 @@ export async function removeHours(formData: FormData) {
   const user = await requireActiveUser();
   const id = String(formData.get("id") ?? "");
   // A removal that leaves less than the host's members need goes through the step where she decides about them.
-  await saveOrAsk(user.id, { remove: id }, "Those hours were removed. Calls already booked in them still happen.");
+  await saveOrAsk(user.id, { remove: id }, CALENDAR_WORDS.hoursRemoved);
 }
 
 export async function addOff(formData: FormData) {
@@ -83,7 +84,7 @@ export async function addOff(formData: FormData) {
   try {
     const calendar = await calendarOf(user.id, user.timeZone);
     await addTimeOff(user.id, calendar.timeZone, { from: String(formData.get("from") ?? ""), to: String(formData.get("to") ?? "") }, new Date());
-    notice = "Your time off was added. Calls already booked in it still happen; cancel them yourself if you need to.";
+    notice = CALENDAR_WORDS.offAdded;
   } catch (error) {
     notice = problem(error);
   }
@@ -92,7 +93,7 @@ export async function addOff(formData: FormData) {
 
 export async function removeOff(formData: FormData) {
   const user = await requireActiveUser();
-  let notice = "That time off was removed.";
+  let notice: string = CALENDAR_WORDS.offRemoved;
   try {
     await removeTimeOff(user.id, String(formData.get("id") ?? ""));
   } catch (error) {
@@ -166,7 +167,7 @@ function cutPath(change: HoursChange): string {
 async function saveOrAsk(userId: string, change: HoursChange, saved: string): Promise<never> {
   let to: string;
   try {
-    if (change.add?.membersOnly && !(await mayKeepMemberHours(userId))) throw new CalendarError("Hours for members only can be kept once you can offer a membership. Nothing was changed.");
+    if (change.add?.membersOnly && !(await mayKeepMemberHours(userId))) throw new CalendarError(CALENDAR_WORDS.membersNotYetKeep);
     const before = await hostMinutes(db, userId);
     const cut = await previewWeeklyHoursChange(userId, change);
     // The step is shown whenever a cut would touch someone: members who no longer fit, or invitations that would be taken back.
@@ -189,8 +190,8 @@ async function saveOrAsk(userId: string, change: HoursChange, saved: string): Pr
 export async function editHours(formData: FormData) {
   const user = await requireActiveUser();
   const change = changeFrom(formData);
-  if (!change.remove || !change.add) back("Those hours could not be changed. Please look at your calendar again.");
-  await saveOrAsk(user.id, change, "Those hours were changed. Calls already booked in the old hours still happen.");
+  if (!change.remove || !change.add) back(CALENDAR_WORDS.hoursGone);
+  await saveOrAsk(user.id, change, CALENDAR_WORDS.hoursChanged);
 }
 
 /**
@@ -211,10 +212,10 @@ export async function saveCutAction(formData: FormData) {
   let to: string;
   try {
     // This step is only for a stretch that is removed or changed, and it keeps the same rule for "Members only" as the calendar page.
-    if (!change.remove) throw new CalendarError("Those hours could not be changed. Please look at your calendar again.");
-    if (change.add?.membersOnly && !(await mayKeepMemberHours(user.id))) throw new CalendarError("Hours for members only can be kept once you can offer a membership. Nothing was changed.");
+    if (!change.remove) throw new CalendarError(CALENDAR_WORDS.hoursGone);
+    if (change.add?.membersOnly && !(await mayKeepMemberHours(user.id))) throw new CalendarError(CALENDAR_WORDS.membersNotYetKeep);
     await changeWeeklyHours(user.id, change, { mark: String(formData.get("mark") ?? ""), members });
-    to = withNotice("/host/calendar", "Your hours were changed, and your members were told what you chose for them. Months that have started go on as they are.");
+    to = withNotice("/host/calendar", CALENDAR_WORDS.cutSaved);
   } catch (error) {
     to = withNotice(cutPath(change), problem(error));
   }

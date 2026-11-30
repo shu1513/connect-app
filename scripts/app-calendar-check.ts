@@ -1,0 +1,507 @@
+/**
+ * Testing tool: a host's hours and rules from the phone app
+ * (plans/45-phone-apps/15-a-hosts-hours.md), through the app's own addresses:
+ *
+ *   GET  /api/app/hosting/calendar
+ *   POST /api/app/hosting/calendar/choices | hours | off | off-remove
+ *
+ * What is real and what is pretended:
+ *   real       every reading and every step (the app's addresses, and through them the website's
+ *              own functions); for the part about members: an invitation, joining, and a first
+ *              month held with a test card at Stripe (test mode).
+ *   pretended  the founder's approval and a ready payout account (written straight into the
+ *              database); that a host and a customer once had a call; the phone's card sheet.
+ *
+ * It makes its own people (email "appcal-<run>-<name>@example.test") and removes them and what
+ * they made at the end; the founder's switches are put back exactly as they were found. Like the
+ * other tools of this kind it empties the count of sign-in attempts, so it only runs against a
+ * database made for checking (its name must end in "_check"), with the app running on that same
+ * database. The part about members needs a Stripe test key and is skipped without one.
+ *
+ * Usage: DATABASE_URL=…/something_check npx tsx scripts/app-calendar-check.ts [--app=http://localhost:3000]
+ */
+import { config } from "dotenv";
+config({ path: ".env.local", quiet: true });
+
+import { randomBytes, randomUUID } from "node:crypto";
+import http from "node:http";
+import { and, desc, eq, inArray, like, or, sql } from "drizzle-orm";
+import { APP_ORIGIN } from "../src/lib/auth-rules";
+import { APP_HEADER, SIGN_IN_HEADER } from "../src/lib/app-door/rules";
+import type { AppCalendar, AppCalendarCut, AppStart, Refusal } from "../src/lib/app-door/types";
+import { CARD_CONSENT_VERSION } from "../src/lib/booking/rules";
+import { TERMS_VERSION } from "../src/lib/terms";
+import { requireLocalDatabase } from "./local-only";
+
+const BASE = process.argv.find((arg) => arg.startsWith("--app="))?.slice("--app=".length).replace(/\/$/, "") ?? "http://localhost:3000";
+const RUN = randomUUID().slice(0, 8);
+
+let failures = 0;
+function check(label: string, ok: boolean, detail = "") {
+  console.log(`${ok ? "  ok  " : " FAIL "} ${label}${detail ? `  (${detail})` : ""}`);
+  if (!ok) failures++;
+}
+
+type Jar = Map<string, string>;
+type Reply = { status: number; json: unknown; text: string; headers: http.IncomingHttpHeaders };
+
+/**
+ * One request sent exactly as given, with nothing added. (The usual `fetch` of this tool adds a
+ * browser-like mark of its own to every request, which a phone app does not send, and which the
+ * door rightly refuses.)
+ */
+function plain(path: string, options: { body?: unknown; /** A body sent as it is (a file form), with its own kind. */ raw?: { bytes: Buffer; kind: string }; headers?: Record<string, string>; jar?: Jar } = {}): Promise<Reply> {
+  const url = new URL(path.startsWith("http") ? path : `${BASE}${path}`);
+  const payload = options.raw ? options.raw.bytes : options.body !== undefined ? JSON.stringify(options.body) : undefined;
+  const headers: Record<string, string> = { ...options.headers };
+  if (payload !== undefined) {
+    headers["content-type"] = options.raw ? options.raw.kind : "application/json";
+    headers["content-length"] = String(Buffer.byteLength(payload));
+  }
+  return new Promise((resolve, reject) => {
+    const request = http.request(url, { method: payload !== undefined ? "POST" : "GET", headers }, (response) => {
+      const chunks: Buffer[] = [];
+      response.on("data", (chunk: Buffer) => chunks.push(chunk));
+      response.on("end", () => {
+        const text = Buffer.concat(chunks).toString("utf8");
+        for (const cookie of response.headers["set-cookie"] ?? []) {
+          const [pair, ...attributes] = cookie.split(";");
+          const at = pair.indexOf("=");
+          const name = pair.slice(0, at).trim();
+          const value = pair.slice(at + 1);
+          if (!value || attributes.some((a) => /^\s*max-age=0\s*$/i.test(a))) options.jar?.delete(name);
+          else options.jar?.set(name, value);
+        }
+        let json: unknown = null;
+        try {
+          json = JSON.parse(text);
+        } catch {
+          // not JSON
+        }
+        resolve({ status: response.statusCode ?? 0, json, text, headers: response.headers });
+      });
+    });
+    request.on("error", reject);
+    if (payload !== undefined) request.write(payload);
+    request.end();
+  });
+}
+const asCookie = (jar: Jar) => [...jar].map(([name, value]) => `${name}=${value}`).join("; ");
+/** Everything the calendar's addresses answered in this run, a refusal too, to be read at the end for words the apps must not have. */
+const answered: Array<{ path: string; text: string }> = [];
+/** A request the way the phone app sends it: to the door with its sign-in in the app's own header, to the login tool as the kit does. */
+async function asApp(path: string, options: { body?: unknown; raw?: { bytes: Buffer; kind: string }; jar?: Jar } = {}): Promise<Reply> {
+  const kept = options.jar?.size ? asCookie(options.jar) : null;
+  const headers: Record<string, string> = { [APP_HEADER]: "android 1.0.0" };
+  if (path.startsWith("/api/app/")) {
+    if (kept) headers[SIGN_IN_HEADER] = kept;
+  } else {
+    headers["expo-origin"] = APP_ORIGIN;
+    if (kept) headers.cookie = kept;
+  }
+  const reply = await plain(path, { ...options, headers });
+  if (path.startsWith("/api/app/hosting")) answered.push({ path, text: reply.text });
+  return reply;
+}
+/** A request the way a browser on our own site sends it. */
+function asBrowser(path: string, options: { body?: unknown; jar?: Jar } = {}): Promise<Reply> {
+  const headers: Record<string, string> = { origin: BASE, "sec-fetch-site": "same-origin", "sec-fetch-mode": "cors", "sec-fetch-dest": "empty" };
+  if (options.jar?.size) headers.cookie = asCookie(options.jar);
+  return plain(path, { ...options, headers });
+}
+const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+const refusal = (reply: Reply) => (reply.json as Refusal | null)?.error?.code ?? `no code, status ${reply.status}`;
+
+
+const MINUTE = 60_000;
+const DAY = 24 * 60 * MINUTE;
+
+async function main() {
+  requireLocalDatabase();
+  const setting = new URL(process.env.DATABASE_URL ?? "");
+  for (const override of ["database", "dbname", "host", "hostaddr", "port", "service"]) {
+    if (setting.searchParams.has(override)) throw new Error(`DATABASE_URL must name its database in the address itself, not with "?${override}=".`);
+  }
+  const { db, schema } = await import("../src/db");
+  const [{ name: database }] = (await db.execute(sql`select current_database() as name`)) as unknown as { name: string }[];
+  if (!database.endsWith("_check")) throw new Error(`This script empties the attempt limits, so it only runs against a database made for checking (a name ending in "_check"), not "${database}".`);
+  const up = await asBrowser("/login").catch(() => null);
+  if (!up || up.status !== 200) throw new Error(`The app is not running at ${BASE}. Start it first.`);
+  await db.delete(schema.rateLimit);
+  const { CALENDAR_WORDS, CUT_WORDS, cutInvitations, cutMember, cutNeeded, zoneWords } = await import("../src/lib/booking/calendar-words");
+  const { momentIn, inZone } = await import("../src/lib/booking/calendar");
+  const { setSwitches, switches } = await import("../src/lib/safety/switches");
+  const months = schema.membershipMonths;
+
+  // The switches' row exactly as it is found (or no row at all): that is what is put back.
+  const [rowBefore] = await db.select().from(schema.siteSwitches).where(eq(schema.siteSwitches.id, 1));
+  const before = await switches();
+  const switchesBack = async () => {
+    if (!rowBefore) await db.delete(schema.siteSwitches).where(eq(schema.siteSwitches.id, 1));
+    else await db.insert(schema.siteSwitches).values(rowBefore).onConflictDoUpdate({ target: schema.siteSwitches.id, set: rowBefore });
+  };
+  // Is the app at BASE really working on this same database? A switch is turned here, the app is asked whether it
+  // sees it, and the row is put back. Nobody is signed up before this has passed.
+  {
+    let sees = false;
+    try {
+      await setSwitches({ appOldestVersion: "9000.0.0" });
+      const high = await asApp("/api/app/start");
+      await setSwitches({ appOldestVersion: "" });
+      const none = await asApp("/api/app/start");
+      sees = high.status === 200 && none.status === 200 && (high.json as AppStart | null)?.updateNeeded === true && (none.json as AppStart | null)?.updateNeeded === false;
+    } finally {
+      await switchesBack();
+    }
+    if (!sees) throw new Error(`The app at ${BASE} does not see changes made in the database "${database}". It is running against another database; nothing was changed there.`);
+  }
+
+  const now = new Date();
+  const made: string[] = [];
+  type Person = { id: string; name: string; email: string; jar: Jar };
+  /** Signs up the app's way, confirms the email in a browser, finishes "18 and terms" (pretended), and signs in the app's way. */
+  async function newPerson(name: string): Promise<Person> {
+    await db.delete(schema.rateLimit);
+    const person = { name: `Calcheck ${name} ${RUN}`, email: `appcal-${RUN}-${name}@example.test`, password: randomBytes(12).toString("base64url"), jar: new Map() as Jar };
+    await asApp("/api/auth/sign-up/email", { body: { name: person.name, email: person.email, password: person.password, callbackURL: `${BASE}/welcome` } });
+    let link = "";
+    for (let i = 0; i < 25 && !link; i++) {
+      const found = await db.select().from(schema.emailOutbox).where(and(eq(schema.emailOutbox.to, person.email), like(schema.emailOutbox.subject, "%Confirm your email%"))).orderBy(desc(schema.emailOutbox.createdAt));
+      link = found[0]?.body.match(/https?:\/\/\S+/)?.[0] ?? "";
+      if (!link) await pause(200);
+    }
+    if (!link) throw new Error(`No confirmation email for ${person.email}`);
+    await asBrowser(link, { jar: new Map() });
+    const [row] = await db.select().from(schema.user).where(eq(schema.user.email, person.email));
+    made.push(row.id);
+    await db.update(schema.user).set({ adultConfirmedAt: now, termsAcceptedAt: now, termsVersion: TERMS_VERSION, timeZone: "America/New_York" }).where(eq(schema.user.id, row.id));
+    const signIn = await asApp("/api/auth/sign-in/email", { body: { email: person.email, password: person.password }, jar: person.jar });
+    if (signIn.status !== 200) throw new Error(`Could not sign in ${person.email} the app's way: ${signIn.status}`);
+    return { id: row.id, name: person.name, email: person.email, jar: person.jar };
+  }
+
+  const CAL = "/api/app/hosting/calendar";
+  const get = (who: Person | null) => asApp(CAL, { jar: who?.jar });
+  const read = async (who: Person) => (await get(who)).json as AppCalendar;
+  const post = (who: Person | null, step: string, body: unknown = {}) => asApp(`${CAL}/${step}`, { jar: who?.jar, body });
+  const said = (reply: Reply) => (reply.status === 200 ? ((reply.json as { said?: string }).said ?? "asked to choose") : `refused: ${(reply.json as Refusal | null)?.error?.message ?? reply.status}`);
+  const askOf = (reply: Reply) => (reply.status === 200 ? ((reply.json as { ask?: AppCalendarCut }).ask ?? null) : null);
+  const calendarOf = async (who: Person) => (await db.select().from(schema.hostCalendars).where(eq(schema.hostCalendars.userId, who.id)))[0];
+  const hoursOf = async (who: Person) => db.select().from(schema.weeklyHours).where(eq(schema.weeklyHours.hostId, who.id));
+  const offOf = async (who: Person) => db.select().from(schema.timeOff).where(eq(schema.timeOff.hostId, who.id));
+  const lines = (page: AppCalendar) => page.hours.list.map((one) => one.words).join(" | ");
+  let membersTried = false;
+  const PRICE = 1000;
+
+  try {
+    const maya = await newPerson("maya"); // the host
+    const sam = await newPerson("sam"); // signed in, and no host
+    const ben = await newPerson("ben"); // becomes Maya's member
+    const jay = await newPerson("jay"); // is invited by Maya
+    const olga = await newPerson("olga"); // another host, whom Maya books as a customer
+    await db.insert(schema.hostProfiles).values({ userId: maya.id, handle: `ac${RUN}maya`, handleKey: `ac${RUN}maya`, displayName: `Maya Hours ${RUN}`, pricePer15Cents: PRICE, status: "approved", usConfirmedAt: now });
+    await db.insert(schema.hostProfiles).values({ userId: olga.id, handle: `ac${RUN}olga`, handleKey: `ac${RUN}olga`, displayName: `Olga Other ${RUN}`, pricePer15Cents: PRICE, status: "approved", usConfirmedAt: now });
+    await setSwitches({ ...before, appMemberships: "on" });
+
+    // ----------------------------------------------------------------------
+    console.log("\n1. Reading the calendar");
+    check("nobody, and someone with no host profile, are refused: for the reading and for every step", refusal(await get(null)) === "not_signed_in" && refusal(await get(sam)) === "not_found" && (await Promise.all(["choices", "hours", "off", "off-remove"].map(async (step) => `${refusal(await post(sam, step, {}))} ${refusal(await post(null, step, {}))}`))).every((codes) => codes === "not_found not_signed_in"));
+    check("a step that does not exist is not found", refusal(await post(maya, "anything", {})) === "not_found");
+    const first = await read(maya);
+    check("a host who never opened her calendar is shown what it starts with: her own time zone, calls from 30 minutes to 2 hours, 1 day's notice, 4 weeks ahead, a 5-minute break", first.choices.zone.saved === "America/New_York" && first.choices.lengths.shortest === 30 && first.choices.lengths.longest === 120 && first.choices.notice.saved === 24 && first.choices.horizon.saved === 4 && first.choices.break.saved === 5 && first.hours.zoneWords === zoneWords("America/New_York"));
+    check("reading wrote nothing: no calendar was made", (await calendarOf(maya)) === undefined);
+    check("no hours yet is said; no time off; none of her own bookings", first.hours.none === CALENDAR_WORDS.noHours && first.hours.list.length === 0 && first.off.list.length === 0 && first.own === null && first.paused === null);
+    check("every list of choices is the server's: 72 call lengths in 5-minute steps, three notices, three horizons, five breaks, the time zones", first.choices.lengths.choices.length === 72 && first.choices.lengths.choices.every((one, index) => one.value === (index + 1) * 5) && first.choices.lengths.choices[0].words === "5 minutes" && first.choices.lengths.choices[71].words === "6 hours" && first.choices.notice.choices.map((one) => one.words).join(",") === "1 day,2 days,3 days" && first.choices.horizon.choices.map((one) => one.value).join(",") === "2,4,8" && first.choices.break.choices.map((one) => one.value).join(",") === "2,5,10,15,30" && first.choices.zone.zones.length > 300 && first.choices.zone.zones.includes("UTC") && first.hours.days.join(",") === "Monday,Tuesday,Wednesday,Thursday,Friday,Saturday,Sunday");
+    check("the answer has these parts and no other, and nothing about a time kept for one person", Object.keys(first).sort().join(",") === "choices,hours,intro,off,own,paused,title" && !/kept for|keep a time/i.test(JSON.stringify(first)));
+    check("no \"Members only\" tick for a host who offers no membership", first.hours.membersTick === null);
+
+    // ----------------------------------------------------------------------
+    console.log("\n2. Her choices");
+    const good = { timeZone: "Europe/Berlin", shortest: 15, longest: 60, noticeHours: 48, horizonWeeks: 8, breakMinutes: 2 };
+    check("a value missing, or of the wrong kind: refused, and still no calendar was made", said(await post(maya, "choices", { ...good, breakMinutes: undefined })) === `refused: ${CALENDAR_WORDS.needsAll}` && said(await post(maya, "choices", { ...good, shortest: "15" })) === `refused: ${CALENDAR_WORDS.needsAll}` && said(await post(maya, "choices", {})) === `refused: ${CALENDAR_WORDS.needsAll}` && (await calendarOf(maya)) === undefined);
+    check("the shortest longer than the longest: refused with the website's sentence", said(await post(maya, "choices", { ...good, shortest: 90 })) === `refused: ${CALENDAR_WORDS.lengthsWrong}`);
+    check("a time zone, a notice, a horizon or a break that is not on its list: each refused", said(await post(maya, "choices", { ...good, timeZone: "Mars/Olympus" })) === "refused: Choose your calendar's time zone from the list." && said(await post(maya, "choices", { ...good, noticeHours: 12 })) === "refused: Choose one of the listed notice periods." && said(await post(maya, "choices", { ...good, horizonWeeks: 52 })) === "refused: Choose how far ahead you can be booked from the list." && said(await post(maya, "choices", { ...good, breakMinutes: 1 })) === "refused: Choose one of the listed breaks.");
+    const untouched = await calendarOf(maya);
+    check("none of those changed her choices", untouched?.timeZone === "America/New_York" && untouched.lengths === "30,35,40,45,50,55,60,65,70,75,80,85,90,95,100,105,110,115,120" && untouched.noticeHours === 24, untouched?.lengths);
+    check("saved: the website's sentence", said(await post(maya, "choices", good)) === CALENDAR_WORDS.choicesSaved);
+    const savedRow = await calendarOf(maya);
+    const afterChoices = await read(maya);
+    check("and they are saved and shown: Berlin, 15 minutes to 1 hour, 2 days, 8 weeks, the 2-minute break", savedRow?.timeZone === "Europe/Berlin" && savedRow.lengths === "15,20,25,30,35,40,45,50,55,60" && savedRow.noticeHours === 48 && savedRow.horizonWeeks === 8 && savedRow.breakMinutes === 2 && afterChoices.choices.zone.saved === "Europe/Berlin" && afterChoices.choices.lengths.shortest === 15 && afterChoices.choices.lengths.longest === 60 && afterChoices.choices.notice.saved === 48 && afterChoices.choices.horizon.saved === 8 && afterChoices.choices.break.saved === 2 && afterChoices.hours.zoneWords === zoneWords("Europe/Berlin"));
+
+    // ----------------------------------------------------------------------
+    console.log("\n3. Weekly hours");
+    const add = (weekday: number, from: string, to: string, more: Record<string, unknown> = {}) => post(maya, "hours", { add: { weekday, from, to, ...more } });
+    check("hours added: the website's sentence, and the stretch is listed in the calendar's own time", said(await add(1, "18:00", "21:00")) === CALENDAR_WORDS.hoursAdded && lines(await read(maya)) === "Monday, 18:00 to 21:00");
+    check("to end at midnight, 00:00 is typed as the end: listed as 24:00, and sent back as 00:00 for the form", said(await add(2, "22:00", "00:00")) === CALENDAR_WORDS.hoursAdded && lines(await read(maya)) === "Monday, 18:00 to 21:00 | Tuesday, 22:00 to 24:00" && (await read(maya)).hours.list[1].to === "00:00" && (await read(maya)).hours.list[1].from === "22:00");
+    check("a stretch past midnight is refused, with the way to enter it", said(await add(3, "22:00", "02:00")) === "refused: The end must be later than the start. To go past midnight, add the rest on the next day.");
+    check("an overlap, a day that is none, a time that is none: each refused with the website's sentence", said(await add(1, "20:00", "22:00")) === "refused: Those hours overlap hours you already have on that day." && said(await add(8, "09:00", "10:00")) === "refused: Choose a day of the week." && said(await add(4, "9 o'clock", "10:00")) === "refused: Enter both times, for example 18:00 and 21:00.");
+    check("a field missing or of the wrong kind, and a request that is no change at all: refused, nothing added", said(await post(maya, "hours", { add: { weekday: 4, from: "09:00" } })) === `refused: ${CALENDAR_WORDS.needsAll}` && said(await post(maya, "hours", { add: "Thursday" })) === `refused: ${CALENDAR_WORDS.needsAll}` && said(await post(maya, "hours", { add: { weekday: "4", from: "09:00", to: "10:00" } })) === `refused: ${CALENDAR_WORDS.needsAll}` && said(await post(maya, "hours", {})) === `refused: ${CALENDAR_WORDS.needsAll}` && (await hoursOf(maya)).length === 2);
+    check("\"Members only\" for a host who offers no membership: refused, nothing added", said(await add(4, "09:00", "10:00", { membersOnly: true })) === `refused: ${CALENDAR_WORDS.membersNotYetAdd}` && (await hoursOf(maya)).length === 2);
+    const monday = (await read(maya)).hours.list[0];
+    check("a stretch changed in one go: the website's sentence, the old one is gone and the new one is there", said(await post(maya, "hours", { remove: monday.id, add: { weekday: 3, from: "10:00", to: "12:30" } })) === CALENDAR_WORDS.hoursChanged && lines(await read(maya)) === "Tuesday, 22:00 to 24:00 | Wednesday, 10:00 to 12:30");
+    check("changing a stretch that is no longer there (or never was hers): refused, and nothing is added in its place", said(await post(maya, "hours", { remove: monday.id, add: { weekday: 5, from: "10:00", to: "11:00" } })) === `refused: ${CALENDAR_WORDS.hoursGone}` && said(await post(maya, "hours", { remove: randomUUID(), add: { weekday: 5, from: "10:00", to: "11:00" } })) === `refused: ${CALENDAR_WORDS.hoursGone}` && (await hoursOf(maya)).length === 2);
+    // Olga has hours of her own. Maya can neither remove them nor put hers in their place.
+    const [olgasHours] = await db.insert(schema.weeklyHours).values({ hostId: olga.id, weekday: 4, startMinute: 600, endMinute: 660 }).returning();
+    const notHers = [await post(maya, "hours", { remove: olgasHours.id }), await post(maya, "hours", { remove: olgasHours.id, add: { weekday: 5, from: "10:00", to: "11:00" } })];
+    const olgasNow = await db.select().from(schema.weeklyHours).where(eq(schema.weeklyHours.hostId, olga.id));
+    check("another host's hours can be neither removed nor replaced", said(notHers[1]) === `refused: ${CALENDAR_WORDS.hoursGone}` && olgasNow.length === 1 && olgasNow[0].id === olgasHours.id && olgasNow[0].startMinute === 600 && (await hoursOf(maya)).length === 2);
+    check("choices for members, or a look at the step for a cut, sent with hours that are only added: refused, nothing added", said(await post(maya, "hours", { add: { weekday: 5, from: "10:00", to: "11:00" }, cut: { mark: "x", members: [] } })) === `refused: ${CALENDAR_WORDS.hoursGone}` && said(await post(maya, "hours", { add: { weekday: 5, from: "10:00", to: "11:00" }, look: true })) === `refused: ${CALENDAR_WORDS.hoursGone}` && (await hoursOf(maya)).length === 2);
+    // Olga never opened her calendar: she has no calendar row. Asking only to look makes none.
+    const olgaLooks = await post(olga, "hours", { remove: randomUUID(), look: true });
+    check("a look at the step for hours that are not there is refused, and makes no calendar for a host who has none", said(olgaLooks) === `refused: ${CALENDAR_WORDS.hoursGone}` && (await calendarOf(olga)) === undefined);
+    const wednesday = (await read(maya)).hours.list[1];
+    check("a stretch removed (a cut that touches nobody is saved directly): the website's sentence", said(await post(maya, "hours", { remove: wednesday.id })) === CALENDAR_WORDS.hoursRemoved && lines(await read(maya)) === "Tuesday, 22:00 to 24:00");
+
+    // ----------------------------------------------------------------------
+    console.log("\n4. Time off, and her own bookings");
+    const year = new Date().getUTCFullYear() + 1;
+    const offFrom = `${year}-03-10T13:00`;
+    const offTo = `${year}-03-10T17:30`;
+    check("time off for part of a day: the website's sentence", said(await post(maya, "off", { from: offFrom, to: offTo })) === CALENDAR_WORDS.offAdded);
+    const [savedOff] = await offOf(maya);
+    const withOff = await read(maya);
+    check("the times typed are read in her calendar's zone (Berlin), not the server's or the phone's, and listed in it", savedOff?.startsAt.getTime() === momentIn("Europe/Berlin", offFrom)?.getTime() && savedOff.endsAt.getTime() === momentIn("Europe/Berlin", offTo)?.getTime() && withOff.off.list.length === 1 && withOff.off.list[0].words === `${inZone("Europe/Berlin", savedOff.startsAt)} to ${inZone("Europe/Berlin", savedOff.endsAt)}` && /1:00 PM/.test(withOff.off.list[0].words), withOff.off.list[0]?.words);
+    check("an end before the start, time off already over, a field missing: each refused", said(await post(maya, "off", { from: offTo, to: offFrom })) === "refused: The end must be later than the start." && said(await post(maya, "off", { from: "2020-01-01T10:00", to: "2020-01-02T10:00" })) === "refused: That time off is already over." && said(await post(maya, "off", { from: offFrom })) === `refused: ${CALENDAR_WORDS.needsAll}` && said(await post(maya, "off", { from: "soon", to: "later" })) === "refused: Enter when your time off starts and ends." && (await offOf(maya)).length === 1);
+    // Olga has time off too. Maya cannot remove it.
+    const [olgasOff] = await db.insert(schema.timeOff).values({ hostId: olga.id, startsAt: new Date(Date.now() + DAY), endsAt: new Date(Date.now() + 2 * DAY) }).returning();
+    await post(maya, "off-remove", { id: olgasOff.id });
+    check("another host's time off cannot be removed", (await offOf(olga)).length === 1);
+    check("her own is removed: the website's sentence", said(await post(maya, "off-remove", { id: savedOff.id })) === CALENDAR_WORDS.offRemoved && (await offOf(maya)).length === 0 && said(await post(maya, "off-remove", {})) === `refused: ${CALENDAR_WORDS.needsAll}`);
+    // Maya has asked Olga for a call: a request that waits takes Maya's own time (written straight into the database).
+    {
+      const startsAt = new Date(Math.floor((Date.now() + 3 * DAY) / 60_000) * 60_000);
+      const endsAt = new Date(startsAt.getTime() + 30 * MINUTE);
+      const [booking] = await db.insert(schema.bookings).values({ hostId: olga.id, customerId: maya.id, startsAt, endsAt, lengthMinutes: 30, breakMinutes: 5, pricePer15Cents: PRICE, totalCents: 2 * PRICE, freeCancelMinutes: 0, stage: "waiting", source: "customer", requestKey: randomUUID(), requestedAt: now, cardConsentVersion: CARD_CONSENT_VERSION }).returning();
+      await db.insert(schema.busyEntries).values({ bookingId: booking.id, userId: maya.id, startsAt, endsAt: new Date(endsAt.getTime() + 5 * MINUTE) });
+      const own = (await read(maya)).own;
+      check("her own request to another host is listed as taking her time, in her calendar's zone, with the booking it belongs to", own?.title === CALENDAR_WORDS.ownTitle && own.list.length === 1 && own.list[0].bookingId === booking.id && own.list[0].words === `${inZone("Europe/Berlin", startsAt)} to ${inZone("Europe/Berlin", endsAt)}: your request to Olga Other ${RUN}, waiting for an answer. You can be booked again from ${inZone("Europe/Berlin", new Date(endsAt.getTime() + 5 * MINUTE))}.`, own?.list[0]?.words);
+    }
+
+    // ----------------------------------------------------------------------
+    console.log("\n5. A paused account");
+    await db.update(schema.user).set({ pausedAt: new Date(), pausedReason: "a check" }).where(eq(schema.user.id, maya.id));
+    const pausedPage = await get(maya);
+    const pausedSteps = [await post(maya, "choices", good), await add(4, "09:00", "10:00"), await post(maya, "off", { from: offFrom, to: offTo }), await post(maya, "off-remove", { id: randomUUID() })];
+    check("can read her calendar, is told so, and every step is refused; nothing changed", pausedPage.status === 200 && (pausedPage.json as AppCalendar).paused === CALENDAR_WORDS.paused && pausedSteps.every((reply) => refusal(reply) === "paused") && (await hoursOf(maya)).length === 1 && (await offOf(maya)).length === 0);
+    await db.update(schema.user).set({ pausedAt: null, pausedReason: null }).where(eq(schema.user.id, maya.id));
+
+    // ----------------------------------------------------------------------
+    console.log("\n6. A cut in hours, and her members (Stripe's test mode)");
+    if (!process.env.STRIPE_SECRET_KEY?.startsWith("sk_test_")) console.log("  SKIPPED: this part needs a Stripe test key, and none is set here");
+    else {
+      const { stripe } = await import("../src/lib/payments/stripe");
+      const { createPaymentForCall } = await import("../src/lib/payments/hold");
+      const J = await import("../src/lib/membership/join");
+      const C = await import("../src/lib/membership/charge");
+      const { MEMBERSHIP_WORDING_VERSION } = await import("../src/lib/membership/wording");
+      const { changeWeeklyHours, CalendarError } = await import("../src/lib/booking/calendar");
+      membersTried = true;
+      const membershipOf = async (id: string) => (await db.select().from(schema.memberships).where(eq(schema.memberships.id, id)))[0];
+      /** The two have talked: a past call that both joined, written straight into the database as our own record. */
+      async function talked(hostId: string, customer: Person): Promise<void> {
+        const startsAt = new Date(Math.floor((Date.now() - 2 * DAY) / 1000) * 1000);
+        const endsAt = new Date(startsAt.getTime() + 15 * MINUTE);
+        await db.transaction(async (tx) => {
+          const [call] = await tx.insert(schema.calls).values({ hostId, customerId: customer.id, startsAt, endsAt, roomName: `appcal-${randomUUID()}`, pricePer15Cents: PRICE, freeCancelMinutes: 0, closedAt: new Date(endsAt.getTime() + MINUTE) }).returning();
+          await createPaymentForCall(tx, call);
+          await tx.insert(schema.bookings).values({ hostId, customerId: customer.id, startsAt, endsAt, lengthMinutes: 15, breakMinutes: 5, pricePer15Cents: PRICE, totalCents: PRICE, freeCancelMinutes: 0, stage: "accepted", source: "customer", requestKey: randomUUID(), requestedAt: startsAt, decidedAt: startsAt, cardConsentVersion: CARD_CONSENT_VERSION, callId: call.id });
+          for (const who of [hostId, customer.id]) {
+            const session = `PA_${randomUUID().slice(0, 12)}`;
+            for (const [type, at] of [["participant_joined", 0], ["participant_left", 900]] as const) {
+              await tx.insert(schema.attendanceEvents).values({ provider: "livekit", providerEventId: `appcal-${randomUUID()}`, callId: call.id, type, roomSessionId: "RM_appcal", participantIdentity: who, participantSessionId: session, providerTime: new Date(startsAt.getTime() + at * 1000), payload: "{}" });
+            }
+          }
+        });
+      }
+      // Maya can be paid (marked so), offers a membership of 2 hours a month, and the founder's switch covers her.
+      await db.insert(schema.hostSettings).values({ userId: maya.id, payoutsReady: true }).onConflictDoUpdate({ target: schema.hostSettings.userId, set: { payoutsReady: true } });
+      await db.insert(schema.membershipOffers).values({ hostId: maya.id, on: true, pricePer15Cents: 750, includedMinutes: 120 });
+      await setSwitches({ memberships: "named", membershipsHosts: [...new Set([...before.membershipsHosts, maya.id])] });
+      // Her week: Monday 9 to 10 (4 hours in four weeks), Tuesday 9 to 9:30 (2 hours), and Wednesday 9 to 9:15 (1 hour).
+      await db.delete(schema.weeklyHours).where(eq(schema.weeklyHours.hostId, maya.id));
+      await db.insert(schema.weeklyHours).values([{ hostId: maya.id, weekday: 1, startMinute: 540, endMinute: 600 }, { hostId: maya.id, weekday: 2, startMinute: 540, endMinute: 570 }, { hostId: maya.id, weekday: 3, startMinute: 540, endMinute: 555 }]);
+      await talked(maya.id, ben);
+      await talked(maya.id, jay);
+      // Ben is her member, his first month held with a test card. Jay is invited.
+      const invitedBen = await J.invite({ hostId: maya.id, customerId: ben.id, now: new Date() });
+      const bens = await J.join({ customerId: ben.id, inviteId: invitedBen.inviteId, requestId: randomUUID(), agreed: true, wordingVersion: MEMBERSHIP_WORDING_VERSION, now: new Date() });
+      await C.payNow({ monthId: bens.monthId, memberId: ben.id });
+      const [bensMonth] = await db.select().from(months).where(eq(months.id, bens.monthId));
+      await stripe().paymentIntents.confirm(bensMonth.stripePaymentIntentId!, { payment_method: "pm_card_visa", return_url: "https://example.com/return" });
+      if ((await C.syncMonth(bens.monthId, new Date())).status !== "held") throw new Error("A test month could not be held at Stripe.");
+      const jays = await J.invite({ hostId: maya.id, customerId: jay.id, now: new Date() });
+      const stretch = async (weekday: number) => (await hoursOf(maya)).find((one) => one.weekday === weekday)!;
+      const state = async () => ({ hours: (await hoursOf(maya)).length, ben: await membershipOf(bens.membershipId), jay: await membershipOf(jays.membershipId) });
+      const untouchedBy = async (reply: Reply, hours: number) => {
+        const s = await state();
+        return s.hours === hours && s.ben.hostStoppedAt === null && s.ben.offerId === null && s.jay.status === "invited" ? "" : `changed: ${reply.status} ${s.hours} hours, Jay is ${s.jay.status}`;
+      };
+
+      const withMembers = await read(maya);
+      check("with memberships fully on for the apps she is offered the \"Members only\" tick, with the website's sentence", withMembers.hours.membersTick?.label === CALENDAR_WORDS.membersOnly && withMembers.hours.membersTick.hint === CALENDAR_WORDS.membersHint);
+      // Wednesday's hour goes: 6 hours are left, Ben needs 2 and Jay's invitation 2. Nobody is touched.
+      check("a cut that touches nobody is saved directly", said(await post(maya, "hours", { remove: (await stretch(3)).id })) === CALENDAR_WORDS.hoursRemoved && (await untouchedBy(await get(maya), 2)) === "");
+
+      // Monday's 4 hours go: 2 hours are left. Ben's 2 hours fit; Jay's invitation no longer does.
+      const mondayId = (await stretch(1)).id;
+      const asked = await post(maya, "hours", { remove: mondayId });
+      const ask = askOf(asked);
+      check("a cut that would take an invitation back is not saved: the step is shown first, naming the invitation", ask !== null && ask.title === CUT_WORDS.title && ask.change === "The change: Monday, 09:00 to 10:00 is removed." && ask.lines.includes(cutInvitations(1, jay.name)) && ask.lines[0] === cutNeeded(120, 120) && ask.intro === CUT_WORDS.allFit && (await untouchedBy(asked, 2)) === "", JSON.stringify(ask?.lines));
+      check("Ben is listed with his time and what can be chosen for him: keep, less time (30 minutes to 1 hour 30 minutes), pause after this month", ask?.members.length === 1 && ask.members[0].membershipId === bens.membershipId && ask.members[0].words === cutMember(ben.name, 120) && ask.members[0].keep === CUT_WORDS.keep && ask.members[0].less?.choices.map((one) => one.value).join(",") === "30,60,90" && ask.members[0].less.start === 90 && ask.members[0].pause === CUT_WORDS.pauseLater && ask.members[0].suggested === "keep", JSON.stringify(ask?.members));
+      const keepBen = { mark: ask?.mark ?? "", members: [{ membershipId: bens.membershipId, choice: "keep" }] };
+      const stale = await post(maya, "hours", { remove: mondayId, cut: { ...keepBen, mark: "0000" } });
+      check("her choices with a mark that is no longer right: nothing is saved, and she is told to look again", said(stale) === "refused: Something about your members changed while this page was open. Nothing was saved. Please look at it again." && (await untouchedBy(stale, 2)) === "");
+      const noChoice = await post(maya, "hours", { remove: mondayId, cut: { mark: ask?.mark ?? "", members: [] } });
+      check("without a choice for a member: nothing is saved", said(noChoice) === "refused: Choose for each member whether to keep them, offer less time or pause them after this month." && (await untouchedBy(noChoice, 2)) === "");
+      const looked = await post(maya, "hours", { remove: mondayId, look: true });
+      check("asking only to look at the step again shows it as things stand, and saves nothing", askOf(looked)?.mark === ask?.mark && askOf(looked)?.members.length === 1 && (await untouchedBy(looked, 2)) === "");
+      const tuesdayLonger = await post(maya, "hours", { remove: (await stretch(2)).id, add: { weekday: 2, from: "09:00", to: "09:45" }, look: true });
+      check("a look at a change that does not make her week shorter: the website's sentence, and nothing is changed", said(tuesdayLonger) === `refused: ${CUT_WORDS.notShorter}` && (await stretch(2)).endMinute === 570);
+      // The saving itself, told that this change was worked out as touching nobody (as the app's address tells it when
+      // her week did not look shorter): now that the calendar is held it would take Jay's invitation back, so nothing is saved.
+      const unseen = await changeWeeklyHours(maya.id, { remove: mondayId }, undefined, new Date(), { unseen: "not unseen" }).then(() => "saved", (error: unknown) => (error instanceof CalendarError ? error.message : "another error"));
+      check("a change saved as touching nobody that would take an invitation back after all: refused inside the saving, nothing saved", unseen === "not unseen" && (await untouchedBy(looked, 2)) === "", unseen);
+      const notAChoice = await post(maya, "hours", { remove: mondayId, cut: { mark: ask?.mark ?? "", members: [{ membershipId: bens.membershipId, choice: "forget" }] } });
+      check("a choice that is none, or choices that are no list: refused before anything is worked out", said(notAChoice) === `refused: ${CALENDAR_WORDS.needsAll}` && said(await post(maya, "hours", { remove: mondayId, cut: "keep everyone" })) === `refused: ${CALENDAR_WORDS.needsAll}` && (await untouchedBy(notAChoice, 2)) === "");
+
+      // Decision 5: while memberships are not fully on for the apps, a change of hours made in the app touches no member.
+      for (const position of ["use_only", "off"] as const) {
+        await setSwitches({ appMemberships: position });
+        const page = await read(maya);
+        const cutNow = await post(maya, "hours", { remove: mondayId });
+        const cutWithChoices = await post(maya, "hours", { remove: mondayId, cut: keepBen });
+        const tick = await post(maya, "hours", { add: { weekday: 4, from: "09:00", to: "09:15", membersOnly: true } });
+        const onlyLook = await post(maya, "hours", { remove: mondayId, look: true });
+        check(`apps' switch "${position}": no "Members only" tick; the cut that would take Jay's invitation back is refused, with or without choices, and so is a look at its step; hours for members only cannot be added`, page.hours.membersTick === null && said(cutNow) === `refused: ${CALENDAR_WORDS.touchesMembers}` && said(cutWithChoices) === `refused: ${CALENDAR_WORDS.touchesMembers}` && said(onlyLook) === `refused: ${CALENDAR_WORDS.touchesMembers}` && said(tick) === `refused: ${CALENDAR_WORDS.touchesMembers}` && (await untouchedBy(cutNow, 2)) === "", `${said(cutNow)} / ${said(cutWithChoices)} / ${said(tick)}`);
+        // Hours for members only that she already has (kept on the website): shown, said to be locked, and neither removed nor changed here.
+        const [forMembers] = await db.insert(schema.weeklyHours).values({ hostId: maya.id, weekday: 6, startMinute: 600, endMinute: 615, membersOnly: true }).returning();
+        const shown = (await read(maya)).hours.list.find((one) => one.id === forMembers.id);
+        const removeIt = await post(maya, "hours", { remove: forMembers.id });
+        const changeIt = await post(maya, "hours", { remove: forMembers.id, add: { weekday: 6, from: "10:00", to: "10:30" } });
+        check(`apps' switch "${position}": her hours for members only are shown, said to be locked, and cannot be removed or changed here`, shown?.tag === CALENDAR_WORDS.membersOnly && shown.locked === CALENDAR_WORDS.touchesMembers && said(removeIt) === `refused: ${CALENDAR_WORDS.touchesMembers}` && said(changeIt) === `refused: ${CALENDAR_WORDS.touchesMembers}` && (await hoursOf(maya)).some((one) => one.id === forMembers.id && one.membersOnly));
+        await db.delete(schema.weeklyHours).where(eq(schema.weeklyHours.id, forMembers.id));
+        // Hours that touch no member are changed freely: added, and removed again (a cut that touches nobody).
+        const plainAdd = await add(5, "09:00", "09:15");
+        const added = await stretch(5);
+        check(`apps' switch "${position}": hours that touch nobody are added and removed freely`, said(plainAdd) === CALENDAR_WORDS.hoursAdded && said(await post(maya, "hours", { remove: added.id })) === CALENDAR_WORDS.hoursRemoved && (await untouchedBy(plainAdd, 2)) === "");
+      }
+      await setSwitches({ appMemberships: "on" });
+
+      // Tuesday's 2 hours go as well, in the app, with memberships fully on: 4 hours are left... no: first Monday goes, with Ben kept.
+      const lessFirst = await post(maya, "hours", { remove: mondayId, cut: { mark: ask?.mark ?? "", members: [{ membershipId: bens.membershipId, choice: "less", minutes: 150 }] } });
+      check("offering more time than he has (2 hours 30 minutes against his 2 hours) is refused with the website's sentence, and nothing is saved", said(lessFirst) === "refused: The time you offer must be less than the member has now." && (await untouchedBy(lessFirst, 2)) === "", said(lessFirst));
+      const saved = await post(maya, "hours", { remove: mondayId, cut: { mark: ask?.mark ?? "", members: [{ membershipId: bens.membershipId, choice: "less", minutes: 60 }] } });
+      const after = await state();
+      check("saved with her choice: the website's sentence; Monday is gone, Ben has an offer of 1 hour, and Jay's invitation is taken back", said(saved) === CALENDAR_WORDS.cutSaved && after.hours === 1 && after.ben.offeredMinutes === 60 && after.ben.offerId !== null && after.jay.status === "ended" && after.jay.endedReason === "the invitation was taken back", `${said(saved)} ${after.hours} ${after.ben.offeredMinutes} ${after.jay.status}`);
+      // Tuesday's stretch shrinks to 15 minutes (1 hour in four weeks): Ben, kept with his open offer of 1 hour, still fits... and needs a choice only if he does not.
+      const tuesdayId = (await stretch(2)).id;
+      const moved = { remove: tuesdayId, add: { weekday: 4, from: "09:00", to: "09:10" } };
+      // No invitation is open any more. Moving Tuesday's stretch to Thursday and shortening it would leave Ben short.
+      for (const position of ["use_only", "off"] as const) {
+        await setSwitches({ appMemberships: position });
+        const refusedMove = await post(maya, "hours", moved);
+        const still = await hoursOf(maya);
+        check(`apps' switch "${position}": a stretch moved and shortened so that her member no longer fits (no invitation involved) is refused, and nothing is saved`, said(refusedMove) === `refused: ${CALENDAR_WORDS.touchesMembers}` && still.length === 1 && still[0].id === tuesdayId && still[0].weekday === 2 && (await membershipOf(bens.membershipId)).hostStoppedAt === null);
+      }
+      await setSwitches({ appMemberships: "on" });
+      const shrink = await post(maya, "hours", moved);
+      const second = askOf(shrink);
+      check("with the switch on, that same change is answered with the step: the change in words, his open offer said, and \"pause\" suggested", second !== null && second.change === "The change: Tuesday, 09:00 to 09:30 becomes Thursday, 09:00 to 09:10." && second.intro === CUT_WORDS.notAllFit && second.members[0]?.notes.length === 1 && second.members[0].less === null && second.members[0].suggested === "pause" && (await hoursOf(maya)).some((one) => one.id === tuesdayId), JSON.stringify(second?.members));
+    }
+
+    // ----------------------------------------------------------------------
+    console.log("\n7. What no answer holds");
+    const all = answered.map((one) => one.text).join("\n");
+    const people = await db.select({ id: schema.user.id, email: schema.user.email }).from(schema.user).where(inArray(schema.user.id, made));
+    check("no answer of this run, a refusal included, says anything about a project, a contribution, a diary or a tip", answered.length > (membersTried ? 60 : 30) && !/project|contribut|diary|\btips?\b/i.test(all));
+    check("and none holds an email address or anyone's account id", !all.includes("example.test") && people.length === made.length && people.every((person) => !all.includes(person.id) && !all.includes(person.email)));
+  } finally {
+    await switchesBack().catch(() => {
+      failures++;
+      console.log(" FAIL  could not put the founder's switches back as they were");
+    });
+    for (const lost of await db.select({ id: schema.user.id }).from(schema.user).where(like(schema.user.email, `appcal-${RUN}-%`))) if (!made.includes(lost.id)) made.push(lost.id);
+    const ids = made.length ? made : ["-"];
+    const quietly = async (what: Promise<unknown>) =>
+      what.catch((error: Error) => {
+        failures++;
+        console.log(` FAIL  could not remove something of this run: ${error.message.slice(0, 120)}`);
+      });
+    const { stripe } = await import("../src/lib/payments/stripe");
+    const testKey = process.env.STRIPE_SECRET_KEY?.startsWith("sk_test_") === true;
+    const mine = (await db.select({ id: schema.calls.id }).from(schema.calls).where(or(inArray(schema.calls.hostId, ids), inArray(schema.calls.customerId, ids)))).map((row) => row.id);
+    const callIds = mine.length ? mine : [randomUUID()];
+    const memberships = (await db.select({ id: schema.memberships.id }).from(schema.memberships).where(or(inArray(schema.memberships.hostId, ids), inArray(schema.memberships.customerId, ids)))).map((row) => row.id);
+    const membershipIds = memberships.length ? memberships : [randomUUID()];
+    const theirMonths = await db.select().from(months).where(inArray(months.membershipId, membershipIds));
+    const monthIds = theirMonths.length ? theirMonths.map((month) => month.id) : [randomUUID()];
+    const payments = await db.select({ id: schema.payments.id, intent: schema.payments.stripePaymentIntentId }).from(schema.payments).where(or(inArray(schema.payments.callId, callIds), inArray(schema.payments.monthId, monthIds)));
+    // Nothing of this run stays open at Stripe: a hold that is still there is let go (test mode only).
+    // A hold that is already cancelled, or already collected, has nothing left to let go (Stripe refuses to cancel
+    // it, which is fine). Anything else that goes wrong is a failed check: the hold may still be open. Only the
+    // error's code and message are printed, never the whole error, which can carry payment details.
+    const letGo = async (intent: string) => {
+      try {
+        await stripe().paymentIntents.cancel(intent);
+      } catch (error) {
+        const status = await stripe().paymentIntents.retrieve(intent).then(
+          (found) => found.status,
+          () => null,
+        );
+        if (status === "canceled" || status === "succeeded") return;
+        const { code, message } = error as { code?: unknown; message?: unknown };
+        check(`the hold ${intent} of this run is let go at Stripe`, false, `${typeof code === "string" ? code : "no code"}: ${typeof message === "string" ? message.slice(0, 200) : "no message"}`);
+      }
+    };
+    if (testKey) {
+      for (const payment of payments) if (payment.intent) await letGo(payment.intent);
+      for (const month of theirMonths) if (month.stripePaymentIntentId && (month.status === "to_pay" || month.status === "held")) await letGo(month.stripePaymentIntentId);
+    }
+    const paymentIds = payments.length ? payments.map((p) => p.id) : [randomUUID()];
+    await quietly(db.delete(schema.ledgerEntries).where(or(inArray(schema.ledgerEntries.paymentId, paymentIds), inArray(schema.ledgerEntries.monthId, monthIds))));
+    await quietly(db.delete(schema.moneyOperations).where(or(inArray(schema.moneyOperations.paymentId, paymentIds), inArray(schema.moneyOperations.monthId, monthIds))));
+    await quietly(db.delete(schema.payments).where(inArray(schema.payments.id, paymentIds)));
+    const bookings = (await db.select({ id: schema.bookings.id }).from(schema.bookings).where(or(inArray(schema.bookings.hostId, ids), inArray(schema.bookings.customerId, ids)))).map((row) => row.id);
+    const bookingIds = bookings.length ? bookings : [randomUUID()];
+    await quietly(db.delete(schema.busyEntries).where(inArray(schema.busyEntries.bookingId, bookingIds)));
+    await quietly(db.delete(schema.bookingCards).where(inArray(schema.bookingCards.bookingId, bookingIds)));
+    await quietly(db.delete(schema.bookings).where(inArray(schema.bookings.id, bookingIds)));
+    await quietly(db.delete(schema.attendanceEvents).where(inArray(schema.attendanceEvents.callId, callIds)));
+    await quietly(db.delete(schema.calls).where(inArray(schema.calls.id, callIds)));
+    await quietly(db.update(schema.memberships).set({ currentMonthId: null, agreementId: null, offerMonthId: null, fourteenAskedAt: null, fourteenMonthId: null }).where(inArray(schema.memberships.id, membershipIds)));
+    await quietly(db.delete(months).where(inArray(months.id, monthIds)));
+    await quietly(db.delete(schema.membershipCards).where(inArray(schema.membershipCards.membershipId, membershipIds)));
+    await quietly(db.delete(schema.membershipAgreements).where(inArray(schema.membershipAgreements.membershipId, membershipIds)));
+    await quietly(db.delete(schema.membershipInvitations).where(inArray(schema.membershipInvitations.membershipId, membershipIds)));
+    await quietly(db.delete(schema.memberships).where(inArray(schema.memberships.id, membershipIds)));
+    await quietly(db.delete(schema.spentRequestKeys).where(inArray(schema.spentRequestKeys.customerId, ids)));
+    for (const one of await db.select().from(schema.stripeCustomers).where(inArray(schema.stripeCustomers.userId, ids))) {
+      const removed = !testKey
+        ? false
+        : await stripe()
+            .customers.del(one.stripeCustomerId)
+            .then(() => true)
+            .catch((error: { code?: string }) => error?.code === "resource_missing");
+      if (!removed) check(`the test customer ${one.stripeCustomerId} was removed at Stripe`, false, "remove it by hand in Stripe's test dashboard");
+    }
+    await quietly(db.delete(schema.stripeCustomers).where(inArray(schema.stripeCustomers.userId, ids)));
+    await quietly(db.delete(schema.membershipOffers).where(inArray(schema.membershipOffers.hostId, ids)));
+    await quietly(db.delete(schema.timeOff).where(inArray(schema.timeOff.hostId, ids)));
+    await quietly(db.delete(schema.weeklyHours).where(inArray(schema.weeklyHours.hostId, ids)));
+    await quietly(db.delete(schema.hostCalendars).where(inArray(schema.hostCalendars.userId, ids)));
+    await quietly(db.delete(schema.hostSettings).where(inArray(schema.hostSettings.userId, ids)));
+    await quietly(db.delete(schema.hostProfiles).where(inArray(schema.hostProfiles.userId, ids)));
+    await quietly(db.delete(schema.emailOutbox).where(like(schema.emailOutbox.to, `appcal-${RUN}-%`)));
+    await quietly(db.delete(schema.user).where(inArray(schema.user.id, ids)));
+    await db.delete(schema.rateLimit);
+  }
+
+  console.log(failures === 0 ? "\nAll checks passed." : `\n${failures} check(s) FAILED.`);
+  process.exit(failures === 0 ? 0 : 1);
+}
+
+main().catch((error) => {
+  // Only the error's own words: an error from Stripe can carry a whole payment with it, and that must not be printed.
+  console.error(error instanceof Error ? `${error.name}: ${error.message}` : "The script stopped on something that is not an error.");
+  process.exit(1);
+});

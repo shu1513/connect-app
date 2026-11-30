@@ -90,7 +90,8 @@
             "useFrameworks": "dynamic"
           }
         }
-      ]
+      ],
+      "@react-native-community/datetimepicker"
     ],
     "experiments": {
       "typedRoutes": true,

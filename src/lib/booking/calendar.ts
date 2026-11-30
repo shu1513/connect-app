@@ -131,7 +131,18 @@ export async function previewWeeklyHoursChange(userId: string, change: HoursChan
  * Months that have started are never touched. Open invitations give way before members: the ones
  * that no longer fit beside what she owes are taken back, the oldest staying first.
  */
-export async function changeWeeklyHours(userId: string, change: HoursChange, choices?: { mark: string; members: MemberChoice[] }, asOf: Date = new Date()): Promise<void> {
+export async function changeWeeklyHours(
+  userId: string,
+  change: HoursChange,
+  choices?: { mark: string; members: MemberChoice[] },
+  asOf: Date = new Date(),
+  /**
+   * `unseen`: for a caller that worked the change out first and found that it touches nobody (the phone app). If,
+   * now that the calendar is held, it would after all leave a member without room or take an invitation back, and
+   * no choices came with it, nothing is saved and this sentence is said. The website does not pass it.
+   */
+  options: { unseen?: string } = {},
+): Promise<void> {
   let now = asOf;
   const letGo = await db.transaction(async (tx) => {
     await lockCalendar(tx, userId);
@@ -147,6 +158,7 @@ export async function changeWeeklyHours(userId: string, change: HoursChange, cho
       return [];
     }
     const cut = await workOutCut(tx, userId, now);
+    if (!choices && options.unseen && (cut.needed > cut.hoursAfter || cut.invitationsTakenBack.length > 0)) throw new CalendarError(options.unseen);
     if (cut.needed > cut.hoursAfter && !choices) {
       // Thrown inside the step, so the hours stay as they were.
       throw new CalendarError(`Your members' time would no longer fit: for their next months they need ${timeWords(cut.needed)} a month, and these hours would offer ${timeWords(cut.hoursAfter)}. Choose for each member whether to keep them, offer less time or pause them after this month.`);
@@ -279,10 +291,7 @@ export async function hoursAndTimeOff(userId: string, now: Date) {
   return { hours, off };
 }
 
-/** 1110 → "18:30"; 1440 → "24:00". */
-export function clockText(minutes: number): string {
-  return `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
-}
+export { clockText } from "./calendar-words";
 
 /** A moment written out in a given time zone, for the host's own lists. */
 export function inZone(timeZone: string, moment: Date): string {
