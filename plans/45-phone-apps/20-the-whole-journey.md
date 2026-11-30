@@ -1117,8 +1117,13 @@ rest was on Android.
    website; the host on the website with the customer on the **iPhone**). A request that
    arrived while the app was open was heard once: the phone's audio record shows one sound
    of two seconds. A request left alone ended as "not answered in time". Both accepted
-   requests' payments were "held" at once. *Different from the proof step 8 names:* the
-   host stayed available when the request ran out; the switch went off when she accepted.
+   requests' payments were "held" at once. The host stayed available when the request ran
+   out; the switch went off when she accepted. *That is as designed, not a finding:* only
+   a period that lives "until its time is up" ends at the first unanswered request, and
+   that kind is given only to a phone the server can notify
+   (`plans/45-phone-apps/11-available-now.md`). On this Mac no phone can be notified, so
+   the period was "while the app is open" and stays on. The proof line of step 8 in
+   section 3 ("the switch went off") was worded too broadly.
 9. *"End call now":* walked, all six. As the host on Android three times: each call's row
    says the host ended it; "Report" wrote a report and a block, "Block" a block, "Neither"
    nothing. As the customer on the **iPhone** three times, the same rows. A picture of the
@@ -1295,6 +1300,16 @@ rest was on Android.
   and 2 on Android; step 17 on Android with "Other earnings"; the screens step 24 could not
   reach; the admin page clicked by hand; Stripe's ID page on Android; and plan 61's fixes
   looked at on a phone.
+
+**After the walk.** Run on the final code (`main` at 7f02949d, 30 November 2026), against the
+test website and Stripe's test mode, with no failure:
+
+- `payments-check --payouts`: 158 checks passed.
+- `tip-check --payouts`: 154 checks passed.
+- `app-sweep-check`: 72 checks passed.
+
+The other app checks were run on the branches of plans 58 to 61, just before each was merged.
+Their numbers are on pull requests 159, 160, 161 and 164.
 
 ## The list for the founder, as it stands with every part merged (30 November 2026)
 
