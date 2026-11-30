@@ -108,7 +108,7 @@ export type CollectionFacts = {
   checkingFeeCents: number;
   unanswered: number;
   refusedCents: number;
-  /** Who started it. Only "helper" (Connect, after 12 months without a collection) changes a sentence. */
+  /** Who started it. Only "helper" (Connect: before 30 November 2026, after 12 months without a collection) changes a sentence. */
   startedAs: string;
 };
 

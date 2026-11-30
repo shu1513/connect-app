@@ -305,7 +305,9 @@ Everything else here is the builder's.
       as today; it is never dropped. The page says so, and does not tell the founder to pay it
       outside the app, which could pay it twice.
 
-12. **Not collected for 12 months.**
+12. **Not collected for 12 months.** *(Switched off by the founder on 30 November 2026:
+    `plans/59-earnings-wait-for-the-host.md`. A host's earnings now wait until she collects
+    them. What follows is the rule as it was built.)*
     - **When:** her last collection **that went through** is more than 12 months ago, or she
       never had one and the oldest share that is ready now has been ready, by the date it
       carries, for more than 12 months. "Went through": a collection one of whose own items,

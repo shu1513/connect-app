@@ -7,78 +7,35 @@ vi.mock("./hosts", () => ({}));
 vi.mock("@/lib/messages/messages", () => ({}));
 vi.mock("@/lib/email", () => ({}));
 
-import { blocksWhileUnanswered, nextTryAt, TELL_ANYWAY_AFTER_MS, uncollectedDue } from "./uncollected";
+import { nextTryAt, TELL_ANYWAY_AFTER_MS } from "./uncollected";
 import { STARTED_BY_CONNECT, uncollectedWords } from "./uncollected-words";
 
 const at = (iso: string) => new Date(iso);
 
-describe("when a host who has not collected is due", () => {
-  it("is due only after more than 12 months, to the moment", () => {
-    const now = at("2027-11-21T10:00:00Z");
-    expect(uncollectedDue(at("2026-11-21T09:59:59Z"), now)).toBe(true);
-    expect(uncollectedDue(at("2026-11-21T10:00:00Z"), now)).toBe(false);
-    expect(uncollectedDue(at("2026-12-21T10:00:00Z"), now)).toBe(false);
-  });
-
-  it("is never due when she has nothing whose date has come", () => {
-    expect(uncollectedDue(null, at("2027-11-21T10:00:00Z"))).toBe(false);
-  });
-
-  it("counts months of the calendar forward: 12 months after 29 February is 28 February", () => {
-    const since = at("2028-02-29T12:00:00Z");
-    expect(uncollectedDue(since, at("2029-02-28T12:00:00Z"))).toBe(false);
-    expect(uncollectedDue(since, at("2029-02-28T12:00:01Z"))).toBe(true);
-  });
-
-  it("once due, stays due: 28 February at noon is still due on the morning of 29 February a year on", () => {
-    const since = at("2027-02-28T12:00:00Z");
-    expect(uncollectedDue(since, at("2028-02-28T18:00:00Z"))).toBe(true);
-    expect(uncollectedDue(since, at("2028-02-29T09:00:00Z"))).toBe(true);
-    expect(uncollectedDue(since, at("2028-03-01T09:00:00Z"))).toBe(true);
-  });
-});
-
-describe("a collection that is still without its answer", () => {
-  it("keeps the helper away for exactly as long as it would if it had gone through", () => {
-    const accepted = at("2026-11-21T10:00:00Z");
-    for (const now of ["2026-11-23T10:00:00Z", "2027-11-21T09:59:59Z", "2027-11-21T10:00:00Z", "2027-11-21T10:00:01Z", "2028-01-01T00:00:00Z"]) {
-      expect(blocksWhileUnanswered(accepted, at(now))).toBe(!uncollectedDue(accepted, at(now)));
-    }
-    // On the anniversary itself it still keeps the helper away: "more than 12 months" has not passed.
-    expect(blocksWhileUnanswered(accepted, at("2027-11-21T10:00:00Z"))).toBe(true);
-    expect(blocksWhileUnanswered(accepted, at("2027-11-21T10:00:01Z"))).toBe(false);
-  });
-
-  it("counts from 29 February like a collection that went through: over a minute after noon on 28 February", () => {
-    const accepted = at("2024-02-29T12:00:00Z");
-    expect(blocksWhileUnanswered(accepted, at("2025-02-28T12:00:00Z"))).toBe(true);
-    expect(blocksWhileUnanswered(accepted, at("2025-02-28T12:01:00Z"))).toBe(false);
-  });
-
-  it("is told about, with what is known, only after a transfer Stripe will not make has been given up (24 hours)", () => {
-    expect(TELL_ANYWAY_AFTER_MS).toBeGreaterThan(24 * 3_600_000);
-  });
-});
-
-describe("the next try after one that was written down", () => {
-  it("is a week later, and at once when there was none", () => {
+// Since plans/59-earnings-wait-for-the-host.md the helper collects only for a host who deleted her account. There
+// is no "12 months" left to test: a host with an open account is never looked at (scripts/payments-check.ts, 29).
+describe("the helper's tries for a host who deleted her account", () => {
+  it("the next try is a day after the last one, and at once when there was none", () => {
     expect(nextTryAt(null)).toBeNull();
-    expect(nextTryAt(at("2027-11-21T10:00:00Z"))).toEqual(at("2027-11-28T10:00:00Z"));
+    expect(nextTryAt(at("2027-11-21T10:00:00Z"))).toEqual(at("2027-11-22T10:00:00Z"));
   });
 
-  it("is a day later for a host who deleted her account", () => {
-    expect(nextTryAt(null, true)).toBeNull();
-    expect(nextTryAt(at("2027-11-21T10:00:00Z"), true)).toEqual(at("2027-11-22T10:00:00Z"));
+  it("she is told, with what is known, only after a transfer Stripe will not make has been given up (24 hours)", () => {
+    expect(TELL_ANYWAY_AFTER_MS).toBeGreaterThan(24 * 3_600_000);
   });
 });
 
 describe("what the host is told", () => {
   const nothing = { sent: null, charge: null, notSent: null, checking: null, checkingCharge: null, abroad: false };
 
+  // A host with an open account can only be told of a collection Connect started before 30 November 2026.
   it("says why, what was sent in US dollars, the charge, and that she can collect herself", () => {
     const told = uncollectedWords({ ...nothing, sent: "$79.75", charge: "$0.25" });
     expect(told.subject).toBe("We sent you your earnings: $79.75");
-    expect(told.text).toContain("You had not collected your earnings on Connect for more than 12 months.");
+    expect(told.text).toContain("You had not collected your earnings on Connect for more than 12 months, so Connect started a collection for you.");
+    // Nothing promises that Connect will do it again.
+    expect(told.text).toContain("Connect no longer does this: your earnings now wait until you collect them.");
+    expect(told.text).not.toMatch(/When that happens|does not stay with us/);
     expect(told.text).toContain("Sent to your Stripe payout account: $79.75, in US dollars.");
     expect(told.text).toContain("The collection charge that was taken: $0.25. The amount above is what was sent after it.");
     expect(told.text).toContain("Stripe pays what it received to your bank account.");
@@ -151,6 +108,6 @@ describe("what the host is told", () => {
   });
 
   it("has a sentence for her Hosting page", () => {
-    expect(STARTED_BY_CONNECT).toContain("you had not collected for more than 12 months");
+    expect(STARTED_BY_CONNECT).toBe("Connect started this one for you, because you had not collected for more than 12 months. Connect no longer does this: your earnings now wait until you collect them.");
   });
 });

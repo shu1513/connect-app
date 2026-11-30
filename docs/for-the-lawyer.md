@@ -22,7 +22,8 @@ company yet.
   Astra's own set is in `docs/legal/astra-drafts.md`. `docs/legal/README.md` lists the blanks,
   the choices made and the points where the two drafts differ. Every one of them needs a
   lawyer's reading, and a reviewed version with the blanks filled in is added as a new,
-  published version; the drafts themselves are never edited.
+  published version; the drafts themselves are never edited. (One exception so far: section
+  7.7 of the draft Host Agreement, changed on 30 November 2026; see section 32.)
 
 - **The terms, the privacy page and the rules page are placeholders.** A lawyer has to write the
   terms and the privacy page and review the rules. (Plans 3, 5, 11.)
@@ -747,35 +748,14 @@ Added with the yearly statement's new columns (plan 46, part 3a, step 2b, 22 Nov
   ("Taken back or paid back") and what Connect carried. It is a summary for her own records,
   not a tax form. Is that split the right one for her tax return in each country hosts are in?
 
-## 22. Earnings a host has not collected for 12 months (new, plan 46 part 3b, 21 November 2026)
+## 22. Earnings a host has not collected for 12 months (plan 46 part 3b, 21 November 2026; switched off by plan 59, 30 November 2026)
 
-How it works since this change: when a host with an open account has not had a collection that
-went through for more than 12 months (or never had one, and her oldest ready share is more than
-12 months old), the app starts the collection for her. It is the same collection her own button
-makes: to her own Stripe payout account, with the collection charge (25 cents; less when the
-shares are very small), and nothing is sent that a bank dispute, a refund on its way or a
-refund request holds back. She is told once, by email and in the app, what was sent; if a
-transfer still has no clear answer 26 hours after the collection was accepted, she is told
-what is known by then, with that part named as still being checked. If nothing can be sent (her payout account is not ready,
-say), the app writes that down and tries again at its first daily round at least seven days
-later, for as long as it lasts. A collection is never started for an account the founder
-closed (the founder's final collection is for it); one that was accepted while the account was
-open is finished, and its message written, also if the account is closed afterwards. (For an
-account its owner deleted, see section 30.)
-
-- Is 12 months the right period (Host Agreement 7.7 as drafted says "[12]")?
-- The app does this today whether or not a Host Agreement has been published and accepted. The
-  money is the host's own and goes to her own account; the 25-cent charge is taken as with her
-  own button. Is a charge on a collection she did not ask for all right before 7.7 is in force
-  for her, or should the charge be waived for these?
-- A host whose payout account never becomes ready keeps her earnings with Connect, and the app
-  only keeps trying. The law on unclaimed property (in the United States, by state; elsewhere,
-  its like) may ask for more: a notice to her, and after some years handing the money to the
-  state. Nothing of that is built. From what amount and after how long does it apply to us?
-- For a host abroad the email says that Stripe turns the dollars into her own money when it
-  pays her bank, at Stripe's rate. She did not choose the day. Is that all right, or should she
-  be warned before, with time to collect herself?
-- No warning is sent before the 12 months are over. Should one be (30 days before, say)?
+**No longer how the app works.** From 21 to 30 November 2026 the app started a collection by
+itself for a host with an open account who had not collected for more than 12 months, with the
+usual 25-cent charge. The founder switched that off on 30 November 2026: a host's earnings now
+wait until she collects them, with no end date. The questions this section asked (is 12 months
+right, may the charge be taken, should she be warned first) are gone with it. What is asked
+now is in **section 32**. For an account its owner deleted, see section 30.
 
 ## 23. A new membership cancelled within 14 days (new, plan 46 part 3c, 26 November 2026)
 
@@ -1122,7 +1102,7 @@ Stripe has confirmed.
 - Money that cannot be sent (her payout account was never finished, or a bank dispute holds
   the share) stays in the books as owed to her, and the app tries again every day for as long
   as it lasts. **How long may such money be kept, and what must she be told?** (The law on
-  unclaimed property, as in section 22.) Nothing ends it today but a collection.
+  unclaimed property, as in section 32.) Nothing ends it today but a collection.
 - Her payout account at Stripe is left open after the deletion, so that money can still reach
   her, and the screen and the email say so ("A payout account at Stripe stays open, so that
   money can still reach you."). The app never closes it; the founder can, in Stripe's own
@@ -1178,9 +1158,9 @@ note. While a line that names a person is open, that person's name and address a
 past the 30 days. **Is that acceptable, and how long may such a line stay open before more
 must be done to reach the person?**
 
-**The 25-cent charge.** A collection the helper starts after 12 months for an OPEN account
-still takes the usual charge (section 22). Only a closed or deleted account's collection is
-free of it. A collection that was accepted before she deleted keeps the charge it had.
+**The 25-cent charge.** A closed or deleted account's collection is free of it. A collection
+that was accepted before she deleted keeps the charge it had. (The helper no longer starts a
+collection for an open account at all: section 32.)
 
 ## 31. Removing a person's details after they deleted their account (new, plan 45 part 19c, 30 November 2026)
 
@@ -1334,3 +1314,44 @@ name and the address are replaced, and one email goes to the address as it was: 
 have been removed from Connect", with what was removed, what is kept, and the reference. Its
 own stored copy is emptied once it is sent. **Is one email at the end what the stores' rule
 ("tell the person when it is done") asks for, also when the end is months after the request?**
+
+## 32. A host's earnings wait with Connect until she collects them, with no end date (new, plan 59, 30 November 2026)
+
+How it works since this change (`plans/59-earnings-wait-for-the-host.md`): a host with an open
+account is never sent her earnings unless she presses "Collect earnings". The founder's words:
+"if hosts never collect the money (what she earned or tips) the money should just sit with us
+until the host collects." An example: Hana earns $80 in January, tips included, and never
+collects. Two years later the $80 is still recorded as hers and still held by Connect. Nothing
+is taken from it for waiting, no interest is paid on it, and nobody reminds her. Only two things send money without her press: she deletes her own
+account (section 30), or the founder closes it and runs the final collection.
+
+The draft Host Agreement, section 7.7, now reads: "Earnings stay recorded for you until you
+collect them. They remain yours: not collecting them, or having your page closed, does not
+make them ours, and we charge nothing for leaving them. While your account is open, we do not
+send them to you ourselves: they wait until you collect them. If your account is closed, we
+send what is due to your payout account without the collection charge. If money cannot be sent
+to you (no working payout account), or stays uncollected for a long time, it stays owed to
+you, and we will deal with it as the law on unclaimed property in [STATE] requires, which can
+mean paying it to the state after the period that law sets." (The draft in the app was changed
+in place for this, because no real host has accepted it yet. The words "or stays uncollected
+for a long time" are the builder's.)
+
+- **Unclaimed property.** Holding a host's money with no end date may fall under the law on
+  unclaimed property. In the United States, a state can require money that its owner has not
+  touched for some years to be reported and handed over to the state; other countries have
+  their own rules. **Does that law apply to earnings a host leaves with Connect, and what must
+  Connect do:** after how long, from what amount, under which state's or country's law (hosts
+  can be in 33 countries), what notice to the host comes first, and what has to be reported
+  and to whom? Nothing of this is built: the app only keeps the money recorded and waiting.
+- **What counts as the host "touching" the money?** Signing in, taking a call, or only a
+  collection? The app knows each of these and can count from whichever the law names.
+- **Holding other people's money.** Connect keeps what hosts have earned until they ask for
+  it, possibly for years. Does holding it that long, rather than passing it on, change what
+  Connect is in the eyes of the law on money transmission or on holding customer funds, or
+  what Stripe allows on its platform? (Sections 2 and 11 already ask this, and section 11
+  names "a time limit, automatic sending" as a possible safe design. The 12-month sending was
+  that; it is switched off now, so the question is fully open again.)
+- **Is section 7.7 as now drafted right,** including the sentence that long-uncollected money
+  is dealt with as the law on unclaimed property requires?
+- **Should a host be reminded** (once a year, say) that she has money waiting? Nobody asked
+  for a reminder and none is built; the question is only whether the law expects one.

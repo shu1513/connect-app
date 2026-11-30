@@ -27,7 +27,7 @@ describe("the list of legal documents", () => {
     expect(blanksIn("write to [LEGAL\nEMAIL] or [ADDRESS].")).toEqual(["[LEGAL EMAIL]", "[ADDRESS]"]);
     expect(blanksIn("for [12] months")).toEqual(["[12]"]);
     expect(blanksIn(textOf("terms-of-service", "2026-11-20")!)).toContain("[LEGAL EMAIL]");
-    expect(blanksIn(textOf("host-agreement", "2026-11-20")!)).toContain("[12]");
+    expect(blanksIn(textOf("host-agreement", "2026-11-20")!)).toContain("[STATE]");
   });
 
   it("links between the documents lead to their pages", () => {
