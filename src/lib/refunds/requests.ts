@@ -332,6 +332,15 @@ export async function writeAnswerReminders(now: Date): Promise<void> {
   }
 }
 
+/**
+ * Whether a request still waits for an answer. One on a call for which nothing was charged in the end (a hold
+ * released after a review) needs none. The founder's list and the removing of a deleted person's details
+ * (profiles/wiping.ts) both ask this.
+ */
+export function needsAnAnswer(view: RequestView | null): view is RequestView {
+  return view !== null && !view.answered && !view.nothingAtStake;
+}
+
 /** Every request still waiting for an answer, oldest first, read on its own. For the founder. */
 export async function unansweredRequests(): Promise<Array<{ request: RefundRequest; call: Call; view: RequestView }>> {
   const rows = await db
@@ -343,8 +352,7 @@ export async function unansweredRequests(): Promise<Array<{ request: RefundReque
   const list = [];
   for (const { request, call } of rows) {
     const view = await requestViewOf(call);
-    // A request on a call for which nothing was charged in the end (a hold released after a review) needs no answer.
-    if (view && !view.answered && !view.nothingAtStake) list.push({ request, call, view });
+    if (needsAnAnswer(view)) list.push({ request, call, view });
   }
   return list;
 }

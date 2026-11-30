@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { DELETE_WORDS, deletedEmail, removedEmail, WIPE_FROM_DAYS, WIPE_WITHIN_DAYS } from "./delete-words";
+import { DELETE_WORDS, deletedEmail, nextWipeRoundAfter, removedEmail, WIPE_FROM_DAYS, WIPE_ROUND_HOUR_UTC, WIPE_WITHIN_DAYS } from "./delete-words";
 
 describe("the sentences about deleting an account, as the website and the app both say them", () => {
   it("the file names nothing the apps do not have: no project, contribution, diary or tip, anywhere in it", () => {
@@ -43,11 +43,26 @@ describe("the sentences about deleting an account, as the website and the app bo
     expect(WIPE_FROM_DAYS).toBe(29);
     expect(DELETE_WORDS.wiped).toEqual([
       "Within 30 days we remove your name, your email address, your photo, your sign-ins and what you wrote.",
-      "If money of yours or a bank dispute is still open then, we keep your name, your email address and the records of that payment until it is closed, and remove the rest.",
+      "If a payment you were part of still has something open then (money on its way, a bank dispute, or money owed back after a refund), we keep your name, your email address and the records of that payment until it is closed, and remove the rest.",
       "Records of calls and payments are kept without your name. Reports, and a picture we had to remove and report, are kept for as long as the privacy page says.",
       "Your saved cards are removed at Stripe. A payout account at Stripe stays open, so that money can still reach you.",
       "An email tells you when your details are removed.",
     ]);
+  });
+
+  it("the daily round runs at a fixed hour, so the first round for anyone starts inside the promised days", () => {
+    expect(WIPE_ROUND_HOUR_UTC).toBe(3);
+    expect(nextWipeRoundAfter(new Date("2026-12-01T02:59:59.000Z")).toISOString()).toBe("2026-12-01T03:00:00.000Z");
+    expect(nextWipeRoundAfter(new Date("2026-12-01T03:00:00.000Z")).toISOString()).toBe("2026-12-02T03:00:00.000Z");
+    expect(nextWipeRoundAfter(new Date("2026-12-31T15:00:00.000Z")).toISOString()).toBe("2027-01-01T03:00:00.000Z");
+    // Whenever somebody deletes, a round comes within a day of the moment the round may take them.
+    const DAY = 24 * 3_600_000;
+    for (const deleted of ["2026-12-01T03:00:00.001Z", "2026-12-01T12:00:00.000Z", "2026-12-02T02:59:59.999Z"]) {
+      const from = new Date(new Date(deleted).getTime() + WIPE_FROM_DAYS * DAY);
+      const round = nextWipeRoundAfter(new Date(from.getTime() - 1));
+      expect(round.getTime()).toBeGreaterThanOrEqual(from.getTime());
+      expect(round.getTime() - new Date(deleted).getTime()).toBeLessThanOrEqual(WIPE_WITHIN_DAYS * DAY);
+    }
   });
 
   it("the last email: the details are removed, what is kept, and the same reference; it names nobody", () => {
@@ -55,6 +70,8 @@ describe("the sentences about deleting an account, as the website and the app bo
     expect(email.subject).toBe("Your details have been removed from Connect");
     expect(email.text.startsWith("Hello,\n\n")).toBe(true);
     expect(email.text).toContain("We have now removed your details: your name, your email address, your photo, your sign-ins and what you wrote.");
+    // Stripe can take days to finish removing ID pictures: the email says what is true on the day it is written.
+    expect(email.text).toContain("If you did an ID check, Stripe has been asked to remove its pictures, which can take Stripe a few days.");
     expect(email.text).toContain("What is kept: records of calls and payments, without your name");
     expect(email.text).toContain("name this reference: account-123");
     expect(email.text).toContain("support@connect.example");
@@ -74,7 +91,7 @@ describe("the sentences about deleting an account, as the website and the app bo
     expect(email.subject).toBe("You deleted your Connect account");
     expect(email.text).toContain("You deleted your Connect account. It is closed, and nobody can sign in to it.");
     expect(email.text).toContain(
-      "Your details are removed within 30 days. If money of yours or a bank dispute is still open then, your name, your email address and the records of that payment are kept until it is closed. A second email tells you when we have finished removing your details.",
+      "Your details are removed within 30 days. If a payment you were part of still has something open then (money on its way, a bank dispute, or money owed back after a refund), your name, your email address and the records of that payment are kept until it is closed. A second email tells you when we have finished removing your details.",
     );
     expect(email.text).toContain("Your saved cards are removed at Stripe. A payout account at Stripe stays open, so that money can still reach you.\n\n");
     // Only a host reads about earnings left behind and about objecting to a take-back.

@@ -53,6 +53,7 @@ async function main() {
   const { runAutoPauses } = await import("../src/lib/safety/auto-pause");
   const { collectUncollected, rerunUnfinishedTries, tellOfCollections } = await import("../src/lib/payments/uncollected");
   const { wipeDeletedAccounts } = await import("../src/lib/profiles/wiping");
+  const { nextWipeRoundAfter } = await import("../src/lib/profiles/delete-words");
 
   const closesAt = sql`${schema.calls.endsAt} + make_interval(secs => ${CLOSE_LATE_SECONDS})`;
   // Counted from when the room was actually closed, in case this helper was down at the scheduled time.
@@ -269,8 +270,9 @@ async function main() {
   /**
    * The details of a person who deleted their own account are removed (plans/45-phone-apps/19c), in a loop of its
    * own: it asks Stripe to remove ID pictures and saved cards, and that must never delay closing a room or the money
-   * work. About once a day, and when the helper starts: every such account from 29 days after its deletion gets a
-   * round, until nothing is kept for it any more. A round that could not even start is tried again in ten minutes.
+   * work. Once a day at a fixed hour, and when the helper starts: every such account from 29 days after its deletion
+   * gets a round, until nothing is kept for it any more. (A fixed hour, not a day after the last round ended: the
+   * promise to the person is counted in days.) A round that could not even start is tried again in ten minutes.
    * (Without Stripe's key the round still runs: what Stripe has to confirm then simply stays open.)
    */
   let nextWipeRoundAt = 0;
@@ -278,7 +280,7 @@ async function main() {
     if (Date.now() < nextWipeRoundAt) return;
     try {
       await wipeDeletedAccounts(new Date());
-      nextWipeRoundAt = Date.now() + UNCOLLECTED_ROUND_EVERY_MS;
+      nextWipeRoundAt = nextWipeRoundAfter(new Date()).getTime();
     } catch (error) {
       nextWipeRoundAt = Date.now() + UNCOLLECTED_ROUND_AGAIN_MS;
       // Never the error itself: a database error can carry the statement's values.

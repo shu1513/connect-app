@@ -1190,8 +1190,8 @@ looked at this section and at sections 4 and 30. What the build does, and what w
 
 **When.** Ben deletes his account on 1 December. His screen and his email promise: "Within 30
 days we remove your name, your email address, your photo, your sign-ins and what you wrote."
-The app's helper looks once a day, and takes his account from 29 days after the deletion, so
-that the first removal always starts inside the 30 days. **Is 30 days a period Connect may
+The app's helper looks once a day at a fixed hour, and takes his account from 29 days after
+the deletion, so that the first removal always starts inside the 30 days. **Is 30 days a period Connect may
 promise, and is it short enough for the two app stores ("reasonably quick")?**
 
 **What is removed at that first round, always.** His sign-ins, password and two-step secret;
@@ -1213,28 +1213,36 @@ still open on day 30, three things are kept until it is closed: his name and ema
 the records of that one payment or call (the booking note, the refund texts, the proof sent
 to the bank, the emails filed under it); and, for a host with an open bank dispute, her shown
 name, because the proof names her by it. Each case lets go by itself: when the dispute over
-one call closes, that call's records go at the next daily round, whatever else is open. "Open"
+one call closes, that call's records go at the next daily round, whatever else is open. A
+dispute over one month of a membership keeps that month's records and not another month's;
+the same for one payment of a monthly contribution. "Open"
 means: a payment not finished (a hold, a refund on its way), a host's earnings not yet sent
 to her (any cent), a collection Stripe has not answered, money a host owes back that is not
 settled, a bank dispute, a refund request with no answer, a membership month not finished, a
 request to cancel a membership within 14 days that is on record and not settled, a line on
-the founder's list "Owed by hand" that names the person, and what the helper still has to
-write down after a refund or a lost dispute.
+the founder's list "Owed by hand" that names the person, what the helper still has to
+write down after a refund or a lost dispute, a tip's or contribution's payment marked for
+Connect to settle by hand, and earnings sent to a host whose email about it is not written
+yet.
 
 - A person with a long bank dispute, or a host whose payout account was never finished and
   who is owed $40, keeps their name and address longer than 30 days, possibly for a long
-  time. The screen says so before the press ("If money of yours or a bank dispute is still
-  open then, we keep your name, your email address and the records of that payment until it
-  is closed, and remove the rest."). **Is that acceptable, and is there a longest time after
+  time. The screen says so before the press ("If a payment you were part of still has
+  something open then (money on its way, a bank dispute, or money owed back after a refund),
+  we keep your name, your email address and the records of that payment until it is closed,
+  and remove the rest."). **Is that acceptable, and is there a longest time after
   which the rest must go whatever is open?**
 - The builder's choice: a case about a payment keeps the details of **both** people of that
   payment, where the case could still need to reach either or needs the payment's records.
   Ben's refund was given after Maya had collected, and Maya now owes money back: while her
   take-back is not settled, Ben's name and address are kept too, and so are that call's
   records, although the money in question is hers. A host's unsent earnings and a line "Owed
-  by hand" keep only the person they belong to. **Is keeping the customer's details for the
-  host's take-back on his payment covered by "money of yours or a bank dispute", or must the
-  sentence, or the rule, change?**
+  by hand" keep only the person they belong to. After Astra's look at the code the screen's
+  and the email's sentence was widened to say so truthfully ("a payment you were part of ...
+  or money owed back after a refund"), in place of "money of yours". The other way, not
+  keeping his details, would have meant that removing them empties the host's notice email,
+  on whose delivery her 14 days are counted. **Is keeping the customer's details for the
+  host's take-back on his payment acceptable with that sentence, or must the rule change?**
 - A membership month that a lost bank dispute froze for good does not count as open: the bank
   took the payment back and nothing more is paid. **Right?**
 
@@ -1269,9 +1277,14 @@ closed account). What Maya wrote to Ben in a conversation stays hers until its t
 are over; what Ben wrote is gone. **May the other person keep reading their own side, and is
 "from the removal on" early enough for the name?**
 
-**Outside companies.** Stripe is asked for two things, and the app waits for Stripe's own
-confirmation before it calls anything finished: the customer record with its saved cards is
-deleted, and everything an ID check collected is removed (Stripe says this can take days). The
+**Outside companies.** Stripe is asked for two things: the customer record with its saved
+cards is deleted, and everything an ID check collected is removed. The app waits for Stripe's
+confirmation that the cards are gone before it calls anything finished. For the ID pictures
+it waits only until Stripe has taken the request: Stripe says the removal itself can take
+days, and the person's name and address do not stay with Connect for that. The last email
+says "Stripe has been asked to remove its pictures, which can take Stripe a few days", and
+the app keeps Stripe's reference, and nothing else, until Stripe says it is complete. **Is
+that the right order, or must the name stay until Stripe has finished?** The
 customer record is kept while a payment of his as a customer is not finished. A host's payout
 account at Stripe is left open (section 30). Nothing is asked of the email service or the video
 service; the privacy page names them. **Is asking Stripe enough, and must the email and video
@@ -1312,7 +1325,8 @@ Terms forbid getting round a pause or a block. **May any of the four follow a pe
 account, in what form, and how would each be lifted there? May reports and pauses be used to
 recognise a returning person at all?**
 
-**The last email.** When nothing is kept for a case any more and Stripe has confirmed, the
+**The last email.** When nothing is kept for a case any more, the cards are confirmed gone and
+Stripe has the request for the ID pictures, the
 name and the address are replaced, and one email goes to the address as it was: "Your details
 have been removed from Connect", with what was removed, what is kept, and the reference. Its
 own stored copy is emptied once it is sent. **Is one email at the end what the stores' rule

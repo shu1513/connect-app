@@ -1370,7 +1370,7 @@ async function main() {
       idCheckRemoved: async (sessionId: string) => {
         stripeAsked.push(sessionId);
         if (says.idCheck === "down") throw new Error("pretended: Stripe does not answer");
-        return says.idCheck !== "accepted";
+        return says.idCheck === "accepted" ? ("asked" as const) : ("removed" as const);
       },
       customerRemoved: async (customerId: string) => {
         stripeAsked.push(customerId);
@@ -1476,6 +1476,11 @@ async function main() {
       const [shown] = await db.insert(schema.projectPictures).values({ ...picture, postId: plainPost.id, state: "shown", level: "full" }).returning();
       const [lockedPicture] = await db.insert(schema.projectPictures).values({ ...picture, postId: reportedPost.id, state: "locked", lockedAt: now, lockedBy: payer.id, lockedPost: `The post as it was: ${TYPED}` }).returning();
       await db.insert(schema.projectPictureFiles).values([{ pictureId: shown.id, bytes: Buffer.from("abc") }, { pictureId: lockedPicture.id, bytes: Buffer.from("xyz") }]);
+      // He gave a part of that contribution back, with a reason he typed: the words are on the refund's line and in the books.
+      const [giftPayment] = await db.select({ id: pays.id }).from(pays).innerJoin(schema.contributions, eq(schema.contributions.id, pays.contributionId)).where(and(eq(schema.contributions.hostId, rex.id), eq(schema.contributions.contributorId, payer.id)));
+      const gaveBack = { stripeRefundId: `re_appdel${randomUUID()}`, reason: `Sorry, ${TYPED}` };
+      await db.insert(schema.contributionRefunds).values({ contributionPaymentId: giftPayment.id, sourceKey: `appdel-${randomUUID()}`, amountCents: 100, decidedBy: "host", deciderId: rex.id, status: "done", finishedAt: now, ...gaveBack });
+      await db.insert(schema.ledgerEntries).values({ contributionPaymentId: giftPayment.id, kind: "customer_refund", amountCents: -100, stripeRef: gaveBack.stripeRefundId, note: gaveBack.reason });
       // An older project of his that nobody ever paid into.
       const [unpaid] = await db.insert(schema.projects).values({ hostId: rex.id, name: `Old project ${TYPED}`, status: "ended", startedAt: new Date(now.getTime() - 90 * DAY), endedAt: new Date(now.getTime() - 60 * DAY), endedBy: "host" }).returning();
       await db.insert(schema.projectPosts).values({ projectId: unpaid.id, text: `An old post, ${TYPED}` });
@@ -1554,6 +1559,9 @@ async function main() {
       const [shell] = await db.select().from(schema.projects).where(eq(schema.projects.id, paidInto.id));
       const [pointsTo] = await db.select({ projectId: schema.contributions.projectId }).from(schema.contributions).where(and(eq(schema.contributions.hostId, rex.id), eq(schema.contributions.contributorId, payer.id)));
       check("the project somebody paid into stays as an empty shell, and the paid contribution still points to it", shell?.name === DELETED_PROJECT && shell.description === "" && shell.suggestedOnce === "" && pointsTo?.projectId === paidInto.id, shell);
+      const [lineNow] = await db.select().from(schema.contributionRefunds).where(eq(schema.contributionRefunds.stripeRefundId, gaveBack.stripeRefundId));
+      const [bookedNow] = await db.select().from(schema.ledgerEntries).where(eq(schema.ledgerEntries.stripeRef, gaveBack.stripeRefundId));
+      check("the reason he typed when he gave a contribution back is gone from the refund's line and from the books; both keep their amount", lineNow?.reason === "" && lineNow.amountCents === 100 && bookedNow?.note === null && bookedNow.amountCents === -100, { line: lineNow?.reason, books: bookedNow?.note });
       // What is kept whatever is open.
       const [pictureNow] = await db.select().from(schema.projectPictures).where(eq(schema.projectPictures.id, lockedPicture.id));
       const [fileNow] = await db.select().from(schema.projectPictureFiles).where(eq(schema.projectPictureFiles.pictureId, lockedPicture.id));
@@ -1743,10 +1751,41 @@ async function main() {
       await wipeRound(kim, WIPE_FROM_DAYS);
       const [waitingMail] = await db.select().from(mail).where(eq(mail.dedupeKey, `appdel-waiting:${kim.id}`));
       check("an email to the person that is still waiting holds the end, and is never emptied before it is sent", (await userOf(kim)).wipedAt !== null && (await userOf(kim)).wipeFinishedAt === null && waitingMail?.body === "Whole." && waitingMail.status === "queued" && (await lastEmailsOf(kim)).length === 0);
+      const kimNow = await userOf(kim);
+      const kimState = await Wiping.removalState({ id: kim.id, deletedByOwnerAt: kimNow.deletedByOwnerAt!, wipedAt: kimNow.wipedAt, wipeFinishedAt: kimNow.wipeFinishedAt }, new Date());
+      check("the founder's list gives the waiting email as the reason", kimState.reasons.some((reason) => /still waiting to be sent/.test(reason)), kimState.reasons);
       await sendAll();
       await wipeRound(kim, WIPE_FROM_DAYS + 1);
       check("once it is sent, the next round empties it and finishes", (await userOf(kim)).wipeFinishedAt !== null && (await rowsOf(mail, eq(mail.dedupeKey, `appdel-waiting:${kim.id}`))) === 0);
       madeUp.push((await userOf(kim)).email);
+
+      // A refund request on a call for which nothing was charged in the end (its hold was let go): it needs no answer,
+      // is not on the founder's list, and holds nothing.
+      const quin = await newPerson("quin");
+      const quinCall = await heldCall(zoe, quin, { share: 1238 });
+      await db.update(schema.payments).set({ status: "closed_uncharged", chargedCents: null, chargedAt: null, chargeReason: null, originalFeeCents: null, originalHostShareCents: null, stripeChargeId: null, transferStatus: "not_owed", transferDueAt: null }).where(eq(schema.payments.id, quinCall.payment.id));
+      await db.insert(schema.refundRequests).values({ callId: quinCall.callId, customerId: quin.id, reason: "other", note: "quin's words", askedAt: new Date() });
+      await deleteAsOwner(quin);
+      await sendAll();
+      await wipeRound(quin, WIPE_FROM_DAYS);
+      check("a refund request on a call whose hold was let go without a charge holds nothing: his details are removed on the first round", (await userOf(quin)).wipeFinishedAt !== null && (await userOf(quin)).name === DELETED_NAME && (await whyOpen(quin)).length === 0, await whyOpen(quin));
+      madeUp.push((await userOf(quin)).email);
+
+      // A tip's payment that Stripe took with another amount than agreed: marked "taken", and for a person to settle.
+      const pat = await newPerson("pat");
+      const patCall = await heldCall(zoe, pat, { share: 1238, sent: true });
+      await otherShare(zoe, pat, { tipFor: patCall.callId }, { share: 200, readyAt: earlier });
+      const patsTips = db.select({ id: schema.contributions.id }).from(schema.contributions).where(eq(schema.contributions.contributorId, pat.id));
+      await db.update(pays).set({ problem: "pretended: Stripe took another amount than agreed. Please settle it by hand." }).where(inArray(pays.contributionId, patsTips));
+      await deleteAsOwner(pat);
+      await holds("a payment taken with a wrong amount, for a person to settle", pat, /has a problem that Connect has to settle by hand/, () => db.update(pays).set({ problem: null }).where(inArray(pays.contributionId, patsTips)));
+
+      // Earnings the helper sent a host and has not told her about yet: the email it promises goes to her address.
+      const ria = await newPerson("ria");
+      await asHost(ria, "Ria");
+      const [riasTry] = await db.insert(schema.uncollectedTries).values({ hostId: ria.id, claimedAt: now, uncollectedSince: now, outcome: "collected", endedAt: now }).returning();
+      await deleteAsOwner(ria);
+      await holds("earnings sent to her that she has not been told about yet", ria, /the email that tells her so is not written yet/, () => db.update(schema.uncollectedTries).set({ toldAt: new Date() }).where(eq(schema.uncollectedTries.id, riasTry.id)));
 
       // A line on the founder's list "Owed by hand" that names the person.
       const lou = await newPerson("lou");
@@ -1855,17 +1894,20 @@ async function main() {
       await wipeRound(sid, WIPE_FROM_DAYS, { idCheck: "down", customer: "down" });
       const down = await userOf(sid);
       check("Stripe does not answer: nothing says \"finished\", no email goes out, both references are still there, and the name is kept", down.wipedAt !== null && down.wipeFinishedAt === null && down.name === sid.name && (await lastEmailsOf(sid)).length === 0 && (await rowsOf(schema.identityChecks, eq(schema.identityChecks.userId, sid.id))) === 1 && (await rowsOf(schema.stripeCustomers, eq(schema.stripeCustomers.userId, sid.id))) === 1);
+      const state = await Wiping.removalState({ id: sid.id, deletedByOwnerAt: down.deletedByOwnerAt!, wipedAt: down.wipedAt, wipeFinishedAt: null }, new Date());
+      check("the founder's list says it is not wiped yet, and why: Stripe has not confirmed that the saved cards are deleted", state.finishedAt === null && state.startedAt !== null && state.reasons.some((reason) => /Stripe has not confirmed yet that the customer record with its saved cards is deleted/.test(reason)), state.reasons);
       await wipeRound(sid, WIPE_FROM_DAYS + 1, { idCheck: "accepted" });
-      check("Stripe has accepted the removal of the ID pictures and not completed it: that reference stays, the cards are gone, and still no last email", (await rowsOf(schema.identityChecks, eq(schema.identityChecks.userId, sid.id))) === 1 && (await rowsOf(schema.stripeCustomers, eq(schema.stripeCustomers.userId, sid.id))) === 0 && (await userOf(sid)).wipeFinishedAt === null && (await lastEmailsOf(sid)).length === 0);
+      const taken = await userOf(sid);
+      check("Stripe has taken the request to remove the ID pictures and not completed it: the name and the address do not wait for that. The cards are gone, the last email goes out, and our row with Stripe's reference stays", taken.wipeFinishedAt !== null && taken.name === DELETED_NAME && (await lastEmailsOf(sid)).length === 1 && (await rowsOf(schema.stripeCustomers, eq(schema.stripeCustomers.userId, sid.id))) === 0 && (await rowsOf(schema.identityChecks, eq(schema.identityChecks.userId, sid.id))) === 1);
       // The helper that finishes old ID checks, run now: it asks nothing about a deleted account, and saves no name.
-      const asked = await refreshIdentity(sid.id).then((state) => state.verifiedName, (error: Error) => `threw ${error.message}`);
+      const asked = await refreshIdentity(sid.id).then((identity) => identity.verifiedName, (error: Error) => `threw ${error.message}`);
       const [checkRow] = await db.select().from(schema.identityChecks).where(eq(schema.identityChecks.userId, sid.id));
       check("an old ID check looked at by the helper afterwards is left alone: no name is saved", asked === null && checkRow.verifiedName === null && checkRow.status === "processing", asked);
-      const state = await Wiping.removalState({ id: sid.id, deletedByOwnerAt: down.deletedByOwnerAt!, wipedAt: down.wipedAt, wipeFinishedAt: null }, new Date());
-      check("the founder's list says it is not wiped yet, and that Stripe has not confirmed", state.finishedAt === null && state.startedAt !== null && state.reasons.some((reason) => /Stripe has not confirmed/.test(reason)), state.reasons);
-      await wipeRound(sid, WIPE_FROM_DAYS + 2);
+      stripeAsked.length = 0;
+      await wipeRound(sid, WIPE_FROM_DAYS + 2, { idCheck: "accepted" });
+      check("a later round asks Stripe how it stands: still not complete, so the row stays", (await rowsOf(schema.identityChecks, eq(schema.identityChecks.userId, sid.id))) === 1 && stripeAsked.includes(`vs_appdel${RUN}sid`));
       await wipeRound(sid, WIPE_FROM_DAYS + 3);
-      check("completed on a later round: the row is gone and the last email goes out once", (await rowsOf(schema.identityChecks, eq(schema.identityChecks.userId, sid.id))) === 0 && (await userOf(sid)).wipeFinishedAt !== null && (await lastEmailsOf(sid)).length === 1);
+      check("completed on a later round: the row is gone, and there is still exactly one last email", (await rowsOf(schema.identityChecks, eq(schema.identityChecks.userId, sid.id))) === 0 && (await lastEmailsOf(sid)).length === 1 && (await userOf(sid)).wipeFinishedAt?.getTime() === taken.wipeFinishedAt?.getTime());
     }
 
     if (!withStripe) {
@@ -1901,7 +1943,6 @@ async function main() {
         const consistent = (session: { id: string; redaction: { status: string } | null }) => (session.redaction?.status === "redacted" ? !left.includes(session.id) : session.redaction?.status === "processing" && left.includes(session.id));
         check("an ID check that was started: Stripe has taken the request to remove it; our row goes only once Stripe says it is complete", consistent(open), `${open.redaction?.status} ${left.includes(open.id)}`);
         check("an ID check that was cancelled can be removed at Stripe too (if this fails, such a check would hold a removal for ever: tell the builder)", consistent(cancelled), `${cancelled.status} ${cancelled.redaction?.status}`);
-        check("while Stripe has not completed, nothing says \"finished\"", left.length === 0 || (await userOf(tom)).wipeFinishedAt === null);
       }
       // A message from Stripe: its text goes in the write that marks it handled, and a repeat is still recognised.
       const secret = process.env.STRIPE_WEBHOOK_SECRET;
@@ -1921,7 +1962,7 @@ async function main() {
         await db.delete(schema.stripeEvents).where(inArray(schema.stripeEvents.id, [eventId, waitingId]));
       }
     }
-    console.log("   Part 19c, not tried by this tool: a lost dispute over two paid shares of one month (the helper's own selection is asked for each share, as for one); a contribution's or a tip's payment that is not settled at Stripe; the helper's own retry of a saved Stripe message; and the pictures on the phones. A wipe stopped halfway is one database step, so it happens whole or not at all.");
+    console.log("   Part 19c, not tried by this tool: an \"Owed by hand\" line written in the very moment a removal finishes (the last step asks again with the person's row held); a dispute over one month of several, or one payment of a monthly contribution (each keeps its own records only); the emails about an offer of less time (their keys now carry the membership's number); a lost dispute over two paid shares of one month (the helper's own selection is asked for each share, as for one); a contribution's or a tip's payment that is not settled at Stripe; the helper's own retry of a saved Stripe message; and the pictures on the phones. A wipe stopped halfway is one database step, so it happens whole or not at all.");
 
     // ----------------------------------------------------------------------
     console.log("\n12. What no answer of this run holds");
