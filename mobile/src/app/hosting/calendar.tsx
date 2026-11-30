@@ -12,7 +12,10 @@ import { WhenField } from "@/ui/when";
 /** Said when a step's answer cannot be read, or never came: it may have been done or not. */
 const NOT_KNOWN = "We could not tell whether that was done. Look at what the screen shows now before you try again.";
 
-/** One value chosen from a list the server sent: what is chosen now, and the list on demand. */
+/**
+ * One value chosen from a list the server sent: what is chosen now, and the list on demand. While a step is on its
+ * way (`disabled`), a list that was already open is not shown: a choice made then would be lost when the step ends.
+ */
 function Chooser({ label, choices, value, open, onToggle, onPick, disabled }: { label: string; choices: readonly AppNumberChoice[]; value: number; open: boolean; onToggle: () => void; onPick: (value: number) => void; disabled: boolean }) {
   return (
     <>
@@ -20,7 +23,7 @@ function Chooser({ label, choices, value, open, onToggle, onPick, disabled }: { 
         {label}: {wordsOf(choices, value)}
       </Words>
       {disabled ? null : <TextLink label={open ? "Close the list" : `Change (${label.toLowerCase()})`} onPress={onToggle} />}
-      {open ? choices.map((one) => <Tick key={one.value} label={one.words} checked={one.value === value} onChange={() => onPick(one.value)} />) : null}
+      {open && !disabled ? choices.map((one) => <Tick key={one.value} label={one.words} checked={one.value === value} onChange={() => onPick(one.value)} />) : null}
     </>
   );
 }
@@ -51,21 +54,29 @@ export default function HostCalendarScreen() {
   const [typedZone, setTypedZone] = useState("");
   /** The step for a cut in hours: the change it is about, what the server said it does, and her choices so far. */
   const [cut, setCut] = useState<{ change: { remove: string; add?: HoursForm }; ask: AppCalendarCut; picks: Record<string, Pick>; notice: string | null } | null>(null);
-  const newest = useRef(0);
+  /** The reading that was started last: only its answer is put on the screen. */
+  const newest = useRef<Promise<boolean> | null>(null);
   const working = useRef(false);
 
-  const read = useCallback(async (): Promise<boolean> => {
-    const mine = ++newest.current;
-    const answer = await ask<AppCalendar>("/api/app/hosting/calendar");
-    if (mine !== newest.current) return true;
-    if (answer.ok && isCalendar(answer.data)) {
-      setPage(answer.data);
-      setProblem(null);
-      return true;
-    }
-    setProblem(answer.ok ? UNREACHABLE : answer.message);
-    if (!answer.ok && answer.code !== "unreachable") void askOpening();
-    return false;
+  /** Reads everything again. It says "true" only when the screen now shows what the server said. */
+  const read = useCallback((): Promise<boolean> => {
+    const once = async (): Promise<boolean> => {
+      const answer = await ask<AppCalendar>("/api/app/hosting/calendar");
+      // A newer reading was started meanwhile. This answer is not shown, and whether the screen is up to date is
+      // what the newer reading says: if that one fails, this one has not succeeded either.
+      if (newest.current !== mine) return newest.current ?? false;
+      if (answer.ok && isCalendar(answer.data)) {
+        setPage(answer.data);
+        setProblem(null);
+        return true;
+      }
+      setProblem(answer.ok ? UNREACHABLE : answer.message);
+      if (!answer.ok && answer.code !== "unreachable") void askOpening();
+      return false;
+    };
+    const mine = once();
+    newest.current = mine;
+    return mine;
   }, [askOpening]);
 
   useFocusEffect(
@@ -293,7 +304,7 @@ export default function HostCalendarScreen() {
           {choices.zone.label}: {form.timeZone.replace(/_/g, " ")}
         </Words>
         {off_ ? null : <TextLink label={open === "zone" ? "Close the list" : `Change (${choices.zone.label.toLowerCase()})`} onPress={() => toggle("zone")} />}
-        {open === "zone" ? (
+        {open === "zone" && !off_ ? (
           <>
             <Field label="Find your time zone" value={typedZone} onChangeText={setTypedZone} autoCapitalize="none" autoCorrect={false} placeholder="A city, for example London" />
             {zones.map((name) => (

@@ -437,9 +437,25 @@ async function main() {
     const monthIds = theirMonths.length ? theirMonths.map((month) => month.id) : [randomUUID()];
     const payments = await db.select({ id: schema.payments.id, intent: schema.payments.stripePaymentIntentId }).from(schema.payments).where(or(inArray(schema.payments.callId, callIds), inArray(schema.payments.monthId, monthIds)));
     // Nothing of this run stays open at Stripe: a hold that is still there is let go (test mode only).
+    // A hold that is already cancelled, or already collected, has nothing left to let go (Stripe refuses to cancel
+    // it, which is fine). Anything else that goes wrong is a failed check: the hold may still be open. Only the
+    // error's code and message are printed, never the whole error, which can carry payment details.
+    const letGo = async (intent: string) => {
+      try {
+        await stripe().paymentIntents.cancel(intent);
+      } catch (error) {
+        const status = await stripe().paymentIntents.retrieve(intent).then(
+          (found) => found.status,
+          () => null,
+        );
+        if (status === "canceled" || status === "succeeded") return;
+        const { code, message } = error as { code?: unknown; message?: unknown };
+        check(`the hold ${intent} of this run is let go at Stripe`, false, `${typeof code === "string" ? code : "no code"}: ${typeof message === "string" ? message.slice(0, 200) : "no message"}`);
+      }
+    };
     if (testKey) {
-      for (const payment of payments) if (payment.intent) await stripe().paymentIntents.cancel(payment.intent).catch(() => undefined);
-      for (const month of theirMonths) if (month.stripePaymentIntentId && (month.status === "to_pay" || month.status === "held")) await stripe().paymentIntents.cancel(month.stripePaymentIntentId).catch(() => undefined);
+      for (const payment of payments) if (payment.intent) await letGo(payment.intent);
+      for (const month of theirMonths) if (month.stripePaymentIntentId && (month.status === "to_pay" || month.status === "held")) await letGo(month.stripePaymentIntentId);
     }
     const paymentIds = payments.length ? payments.map((p) => p.id) : [randomUUID()];
     await quietly(db.delete(schema.ledgerEntries).where(or(inArray(schema.ledgerEntries.paymentId, paymentIds), inArray(schema.ledgerEntries.monthId, monthIds))));

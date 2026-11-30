@@ -52,11 +52,14 @@ export function WhenField({ label, kind, value, onChange, disabled = false }: { 
       </Words>
       {draft ? (
         <>
-          <DateTimePicker value={draft} mode={kind === "clock" ? "time" : "datetime"} display="spinner" timeZoneName="UTC" onValueChange={(_event, chosen) => (setDraft(chosen), onChange(written(chosen)))} />
+          {/* While the form is on its way (`disabled`), open wheels and "Done" do nothing: a time set then would be lost when the form is emptied. */}
+          <DateTimePicker value={draft} mode={kind === "clock" ? "time" : "datetime"} display="spinner" timeZoneName="UTC" disabled={disabled} onValueChange={(_event, chosen) => (disabled ? undefined : (setDraft(chosen), onChange(written(chosen))))} />
           <Button
             label="Done"
             kind="plain"
+            disabled={disabled}
             onPress={() => {
+              if (disabled) return;
               onChange(written(draft));
               setDraft(null);
             }}
