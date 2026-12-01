@@ -61,6 +61,7 @@ export function isPayStep(data: unknown): data is AppPayStep {
  * The offer that comes with a pay step when the saved card only needs its bank's approval
  * (plans/65-approve-with-the-saved-card.md): the card as Stripe names it (never a number) and every sentence the
  * screen needs. Null when there is none, or when it is not whole: the card sheet is then shown, as before.
+ * (A membership month's pay step carries the same offer: plans/66-approve-the-membership-month.md.)
  */
 export function approveOf(step: AppPayStep): AppApprove | null {
   const offer: unknown = step.approve;

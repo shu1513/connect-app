@@ -470,6 +470,13 @@ async function main() {
     check("the 7 days count from the first failure; the next try is a day later", month.firstFailedAt?.getTime() === T.getTime() && month.nextTryAt?.getTime() === T.getTime() + DAY && month.giveUpAt?.getTime() === T.getTime() + 7 * DAY && !month.needsAction);
     check("the membership is unpaid, and the member is told at once, with a link to pay", (await MS(m.membershipId)).status === "unpaid" && (await emails(m.member.email, "did not go through")) === 1);
     check("the old month is not touched: it finished on its own date", (await M(m.monthId)).status === "finished");
+    // plans/66-approve-the-membership-month.md: only a card that waits for its owner's approval is offered for it.
+    const refusedStep = await C.payNow({ monthId: renewal.id, memberId: m.member.id });
+    check(
+      "a saved card the bank refused outright is not offered for approval: \"Pay now\" and the page hand out the card form only",
+      Boolean(refusedStep?.clientSecret) && !refusedStep?.approve && !(await C.secretToPay({ monthId: renewal.id, memberId: m.member.id }))?.approve && !(await intentOf(renewal.id)).metadata.approveCard,
+      JSON.stringify(refusedStep?.approve),
+    );
 
     await helper(new Date(T.getTime() + DAY - MIN));
     check("before the next day, nothing is tried again", (await operations(renewal.id, "hold")).length === 1);
@@ -496,7 +503,9 @@ async function main() {
   });
 
   // ========================================================================
-  journey("A bank that wants the member's own approval; then \"Pay now\" with a new card", async () => {
+  // (plans/66-approve-the-membership-month.md: the saved card is offered for approval, and no card is typed again.
+  // The bank's own step cannot be taken by a script: what the server hands out is checked, and how it stands at Stripe.)
+  journey("A bank that wants the member's own approval: the saved card is offered for approval; then \"Pay now\" with a new card", async () => {
     const host = await newHost();
     const m = await running(host);
     const old = await saveCard(m, "pm_card_authenticationRequired");
@@ -505,9 +514,51 @@ async function main() {
     const renewal = (await monthsOf(m.membershipId))[1];
     let month = await M(renewal.id);
     check("a card that needs the member's approval counts as a failed try, marked as such", month.status === "to_pay" && month.needsAction && month.try === 2 && (await MS(m.membershipId)).status === "unpaid", `${month.status} ${month.needsAction} ${(await intentOf(renewal.id)).status}`);
+    // Stripe's test card 4000 0027 6000 3184: the bank wants its owner to approve every payment.
+    const tried = await intentOf(renewal.id);
+    check(
+      "Stripe left the payment waiting, with that answer and the saved card written on it",
+      (tried.status === "requires_payment_method" && (tried.last_payment_error?.code === "authentication_required" || tried.last_payment_error?.decline_code === "authentication_required") && tried.last_payment_error.payment_method?.id === old) || (tried.status === "requires_action" && tried.payment_method === old),
+      `${tried.status} ${tried.last_payment_error?.code} ${tried.last_payment_error?.decline_code}`,
+    );
+    // The bank's other way of saying it, exactly as Stripe gives it: "card_declined" with the bank's reason
+    // "authentication_required". The failed try is written down once more from that answer (its record is put back
+    // to before it first): the month's wording goes by the rule the offer goes by, so it is "approve", not "refused".
+    await db.update(months).set({ try: 1, needsAction: false }).where(eq(months.id, renewal.id));
+    const asDeclined = { ...tried, status: "requires_payment_method", payment_method: null, last_payment_error: { ...tried.last_payment_error, code: "card_declined", decline_code: "authentication_required" } } as Stripe.PaymentIntent;
+    const recorded = await C.recordIntent(await M(renewal.id), asDeclined, T, new Date());
+    month = await M(renewal.id);
+    check("answered \"declined\" with the bank's reason \"the cardholder must approve\", the month is marked as waiting for approval too, so the email and the page say so", recorded && month.needsAction && month.try === 2 && month.status === "to_pay", `${recorded} ${month.needsAction} ${month.try}`);
+    check("opening the page hands out nothing before \"Pay now\" is pressed", (await C.secretToPay({ monthId: renewal.id, memberId: m.member.id })) === null);
     const stranger = await person("stranger");
-    check("only the member is given the payment's secret", (await C.payNow({ monthId: renewal.id, memberId: stranger.id })) === null && Boolean((await C.payNow({ monthId: renewal.id, memberId: m.member.id }))?.clientSecret));
+    const ready = await C.payNow({ monthId: renewal.id, memberId: m.member.id });
+    check("only the member is given the payment's secret", (await C.payNow({ monthId: renewal.id, memberId: stranger.id })) === null && Boolean(ready?.clientSecret));
+    const offer = ready?.approve;
+    check("\"Pay now\": the saved card is offered for approval, the membership's own card in use, by its brand and last 4 digits", offer?.paymentMethodId === old && offer.brand === "visa" && offer.last4 === "3184" && Object.keys(offer).sort().join() === "brand,last4,paymentMethodId", JSON.stringify(offer));
+    const marked = await intentOf(renewal.id);
+    check("on the same payment, with its secret, and marked so that Stripe keeps the card as before", ready?.clientSecret === marked.client_secret && marked.id === tried.id && marked.id === renewal.stripePaymentIntentId && marked.setup_future_usage === "off_session");
+    // Marking the payment made Stripe forget its answer to the try. What it said was noted on the payment in that same change.
+    check("Stripe has forgotten its answer by now, and the payment carries the note that this card waits for approval", !marked.last_payment_error && marked.metadata.approveCard === old && marked.metadata.monthId === renewal.id, `${marked.last_payment_error?.code} ${JSON.stringify(marked.metadata)}`);
+    const shown = await C.secretToPay({ monthId: renewal.id, memberId: m.member.id });
+    check("the page, loaded again, is handed the same offer for the same payment; a stranger is handed nothing", shown?.clientSecret === marked.client_secret && shown.approve?.paymentMethodId === old && shown.approve.last4 === "3184" && (await C.secretToPay({ monthId: renewal.id, memberId: stranger.id })) === null, JSON.stringify(shown?.approve));
+    // The words, as the website's page and the app's address put them together (the one function both use).
+    const { approveOffer } = await import("../src/lib/payments/steps");
+    const said = offer ? approveOffer(offer) : null;
+    check(
+      "in words: which card, one button to approve, and the way to the card form; of the card nothing but its brand and last 4 digits",
+      said?.paymentMethodId === old && said.words === "Your bank wants you to approve this hold yourself. Your saved card: Visa ending 3184." && said.button === "Approve with your bank" && said.otherCard === "Use a different card" && !/[0-9]{5,}/.test(JSON.stringify(said).replace(old, "")) && !JSON.stringify(said).includes("exp_"),
+      JSON.stringify(said),
+    );
 
+    // The press on "Approve with your bank", as far as a script can go: the same payment is confirmed with the saved
+    // card, the member being there. Stripe then waits for the bank's own step, which only a person can take.
+    const begun = await stripe().paymentIntents.confirm(marked.id, { payment_method: old, return_url: "https://example.com/return" });
+    month = await C.syncMonth(renewal.id, new Date());
+    check("approving is begun on that same payment with the saved card: Stripe waits for the bank's own step, nothing is held, and no new failed try is counted", begun.status === "requires_action" && begun.payment_method === old && month.status === "to_pay" && month.try === 2 && (await MS(m.membershipId)).status === "unpaid", `${begun.status} ${month.status} ${month.try}`);
+    const again = await C.payNow({ monthId: renewal.id, memberId: m.member.id });
+    check("left unfinished (the page is loaded again, say), the approval is offered again, by \"Pay now\" and by the page", again?.approve?.paymentMethodId === old && (await C.secretToPay({ monthId: renewal.id, memberId: m.member.id }))?.approve?.last4 === "3184", JSON.stringify(again?.approve));
+
+    // "Use a different card": today's card form, on the same payment.
     month = await pay(renewal.id, "pm_card_visa");
     check("the member pays on the page with another card: the same payment is now held", month.status === "held" && month.stripePaymentIntentId === renewal.stripePaymentIntentId && !month.needsAction && month.nextTryAt === null && month.giveUpAt === null, month.status);
     check("the membership is active again", (await MS(m.membershipId)).status === "active");

@@ -569,6 +569,8 @@ async function main() {
     const payNow = await press(bob.person, `/memberships/${bob.membershipId}/pay`, "Pay now");
     const cardPage = await page(`/memberships/${bob.membershipId}/pay`, bob.person);
     check("\"Pay now\" makes the payment ready, and the page then shows the card form for the same payment", payNow.found && payNow.location.startsWith(`/memberships/${bob.membershipId}/pay`) && cardPage.text.includes("_secret_") && (await M(bobMonth2.id)).stripePaymentIntentId === bobMonth2.stripePaymentIntentId, `${payNow.location}`);
+    // (plans/66-approve-the-membership-month.md. A card that only waits for approval is played in scripts/membership-check.ts and scripts/app-membership-check.ts.)
+    check("his saved card was refused outright, so it is not offered for approval, and nothing of it is on the page", !cardPage.text.includes("Approve with your bank") && !cardPage.text.includes(failing.id));
     const bobPaid = await payInBrowser(bob.person, bob.membershipId, bobMonth2.id);
     const backToPage = await page(`/memberships/${bob.membershipId}/pay`, bob.person);
     check("with a working card the month is held, he is a member again, and the page leads back to his membership", bobPaid.json?.status === "held" && (await MS(bob.membershipId)).status === "active" && backToPage.location.split("?")[0] === `/memberships/${bob.membershipId}`, `${JSON.stringify(bobPaid.json)} ${backToPage.location}`);

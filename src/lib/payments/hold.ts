@@ -249,8 +249,9 @@ export async function startHold(input: {
 /**
  * The saved card as it is named to its owner: by its brand and last 4 digits, as Stripe gives them. Null for a
  * card Stripe no longer keeps for the customer, and when Stripe cannot be asked: the card form is then offered, as before.
+ * (A membership's month uses it too: plans/66-approve-the-membership-month.md.)
  */
-async function cardToApprove(savedCardId: string): Promise<{ paymentMethodId: string; brand: string; last4: string } | null> {
+export async function cardToApprove(savedCardId: string): Promise<{ paymentMethodId: string; brand: string; last4: string } | null> {
   try {
     const shown = cardShown(await stripe().paymentMethods.retrieve(savedCardId));
     return shown ? { paymentMethodId: savedCardId, ...shown } : null;

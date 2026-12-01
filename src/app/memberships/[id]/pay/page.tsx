@@ -11,10 +11,11 @@ import { secretToPay } from "@/lib/membership/charge";
 import { monthToPay, payingIsOver } from "@/lib/membership/member-page";
 import { MEMBER_WORDS } from "@/lib/membership/member-words";
 import { readNotice, withNotice } from "@/lib/notice";
+import { approveOffer } from "@/lib/payments/steps";
 import { stripePublishableKey } from "@/lib/payments/stripe";
 import { requireUser } from "@/lib/session";
 import { payNowAction } from "@/app/h/[handle]/membership/actions";
-import { MembershipCardForm, PaymentCheck } from "@/app/h/[handle]/membership/card-form";
+import { MembershipPayStep, PaymentCheck } from "@/app/h/[handle]/membership/card-form";
 
 export const metadata: Metadata = { title: "Pay for your membership" };
 
@@ -29,7 +30,9 @@ function Parts({ parts }: { parts: Part[] }) {
  * "Pay now" after a monthly payment that did not go through, reached from the email and from the
  * member's page. For the member of that membership only. Opening or reloading it starts nothing:
  * the card form is shown for the payment the month already has, once the "Pay now" button (an
- * action) has made it ready to be paid by hand.
+ * action) has made it ready to be paid by hand. When the saved card only waits for its owner's
+ * approval at the bank, "Approve with your bank" is shown in the form's place, with the form one
+ * press away (plans/66-approve-the-membership-month.md).
  */
 export default async function PayPage(props: PageProps<"/memberships/[id]/pay">) {
   const { id } = await props.params;
@@ -91,7 +94,7 @@ export default async function PayPage(props: PageProps<"/memberships/[id]/pay">)
           )}
           {secret ? (
             <>
-              <MembershipCardForm membershipId={membership.id} monthId={toPay.id} clientSecret={secret.clientSecret} publishableKey={stripePublishableKey()} button={MEMBER_WORDS.payButton(toPay.totalCents)} />
+              <MembershipPayStep membershipId={membership.id} monthId={toPay.id} clientSecret={secret.clientSecret} publishableKey={stripePublishableKey()} button={MEMBER_WORDS.payButton(toPay.totalCents)} approve={secret.approve ? approveOffer(secret.approve) : null} />
               <p className="mt-3 opacity-70">{MEMBER_WORDS.paySmall}</p>
             </>
           ) : !read.reached ? (
@@ -107,7 +110,8 @@ export default async function PayPage(props: PageProps<"/memberships/[id]/pay">)
                 <button type="submit" className="rounded bg-blue-600 px-4 py-2 font-medium text-white">
                   {MEMBER_WORDS.payNowButton}
                 </button>
-                <span className="ml-2 opacity-70">{MEMBER_WORDS.payNowSmall}</span>
+                {/* Not when the bank only wants an approval: the next step may then ask for no card at all. */}
+                {!toPay.needsAction && <span className="ml-2 opacity-70">{MEMBER_WORDS.payNowSmall}</span>}
               </form>
               <PaymentCheck membershipId={membership.id} monthId={toPay.id} />
             </>

@@ -11,7 +11,9 @@
  * else that is thrown means the outcome is not known.
  */
 import "server-only";
+import type { AppApprove } from "@/lib/app-door/types";
 import { bookingFor } from "@/lib/booking/bookings";
+import { approveOffer } from "@/lib/payments/steps";
 import { publicProfile, type PublicProfile } from "@/lib/profiles/profiles";
 import { hostForMemberByHandle, membershipFor } from "./access";
 import { bookAsMember, type MemberBookingResult } from "./book";
@@ -29,12 +31,16 @@ type Mine = { id: string; currentMonthId: string | null };
  * by hand, for its member only. `shownMonthId` is the month the page showed: the payment the page
  * showed is the one that is made ready, never a later month's the member has not seen. Null when
  * there is nothing to pay at the moment.
+ *
+ * With `approve`, the membership's saved card only waits for its owner's approval at the bank: that is offered
+ * first, with the words a call's hold has, and the card form on request (plans/66-approve-the-membership-month.md).
  */
-export async function payCurrentMonth(input: { membership: Mine; memberId: string; shownMonthId: string }): Promise<{ monthId: string; clientSecret: string } | null> {
+export async function payCurrentMonth(input: { membership: Mine; memberId: string; shownMonthId: string }): Promise<{ monthId: string; clientSecret: string; approve?: AppApprove } | null> {
   const { membership } = input;
   if (input.shownMonthId && input.shownMonthId !== membership.currentMonthId) throw new MembershipError(MEMBER_WORDS.movedOnPay);
   const ready = membership.currentMonthId ? await payNow({ monthId: membership.currentMonthId, memberId: input.memberId }) : null;
-  return ready && membership.currentMonthId ? { monthId: membership.currentMonthId, clientSecret: ready.clientSecret } : null;
+  if (!ready || !membership.currentMonthId) return null;
+  return { monthId: membership.currentMonthId, clientSecret: ready.clientSecret, ...(ready.approve ? { approve: approveOffer(ready.approve) } : {}) };
 }
 
 /**

@@ -18,10 +18,10 @@ import { and, eq, inArray, like, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
 import type { Membership, MembershipMonth } from "@/db/schema";
 import { captureAtStripe } from "@/lib/payments/actions";
-import { stripeCustomerFor } from "@/lib/payments/hold";
+import { cardToApprove, stripeCustomerFor } from "@/lib/payments/hold";
 import { MoneyError, OutcomeUnknownError, runOwnedOperation, type Tx } from "@/lib/payments/operations";
 import { DEFAULT_FEE_TERMS } from "@/lib/payments/pricing";
-import { holdExpiry } from "@/lib/payments/rules";
+import { APPROVE_NOTE, holdExpiry, onlyApprovalMissing, saysApprovalMissing } from "@/lib/payments/rules";
 import { stripe } from "@/lib/payments/stripe";
 import { membershipsOnFor } from "@/lib/safety/switches";
 import { cardInUse, takeCardForMembership } from "./cards";
@@ -476,7 +476,9 @@ export async function recordIntent(seen: MembershipMonth, intent: Stripe.Payment
     // requires_payment_method, requires_confirmation, requires_action: a failure only if a try was really made and answered.
     // And only from an answer read after that try had its own: an answer from before it would call a try that held a failure.
     if (!(await tryFinished(tx, month, readAt))) return;
-    const needsAction = intent.status === "requires_action" || intent.last_payment_error?.code === "authentication_required";
+    // The bank's reply is read by the rule the offer to approve goes by (plans/66-approve-the-membership-month.md),
+    // so the email and the page never say "refused" of a card that is then offered for approval.
+    const needsAction = intent.status === "requires_action" || saysApprovalMissing(intent.last_payment_error);
     await recordFailedTry(tx, locked, { needsAction }, now);
   });
 
@@ -554,10 +556,20 @@ export async function tryHold(monthId: string, now: Date = new Date()): Promise<
   return syncMonth(monthId, now);
 }
 
-/** The secret the browser needs to pay this month, for its member only, while it can still be paid. Null otherwise. */
-export async function payNow(input: { monthId: string; memberId: string; now?: Date }): Promise<{ clientSecret: string } | null> {
+/** The membership's saved card, as its member approves with it at the bank: what Stripe calls it, its brand and its last 4 digits. */
+export type CardToApprove = { paymentMethodId: string; brand: string; last4: string };
+
+/**
+ * The secret the browser needs to pay this month, for its member only, while it can still be paid. Null otherwise.
+ *
+ * `approve` (plans/66-approve-the-membership-month.md): the membership's saved card was tried and the bank only
+ * wants the cardholder to approve. The member can then approve on this same payment with that same card, in place
+ * of typing a card again; the card form stays one press away. It is the rule a call's hold has
+ * (`onlyApprovalMissing`, plans/65-approve-with-the-saved-card.md), asked about the membership's card in use.
+ */
+export async function payNow(input: { monthId: string; memberId: string; now?: Date }): Promise<{ clientSecret: string; approve?: CardToApprove } | null> {
   const [found] = await db
-    .select({ customerId: schema.memberships.customerId })
+    .select({ customerId: schema.memberships.customerId, membershipId: schema.memberships.id })
     .from(months)
     .innerJoin(schema.memberships, eq(schema.memberships.id, months.membershipId))
     .where(eq(months.id, input.monthId));
@@ -573,13 +585,19 @@ export async function payNow(input: { monthId: string; memberId: string; now?: D
     await syncMonth(input.monthId, input.now ?? new Date());
     return null;
   }
+  // Whether the saved card only waits for its owner's approval is asked of Stripe before the payment is changed
+  // below: Stripe forgets its answer to the last try when a payment is changed. So what it said is noted on the
+  // payment in that same change (`APPROVE_NOTE`), and taken off again when a later try was answered differently.
+  const saved = (await cardInUse(db, found.membershipId))?.stripePaymentMethodId ?? null;
+  const waits = saved !== null && onlyApprovalMissing(await stripe().paymentIntents.retrieve(intent.intentId), saved);
   // The card the member pays with by hand is kept for the months that follow (a try with the saved card took that mark off).
-  if (!intent.keepsCard) await stripe().paymentIntents.update(intent.intentId, { setup_future_usage: "off_session" });
+  if (!intent.keepsCard) await stripe().paymentIntents.update(intent.intentId, { setup_future_usage: "off_session", ...(saved !== null ? { metadata: { [APPROVE_NOTE]: waits ? saved : "" } } : {}) });
   // Looked at once more after Stripe answered, by the real clock: the secret of a month that was given up, or whose time ran out, meanwhile goes to nobody.
   const still = await monthById(input.monthId);
   const after = new Date(Math.max(at.getTime(), Date.now()));
   if (!still || still.status !== "to_pay" || still.endedHow || still.problem || (still.cardStepExpiresAt && still.cardStepExpiresAt <= after) || (still.giveUpAt && still.giveUpAt <= after)) return null;
-  return { clientSecret: intent.clientSecret };
+  const approve = waits ? await cardToApprove(saved) : null;
+  return { clientSecret: intent.clientSecret, ...(approve ? { approve } : {}) };
 }
 
 /**
@@ -587,8 +605,11 @@ export async function payNow(input: { monthId: string; memberId: string; now?: D
  * for its member only, while the month can still be paid and the payment is ready to be made by
  * hand (an action made it so: "Join", "Resume" or "Pay now", through `payNow`). It reads; it never
  * makes a PaymentIntent, never changes one and never moves a deadline. Null otherwise.
+ *
+ * With `approve` when the saved card only waits for its owner's approval, as `payNow` hands it out: read from
+ * Stripe's newest answer, or from the note `payNow` left on the payment.
  */
-export async function secretToPay(input: { monthId: string; memberId: string; now?: Date }): Promise<{ clientSecret: string } | null> {
+export async function secretToPay(input: { monthId: string; memberId: string; now?: Date }): Promise<{ clientSecret: string; approve?: CardToApprove } | null> {
   const [found] = await db
     .select({ customerId: schema.memberships.customerId })
     .from(months)
@@ -606,7 +627,9 @@ export async function secretToPay(input: { monthId: string; memberId: string; no
   // Looked at once more after Stripe answered, by the real clock: the secret of a month that was given up meanwhile goes to nobody.
   const still = await monthById(input.monthId);
   if (!open(still, new Date(Math.max(at.getTime(), Date.now()))) || still!.stripePaymentIntentId !== intent.id) return null;
-  return { clientSecret: intent.client_secret };
+  const saved = (await cardInUse(db, due.membershipId))?.stripePaymentMethodId ?? null;
+  const approve = saved !== null && onlyApprovalMissing(intent, saved) ? await cardToApprove(saved) : null;
+  return { clientSecret: intent.client_secret, ...(approve ? { approve } : {}) };
 }
 
 // ---------------------------------------------------------------------------

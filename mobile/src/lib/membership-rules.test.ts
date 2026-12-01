@@ -1,4 +1,5 @@
 import type { AppMemberBook, AppMembership, AppMembershipAgree } from "../../../src/lib/app-door/types";
+import { approveOf } from "./call-rules";
 import { agreedFor, isMemberBook, isMemberBooked, isMembership, isMembershipAsk, isMembershipList, isMembershipPay, isSure, keyAfter, keyToSend, membershipScreen, saidAfter } from "./membership-rules";
 
 const ID = "0b9c5a52-5a0e-4c0e-9d5e-3f1d2c4b6a70";
@@ -220,6 +221,15 @@ describe("what Stripe's sheet is handed for a month", () => {
     expect(isMembershipPay({ ...step, month: "" })).toBe(false);
     expect(isMembershipPay({ ...step, merchant: " " })).toBe(false);
     expect(isMembershipPay(null)).toBe(false);
+  });
+
+  it("may come with the offer to approve with the saved card, read by the rule a call's hold has (plans/66-approve-the-membership-month.md)", () => {
+    const approve = { paymentMethodId: "pm_1MadeUp", words: "Your bank wants you to approve this hold yourself. Your saved card: Visa ending 3184.", button: "Approve with your bank", otherCard: "Use a different card", notApproved: "Your bank did not approve the hold.", givenUp: "You closed your bank's approval." };
+    expect(isMembershipPay({ ...step, approve })).toBe(true);
+    expect(approveOf({ ...step, approve })).toEqual(approve);
+    // Without one, and with one that is not whole, the card sheet is shown, as before.
+    expect(approveOf(step)).toBeNull();
+    expect(approveOf({ ...step, approve: { ...approve, paymentMethodId: "4000002760003184" } })).toBeNull();
   });
 
   it("comes back to the membership's own screen, and to nowhere else", () => {

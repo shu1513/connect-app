@@ -18,6 +18,7 @@ import {
   payWindow,
   readyToCollectAt,
   onlyApprovalMissing,
+  saysApprovalMissing,
   takeDecision,
 } from "./rules";
 
@@ -394,6 +395,13 @@ describe("a saved card that only waits for its bank's approval (plans/65-approve
   it("the try in the background was answered \"the cardholder must approve\": as the answer's code, or as the bank's reason beside \"declined\"", () => {
     expect(onlyApprovalMissing(answered("authentication_required"), "pm_saved")).toBe(true);
     expect(onlyApprovalMissing(answered("card_declined", "pm_saved", "authentication_required"), "pm_saved")).toBe(true);
+    // The same reading decides what a member is told about a month that did not go through (plans/66): Stripe's
+    // "card_declined" with the bank's reason "authentication_required" is "approve it yourself", never "refused".
+    expect(saysApprovalMissing({ code: "card_declined", decline_code: "authentication_required", payment_method: { id: "pm_saved" } })).toBe(true);
+    expect(saysApprovalMissing({ code: "authentication_required" })).toBe(true);
+    expect(saysApprovalMissing({ code: "card_declined", decline_code: "insufficient_funds" })).toBe(false);
+    expect(saysApprovalMissing({ code: "card_declined" })).toBe(false);
+    expect(saysApprovalMissing(null)).toBe(false);
   });
   it("an approval with it that is under way, or that did not go through, can be approved again", () => {
     expect(onlyApprovalMissing({ status: "requires_action", payment_method: "pm_saved" }, "pm_saved")).toBe(true);

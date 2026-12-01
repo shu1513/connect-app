@@ -67,8 +67,11 @@ export async function holdMonth(step: AppMembershipPay, button: string, still: (
  * scheme to give the bank a way back ("<scheme>://safepay", which the kit makes itself); `useCardReturns` hands
  * that link to the kit, and src/app/+native-intent.ts keeps it from opening a screen. An Android phone finds its
  * own way back, and the kit does not use the scheme there.
+ *
+ * A membership's month is approved the same way, on the payment the server made for the month
+ * (plans/66-approve-the-membership-month.md).
  */
-export async function approveHold(step: AppPayStep, paymentMethodId: string, still: () => boolean): Promise<CardOutcome> {
+export async function approveHold(step: Pick<AppPayStep, "clientSecret" | "publishableKey">, paymentMethodId: string, still: () => boolean): Promise<CardOutcome> {
   // One of Stripe's steps at a time, whatever was tapped twice.
   if (open) return "given_up";
   open = true;
