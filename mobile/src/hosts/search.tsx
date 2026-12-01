@@ -53,7 +53,8 @@ export function Search({ onBack }: { onBack?: () => void }) {
     const q = text.trim();
     if (!q) return;
     const mine = ++newest.current;
-    if (pressed) setBusy(true);
+    // Each search that starts takes over from the one before it, the button's "busy" too.
+    setBusy(pressed);
     setProblem(null);
     const answer = await ask<AppSearch>(`/api/app/search?q=${encodeURIComponent(q.slice(0, 200))}`);
     if (mine !== newest.current) return;
