@@ -24,7 +24,16 @@ export function paidHowWords(input: { kind: string | null; role: "host" | "custo
 }
 
 /** The points of the confirm-and-pay step: what it costs, that it is only held, what is paid for, and the cancelling rule. */
-export function payPoints(input: { pricePer15: string; bookedPrice: string; billing: string; cancelRule: string; /** This booking was made under words that say what "End call now" costs (plans/51). */ wholeBookingSaid?: boolean }): Part[][] {
+export function payPoints(input: {
+  pricePer15: string;
+  bookedPrice: string;
+  billing: string;
+  cancelRule: string;
+  /** This booking was made under words that say what "End call now" costs (plans/51). */
+  wholeBookingSaid?: boolean;
+  /** The card entered at this step is kept until the call is over (plans/64-a-card-typed-in-again-is-kept.md). */
+  cardKept?: boolean;
+}): Part[][] {
   const { bookedPrice } = input;
   return [
     [`This call costs ${input.pricePer15} per 15 minutes, up to `, { bold: bookedPrice }, " in total."],
@@ -37,8 +46,15 @@ export function payPoints(input: { pricePer15: string; bookedPrice: string; bill
           ...(input.wholeBookingSaid ? [[END_NOW_RULE] as Part[]] : []),
         ]),
     [input.cancelRule],
+    ...(input.cardKept ? [[CARD_KEPT_RULE] as Part[]] : []),
   ];
 }
+
+/**
+ * Said at the confirm-and-pay step, where the customer types a card by hand: what the box they ticked when they
+ * asked for the call says of the card saved there, said again of the card entered here.
+ */
+export const CARD_KEPT_RULE = "The card you enter here is kept for this call only: if you ask for more time during the call, the price of that time is held on it. The card is removed once the call is over.";
 
 /** What cancelling right now would mean, said above the button. */
 export function cancelWords(input: { member: boolean; outcome: "free" | "late_charge"; bookedPrice: string | null; frozen?: boolean }): string {
@@ -103,6 +119,8 @@ export const CALL_WORDS = {
   payGivenUp: "You closed the card form before the hold was placed. Nothing is held.",
   payCheckAgain: "Check again",
   payNotStarted: "Payment could not be started. Please try again.",
+  /** No card form yet: the booking's saved card is tried first (plans/64). The website asks again by itself; in the app the button is pressed again. */
+  payCardTriedFirst: "Your saved card is being tried first. If it cannot be held, you can enter a card here in a moment.",
   payNotChecked: "Could not check the payment. Please try again.",
   payOnlyCustomer: "Only the customer can pay for this call.",
   payFromMembership: "This call is paid from your membership. There is nothing to pay by card.",

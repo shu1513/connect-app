@@ -93,7 +93,7 @@ export default async function CallPage(props: PageProps<"/calls/[id]">) {
             <PayPanel
               callId={call.id}
               title={CALL_WORDS.payTitle}
-              points={payPoints({ pricePer15: page.pricePer15!, bookedPrice: bookedPrice!, billing: call.billing, cancelRule: cancelRuleSentence(call.freeCancelMinutes, bookedPrice!), wholeBookingSaid: page.wholeBookingSaid })}
+              points={payPoints({ pricePer15: page.pricePer15!, bookedPrice: bookedPrice!, billing: call.billing, cancelRule: cancelRuleSentence(call.freeCancelMinutes, bookedPrice!), wholeBookingSaid: page.wholeBookingSaid, cardKept: page.cardKept })}
               button={CALL_WORDS.payButton(bookedPrice!)}
               busyWords={CALL_WORDS.payBusy}
               notHeld={CALL_WORDS.payNotHeld}

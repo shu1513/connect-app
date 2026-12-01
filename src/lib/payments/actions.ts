@@ -12,6 +12,8 @@ import { and, eq, sql } from "drizzle-orm";
 import { schema } from "@/db";
 import { queueRefundEmail } from "@/lib/refunds/emails";
 import type { Payment } from "@/db/schema";
+import { keepTypedCardForCall } from "@/lib/membership/cards";
+import type Stripe from "stripe";
 import { addLedgerEntry, MoneyError, NotSentError, RECONCILE_AFTER_MS, runMoneyOperation, type OperationPlan, type Tx } from "./operations";
 import { cardPayment } from "./own";
 import { MIN_CHARGE_CENTS, splitAfterRefunds, splitCharge } from "./pricing";
@@ -236,7 +238,21 @@ function stillUnpaid(payment: Payment, only: OnlyUnpaid): void {
   }
 }
 
-export async function applyReleased(payment: Payment, note: string, tx: Tx, lowered?: Lowered): Promise<void> {
+/**
+ * The card of a hold that is being let go, when Stripe keeps it for the customer: a card typed in by hand whose
+ * hold the bank approved, perhaps before our record heard of it (a host cancels at that moment, say). It is
+ * written down with the release (`applyReleased`), so that the booking's clean-up removes it
+ * (plans/64-a-card-typed-in-again-is-kept.md). Null for every other hold.
+ */
+export async function keptCardOf(intent: Stripe.PaymentIntent): Promise<string | null> {
+  if (intent.setup_future_usage !== "off_session" || !intent.payment_method) return null;
+  const method = typeof intent.payment_method === "string" ? await stripe().paymentMethods.retrieve(intent.payment_method) : intent.payment_method;
+  return method.customer ? method.id : null;
+}
+
+/** `keptCardId`: see `keptCardOf`. */
+export async function applyReleased(payment: Payment, note: string, tx: Tx, lowered?: Lowered, keptCardId?: string | null): Promise<void> {
+  if (keptCardId && payment.callId && !payment.extensionId) await keepTypedCardForCall(tx, payment.callId, keptCardId);
   await tx
     .update(schema.payments)
     .set({
@@ -252,7 +268,7 @@ export async function applyReleased(payment: Payment, note: string, tx: Tx, lowe
 }
 
 /** The steps of letting a hold at Stripe go. Used on its own where several payments of a call are written down together (take.ts). */
-export function releasePlan(input: { paymentId: string; note: string; lowered?: Lowered } & OnlyUnpaid): OperationPlan<ReleaseParams, null> {
+export function releasePlan(input: { paymentId: string; note: string; lowered?: Lowered } & OnlyUnpaid): OperationPlan<ReleaseParams, string | null> {
   return {
     paymentId: input.paymentId,
     kind: "release",
@@ -269,16 +285,18 @@ export function releasePlan(input: { paymentId: string; note: string; lowered?: 
     execute: async (_params, label) => {
       const [payment] = await paymentById(input.paymentId);
       const intentId = payment.stripePaymentIntentId!;
+      let intent: Stripe.PaymentIntent;
       try {
-        await stripe().paymentIntents.cancel(intentId, {}, { idempotencyKey: label });
+        intent = await stripe().paymentIntents.cancel(intentId, {}, { idempotencyKey: label });
       } catch (error) {
         // Stripe refuses to cancel something already cancelled (for example a hold that ran out). That is fine.
-        const intent = await stripe().paymentIntents.retrieve(intentId);
+        intent = await stripe().paymentIntents.retrieve(intentId);
         if (intent.status !== "canceled") throw error;
       }
-      return { stripeId: intentId, result: null };
+      // The hold is gone. A card Stripe keeps from it is written down with the release, so that it is removed.
+      return { stripeId: intentId, result: await keptCardOf(intent) };
     },
-    apply: (payment, params, _outcome, tx) => applyReleased(payment, params.note, tx, params.lowered),
+    apply: (payment, params, outcome, tx) => applyReleased(payment, params.note, tx, params.lowered, outcome.result),
   };
 }
 

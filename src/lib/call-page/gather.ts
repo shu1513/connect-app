@@ -7,7 +7,7 @@ import "server-only";
 import { monthIsFrozen } from "@/lib/membership/calls";
 import { eq } from "drizzle-orm";
 import { db, schema } from "@/db";
-import { wholeBookingSaid } from "@/lib/booking/rules";
+import { cardKeptForTheCall, wholeBookingSaid } from "@/lib/booking/rules";
 import type { Call, Payment } from "@/db/schema";
 import { hostNoteAbout } from "@/lib/people/contacts";
 import { callForParticipant, formatMoney } from "@/lib/payments/access";
@@ -58,6 +58,12 @@ export type CallPage = {
    * time (plans/51-end-call-now.md). Only then is it charged that way, and only then does the button's question say so.
    */
   wholeBookingSaid: boolean;
+  /**
+   * This call's booking was made under words that say the card is kept until the call is over. Only then is a
+   * card typed in at the confirm-and-pay step kept too, and only then does that step say so
+   * (plans/64-a-card-typed-in-again-is-kept.md).
+   */
+  cardKept: boolean;
   /** The hold may land any second (an instant call's saved card, a booked call about to start). */
   follows: boolean;
   /**
@@ -139,6 +145,7 @@ export async function gatherCallPage(userId: string, callId: string, now: Date, 
     upTo: payment ? formatMoney(booking?.totalCents ?? payment.bookedCents) : null,
     cancel,
     wholeBookingSaid: wholeBookingSaid(booking?.cardConsentVersion),
+    cardKept: cardKeptForTheCall(booking?.cardConsentVersion),
     memberFrozen: payment?.kind === "member_call" && payment.monthId !== null && (await monthIsFrozen(payment.monthId)),
     state,
     follows: unpaid && (call.billing === "together" || call.startsAt.getTime() - now.getTime() < FOLLOW_WITHIN_MS),

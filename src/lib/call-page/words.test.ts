@@ -1,5 +1,20 @@
 import { describe, expect, it } from "vitest";
-import { CALL_WORDS, cancelledWords, cancelWords } from "./words";
+import { CALL_WORDS, CARD_KEPT_RULE, cancelledWords, cancelWords, payPoints } from "./words";
+
+describe("the confirm-and-pay step, where a card is typed in by hand", () => {
+  const step = { pricePer15: "$20.00", bookedPrice: "$40.00", billing: "host", cancelRule: "You can cancel for free until the call starts." };
+
+  it("says that the card entered there is kept for the call, as its last point, when the booking's words say a card is kept", () => {
+    const points = payPoints({ ...step, cardKept: true });
+    expect(points.at(-1)).toEqual([CARD_KEPT_RULE]);
+    expect(CARD_KEPT_RULE).toBe("The card you enter here is kept for this call only: if you ask for more time during the call, the price of that time is held on it. The card is removed once the call is over.");
+  });
+
+  it("says nothing of it for a booking made under the earlier words, whose typed card is used once", () => {
+    expect(JSON.stringify(payPoints(step))).not.toContain("is kept");
+    expect(payPoints({ ...step, cardKept: false })).toHaveLength(payPoints({ ...step, cardKept: true }).length - 1);
+  });
+});
 
 describe("what cancelling would mean, said before it", () => {
   it("an ordinary call: free, or the booked price", () => {

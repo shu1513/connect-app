@@ -29,18 +29,29 @@ type Props = {
 export function PayPanel(props: Props) {
   const [setup, setSetup] = useState<{ stripe: Promise<Stripe | null>; clientSecret: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
+  /** The saved card is being tried first: the server's sentence, while this panel asks again by itself. */
+  const [waiting, setWaiting] = useState<string | null>(null);
   const router = useRouter();
 
   useEffect(() => {
     let cancelled = false;
     (async () => {
       try {
-        const response = await fetch(`/api/calls/${props.callId}/payment/start`, { method: "POST" });
-        const body = await response.json();
-        if (cancelled) return;
-        if (!response.ok) return setError(body.error ?? props.notStarted);
-        if (body.alreadyHeld) return router.refresh();
-        setSetup({ stripe: loadStripe(body.publishableKey), clientSecret: body.clientSecret });
+        for (;;) {
+          const response = await fetch(`/api/calls/${props.callId}/payment/start`, { method: "POST" });
+          const body = await response.json();
+          if (cancelled) return;
+          if (!body.wait) {
+            setWaiting(null);
+            if (!response.ok) return setError(body.error ?? props.notStarted);
+            if (body.alreadyHeld) return router.refresh();
+            return setSetup({ stripe: loadStripe(body.publishableKey), clientSecret: body.clientSecret });
+          }
+          // No card form before the saved card's own try is over (plans/64). Asked again in a few seconds.
+          setWaiting(body.error ?? null);
+          await new Promise((resolve) => setTimeout(resolve, 3000));
+          if (cancelled) return;
+        }
       } catch {
         if (!cancelled) setError("Could not reach the server. Check your internet connection and reload the page.");
       }
@@ -72,7 +83,7 @@ export function PayPanel(props: Props) {
           </Elements>
         </div>
       ) : (
-        !error && <p className="mt-4 text-sm opacity-70">Loading the secure card form…</p>
+        !error && <p className="mt-4 text-sm opacity-70">{waiting ?? "Loading the secure card form…"}</p>
       )}
     </section>
   );
