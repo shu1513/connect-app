@@ -584,8 +584,20 @@ async function main() {
       check("the tick is recorded with the wording's version, and Stripe's step is made", made1?.cardConsentVersion === CARD_CONSENT_VERSION && made1.cardConsentAt !== null && Boolean(made1.stripeSetupIntentId));
       check("nobody's time is taken yet, and no email has gone", !(await busyOf(second.id)).some((b) => b.bookingId === id) && (await emailsTo(second.email, `Your request to ${noor.displayName} was sent`)) === 0);
       const page = (await requestPage(id, second.jar)).body;
-      check("its page shows the card step, with the website's words and by when", page?.stage === "card" && page.stageWords === "Almost there: enter your card to send the request." && page.card?.title === "Your card" && page.card.words.startsWith("Nothing is held or charged now.") && page.card.button === "Save card and send request" && page.card.deadline.some((part) => typeof part === "object" && "time" in part && part.time === new Date(made1.createdAt.getTime() + LIMITS.cardStepMinutes * MINUTE).toISOString()) && keys(page.card) === "button,checkAgain,deadline,givenUp,notConfirmed,notSaved,title,words" && page.card.checkAgain === "Check again" && page.refreshSeconds === 30 && page.takeBack === null && page.takeBackSure === null && page.hearBy === null, keys(page?.card));
+      check("its page shows the card step, with the website's words and by when", page?.stage === "card" && page.stageWords === "Almost there: enter your card to send the request." && page.card?.title === "Your card" && page.card.words.startsWith("Nothing is held or charged now.") && page.card.button === "Save card and send request" && page.card.deadline.some((part) => typeof part === "object" && "time" in part && part.time === new Date(made1.createdAt.getTime() + LIMITS.cardStepMinutes * MINUTE).toISOString()) && keys(page.card) === "button,checkAgain,deadline,givenUp,heading,notConfirmed,notSaved,title,words" && page.card.checkAgain === "Check again" && page.refreshSeconds === 30 && page.takeBack === null && page.takeBackSure === null && page.hearBy === null, keys(page?.card));
       check("a request that was not sent yet offers no report", page?.report === null);
+      // plans/62-stand-in-hosts.md, decision 28: saving the card is what sends the request (or books a kept time), so the
+      // host's confirmed account is shown at this step too, on the phone and on the website.
+      check("with no confirmed account to show, the card step carries no heading", page?.card?.heading === null);
+      await db.insert(schema.socialAccounts).values({ userId: noor.id, network: "youtube", nameTyped: `abcard${RUN}`, nameKey: `abcard${RUN}`, url: `https://example.test/youtube/abcard${RUN}`, code: "check", codeExpiresAt: new Date(Date.now() + 86_400_000), claimedAt: new Date(), confirmedAt: new Date() });
+      const headedCard = (await requestPage(id, second.jar)).body?.card?.heading;
+      const webCard = (await asBrowser(`/bookings/${id}`, { jar: second.jar })).text;
+      await db.update(schema.hostProfiles).set({ hidden: true }).where(eq(schema.hostProfiles.userId, noor.id));
+      const hiddenCard = (await requestPage(id, second.jar)).body?.card;
+      await db.update(schema.hostProfiles).set({ hidden: false }).where(eq(schema.hostProfiles.userId, noor.id));
+      await db.delete(schema.socialAccounts).where(eq(schema.socialAccounts.userId, noor.id));
+      check("with one, the card step shows her confirmed account with the typed name below it, in the app and on the website's page", headedCard?.main === `YouTube @abcard${RUN}` && headedCard.below === noor.displayName && new RegExp(`data-host-heading[^>]*><span[^>]*>YouTube @abcard${RUN}</span><span[^>]*>${noor.displayName}</span>`).test(webCard), JSON.stringify(headedCard));
+      check("and none while her page is hidden from the public", hiddenCard !== null && hiddenCard !== undefined && hiddenCard.heading === null, JSON.stringify(hiddenCard?.heading));
       check("the price line says the most it can cost", page?.price.words === "$40.00 at most");
 
       const card = await step(id, "card", second.jar);

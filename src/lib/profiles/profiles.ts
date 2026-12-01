@@ -399,11 +399,14 @@ export async function decideProfile(input: {
   // The decision and the email that tells the host about it are saved together, or not at all.
   await db.transaction(async (tx) => {
     // Read under a lock, so two presses of the same button are two steps, one after the other.
-    const { closed, profile: before } = await lockedProfile(tx, input.userId);
+    const { closed, paused, profile: before } = await lockedProfile(tx, input.userId);
     // Closing an account suspends its profile. With the person locked first, an approval and a
     // closure at the same moment happen one after the other, and the closure always wins.
     if (input.decision === "approved" && closed) throw new ProfileError("This account is closed. Open it again before approving its profile.");
     if (!before) throw new ProfileError("Profile not found.");
+    // Nor is a page brought back while its owner's account is paused, as a page never goes live by itself then
+    // (plans/62-stand-in-hosts.md, decision 24). The pause is lifted first. (The same answer given again changes nothing.)
+    if (input.decision === "approved" && paused && before.status !== "approved") throw new ProfileError("This account is paused. Lift the pause before approving its profile.");
     if (input.decision === "approved" && (await confirmedAccounts(tx, input.userId)) === 0) throw new ProfileError(NO_CONFIRMED_ACCOUNT);
     // The same decision given again changes nothing: the reason the host was told, and its moment, stay as they are.
     const again = before.status === input.decision;

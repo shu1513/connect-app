@@ -219,6 +219,7 @@ export async function bookingPageFor(person: { id: string; paused: boolean }, bo
           notSaved: REQUEST_WORDS.cardNotSaved,
           notConfirmed: REQUEST_WORDS.cardNotConfirmed,
           checkAgain: REQUEST_WORDS.cardCheckAgain,
+          heading: found.cardHeading,
         }
       : null,
     countdown: asking

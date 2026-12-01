@@ -921,6 +921,21 @@ wording change):
    Connect can follow for the fan after a call. The lists keep the typed name, as decided; the
    heading is shown again on her page and on every booking page.
 
+Changed after Astra's look at the code (30 November 2026; what was taken and what was not is in
+`docs/module-record.md`):
+
+- **The one-time step puts a decline back first.** Until today a declined page that its host
+  edited went back to waiting. Such a page would have been approved by the migration, or by its
+  host's next proof. A pending page whose latest decision in the admins' record is a decline
+  is declined again, before anything is approved.
+- **Staff cannot approve a page while its owner's account is paused.** The pause is lifted
+  first, as for a page that goes live by itself.
+- **The heading is also at the customer's card step** (the request's own page, on the website
+  and in the app), where saving the card sends a paid request or books a kept time; and on the
+  phone's "your request may or may not have arrived" screen.
+- **"Other reports about this person"** on every report's card, in place of "earlier": the
+  number has always counted reports made before and after.
+
 Not done by hand: becoming a host from nothing in a browser and on the Android test phone. The
 scripts sign a person up through the website and through the app's own addresses, apply, save
 an identity result as Stripe's answer would be saved, prove an account, and read the pages and

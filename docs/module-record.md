@@ -7819,6 +7819,68 @@ clean-up of `accounts-check`, `app-hosting-check`, `home-check`, `suggestions-ch
 `app-home-check`, `app-booking-check`, `app-membership-check` and `verified-check` also
 removes the confirmed accounts and the admins' record lines their new checks make.
 
+**Astra's look at the code (30 November 2026).** "Request changes", six points and a word on
+the shared test database. The builder read each against the code and decided.
+
+Taken, each in its smallest form:
+
+- *The one-time approval could undo a decline* (point 1). True: until today a declined page
+  that its host edited went back to "pending" with its reason cleared, for a person to look
+  again. That person is gone, so 0082 would have approved such a page if it had both proofs,
+  and its host's next proof would have published one that had not. The migration now has one
+  statement before the approval: a pending page whose latest decision in the admins' record is
+  a decline is declined again. Its reason is not known any more (the edit cleared it). Tried
+  on four staged pages: declined-then-edited with both proofs, declined again; the same with
+  one proof, declined again; declined, then approved by staff, then renamed, approved; never
+  decided and ready, approved.
+- *Staff could approve a suspended or declined page while its owner's account is paused*
+  (point 2). True, and older than this part, but it sat badly beside the new rule that a page
+  never goes live by itself on a paused account. `decideProfile` now refuses it under the
+  person's lock, with "This account is paused. Lift the pause before approving its profile."
+  The button is still shown; the sentence says what to do. Pressing "Approve" on a page that
+  is approved already still changes nothing.
+- *The card step showed only the typed name* (point 5). Saving the card is what sends a paid
+  request, and for a time a host keeps it books the call. The customer's card step now shows
+  the host's confirmed account above its words, on the website's request page and in the
+  app, and nothing when her page shows no account (hidden from the public). It is gathered in
+  the one place both read (`cardHeading` in `src/lib/booking/request-page.ts`). And the
+  phone's screen "your request may or may not have arrived" shows the heading it showed
+  before the press.
+- *A count called later reports "earlier"* (point 6). True, and older than this part: the
+  number on every report's card is of every other report about the person, whenever made. It
+  now reads "1 other report about this person." The new sentence beside it, about the
+  customer's earlier reports of this kind, does count only those made before.
+
+Not taken, with the reason:
+
+- *A second staff member approves a page in the seconds while a first is pressing "The ID check
+  was done by someone else"* (point 3). This is part 2's button, and the same point was
+  weighed in both of its rounds: the page is suspended first on purpose, so that it is hidden
+  whatever becomes of the rest, and the same button finishes a press that stopped half way.
+  It needs two staff acting against each other on one host within one press. A page never
+  goes live by itself in that gap: it is suspended. Written down under "What is open".
+- *Run the migration only after the old servers have drained, with changes paused* (point 4).
+  A procedure for a launch with real hosts; there are only test accounts. What it guards
+  against cannot leave a page stuck: a page that became ready between the migration and the
+  new code shows on staff's page as "Nothing is missing, and it is still not live", with
+  "Approve", and its host's list tells her to contact support. The order is written down
+  under "What is open".
+- *The check scripts can change another session's data on the shared test database* (the
+  review's last paragraph). True of these scripts as they have always been (they empty the
+  attempt limits, run the money helper, put the founder's switches back). Nothing was changed:
+  this build ran every one of them on its own scratch database with its own website, which
+  is what the review asks for.
+
+Checks after these changes, each "All checks passed.": `accounts-check` (241, one new: no
+approval of a suspended page while the account is paused), `stand-in-check` (160, one new: "1
+other report about this person"), `app-booking-check` (206, three new: the card step with no
+heading, with one in the app and on the website, and none while her page is hidden),
+`app-now-check` (87), `app-membership-check` (100), `journey-check` (63), `safety-check` (83),
+`auto-pause-check` (54), `agreements-check` (86), `membership-journey-check` (125). Unit tests:
+104 files, 1,564 tests. `npm run typecheck` and `npm run lint` are clean. The phone app: type
+check and lint clean, 28 files and 339 tests, with the card step's heading in its check of a
+request's answer.
+
 **What was not tried.** Becoming a host from nothing by hand, in a browser and on the Android
 test phone, with no admin: the scripts do every step through the website's forms and the app's
 own addresses, but nobody looked at a screen, so how the heading looks (a long account name on
@@ -7829,9 +7891,18 @@ the phone app was not run: nothing was added to the three folders its bundler re
 
 **What is open.**
 
-- **Before or right after merging, on the shared test database:** migration 0082 has to be
-  applied. Every test page that is "pending" there with a passed identity check and a
-  confirmed account becomes public by it, with no email.
+- **On the shared test database:** migration 0082 has to be applied, together with the new
+  code or after it, not before. A test page that is "pending" there and was last declined is
+  declined again by it; every other pending page with a passed identity check and a confirmed
+  account becomes public, with no email. A page that became ready under the old code after
+  the migration ran is not approved by anything: staff's page then offers "Approve" for it.
+  How many test pages this touches on the shared database was not counted.
+- Two staff who act against each other on one host in the same seconds (one pressing "The ID
+  check was done by someone else", the other "Approve" on the page that the first has just
+  suspended) can leave the page approved on a check that is then set aside. Staff press the
+  first button again.
+- A page that is declined again by the migration has no reason to show: the edit that sent it
+  back to waiting cleared it.
 - **The founder's:** open point 2 (may a page go live on an X account alone, or on any account
   a person read?) and open point 2a (is the heading wanted in the lists of followed hosts?).
 - **The email still says "Your Connect page is approved".** It is the email that exists, and

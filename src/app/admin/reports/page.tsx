@@ -172,7 +172,10 @@ export default async function AdminReportsPage(props: PageProps<"/admin/reports"
                 <p className="mt-1">
                   {/* Only calls that were really paid for are counted (plans/62-stand-in-hosts.md, decision 28c). */}
                   <strong>From:</strong> {reporterName}. <span data-paid-calls-together>They have had {callsTogether} paid {callsTogether === 1 ? "call" : "calls"} together.</span>{" "}
-                  {earlierReports} earlier {earlierReports === 1 ? "report" : "reports"} about this person.
+                  {/* Every other report about this person, made before this one or after it. */}
+                  <span data-other-reports>
+                    {earlierReports} other {earlierReports === 1 ? "report" : "reports"} about this person.
+                  </span>
                 </p>
                 {record && (
                   <p className="mt-1" data-stand-in-record>

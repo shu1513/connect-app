@@ -1585,7 +1585,9 @@ call", and staff's tools. The questions:
   host is told to write to Connect, and no longer that an edit will be looked at again. Nothing
   declines a page any more: staff suspend, with the rule and a sentence, as before.
 - **Pages that were ready on the day this was merged** were made public by a one-time step
-  with no email to their hosts. There are only test accounts today.
+  with no email to their hosts. A page that had been declined, and that its host had edited
+  since (which used to send it back for another look), was declined again by the same step,
+  without its earlier reason. There are only test accounts today.
 
 **Part 3, point 2: a network's name and an account's name as the heading.** Wherever a customer
 chooses or books a host (her page and its title, search, suggestions, and the pages where a

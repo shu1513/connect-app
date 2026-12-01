@@ -12,6 +12,7 @@ import { requireUser } from "@/lib/session";
 import { MEMBER_BOOK_WORDS } from "@/lib/membership/member-words";
 import { acceptAction, continueMemberAction, declineAction, takeBackAction } from "./actions";
 import { CardStep } from "./card-step";
+import { BookingHeading } from "@/components/host-heading";
 import { NowWaiting } from "./now-waiting";
 import { BlockButton } from "@/components/block-button";
 import { NoteForm } from "@/components/note-form";
@@ -123,7 +124,9 @@ export default async function BookingPage(props: PageProps<"/bookings/[id]">) {
 
       {role === "customer" && booking.stage === "card" && clientSecret && (
         <section className="mt-6">
-          <h2 className="text-lg font-semibold">{REQUEST_WORDS.cardTitle}</h2>
+          {/* Saving the card sends the request, or books a kept time at once: her confirmed account is shown here too (plans/62-stand-in-hosts.md, decision 28). */}
+          {found.cardHeading && <BookingHeading heading={found.cardHeading} />}
+          <h2 className="mt-4 text-lg font-semibold">{REQUEST_WORDS.cardTitle}</h2>
           {/* A time the host kept for this customer is booked as soon as the card is saved: the sentence and the button say so (plans/56). */}
           <p className="mt-1 text-sm opacity-70">{booking.keptTimeId ? REQUEST_WORDS.keptCard : REQUEST_WORDS.card}</p>
           <CardStep bookingId={booking.id} clientSecret={clientSecret} publishableKey={stripePublishableKey()} button={booking.keptTimeId ? REQUEST_WORDS.keptCardButton : REQUEST_WORDS.cardButton} />

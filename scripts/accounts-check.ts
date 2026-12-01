@@ -1302,6 +1302,10 @@ async function main() {
         !forDeclined.wentLive && (await statusOf(declined.id)) === "declined" && !forSuspended.wentLive && (await statusOf(suspendedHost.id)) === "suspended" && (await page(declined.handle)).status === 404 && (await page(suspendedHost.handle)).status === 404 && (await liveMails(declined.email)) + (await liveMails(suspendedHost.email)) === 0,
         `${await statusOf(declined.id)} ${await statusOf(suspendedHost.id)}`,
       );
+      // Not while the account is paused: a page never goes live then, by itself or by staff. The pause is lifted first.
+      await db.update(schema.user).set({ pausedAt: new Date(), pausedReason: "Made up for this check." }).where(eq(schema.user.id, suspendedHost.id));
+      check("staff cannot approve a suspended page while its owner's account is paused, and are told to lift the pause first", (await refusedWith(approve(suspendedHost.id), "This account is paused. Lift the pause before approving its profile.")) && (await statusOf(suspendedHost.id)) === "suspended" && (await page(suspendedHost.handle)).status === 404);
+      await db.update(schema.user).set({ pausedAt: null, pausedReason: null }).where(eq(schema.user.id, suspendedHost.id));
       await approve(suspendedHost.id);
       check("staff's \"Approve\" still brings a suspended page back", (await statusOf(suspendedHost.id)) === "approved" && (await profileOf(suspendedHost.id)).decidedBy !== null);
 

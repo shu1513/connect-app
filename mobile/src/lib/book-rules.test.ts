@@ -37,7 +37,7 @@ const booking = {
   minutes: 30,
   price: { label: "Price", words: "$40.00 at most" },
   hearBy: null,
-  card: { title: "Your card", words: "Nothing is held or charged now.", button: "Save card and send request", deadline: ["Enter your card by ", { time: "2026-11-20T14:48:03.800Z" }, "."], givenUp: "a", notSaved: "b", notConfirmed: "c", checkAgain: "Check again" },
+  card: { title: "Your card", words: "Nothing is held or charged now.", button: "Save card and send request", deadline: ["Enter your card by ", { time: "2026-11-20T14:48:03.800Z" }, "."], givenUp: "a", notSaved: "b", notConfirmed: "c", checkAgain: "Check again", heading: { main: "Instagram @mayamakes", below: "Maya" } },
   countdown: null,
   waitingWords: null,
   takeBack: null,
@@ -167,6 +167,10 @@ describe("a request's page", () => {
     expect(isBooking({ ...booking, id: "../start" })).toBe(false);
     expect(isBooking({ ...booking, card: { ...booking.card, deadline: "soon" } })).toBe(false);
     expect(isBooking({ ...booking, card: { title: "Your card" } })).toBe(false);
+    // The host's heading comes with the card step: her confirmed account, or nothing when her page shows none (plans/62-stand-in-hosts.md, decision 28).
+    expect(isBooking({ ...booking, card: { ...booking.card, heading: null } })).toBe(true);
+    expect(isBooking({ ...booking, card: { ...booking.card, heading: undefined } })).toBe(false);
+    expect(isBooking({ ...booking, card: { ...booking.card, heading: { main: "" } } })).toBe(false);
     expect(isBooking({ ...booking, refreshSeconds: 0 })).toBe(false);
     expect(isBooking({ ...booking, call: { id: "x" } })).toBe(false);
     expect(isBooking({ ...booking, price: "$40.00" })).toBe(false);

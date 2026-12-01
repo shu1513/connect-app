@@ -228,6 +228,7 @@ function OneSummary({ handle, time, nowLength, kept }: { handle: string; time: {
     return (
       // The warning that the request may have arrived is at the top: the page goes there when it appears.
       <Page said={unsure ? (said ?? UNREACHABLE) : null}>
+        <BookingHeading heading={was.heading} />
         <Text accessibilityRole="header" maxFontSizeMultiplier={1.5} style={[styles.title, { color: colors.text }]}>
           {was.title}
         </Text>

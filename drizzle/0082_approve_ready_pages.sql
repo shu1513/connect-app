@@ -4,6 +4,20 @@
 -- the day this is merged and would otherwise wait for a step that has already happened. It sends no email:
 -- there are only test accounts today. Declined and suspended pages are not touched, and neither is a page whose
 -- account is paused or closed (lifting the pause makes such a page live).
+--
+-- First, a decline is put back. Until today, a declined page that its host edited went back to "pending", for a
+-- person to look again, and its reason was cleared. That person is gone: left as it is, such a page would be
+-- approved below, or by its host's next proof. So a pending page whose latest decision in the admins' record is a
+-- decline is declined again (its reason was cleared by the edit and is not known any more). From now on an edit
+-- never changes where a page stands.
+UPDATE "host_profiles" AS p
+SET "status" = 'declined', "updated_at" = now()
+WHERE p."status" = 'pending'
+  AND (
+    SELECT a."action" FROM "admin_actions" a
+    WHERE a."target_user_id" = p."user_id" AND a."action" IN ('profile approved', 'profile declined', 'profile suspended')
+    ORDER BY a."created_at" DESC LIMIT 1
+  ) = 'profile declined';--> statement-breakpoint
 UPDATE "host_profiles" AS p
 SET "status" = 'approved', "decided_by" = NULL, "decided_at" = now(), "decided_reason" = NULL, "updated_at" = now()
 WHERE p."status" = 'pending'
