@@ -13,6 +13,21 @@ export function hostHeading(displayName: string, first: { label: string; name: s
   return first ? { main: `${first.label} @${first.name}`, below: displayName } : { main: displayName, below: null };
 }
 
+/**
+ * For the host's own list of accounts ("Heading choice" in the plan): which account is her heading now, and which
+ * others she can pick with "Use as my heading". Null while fewer than two of her accounts count: there is nothing
+ * to choose then, and no button. An account counts when it was confirmed automatically, by nobody at Connect
+ * (`countsForLive` in profiles.ts); an X account never does. The order is the one every reader uses
+ * (`FIRST_PROVEN` in profiles.ts): the one she picked, then the one proven first.
+ */
+export function headingChoice(accounts: Array<{ id: string; confirmedAt: Date | null; confirmedBy: string | null; isHeading: boolean }>): { current: string; others: string[] } | null {
+  const counting = accounts
+    .filter((one) => one.confirmedAt !== null && one.confirmedBy === null)
+    .sort((a, b) => Number(b.isHeading) - Number(a.isHeading) || a.confirmedAt!.getTime() - b.confirmedAt!.getTime() || (a.id < b.id ? -1 : 1));
+  if (counting.length < 2) return null;
+  return { current: counting[0].id, others: counting.slice(1).map((one) => one.id) };
+}
+
 /** The heading in one line, for a page's title and for a screen reader: "YouTube @miacooks (Mia)". */
 export function headingInOneLine(heading: HostHeading): string {
   return heading.below ? `${heading.main} (${heading.below})` : heading.main;

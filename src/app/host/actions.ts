@@ -21,6 +21,7 @@ import {
   createHostProfile,
   ProfileError,
   removeSocialName,
+  chooseHeading,
   setProfileHidden,
   socialNameReady,
   updateHostProfile,
@@ -207,6 +208,19 @@ export async function removeSocial(formData: FormData) {
   try {
     await removeSocialName(user.id, String(formData.get("id") ?? ""));
     notice = ACCOUNT_WORDS.removed;
+  } catch (error) {
+    notice = problem(error);
+  }
+  back(notice);
+}
+
+/** "Use as my heading": which account counts, and that it is hers, is decided in chooseHeading. */
+export async function pickHeading(formData: FormData) {
+  const user = await requireActiveUser();
+  let notice: string;
+  try {
+    await chooseHeading(user.id, String(formData.get("id") ?? ""));
+    notice = ACCOUNT_WORDS.headingChanged;
   } catch (error) {
     notice = problem(error);
   }

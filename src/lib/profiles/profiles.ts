@@ -445,11 +445,12 @@ export async function decideProfile(input: {
 }
 
 /**
- * The order of a host's confirmed accounts everywhere a customer reads them: the one proven first comes first, and is
- * the heading. The accounts that were confirmed automatically come before the extras a person confirmed (X always),
- * so the heading is an account the page stands on (`countsForLive`).
+ * The order of a host's confirmed accounts everywhere a customer reads them: the first one is the heading. The
+ * accounts that were confirmed automatically come before the extras a person confirmed (X always), so the heading
+ * is an account the page stands on (`countsForLive`). Among those, the one she picked comes first ("Use as my
+ * heading", `chooseHeading`), then the one proven first. `headingChoice` in heading.ts says the same in plain code.
  */
-export const FIRST_PROVEN = [asc(sql`${schema.socialAccounts.confirmedBy} is not null`), asc(schema.socialAccounts.confirmedAt), asc(schema.socialAccounts.id)] as const;
+export const FIRST_PROVEN = [asc(sql`${schema.socialAccounts.confirmedBy} is not null`), desc(schema.socialAccounts.isHeading), asc(schema.socialAccounts.confirmedAt), asc(schema.socialAccounts.id)] as const;
 
 export type PublicProfile = {
   /** Used by the server to look up open times. Never put in a page. */
@@ -461,7 +462,7 @@ export type PublicProfile = {
   freeCancelMinutes: number;
   /** The codes of the languages the host can hold a call in (languages.ts). Empty for a host who has not chosen yet. */
   languages: string[];
-  /** Her confirmed accounts, the one proven first at the front: that one is the page's heading. */
+  /** Her confirmed accounts, in the order of `FIRST_PROVEN`: the one at the front is the page's heading. */
   socials: Array<{ network: Network; label: string; name: string; url: string }>;
 };
 
@@ -500,7 +501,7 @@ export async function publicProfile(typedHandle: string): Promise<PublicProfile 
     .select({ network: schema.socialAccounts.network, nameKey: schema.socialAccounts.nameKey, url: schema.socialAccounts.url })
     .from(schema.socialAccounts)
     .where(and(eq(schema.socialAccounts.userId, row.userId), isNotNull(schema.socialAccounts.confirmedAt)))
-    // The account proven first comes first: it is the page's heading (plans/62-stand-in-hosts.md, decision 28).
+    // The first one is the page's heading (plans/62-stand-in-hosts.md, decision 28): the one she picked, else the one proven first.
     .orderBy(...FIRST_PROVEN);
   return {
     userId: row.userId,
@@ -568,6 +569,8 @@ export async function addSocialName(userId: string, network: string, typed: stri
       confirmedBy: null,
       // A proof by signing in belonged to the old name; it goes with the rest of the old proof.
       providerAccountId: null,
+      // So does "Use as my heading": the heading falls back to the first account that is confirmed automatically.
+      isHeading: false,
     };
     await tx
       .insert(schema.socialAccounts)
@@ -649,7 +652,8 @@ async function writeConfirmed(tx: Tx, userId: string, network: "tiktok" | "insta
     .from(schema.socialAccounts)
     .where(and(eq(schema.socialAccounts.userId, userId), eq(schema.socialAccounts.network, network)));
   const same = was && countsForLive(was) && (was.providerAccountId ? was.providerAccountId === confirmed.providerAccountId : was.nameKey === confirmed.nameKey);
-  const entry = same ? { ...confirmed, confirmedAt: was.confirmedAt } : confirmed;
+  // (A different account does not inherit "Use as my heading" from the one it replaces. The same account keeps it.)
+  const entry = same ? { ...confirmed, confirmedAt: was.confirmedAt } : { ...confirmed, isHeading: false };
   await tx
     .insert(schema.socialAccounts)
     .values({ userId, network, ...entry })
@@ -900,6 +904,30 @@ export async function markSocialNameReady(userId: string, id: string): Promise<v
     )
     .returning({ id: schema.socialAccounts.id });
   if (changed.length === 0) throw new ProfileError("That code has run out. Add the account again to get a new one.");
+}
+
+export const HEADING_MUST_COUNT = "Only an Instagram, TikTok or YouTube account that we confirmed automatically can be your heading.";
+
+/**
+ * "Use as my heading" (plans/62-stand-in-hosts.md, "Heading choice"): the host picks which of her accounts is the
+ * big line a customer goes by. Only an account that counts for her page can be picked (`countsForLive`): never an
+ * X account, or any other that a person at Connect confirmed. She can switch as often as she likes. The mark goes
+ * onto this account and off every other one of hers in one step, with her profile locked. It leaves by itself when
+ * the account is removed (its line is deleted) or replaced by another account (addSocialName, writeConfirmed).
+ */
+export async function chooseHeading(userId: string, id: string): Promise<void> {
+  const gone = "That account is no longer on your profile.";
+  if (!/^[0-9a-f-]{36}$/i.test(id)) throw new ProfileError(gone);
+  await db.transaction(async (tx) => {
+    await lockedProfile(tx, userId);
+    const [mine] = await tx
+      .select({ confirmedAt: schema.socialAccounts.confirmedAt, confirmedBy: schema.socialAccounts.confirmedBy })
+      .from(schema.socialAccounts)
+      .where(and(eq(schema.socialAccounts.id, id), eq(schema.socialAccounts.userId, userId)));
+    if (!mine) throw new ProfileError(gone);
+    if (!countsForLive(mine)) throw new ProfileError(HEADING_MUST_COUNT);
+    await tx.update(schema.socialAccounts).set({ isHeading: sql`${schema.socialAccounts.id} = ${id}` }).where(eq(schema.socialAccounts.userId, userId));
+  });
 }
 
 /** The host removes an account. An approved host keeps at least one confirmed account. */

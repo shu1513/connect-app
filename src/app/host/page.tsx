@@ -18,6 +18,7 @@ import { ownPhotoState } from "@/lib/profiles/photo";
 import { languageNames } from "@/lib/profiles/languages";
 import { PHOTO } from "@/lib/profiles/photo-rules";
 import { ACCOUNT_WORDS, CANCEL_RULE_LABEL, gettingStarted, hostBoxWords, HOSTING_WORDS, placeOf, topPriceWords } from "@/lib/profiles/hosting-words";
+import { headingChoice } from "@/lib/profiles/heading";
 import { connectAddress } from "@/lib/profiles/host-page-words";
 import { ABOUT_MAX, countsForLive, NAME_MAX, NAME_MIN, sellerKindOf } from "@/lib/profiles/profiles";
 import { acceptedHostAgreementBefore, holdsHostAgreement, hostBoxAgreements, shownValue } from "@/legal/accept";
@@ -37,6 +38,7 @@ import {
   createProfile,
   removeOwnPhoto,
   removeSocial,
+  pickHeading,
   saveCancelRule,
   saveProfile,
   saveVerifiedOnly,
@@ -140,6 +142,8 @@ export default async function HostPage(props: PageProps<"/host">) {
   const savedLanguages = profile ? languageNames(profile.languages) : [];
   // Only an account that was confirmed automatically counts for the page going live (plans/62-stand-in-hosts.md, decision 25).
   const proven = socials.some(countsForLive);
+  // With two or more such accounts she can pick which one is her heading (plans/62-stand-in-hosts.md, "Heading choice").
+  const heading = headingChoice(socials);
   const checkSettings = bioSettings();
   // While this is on, a TikTok account is proven by signing in at TikTok, and no longer with a code.
   const tiktokOn = tiktokSignInOn();
@@ -449,6 +453,11 @@ export default async function HostPage(props: PageProps<"/host">) {
 
                       </>
                     )}
+                    {heading?.current === social.id && (
+                      <p className="mt-1 opacity-70" data-heading-now>
+                        {ACCOUNT_WORDS.isHeading}
+                      </p>
+                    )}
                     {/* For an Instagram account that is not confirmed, in whatever state its code is: the other way. */}
                     {instagramOn && social.network === "instagram" && !social.confirmedAt && <p className="mt-1 opacity-70">Or press &quot;Connect your Instagram&quot; above.</p>}
                     <div className="mt-2 flex gap-4">
@@ -457,6 +466,14 @@ export default async function HostPage(props: PageProps<"/host">) {
                           <input type="hidden" name="id" value={social.id} />
                           <button type="submit" className={smallButton}>
                             {automatic ? ACCOUNT_WORDS.checkNow : ACCOUNT_WORDS.doneIt}
+                          </button>
+                        </form>
+                      )}
+                      {heading?.others.includes(social.id) && (
+                        <form action={pickHeading}>
+                          <input type="hidden" name="id" value={social.id} />
+                          <button type="submit" className={smallButton} data-use-as-heading>
+                            {ACCOUNT_WORDS.asHeading}
                           </button>
                         </form>
                       )}

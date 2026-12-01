@@ -1524,7 +1524,18 @@ export type AppHostingPhoto = {
   elsewhere: string[];
 };
 /** One account: its name, where it stands in the server's sentences, the code to put in its bio while one is wanted, and the buttons there are. */
-export type AppHostingAccount = { id: string; name: string; lines: AppPart[][]; code: string | null; ready: string | null; remove: string };
+export type AppHostingAccount = {
+  id: string;
+  name: string;
+  lines: AppPart[][];
+  code: string | null;
+  ready: string | null;
+  remove: string;
+  /** Said under the account that is her heading now. Null for every account while fewer than two of hers count. */
+  heading: string | null;
+  /** The label of "Use as my heading", or null where there is no such button: an account that does not count, the heading itself, or nothing to choose. */
+  asHeading: string | null;
+};
 export type AppHostingAccounts = {
   title: string;
   intro: string;

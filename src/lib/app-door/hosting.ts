@@ -18,6 +18,7 @@ import { topPriceOf } from "@/lib/payments/pricing";
 import { FREE_CANCEL_CHOICES_MINUTES } from "@/lib/payments/rules";
 import { stripeConfigured } from "@/lib/payments/stripe";
 import { HOST_COUNTRIES, hostCountryName } from "@/lib/profiles/countries";
+import { headingChoice } from "@/lib/profiles/heading";
 import { HANDLE_MAX, HANDLE_MIN } from "@/lib/profiles/handles";
 import { bioSettings, isAutomatic } from "@/lib/profiles/bio-check";
 import { ACCOUNT_CODE_UNTIL, ACCOUNT_WORDS, accountPutCode, accountWaiting, CANCEL_RULE_LABEL, COMING_AGREEMENT_LINK, comingAgreementWords, gettingStarted, hostBoxWords, HOSTING_WORDS, topPriceWords } from "@/lib/profiles/hosting-words";
@@ -191,6 +192,8 @@ function accountsOf(socials: SocialAccount[], now: Date): AppHostingAccounts {
   const checks = bioSettings();
   const tiktokOn = tiktokSignInOn();
   const instagramOn = instagramSignInOn();
+  // With two or more accounts that count, she can pick which one is her heading (plans/62-stand-in-hosts.md, "Heading choice").
+  const heading = headingChoice(socials);
   return {
     title: ACCOUNT_WORDS.title,
     intro: ACCOUNT_WORDS.intro,
@@ -219,6 +222,8 @@ function accountsOf(socials: SocialAccount[], now: Date): AppHostingAccounts {
         code: wantsCode ? social.code : null,
         ready: !social.confirmedAt && !expired && !bySignIn && (automatic || !social.claimedAt) ? (automatic ? ACCOUNT_WORDS.checkNow : ACCOUNT_WORDS.doneIt) : null,
         remove: ACCOUNT_WORDS.remove,
+        heading: heading?.current === social.id ? ACCOUNT_WORDS.isHeading : null,
+        asHeading: heading?.others.includes(social.id) ? ACCOUNT_WORDS.asHeading : null,
       };
     }),
     add: {

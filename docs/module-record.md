@@ -8312,3 +8312,80 @@ held, no card form before that try, a second card typed in, more time held on th
 both cards removed after the call. The check scripts passed on the first build; they were not
 run again after the three points of Astra's review were taken (the gate, the release, journey
 9). No migration.
+
+## A host picks her heading (plan 62, "Heading choice", 30 November 2026)
+
+**What it is.** The founder's decision of 30 November 2026: a host with two or more
+automatically proven accounts (Instagram, YouTube, TikTok) can pick which one is her heading.
+The plan is the section "Heading choice (after part 3)" at the end of
+`plans/62-stand-in-hosts.md`. A host who picks nothing keeps the heading part 3 gave her: the
+first automatically proven account.
+
+**Stored.** One yes/no mark on the account's own line: `is_heading` on `social_accounts`
+(migration 0083, "no" by default). At most one of a host's accounts carries it.
+
+**The order.** `FIRST_PROVEN` in `src/lib/profiles/profiles.ts` now reads: the accounts
+confirmed automatically before the extras, among them the picked one first, then the one
+proven first. Her page and its title, search, suggestions, the booking pages and the phone
+all read this one order, and were not changed. Because the extras always come last, an X
+account can never be the heading, whatever is marked.
+
+**The step.** `chooseHeading(userId, accountId)` in `profiles.ts`, with her profile locked. The
+account must be hers ("That account is no longer on your profile.") and must count
+(`countsForLive`; `HEADING_MUST_COUNT` otherwise). One write puts the mark onto it and takes
+it off every other account of hers. No limit on switching, no email, nothing in the admins'
+record.
+
+**Falling back.** A removed account (by her, or by staff's "Take this account off") loses its
+line, and the mark with it. `addSocialName` (another name typed over it) and `writeConfirmed`
+(a different account signed in on that network) write the mark as "no". Signing in again with
+the same account keeps it. The heading is then the first automatically proven account again.
+
+**Which buttons there are.** `headingChoice` in `src/lib/profiles/heading.ts`: nothing while
+fewer than two of her accounts count; otherwise which one is the heading and which others can
+be picked. The same order as `FIRST_PROVEN`, in plain code.
+
+**The website.** `src/app/host/page.tsx`: under the account that is the heading, the sentence
+`ACCOUNT_WORDS.isHeading`; beside each other account that counts, the button "Use as my
+heading" (action `pickHeading` in `src/app/host/actions.ts`).
+
+**The phone.** Each account in the Hosting answer has two new fields, `heading` (the sentence
+or nothing) and `asHeading` (the button's label or nothing) (`src/lib/app-door/hosting.ts`,
+`types.ts`; the app's own check of the answer in `mobile/src/lib/hosting-rules.ts`). The step
+is `POST /api/app/hosting/accounts/[id]/heading`, next to `ready` and `remove`. The screen is
+`mobile/src/app/hosting/accounts.tsx`.
+
+**For the lawyer.** The sentence in `docs/for-the-lawyer.md`, section 34 (part 3, point 2),
+that said the heading is not the host's choice now says what she can pick.
+
+**Checked.** Type check, lint and unit tests of the website (1,572) and of the phone app (341).
+`scripts/accounts-check.ts` (257 lines, all ok) and `scripts/app-hosting-check.ts` (96 lines,
+all ok), each against a test website on a scratch database: no button with one account that
+counts; an X account and someone else's account refused; picking changes her page, its title,
+the search and her page in the app; a replaced, a removed and a retyped account fall back.
+Suggestions and the booking pages read the same order and were not walked again. Nobody
+looked at a screen: the button was not pressed in a browser or on a phone.
+
+**After Astra's review (30 November 2026).** One point taken, three not.
+
+- *Taken: the phone app takes an answer without the two new fields.* The app's check of the
+  Hosting answer (`mobile/src/lib/hosting-rules.ts`) asked for `heading` and `asHeading` on
+  every account. If the website is ever put back to a state from before this change, a host
+  with an account could not open Hosting in the app at all. A missing field is now taken as
+  "nothing"; the screen draws no line and no button for it.
+- *Not taken: a button on an old screen can pick the account that has since taken that
+  line.* Mia's phone still shows TikTok @old; on the website she has connected @new, which
+  keeps the same line. Pressing the button beside @old makes @new her heading. Both accounts
+  are hers, the screen reads everything again and shows which one is the heading, and one
+  press puts it back. "Remove" and "Check now" beside the same line behave the same way.
+- *Not taken: the server does not ask for two accounts that count.* A mark on her only
+  account that counts changes nothing anyone can see: that account is the heading anyway, and
+  it stays the heading when a later one is added, as the first proven would.
+- *Not taken now, to do before real hosts: pages approved before part 3 with no account that
+  counts.* An automatic security scan of part 3 found that such a page (approved with only an
+  X account, or with none) can remove its last confirmed account and stay live, under the
+  typed name alone. No page can get into that state any more: going live, staff's "Approve",
+  removing, replacing and "Take this account off" all ask for an account that counts. Only
+  test accounts from before part 3 are in it, and the shared test data relies on approved
+  pages with no accounts, so nothing was changed. **Before the first real host: look for
+  approved pages with no automatically confirmed account, and put them back to waiting.**

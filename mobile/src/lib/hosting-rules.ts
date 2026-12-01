@@ -18,10 +18,16 @@ const isLimit = (value: unknown): value is number => typeof value === "number" &
 const isPart = (value: unknown): value is AppPart => isText(value) || (isThing(value) && ("bold" in value ? isText(value.bold) : isText(value.time) && !Number.isNaN(Date.parse(value.time))));
 const isSentences = (value: unknown): value is AppPart[][] => Array.isArray(value) && value.every((one) => Array.isArray(one) && one.every(isPart));
 
+/**
+ * For the two fields of "Use as my heading": a server from before that choice sends neither, and its answer must
+ * still be taken (the website put back to an earlier state while this app is out). The screen draws nothing for a missing one.
+ */
+const isTextOrAbsent = (value: unknown): boolean => value === undefined || isTextOrNull(value);
+
 /** A host's social media accounts, as the answer carries them. */
 function isAccounts(value: unknown): boolean {
   if (!isThing(value) || !isText(value.title) || !isText(value.intro) || !isTexts(value.elsewhere) || !Array.isArray(value.list) || !isThing(value.add)) return false;
-  if (!value.list.every((one) => isThing(one) && isText(one.id) && isText(one.name) && isSentences(one.lines) && isTextOrNull(one.code) && isTextOrNull(one.ready) && isText(one.remove))) return false;
+  if (!value.list.every((one) => isThing(one) && isText(one.id) && isText(one.name) && isSentences(one.lines) && isTextOrNull(one.code) && isTextOrNull(one.ready) && isText(one.remove) && isTextOrAbsent(one.heading) && isTextOrAbsent(one.asHeading))) return false;
   const { add } = value;
   return isText(add.network) && isChoices(add.networks) && isText(add.name) && isLimit(add.nameMost) && isText(add.hint) && isText(add.button);
 }
