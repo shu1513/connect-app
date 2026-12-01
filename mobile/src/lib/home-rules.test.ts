@@ -45,7 +45,7 @@ describe("the server's answer for the home page", () => {
         calendar: { shown: true, day: "2026-11-20", asks: [{ startsAt: "2026-11-21T20:00:00.000Z", endsAt: "2026-11-21T20:30:00.000Z", count: 2 }], cut: false, most: 500 },
         toAnswer: { count: 1, times: 1, shown: [{ id: "b1", startsAt: "2026-11-21T20:00:00.000Z", endsAt: "2026-11-21T20:30:00.000Z", minutes: 30, price: "free", name: "Ben", respondBy: null }] },
         followed: { total: 1, hosts: [{ name: "Maya", handle: null, available: false, photoId: null }] },
-        suggested: { day: "2026-11-20", made: true, shownFirst: 3, why: "…", hosts: [{ place: 1, handle: "maya", name: "Maya", price: "Free calls", languages: ["English"], seen: false, rating: { average: 4.8, count: 21 }, photoId: null, availableNow: false, nextOpen: null }] },
+        suggested: { day: "2026-11-20", made: true, shownFirst: 3, why: "…", hosts: [{ place: 1, handle: "maya", name: "Maya", heading: { main: "Instagram @mayamakes", below: "Maya" }, price: "Free calls", languages: ["English"], seen: false, rating: { average: 4.8, count: 21 }, photoId: null, availableNow: false, nextOpen: null }] },
       }),
     ).toBe(true);
   });
@@ -72,7 +72,7 @@ describe("the server's answer for the home page", () => {
       { ...home, calls: [{ ...call("c1", "2026-11-20T20:00:00.000Z", 30), about: { words: "hello" } }] },
       { ...home, toAnswer: { count: 1, times: 1, shown: [{ id: "b1" }] } },
       { ...home, followed: { total: 1, hosts: [{ name: "Maya" }] } },
-      { ...home, suggested: { day: "2026-11-20", made: true, shownFirst: 3, why: "…", hosts: [{ place: 1, handle: "maya", name: "Maya", price: "Free calls", seen: false, rating: null, photoId: null, availableNow: false, nextOpen: null }] } },
+      { ...home, suggested: { day: "2026-11-20", made: true, shownFirst: 3, why: "…", hosts: [{ place: 1, handle: "maya", name: "Maya", heading: { main: "Instagram @mayamakes", below: "Maya" }, price: "Free calls", seen: false, rating: null, photoId: null, availableNow: false, nextOpen: null }] } },
       { ...home, hosting: { page: 7 } },
       // The line about a bank dispute: whole, or not there at all.
       { ...home, dispute: undefined },

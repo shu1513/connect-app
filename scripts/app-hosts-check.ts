@@ -214,7 +214,20 @@ async function main() {
       check("someone not signed in finds a host by her name", byName.reply.status === 200 && found !== undefined, `${byName.reply.status}`);
       check("she is found by her confirmed social media name, and never by one she only claimed", (await search(`maya${RUN}`)).body?.hosts.some((h) => h.handle === maya.handle) === true && (await search(`unproven${RUN}`)).body?.hosts.length === 0);
       check("a result shows the confirmed account and not the other", found?.socials.length === 1 && found.socials[0].name === `maya${RUN}` && !byName.reply.text.includes(`unproven${RUN}`), JSON.stringify(found?.socials));
-      check("a result is what a search result shows, and no account id", found !== undefined && Object.keys(found).sort().join(",") === "about,handle,languages,name,photoId,price,rating,socials" && found.photoId === mayaPhoto && found.price === "Free calls" && found.about === "I make things by hand.");
+      check("a result is what a search result shows, and no account id", found !== undefined && Object.keys(found).sort().join(",") === "about,handle,heading,languages,name,photoId,price,rating,socials" && found.photoId === mayaPhoto && found.price === "Free calls" && found.about === "I make things by hand.");
+      // plans/62-stand-in-hosts.md, decision 28: the confirmed account is the big line, the typed name sits below it.
+      check("its heading is her confirmed account, with the name she typed below it", found?.heading.main === `Instagram @maya${RUN}` && found.heading.below === maya.displayName, JSON.stringify(found?.heading));
+      // Two hosts who typed the very same name: told apart by the heading. And an account proven later does not take the heading.
+      const twin = await asHost(await person("twin"), "twin", maya.displayName);
+      await db.insert(schema.socialAccounts).values([
+        { userId: twin.id, network: "youtube", nameTyped: `@twin${RUN}`, nameKey: `twin${RUN}`, url: `https://www.youtube.com/@twin${RUN}`, code: "check", codeExpiresAt: new Date(Date.now() + DAY), claimedAt: now, confirmedAt: now },
+        { userId: maya.id, network: "youtube", nameTyped: `@mayalater${RUN}`, nameKey: `mayalater${RUN}`, url: `https://www.youtube.com/@mayalater${RUN}`, code: "check", codeExpiresAt: new Date(Date.now() + DAY), claimedAt: now, confirmedAt: new Date(now.getTime() + 60_000) },
+      ]);
+      const twins = (await search(maya.displayName)).body?.hosts.filter((h) => h.name === maya.displayName) ?? [];
+      const headings = twins.map((h) => h.heading.main).sort().join(" | ");
+      check("two hosts who typed the same name are told apart by their headings, and an account proven later does not take a heading", twins.length === 2 && headings === `Instagram @maya${RUN} | YouTube @twin${RUN}` && twins.every((h) => h.heading.below === maya.displayName), headings);
+      await db.delete(schema.socialAccounts).where(and(eq(schema.socialAccounts.userId, maya.id), eq(schema.socialAccounts.network, "youtube")));
+      await db.update(schema.hostProfiles).set({ status: "suspended" }).where(eq(schema.hostProfiles.userId, twin.id));
       check("by her Connect handle too, with or without the @", (await search(maya.handle)).body?.hosts.some((h) => h.handle === maya.handle) === true && (await search(`@${maya.handle}`)).body?.hosts.some((h) => h.handle === maya.handle) === true);
       check("signed in, the same", (await search(maya.handle, cust.jar)).body?.hosts.some((h) => h.handle === maya.handle) === true);
       check("it may not be kept by anything on the way", String(byName.reply.headers["cache-control"]).includes("no-store"));
@@ -224,12 +237,12 @@ async function main() {
       for (let i = 0; i < 22; i++) many.push(await asHost(await person(`many${i}`), `many${i}`, `Crowd ${RUN} ${i}`));
       const crowd = await search(`Crowd ${RUN}`);
       check("at most twenty are shown, with a line asking to type more", crowd.body?.hosts.length === 20 && crowd.body.more === "Showing the 20 best matches. Type more to narrow it down.", `${crowd.body?.hosts.length} ${crowd.body?.more}`);
-      // A hidden host, and one waiting for approval, are not found.
+      // A hidden host, and one whose page is not live yet, are not found.
       await db.update(schema.hostProfiles).set({ hidden: true }).where(eq(schema.hostProfiles.userId, many[0].id));
       await db.update(schema.hostProfiles).set({ status: "pending" }).where(eq(schema.hostProfiles.userId, many[1].id));
       const afterSearch = await search(`Crowd ${RUN}`);
       const afterwards = afterSearch.body?.hosts.map((h) => h.handle) ?? [];
-      check("a hidden host and one waiting for approval are not found, while the others still are", afterSearch.reply.status === 200 && afterwards.length === 20 && afterwards.includes(many[2].handle) && !afterwards.includes(many[0].handle) && !afterwards.includes(many[1].handle), `${afterSearch.reply.status} ${afterwards.length}`);
+      check("a hidden host and one whose page is not live yet are not found, while the others still are", afterSearch.reply.status === 200 && afterwards.length === 20 && afterwards.includes(many[2].handle) && !afterwards.includes(many[0].handle) && !afterwards.includes(many[1].handle), `${afterSearch.reply.status} ${afterwards.length}`);
       // A block, either way: the pair never find each other. Anyone else still finds her.
       await db.insert(schema.blocks).values({ blockerId: maya.id, blockedId: cust.id });
       check("a host who blocked someone is not found by them", (await search(maya.handle, cust.jar)).body?.hosts.some((h) => h.handle === maya.handle) === false);
@@ -248,10 +261,11 @@ async function main() {
       check("someone not signed in can open an approved, visible host's page", guest.reply.status === 200 && p?.handle === maya.handle && p.name === maya.displayName, `${guest.reply.status}`);
       check(
         "it has exactly the parts the app knows, no time kept for anyone (nobody is signed in), and no account id",
-        Object.keys(p ?? {}).sort().join(",") === "about,ask,callWords,confirmId,follow,handle,kept,languages,membership,name,now,own,photoId,price,rating,report,seller,shareUrl,socials,verifiedOnly" && p?.kept === null && !guest.reply.text.includes(maya.id),
+        Object.keys(p ?? {}).sort().join(",") === "about,ask,callWords,confirmId,follow,handle,heading,kept,languages,membership,name,now,own,photoId,price,rating,report,seller,shareUrl,socials,verifiedOnly" && p?.kept === null && !guest.reply.text.includes(maya.id),
         Object.keys(p ?? {}).sort().join(","),
       );
       check("with her confirmed social account as a link, and not the one she only claimed", p?.socials.length === 1 && p.socials[0].label === "Instagram" && p.socials[0].url.startsWith("https://") && !guest.reply.text.includes(`unproven${RUN}`), JSON.stringify(p?.socials));
+      check("its heading is her confirmed account, which leads to that account, with the name she typed below it", p?.heading.main === `Instagram @maya${RUN}` && p.heading.below === maya.displayName && p.heading.url === `https://www.instagram.com/maya${RUN}/`, JSON.stringify(p?.heading));
       check("with her photo, her price and what a call is", p?.photoId === mayaPhoto && p.price === "Free private video call" && p.callWords === "A private one-to-one video call. Free to cancel any time before the call starts.");
       check("a visitor is offered to sign in to follow", p?.follow === "visitor" && p.own === false);
       check("she can be shared, by her page's address on the web", p?.shareUrl === `${BASE}/h/${maya.handle}`);
@@ -284,6 +298,8 @@ async function main() {
     await goOnline(hidden.id);
     const hiddenPhoto = await photoOf(hidden.id);
     await db.update(schema.hostProfiles).set({ hidden: true }).where(eq(schema.hostProfiles.userId, hidden.id));
+    // She has a confirmed account, which a page hidden from the public does not show (plans/62-stand-in-hosts.md, decision 28).
+    await db.insert(schema.socialAccounts).values({ userId: hidden.id, network: "instagram", nameTyped: `@hidden${RUN}`, nameKey: `hidden${RUN}`, url: `https://www.instagram.com/hidden${RUN}/`, code: "check", codeExpiresAt: new Date(Date.now() + DAY), claimedAt: now, confirmedAt: now });
     const member = await newPerson("member");
     const invited = await newPerson("invited");
     {
@@ -292,6 +308,7 @@ async function main() {
       const forMember = await page(hidden.handle, member.jar);
       check("her member can still open it", forMember.reply.status === 200 && forMember.body?.name === hidden.displayName, `${forMember.reply.status}`);
       check("without her photo and her social accounts, and it cannot be shared", forMember.body?.photoId === null && forMember.body.socials.length === 0 && forMember.body.shareUrl === null && !forMember.reply.text.includes(hiddenPhoto));
+      check("its heading is the name she typed alone, with no account and no link, and her account's name is nowhere in the answer", forMember.body?.heading.main === hidden.displayName && forMember.body.heading.below === null && forMember.body.heading.url === null && !forMember.reply.text.includes(`hidden${RUN}/`) && !forMember.reply.text.includes(`@hidden${RUN}`), JSON.stringify(forMember.body?.heading));
       check("and with no new following offered on a page that is not open to everyone", forMember.body?.follow === null);
       await db.insert(schema.memberships).values({ hostId: hidden.id, customerId: invited.id, status: "invited", inviteId: randomUUID(), invitedAt: now, inviteExpiresAt: new Date(Date.now() + DAY), inviteOfferVersion: 1, inviteMinutes: 120, ownPricePer15Cents: 750, ownMinutes: 120 });
       const forInvited = await page(hidden.handle, invited.jar);
@@ -299,10 +316,10 @@ async function main() {
       // The invitation runs out: the page closes again.
       await db.update(schema.memberships).set({ inviteExpiresAt: new Date(Date.now() - 1000) }).where(and(eq(schema.memberships.hostId, hidden.id), eq(schema.memberships.customerId, invited.id)));
       check("once the invitation has run out, the page is 'not found' for them again", refusal((await page(hidden.handle, invited.jar)).reply) === "not_found");
-      // Waiting for approval: a member can open it, nobody can book.
+      // Not live (her last confirmed account was taken off, say): a member can open it, nobody can book.
       await db.update(schema.hostProfiles).set({ hidden: false, status: "pending" }).where(eq(schema.hostProfiles.userId, hidden.id));
       const waiting = await page(hidden.handle, member.jar);
-      check("while she waits for approval her member can open the page", waiting.reply.status === 200);
+      check("while her page is not live her member can open it", waiting.reply.status === 200);
       check("and a stranger cannot", refusal((await page(hidden.handle, cust.jar)).reply) === "not_found");
       // Memberships switched off for the apps: nobody is a member there, so a page only a member may open is not opened.
       await db.update(schema.hostProfiles).set({ status: "approved", hidden: true }).where(eq(schema.hostProfiles.userId, hidden.id));

@@ -17,6 +17,7 @@ import { notPaidYet } from "@/lib/home/payment-line";
 import { HOME } from "@/lib/home/rules";
 import { noCallWords, requestWords } from "@/lib/home/words";
 import { formatMoney } from "@/lib/payments/access";
+import { hostHeading } from "@/lib/profiles/host-page-words";
 import { languageNames } from "@/lib/profiles/languages";
 import { SUGGEST, SUGGEST_WHY } from "@/lib/suggestions/rules";
 import { waitingDisputeFor } from "./disputes";
@@ -113,6 +114,7 @@ export async function homeFor(person: { id: string; name: string; paused: boolea
             place: host.place,
             handle: host.handle,
             name: host.displayName,
+            heading: hostHeading(host.displayName, host.firstAccount),
             price: host.pricePer15Cents === 0 ? "Free calls" : `${formatMoney(host.pricePer15Cents)} per 15 minutes`,
             languages: languageNames(host.languages),
             seen: host.seen,

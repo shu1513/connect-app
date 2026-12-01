@@ -12,6 +12,8 @@ import { readNotice } from "@/lib/notice";
 import { hostForMemberByHandle } from "@/lib/membership/access";
 import { gatherMemberBook } from "@/lib/membership/member-page";
 import { MEMBER_BOOK_WORDS } from "@/lib/membership/member-words";
+import { BookingHeading } from "@/components/host-heading";
+import { hostHeading, type HostHeading } from "@/lib/profiles/host-page-words";
 import { publicProfile } from "@/lib/profiles/profiles";
 import { SellerLine } from "@/components/seller-line";
 import { ConfirmIdFirst } from "@/components/confirm-id-first";
@@ -61,7 +63,10 @@ export default async function BookPage(props: PageProps<"/h/[handle]/book">) {
   // Only a message this site made for this page is shown; words put in a link by someone else are not.
   const problem = readNotice(`/h/${profile.handle}/book`, query);
   const now = new Date();
-  if (asMember) return <MemberBook profile={profile} person={person} minutes={Number(length)} startsAt={new Date(String(start))} now={now} problem={problem} here={here} />;
+  // Her confirmed account as the big line, at the top of the page where the customer says yes (plans/62-stand-in-hosts.md,
+  // decision 28). A page hidden from the public, opened by a member, has none to show.
+  const heading = hostHeading(profile.displayName, "socials" in profile ? profile.socials[0] : null);
+  if (asMember) return <MemberBook profile={profile} heading={heading} person={person} minutes={Number(length)} startsAt={new Date(String(start))} now={now} problem={problem} here={here} />;
   // What this page shows is gathered in one place, for this page and for the phone app (book-page.ts).
   const page = await gatherBookPage(person, profile, { start, length, kept }, now);
 
@@ -98,6 +103,7 @@ export default async function BookPage(props: PageProps<"/h/[handle]/book">) {
           ← Other times
         </Link>
       </p>
+      <BookingHeading heading={heading} />
       <h1 className="mt-4 text-2xl font-semibold">{forKept ? BOOK_WORDS.keptTitle(profile.displayName) : BOOK_WORDS.title(profile.displayName)}</h1>
 
       {problem && (
@@ -180,7 +186,7 @@ export default async function BookPage(props: PageProps<"/h/[handle]/book">) {
 }
 
 /** The summary a member sees before booking with their membership time. The call is booked at once. What it shows is gathered and worded where the phone app's address gets it too (src/lib/membership/member-page.ts, member-words.ts). */
-async function MemberBook(props: { profile: { userId: string; handle: string; displayName: string }; person: { id: string }; minutes: number; startsAt: Date; now: Date; problem: string | null; here: string }) {
+async function MemberBook(props: { profile: { userId: string; handle: string; displayName: string }; heading: HostHeading; person: { id: string }; minutes: number; startsAt: Date; now: Date; problem: string | null; here: string }) {
   const { profile, person, minutes, startsAt, now, problem } = props;
   const back = `/h/${profile.handle}?mlength=${minutes || ""}#member`;
   const page = await gatherMemberBook(person, profile, minutes, startsAt, now);
@@ -212,6 +218,7 @@ async function MemberBook(props: { profile: { userId: string; handle: string; di
           ← Other times
         </Link>
       </p>
+      <BookingHeading heading={props.heading} />
       <h1 className="mt-4 text-2xl font-semibold">{MEMBER_BOOK_WORDS.title(profile.displayName)}</h1>
 
       {problem && (

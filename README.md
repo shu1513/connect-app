@@ -64,7 +64,7 @@ npm run lint
 Testing tools:
 
 - `npx tsx scripts/journey-check.ts` is the whole app as one journey, then a walk over every page. A new
-  host signs up, sets up and is approved; a visitor finds them, picks a time, creates an account and
+  host signs up, sets up, and their page goes live by itself (nobody approves it: plans/62, part 3); a visitor finds them, picks a time, creates an account and
   lands back on that time; the call happens, both rate, each is in the other's contacts; then a paid
   call with `host@test.local` goes from the card to the charge and the host's payday. After that it
   opens every page as a visitor, a customer, a host and the founder, and checks the top bar, the tab
@@ -155,7 +155,8 @@ Testing tools:
   with the thank-you. Needs the app running and the test admin, as above; no Stripe.
 - `npx tsx scripts/accounts-check.ts` runs real sign-up and profile journeys against the app running
   on this computer: confirming an email, resetting and changing a password, attempt limits, handles,
-  host approval, social media names, and closing an account. It removes the accounts it made.
+  a host page going live by itself (plans/62, part 3), social media names, and closing an account.
+  It removes the accounts it made.
 - The phone apps have their own tools, one for each part of plan 45: `scripts/app-…-check.ts`
   (`app-door-check`, `app-booking-check`, `app-room-check`, `app-earnings-check` and the others).
   Each asks the app running on this computer the way the phone app does, through the addresses under
@@ -213,7 +214,8 @@ Every major module follows the same steps:
 | The gate: who may use the app | `src/lib/session.ts` |
 | Sending email (saved, not sent, while developing) | `src/lib/email.ts` |
 | Handle rules and social media name rules | `src/lib/profiles/handles.ts`, `social.ts` |
-| Host profiles, approval, social proof, closing accounts | `src/lib/profiles/profiles.ts` |
+| Host profiles, going live by itself (`approveIfReadyIn`), social proof, closing accounts | `src/lib/profiles/profiles.ts` |
+| A host's heading (the confirmed account as the big line, the typed name below) | `src/lib/profiles/heading.ts` |
 | A host's public page | `src/app/h/[handle]/page.tsx` |
 | The rule for open times (weekly hours, breaks, clock changes) | `src/lib/booking/slots.ts` |
 | Booking deadlines, limits and stages | `src/lib/booking/rules.ts` |
@@ -236,7 +238,7 @@ Every major module follows the same steps:
 | The frame of every page: the top bar and the footer | `src/components/site-page.tsx` |
 | The front page a visitor sees, and "Your calls" | `src/app/page.tsx` |
 | "Come back here after logging in or signing up": what is allowed | `src/lib/safe-next.ts` |
-| The email a host gets when their profile is approved, declined or suspended | `src/lib/profiles/decision-email.ts`, `emails.ts` |
+| The email a host gets when their page goes live, or is declined or suspended | `src/lib/profiles/decision-email.ts`, `emails.ts` |
 | The "Getting started" list for a new host | the top of `src/app/host/page.tsx` |
 | Database tables | `src/db/schema.ts` |
 | The rule that refuses overlapping calls for one person | `drizzle/0010_busy_no_overlap.sql` |

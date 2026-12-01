@@ -25,6 +25,7 @@ import { BLOCK_WORDS } from "@/lib/safety/block-words";
 import { mayActWith } from "@/lib/safety/may-act";
 import { REPORT_WORDS } from "@/lib/safety/report-words";
 import { conversationsOn } from "@/lib/safety/switches";
+import { hostHeading } from "@/lib/profiles/host-page-words";
 import { publicProfile, sellerLine } from "@/lib/profiles/profiles";
 import { named } from "./people";
 import { answerFor } from "./requests";
@@ -58,6 +59,7 @@ export async function bookSummaryFor(person: { id: string }, handle: string, ask
   return {
     kind: "ok",
     kept: page.keptTimeId,
+    heading: hostHeading(name, profile.socials[0]),
     title: forKept ? BOOK_WORDS.keptTitle(name) : BOOK_WORDS.title(name),
     startsAt: page.startsAt.toISOString(),
     minutes: page.minutes,
@@ -217,6 +219,7 @@ export async function bookingPageFor(person: { id: string; paused: boolean }, bo
           notSaved: REQUEST_WORDS.cardNotSaved,
           notConfirmed: REQUEST_WORDS.cardNotConfirmed,
           checkAgain: REQUEST_WORDS.cardCheckAgain,
+          heading: found.cardHeading,
         }
       : null,
     countdown: asking

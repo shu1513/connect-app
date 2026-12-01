@@ -25,6 +25,7 @@ import { cardStepOver, gatherMembership, gatherMemberBook, lastFreeMoment, month
 import { MEMBER_BOOK_WORDS, MEMBER_WORDS, payBackState, standingWords } from "@/lib/membership/member-words";
 import { ACCOUNT_PAUSE, isFrozen, monthTotalCents } from "@/lib/membership/rules";
 import { agreementBox, agreementSentences, MEMBERSHIP_WORDING_VERSION } from "@/lib/membership/wording";
+import { hostHeading } from "@/lib/profiles/host-page-words";
 import { sellerLine } from "@/lib/profiles/profiles";
 import { shownName } from "./host-membership";
 import { mayInApp, type MembershipStep } from "./rules";
@@ -340,7 +341,7 @@ export async function membershipPageFor(person: { id: string; paused: boolean },
  * booking of a month that is only held does): where they may not, such a booking is "gone" here,
  * and refused by the address.
  */
-export async function memberBookFor(person: { id: string }, host: { userId: string; handle: string; displayName: string }, asked: { start: string | null; length: string | null }, mayTakeHeld: boolean, now: Date): Promise<AppMemberBook> {
+export async function memberBookFor(person: { id: string }, host: { userId: string; handle: string; displayName: string; /** Her confirmed accounts, when her page is open to everyone; none on a hidden page a member can open. */ socials?: Array<{ label: string; name: string }> }, asked: { start: string | null; length: string | null }, mayTakeHeld: boolean, now: Date): Promise<AppMemberBook> {
   const minutes = Number(asked.length);
   const startsAt = new Date(String(asked.start));
   const gone: AppMemberBook = { kind: "gone", title: BOOK_WORDS.gone, button: BOOK_WORDS.chooseAnother };
@@ -354,6 +355,7 @@ export async function memberBookFor(person: { id: string }, host: { userId: stri
   if (held && !mayTakeHeld) return gone;
   return {
     kind: "ok",
+    heading: hostHeading(name, host.socials?.[0]),
     title: MEMBER_BOOK_WORDS.title(name),
     startsAt: startsAt.toISOString(),
     minutes,

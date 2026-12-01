@@ -713,7 +713,7 @@ async function main() {
     await press(last);
     const lastPhoto = await photoOf(last);
     const said = await refusal(profiles.removeSocialName(last.id, (await entryOf(last)).id));
-    check("an approved host cannot remove their only confirmed account, so its photo stays", Boolean(said?.includes("needs one confirmed account")) && (await photoOf(last))?.id === lastPhoto.id, said);
+    check("an approved host cannot remove their only confirmed account, so its photo stays", Boolean(said?.includes("needs one confirmed Instagram, TikTok or YouTube account")) && (await photoOf(last))?.id === lastPhoto.id, said);
     const spare = await newHost({ spare: true });
     await press(spare);
     await profiles.removeSocialName(spare.id, (await entryOf(spare, "youtube")).id);

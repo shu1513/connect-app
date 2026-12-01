@@ -4,6 +4,7 @@ import { StyleSheet, Text, View } from "react-native";
 import type { AppMemberBook, AppMemberBooked } from "../../../../src/lib/app-door/types";
 import { ask } from "@/lib/api";
 import { UNREACHABLE } from "@/lib/api-rules";
+import { BookingHeading } from "@/hosts/heading";
 import { chosenTime } from "@/lib/book-rules";
 import { useWatch } from "@/lib/here";
 import { localTime } from "@/lib/home-rules";
@@ -168,6 +169,7 @@ function OneSummary({ handle, time }: { handle: string; time: { start: string; l
   return (
     <Page>
       {unsure ? null : <BackLink onBack={back} />}
+      <BookingHeading heading={shown.heading} />
       <Text accessibilityRole="header" maxFontSizeMultiplier={1.5} style={[styles.title, { color: colors.text }]}>
         {shown.title}
       </Text>

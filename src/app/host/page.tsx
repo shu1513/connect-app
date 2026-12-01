@@ -18,7 +18,8 @@ import { ownPhotoState } from "@/lib/profiles/photo";
 import { languageNames } from "@/lib/profiles/languages";
 import { PHOTO } from "@/lib/profiles/photo-rules";
 import { ACCOUNT_WORDS, CANCEL_RULE_LABEL, gettingStarted, hostBoxWords, HOSTING_WORDS, placeOf, topPriceWords } from "@/lib/profiles/hosting-words";
-import { ABOUT_MAX, NAME_MAX, NAME_MIN, sellerKindOf } from "@/lib/profiles/profiles";
+import { connectAddress } from "@/lib/profiles/host-page-words";
+import { ABOUT_MAX, countsForLive, NAME_MAX, NAME_MIN, sellerKindOf } from "@/lib/profiles/profiles";
 import { acceptedHostAgreementBefore, holdsHostAgreement, hostBoxAgreements, shownValue } from "@/legal/accept";
 import { comingVersions, dayInWords } from "@/legal/notices";
 import { agreementsToAccept, versionHref } from "@/legal/versions";
@@ -137,7 +138,8 @@ export default async function HostPage(props: PageProps<"/host">) {
   const abroad = profile ? profile.country !== HOME_COUNTRY : false;
   // The host's saved languages by name; none for a host who has not chosen yet (plans/34-host-languages.md).
   const savedLanguages = profile ? languageNames(profile.languages) : [];
-  const proven = socials.some((social) => social.confirmedAt);
+  // Only an account that was confirmed automatically counts for the page going live (plans/62-stand-in-hosts.md, decision 25).
+  const proven = socials.some(countsForLive);
   const checkSettings = bioSettings();
   // While this is on, a TikTok account is proven by signing in at TikTok, and no longer with a code.
   const tiktokOn = tiktokSignInOn();
@@ -150,7 +152,7 @@ export default async function HostPage(props: PageProps<"/host">) {
   const photoFromTikTok = tiktokOn && socials.some((social) => social.network === "tiktok" && social.confirmedAt);
   // The list's own words are the app's too (src/lib/profiles/hosting-words.ts); where a line leads is this page's.
   const stepHref = { profile: "#profile", identity: "/identity?next=%2Fhost", account: "#social", approval: undefined, payouts: "#paid", calendar: "/host/calendar" } as const;
-  const steps = gettingStarted({ status: profile?.status ?? null, identityPassed: identity.passed, proven, paid, payoutsReady: settings.payoutsReady, hasHours: hours.length > 0 }).map((step) => ({
+  const steps = gettingStarted({ status: profile?.status ?? null, identityPassed: identity.passed, proven, paused: Boolean(user.paused), paid, payoutsReady: settings.payoutsReady, hasHours: hours.length > 0 }).map((step) => ({
     ...step,
     href: step.go ? stepHref[step.key] : undefined,
   }));
@@ -224,7 +226,7 @@ export default async function HostPage(props: PageProps<"/host">) {
           <p className="mt-2 text-sm text-green-700">Done. Your identity is confirmed.</p>
         ) : (
           <p className="mt-2 text-sm">
-            Before your profile can be approved, confirm that you are a real adult with a photo of your ID and a selfie, on Stripe&apos;s own
+            Before your page can go live, confirm that you are a real adult with a photo of your ID and a selfie, on Stripe&apos;s own
             pages.{" "}
             <Link href="/identity?next=%2Fhost" className="underline underline-offset-2">
               Start here
@@ -299,7 +301,7 @@ export default async function HostPage(props: PageProps<"/host">) {
               {sellerChoice(null)}
               {hostAgreementTick}
               <button type="submit" className="rounded bg-blue-600 px-4 py-2 font-medium text-white">
-                Send for approval
+                Create my host profile
               </button>
             </form>
           </>
@@ -325,7 +327,10 @@ export default async function HostPage(props: PageProps<"/host">) {
               )}
             </p>
             <form action={saveProfile} className="mt-3 max-w-md space-y-3">
-              <p className="text-sm opacity-70">Handle: @{profile.handle} (contact support to change it)</p>
+              {/* Never "@handle": the Connect handle must not look like a social media account (plans/62-stand-in-hosts.md, decision 28). */}
+              <p className="text-sm opacity-70" data-connect-address>
+                {connectAddress(profile.handle)} (contact support to change it)
+              </p>
               <p className="text-sm opacity-70" data-host-country={profile.country}>
                 Based in: {hostCountryName(profile.country)} (this cannot be changed; write to support if it is wrong)
               </p>
@@ -421,7 +426,7 @@ export default async function HostPage(props: PageProps<"/host">) {
                     </p>
                     {social.confirmedAt ? (
                       <p className="mt-1 text-green-700">
-                        {social.providerAccountId ? ACCOUNT_WORDS.confirmedBySignIn : ACCOUNT_WORDS.confirmed}
+                        {social.providerAccountId ? ACCOUNT_WORDS.confirmedBySignIn : social.confirmedBy ? ACCOUNT_WORDS.confirmedByHand : ACCOUNT_WORDS.confirmed}
                       </p>
                     ) : bySignIn && (expired || !social.claimedAt) ? (
                       <p className="mt-1">Press &quot;Connect your TikTok&quot; above to confirm this account.</p>

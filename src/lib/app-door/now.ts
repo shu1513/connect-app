@@ -17,6 +17,7 @@ import { NOW_WORDS, nowCardTermsWords, nowPoints } from "@/lib/booking/now-words
 import { CARD_CONSENT_VERSION, newRequestKey } from "@/lib/booking/rules";
 import { WAITING_WORDS } from "@/lib/booking/waiting-words";
 import { formatMoney } from "@/lib/payments/access";
+import { hostHeading } from "@/lib/profiles/host-page-words";
 import { publicProfile, sellerLine } from "@/lib/profiles/profiles";
 import type { AppBookSummary, AppNow } from "./types";
 
@@ -93,6 +94,7 @@ export async function nowSummaryFor(person: { id: string }, handle: string, leng
   const { offer, paid } = page;
   return {
     kind: "now",
+    heading: hostHeading(name, profile.socials[0]),
     title: NOW_WORDS.callTitle(name),
     minutes: page.minutes,
     price: BOOK_WORDS.price(page.totalCents, offer.pricePer15Cents),

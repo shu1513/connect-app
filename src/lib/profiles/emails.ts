@@ -30,7 +30,7 @@ export async function queueAccountTakenOffEmail(tx: Writer, input: { userId: str
       `Hi ${host.name},`,
       "",
       `We took the account ${input.account} off your Connect profile, because we could not be sure that it is yours to show there.`,
-      ...(input.hidden ? ["", "It was your only confirmed account, so your page is not shown until an account is confirmed again."] : []),
+      ...(input.hidden ? ["", "Your page needs one Instagram, TikTok or YouTube account that is confirmed automatically, and it has none now, so your page is not shown until such an account is confirmed again."] : []),
       "",
       "If the account is yours, you can confirm it again on your Hosting page:",
       `${appUrl()}/host`,

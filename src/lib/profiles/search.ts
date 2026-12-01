@@ -11,6 +11,7 @@ import { averagesFor } from "@/lib/ratings/ratings";
 import { photosOf } from "./photo";
 import type { ShownAverage } from "@/lib/ratings/rules";
 import { containsPattern, keyUsable, orderResults, SEARCH, searchTerms } from "./search-rules";
+import { FIRST_PROVEN } from "./profiles";
 import { isNetwork, NETWORKS, type Network } from "./social";
 
 export type SearchResult = {
@@ -20,6 +21,7 @@ export type SearchResult = {
   pricePer15Cents: number;
   /** The codes of the languages the host can hold a call in (languages.ts). Empty for a host who has not chosen yet. */
   languages: string[];
+  /** Her confirmed accounts, the one proven first at the front: that one is the card's heading (plans/62-stand-in-hosts.md, decision 28). */
   socials: Array<{ network: Network; label: string; name: string }>;
   rating: ShownAverage | null;
   /** The host's photo, if they have one (plans/29). Everyone listed here has a page that is open to everyone. */
@@ -95,7 +97,8 @@ export async function searchHosts(typed: string, viewerId: string | null, now: D
     db
       .select({ userId: schema.socialAccounts.userId, network: schema.socialAccounts.network, nameKey: schema.socialAccounts.nameKey })
       .from(schema.socialAccounts)
-      .where(and(inArray(schema.socialAccounts.userId, ids), isNotNull(schema.socialAccounts.confirmedAt))),
+      .where(and(inArray(schema.socialAccounts.userId, ids), isNotNull(schema.socialAccounts.confirmedAt)))
+      .orderBy(...FIRST_PROVEN),
     averagesFor(ids, "host", now),
     // One request for all of them, after who is found and in which order has been decided. Never the bytes.
     photosOf(ids),

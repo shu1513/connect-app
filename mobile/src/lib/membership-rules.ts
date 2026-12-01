@@ -9,6 +9,7 @@
  */
 import type { AppMemberBook, AppMemberBooked, AppMembership, AppMembershipAgree, AppMembershipAsk, AppMembershipList, AppMembershipPay, AppPart, AppSure } from "../../../src/lib/app-door/types";
 import { isId } from "./book-rules";
+import { isHeading } from "./host-rules";
 
 const isThing = (value: unknown): value is Record<string, unknown> => value !== null && typeof value === "object" && !Array.isArray(value);
 const isText = (value: unknown): value is string => typeof value === "string";
@@ -187,7 +188,7 @@ export function isMemberBook(data: unknown): data is AppMemberBook {
   if (data.kind === "gone") return isText(data.button);
   if (data.kind === "confirm_id") return isText(data.words) && isText(data.small) && isText(data.button);
   if (data.kind !== "ok") return false;
-  if (!isMoment(data.startsAt) || !isWhole(data.minutes) || !isTextOrNull(data.membersOnly) || !isText(data.hostTime) || !isText(data.pointsTitle) || !isTextOrNull(data.seller)) return false;
+  if (!isMoment(data.startsAt) || !isWhole(data.minutes) || !isTextOrNull(data.membersOnly) || !isText(data.hostTime) || !isText(data.pointsTitle) || !isTextOrNull(data.seller) || !isHeading(data.heading)) return false;
   if (!isThing(data.paid) || !isText(data.paid.label) || !isText(data.paid.words) || !isSentences(data.points) || data.points.length === 0) return false;
   // The words about the call's charge always come with their version: a booking is only ever held to words that have one.
   return isLabel(data.button) && isLabel(data.wordsVersion) && isId(data.requestKey) && isThing(data.seen) && isWhole(data.seen.price) && isWhole(data.seen.freeCancel);

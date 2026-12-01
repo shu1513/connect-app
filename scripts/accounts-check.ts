@@ -347,7 +347,7 @@ async function main() {
       check("two people grabbing look-alike handles at the same moment: exactly one gets it", raced.filter((r) => r.status === "fulfilled").length === 1);
 
       check("not public while waiting for approval", (await page(handle)).status === 404);
-      check("with the ID check passed but no confirmed social media account, it cannot be approved", (await refusedWith(approve(host.id), "no confirmed social media account")) && (await page(handle)).status === 404);
+      check("with the ID check passed but no confirmed account, it cannot be approved", (await refusedWith(approve(host.id), "no Instagram, YouTube or TikTok account that was confirmed automatically")) && (await page(handle)).status === 404);
       await prove(host.id, "youtube", `chk-yt-${RUN}`);
       await approve(host.id);
       const shown = await page(handle);
@@ -392,10 +392,18 @@ async function main() {
         (await savedLanguages(earlier.id)) === "" && (await profiles.publicProfile(earlierHandle))?.languages.length === 0 && earlierFound?.languages.length === 0 && earlierPage.status === 200 && !earlierPage.text.includes("Languages:"),
         `${earlierPage.status} ${JSON.stringify(earlierFound?.languages)}`,
       );
+      // A rename changes nothing about where the page stands (plans/62-stand-in-hosts.md, decision 26): the confirmed
+      // account is the heading a customer reads, and the typed name only sits below it.
       await profiles.updateHostProfile(host.id, { displayName: "A Famous Person", about: "A new about text.", pricePer15Cents: 2500, languages: ["en"] });
-      check("a new display name must be approved again", (await page(handle)).status === 404);
+      const renamed = await page(handle);
+      const [afterRename] = await db.select().from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, host.id));
+      check("a new display name changes nothing: the page stays approved and public", renamed.status === 200 && afterRename.status === "approved", `${renamed.status} ${afterRename.status}`);
+      check(
+        "its heading is the confirmed account, with the new name below it, and the Connect handle is nowhere shown as \"@handle\"",
+        new RegExp(`data-host-heading[^>]*>\\s*<a [^>]*href="https://example.test/youtube/chk-yt-${RUN}"[^>]*>YouTube @chk-yt-${RUN}</a>`).test(renamed.text) && /data-host-typed-name[^>]*>A Famous Person</.test(renamed.text) && renamed.text.includes(`<title>YouTube @chk-yt-${RUN} (A Famous Person)`) && !renamed.text.includes(`@${handle}`),
+      );
       const stale = profiles.decideProfile({ userId: host.id, decision: "approved", by: host.id, seen: { displayName: "Check Host", about: "A new about text." } });
-      check("approving the old name (an admin page left open) does not approve the new one", (await refused(stale)) && (await page(handle)).status === 404);
+      check("an approval that names the old name (an admin page left open) is still refused", await refused(stale));
       await approve(host.id);
 
       await profiles.decideProfile({ userId: host.id, decision: "suspended", by: host.id, reason: { ruleKey: "scam", note: "Made up for this check." } });
@@ -463,7 +471,7 @@ async function main() {
     console.log("\n6b. One confirmed account, before approval and after");
     await freshLimits();
     {
-      const LAST = "needs one confirmed account";
+      const LAST = "needs one confirmed Instagram, TikTok or YouTube account";
       const statusOf = async (userId: string) => (await db.select().from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, userId)))[0].status;
       const accounts = (userId: string) => db.select().from(schema.socialAccounts).where(eq(schema.socialAccounts.userId, userId)).orderBy(schema.socialAccounts.network);
       const confirmedOf = async (userId: string) => (await accounts(userId)).filter((a) => a.confirmedAt !== null);
@@ -483,10 +491,22 @@ async function main() {
       await profiles.addSocialName(ana.id, "tiktok", `wait.${RUN}`);
       const [waitingClaim] = await accounts(ana.id);
       await profiles.markSocialNameReady(ana.id, waitingClaim.id);
-      check("an account that is waiting to be confirmed does not count", (await refusedWith(approve(ana.id), "no confirmed social media account")) && (await statusOf(ana.id)) === "pending");
+      check("an account that is waiting to be confirmed does not count", (await refusedWith(approve(ana.id), "no Instagram, YouTube or TikTok account that was confirmed automatically")) && (await statusOf(ana.id)) === "pending");
+      // An account a person at Connect confirmed by reading its bio is an extra (the founder, 30 November 2026): it is
+      // shown, and does not count for the page being live, by itself or by staff's "Approve".
       await profiles.confirmSocialName({ id: waitingClaim.id, nameKey: waitingClaim.nameKey, code: waitingClaim.code, by: host.id });
-      await approve(ana.id);
-      check("once the founder has confirmed it, the profile can be approved", (await statusOf(ana.id)) === "approved");
+      check("an account a person on staff confirmed does not count either: with the ID check passed the page is not live, and staff cannot approve it", (await confirmedOf(ana.id)).length === 1 && (await statusOf(ana.id)) === "pending" && (await refusedWith(approve(ana.id), "no Instagram, YouTube or TikTok account that was confirmed automatically")) && (await statusOf(ana.id)) === "pending");
+      // She then signs in at TikTok with that same account: confirmed automatically, and that is the last thing missing.
+      await profiles.confirmSocialByLogin({ userId: ana.id, network: "tiktok", accountId: `open-ana-${RUN}`, username: `wait.${RUN}` });
+      check("once the same account is confirmed automatically (she signs in at TikTok), the page is live by itself", (await statusOf(ana.id)) === "approved" && (await confirmedOf(ana.id)).length === 1);
+      // An extra beside it: an X account that a person confirmed. It can always be removed, and the page does not stand on it.
+      await profiles.addSocialName(ana.id, "x", `xa${RUN}`);
+      const extra = (await accounts(ana.id)).find((a) => a.network === "x")!;
+      await profiles.markSocialNameReady(ana.id, extra.id);
+      await profiles.confirmSocialName({ id: extra.id, nameKey: extra.nameKey, code: extra.code, by: host.id });
+      check("with an X account confirmed by a person beside it, she still cannot remove the one her page stands on", (await confirmedOf(ana.id)).length === 2 && (await refusedWith(profiles.removeSocialName(ana.id, waitingClaim.id), LAST)) && (await confirmedOf(ana.id)).length === 2);
+      await profiles.removeSocialName(ana.id, extra.id);
+      check("the extra can always be removed", (await confirmedOf(ana.id)).length === 1 && (await statusOf(ana.id)) === "approved");
 
       check("an approved host cannot remove their last confirmed account, and is told why", (await refusedWith(profiles.removeSocialName(ana.id, waitingClaim.id), LAST)) && (await confirmedOf(ana.id)).length === 1);
       check("nor give it a different name, which would start the proof again", (await refusedWith(profiles.addSocialName(ana.id, "tiktok", `other.${RUN}`), LAST)) && (await confirmedOf(ana.id))[0]?.nameKey === `wait.${RUN}`);
@@ -506,7 +526,8 @@ async function main() {
       const refusedAsLast = (r: PromiseSettledResult<unknown>) => r.status === "rejected" && r.reason instanceof ProfileError && r.reason.message.includes(LAST);
       check("with two confirmed accounts, two removals at the same moment: one goes, one is refused as the last one", both.filter((r) => r.status === "fulfilled").length === 1 && both.filter(refusedAsLast).length === 1 && (await confirmedOf(ana.id)).length === 1, both.map((r) => r.status).join(" "));
 
-      await prove(ana.id, "x", `x2${RUN}`);
+      // (An Instagram account: `prove` writes an account as confirmed by nobody, which the app only ever does for the three networks it can confirm itself.)
+      await prove(ana.id, "instagram", `ig2.${RUN}`);
       const [toReplace] = await confirmedOf(ana.id);
       await profiles.addSocialName(ana.id, toReplace.network, `fresh.${RUN}`.replace(/\./g, toReplace.network === "x" ? "_" : "."));
       check("with two confirmed accounts, one can be given a new name", (await confirmedOf(ana.id)).length === 1 && (await accounts(ana.id)).length === 2);
@@ -515,7 +536,11 @@ async function main() {
       const [lastOne] = await confirmedOf(ana.id);
       await profiles.removeSocialName(ana.id, lastOne.id);
       check("a host who is not approved can remove their last confirmed account", (await confirmedOf(ana.id)).length === 0);
-      check("and then cannot be approved again, also from the list of other profiles", (await refusedWith(approve(ana.id), "no confirmed social media account")) && (await statusOf(ana.id)) === "declined");
+      check("and then cannot be approved again, also from the list of other profiles", (await refusedWith(approve(ana.id), "no Instagram, YouTube or TikTok account that was confirmed automatically")) && (await statusOf(ana.id)) === "declined");
+      // A declined page that is edited stays declined, with its reason (plans/62-stand-in-hosts.md, decision 26): otherwise an edit would make it live again by itself.
+      await profiles.updateHostProfile(ana.id, { displayName: "Check ana again", about: "Changed.", pricePer15Cents: 500, languages: ["en"] });
+      const [anaEdited] = await db.select().from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, ana.id));
+      check("a declined page that its host edits stays declined, and keeps the reason it was given", anaEdited.status === "declined" && anaEdited.decidedReason === "No scams. Made up for this check." && anaEdited.displayName === "Check ana again", `${anaEdited.status} ${anaEdited.decidedReason}`);
 
       // An approval and the removal of the only confirmed account at the same moment, several times over.
       // Whichever gets there first wins, and the other is refused for exactly that reason. (Which one is
@@ -531,7 +556,7 @@ async function main() {
         const status = await statusOf(racer.id);
         const left = (await confirmedOf(racer.id)).length;
         if (approval.status === "fulfilled" && because(removal, LAST) && status === "approved" && left === 1) outcomes.push("approved, the account kept");
-        else if (removal.status === "fulfilled" && because(approval, "no confirmed social media account") && status === "pending" && left === 0) outcomes.push("removed, not approved");
+        else if (removal.status === "fulfilled" && because(approval, "no Instagram, YouTube or TikTok account that was confirmed automatically") && status === "pending" && left === 0) outcomes.push("removed, not approved");
         else outcomes.push(`UNEXPECTED ${approval.status} ${removal.status} ${status} ${left}`);
       }
       check("an approval and a removal at the same moment: one wins, the other is refused for that reason, and no approved host is left without an account", outcomes.every((o) => !o.startsWith("UNEXPECTED")), outcomes.join("; "));
@@ -595,7 +620,7 @@ async function main() {
       check("confirmed by Connect, not by a person, and never on the founder's list", beaDone.confirmedAt !== null && beaDone.confirmedBy === null && beaDone.claimedAt === null && (await onFoundersList(bea.id)) === 0);
       check("each check is noted with how it ended, never with the bio's text", (await checksOf(bea.id)).map((c) => c.result).join(",") === "not_found,found" && Object.keys((await checksOf(bea.id))[0]).sort().join(",") === "id,network,result,startedAt,userId");
       await approve(bea.id);
-      check("a host whose only account was confirmed this way can be approved, and then cannot remove it", (await db.select().from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, bea.id)))[0].status === "approved" && (await refusedWith(profiles.removeSocialName(bea.id, beaDone.id), "needs one confirmed account")));
+      check("a host whose only account was confirmed this way can be approved, and then cannot remove it", (await db.select().from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, bea.id)))[0].status === "approved" && (await refusedWith(profiles.removeSocialName(bea.id, beaDone.id), "needs one confirmed Instagram, TikTok or YouTube account")));
       later();
       check("a confirmed account is not checked again", (await ready(bea.id, beaDone.id, answering({ kind: "bio", text: "" }))) === "gone" && asked === 2);
 
@@ -819,7 +844,7 @@ async function main() {
       const kimEntry = await entryOf(kim.id);
       check("a good return: confirmed at once, with TikTok's number, by nobody's hand, never on the founder's list", first === `TikTok @kim.${tag} is confirmed.` && asked === 1 && kimEntry.confirmedAt !== null && kimEntry.providerAccountId === open("kim") && kimEntry.confirmedBy === null && kimEntry.claimedAt === null && kimEntry.codeExpiresAt <= now() && (await onFoundersList(kim.id)) === 0, first);
       await approve(kim.id);
-      check("a host whose only account was confirmed by signing in can be approved, and then cannot remove it", (await statusOf(kim.id)) === "approved" && (await refusedWith(profiles.removeSocialName(kim.id, kimEntry.id), "needs one confirmed account")));
+      check("a host whose only account was confirmed by signing in can be approved, and then cannot remove it", (await statusOf(kim.id)) === "approved" && (await refusedWith(profiles.removeSocialName(kim.id, kimEntry.id), "needs one confirmed Instagram, TikTok or YouTube account")));
       check("the same account under a new name: the name is updated, the proof kept", (await signIn(kim.id, says(account(open("kim"), `kimr.${tag}`)))) === `TikTok @kimr.${tag} is confirmed.` && (await entryOf(kim.id)).id === kimEntry.id && (await entryOf(kim.id)).nameKey === `kimr.${tag}` && (await confirmedOf(kim.id)).length === 1);
       check("a different account replaces the old one in one step: the approved host is never without a confirmed account", (await signIn(kim.id, says(account(open("kim-2"), `kim2.${tag}`)))) === `TikTok @kim2.${tag} is confirmed.` && (await entryOf(kim.id)).providerAccountId === open("kim-2") && (await confirmedOf(kim.id)).length === 1 && (await statusOf(kim.id)) === "approved");
 
@@ -1005,7 +1030,7 @@ async function main() {
       const ivoEntry = await entryOf(ivo.id);
       check("one account shared, no entry yet: confirmed at once, with Meta's number, by nobody's hand, never on the founder's list", first === `Instagram @${name("ivo")} is confirmed.` && asked === 1 && ivoEntry.confirmedAt !== null && ivoEntry.providerAccountId === num(1) && ivoEntry.confirmedBy === null && ivoEntry.claimedAt === null && ivoEntry.codeExpiresAt <= now() && (await onFoundersList(ivo.id)) === 0, first);
       await approve(ivo.id);
-      check("a host whose only account was confirmed by signing in can be approved, and then cannot remove it", (await statusOf(ivo.id)) === "approved" && (await refusedWith(profiles.removeSocialName(ivo.id, ivoEntry.id), "needs one confirmed account")));
+      check("a host whose only account was confirmed by signing in can be approved, and then cannot remove it", (await statusOf(ivo.id)) === "approved" && (await refusedWith(profiles.removeSocialName(ivo.id, ivoEntry.id), "needs one confirmed Instagram, TikTok or YouTube account")));
       check("the same account under a new name: the name is updated, the proof kept", (await signIn(ivo.id, says(shared([1, name("ivor")])))) === `Instagram @${name("ivor")} is confirmed.` && (await entryOf(ivo.id)).id === ivoEntry.id && (await entryOf(ivo.id)).nameKey === name("ivor") && (await confirmedOf(ivo.id)).length === 1);
       check("only a different account shared: it replaces the old one in one step, and the approved host is never without a confirmed account", (await signIn(ivo.id, says(shared([2, name("ivo2")])))) === `Instagram @${name("ivo2")} is confirmed.` && (await entryOf(ivo.id)).providerAccountId === num(2) && (await confirmedOf(ivo.id)).length === 1 && (await statusOf(ivo.id)) === "approved");
 
@@ -1138,7 +1163,7 @@ async function main() {
       check("a replacement and an approval at the same moment: both go through, and the approved host has the new account", swapAndApprove[0].status === "fulfilled" && said(swapAndApprove[1]) === `Instagram @${name("tia2")} is confirmed.` && (await entryOf(tia.id)).providerAccountId === num(46) && (await statusOf(tia.id)) === "approved" && (await confirmedOf(tia.id)).length === 1, swapAndApprove.map(said).join(" | "));
       const tiaNow = await entryOf(tia.id);
       const swapAndRemove = await Promise.allSettled([signIn(tia.id, says(shared([47, name("tia3")]))), profiles.removeSocialName(tia.id, tiaNow.id)]);
-      check("a replacement and a removal at the same moment: the replacement goes through, the removal is refused, and the approved host has the new account", said(swapAndRemove[0]) === `Instagram @${name("tia3")} is confirmed.` && swapAndRemove[1].status === "rejected" && swapAndRemove[1].reason instanceof ProfileError && /needs one confirmed account/.test(swapAndRemove[1].reason.message) && (await entryOf(tia.id)).providerAccountId === num(47) && (await confirmedOf(tia.id)).length === 1 && (await statusOf(tia.id)) === "approved", swapAndRemove.map(said).join(" | "));
+      check("a replacement and a removal at the same moment: the replacement goes through, the removal is refused, and the approved host has the new account", said(swapAndRemove[0]) === `Instagram @${name("tia3")} is confirmed.` && swapAndRemove[1].status === "rejected" && swapAndRemove[1].reason instanceof ProfileError && /needs one confirmed Instagram, TikTok or YouTube account/.test(swapAndRemove[1].reason.message) && (await entryOf(tia.id)).providerAccountId === num(47) && (await confirmedOf(tia.id)).length === 1 && (await statusOf(tia.id)) === "approved", swapAndRemove.map(said).join(" | "));
 
       // The person.
       await freshLimits(); // this section signs up many people
@@ -1194,6 +1219,170 @@ async function main() {
       // (One state of the page, in whichever position the app's switch is. The other states and the other position are looked at in the browser.)
       const button = /<button[^>]*type="submit"[^>]*>\s*Connect your Instagram\s*<\/button>/.test(hosting.text);
       check(`the Hosting page shows an Instagram account that is not confirmed with its code and "Check now" or "I've done it"; the button is ${on ? "there, as a real button, with the line that points to it" : "not there, and nothing points to it"} (the sign-in is ${on ? "on" : "off"} for the app)`, hosting.status === 200 && hosting.text.includes((await entryOf(wes.id)).code) && /Check now|I(&#x27;|')ve done it/.test(hosting.text) && button === on && hosting.text.includes("Or press") === on, String(hosting.status));
+    }
+
+    // ----------------------------------------------------------------------
+    console.log("\n6f. A page goes live by itself, with no person approving it (plans/62, part 3)");
+    await freshLimits();
+    {
+      const R = await import("../src/lib/safety/reports");
+      const I = await import("../src/lib/safety/identity");
+      const profileOf = async (userId: string) => (await db.select().from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, userId)))[0];
+      const statusOf = async (userId: string) => (await profileOf(userId)).status;
+      const accountsOf = (userId: string) => db.select().from(schema.socialAccounts).where(eq(schema.socialAccounts.userId, userId));
+      const confirmedOf = async (userId: string) => (await accountsOf(userId)).filter((a) => a.confirmedAt !== null);
+      /** The emails "your page is approved" this person was sent. */
+      const liveMails = async (to: string) => (await db.select({ id: schema.emailOutbox.id }).from(schema.emailOutbox).where(and(eq(schema.emailOutbox.to, to), like(schema.emailOutbox.subject, "%Your Connect page is approved%")))).length;
+      const newHost = async (label: string) => {
+        const person = await newPerson(label);
+        await profiles.createHostProfile(person.id, { handle: `${label}_${RUN}`, displayName: `Check ${label}`, about: "", pricePer15Cents: 500, country: "US", languages: ["en"], ...consent });
+        return { ...person, handle: `${label}_${RUN}` };
+      };
+      /** Stripe's answer "a real person, 18 or older", saved as the app saves it: a check that was started, then its result. */
+      const adultResult = async (person: { id: string; name: string }) => {
+        const [started] = await db.insert(schema.identityChecks).values({ userId: person.id, stripeSessionId: `vs_acct_${randomUUID()}`, status: "started" }).returning();
+        await I.saveAdultResult(person.id, started.id, { status: "verified", adult: true, verifiedName: person.name, checkedAt: new Date() });
+      };
+      /** An account a person on staff confirms after reading the code in its bio (X always goes this way). An extra: it does not count. */
+      const staffConfirms = async (userId: string, name: string) => {
+        await profiles.addSocialName(userId, "x", name);
+        const claim = (await accountsOf(userId)).find((a) => a.network === "x")!;
+        await profiles.markSocialNameReady(userId, claim.id);
+        await profiles.confirmSocialName({ id: claim.id, nameKey: claim.nameKey, code: claim.code, by: host.id });
+      };
+      /**
+       * An account confirmed automatically: she puts the code in her YouTube channel's description and Connect reads it
+       * itself. (YouTube's answer is pretended; each reading is a minute after the last, as the limits ask.)
+       */
+      let minutes = 0;
+      const connectReads = async (userId: string, name: string) => {
+        await profiles.addSocialName(userId, "youtube", name);
+        const claim = (await accountsOf(userId)).find((a) => a.network === "youtube")!;
+        const at = new Date(Date.now() + ++minutes * 60_000);
+        return (await profiles.socialNameReady(userId, claim.id, { read: async () => ({ kind: "bio", text: `hello ${claim.code}` }), settings: { instagram: null, youtube: { key: "pretend" } }, clock: () => at })).outcome;
+      };
+      const details = (name: string) => ({ displayName: name, about: "", pricePer15Cents: 500, languages: ["en"] });
+      const reason = { ruleKey: "scam", note: "Made up for this check." };
+
+      // The two steps, in either order.
+      const idFirst = await newHost("gl1");
+      await adultResult(idFirst);
+      check("the identity check alone does not make a page live", (await statusOf(idFirst.id)) === "pending" && (await page(idFirst.handle)).status === 404);
+      // The founder, 30 November 2026: only an account confirmed automatically counts. An X account, which a person reads, is an extra.
+      await staffConfirms(idFirst.id, `g1${RUN}`);
+      check("an X account that a person on staff confirmed does not make it live: it is confirmed, and the page stays hidden", (await confirmedOf(idFirst.id)).length === 1 && (await statusOf(idFirst.id)) === "pending" && (await page(idFirst.handle)).status === 404 && (await liveMails(idFirst.email)) === 0);
+      const second = await connectReads(idFirst.id, `gl1-${RUN}`);
+      const liveNow = await profileOf(idFirst.id);
+      check("the second step, an account Connect confirmed by itself (the code in her YouTube channel's description), makes it live at once, with no person deciding", second === "confirmed" && liveNow.status === "approved" && liveNow.decidedBy === null && liveNow.decidedAt !== null && (await page(idFirst.handle)).status === 200, `${second} ${liveNow.status}`);
+      check("and the host gets the email that exists, once", (await liveMails(idFirst.email)) === 1, String(await liveMails(idFirst.email)));
+
+      const accountFirst = await newHost("gl2");
+      const early = await connectReads(accountFirst.id, `gl2-${RUN}`);
+      check("a confirmed account alone does not make a page live", early === "confirmed" && (await statusOf(accountFirst.id)) === "pending" && (await page(accountFirst.handle)).status === 404);
+      await adultResult(accountFirst);
+      check("the other order: the adult identity result is the second step, and the page is live in that same step", (await statusOf(accountFirst.id)) === "approved" && (await page(accountFirst.handle)).status === 200 && (await liveMails(accountFirst.email)) === 1);
+
+      // Each of the other ways an account is proven.
+      const byBio = await newHost("gl3");
+      await adultResult(byBio);
+      await profiles.addSocialName(byBio.id, "instagram", `gl3.${RUN}`);
+      const [bioClaim] = await accountsOf(byBio.id);
+      const read = await profiles.socialNameReady(byBio.id, bioClaim.id, { read: async () => ({ kind: "bio", text: `hello ${bioClaim.code}` }), settings: { instagram: { token: "pretend", accountId: "17841400000000000" }, youtube: { key: "pretend" } } });
+      check("an account Connect read itself (the code in an Instagram bio) makes the page live", read.outcome === "confirmed" && (await statusOf(byBio.id)) === "approved" && (await liveMails(byBio.email)) === 1, read.outcome);
+      const byTikTok = await newHost("gl4");
+      await adultResult(byTikTok);
+      await profiles.confirmSocialByLogin({ userId: byTikTok.id, network: "tiktok", accountId: `open-gl4-${RUN}`, username: `gl4.${RUN}` });
+      const byMeta = await newHost("gl5");
+      await adultResult(byMeta);
+      await profiles.confirmInstagramBySignIn({ userId: byMeta.id, shared: [{ accountId: `1784${RUN}5`, username: `gl5.${RUN}` }] });
+      check("so does an account proven by signing in, at TikTok and at Meta", (await statusOf(byTikTok.id)) === "approved" && (await statusOf(byMeta.id)) === "approved" && (await liveMails(byTikTok.email)) === 1 && (await liveMails(byMeta.email)) === 1);
+
+      // Someone who has both already when the profile is made (the identity check can be passed as a customer).
+      const both = await newPerson("gl6");
+      await passId(both);
+      await prove(both.id, "youtube", `gl6-${RUN}`);
+      await profiles.createHostProfile(both.id, { handle: `gl6_${RUN}`, country: "US", ...details("Check gl6"), ...consent });
+      check("someone who has both when the profile is made is live at once", (await statusOf(both.id)) === "approved" && (await page(`gl6_${RUN}`)).status === 200);
+
+      // A paused account: her identity result arrives while she is paused, and lifting the pause is then the last step.
+      const paused = await newHost("gl7");
+      await connectReads(paused.id, `gl7-${RUN}`);
+      await db.update(schema.user).set({ pausedAt: new Date(), pausedReason: "Made up for this check." }).where(eq(schema.user.id, paused.id));
+      await adultResult(paused);
+      check("not for a paused account: both steps are done, and the page stays hidden", (await statusOf(paused.id)) === "pending" && (await page(paused.handle)).status === 404 && (await liveMails(paused.email)) === 0);
+      const lifted = await R.liftPause({ adminId: host.id, userId: paused.id });
+      check("lifting the pause is then the last step, and makes it live", lifted && (await statusOf(paused.id)) === "approved" && (await page(paused.handle)).status === 200 && (await liveMails(paused.email)) === 1);
+
+      // A declined page and a suspended one stay so, whatever is proven afterwards: only staff bring those back.
+      const declined = await newHost("gl8");
+      await profiles.decideProfile({ userId: declined.id, decision: "declined", by: host.id, reason });
+      await adultResult(declined);
+      const forDeclined = await connectReads(declined.id, `gl8-${RUN}`);
+      await profiles.updateHostProfile(declined.id, details("Check gl8 again"));
+      const suspendedHost = await newHost("gl9");
+      // (Staff can suspend a page that is not live yet: decision 27.)
+      await profiles.decideProfile({ userId: suspendedHost.id, decision: "suspended", by: host.id, reason });
+      await adultResult(suspendedHost);
+      const forSuspended = await connectReads(suspendedHost.id, `gl9-${RUN}`);
+      check(
+        "not for a declined page, also after its host edits it, and not for a suspended one",
+        forDeclined === "confirmed" && (await statusOf(declined.id)) === "declined" && forSuspended === "confirmed" && (await statusOf(suspendedHost.id)) === "suspended" && (await page(declined.handle)).status === 404 && (await page(suspendedHost.handle)).status === 404 && (await liveMails(declined.email)) + (await liveMails(suspendedHost.email)) === 0,
+        `${await statusOf(declined.id)} ${await statusOf(suspendedHost.id)}`,
+      );
+      // Not while the account is paused: a page never goes live then, by itself or by staff. The pause is lifted first.
+      await db.update(schema.user).set({ pausedAt: new Date(), pausedReason: "Made up for this check." }).where(eq(schema.user.id, suspendedHost.id));
+      check("staff cannot approve a suspended page while its owner's account is paused, and are told to lift the pause first", (await refusedWith(approve(suspendedHost.id), "This account is paused. Lift the pause before approving its profile.")) && (await statusOf(suspendedHost.id)) === "suspended" && (await page(suspendedHost.handle)).status === 404);
+      await db.update(schema.user).set({ pausedAt: null, pausedReason: null }).where(eq(schema.user.id, suspendedHost.id));
+      await approve(suspendedHost.id);
+      check("staff's \"Approve\" still brings a suspended page back", (await statusOf(suspendedHost.id)) === "approved" && (await profileOf(suspendedHost.id)).decidedBy !== null);
+
+      // The last account that counts taken off hides the page, and a new one brings it back, unless staff suspended the waiting page.
+      const standsOn = async () => (await confirmedOf(idFirst.id)).find((a) => a.network === "youtube")!;
+      const only = await standsOn();
+      const off = await profiles.takeAccountOff({ id: only.id, nameKey: only.nameKey, by: host.id });
+      check("staff take off the one account her page stands on: the page is hidden, although the X account a person confirmed is still there", off.hidden && (await confirmedOf(idFirst.id)).map((a) => a.network).join() === "x" && (await statusOf(idFirst.id)) === "pending" && (await page(idFirst.handle)).status === 404);
+      const back = await connectReads(idFirst.id, `gl1b-${RUN}`);
+      check("a newly, automatically confirmed account brings it back by itself", back === "confirmed" && (await statusOf(idFirst.id)) === "approved" && (await page(idFirst.handle)).status === 200);
+      const again = await standsOn();
+      await profiles.takeAccountOff({ id: again.id, nameKey: again.nameKey, by: host.id });
+      await profiles.decideProfile({ userId: idFirst.id, decision: "suspended", by: host.id, reason });
+      const kept = await connectReads(idFirst.id, `gl1c-${RUN}`);
+      check("unless staff suspended the waiting page: then a newly confirmed account changes nothing", kept === "confirmed" && (await statusOf(idFirst.id)) === "suspended" && (await page(idFirst.handle)).status === 404);
+
+      // Which account is the heading: the one proven first, and signing in again with the same account keeps its day.
+      const mia = await newHost("gl10");
+      await adultResult(mia);
+      const firstDay = new Date(Date.now() - 3 * 86_400_000);
+      await profiles.confirmSocialByLogin({ userId: mia.id, network: "tiktok", accountId: `open-mia-${RUN}`, username: `mia.${RUN}`, now: firstDay });
+      await prove(mia.id, "youtube", `mia-yt-${RUN}`);
+      const headingOf = async () => {
+        const shown = await profiles.publicProfile(mia.handle);
+        return shown ? `${shown.socials[0]?.label} @${shown.socials[0]?.name}` : "no page";
+      };
+      const tiktokDay = async () => (await accountsOf(mia.id)).find((a) => a.network === "tiktok")!.confirmedAt!.getTime();
+      const before = await headingOf();
+      await profiles.confirmSocialByLogin({ userId: mia.id, network: "tiktok", accountId: `open-mia-${RUN}`, username: `mia.new.${RUN}` });
+      check("the account proven first is the heading, also after a later one is added", before === `TikTok @mia.${RUN}`, before);
+      check("signing in again with the same account (under a new name) keeps the day it was first proven, and the heading stays with it", (await tiktokDay()) === firstDay.getTime() && (await headingOf()) === `TikTok @mia.new.${RUN}`, await headingOf());
+      await profiles.confirmSocialByLogin({ userId: mia.id, network: "tiktok", accountId: `open-other-${RUN}`, username: `other.${RUN}` });
+      // An account a person on staff confirmed, and that she then proves by signing in, counts from the sign-in, not from the
+      // day staff read its bio: it must not take the heading from an account that was proven automatically before it.
+      await freshLimits();
+      const lia = await newHost("gl11");
+      await adultResult(lia);
+      await profiles.addSocialName(lia.id, "tiktok", `lia.${RUN}`);
+      const liaClaim = (await accountsOf(lia.id)).find((a) => a.network === "tiktok")!;
+      await profiles.markSocialNameReady(lia.id, liaClaim.id);
+      await profiles.confirmSocialName({ id: liaClaim.id, nameKey: liaClaim.nameKey, code: liaClaim.code, by: host.id });
+      const byHandDay = (await accountsOf(lia.id)).find((a) => a.network === "tiktok")!.confirmedAt!.getTime();
+      await connectReads(lia.id, `lia-yt-${RUN}`);
+      await profiles.confirmSocialByLogin({ userId: lia.id, network: "tiktok", accountId: `open-lia-${RUN}`, username: `lia.${RUN}`, now: new Date(Date.now() + 60 * 60_000) });
+      const liaTikTok = (await accountsOf(lia.id)).find((a) => a.network === "tiktok")!;
+      const liaShown = await profiles.publicProfile(lia.handle);
+      check("an account staff had confirmed, proven by signing in afterwards, counts from the sign-in: the account proven automatically before it keeps the heading", liaTikTok.confirmedBy === null && liaTikTok.confirmedAt!.getTime() > byHandDay && liaShown?.socials.map((one) => one.label).join() === "YouTube,TikTok", `${liaShown?.socials.map((one) => one.label).join()}`);
+      check("a different account on that network gets a new day, and the heading goes to the account that is now the first", (await tiktokDay()) > firstDay.getTime() && (await headingOf()) === `YouTube @mia-yt-${RUN}`, await headingOf());
+      const miaPage = await page(mia.handle);
+      check("her page lists the others below the heading, each as a confirmed account", miaPage.text.includes(`@other.${RUN}`) && miaPage.text.includes("account confirmed") && new RegExp(`data-host-heading[^>]*>\\s*<a [^>]*>YouTube @mia-yt-${RUN}</a>`).test(miaPage.text));
     }
 
     // ----------------------------------------------------------------------
@@ -1281,6 +1470,8 @@ async function main() {
       // The Host Agreement's line that applying to host writes (plans/46).
       await db.delete(schema.agreementAcceptances).where(inArray(schema.agreementAcceptances.userId, ids));
       await db.delete(schema.hostProfiles).where(inArray(schema.hostProfiles.userId, ids));
+      // What staff's steps wrote down in section 6f (an account taken off, a pause lifted): made by a test person, about a test person.
+      await db.delete(schema.adminActions).where(or(inArray(schema.adminActions.adminId, ids), inArray(schema.adminActions.targetUserId, ids)));
     }
     for (const id of ids) {
       await db.delete(schema.identityChecks).where(eq(schema.identityChecks.userId, id));

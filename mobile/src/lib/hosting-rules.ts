@@ -80,7 +80,7 @@ export function tickLanguage(chosen: readonly string[], code: string, most: numb
 /** The documents the app showed, as they go back with a tick: each one's name and version, and nothing else. */
 export const shownOf = (agreements: readonly AppAgreement[]) => agreements.map(({ name, version }) => ({ name, version }));
 
-/** What "Send for approval" sends. The tick decides whether any version goes along. */
+/** What "Create my host profile" sends. The tick decides whether any version goes along. */
 export function applyBody(form: ProfileForm, agreements: readonly AppAgreement[]): Record<string, unknown> {
   return { displayName: form.displayName, handle: form.handle, about: form.about, price: form.price, country: form.country, languages: form.languages, sellerKind: form.sellerKind ?? undefined, agreed: form.agreed, agreements: form.agreed ? shownOf(agreements) : [] };
 }

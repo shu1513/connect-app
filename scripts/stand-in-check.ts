@@ -743,7 +743,7 @@ async function main() {
       const last = await P.takeAccountOff({ id: tubeAgain.id, nameKey: tubeAgain.nameKey, by: admin.id });
       check('the last confirmed account: the page goes back to "pending", which hides it', last.hidden && (await accountsOf(host.id)).length === 0 && (await profileOf(host.id)).status === "pending" && (await P.publicProfile(handle)) === null);
       const lastMail = await emailsTo(host.email, "An account was taken off your Connect profile");
-      check("and the host is told that her page is not shown until an account is confirmed again", lastMail.length === 2 && lastMail.some((body) => body.includes("your page is not shown until an account is confirmed again")));
+      check("and the host is told that her page is not shown until an account is confirmed again", lastMail.length === 2 && lastMail.some((body) => body.includes("your page is not shown until such an account is confirmed again")));
       // An account that was only typed, never confirmed, is not staff's to take off.
       await P.addSocialName(host.id, "youtube", `si${RUN}tube`);
       const [typed] = await accountsOf(host.id);
@@ -862,6 +862,139 @@ async function main() {
       check("the same button, pressed again from the page as it is now, sets that one aside too", noticeOf(two.to).includes("The check can be taken again") && !(await I.identityState(twice.id)).passed && (await actionsOn(twice.id, "identity check set aside")) === 2, noticeOf(two.to).slice(0, 120));
       const none = await hostPerson("n11");
       check("for a host with no passed check, nothing is set aside", (await I.setIdentityAside({ userId: none.id, adminId: admin.id, checkId: randomUUID() })) === 0 && (await I.setIdentityAside({ userId: none.id, adminId: admin.id, checkId: checks[1].id })) === 0 && (await actionsOn(none.id, "identity check set aside")) === 0);
+    }
+
+    // ======================================================================
+    // Part 3 of the plan: staff's card shows the record, and no person approves a host page
+    // ======================================================================
+    // ----------------------------------------------------------------------
+    console.log("\n12. Staff's card: who paid the host, the customer's earlier reports, and only paid calls together");
+    {
+      const mia = await hostPerson("h12");
+      const otherHost = await hostPerson("o12");
+      const [lena, ben, cat, late, unpaid, longAgo] = [await person("a12"), await person("b12"), await person("c12"), await person("d12"), await person("e12"), await person("f12")];
+      /** A call the two were in. `charged`: written down as really paid for in our own record; otherwise its money is only on hold. */
+      const callWith = async (host: Person, cust: Person, charged: boolean) => {
+        const call = await pastCall(host, cust);
+        await pretendHeld(call);
+        if (charged) {
+          await db.update(schema.payments).set({ status: "charged", chargedCents: 4000, chargedAt: new Date(), chargeReason: "attendance", originalHostShareCents: 3800 }).where(eq(schema.payments.id, (await pay(call.id)).id));
+          fakeCharged.push((await pay(call.id)).id);
+        }
+        await bothThere(call);
+        return call;
+      };
+      // Mia was really paid by three people: Lena (twice), Ben and Cat.
+      await callWith(mia, lena, true);
+      await callWith(mia, lena, true);
+      const benPaid = await callWith(mia, ben, true);
+      await callWith(mia, cat, true);
+      // What does not count: a call cancelled late that was charged all the same (twice: by a fourth person, and by Lena),
+      // a call nobody paid for, and a paid call from more than 90 days ago.
+      for (const cust of [late, lena]) {
+        const cancelled = await callWith(mia, cust, true);
+        await db.update(schema.calls).set({ cancelledAt: new Date(cancelled.startsAt.getTime() - 5 * MIN), cancelledBy: "customer", cancelledLate: true }).where(eq(schema.calls.id, cancelled.id));
+      }
+      await pastCall(mia, unpaid);
+      await moveTo(await callWith(mia, longAgo, true), new Date(Date.now() - 100 * DAY));
+      // The calls the reports are made from: their money is only on hold, as a reported call's mostly is.
+      const lenaWithMia = await callWith(mia, lena, false);
+      const lenaWithOther = await callWith(otherHost, lena, false);
+      const catWithMia = await callWith(mia, cat, false);
+
+      const first = await report(lena, lenaWithMia.id);
+      const second = await report(lena, lenaWithOther.id);
+      const plain = await report(ben, benPaid.id, "other");
+      const recordOf = async (reference: number) => S.standInRecord(await reportOf(reference), new Date());
+      const one = await recordOf(first.reference);
+      const two = await recordOf(second.reference);
+      check("Mia was paid by three different people in the last 90 days: not by the one who cancelled late and was charged, not by the one who never paid, not by one from 100 days ago", one.paidBy === 3, String(one.paidBy));
+      check("Lena's first report of this kind has none before it; her second, about another host, has one before it, about one host", one.earlierReports === 0 && one.earlierHosts === 0 && two.earlierReports === 1 && two.earlierHosts === 1 && two.paidBy === 0, JSON.stringify([one, two]));
+
+      const reportsPage = (await send("/admin/reports", { jar: staffJar })).text;
+      const cardOf = (reference: number) => reportsPage.slice(reportsPage.indexOf(`id="R-${reference}"`)).split("</li>")[0];
+      const firstCard = words(cardOf(first.reference));
+      const secondCard = words(cardOf(second.reference));
+      check('staff\'s card of her report about Mia says "paid by 3 different people" and that she made no earlier report of this kind', firstCard.includes("Check h12 was paid by 3 different people in the last 90 days. This customer has made no earlier report of this kind."), firstCard.slice(0, 400));
+      check('the card of her second report, about another host, says "1 earlier report of this kind, about 1 host"', secondCard.includes("Check o12 was paid by 0 different people in the last 90 days. This customer has made 1 earlier report of this kind, about 1 host."), secondCard.slice(0, 400));
+      check("\"calls together\" counts only the paid ones: two for Lena and Mia (not the reported call, whose money waits, and not the one cancelled late), none for Lena and the other host", firstCard.includes("They have had 2 paid calls together.") && secondCard.includes("They have had 0 paid calls together."));
+      // The count beside it is of every other report about the host, whenever it was made: Ben's came after Lena's, so it is not called "earlier".
+      check('the card counts Ben\'s later report about Mia as "1 other report about this person", not as an earlier one', firstCard.includes("1 other report about this person.") && !/earlier reports? about this person/.test(words(reportsPage)));
+      const plainCard = cardOf(plain.reference);
+      check("a report with another reason shows neither sentence, and counts its paid calls together the same way", !plainCard.includes("data-stand-in-record") && !words(plainCard).includes("different people in the last 90 days") && !words(plainCard).includes("of this kind") && words(plainCard).includes("They have had 1 paid call together."), words(plainCard).slice(0, 300));
+      check("nothing on the card is decided, sorted or coloured by the numbers: it still has its two buttons, and Mia is not paused by one customer", firstCard.includes(STAND_IN_WORDS.buttonConfirmed) && firstCard.includes(STAND_IN_WORDS.buttonNotConfirmed) && (await userOf(mia.id)).pausedAt === null);
+      // The founder's rule stays as it is: two different customers pause the host at once, whatever the numbers are.
+      await report(cat, catWithMia.id);
+      check("the second customer still pauses Mia at once, although three people paid her", (await S.standInReporters(mia.id)) === 2 && (await userOf(mia.id)).pausedAt !== null && (await recordOf(first.reference)).paidBy === 3);
+      await closePretend();
+    }
+
+    // ----------------------------------------------------------------------
+    console.log("\n13. Staff's hosts page: no waiting list, what is missing, and \"Suspend\" for a page that is not live");
+    {
+      const host = await hostPerson("h13");
+      const handle = `si${RUN}h13`;
+      await db.insert(schema.identityChecks).values({ userId: host.id, stripeSessionId: `vs_standincheck_${RUN}_13`, status: "verified", adult: true, verifiedName: "Host Thirteen", checkedAt: new Date() });
+      const tube = await confirmedAccount(host.id, "youtube", `si${RUN}t13`);
+      const rowOf = async () => {
+        const html = (await send("/admin/people", { jar: staffJar })).text;
+        return { html, row: html.slice(html.indexOf(`data-host-row="${handle}"`)).split("</tr>")[0] };
+      };
+      const before13 = await rowOf();
+      check("the list of profiles waiting for approval is gone, with its sentence about checking the name and its \"Decline\" button", !/waiting for approval/i.test(words(before13.html)) && !words(before13.html).includes("do the name and the handle fit") && !before13.html.includes('value="declined"') && words(before13.html).includes("Nobody approves a host page."));
+      check("a live page is listed with \"Suspend\", and without \"Approve\"", words(before13.row).includes("Approved") && before13.row.includes('value="suspended"') && !before13.row.includes('value="approved"'));
+
+      // Staff take her last confirmed account off, through the page's own form.
+      const off = await press("/admin/people", [`name="id" value="${tube.id}"`], { sure: "on" }, staffJar);
+      check("staff are told that the page comes back by itself when such an account is confirmed, and to suspend it if it must stay down", noticeOf(off.to).includes("The page has no automatically confirmed account left, so it is hidden. It goes live again by itself as soon as an Instagram, YouTube or TikTok account is confirmed automatically: if it must stay down, suspend the page now.") && !/approval/.test(noticeOf(off.to)) && (await profileOf(host.id)).status === "pending", noticeOf(off.to));
+      const waiting = await rowOf();
+      check("the page that is not live says what is missing, and can be suspended", words(waiting.row).includes("Not live yet") && words(waiting.row).includes("Missing: no Instagram, YouTube or TikTok account is confirmed automatically. It goes live by itself when nothing is missing.") && waiting.row.includes('value="suspended"') && !waiting.row.includes('value="approved"'), words(waiting.row).slice(0, 300));
+
+      // An account a person on staff confirms by reading its bio (X always) is an extra: it is shown, and never makes a page
+      // go live (the founder, 30 November 2026). Pressed through staff's own form.
+      await P.addSocialName(host.id, "x", `s13${RUN}`);
+      const extra = (await accountsOf(host.id)).find((account) => account.network === "x")!;
+      await P.markSocialNameReady(host.id, extra.id);
+      const byHand = await press("/admin/people", [`name="id" value="${extra.id}"`, "The code is there: confirm"], { found: "yes" }, staffJar);
+      const withExtra = await rowOf();
+      check("an X account that staff confirm is confirmed and changes nothing else: the page stays hidden, and still says that an automatically confirmed account is missing", noticeOf(byHand.to) === "The account is confirmed. It is shown on the host's page whenever that page is public." && (await accountsOf(host.id)).some((account) => account.id === extra.id && account.confirmedAt !== null) && (await profileOf(host.id)).status === "pending" && words(withExtra.row).includes("Missing: no Instagram, YouTube or TikTok account is confirmed automatically."), noticeOf(byHand.to));
+      check("staff's page says so above the accounts to check", words(withExtra.html).includes("It never makes a page go live: for that the host needs an Instagram, YouTube or TikTok account that Connect confirmed by itself."));
+
+      // Whoever holds an account proves it again automatically (here: she signs in at TikTok), and the page is back with nobody approving it.
+      const proveAgain = async (name: string) => {
+        await P.confirmSocialByLogin({ userId: host.id, network: "tiktok", accountId: `open-${name}`, username: name });
+        return (await accountsOf(host.id)).find((account) => account.network === "tiktok")!;
+      };
+      const back = await proveAgain(`s13.${RUN}`);
+      check("a newly, automatically confirmed account brings the page back by itself", back.confirmedBy === null && (await profileOf(host.id)).status === "approved" && (await profileOf(host.id)).decidedBy === null && (await P.publicProfile(handle)) !== null, (await profileOf(host.id)).status);
+
+      // The same again, but this time staff suspend the page while it is not live: it stays down.
+      await press("/admin/people", [`name="id" value="${back.id}"`], { sure: "on" }, staffJar);
+      const suspended = await press("/admin/people", [`name="userId" value="${host.id}"`, 'value="suspended"'], { decision: "suspended", ruleKey: "impersonation", reasonNote: "Made up for this check." }, staffJar);
+      check("staff can suspend a page that is not live", noticeOf(suspended.to).startsWith("The profile is suspended and no longer public.") && (await profileOf(host.id)).status === "suspended", noticeOf(suspended.to));
+      const kept = await proveAgain(`s13b.${RUN}`);
+      const after13 = await rowOf();
+      check("then a newly confirmed account changes nothing: the page stays suspended, and only staff's \"Approve\" brings it back", kept.confirmedAt !== null && (await profileOf(host.id)).status === "suspended" && (await P.publicProfile(handle)) === null && after13.row.includes('value="approved"') && words(after13.row).includes("Identity confirmed. Name on the ID: Host Thirteen."), (await profileOf(host.id)).status);
+
+      // A page whose two steps are done on a paused account: the list says that the pause is what it waits for.
+      const pausedHost = await hostPerson("p13");
+      await db.insert(schema.identityChecks).values({ userId: pausedHost.id, stripeSessionId: `vs_standincheck_${RUN}_13p`, status: "verified", adult: true, verifiedName: "Host Paused", checkedAt: new Date() });
+      await confirmedAccount(pausedHost.id, "youtube", `si${RUN}p13`);
+      await db.update(schema.hostProfiles).set({ status: "pending" }).where(eq(schema.hostProfiles.userId, pausedHost.id));
+      await db.update(schema.user).set({ pausedAt: new Date(), pausedReason: "Made up for this check." }).where(eq(schema.user.id, pausedHost.id));
+      // A page with nothing missing that is still not live cannot come about through the app; staged here, to show that it would not be stuck.
+      const stuckHost = await hostPerson("s13");
+      await db.insert(schema.identityChecks).values({ userId: stuckHost.id, stripeSessionId: `vs_standincheck_${RUN}_13s`, status: "verified", adult: true, verifiedName: "Host Stuck", checkedAt: new Date() });
+      await confirmedAccount(stuckHost.id, "youtube", `si${RUN}s13`);
+      await db.update(schema.hostProfiles).set({ status: "pending" }).where(eq(schema.hostProfiles.userId, stuckHost.id));
+      const stuckPage = (await send("/admin/people", { jar: staffJar })).text;
+      const stuckRow = stuckPage.slice(stuckPage.indexOf(`data-host-row="si${RUN}s13"`)).split("</tr>")[0];
+      const unstuck = await press("/admin/people", [`name="userId" value="${stuckHost.id}"`, 'value="approved"'], { decision: "approved" }, staffJar);
+      check("a page with nothing missing that is still not live would not be stuck: staff are told, and \"Approve\" makes it live", words(stuckRow).includes('Nothing is missing, and it is still not live. Press "Approve" to make it live.') && words(stuckRow).includes("Identity confirmed. Name on the ID: Host Stuck.") && noticeOf(unstuck.to) === "The profile is approved and public." && (await profileOf(stuckHost.id)).status === "approved", noticeOf(unstuck.to));
+      const pausedPage = (await send("/admin/people", { jar: staffJar })).text;
+      const pausedRow = words(pausedPage.slice(pausedPage.indexOf(`data-host-row="si${RUN}p13"`)).split("</tr>")[0]);
+      const lifted = await R.liftPause({ adminId: admin.id, userId: pausedHost.id });
+      check("for a paused account with both steps done, the page says that the pause is what is missing, and lifting it makes the page live", pausedRow.includes("Missing: the account is paused. It goes live by itself when nothing is missing.") && lifted && (await profileOf(pausedHost.id)).status === "approved", pausedRow.slice(0, 300));
     }
   } catch (error) {
     // Said here, before the clean-up: an error of the clean-up must not hide what went wrong.

@@ -4,6 +4,7 @@ const ID = "157202f9-5fd5-49e8-a4b7-e80af19ab4e8";
 const summary = {
   kind: "ok",
   kept: null,
+  heading: { main: "Instagram @mayamakes", below: "Maya" },
   title: "Ask Maya for a call",
   startsAt: "2026-11-21T17:00:00.000Z",
   minutes: 30,
@@ -36,7 +37,7 @@ const booking = {
   minutes: 30,
   price: { label: "Price", words: "$40.00 at most" },
   hearBy: null,
-  card: { title: "Your card", words: "Nothing is held or charged now.", button: "Save card and send request", deadline: ["Enter your card by ", { time: "2026-11-20T14:48:03.800Z" }, "."], givenUp: "a", notSaved: "b", notConfirmed: "c", checkAgain: "Check again" },
+  card: { title: "Your card", words: "Nothing is held or charged now.", button: "Save card and send request", deadline: ["Enter your card by ", { time: "2026-11-20T14:48:03.800Z" }, "."], givenUp: "a", notSaved: "b", notConfirmed: "c", checkAgain: "Check again", heading: { main: "Instagram @mayamakes", below: "Maya" } },
   countdown: null,
   waitingWords: null,
   takeBack: null,
@@ -49,6 +50,7 @@ const booking = {
 /** What a customer reads before asking for a call right now: no time, no note, no cancelling rule to hand back. */
 const nowSummary = {
   kind: "now",
+  heading: { main: "Instagram @mayamakes", below: "Maya" },
   title: "Call Maya now",
   minutes: 15,
   price: "$20.00 at most ($20.00 per 15 minutes)",
@@ -97,6 +99,9 @@ describe("what a customer reads before asking", () => {
 describe("what a customer reads before asking for a call right now", () => {
   it("is taken when whole, paid or free", () => {
     expect(isBookSummary(nowSummary)).toBe(true);
+    // The host's heading comes with it, for a booked call and for a call now (plans/62-stand-in-hosts.md, decision 28).
+    expect(isBookSummary({ ...nowSummary, heading: undefined })).toBe(false);
+    expect(isBookSummary({ ...summary, heading: undefined })).toBe(false);
     expect(isBookSummary({ ...nowSummary, cardTerms: null, cardTermsVersion: null, button: "Ask now" })).toBe(true);
   });
   it("is not taken with a part missing, or with the box's words and their version apart", () => {
@@ -162,6 +167,10 @@ describe("a request's page", () => {
     expect(isBooking({ ...booking, id: "../start" })).toBe(false);
     expect(isBooking({ ...booking, card: { ...booking.card, deadline: "soon" } })).toBe(false);
     expect(isBooking({ ...booking, card: { title: "Your card" } })).toBe(false);
+    // The host's heading comes with the card step: her confirmed account, or nothing when her page shows none (plans/62-stand-in-hosts.md, decision 28).
+    expect(isBooking({ ...booking, card: { ...booking.card, heading: null } })).toBe(true);
+    expect(isBooking({ ...booking, card: { ...booking.card, heading: undefined } })).toBe(false);
+    expect(isBooking({ ...booking, card: { ...booking.card, heading: { main: "" } } })).toBe(false);
     expect(isBooking({ ...booking, refreshSeconds: 0 })).toBe(false);
     expect(isBooking({ ...booking, call: { id: "x" } })).toBe(false);
     expect(isBooking({ ...booking, price: "$40.00" })).toBe(false);

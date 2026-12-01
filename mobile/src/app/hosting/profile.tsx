@@ -105,8 +105,7 @@ export default function HostProfileScreen() {
     setSaid(null);
     const answer = await ask<AppHostingDone>(`/api/app/hosting/${applying ? "apply" : "profile"}`, { body: applying ? applyBody(typed, shown.agreements) : changeBody(typed) });
     if (answer.ok && typeof answer.data?.said === "string") {
-      // A profile's state decides what the rest of the app offers: someone who has just applied is a host from now
-      // on, and an approved host who changed her name waits for approval again.
+      // A profile's state decides what the rest of the app offers: someone who has just applied is a host from now on.
       void askOpening();
       setDone(answer.data.said);
     } else {
@@ -121,9 +120,9 @@ export default function HostProfileScreen() {
 
   const press = () =>
     applying
-      ? Alert.alert("Send for approval?", rules.forGood, [
+      ? Alert.alert("Create your host profile?", rules.forGood, [
           { text: "Not yet", style: "cancel" },
-          { text: "Send for approval", onPress: () => void send() },
+          { text: "Create my host profile", onPress: () => void send() },
         ])
       : void send();
 
@@ -145,7 +144,7 @@ export default function HostProfileScreen() {
         </>
       ) : (
         <Words soft>
-          Handle: @{page.profile?.handle} · Based in: {page.profile?.country}. Neither can be changed here; write to support if one is wrong.
+          Your Connect address: /h/{page.profile?.handle} · Based in: {page.profile?.country}. Neither can be changed here; write to support if one is wrong.
         </Words>
       )}
 
@@ -202,7 +201,7 @@ export default function HostProfileScreen() {
         </Card>
       ) : null}
 
-      <Button label={applying ? "Send for approval" : "Save profile"} busy={sending} disabled={Boolean(page.paused)} onPress={press} />
+      <Button label={applying ? "Create my host profile" : "Save profile"} busy={sending} disabled={Boolean(page.paused)} onPress={press} />
     </Page>
   );
 }

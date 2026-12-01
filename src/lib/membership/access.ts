@@ -20,7 +20,7 @@ export type HostForMember = {
   about: string;
   /** The regular price per 15 minutes, shown beside the member price. */
   pricePer15Cents: number;
-  /** False while the host's page is waiting to be approved again: it can be looked at, but nothing new can be booked. */
+  /** False while the host's page is not live (her last confirmed account was taken off, say): it can be looked at, but nothing new can be booked. */
   canBook: boolean;
   /** The host's cancelling rule, shown on her page. */
   freeCancelMinutes: number;

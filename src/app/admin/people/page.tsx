@@ -9,7 +9,7 @@ import { hostCountryName } from "@/lib/profiles/countries";
 import { languageNames } from "@/lib/profiles/languages";
 import { photosForAdmin } from "@/lib/profiles/photo";
 import { removalState, type RemovalState } from "@/lib/profiles/wiping";
-import { INSTAGRAM_PHOTO, INSTAGRAM_SIGN_IN, refusedBioChecks } from "@/lib/profiles/profiles";
+import { countsForLive, INSTAGRAM_PHOTO, INSTAGRAM_SIGN_IN, refusedBioChecks } from "@/lib/profiles/profiles";
 import { isNetwork, NETWORKS } from "@/lib/profiles/social";
 import { identityState } from "@/lib/safety/identity";
 import { requireAdmin } from "@/lib/session";
@@ -21,7 +21,7 @@ import { SitePage } from "@/components/site-page";
 export const metadata: Metadata = { title: "Hosts and accounts" };
 
 const STATUS_LABEL: Record<string, string> = {
-  pending: "Waiting for approval",
+  pending: "Not live yet",
   approved: "Approved",
   declined: "Declined",
   suspended: "Suspended",
@@ -39,7 +39,7 @@ export default async function AdminPeoplePage(props: PageProps<"/admin/people">)
 
   const [profiles, claims, closed] = await Promise.all([
     db
-      .select({ profile: schema.hostProfiles, email: schema.user.email, accountName: schema.user.name })
+      .select({ profile: schema.hostProfiles, email: schema.user.email, pausedAt: schema.user.pausedAt })
       .from(schema.hostProfiles)
       .innerJoin(schema.user, eq(schema.user.id, schema.hostProfiles.userId))
       .orderBy(desc(schema.hostProfiles.updatedAt)),
@@ -69,15 +69,13 @@ export default async function AdminPeoplePage(props: PageProps<"/admin/people">)
   for (const { profile } of profiles) identity.set(profile.userId, await identityState(profile.userId));
   // Automatic checks of a bio that failed because a network did not accept our own key or permission.
   const refused = await refusedBioChecks(new Date());
-  const waiting = profiles.filter((p) => p.profile.status === "pending");
-  const others = profiles.filter((p) => p.profile.status !== "pending");
   // The hosts the founder gave a higher top price than everyone's (plans/48).
   const raised = profiles.filter((p) => p.profile.topPricePer15Cents !== null);
-  // The confirmed accounts of each host: what the founder compares a waiting host's name and handle with, and what
-  // can be taken off a profile (plans/62-stand-in-hosts.md, part 2, decision 21).
+  // The confirmed accounts of each host: what a page needs to go live, and what can be taken off a profile
+  // (plans/62-stand-in-hosts.md, part 2, decision 21).
   const confirmed = profiles.length
     ? await db
-        .select({ id: schema.socialAccounts.id, userId: schema.socialAccounts.userId, network: schema.socialAccounts.network, nameKey: schema.socialAccounts.nameKey, url: schema.socialAccounts.url })
+        .select({ id: schema.socialAccounts.id, userId: schema.socialAccounts.userId, network: schema.socialAccounts.network, nameKey: schema.socialAccounts.nameKey, url: schema.socialAccounts.url, confirmedAt: schema.socialAccounts.confirmedAt, confirmedBy: schema.socialAccounts.confirmedBy })
         .from(schema.socialAccounts)
         .where(and(inArray(schema.socialAccounts.userId, profiles.map((p) => p.profile.userId)), isNotNull(schema.socialAccounts.confirmedAt)))
         .orderBy(schema.socialAccounts.network)
@@ -87,6 +85,17 @@ export default async function AdminPeoplePage(props: PageProps<"/admin/people">)
   // Everyone's photo, a customer's as a host's, the removed-and-reported ones too (plans/29, plans/35). The facts only; a
   // photo itself comes from its own address.
   const photos = await photosForAdmin();
+  // No person approves a page (plans/62-stand-in-hosts.md, decisions 24 and 27): a page that is not live yet goes live
+  // by itself, and this says what it still waits for. Nobody compares a name with anything.
+  const missingOf = (userId: string, paused: boolean): string[] => [
+    ...(identity.get(userId)?.passed ? [] : ["the identity check is not passed"]),
+    // Only an account confirmed automatically counts (decision 25): one that staff confirmed by reading its bio is an extra.
+    ...(confirmed.some((account) => account.userId === userId && countsForLive(account)) ? [] : ["no Instagram, YouTube or TikTok account is confirmed automatically"]),
+    ...(paused ? ["the account is paused"] : []),
+  ];
+  // A page with nothing missing that is still not live should not exist: each step makes it live in its own database
+  // step. If one ever does, staff's "Approve" is there for it, so that it is never stuck.
+  const stuck = (profile: { userId: string; status: string }, paused: boolean) => profile.status === "pending" && missingOf(profile.userId, paused).length === 0;
   const hostOf = (userId: string) => profiles.find((p) => p.profile.userId === userId)?.profile;
   const shownPhotos = photos.filter((photo) => !photo.lockedAt);
   const lockedPhotos = photos.filter((photo) => photo.lockedAt);
@@ -130,85 +139,12 @@ export default async function AdminPeoplePage(props: PageProps<"/admin/people">)
         ),
       )}
 
-      <h2 className="mt-8 text-lg font-semibold">Host profiles waiting for approval ({waiting.length})</h2>
+      <h2 className="mt-8 text-lg font-semibold">Social media accounts to check ({claims.length})</h2>
       <p className="mt-1 text-sm opacity-70">
-        A profile is not public until you approve it. Check that the person is not posing as someone else: do the name
-        and the handle fit the confirmed accounts?
-      </p>
-      {waiting.length === 0 ? (
-        <p className="mt-3 text-sm opacity-70">Nothing is waiting.</p>
-      ) : (
-        <ul className="mt-3 space-y-4">
-          {waiting.map(({ profile, email, accountName }) => (
-            <li key={profile.userId} className="rounded border border-neutral-400 p-4 text-sm">
-              <p className="font-medium">
-                {profile.displayName} <span className="opacity-70">@{profile.handle}</span>
-              </p>
-              <p className="mt-1 opacity-80">
-                Account: {accountName}, {email}. Based in: {hostCountryName(profile.country)}. Languages:{" "}
-                {languageNames(profile.languages).join(", ") || "none chosen"}.
-              </p>
-              <p className="mt-1">
-                {identity.get(profile.userId)?.passed
-                  ? `Identity confirmed. Name on the ID: ${identity.get(profile.userId)?.verifiedName ?? "(not given)"}.`
-                  : "Identity not confirmed yet: this profile cannot be approved until it is."}
-              </p>
-              <p className="mt-1">
-                {confirmed.some((account) => account.userId === profile.userId) ? (
-                  <>
-                    Confirmed accounts:{" "}
-                    {confirmed
-                      .filter((account) => account.userId === profile.userId)
-                      .map((account, index) => (
-                        <span key={account.id}>
-                          {index > 0 && ", "}
-                          <a href={account.url} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">
-                            {isNetwork(account.network) ? NETWORKS[account.network].label : account.network} @{account.nameKey}
-                          </a>
-                        </span>
-                      ))}
-                  </>
-                ) : (
-                  "No confirmed social media account yet: this profile cannot be approved until there is one."
-                )}
-              </p>
-              <p className="mt-1">
-                {profile.pricePer15Cents === 0 ? "Free calls" : `${formatMoney(profile.pricePer15Cents)} per 15 minutes`}
-              </p>
-              {profile.about && <p className="mt-1 whitespace-pre-line">{profile.about}</p>}
-              <form action={decideProfileAction} className="mt-3 flex flex-wrap items-end gap-3">
-                <input type="hidden" name="userId" value={profile.userId} />
-                <label className="block text-sm">
-                  To decline: the rule
-                  <select name="ruleKey" defaultValue="" className="mt-1 block rounded border border-neutral-400 bg-transparent px-2 py-1">
-                    <option value="">Choose a rule</option>
-                    {ruleOptions}
-                  </select>
-                </label>
-                <label className="block text-sm">
-                  What happened, in a sentence (the person is told this)
-                  <input name="reasonNote" maxLength={500} className="mt-1 block w-72 rounded border border-neutral-400 bg-transparent px-2 py-1" />
-                </label>
-                <input type="hidden" name="seenName" value={profile.displayName} />
-                <input type="hidden" name="seenAbout" value={profile.about} />
-                <input type="hidden" name="seenIdentity" value={identity.get(profile.userId)?.checkId ?? ""} />
-                <button type="submit" name="decision" value="approved" className={primary}>
-                  Approve
-                </button>
-                <button type="submit" name="decision" value="declined" className={button}>
-                  Decline
-                </button>
-              </form>
-            </li>
-          ))}
-        </ul>
-      )}
-
-      <h2 className="mt-10 text-lg font-semibold">Social media accounts to check ({claims.length})</h2>
-      <p className="mt-1 text-sm opacity-70">
-        Open the link, look for the code in that account&apos;s bio, and say whether it is there. Instagram and YouTube
-        accounts are normally confirmed by Connect itself. They come here only when their keys are not set up, or when
-        they were already waiting.
+        Open the link, look for the code in that account&apos;s bio, and say whether it is there. You only read a code: you do not judge the host, and no name is compared
+        with anything. An account you confirm here is shown on the host&apos;s page as an extra. It never makes a page go live: for that the host needs an Instagram, YouTube
+        or TikTok account that Connect confirmed by itself. Those are normally confirmed by Connect itself, and come here only when their keys or sign-in are not set up, or
+        when they were already waiting. X accounts always come here.
       </p>
       {claims.length === 0 ? (
         <p className="mt-3 text-sm opacity-70">Nothing is waiting.</p>
@@ -245,8 +181,14 @@ export default async function AdminPeoplePage(props: PageProps<"/admin/people">)
         </ul>
       )}
 
-      <h2 className="mt-10 text-lg font-semibold">All other host profiles ({others.length})</h2>
-      {others.length > 0 && (
+      <h2 className="mt-10 text-lg font-semibold">Host profiles ({profiles.length})</h2>
+      <p className="mt-1 text-sm opacity-70">
+        Nobody approves a host page. It goes live by itself once its owner has passed the identity check and one Instagram, YouTube or TikTok account is confirmed
+        automatically (by signing in, or by Connect reading the bio itself). A page that is not live
+        yet says what is missing. &quot;Suspend&quot; and &quot;Approve&quot; are for the rare case: suspend a page that must be down, or must stay down (a page whose last
+        account you took off comes back by itself when such an account is confirmed again); approve a page that was suspended or declined.
+      </p>
+      {profiles.length > 0 && (
         <div className="mt-2 overflow-x-auto">
           <table className="w-full text-left text-sm">
             <thead className="border-b border-neutral-400">
@@ -258,8 +200,8 @@ export default async function AdminPeoplePage(props: PageProps<"/admin/people">)
               </tr>
             </thead>
             <tbody>
-              {others.map(({ profile, email }) => (
-                <tr key={profile.userId} className="border-b border-neutral-300/40">
+              {profiles.map(({ profile, email, pausedAt }) => (
+                <tr key={profile.userId} className="border-b border-neutral-300/40" data-host-row={profile.handle}>
                   <td className="py-1.5 pr-3">
                     {profile.displayName} <span className="opacity-70">@{profile.handle}</span>
                   </td>
@@ -272,6 +214,13 @@ export default async function AdminPeoplePage(props: PageProps<"/admin/people">)
                   <td className="py-1.5 pr-3">
                     {STATUS_LABEL[profile.status] ?? profile.status}
                     {profile.hidden ? ", hidden by the host" : ""}
+                    {profile.status === "pending" && (
+                      <span className="block opacity-80" data-missing>
+                        {stuck(profile, pausedAt !== null)
+                          ? "Nothing is missing, and it is still not live. Press \"Approve\" to make it live."
+                          : `Missing: ${missingOf(profile.userId, pausedAt !== null).join("; ")}. It goes live by itself when nothing is missing.`}
+                      </span>
+                    )}
                   </td>
                   <td className="py-1.5">
                     <form action={decideProfileAction} className="space-y-1">
@@ -280,14 +229,15 @@ export default async function AdminPeoplePage(props: PageProps<"/admin/people">)
                 <input type="hidden" name="seenAbout" value={profile.about} />
                       {/* Whose ID an approval would stand on: shown, and sent back as shown (plans/62-stand-in-hosts.md, decision 22). */}
                       <input type="hidden" name="seenIdentity" value={identity.get(profile.userId)?.checkId ?? ""} />
-                      {profile.status !== "approved" && (
+                      {(profile.status === "declined" || profile.status === "suspended" || stuck(profile, pausedAt !== null)) && (
                         <p data-approve-identity>
                           {identity.get(profile.userId)?.passed
                             ? `Identity confirmed. Name on the ID: ${identity.get(profile.userId)?.verifiedName ?? "(not given)"}.`
                             : "Identity not confirmed: this profile cannot be approved until it is."}
                         </p>
                       )}
-                      {profile.status === "approved" && (
+                      {/* A page that is not live yet can be suspended too: one whose last account staff took off would otherwise come back by itself (decision 27). */}
+                      {(profile.status === "approved" || profile.status === "pending") && (
                         <>
                 <label className="block text-sm">
                   To suspend: the rule
@@ -302,12 +252,13 @@ export default async function AdminPeoplePage(props: PageProps<"/admin/people">)
                 </label>
                         </>
                       )}
-                      {profile.status === "approved" ? (
+                      {(profile.status === "approved" || profile.status === "pending") && (
                         <button type="submit" name="decision" value="suspended" className="underline underline-offset-2">
                           Suspend
                         </button>
-                      ) : (
-                        <button type="submit" name="decision" value="approved" className="underline underline-offset-2">
+                      )}
+                      {(profile.status === "declined" || profile.status === "suspended" || stuck(profile, pausedAt !== null)) && (
+                        <button type="submit" name="decision" value="approved" className="ml-3 underline underline-offset-2">
                           Approve
                         </button>
                       )}
@@ -323,8 +274,8 @@ export default async function AdminPeoplePage(props: PageProps<"/admin/people">)
       <h2 id="stand-in" className="mt-10 text-lg font-semibold">Confirmed accounts and identity checks ({proven.length})</h2>
       <p className="mt-1 text-sm opacity-70">
         For the rare case that a page is run by someone other than the person on its calls. &quot;Take this account off this profile&quot; deletes a confirmed account from a
-        page, with a photo taken from it, so that its real owner can confirm it; if it was the page&apos;s last confirmed account, the page is hidden. Nothing moves to another
-        host by itself. &quot;The ID check was done by someone else&quot; sets the passed check aside and suspends the page: its memberships and contributions end, its future
+        page, with a photo taken from it, so that its real owner can confirm it; if the page is left with no automatically confirmed account, it is hidden, and it comes back by
+        itself when one is confirmed again: suspend the page above if it must stay down. Nothing moves to another host by itself. &quot;The ID check was done by someone else&quot; sets the passed check aside and suspends the page: its memberships and contributions end, its future
         calls are cancelled at no charge, and the check can be taken again. Approve the page once the person customers see has passed it. The host is emailed each time.
       </p>
       {proven.length === 0 ? (

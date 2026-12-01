@@ -4,6 +4,7 @@ import { HostPhoto } from "@/components/host-photo";
 import { Rating } from "@/components/rating";
 import { languageNames } from "@/lib/profiles/languages";
 import { formatMoney } from "@/lib/payments/access";
+import { hostHeading } from "@/lib/profiles/host-page-words";
 import { searchHosts } from "@/lib/profiles/search";
 import { SEARCH, searchTerms } from "@/lib/profiles/search-rules";
 import { getUser } from "@/lib/session";
@@ -46,15 +47,22 @@ export default async function SearchPage(props: PageProps<"/search">) {
 
       {results.length > 0 && (
         <ul className="mt-8 space-y-4">
-          {results.map((host) => (
-            <li key={host.handle} className={`${warm.card} text-sm`}>
+          {results.map((host) => {
+            // The account proven first is the card's heading and leads to her Connect page; the typed name sits below it (plans/62-stand-in-hosts.md, decision 28).
+            const heading = hostHeading(host.displayName, host.socials[0]);
+            return (
+            <li key={host.handle} className={`${warm.card} text-sm`} data-found-host={host.handle}>
               <div className="flex items-center gap-3">
                 <HostPhoto photoId={host.photoId} name={host.displayName} small />
-                <p className="flex min-w-0 flex-wrap items-center gap-x-3 text-lg font-bold">
-                  <Link href={`/h/${host.handle}`} className="inline-flex min-h-11 items-center underline decoration-[#c2410c] underline-offset-4">
-                    {host.displayName}
-                  </Link>{" "}
-                  <span className="text-sm font-normal text-[#57534e]">@{host.handle}</span>
+                <p className="min-w-0 text-lg font-bold">
+                  <Link href={`/h/${host.handle}`} className="inline-flex min-h-11 items-center underline decoration-[#c2410c] underline-offset-4" data-host-heading>
+                    {heading.main}
+                  </Link>
+                  {heading.below && (
+                    <span className="block text-sm font-normal text-[#57534e]" data-host-typed-name>
+                      {heading.below}
+                    </span>
+                  )}
                 </p>
               </div>
               <p className="mt-1">
@@ -68,7 +76,8 @@ export default async function SearchPage(props: PageProps<"/search">) {
               )}
               {host.about && <p className="mt-3 text-[#57534e]">{host.about}</p>}
             </li>
-          ))}
+            );
+          })}
         </ul>
       )}
       {results.length === SEARCH.results && <p className="mt-4 text-sm opacity-70">Showing the {SEARCH.results} best matches. Type more to narrow it down.</p>}

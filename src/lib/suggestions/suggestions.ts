@@ -10,11 +10,13 @@
  * version of the framework may draw a page ahead of time, so a page that wrote while it was drawn
  * would write for looks that never happened.
  */
-import { and, eq, gt, gte, inArray, isNull, lt, or, sql, type SQL } from "drizzle-orm";
+import { and, eq, gt, gte, inArray, isNotNull, isNull, lt, or, sql, type SQL } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { instantOffer, offerOf, openTimes } from "@/lib/booking/bookings";
 import { isAvailableNow } from "@/lib/booking/now-rules";
 import { photosOf } from "@/lib/profiles/photo";
+import { FIRST_PROVEN } from "@/lib/profiles/profiles";
+import { isNetwork, NETWORKS } from "@/lib/profiles/social";
 import { averagesFor } from "@/lib/ratings/ratings";
 import type { ShownAverage } from "@/lib/ratings/rules";
 import { hasOpenTime, inPlaces, mostPointsFirst, type OpenTime, openPoints, peoplePoints, ratingPoints, rests, shortlist, type Sighting, SUGGEST, suggestionDay } from "./rules";
@@ -210,7 +212,22 @@ export type SuggestedHost = Candidate & {
   rating: ShownAverage | null;
   photoId: string | null;
   open: OpenTime;
+  /** The confirmed account she proved first: the card's heading (plans/62-stand-in-hosts.md, decision 28). Null when she has none. */
+  firstAccount: { label: string; name: string } | null;
 };
+
+/** For each of these hosts, the confirmed account proven first. One question for all of them. */
+async function firstAccountsOf(hostIds: string[]): Promise<Map<string, { label: string; name: string }>> {
+  if (hostIds.length === 0) return new Map();
+  const rows = await db
+    .select({ userId: schema.socialAccounts.userId, network: schema.socialAccounts.network, nameKey: schema.socialAccounts.nameKey })
+    .from(schema.socialAccounts)
+    .where(and(inArray(schema.socialAccounts.userId, hostIds), isNotNull(schema.socialAccounts.confirmedAt)))
+    .orderBy(...FIRST_PROVEN);
+  const first = new Map<string, { label: string; name: string }>();
+  for (const row of rows) if (!first.has(row.userId) && isNetwork(row.network)) first.set(row.userId, { label: NETWORKS[row.network].label, name: row.nameKey });
+  return first;
+}
 
 /**
  * What the home page shows: whether today's suggestions have been made, and today's hosts who
@@ -232,11 +249,11 @@ export async function todaysSuggestions(viewerId: string, now: Date): Promise<{ 
   const opens = await openTimesOf(still.map((host) => host.hostId), now);
   const fit = still.filter((host) => hasOpenTime(opens.get(host.hostId)!));
   const ids = fit.map((host) => host.hostId);
-  const [ratings, photos] = await Promise.all([averagesFor(ids, "host", now), photosOf(ids)]);
+  const [ratings, photos, firstAccounts] = await Promise.all([averagesFor(ids, "host", now), photosOf(ids), firstAccountsOf(ids)]);
   const byHost = new Map(fit.map((host) => [host.hostId, host]));
   const hosts = shows.flatMap((show) => {
     const host = byHost.get(show.hostId);
-    return host ? [{ ...host, place: show.place, seen: show.seenAt !== null, rating: ratings.get(host.hostId) ?? null, photoId: photos.get(host.hostId) ?? null, open: opens.get(host.hostId)! }] : [];
+    return host ? [{ ...host, place: show.place, seen: show.seenAt !== null, rating: ratings.get(host.hostId) ?? null, photoId: photos.get(host.hostId) ?? null, open: opens.get(host.hostId)!, firstAccount: firstAccounts.get(host.hostId) ?? null }] : [];
   });
   return { day, made: true, hosts };
 }

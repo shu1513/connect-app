@@ -12,7 +12,7 @@
  */
 import "server-only";
 import { bookingFor } from "@/lib/booking/bookings";
-import { publicProfile } from "@/lib/profiles/profiles";
+import { publicProfile, type PublicProfile } from "@/lib/profiles/profiles";
 import { hostForMemberByHandle, membershipFor } from "./access";
 import { bookAsMember, type MemberBookingResult } from "./book";
 import { payNow } from "./charge";
@@ -111,7 +111,7 @@ export async function declineOffer(input: { membership: Mine; memberId: string; 
  * The host a member's booking names by her handle: her page as anyone may open it, or, when it is
  * hidden, as a member reaches it through the membership's own access rules. Null for everyone else.
  */
-export async function hostToBookAsMember(memberId: string, handle: string): Promise<{ userId: string; handle: string; displayName: string } | null> {
+export async function hostToBookAsMember(memberId: string, handle: string): Promise<{ userId: string; handle: string; displayName: string; /** Only on a page that is open to everyone: a hidden page shows none of her accounts. */ socials?: PublicProfile["socials"] } | null> {
   return (await publicProfile(handle)) ?? (await hostForMemberByHandle(memberId, handle));
 }
 

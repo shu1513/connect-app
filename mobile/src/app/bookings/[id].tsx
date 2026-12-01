@@ -14,6 +14,7 @@ import { blockSent } from "@/lib/requests-fresh";
 import { WriteTo } from "@/messages/write-to";
 import { Asker, askBeforeAccepting } from "@/requests/asker";
 import { NoteBox } from "@/requests/note-box";
+import { BookingHeading } from "@/hosts/heading";
 import { BackLink, Button, Card, Heading, Loading, Notice, Page, Problem, TextLink, Words } from "@/ui/pieces";
 import { Sentence } from "@/ui/sentence";
 import { type, useColors } from "@/ui/theme";
@@ -412,6 +413,8 @@ function OneRequest({ id }: { id: string }) {
 
       {host ? null : page.card ? (
         <Card>
+          {/* Saving the card sends the request, or books a kept time at once: her confirmed account is shown here too (plans/62-stand-in-hosts.md, decision 28). */}
+          {page.card.heading ? <BookingHeading heading={page.card.heading} /> : null}
           <Heading>{page.card.title}</Heading>
           <Words soft>{page.card.words}</Words>
           <Sentence parts={page.card.deadline} soft />

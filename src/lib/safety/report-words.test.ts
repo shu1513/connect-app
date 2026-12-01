@@ -127,3 +127,17 @@ describe("what the founder's list says when the two reported each other", () => 
     expect(reportedBackWords({ count: 2, same: null }, names)).toContain("2 reports about Cory");
   });
 });
+
+describe("the two plain facts on staff's card of \"Someone else took my call\" (plans/62-stand-in-hosts.md, decision 28b)", () => {
+  it("how many different people paid the host in the last 90 days", () => {
+    expect(STAND_IN_WORDS.recordPaidBy("Mia", 14)).toBe("Mia was paid by 14 different people in the last 90 days.");
+    expect(STAND_IN_WORDS.recordPaidBy("Mia", 1)).toBe("Mia was paid by 1 different person in the last 90 days.");
+    expect(STAND_IN_WORDS.recordPaidBy("Mia", 0)).toBe("Mia was paid by 0 different people in the last 90 days.");
+  });
+  it("the customer's earlier reports of this kind, and about how many hosts", () => {
+    expect(STAND_IN_WORDS.recordEarlier(2, 2)).toBe("This customer has made 2 earlier reports of this kind, about 2 hosts.");
+    expect(STAND_IN_WORDS.recordEarlier(1, 1)).toBe("This customer has made 1 earlier report of this kind, about 1 host.");
+    expect(STAND_IN_WORDS.recordEarlier(3, 1)).toBe("This customer has made 3 earlier reports of this kind, about 1 host.");
+    expect(STAND_IN_WORDS.recordEarlier(0, 0)).toBe("This customer has made no earlier report of this kind.");
+  });
+});

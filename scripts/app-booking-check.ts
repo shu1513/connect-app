@@ -243,7 +243,7 @@ async function main() {
       const free = await summary(maya.handle, slot, cust.jar);
       const f = free.body?.kind === "ok" ? free.body : null;
       check("with a confirmed ID, the summary of a free call", free.reply.status === 200 && f !== null && f.title === `Ask ${maya.displayName} for a call` && f.price === "Free" && f.startsAt === slot && f.minutes === 30, JSON.stringify(free.body).slice(0, 200));
-      check("it has exactly the parts the app knows, and no account id", keys(f) === "button,cardTerms,cardTermsVersion,hostTime,idLine,kept,kind,minutes,note,points,pointsTitle,price,requestKey,seen,seller,startsAt,title,what" && !free.reply.text.includes(maya.id), keys(f));
+      check("it has exactly the parts the app knows, and no account id", keys(f) === "button,cardTerms,cardTermsVersion,heading,hostTime,idLine,kept,kind,minutes,note,points,pointsTitle,price,requestKey,seen,seller,startsAt,title,what" && !free.reply.text.includes(maya.id), keys(f));
       // Whether she offers calls as a business or as a private person: her own statement, and nothing until she has made it (plans/46, decision 10).
       const sellerOf = async () => {
         const again = await summary(maya.handle, slot, cust.jar);
@@ -283,6 +283,25 @@ async function main() {
       // The website's own page for the same time says the same.
       const web = await asBrowser(`/h/${noor.handle}/book?length=30&start=${encodeURIComponent(paidSlot)}`, { jar: cust.jar });
       check("the website's page for the same time says the same sentences", web.status === 200 && web.text.includes(CARD_TERMS("$40.00")) && web.text.includes(`Ask ${noor.displayName} for a call`) && web.text.includes("$40.00 at most ($20.00 per 15 minutes)") && web.text.includes("This is a request, not a reservation."), `${web.status}`);
+
+      // plans/62-stand-in-hosts.md, decision 28: the host's heading at the top of the summary, so that two hosts who typed
+      // the very same name can still be told apart at the last step. The sentences keep the typed name.
+      check("a host with no confirmed account: the heading is the name she typed, with nothing below it", f?.heading.main === maya.displayName && f.heading.below === null, JSON.stringify(f?.heading));
+      {
+        const twin = await asHost(await person("twin"), "twin", noor.displayName, { price: 2000, freeCancel: 60 });
+        const proven = (userId: string, network: string, nameKey: string, confirmedAt: Date) => ({ userId, network, nameTyped: nameKey, nameKey, url: `https://example.test/${network}/${nameKey}`, code: "check", codeExpiresAt: new Date(Date.now() + 86_400_000), claimedAt: confirmedAt, confirmedAt });
+        const at = new Date();
+        await db.insert(schema.socialAccounts).values([proven(noor.id, "youtube", `abnoor${RUN}`, at), proven(noor.id, "tiktok", `abnoorlater${RUN}`, new Date(at.getTime() + 60_000)), proven(twin.id, "instagram", `abtwin${RUN}`, at)]);
+        const one = await summary(noor.handle, paidSlot, cust.jar);
+        const other = await summary(twin.handle, (await openTimes(twin.handle, cust.jar))[6], cust.jar);
+        const a = one.body?.kind === "ok" ? one.body : null;
+        const b = other.body?.kind === "ok" ? other.body : null;
+        check("two hosts who typed the same name: the same title, and told apart by the heading, each her own confirmed account (the one proven first) with the typed name below", a !== null && b !== null && a.title === b.title && a.heading.main === `YouTube @abnoor${RUN}` && b.heading.main === `Instagram @abtwin${RUN}` && a.heading.below === noor.displayName && b.heading.below === noor.displayName, JSON.stringify([a?.heading, b?.heading]));
+        const webAgain = await asBrowser(`/h/${noor.handle}/book?length=30&start=${encodeURIComponent(paidSlot)}`, { jar: cust.jar });
+        check("the website's page for the same time shows the same heading at its top, above the title, which keeps the typed name", new RegExp(`data-host-heading[^>]*><span[^>]*>YouTube @abnoor${RUN}</span><span[^>]*>${noor.displayName}</span>[\\s\\S]*<h1[^>]*>Ask ${noor.displayName} for a call`).test(webAgain.text) && !webAgain.text.includes(`@${noor.handle}`), String(webAgain.status));
+        await db.update(schema.hostProfiles).set({ status: "suspended" }).where(eq(schema.hostProfiles.userId, twin.id));
+        await db.delete(schema.socialAccounts).where(inArray(schema.socialAccounts.userId, [noor.id, twin.id]));
+      }
 
       const gone = await summary(maya.handle, new Date(new Date(slot).getTime() + 7 * MINUTE).toISOString(), cust.jar);
       check("a time that is not open is said to be gone", gone.body?.kind === "gone" && gone.body.title === "That time is no longer open" && keys(gone.body) === "button,kind,title");
@@ -565,8 +584,20 @@ async function main() {
       check("the tick is recorded with the wording's version, and Stripe's step is made", made1?.cardConsentVersion === CARD_CONSENT_VERSION && made1.cardConsentAt !== null && Boolean(made1.stripeSetupIntentId));
       check("nobody's time is taken yet, and no email has gone", !(await busyOf(second.id)).some((b) => b.bookingId === id) && (await emailsTo(second.email, `Your request to ${noor.displayName} was sent`)) === 0);
       const page = (await requestPage(id, second.jar)).body;
-      check("its page shows the card step, with the website's words and by when", page?.stage === "card" && page.stageWords === "Almost there: enter your card to send the request." && page.card?.title === "Your card" && page.card.words.startsWith("Nothing is held or charged now.") && page.card.button === "Save card and send request" && page.card.deadline.some((part) => typeof part === "object" && "time" in part && part.time === new Date(made1.createdAt.getTime() + LIMITS.cardStepMinutes * MINUTE).toISOString()) && keys(page.card) === "button,checkAgain,deadline,givenUp,notConfirmed,notSaved,title,words" && page.card.checkAgain === "Check again" && page.refreshSeconds === 30 && page.takeBack === null && page.takeBackSure === null && page.hearBy === null, keys(page?.card));
+      check("its page shows the card step, with the website's words and by when", page?.stage === "card" && page.stageWords === "Almost there: enter your card to send the request." && page.card?.title === "Your card" && page.card.words.startsWith("Nothing is held or charged now.") && page.card.button === "Save card and send request" && page.card.deadline.some((part) => typeof part === "object" && "time" in part && part.time === new Date(made1.createdAt.getTime() + LIMITS.cardStepMinutes * MINUTE).toISOString()) && keys(page.card) === "button,checkAgain,deadline,givenUp,heading,notConfirmed,notSaved,title,words" && page.card.checkAgain === "Check again" && page.refreshSeconds === 30 && page.takeBack === null && page.takeBackSure === null && page.hearBy === null, keys(page?.card));
       check("a request that was not sent yet offers no report", page?.report === null);
+      // plans/62-stand-in-hosts.md, decision 28: saving the card is what sends the request (or books a kept time), so the
+      // host's confirmed account is shown at this step too, on the phone and on the website.
+      check("with no confirmed account to show, the card step carries no heading", page?.card?.heading === null);
+      await db.insert(schema.socialAccounts).values({ userId: noor.id, network: "youtube", nameTyped: `abcard${RUN}`, nameKey: `abcard${RUN}`, url: `https://example.test/youtube/abcard${RUN}`, code: "check", codeExpiresAt: new Date(Date.now() + 86_400_000), claimedAt: new Date(), confirmedAt: new Date() });
+      const headedCard = (await requestPage(id, second.jar)).body?.card?.heading;
+      const webCard = (await asBrowser(`/bookings/${id}`, { jar: second.jar })).text;
+      await db.update(schema.hostProfiles).set({ hidden: true }).where(eq(schema.hostProfiles.userId, noor.id));
+      const hiddenCard = (await requestPage(id, second.jar)).body?.card;
+      await db.update(schema.hostProfiles).set({ hidden: false }).where(eq(schema.hostProfiles.userId, noor.id));
+      await db.delete(schema.socialAccounts).where(eq(schema.socialAccounts.userId, noor.id));
+      check("with one, the card step shows her confirmed account with the typed name below it, in the app and on the website's page", headedCard?.main === `YouTube @abcard${RUN}` && headedCard.below === noor.displayName && new RegExp(`data-host-heading[^>]*><span[^>]*>YouTube @abcard${RUN}</span><span[^>]*>${noor.displayName}</span>`).test(webCard), JSON.stringify(headedCard));
+      check("and none while her page is hidden from the public", hiddenCard !== null && hiddenCard !== undefined && hiddenCard.heading === null, JSON.stringify(hiddenCard?.heading));
       check("the price line says the most it can cost", page?.price.words === "$40.00 at most");
 
       const card = await step(id, "card", second.jar);
@@ -1095,6 +1126,7 @@ async function main() {
     await db.delete(schema.weeklyHours).where(inArray(schema.weeklyHours.hostId, ids));
     await db.delete(schema.hostCalendars).where(inArray(schema.hostCalendars.userId, ids));
     await db.delete(schema.hostSettings).where(inArray(schema.hostSettings.userId, ids));
+    await db.delete(schema.socialAccounts).where(inArray(schema.socialAccounts.userId, ids));
     await db.delete(schema.hostProfiles).where(inArray(schema.hostProfiles.userId, ids));
     await db.delete(schema.emailOutbox).where(like(schema.emailOutbox.to, `appbook-${RUN}-%`));
     await db.delete(schema.user).where(inArray(schema.user.id, ids));

@@ -7,6 +7,8 @@ import { gatherNowPage } from "@/lib/booking/now-page";
 import { NOW_WORDS, nowCardTermsWords, nowPoints } from "@/lib/booking/now-words";
 import { readNotice } from "@/lib/notice";
 import { formatMoney } from "@/lib/payments/access";
+import { BookingHeading } from "@/components/host-heading";
+import { hostHeading } from "@/lib/profiles/host-page-words";
 import { publicProfile } from "@/lib/profiles/profiles";
 import { SellerLine } from "@/components/seller-line";
 import { ConfirmIdFirst } from "@/components/confirm-id-first";
@@ -68,6 +70,7 @@ export default async function CallNowPage(props: PageProps<"/h/[handle]/now">) {
           ← Back
         </Link>
       </p>
+      <BookingHeading heading={hostHeading(profile.displayName, profile.socials[0])} />
       <h1 className="mt-4 text-2xl font-semibold">{NOW_WORDS.callTitle(profile.displayName)}</h1>
 
       {problem && (

@@ -599,6 +599,30 @@ async function main() {
       check(`with six hosts, ${SUGGEST.shown} are shown and the other ${SUGGEST.places - SUGGEST.shown} are behind "Show more"`, count(fullSection) === SUGGEST.places && count(behind) === SUGGEST.places - SUGGEST.shown && words(behind).includes(`Show ${SUGGEST.places - SUGGEST.shown} more`), `${count(fullSection)} in all, ${count(behind)} behind`);
       // What only a browser does (the closed part's cards not being counted as seen, their being counted once it is opened, a press being sent) is tried by hand.
       check('"Show more" starts closed', /^<details(?![^>]*\sopen)[^>]*>/.test(behind), behind.slice(0, 80));
+
+      // plans/62-stand-in-hosts.md, decision 28: a card's heading is the host's confirmed account (the one proven first),
+      // with the name she typed below it. Two hosts who typed the very same name are told apart by it.
+      const twinName = `Twin Host ${RUN}`;
+      await db.update(schema.hostProfiles).set({ displayName: twinName }).where(inArray(schema.hostProfiles.userId, [extra[0].id, extra[1].id]));
+      const proven = (userId: string, network: string, nameKey: string, confirmedAt: Date) => ({ userId, network, nameTyped: nameKey, nameKey, url: `https://example.test/${network}/${nameKey}`, code: "check", codeExpiresAt: new Date(Date.now() + DAY), claimedAt: confirmedAt, confirmedAt });
+      await db.insert(schema.socialAccounts).values([
+        proven(extra[0].id, "youtube", `sgx1${RUN}`, now),
+        proven(extra[1].id, "instagram", `sgx2${RUN}`, now),
+        // David proved YouTube first and TikTok later; and he only claimed an X account.
+        proven(david.id, "tiktok", `sgdavidlater${RUN}`, new Date(now.getTime() + 60_000)),
+        proven(david.id, "youtube", `sgdavid${RUN}`, now),
+        { ...proven(david.id, "x", `sgdx${RUN}`, now), confirmedAt: null },
+      ]);
+      const withHeadings = (await send("/", { jar: login.jar })).text.replace(/<script[\s\S]*?<\/script>/g, " ");
+      const cardOf = (handle: string) => withHeadings.match(new RegExp(`<li[^>]*data-suggested-host="${handle}"[\\s\\S]*?</li>`))?.[0] ?? "";
+      const headingOf = (handle: string) => cardOf(handle).match(/data-host-heading[^>]*>([^<]*)</)?.[1] ?? "";
+      const belowOf = (handle: string) => cardOf(handle).match(/data-host-typed-name[^>]*>([^<]*)</)?.[1] ?? null;
+      check("two hosts who typed the same name are told apart: each card's big line is her own confirmed account, with the typed name below it", headingOf(extra[0].handle) === `YouTube @sgx1${RUN}` && headingOf(extra[1].handle) === `Instagram @sgx2${RUN}` && belowOf(extra[0].handle) === twinName && belowOf(extra[1].handle) === twinName, `${headingOf(extra[0].handle)} | ${headingOf(extra[1].handle)}`);
+      check("with several confirmed accounts the one proven first is the heading, and one that was only claimed never is", headingOf(david.handle) === `YouTube @sgdavid${RUN}` && belowOf(david.handle) === david.displayName && !withHeadings.includes(`sgdx${RUN}`), headingOf(david.handle));
+      check("a host with no confirmed account keeps the name she typed as the big line, with nothing below it", headingOf(frank.handle) === frank.displayName && belowOf(frank.handle) === null, headingOf(frank.handle));
+      check("the heading still leads to her Connect page, and no card shows a Connect handle as \"@handle\"", new RegExp(`href="/h/${extra[0].handle}"[^>]*>\\s*<span data-host-heading`).test(cardOf(extra[0].handle)) && ![...trio, ...extra].some((h) => withHeadings.includes(`@${h.handle}`)));
+      const read = await S.todaysSuggestions(row.id, new Date());
+      check("the same goes to whoever draws the row: each host with the account proven first, or none", read.hosts.find((h) => h.hostId === david.id)?.firstAccount?.name === `sgdavid${RUN}` && read.hosts.find((h) => h.hostId === frank.id)?.firstAccount === null && read.hosts.find((h) => h.hostId === extra[1].id)?.firstAccount?.label === "Instagram");
       check("the first three are places 1, 2 and 3", [...fullSection.replace(behind, "").matchAll(/data-suggested-place="(\d)"/g)].map((m) => m[1]).join() === "1,2,3");
 
       await db.update(schema.user).set({ pausedAt: now }).where(eq(schema.user.id, row.id));
@@ -619,6 +643,7 @@ async function main() {
     await db.delete(schema.calls).where(inArray(schema.calls.id, callIds));
     await db.delete(schema.weeklyHours).where(inArray(schema.weeklyHours.hostId, ids));
     await db.delete(schema.hostCalendars).where(inArray(schema.hostCalendars.userId, ids));
+    await db.delete(schema.socialAccounts).where(inArray(schema.socialAccounts.userId, ids));
     await db.delete(schema.hostProfiles).where(inArray(schema.hostProfiles.userId, ids));
     await db.delete(schema.emailOutbox).where(like(schema.emailOutbox.to, `suggestcheck-${RUN}-%`));
     await removeTestsOf(ids);

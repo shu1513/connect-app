@@ -1,17 +1,18 @@
 import type { AppHostPage, AppSearch } from "../../../src/lib/app-door/types";
-import { byDay, isHostPage, isSearch } from "./host-rules";
+import { byDay, isHeading, isHostPage, isSearch } from "./host-rules";
 
 const found: AppSearch = {
   typed: "maya",
   searched: true,
   hint: null,
-  hosts: [{ handle: "maya", name: "Maya Makes", about: "I make things.", price: "$25.00 per 15 minutes", languages: ["English"], socials: [{ label: "Instagram", name: "mayamakes" }], rating: { average: 4.8, count: 21 }, photoId: null }],
+  hosts: [{ handle: "maya", name: "Maya Makes", heading: { main: "Instagram @mayamakes", below: "Maya Makes" }, about: "I make things.", price: "$25.00 per 15 minutes", languages: ["English"], socials: [{ label: "Instagram", name: "mayamakes" }], rating: { average: 4.8, count: 21 }, photoId: null }],
   more: null,
 };
 
 const page: AppHostPage = {
   handle: "maya",
   name: "Maya Makes",
+  heading: { main: "Instagram @mayamakes", below: "Maya Makes", url: "https://instagram.com/mayamakes" },
   about: "I make things.",
   photoId: null,
   languages: ["English"],
@@ -95,5 +96,22 @@ describe("open times, by the phone's own days", () => {
 
   it("is empty for no times", () => {
     expect(byDay([], "UTC")).toEqual([]);
+  });
+});
+
+describe("a host's heading (plans/62-stand-in-hosts.md, decision 28)", () => {
+  it("is the confirmed account with the typed name below it, or the typed name alone", () => {
+    expect(isHeading({ main: "YouTube @miacooks", below: "Mia" })).toBe(true);
+    // A page hidden from the public, opened by a member: none of her accounts is shown.
+    expect(isHeading({ main: "Mia", below: null })).toBe(true);
+    expect(isHeading({ main: "", below: null })).toBe(false);
+    expect(isHeading({ below: "Mia" })).toBe(false);
+    expect(isHeading(null)).toBe(false);
+  });
+  it("an answer without it is not taken, for search and for a host's page", () => {
+    expect(isSearch({ ...found, hosts: [{ ...found.hosts[0], heading: undefined }] })).toBe(false);
+    expect(isHostPage({ ...page, heading: undefined })).toBe(false);
+    expect(isHostPage({ ...page, heading: { main: "Maya Makes", below: null, url: null } })).toBe(true);
+    expect(isHostPage({ ...page, heading: { main: "Maya Makes", below: null } })).toBe(false);
   });
 });

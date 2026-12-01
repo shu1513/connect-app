@@ -13,7 +13,7 @@ import { AUTO_PAUSE } from "@/lib/safety/auto-pause-rules";
 import { REPORT_PICTURE_DAYS, reportsWithPicture } from "@/lib/safety/report-picture";
 import { reportedBackWords } from "@/lib/safety/report-words";
 import { openReports, REPORT_REASONS } from "@/lib/safety/reports";
-import { standInCard, standInCompare } from "@/lib/safety/stand-in";
+import { standInCard, standInCompare, standInRecord } from "@/lib/safety/stand-in";
 import { STAND_IN, STAND_IN_WORDS } from "@/lib/safety/stand-in-words";
 import { switches } from "@/lib/safety/switches";
 import { RULES } from "@/lib/terms";
@@ -65,6 +65,9 @@ export default async function AdminReportsPage(props: PageProps<"/admin/reports"
   // have one), the host's confirmed accounts, and a link to her identity check in Stripe's own dashboard.
   const withPicture = await reportsWithPicture(reports.map(({ report }) => report.id));
   const compares = new Map(await Promise.all(reports.filter(({ report }) => report.reason === STAND_IN).map(async ({ report }) => [report.id, await standInCompare(report.reportedId, opened)] as const)));
+  // Part 3, decision 28b: two plain facts for the person who decides, on this card only. No line belongs to either
+  // number, and nothing is sorted, coloured, held or paused by them.
+  const records = new Map(await Promise.all(reports.filter(({ report }) => report.reason === STAND_IN).map(async ({ report }) => [report.id, await standInRecord(report, opened)] as const)));
   const requests = await unansweredRequests();
   const people = requests.length > 0 ? await db.select({ id: schema.user.id, name: schema.user.name }).from(schema.user) : [];
   const nameOf = new Map(people.map((person) => [person.id, person.name]));
@@ -153,6 +156,7 @@ export default async function AdminReportsPage(props: PageProps<"/admin/reports"
             const bothWays = reportedBackWords(reportedBack, { reporter: reporterName, reported: reported?.name ?? "the person reported" });
             const standIn = report.reason === STAND_IN ? (standIns.get(report.id) ?? null) : null;
             const compare = report.reason === STAND_IN ? (compares.get(report.id) ?? null) : null;
+            const record = report.reason === STAND_IN ? (records.get(report.id) ?? null) : null;
             return (
               <li key={report.id} id={`R-${report.reference}`} className={`rounded border p-4 text-sm ${report.urgent ? "border-red-600" : "border-neutral-400"}`}>
                 <p className="font-medium">
@@ -166,9 +170,18 @@ export default async function AdminReportsPage(props: PageProps<"/admin/reports"
                   {reported?.closedAt ? " — account closed" : ""}
                 </p>
                 <p className="mt-1">
-                  <strong>From:</strong> {reporterName}. They have had {callsTogether} {callsTogether === 1 ? "call" : "calls"} together. {earlierReports} earlier{" "}
-                  {earlierReports === 1 ? "report" : "reports"} about this person.
+                  {/* Only calls that were really paid for are counted (plans/62-stand-in-hosts.md, decision 28c). */}
+                  <strong>From:</strong> {reporterName}. <span data-paid-calls-together>They have had {callsTogether} paid {callsTogether === 1 ? "call" : "calls"} together.</span>{" "}
+                  {/* Every other report about this person, made before this one or after it. */}
+                  <span data-other-reports>
+                    {earlierReports} other {earlierReports === 1 ? "report" : "reports"} about this person.
+                  </span>
                 </p>
+                {record && (
+                  <p className="mt-1" data-stand-in-record>
+                    {STAND_IN_WORDS.recordPaidBy(reported?.name ?? "This host", record.paidBy)} {STAND_IN_WORDS.recordEarlier(record.earlierReports, record.earlierHosts)}
+                  </p>
+                )}
                 {bothWays && (
                   <p className="mt-1 font-medium" data-reported-back>
                     {bothWays}

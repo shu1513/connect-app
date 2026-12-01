@@ -70,6 +70,14 @@ export const STAND_IN_WORDS = {
   /** Staff found it was the host, but the money had been let go meanwhile (nobody decided in time). */
   emailNothingLeft: "We looked into it. Nothing is charged for this call.",
 
+  /**
+   * Two plain facts on staff's card of such a report (plans/62-stand-in-hosts.md, decision 28b). They only help the
+   * person who decides: no line belongs to either number, and nothing follows from them by itself.
+   */
+  recordPaidBy: (hostName: string, people: number) => `${hostName} was paid by ${people} different ${people === 1 ? "person" : "people"} in the last 90 days.`,
+  recordEarlier: (reports: number, hosts: number) =>
+    reports === 0 ? "This customer has made no earlier report of this kind." : `This customer has made ${reports} earlier ${reports === 1 ? "report" : "reports"} of this kind, about ${hosts} ${hosts === 1 ? "host" : "hosts"}.`,
+
   /** Staff's two buttons. */
   buttonConfirmed: "Someone else took this call",
   buttonNotConfirmed: "The host took this call",

@@ -77,7 +77,7 @@ export default function HostingScreen() {
     if (!(await read())) setPage(null);
     // Said once the screen shows how things stand now, so that the sentence and the screen agree.
     setSaid(words);
-    // A profile's state decides what the rest of the app offers (a renamed profile waits for approval again).
+    // A profile's state decides what the rest of the app offers (a page goes live by itself, or is taken down).
     void askOpening();
     setBusy(null);
   }
@@ -167,7 +167,7 @@ export default function HostingScreen() {
             </Words>
             {profile.reason ? <Words>{profile.reason}</Words> : null}
             <Words soft>
-              {profile.displayName} · @{profile.handle} · {profile.country}
+              {profile.displayName} · Your Connect address: /h/{profile.handle} · {profile.country}
             </Words>
             <Button label="Change your profile" kind="plain" onPress={() => router.push("/hosting/profile")} />
             <Button label={profile.hide} kind="plain" busy={busy === "hidden"} onPress={() => void step("hidden", { hidden: !profile.hidden })} />

@@ -16,7 +16,7 @@ import { formatMoney } from "@/lib/payments/access";
 import { HostPhoto } from "@/components/host-photo";
 import { Rating } from "@/components/rating";
 import { gatherHostPage, hostProfileFor } from "@/lib/profiles/host-page";
-import { ASK_WORDS, askTitle, callWords, lengthChoice, membershipLinkWords, membershipStateWords, notTakingWords, priceWords } from "@/lib/profiles/host-page-words";
+import { ASK_WORDS, askTitle, callWords, headingInOneLine, hostHeading, lengthChoice, membershipLinkWords, membershipStateWords, notTakingWords, priceWords } from "@/lib/profiles/host-page-words";
 import { sellerLine } from "@/lib/profiles/profiles";
 import { firstLines } from "@/lib/projects/rules";
 import { getUser } from "@/lib/session";
@@ -40,7 +40,8 @@ export async function generateMetadata(props: PageProps<"/h/[handle]">): Promise
   const profile = await loadProfile(handle);
   // The same title for every page that cannot be shown, so nothing is given away.
   if (!profile) return { title: "Not found" };
-  return { title: `${profile.displayName} (@${profile.handle})` };
+  // The confirmed account first, the typed name after it; never the Connect handle as "@handle" (plans/62-stand-in-hosts.md, decision 28).
+  return { title: headingInOneLine(hostHeading(profile.displayName, profile.socials[0])) };
 }
 
 /** A host's public page. Anyone can open it, logged in or not. */
@@ -56,14 +57,30 @@ export default async function HostPublicPage(props: PageProps<"/h/[handle]">) {
   const { offer, follow, memberView, own, invitedUntil, memberChosen, memberTimes, chosen, starts, now, rating, languages, project, latestPost, mine, offerIdCheck, keptForViewer } = await gatherHostPage(viewer, profile, query, { project: true, kept: true });
   // Whether she offers calls as a business or as a private person, by her own statement (plans/46, decision 10).
   const seller = await sellerLine(profile.userId, profile.displayName);
+  // The account she proved first is the heading, and here it is a link to that account; the typed name sits below it.
+  // A page hidden from the public shows none of her accounts, so there the typed name stands alone.
+  const firstAccount = profile.socials[0];
+  const heading = hostHeading(profile.displayName, firstAccount);
 
   return (
     <SitePage className="mx-auto w-full max-w-2xl px-4 py-10 sm:px-6 sm:py-12">
       <div className="flex items-center gap-4">
         <HostPhoto photoId={profile.photoId} name={profile.displayName} />
         <div className="min-w-0">
-          <h1 className={warm.title}>{profile.displayName}</h1>
-          <p className="text-sm opacity-70">@{profile.handle}</p>
+          <h1 className={warm.title} data-host-heading>
+            {firstAccount ? (
+              <a href={firstAccount.url} target="_blank" rel="noopener noreferrer nofollow" className="underline decoration-[#c2410c] underline-offset-4">
+                {heading.main}
+              </a>
+            ) : (
+              heading.main
+            )}
+          </h1>
+          {heading.below && (
+            <p className="text-sm opacity-70" data-host-typed-name>
+              {heading.below}
+            </p>
+          )}
           <p className="text-sm">
             <Rating shown={rating} newText="New on Connect" />
           </p>
