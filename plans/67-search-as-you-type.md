@@ -43,12 +43,24 @@ that after Enter); on the phone, results in place and no separate list.
 - `src/components/search-box.tsx`: the search box with its list, used by `src/app/search/page.tsx`
   and by both boxes of `src/app/page.tsx`. Without the page's script it is the plain form it was.
 - `src/app/api/search/route.ts`: `GET /api/search?q=…` answers with the lines of the list. It calls
-  `searchHosts` with the same person as the search page does and a limit of `SEARCH.suggestions`
-  (5), so every rule about who can be found stays in that one query. It is never kept by a cache.
-- `src/lib/profiles/search.ts`: `searchHosts` takes an optional `limit`, never more than the
-  search page's 20.
+  `searchHosts` exactly as the search page does, with the same person, and takes the first
+  `SEARCH.suggestions` (5) of what comes back. So every rule about who can be found stays in that
+  one query, and the list is always the top of the search page. It is never kept by a cache.
+- `src/lib/profiles/search.ts`: unchanged.
 - `mobile/src/hosts/search.tsx`: after a pause in typing it asks `GET /api/app/search`, the address
-  the "Search" button already uses. Nothing changed on the server for the apps.
+  the "Search" button already uses. Nothing changed on the server for the apps. When the text is
+  erased, the results go.
+
+## After Astra's review (30 November 2026)
+
+Three points, all taken, each a small change:
+
+1. An arrow key pressed while a new list was on its way could leave a line marked that the new
+   list no longer had, and Enter then failed. A new list now starts with no line marked.
+2. In the apps, erasing the text left the old hosts on the screen. They are now removed, and an
+   answer still on its way is ignored.
+3. The list was cut to five before the final ordering, so in rare cases it could miss a host the
+   search page puts near the top. The lookup now runs the whole search and takes its first five.
 
 ## Left open
 

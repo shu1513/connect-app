@@ -13,8 +13,9 @@ export type SearchSuggestion = { handle: string; name: string; main: string; bel
 export async function GET(request: Request) {
   const typed = (new URL(request.url).searchParams.get("q") ?? "").slice(0, 200);
   const viewer = await getUser();
-  const found = await searchHosts(typed, viewer?.id ?? null, new Date(), SEARCH.suggestions);
-  const hosts: SearchSuggestion[] = found.map((host) => {
+  // The whole search, then its first few: so the list is always the top of what the search page would show.
+  const found = await searchHosts(typed, viewer?.id ?? null, new Date());
+  const hosts: SearchSuggestion[] = found.slice(0, SEARCH.suggestions).map((host) => {
     const heading = hostHeading(host.displayName, host.socials[0]);
     return { handle: host.handle, name: host.displayName, main: heading.main, below: heading.below, photoId: host.photoId };
   });

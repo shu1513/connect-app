@@ -57,14 +57,18 @@ export function SearchBox({
       return;
     }
     timer.current = setTimeout(async () => {
+      let found: SearchSuggestion[] = [];
       try {
         const answer = await fetch(`/api/search?q=${encodeURIComponent(text.slice(0, 200))}`);
         const data = (await answer.json()) as { hosts?: SearchSuggestion[] };
-        if (mine !== newest.current) return;
-        setHosts(Array.isArray(data.hosts) ? data.hosts : []);
+        if (Array.isArray(data.hosts)) found = data.hosts;
       } catch {
-        if (mine === newest.current) setHosts([]);
+        // Nothing to list.
       }
+      if (mine !== newest.current) return;
+      setHosts(found);
+      // A line marked in the list before this one (an arrow key pressed while waiting) is not a line of this one.
+      setActive(-1);
     }, PAUSE_MS);
   }
 

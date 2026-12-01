@@ -35,8 +35,7 @@ function confirmedSocial(fits: SQL): SQL {
   return sql`exists (select 1 from ${schema.socialAccounts} s where s.user_id = ${hostId} and s.confirmed_at is not null and ${fits})`;
 }
 
-/** `limit` is how many to find: the full number shown on the search page, or a few for the list under the box while typing. */
-export async function searchHosts(typed: string, viewerId: string | null, now: Date, limit: number = SEARCH.results): Promise<SearchResult[]> {
+export async function searchHosts(typed: string, viewerId: string | null, now: Date): Promise<SearchResult[]> {
   const terms = searchTerms(typed);
   if (!terms) return [];
   const loose = keyUsable(terms);
@@ -90,7 +89,7 @@ export async function searchHosts(typed: string, viewerId: string | null, now: D
     .innerJoin(schema.user, eq(schema.user.id, hostId))
     .where(and(canBeFound, contains))
     .orderBy(sql`case when ${exact} then 0 when ${nearlyExact} then 1 when ${startsWith} then 2 else 3 end`, schema.hostProfiles.displayName, schema.hostProfiles.handle)
-    .limit(Math.min(limit, SEARCH.results));
+    .limit(SEARCH.results);
   if (hosts.length === 0) return [];
 
   const ids = hosts.map((h) => h.userId);

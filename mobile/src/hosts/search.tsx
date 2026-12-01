@@ -38,6 +38,13 @@ export function Search({ onBack }: { onBack?: () => void }) {
     setTyped(text);
     clearTimeout(timer.current ?? undefined);
     if (text.trim().length >= ASK_FROM) timer.current = setTimeout(() => void search(text, false), PAUSE_MS);
+    else {
+      // The text was erased: what was found for it goes, and an answer still on its way no longer counts.
+      newest.current++;
+      setBusy(false);
+      setFound(null);
+      setProblem(null);
+    }
   }
 
   /** `pressed`: "Search" was pressed, which shows the button busy. A search after a pause in typing does not. */
