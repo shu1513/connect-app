@@ -1622,7 +1622,106 @@ the person who decides, where the customer is not told that they are kept and us
 (the Privacy Policy draft says reports are kept; it does not name this use)? And every report's
 page now counts only really paid calls between the two people, not every call.
 
-*(Part 4 adds its points here when it is built: the face check.)*
+**Part 4: the automatic face check before a call (built 30 November 2026, switched on).**
+
+What happens, with an example. Lena, a customer, reports "Someone else took my call" about
+Mia, a host. From then on, until a person at Connect has closed that report, Mia is asked for a
+face check before she enters each call she hosts. Nobody else is ever asked. She gets one email
+when the report opens: a customer told Connect that someone else took one of her calls, she is
+asked for a quick face check before each call until Connect has looked, and she should come two
+minutes early. The email does not say who reported or which call.
+
+The check has two steps, both done by Amazon Web Services (Amazon Rekognition) for Connect.
+First, Mia's browser films her face for a few seconds and sends the video straight to Amazon,
+which says whether a live person was in front of the camera (not a photo or a recording).
+Second, Connect's server fetches the picture of Mia's face from her identity check at Stripe,
+at that moment, and has Amazon compare it with one picture from the video. Connect keeps no
+picture and no measurement: the pictures pass through the server's memory and are written to
+no database, file or log. Amazon is asked to store no picture (no storage place is named and no
+"audit pictures" are asked for). Connect writes one line: who, which call, passed or not, when.
+
+A pass lets Mia into that one call. If she does not pass, she can try again, 3 times for each
+call. After the third time she cannot enter that call; the customer of that call is charged
+nothing, as when a host does not come, and Mia is paid nothing for it; staff get an email.
+Nothing is paused by this, and a pass does not close the report.
+
+Before the first check Mia is shown the new **Face Check Notice** (a short document of its own)
+with a box that is not ticked. Without the tick no check is made. Her tick is recorded like the
+other agreements (the document, its version, the moment), once for each version. The **Identity
+Check Notice**, which is Connect's public policy on face data, has a new draft version (in
+effect from 1 December 2026) with a new section 3a on the face check and, in section 5, the
+rule for destroying face data. The **Privacy Policy** has a new draft version for the same day:
+Amazon Web Services in the list of companies, and the face check in sections 2.3, 4.2 and
+"Face data". The sentences "Connect never receives the photos" (the identity page, and the
+sentence a customer reads before a first free call) now say "never keeps".
+
+The questions:
+
+- **Is the tick, with the short notice beside it, a valid written release for face data** in
+  Illinois (the tick is an electronic signature), Texas and Washington, and a valid explicit
+  consent in the EU and the UK? The notice says what is collected, why, that it is not kept,
+  that Amazon Web Services does it as Connect's service provider, and how to say no. Is asking
+  once for each version of the notice enough, or must she be asked before each check?
+- **Is the public rule for destroying face data enough,** given that Connect's own answer is
+  "we never hold any"? The rule (Identity Check Notice, section 5): any such data that ever
+  came into Connect's hands is destroyed as soon as the check it was for is done; a picture
+  from a face check that did not pass, if one ever exists, is destroyed when the report is
+  closed; everything within three years of the person's last use of Connect.
+- **Two blanks are yours to fill in or strike.** Both notices say "AWS deletes what it needed
+  for the check within [VERIFIED PERIOD FROM AWS]": how long Amazon holds the video and the
+  pictures of a check is not known to us. And both say "We have told AWS not to use them to
+  improve its own services": that is a setting in Connect's Amazon account (the opt-out from
+  Amazon's use of content for its AI services) which the founder must switch on before the
+  first real check. Until it is on, the sentence is not true.
+- **What a "no" may cost.** Outside the EU and the UK, a host who does not tick the box cannot
+  enter that call, and is not paid for it (the founder's decision). In Illinois, Texas and
+  Washington, may entry to a call be made to depend on this consent? In the EU and the UK a
+  host who does not tick the box may still enter, and staff are emailed to compare her
+  pictures by eye instead (the founder's decision; the eye check itself is the point of part 2
+  above). **Which countries:** we read "EU and UK" as the 27 member states and the United
+  Kingdom, and added Iceland, Liechtenstein and Norway, where the same law applies. Not
+  Switzerland. Is that the right list? The country is the one on the host's page (where her
+  payout account is), not where she happens to be.
+- **A host in the EU or the UK can press "I do not agree: enter without the face check" at
+  every call, also after she agreed once.** So for those hosts the machine check is voluntary
+  in fact. Is that what the law asks, or may an earlier consent be relied on until she takes
+  it back in writing?
+- **Taking the consent back** is by email to the privacy address; a person at Connect then
+  removes her agreement by hand. There is no button. Is that easy enough?
+- **Keeping a host out of a call, and not paying her for it, on a machine's answer alone,**
+  with poor light as a known cause of wrong results. The pass marks are Amazon's "90 of 100"
+  for both steps (settings; not yet tried on real faces). She has 3 tries, staff are told
+  after the third, nothing is paused, and she can write to support. Is that enough of a
+  person in the loop, in particular under the EU and UK rule on decisions made by machine
+  alone? The Privacy Policy's new draft names this as a third thing done by machine.
+- **A host who cannot do a face check** (a disability, a face covering she will not remove on
+  camera): outside the EU and the UK she cannot enter the call. Does Connect owe her another
+  way, as the Identity Check Notice already offers "write to us before you start" for the
+  identity check?
+- **Sending the picture from Stripe to Amazon.** The picture was taken on Stripe's pages, under
+  Stripe's own consent screen, for the identity check. Connect now fetches it with a restricted
+  key and sends it to Amazon for a different comparison, at a later time. Do Stripe's terms for
+  Stripe Identity allow this use of the picture? Does Stripe's consent cover it, or does only
+  Connect's own notice and tick? And if Stripe's keeping time is shortened (the founder's
+  side), a host reported long after her identity check has no picture left to compare with;
+  the app then lets her in and asks staff to compare by eye.
+- **Amazon as a service provider.** Which agreement with Amazon covers this (its data
+  processing terms; its own terms for face data, which put notice and consent on the
+  customer)? The video goes from the host's browser straight to Amazon in the Amazon region
+  Connect chooses, and the browser also loads the face-finding program from Amazon's own
+  addresses: for a host in the EU or the UK that is a transfer to the United States unless a
+  European region is chosen. Which region should it be?
+- **What the host is told when the report opens.** Part 1 tells a host nothing about a report
+  until staff decide. The email of this part tells her that a customer made such a report (not
+  who, not which call), because she must know why she is asked for her face. Is that a problem
+  for the customer who reported?
+- **The line "by eye".** When a host says no (EU and UK), or Stripe has no picture, Connect
+  writes a line for that call with "by eye" in place of passed or failed, and emails staff.
+  That records that she refused. Is that acceptable?
+- **Until the Amazon keys are set,** the face check is switched on but cannot be made. In that
+  state no host is kept out; staff are emailed to compare by eye for each call of a host with
+  an open report, in every country. That is the eye check of part 2, which the Identity Check
+  Notice already describes for hosts who agreed to it.
 
 ## 35. Small points from the walk of the phone apps (new, plan 61, 30 November 2026)
 

@@ -107,6 +107,13 @@ describe("reading an answer", () => {
     expect(readAnswer(426, { error: { code: "update_needed", message: "Please update." } })).toEqual({ ok: false, code: "update_needed", message: "Please update." });
   });
 
+  // plans/62-stand-in-hosts.md, part 4, decision 35: "no entry to a call before a face check" names the website's page for it.
+  it("keeps the page of the website a refusal names, and nothing else that came with it", () => {
+    const page = "/face-check?call=11111111-2222-3333-4444-555555555555";
+    expect(readAnswer(400, { error: { code: "not_valid", message: "Please do a quick face check.", page, more: "x" } })).toEqual({ ok: false, code: "not_valid", message: "Please do a quick face check.", page });
+    expect(readAnswer(400, { error: { code: "not_valid", message: "No.", page: 7 } })).toEqual({ ok: false, code: "not_valid", message: "No." });
+  });
+
   it("takes a refusal for a refusal whatever number came with it", () => {
     expect(readAnswer(200, { error: { code: "update_needed", message: "Please update." } })).toEqual({ ok: false, code: "update_needed", message: "Please update." });
   });

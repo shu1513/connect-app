@@ -1,9 +1,9 @@
 # Plan 62: stand-in hosts (someone else takes a creator's calls)
 
 **Status:** a plan, written 30 November 2026 from the founder's decisions of that day and from
-the code as it is in this worktree (main after pull request 158). **Parts 1, 2 and 3 are built**
-(30 November 2026; see "Part 1, as built", "Part 2, as built" and "Part 3, as built" at the end).
-Part 4 is not.
+the code as it is in this worktree (main after pull request 158). **All four parts are built**
+(30 November 2026; see "Part 1, as built" to "Part 4, as built" at the end). Part 4, the face
+check, is switched on; it does nothing by machine until the founder has set the Amazon keys.
 
 **Its size, said plainly:** four parts, each its own pull request. Part 1 is the heart: one new
 report reason, the money waits, a second report pauses. Part 4 (the face check) is switched on
@@ -969,6 +969,119 @@ an identity result as Stripe's answer would be saved, prove an account, and read
 the app's answers; nobody looked at a screen. An identity result cannot be made to pass in
 Stripe's test area by a script, so `saveAdultResult` is called with a pretended answer, the way
 `safety-check` plays a result under 18.
+
+## Part 4, as built (30 November 2026)
+
+Built as decisions 29 to 36 say, with one migration (0084: the table `face_checks`, the consent's
+occasion, and the switch). The founder's decisions that win over the plan's text were kept: the
+check is ON when merged, with a switch for staff ("The face check is on", on `/admin/reports`);
+only a host with an open report "Someone else took my call" is asked, before every call, until
+staff close it; nothing of a face is stored; a fail keeps her out of that call and pauses
+nothing; a host in the EU or the UK who does not tick may still enter, and staff compare by eye.
+
+**There are no Amazon keys yet, so today the check cannot be made by machine.** In that state no
+host is kept out: she enters as before, and staff get one email for each such call, to compare
+by eye. The moment the keys are set (see "Open, for the founder" below), the check is real.
+
+An example of the whole thing. Lena reports that someone else took her call with Mia. Mia gets
+one email. Ten minutes later Mia presses "Join" for her next call. The website says "Before you
+enter this call, please do a quick face check…" with a button. On the check's page she reads
+the short notice, ticks the box, presses "Start the face check", and looks into her camera for
+a few seconds. Amazon says a live person was there (99 of 100) and that her face matches the
+picture from her identity check (97 of 100). Connect writes one line, "Mia, this call, passed,
+14:02", and she goes back to her call and enters.
+
+What the builder chose where the plan left room, and where the code's reality was followed:
+
+- **Where the code is.** `src/lib/safety/face-check.ts` (is one needed, start one, finish one,
+  say no), `face-services.ts` (the only file that talks to Amazon and to Stripe's ID pictures;
+  the check script hands in pretended ones), `face-words.ts` (the sentences, the 3 tries, the
+  list of countries). The join check (`src/lib/video/enter.ts`) asks for a host, right before
+  it would hand out an entry pass, and refuses with the new reason "face_check". Both ways
+  into a room go through it, so a request made directly to either address is refused too.
+- **The consent is a document of its own (decision 34): the "Face Check Notice"**
+  (`src/legal/documents/face-check-notice/`, page `/face-check-notice`). The plan thought of
+  one more occasion on the Identity Check Notice. That does not work: the agreements table
+  keeps one line for each person, document and version, and a host who did her identity check
+  under the current notice already has that line, so she would count as having agreed without
+  ticking. With a document of its own, her tick is its own line (occasion "face_check"), asked
+  once for each version, and the words she agreed to can always be shown again.
+- **New versions.** The Identity Check Notice and the Privacy Policy each get a third draft,
+  named 2026-12-01 and in effect from that day (a document cannot have two versions that take
+  effect on one day, and the second drafts took effect on 30 November). The notice gets a new
+  section 3a and, in section 5, "Our rule for destroying face data". The Privacy Policy names
+  Amazon Web Services and the face check. Hosts who passed the identity check under an older
+  notice are asked for the new one in the box on their Hosting page, as part 2 built it.
+- **"Connect never receives the photos" is no longer true** for a host with an open report:
+  the server fetches the picture of her face from Stripe for the comparison. The identity
+  page and the sentence before a first free call now say "We never keep the photos."
+- **Tries (decision 31).** A fail is: Amazon is less than 90 sure that a live person was there,
+  or the face does not match the ID picture at 90. Three fails for one call, then no entry to
+  that call and one email to each admin. A video that never came in whole, and Amazon or
+  Stripe not answering, count for nothing: she is told to try again.
+- **The line has a third word.** Besides "passed" and "failed" there is "by_eye": no check by
+  machine was made for this call, she may enter, and staff were emailed to compare by eye. It
+  is written when a host in the EU or the UK says no, and when Stripe has no ID picture for
+  her (open point 7): that is not her failure, so she is not kept out.
+- **Who may say no and still enter (open point 1).** By the country on her host page: the 27
+  member states and the United Kingdom, and with them Iceland, Liechtenstein and Norway, where
+  the same law applies. Not Switzerland (asked of the lawyer). Such a host sees a second
+  button, "I do not agree: enter without the face check", at every call, also when she agreed
+  once before. A host anywhere else has no such button, and the server refuses the step.
+- **When a check can be made.** Only while the call's room is open (from 5 minutes before the
+  start), so a pass cannot be collected hours before the call.
+- **Nothing is stored to tie Amazon's check to a call.** When a check starts, the server makes
+  a mark from the host, the call and Amazon's number for the check, with its own secret, and
+  the browser hands it back at the end. A check started for one call is refused for another.
+  Amazon's number itself is not written down.
+- **How the browser gets short-lived Amazon keys.** From a Cognito identity pool, as a guest:
+  the way Amazon's own screen does it by default. The guest role must be allowed one thing
+  only, `rekognition:StartFaceLivenessSession`. The other way (the server hands out keys made
+  with Amazon's STS) needs one more package and was not taken.
+- **Packages.** `@aws-sdk/client-rekognition` (server), `@aws-amplify/ui-react-liveness` (the
+  screen) and `aws-amplify`, which the screen requires beside it. All three are Amazon's own.
+  The screen is loaded only on the check's page. It fetches its face-finding program from
+  Amazon's own addresses (`cdn.liveness.rekognition.amazonaws.com`).
+- **The website.** The call's screen shows the sentence and a link "Do the face check". The
+  page is `/face-check?call=…`; to anyone but the host of that call it does not exist.
+- **The phone app (decision 35).** The app's address answers the refusal with the page's
+  address. The call's screen then shows the sentence and two buttons in place of the camera
+  check (so that the phone's camera is free for the browser): "Do the face check", which opens
+  the page in the phone's browser, and "I have done it: join the call". When the browser sheet
+  is closed (iPhone) or the app is back in front (Android), the app tries to enter again by
+  itself. She signs in on the page if the phone's browser does not know her. A copy of the
+  app from before this shows the sentence alone.
+- **The email to the host (decision 33)** goes out in the report's own step, only while the
+  check is switched on and set up, so nobody is told about a check that will not be asked.
+- **Staff.** The switch has a line that says whether the check is set up. Staff's emails name
+  the host, the call and the open report. The lines themselves are not shown on staff's page.
+
+**What this cannot stop, said plainly.** The check and the call are not tied to one device.
+Mia can pass the check on her own phone at home while Sam, signed in to her account on his
+laptop, enters the call. Catching that needs the check inside the call itself, which Amazon's
+ready-made screen does not offer. And a host in the EU or the UK can always say no.
+
+**Open, for the founder** (nothing here can be done by the builder):
+
+1. **An Amazon account,** with Face Liveness available in the region chosen (the builder could
+   not look up the list of regions without the internet). In it: a user whose key may only call
+   `CreateFaceLivenessSession`, `GetFaceLivenessSessionResults` and `CompareFaces`; and a
+   Cognito identity pool with guest access whose guest role may only call
+   `StartFaceLivenessSession`. Then four settings: `FACE_CHECK_AWS_REGION`,
+   `FACE_CHECK_AWS_ACCESS_KEY_ID`, `FACE_CHECK_AWS_SECRET_ACCESS_KEY`, `FACE_CHECK_IDENTITY_POOL_ID`.
+2. **Amazon's opt-out** from using content for its AI services, switched on in that account
+   before the first real check. Both notices already say it is.
+3. **The restricted Stripe key** (`STRIPE_IDENTITY_KEY`, which is not set on this Mac either):
+   besides the age, it must be allowed to read the pictures of a check and to make file links.
+   Stripe's guide was not on hand; from memory, a picture older than 48 hours needs a key tied
+   to the server's fixed address (open point 8), and a link to such a picture must run out
+   within 30 seconds, which is what the code asks for. To be confirmed with the first real try.
+4. **Stripe's keeping time** (open point 7), and a real support and privacy address.
+5. **One try by hand with real keys:** the builder's own face against a test identity check,
+   on a laptop and in the phone's browser from the app. Nobody has seen Amazon's screen run
+   here. The two pass marks (90 and 90) are guesses until then.
+6. **The lawyer's answers** (`docs/for-the-lawyer.md`, section 34, part 4), among them the two
+   blanks in the notices.
 
 ## Heading choice (after part 3)
 

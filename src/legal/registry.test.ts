@@ -52,6 +52,18 @@ describe("the list of legal documents", () => {
     expect(text).toContain("a member of our staff may look at the pictures of your check in Stripe's own dashboard");
   });
 
+  // plans/62-stand-in-hosts.md, part 4, decision 34: the short notice beside the box says what, why, for how long, who does it, and how to say no.
+  it("the Face Check Notice in effect says what is collected, that it is not kept, who does it, and how to say no", () => {
+    const text = textOf("face-check-notice", currentVersion("face-check-notice", new Date()).version)!.replace(/\s+/g, " ");
+    for (const part of ["measurements of your face are made", "**It is not kept.**", 'Amazon Web Services, Inc. ("AWS")', "as Connect's service provider", "To say no, leave the box unticked.", "you agree in writing"]) expect(text).toContain(part);
+  });
+
+  // And the Identity Check Notice, which is the public policy on face data, has the face check and the rule for destroying face data from its third draft on.
+  it("the third draft of the Identity Check Notice has the face check and the rule for destroying face data, and keeps what the second said", () => {
+    const text = textOf("identity-check-notice", "2026-12-01")!.replace(/\s+/g, " ");
+    for (const part of ["## 3a. The face check before a call", "Our rule for destroying face data", "is destroyed when the report is closed", `"${IDENTITY_WORDS.own}"`, "a member of our staff may look at the pictures of your check in Stripe's own dashboard"]) expect(text).toContain(part);
+  });
+
   // Decision 18: the three documents that forbid a picture of a call allow the one that is sent with a report.
   it("the Terms, the Community Rules and the Host Agreement in effect allow one still picture sent only to Connect with a report", () => {
     const now = new Date();

@@ -88,8 +88,12 @@ export function addressFor(server: string, path: string, options: { plain?: bool
 /** What came back, as a screen needs it. */
 export type Answer<T> =
   | { ok: true; data: T }
-  /** The server refused: a fixed code, and its own sentence to show. */
-  | { ok: false; code: RefusalCode; message: string }
+  /**
+   * The server refused: a fixed code, and its own sentence to show. `page`: a page of the website where the person
+   * can put it right, if the server named one (only "no entry to a call before a face check" does). Whoever opens
+   * it checks first that it is a page the app may open (website.ts).
+   */
+  | { ok: false; code: RefusalCode; message: string; page?: string }
   /** The server could not be reached, or answered something that is not the door's. */
   | { ok: false; code: "unreachable"; message: string };
 
@@ -114,7 +118,7 @@ function isRefusal(body: unknown): body is Refusal {
  * for the one who asked to check (see `isStart` in opening-rules.ts).
  */
 export function readAnswer<T>(status: number, body: unknown): Answer<T> {
-  if (isRefusal(body)) return { ok: false, code: body.error.code, message: body.error.message };
+  if (isRefusal(body)) return { ok: false, code: body.error.code, message: body.error.message, ...(typeof body.error.page === "string" ? { page: body.error.page } : {}) };
   if (status >= 200 && status < 300 && body !== null && typeof body === "object" && !Array.isArray(body) && !("error" in body)) return { ok: true, data: body as T };
   return { ok: false, code: "unreachable", message: UNREACHABLE };
 }

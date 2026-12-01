@@ -43,6 +43,12 @@ export type Switches = {
    * until the founder turns it on.
    */
   accountDeletion: boolean;
+  /**
+   * The face check before a call (plans/62-stand-in-hosts.md, part 4): staff's emergency stop. The check is on
+   * from the day it is merged (the founder's decision), so this is false unless staff set it, also where no
+   * switch has been saved yet. While true, no host is asked for a face check and nobody is kept out by one.
+   */
+  faceCheckOff: boolean;
 };
 
 /** A saved position, read strictly: anything that is not one of the three words counts as "off", the safe side. */
@@ -79,6 +85,8 @@ export async function switches(reader: Pick<typeof db, "select"> = db): Promise<
     // Messages are on unless the founder stopped them: no row yet means on, like the column's own default.
     conversationsOff: row?.conversationsOff ?? false,
     accountDeletion: row?.accountDeletion ?? false,
+    // The face check is on unless staff stopped it: no row yet means on, like the column's own default.
+    faceCheckOff: row?.faceCheckOff ?? false,
   };
 }
 
@@ -103,6 +111,7 @@ export async function setSwitches(values: Partial<Switches>, writer: Pick<typeof
     ...(values.appConversations !== undefined ? { appConversations: values.appConversations } : {}),
     ...(values.conversationsOff !== undefined ? { conversationsOff: values.conversationsOff } : {}),
     ...(values.accountDeletion !== undefined ? { accountDeletion: values.accountDeletion } : {}),
+    ...(values.faceCheckOff !== undefined ? { faceCheckOff: values.faceCheckOff } : {}),
     updatedAt: new Date(),
   };
   await writer

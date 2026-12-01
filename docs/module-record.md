@@ -8389,3 +8389,108 @@ looked at a screen: the button was not pressed in a browser or on a phone.
   test accounts from before part 3 are in it, and the shared test data relies on approved
   pages with no accounts, so nothing was changed. **Before the first real host: look for
   approved pages with no automatically confirmed account, and put them back to waiting.**
+
+## Stand-in hosts, part 4: the automatic face check (plan 62, 30 November 2026)
+
+**What it is.** A host about whom a report "Someone else took my call" is open must pass a face
+check before entering each call she hosts, until staff close the report. Nobody else is ever
+asked. Amazon Rekognition says whether a live person is in front of the camera, and compares
+one picture from that moment with the picture of her face from her identity check, which the
+server fetches from Stripe then. Connect stores no picture and no measurement: one line for
+each check (who, which call, how it came out, when). The plan is part 4 of
+`plans/62-stand-in-hosts.md`; what was chosen while building is in its "Part 4, as built".
+
+**Switched on, and not set up.** The founder decided that the check is on when merged. The
+switch is `faceCheckOff` in `src/lib/safety/switches.ts` (false unless staff set it; the box
+"The face check is on" on `/admin/reports`). There are no Amazon keys yet. While they are
+missing (`faceCheckConfigured()` in `src/lib/safety/face-services.ts` says no), no host is kept
+out: she enters, and each admin gets one email for each such call, "Please compare by eye".
+
+**Stored.** Migration 0084: the table `face_checks` (id, user, call, outcome, when; the outcome
+is "passed", "failed" or "by_eye"), the occasion "face_check" for an agreement, and the switch.
+
+**The rules** are in `src/lib/safety/face-check.ts`:
+
+- `faceCheckState(host, call)`: not needed (no open report, or switched off); done (this call
+  has a "passed" or a "by_eye" line); not set up; no tries (3 "failed" lines for this call);
+  or needed, with the tries left.
+- `faceCheckAtEntry(host, call)`: asked by the join check (`src/lib/video/enter.ts`) for a
+  host, after everything else has said yes and before a pass is made. It gives the sentence
+  that keeps her out, or nothing. The refusal's reason is "face_check" (status 403). The
+  website's address sends that reason along; the app's address answers "not_valid" with the
+  sentence and a new part of a refusal, `page` (`src/lib/app-door/types.ts`), which is
+  `/face-check?call=…`.
+- `startFaceCheck`: only for the call's host, only while one is needed and the call's room is
+  open. Without her agreement to the Face Check Notice in effect nothing is started: the tick
+  is written first (`acceptFaceCheckNotice` in `src/legal/accept.ts`), then Amazon is asked
+  for a session. The answer is Amazon's number for it and a mark made with the server's secret
+  from the host, the call and that number (`markFor`).
+- `finishFaceCheck`: checks the mark, asks Amazon how the video came out, fetches the ID
+  picture of her newest passed identity check from Stripe, has Amazon compare the two, and
+  writes the line, one at a time for each host and call. Under 90 for "a live person" or for
+  "the same face" is "failed" (both marks are settings). No ID picture at Stripe is "by_eye".
+  The third "failed" line emails each admin once.
+- `enterWithoutFaceCheck`: for a host based where she may say no (`mayDeclineFaceCheck` in
+  `face-words.ts`: the EU, Iceland, Liechtenstein, Norway, the United Kingdom). Writes
+  "by_eye" for that call and emails each admin once.
+- `tellHostOfFaceChecks`: the one email to the host, in the report's own step
+  (`createReport` in `reports.ts`), only while the check is switched on and set up.
+
+**Amazon and Stripe** are behind `src/lib/safety/face-services.ts` and nowhere else: a liveness
+session made with no storage place and no audit pictures; its result; the picture of the face
+from a Stripe identity check (the check's last report, its `selfie` file, a link that runs out
+after 30 seconds, read at once); and the comparison. The settings are listed at the top of
+that file. The Amazon keys have names of their own (`FACE_CHECK_AWS_…`), so the server never
+uses Amazon keys that are set in its surroundings for something else.
+
+**The pages.** `src/app/face-check/page.tsx` (the notice, the box, "Start the face check", and
+for a host who may say no the second button), with `face-check-steps.tsx` (the browser's side
+of the steps) and `liveness.tsx` (Amazon's ready-made screen, loaded only there and only in the
+browser). Two addresses, `POST /api/face-check/start` and `/finish`. The website's call screen
+(`src/app/calls/[id]/call-room.tsx`) shows the sentence and the link.
+
+**The legal texts.** A new document, the Face Check Notice (`face-check-notice`, a draft, in
+effect 30 November 2026, page `/face-check-notice`, not in the footer). Third drafts of the
+Identity Check Notice and of the Privacy Policy, in effect 1 December 2026. Two sentences that
+said Connect never receives the photos now say that it never keeps them
+(`identity-words.ts`, `book-words.ts`).
+
+**The phone app.** `mobile/src/app/room/[id].tsx`: after such a refusal, the sentence and two
+buttons stand in place of the camera check, "Do the face check" (opens the page in the phone's
+browser, `mobile/src/lib/website.ts`) and "I have done it: join the call"; entering is tried
+again when the browser is closed. `mobile/src/lib/api-rules.ts` keeps a refusal's `page`.
+
+**Packages added.** `@aws-sdk/client-rekognition`, `@aws-amplify/ui-react-liveness`, and
+`aws-amplify`, which the second requires beside it. `npm audit` names nothing in them (its 14
+findings are in the test and build tools that were there before).
+
+**Not built, on purpose.** The lines on staff's page (the emails say what staff need); a button
+to take the consent back (by email, and by hand); tying a pass to one device (see the plan's
+"What this cannot stop"); a pretend mode inside the server (the check script hands pretended
+answers to the functions instead).
+
+**Checked.** Type check, lint and unit tests of the website (1,574) and of the phone app (342),
+and a production build (Amazon's screen bundles for the browser).
+`scripts/face-check-check.ts` (76 lines, all ok), against a test website on a scratch database
+and Stripe's test area, with Amazon's and Stripe's answers about a face pretended: nobody is
+asked without an open report; with one, both ways into a room refuse, also when asked
+directly; no tick, no check, and Amazon is not asked; a pass lets her in for that one call and
+does not close the report; a check started for one call is refused for another; three fails
+keep her out, email staff once and pause nobody; the customer's real $40.00 hold for that call
+is let go by the helper, at Stripe too; a host in Germany may say no and enter, a host in the
+United States may not; no ID picture at Stripe is "by eye"; the switch; the missing keys; the
+closed report; one check writes exactly one line in one table, and neither pretended picture
+is in any column of the database. For that script the test website was started with pretended
+Amazon settings, so that its join check counts the face check as set up; nothing the script
+asks of the website reaches Amazon.
+Run again on a test website with no Amazon settings, as it will be when this is merged:
+`stand-in-check` (162), `app-room-check` (86), `end-now-check` (91), `agreements-check` (76),
+`safety-check` (83), all ok.
+
+**Not done.** Nobody has seen Amazon's screen run, and no real face was compared: there are no
+Amazon keys, and no restricted Stripe key on this Mac. How Stripe hands out the picture of a
+check (a file link that runs out after 30 seconds, and a key tied to a fixed address for a
+picture older than 48 hours) is from memory and from the types that ship with Stripe's
+package, not from Stripe's guide. Which Amazon regions offer Face Liveness was not looked up.
+The phone app's button was not pressed on a phone. The first try with real keys is the
+founder's (the plan's "Open, for the founder").

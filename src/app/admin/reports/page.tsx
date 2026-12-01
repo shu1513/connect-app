@@ -19,7 +19,9 @@ import { switches } from "@/lib/safety/switches";
 import { RULES } from "@/lib/terms";
 import { requireAdmin } from "@/lib/session";
 import { decideProfileAction, closeAccountAction } from "../people/actions";
-import { accountDeletionAction, appSwitchesAction, closeReportAction, liftPauseAction, membershipsSwitchAction, pauseAction, standInDecisionAction, switchesAction, warnAction } from "./actions";
+import { faceCheckConfigured } from "@/lib/safety/face-services";
+import { FACE_TRIES } from "@/lib/safety/face-words";
+import { accountDeletionAction, appSwitchesAction, closeReportAction, faceCheckSwitchAction, liftPauseAction, membershipsSwitchAction, pauseAction, standInDecisionAction, switchesAction, warnAction } from "./actions";
 import { SitePage } from "@/components/site-page";
 import { KeptMessages } from "./kept-messages";
 
@@ -571,6 +573,24 @@ export default async function AdminReportsPage(props: PageProps<"/admin/reports"
       <form action={accountDeletionAction} className="mt-2 space-y-2 text-sm">
         <label className="flex items-center gap-2">
           <input type="checkbox" name="accountDeletion" defaultChecked={current.accountDeletion} /> People can delete their own account
+        </label>
+        <button type="submit" className={button}>
+          Save
+        </button>
+      </form>
+
+      <h2 className="mt-10 text-lg font-semibold">Face check before a call</h2>
+      <p className="mt-1 text-sm opacity-70">
+        On: a host with an open report &quot;Someone else took my call&quot; must pass a face check before entering each call, until the report is closed. After{" "}
+        {FACE_TRIES} failed tries she cannot enter that call, its customer is not charged, and you get an email; nothing is paused. Off: no host is asked, and nobody is
+        kept out. Switch it off only in an emergency (for example when the check wrongly keeps hosts out).{" "}
+        {faceCheckConfigured()
+          ? "It is set up."
+          : "It is NOT set up yet (the Amazon keys or the restricted Stripe key are missing): until it is, no host is kept out, and you get an email to compare by eye for each such call."}
+      </p>
+      <form action={faceCheckSwitchAction} className="mt-2 space-y-2 text-sm">
+        <label className="flex items-center gap-2">
+          <input type="checkbox" name="faceCheck" defaultChecked={!current.faceCheckOff} /> The face check is on
         </label>
         <button type="submit" className={button}>
           Save

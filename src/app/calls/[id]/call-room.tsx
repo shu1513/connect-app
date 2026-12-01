@@ -13,6 +13,7 @@ import { ACCEPT_CLOSES_SECONDS, ASK_CLOSES_SECONDS, ASK_OPENS_SECONDS, choicesTh
 import { MORE_TIME_WORDS, priceWords, shownFor, type Shown } from "@/lib/extend/words";
 import { JOINING_EVENT } from "@/components/connection-test";
 import { formatDuration } from "@/lib/format";
+import { FACE_WORDS, faceCheckPage } from "@/lib/safety/face-words";
 import { QualityNotes } from "./quality-notes";
 
 type Props = {
@@ -208,6 +209,8 @@ export function CallRoom(props: Props) {
   const [connection, setConnection] = useState<Connection | null>(null);
   const [joining, setJoining] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  /** The join check asked for a face check first: the link to its page is shown with the sentence. */
+  const [faceCheck, setFaceCheck] = useState(false);
   const [takenOver, setTakenOver] = useState(false);
   /** The connection dropped without this person leaving, and the server is being asked where the call stands. */
   const [askingAfterDrop, setAskingAfterDrop] = useState(false);
@@ -362,12 +365,15 @@ export function CallRoom(props: Props) {
     window.dispatchEvent(new Event(JOINING_EVENT));
     setJoining(true);
     setNotice(null);
+    setFaceCheck(false);
     try {
       const response = await fetch(`/api/calls/${props.callId}/token`, { method: "POST" });
       const receivedAt = Date.now();
       const body = await response.json();
       if (!response.ok) {
         setNotice(body.error ?? ROOM_WORDS.couldNotJoin);
+        // No entry before a face check (plans/62-stand-in-hosts.md, part 4): the way to it is shown under the sentence.
+        setFaceCheck(body.why === "face_check");
         return;
       }
       // The server's answer carries its clock, read just before the answer was sent. (Not "halfway through
@@ -547,6 +553,13 @@ export function CallRoom(props: Props) {
         {notice && (
           <p role="alert" className="mt-2 text-sm text-red-600">
             {notice}
+          </p>
+        )}
+        {faceCheck && (
+          <p className="mt-3 text-sm">
+            <Link href={faceCheckPage(props.callId)} className="rounded bg-blue-600 px-4 py-2 font-medium text-white" data-face-check-link>
+              {FACE_WORDS.button}
+            </Link>
           </p>
         )}
         {heldLine}

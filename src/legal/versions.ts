@@ -23,7 +23,7 @@
  *
  * No database and no network here.
  */
-export const DOCUMENT_NAMES = ["terms-of-service", "payment-terms", "community-rules", "host-agreement", "privacy-policy", "copyright-policy", "identity-check-notice"] as const;
+export const DOCUMENT_NAMES = ["terms-of-service", "payment-terms", "community-rules", "host-agreement", "privacy-policy", "copyright-policy", "identity-check-notice", "face-check-notice"] as const;
 export type DocumentName = (typeof DOCUMENT_NAMES)[number];
 
 export type DocumentVersion = {
@@ -51,6 +51,11 @@ const first = (): DocumentVersion[] => [{ version: "2026-11-20", effectiveFrom: 
  * someone else took a call. A draft follows a draft, so it takes effect on the day it is added: nothing was in force.
  */
 const second = (summary: string): DocumentVersion[] => [...first(), { version: "2026-11-30", effectiveFrom: "2026-11-30", addedOn: "2026-11-30", draft: true, summary }];
+/**
+ * The third draft of two documents (plans/62-stand-in-hosts.md, part 4, decision 34): the face check before a call.
+ * A document cannot have two versions that take effect on one day, so these take effect the day after the second.
+ */
+const third = (before: string, summary: string): DocumentVersion[] => [...second(before), { version: "2026-12-01", effectiveFrom: "2026-12-01", addedOn: "2026-11-30", draft: true, summary }];
 const ONE_PICTURE = "You may now take one still picture of a call and send it only to Connect with a report.";
 
 export const DOCUMENTS: Record<DocumentName, { title: string; path: string; versions: DocumentVersion[] }> = {
@@ -58,9 +63,11 @@ export const DOCUMENTS: Record<DocumentName, { title: string; path: string; vers
   "payment-terms": { title: "Payment Terms", path: "/payment-terms", versions: first() },
   "community-rules": { title: "Community Rules", path: "/rules", versions: second(`Rule 7: ${ONE_PICTURE}`) },
   "host-agreement": { title: "Host Agreement", path: "/host-agreement", versions: second(`Section 4.8: ${ONE_PICTURE} A customer may send us such a picture of a call with you.`) },
-  "privacy-policy": { title: "Privacy Policy", path: "/privacy", versions: second("A picture you add to a report: what it is, that only our staff see it, and that it is deleted 30 days after the report is closed. And that our staff may look at a host's ID picture at Stripe when a customer reports that someone else took that host's call.") },
+  "privacy-policy": { title: "Privacy Policy", path: "/privacy", versions: third("A picture you add to a report: what it is, that only our staff see it, and that it is deleted 30 days after the report is closed. And that our staff may look at a host's ID picture at Stripe when a customer reports that someone else took that host's call.", "Section 4.2 and \"Face data\": a host about whom a report that someone else took a call is open is asked for a face check before each call. Amazon Web Services does it for us, with the host's consent, and nothing of it is kept but one line for each check. Section 4.3 names Amazon Web Services.") },
   "copyright-policy": { title: "Copyright and Content Complaints Policy", path: "/copyright", versions: first() },
-  "identity-check-notice": { title: "Identity Check Notice", path: "/identity-notice", versions: second("Section 3: our staff may look at a host's ID pictures at Stripe when a customer reports that someone else took a call of that host. Section 6: before the check you tick a box that you are doing it yourself, with your own ID.") },
+  "identity-check-notice": { title: "Identity Check Notice", path: "/identity-notice", versions: third("Section 3: our staff may look at a host's ID pictures at Stripe when a customer reports that someone else took a call of that host. Section 6: before the check you tick a box that you are doing it yourself, with your own ID.", "New section 3a: the face check before a call, for a host about whom a report that someone else took a call is open. Amazon Web Services does it for us; nothing of it is kept but one line for each check. Section 5: our rule for destroying face data.") },
+  /** The short notice beside the box that is ticked before a face check (plans/62-stand-in-hosts.md, part 4, decision 34). The consent is a line for this document. */
+  "face-check-notice": { title: "Face Check Notice", path: "/face-check-notice", versions: [{ version: "2026-11-30", effectiveFrom: "2026-11-30", addedOn: "2026-11-30", draft: true, summary: "" }] },
 };
 
 export function isDocumentName(name: string): name is DocumentName {

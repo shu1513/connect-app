@@ -17,6 +17,7 @@ import { rateCall, RatingError } from "@/lib/ratings/ratings";
 import { BLOCK_WORDS } from "@/lib/safety/block-words";
 import { block } from "@/lib/safety/blocks";
 import { endCallNow } from "@/lib/safety/calls";
+import { faceCheckPage } from "@/lib/safety/face-words";
 import { enterCall } from "@/lib/video/enter";
 
 /**
@@ -109,6 +110,10 @@ export async function POST(request: Request, ctx: RouteContext<"/api/app/calls/[
       if (why === "paused") return refuse("paused");
       if (why === "signed_out") return refuse("not_signed_in");
       if (why === "switched_off") return refuse("switched_off", message);
+      // A face check is asked first (plans/62-stand-in-hosts.md, part 4, decision 35): the sentence, and the page of
+      // the website where it is done, which the app opens in the phone's browser. A copy of the app from before
+      // this shows the sentence alone.
+      if (why === "face_check") return refuse("not_valid", message, faceCheckPage(id.toLowerCase()));
       // The video service could not be asked: nothing was decided, so nothing is refused.
       if (why === "failed") return notKnown();
       return refuse("not_valid", message);
