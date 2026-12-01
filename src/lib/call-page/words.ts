@@ -89,6 +89,8 @@ export const CALL_WORDS = {
   hostWaits: (customerName: string) => `Waiting for ${customerName} to confirm and pay.`,
   hostWaitsSmall: (bookedPrice: string) => `The call can only start once ${bookedPrice} is held on their card.`,
   updatesByItself: " This page updates by itself.",
+  /** For the customer, once the hold is in place and until the booked start (plans/63-three-small-decisions.md). */
+  held: (bookedPrice: string) => `${bookedPrice} is held on your card. You are charged after the call.`,
   blocked: "This call cannot go ahead because its payment is no longer in place.",
   /** For the phone app, in place of the step to pay or the way into the room, when the call's two people may no longer act (an account closed or paused, or a block between them). It says no more than that. */
   cannotGoAhead: "This call can no longer go ahead.",

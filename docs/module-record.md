@@ -7772,3 +7772,42 @@ app", the bottom edge under the tab bar). The video service reaching the server 
 time, a charge, a rating, added time, a member's call). The ID key (a real age result). Four
 decisions of the founder left open by plan 61. And for the walker alone: a store-style build
 (step 26), the legal pictures as a step (step 27), and plan 61's fixes looked at on a phone.
+
+## Three small decisions: "Member since", the hold line, the folded list (plan 63, 30 November 2026)
+
+**What it is.** The founder's decisions of 30 November 2026 on the points plan 61 left open.
+The plan is `plans/63-three-small-decisions.md`.
+
+**"Member since" is the first joining.** `memberships.since` is written once, when the first
+month's hold is accepted, and a "Resume" no longer overwrites it (`recordIntent` in
+`src/lib/membership/charge.ts`). Everything that reads the date follows without a change: the
+host's list of members on the website and in the app (`HOST_WORDS.memberSince`), the order of
+places at a renewal (`placesKept` in `src/lib/membership/rules.ts`), and the suggestion of whom
+to pause when a host offers fewer hours (`workOutCut` in `src/lib/membership/room.ts`). This
+replaces "counted from their last joining or resuming" in row 11 of plan 19's rulebook. A
+membership that ended and begins again with a new invitation is a new row with a new date. Rows
+resumed before this change were not repaired (test accounts only). No migration.
+
+**After the hold, the customer is told what is held.** `CALL_WORDS.held`: "$40.00 is held on
+your card. You are charged after the call." `gatherCallPage` decides it once, as `heldWords`:
+the customer, a call paid by card, the payment "held", the page in the state "room", and the
+booked start not yet reached (time added during a call is held on its own). The website's page
+hands it to the call room (`heldWords`), which draws it under the countdown and on the camera
+check and hides it at the booked start by its own clock, so a page left open drops it too (a
+point of the review). The app is sent it as the page's `words`, which the call's screen already draws above
+the countdown, so installed copies show it. The app's countdown hides it at the booked start by
+its own count (`Countdown` in `mobile/src/app/calls/[id].tsx`, a point of CodeRabbit's review).
+The host is never sent it.
+
+**A long "Not ready yet" list is folded in the app.** With more than six lines
+(`WAITING_LINES_AT_ONCE` in `mobile/src/lib/earnings-rules.ts`, the number of the website's
+earnings box, which already closes its list above six) the earnings screen shows the total and
+one button, "Show all 30 lines" / "Hide the list". The server's answer is unchanged.
+
+**Decided, not built.** With the apps' memberships switch on "use only", the app says nothing
+about an open invitation (`shownInApp` in `src/lib/app-door/membership.ts` stays as it is): a
+pointer to the website to pay risks Apple's rules, and the invitation email reaches the person.
+
+**Checked.** Type check, lint and unit tests of the website (1,552) and of the app (339).
+`membership-check` and `app-calls-check` were brought in line and not run; nothing was tried on
+a phone.

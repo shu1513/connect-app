@@ -15,6 +15,7 @@ import { cancelOutcomeFor } from "@/lib/payments/cancel";
 import { mayActWith } from "@/lib/safety/may-act";
 import { syncHold } from "@/lib/payments/hold";
 import { paymentBlocksJoin, payWindow, type CancellationOutcome } from "@/lib/payments/rules";
+import { CALL_WORDS } from "./words";
 
 /** The hold may land any second when the call is this close: the page then follows it by itself. */
 const FOLLOW_WITHIN_MS = 10 * 60_000;
@@ -59,6 +60,12 @@ export type CallPage = {
   wholeBookingSaid: boolean;
   /** The hold may land any second (an instant call's saved card, a booked call about to start). */
   follows: boolean;
+  /**
+   * "$40.00 is held on your card. You are charged after the call.": for the customer of a call paid by card, from
+   * the moment the hold is in place until the booked start (plans/63-three-small-decisions.md). Null for the host,
+   * for a free call and for a member's call. Not after the start: time added during a call is held on its own.
+   */
+  heldWords: string | null;
 };
 
 /**
@@ -135,5 +142,6 @@ export async function gatherCallPage(userId: string, callId: string, now: Date, 
     memberFrozen: payment?.kind === "member_call" && payment.monthId !== null && (await monthIsFrozen(payment.monthId)),
     state,
     follows: unpaid && (call.billing === "together" || call.startsAt.getTime() - now.getTime() < FOLLOW_WITHIN_MS),
+    heldWords: role === "customer" && state === "room" && payment?.kind === "card" && payment.status === "held" && bookedPrice !== null && now < call.startsAt ? CALL_WORDS.held(bookedPrice) : null,
   };
 }

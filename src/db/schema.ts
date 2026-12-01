@@ -1844,7 +1844,7 @@ export const memberships = pgTable(
     period: integer("period").notNull().default(0),
     /** The one month that may change this membership's state. No foreign key: months point here already. */
     currentMonthId: uuid("current_month_id"),
-    /** The last joining or resuming. "Who has been there longest" counts from here. */
+    /** The first joining; a pause and "Resume" do not change it (plans/63-three-small-decisions.md). "Member since" shows it, and "who has been there longest" counts from here. */
     since: timestamp("since", { withTimezone: true }),
     /** The member's own price and time for the next month that is written down. The price only ever goes down. */
     ownPricePer15Cents: integer("own_price_per_15_cents"),
