@@ -7824,15 +7824,24 @@ by-hand step) tells Stripe to keep the card that pays the hold (`keepTypedCard`:
 `setup_future_usage: "off_session"` on the PaymentIntent, which already carries the customer),
 before the card form's secret is handed out. Only for a call's own payment, and only for a
 booking whose words say the card is kept until the call is over (`cardKeptForTheCall` in
-`src/lib/booking/rules.ts`). Stripe refuses a background try while that mark is on, so
-`confirmWithSavedCard` takes it off for its try (as `confirmSavedCard` of a membership does),
-and `placeHoldWithSavedCard` puts it back when the try did not hold the money.
+`src/lib/booking/rules.ts`).
+
+**First the try, then the form.** Stripe refuses a background try on a hold that carries that
+mark. So `startHold` hands out no card form while the booking's saved card is still to be tried
+or is being tried (`byHandStepOf`: a try is over when its action is written down and no longer
+under way, or the customer was told the card failed). It throws `CardTriedFirstError` with
+`CALL_WORDS.payCardTriedFirst`; the website's pay panel asks again every 3 seconds, the app
+shows the sentence. The try itself (`confirmWithSavedCard`) is unchanged. A side effect: while
+a host's payout account is not ready, no try is made, so the customer cannot pay by hand either.
 
 **Writing it down.** `applyHeld` writes the kept card on the booking
-(`bookings.stripe_payment_method_id`) through `keepCardForCall`, under the card's lock and with
-a line in `booking_cards` (`bookingCardSeen`), before it judges whether the hold counts: a card
-Stripe keeps is always written down, so it is always removed. A card a membership or a
-contribution has is left theirs.
+(`bookings.stripe_payment_method_id`) through `keepTypedCardForCall` in
+`src/lib/membership/cards.ts`, under the card's lock and with a line in `booking_cards`
+(`bookingCardSeen`), before it judges whether the hold counts. Letting a hold go does the same
+(`keptCardOf` and `applyReleased` in `src/lib/payments/actions.ts`, and the helper's finish of
+a release in `src/lib/payments/jobs.ts`): a hold the bank approved just before a host cancelled
+still has its card written down. So a card Stripe keeps is always removed. A card a membership
+or a contribution has is left theirs.
 
 **Removing it.** `removeSavedCards` in `src/lib/booking/jobs.ts` picks a booking that has a card
 set-up or a card written on it, and removes both cards (the one from the set-up, the typed
@@ -7854,10 +7863,9 @@ line about future payments. The ticked box of a request is unchanged, and so is 
 contribution already kept the typed card. A one-time contribution and a tip use it once, by
 design. Nothing was changed there.
 
-**Not covered.** A saved-card try that ends with no answer from Stripe and is later found to
-have failed does not put the mark back by itself; a card form opened before that try then does
-not keep the card (one opened after it does).
-
 **Checked.** Type check, lint and unit tests of the website (1,560), and the type check of the
-app. `scripts/extend-check.ts` (journey 9) was rewritten for a call paid by hand that adds time
-and whose card is removed after the call; it was not run. No migration.
+app. `scripts/extend-check.ts` (journey 9) walks the real case: a saved card that cannot be
+held, no card form before that try, a second card typed in, more time held on the typed card,
+both cards removed after the call. The check scripts passed on the first build; they were not
+run again after the three points of Astra's review were taken (the gate, the release, journey
+9). No migration.

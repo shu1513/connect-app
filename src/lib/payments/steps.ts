@@ -8,12 +8,12 @@
  */
 import { CALL_WORDS } from "@/lib/call-page/words";
 import { callForParticipant } from "./access";
-import { startHold, syncHold } from "./hold";
+import { CardTriedFirstError, startHold, syncHold } from "./hold";
 import { MoneyError } from "./operations";
 import { stripePublishableKey } from "./stripe";
 
 /** A step that was refused: the sentence to show, and how the website's address numbers it. */
-export type StepRefused = { refused: { status: 403 | 404 | 409 | 502; message: string } };
+export type StepRefused = { refused: { status: 403 | 404 | 409 | 502; message: string; /** Not yet: the saved card is tried first. The website's page asks again by itself. */ wait?: true } };
 const refused = (status: 403 | 404 | 409 | 502, message: string): StepRefused => ({ refused: { status, message } });
 
 /** Starts (or takes up again) the hold for a paid call: what Stripe's card form needs, or that the money is held already. */
@@ -28,6 +28,7 @@ export async function startPaymentFor(user: { id: string; name: string; email: s
     if ("alreadyHeld" in started) return { alreadyHeld: true };
     return { clientSecret: started.clientSecret, publishableKey: stripePublishableKey() };
   } catch (error) {
+    if (error instanceof CardTriedFirstError) return { refused: { status: 409, message: error.message, wait: true } };
     if (error instanceof MoneyError) return refused(409, error.message);
     console.error("[payments] could not start a hold", error);
     return refused(502, CALL_WORDS.payNotStarted);

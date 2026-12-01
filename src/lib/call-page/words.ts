@@ -119,6 +119,8 @@ export const CALL_WORDS = {
   payGivenUp: "You closed the card form before the hold was placed. Nothing is held.",
   payCheckAgain: "Check again",
   payNotStarted: "Payment could not be started. Please try again.",
+  /** No card form yet: the booking's saved card is tried first (plans/64). The website asks again by itself; in the app the button is pressed again. */
+  payCardTriedFirst: "Your saved card is being tried first. If it cannot be held, you can enter a card here in a moment.",
   payNotChecked: "Could not check the payment. Please try again.",
   payOnlyCustomer: "Only the customer can pay for this call.",
   payFromMembership: "This call is paid from your membership. There is nothing to pay by card.",

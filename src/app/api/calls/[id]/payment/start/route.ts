@@ -8,6 +8,6 @@ export async function POST(_request: Request, ctx: RouteContext<"/api/calls/[id]
   const { id } = await ctx.params;
   // The work is in one function, which the phone app's address calls too (src/lib/payments/steps.ts).
   const started = await startPaymentFor(user, id, new Date());
-  if ("refused" in started) return Response.json({ error: started.refused.message }, { status: started.refused.status });
+  if ("refused" in started) return Response.json({ error: started.refused.message, ...(started.refused.wait ? { wait: true } : {}) }, { status: started.refused.status });
   return Response.json(started);
 }

@@ -23,6 +23,7 @@ import {
   applyCaptured,
   applyRefundDone,
   applyReleased,
+  keptCardOf,
   applyTransferSent,
   captureAtStripe,
   markRefundFailed,
@@ -216,8 +217,9 @@ export async function reconcileOperations(now: Date, only?: OnlyThese): Promise<
           intent = await stripe().paymentIntents.cancel(intentId);
         }
         if (intent.status === "canceled") {
+          const keptCardId = await keptCardOf(intent);
           await finishOperation(operation.id, payment.id, intent.id, (p, tx) =>
-            applyReleased(p, params.note ?? "The hold was released.", tx, params.lowered),
+            applyReleased(p, params.note ?? "The hold was released.", tx, params.lowered, keptCardId),
           );
         } else {
           await giveUp("This payment was charged, so the hold could not be released.");

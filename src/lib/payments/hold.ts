@@ -6,11 +6,12 @@ import { and, desc, eq, inArray } from "drizzle-orm";
 import { db, schema } from "@/db";
 import type { Call, Payment } from "@/db/schema";
 import { cardKeptForTheCall } from "@/lib/booking/rules";
-import { bookingCardSeen } from "@/lib/membership/cards";
+import { keepTypedCardForCall } from "@/lib/membership/cards";
 import { mayStillAct } from "@/lib/safety/may-act";
 import { applyCaptured, applyReleased, type CaptureParams } from "./actions";
 import type Stripe from "stripe";
 import { lockPayment, MayNotActError, MoneyError, OutcomeUnknownError, runMoneyOperation, type Tx } from "./operations";
+import { CALL_WORDS } from "@/lib/call-page/words";
 import { cardPayment } from "./own";
 import { bookedTotalCents, DEFAULT_FEE_TERMS } from "./pricing";
 import { holdExpiry, payWindow } from "./rules";
@@ -173,30 +174,48 @@ async function holdIntentFor(input: {
 const WAITS_FOR_CARD: readonly Stripe.PaymentIntent.Status[] = ["requires_payment_method", "requires_confirmation", "requires_action"];
 
 /**
- * Whether a card the customer types in for this payment is kept for the call (plans/64): only for a call's own
- * payment, and only when its booking was made under words that say the card is kept until the call is over.
+ * The saved card is tried first: no card form is handed out while the one try with the booking's saved card is
+ * still to come or under way. The page asks again by itself; the app's customer presses the button again.
  */
-async function typedCardIsKept(payment: Pick<Payment, "callId" | "extensionId">): Promise<boolean> {
-  if (!payment.callId || payment.extensionId) return false;
-  const [booking] = await db.select({ cardConsentVersion: schema.bookings.cardConsentVersion }).from(schema.bookings).where(eq(schema.bookings.callId, payment.callId));
-  return cardKeptForTheCall(booking?.cardConsentVersion);
-}
+export class CardTriedFirstError extends MoneyError {}
 
 /**
- * Tells Stripe to keep the card that pays this hold, for this customer and for later use without them being there:
- * the card a customer types in by hand becomes the card of the call, so that more time asked for during the call
- * can be held on it (plans/64-a-card-typed-in-again-is-kept.md). The same mark a membership's payment carries.
- * It is written down as the booking's card when the hold is (`applyHeld`), and removed when the call is over.
+ * What the pay-by-hand step needs to know of the booking behind a call's own payment (plans/64):
+ *
+ * `keepsCard`: a card typed in is kept for the call. Only when the booking was made under words that say the
+ * card is kept until the call is over.
+ *
+ * `triedFirst`: the booking has a saved card whose one try has not finished: it is still to come, or it is under
+ * way, or it was claimed a moment ago and nothing is written down of it yet. That try runs in the background, and
+ * Stripe refuses it on a hold that says "keep this card". So the order is fixed: first the try, then the form.
+ * A try is over when its action is written down and no longer under way, or when the customer was told that the
+ * saved card did not work (which the helper also does, after two minutes, for a try that never got as far as
+ * Stripe). Once it is over, no second try ever comes (`tryHoldOnce` in src/lib/booking/jobs.ts).
  */
-async function keepTypedCard(payment: Payment, found: { intentId: string; status: Stripe.PaymentIntent.Status; keepsCard: boolean }): Promise<void> {
-  if (found.keepsCard || !WAITS_FOR_CARD.includes(found.status) || !(await typedCardIsKept(payment))) return;
-  await stripe().paymentIntents.update(found.intentId, { setup_future_usage: "off_session" });
+async function byHandStepOf(payment: Pick<Payment, "id" | "callId" | "extensionId">): Promise<{ keepsCard: boolean; triedFirst: boolean }> {
+  if (!payment.callId || payment.extensionId) return { keepsCard: false, triedFirst: false };
+  const [booking] = await db
+    .select({ cardConsentVersion: schema.bookings.cardConsentVersion, source: schema.bookings.source, card: schema.bookings.stripePaymentMethodId, holdTriedAt: schema.bookings.holdTriedAt, holdFailedAt: schema.bookings.holdFailedAt })
+    .from(schema.bookings)
+    .where(eq(schema.bookings.callId, payment.callId));
+  if (!booking) return { keepsCard: false, triedFirst: false };
+  const keepsCard = cardKeptForTheCall(booking.cardConsentVersion);
+  // Only a booking that a customer made has a saved card that is tried by itself.
+  if (!booking.card || !["customer", "now"].includes(booking.source) || booking.holdFailedAt) return { keepsCard, triedFirst: false };
+  const tries = await db.select({ status: schema.moneyOperations.status }).from(schema.moneyOperations).where(and(eq(schema.moneyOperations.paymentId, payment.id), eq(schema.moneyOperations.kind, "hold")));
+  return { keepsCard, triedFirst: !booking.holdTriedAt || tries.length === 0 || tries.some((one) => one.status === "started") };
 }
 
 /**
  * Starts (or resumes) the hold for a paid call. Returns the secret the
  * browser needs to show Stripe's card form. The hold itself is placed when
- * the customer confirms in that form, and the card typed there is kept for the call (`keepTypedCard`).
+ * the customer confirms in that form.
+ *
+ * The card typed there is kept for the call (plans/64-a-card-typed-in-again-is-kept.md): before the form is handed
+ * out, Stripe is told to keep the card that pays this hold, for this customer and for later use without them being
+ * there, so that more time asked for during the call can be held on it. It is the mark a membership's payment
+ * carries. The card is written down as the booking's when the hold is (`applyHeld`), and removed when the call is
+ * over. If Stripe cannot be told, this throws and no form is handed out.
  */
 export async function startHold(input: {
   payment: Payment;
@@ -206,14 +225,10 @@ export async function startHold(input: {
 }): Promise<{ clientSecret: string } | { alreadyHeld: true }> {
   const found = await holdIntentFor(input);
   if (found.held) return { alreadyHeld: true };
-  try {
-    await keepTypedCard(input.payment, found);
-  } catch (error) {
-    // The saved card's own try may have landed at this very moment (an instant call tries it as soon as the host
-    // accepts): a hold that is in place takes no mark any more, and there is nothing left to pay. Anything else is
-    // a real failure: no form is handed out that would not keep the card.
-    if ((await syncHold(input.payment.id, input.now)).status === "held") return { alreadyHeld: true };
-    throw error;
+  const step = await byHandStepOf(input.payment);
+  if (step.triedFirst) throw new CardTriedFirstError(CALL_WORDS.payCardTriedFirst);
+  if (step.keepsCard && !found.keepsCard && WAITS_FOR_CARD.includes(found.status)) {
+    await stripe().paymentIntents.update(found.intentId, { setup_future_usage: "off_session" });
   }
   return { clientSecret: found.clientSecret };
 }
@@ -224,7 +239,7 @@ type HoldDetails = {
   cardCountry: string | null;
   chargeId: string | null;
   authorisedAt: number | null;
-  /** The card that paid, when Stripe was told to keep it (a card typed in by hand, `keepTypedCard`). Null for a card that was saved already, or was used once. */
+  /** The card that paid, when Stripe was told to keep it (a card typed in by hand, `startHold`). Null for a card that was saved already, or was used once. */
   keptCardId?: string | null;
 };
 
@@ -242,27 +257,12 @@ function holdDetails(intent: Stripe.PaymentIntent): HoldDetails {
   };
 }
 
-/**
- * A card typed in by hand that Stripe now keeps for this customer: it is written down as the booking's card, the
- * place a booking's saved card is written down, so that it is removed like one when the call is over
- * (`removeSavedCards` in src/lib/booking/jobs.ts) and can never become a membership's or a contribution's card.
- * Under the card's lock, like every step that learns a booking's card. A card a membership or a contribution has
- * stays theirs: nothing is written down then. (The card saved when the call was asked for is still found through
- * the booking's card set-up at Stripe, and is removed with this one.)
- */
-async function keepCardForCall(tx: Tx, callId: string, cardId: string): Promise<void> {
-  const [booking] = await tx.select({ id: schema.bookings.id, stripePaymentMethodId: schema.bookings.stripePaymentMethodId }).from(schema.bookings).where(eq(schema.bookings.callId, callId));
-  if (!booking || booking.stripePaymentMethodId === cardId) return;
-  if (!(await bookingCardSeen(tx, booking.id, cardId))) return;
-  await tx.update(schema.bookings).set({ stripePaymentMethodId: cardId }).where(eq(schema.bookings.id, booking.id));
-}
-
 /** Records that the money is now held. Does nothing unless the payment was still waiting for exactly this hold. */
 async function applyHeld(tx: Tx, payment: Payment, details: HoldDetails, now: Date): Promise<void> {
   if (payment.status !== "awaiting_payment" || payment.stripePaymentIntentId !== details.intentId) return;
   // Before anything else is judged: the bank has approved a card that Stripe keeps from this moment. It is written
   // down whether or not the hold counts below (a hold that came too late, say), so that it is always removed.
-  if (details.keptCardId && payment.callId && !payment.extensionId) await keepCardForCall(tx, payment.callId, details.keptCardId);
+  if (details.keptCardId && payment.callId && !payment.extensionId) await keepTypedCardForCall(tx, payment.callId, details.keptCardId);
   // A card authorised after the booking's cut-off (through a form left open, say) does not count:
   // the payment stays unpaid, and the helper cancels the booking and lets that hold go.
   // The same for a request for more time that has ended: its hold never counts, and the helper lets it go.
@@ -380,20 +380,10 @@ export async function placeHoldWithSavedCard(input: {
       },
     });
   } catch (error) {
-    if (!(error instanceof MoneyError)) throw error;
+    if (error instanceof MoneyError) return (await paymentStatus(input.payment.id)) === "held" ? "held" : "not_held";
+    throw error;
   }
-  if ((await paymentStatus(input.payment.id)) === "held") return "held";
-  // The try took the mark "keep this card" off the hold (`confirmWithSavedCard`). The customer now pays by hand,
-  // perhaps in a card form that was opened before this try: the mark is put back at once, so the card typed there
-  // is kept. (If this does not go through, `startHold` puts it back the next time the form is asked for.)
-  // Not for a request for more time: that is never paid by hand.
-  if (!input.payment.extensionId) {
-    await stripe()
-      .paymentIntents.retrieve(found.intentId)
-      .then((intent) => keepTypedCard(input.payment, { intentId: intent.id, status: intent.status, keepsCard: intent.setup_future_usage === "off_session" }))
-      .catch((error) => console.error(`[payments] could not mark the hold of payment ${input.payment.id} to keep a typed card yet`, error));
-  }
-  return "not_held";
+  return (await paymentStatus(input.payment.id)) === "held" ? "held" : "not_held";
 }
 
 /**
@@ -401,15 +391,13 @@ export async function placeHoldWithSavedCard(input: {
  * (by the helper, when the first answer never arrived) Stripe returns the
  * original result, or does it now if it never arrived. Never twice.
  *
- * Stripe refuses a try in the background while the hold still says "keep this card for later" (that needs the
- * customer present; the customer may have opened the card form a moment before this try). The saved card is kept
- * already, so the mark is taken off for this try, as a membership's try does (`confirmSavedCard` in
- * src/lib/membership/charge.ts); it is put back when the customer pays by hand.
+ * Stripe refuses a try in the background on a hold that says "keep this card for later". A call's hold only gets
+ * that mark with the card form, and no card form is handed out before this try is over (`byHandStepOf`).
  */
 export function confirmWithSavedCard(params: { intentId: string; paymentMethodId: string }, label: string, inCall = false): Promise<Stripe.PaymentIntent> {
   return stripe().paymentIntents.confirm(
     params.intentId,
-    { payment_method: params.paymentMethodId, off_session: true, setup_future_usage: "", expand: ["latest_charge"] },
+    { payment_method: params.paymentMethodId, off_session: true, expand: ["latest_charge"] },
     { idempotencyKey: label, ...(inCall ? IN_CALL_REQUEST : {}) },
   );
 }

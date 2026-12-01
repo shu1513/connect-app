@@ -73,6 +73,22 @@ export async function bookingCardSeen(tx: Tx, bookingId: string, paymentMethodId
   return true;
 }
 
+/**
+ * A card typed in by hand to pay for a call, which Stripe now keeps for the customer
+ * (plans/64-a-card-typed-in-again-is-kept.md): it is written down as the booking's card, the place a booking's
+ * saved card is written down, so that it is removed like one when the call is over (`removeSavedCards` in
+ * src/lib/booking/jobs.ts) and can never become a membership's or a contribution's card. Under the card's lock,
+ * like every step that learns a booking's card. A card a membership or a contribution has stays theirs: nothing
+ * is written down then. (The card saved when the call was asked for is still found through the booking's card
+ * set-up at Stripe, and is removed with this one.)
+ */
+export async function keepTypedCardForCall(tx: Tx, callId: string, paymentMethodId: string): Promise<void> {
+  const [booking] = await tx.select({ id: schema.bookings.id, stripePaymentMethodId: schema.bookings.stripePaymentMethodId }).from(schema.bookings).where(eq(schema.bookings.callId, callId));
+  if (!booking || booking.stripePaymentMethodId === paymentMethodId) return;
+  if (!(await bookingCardSeen(tx, booking.id, paymentMethodId))) return;
+  await tx.update(schema.bookings).set({ stripePaymentMethodId: paymentMethodId }).where(eq(schema.bookings.id, booking.id));
+}
+
 /** The booking job is about to remove this card at Stripe. False means: leave it, a membership has it. */
 export async function bookingMayRemoveCard(tx: Tx, bookingId: string, paymentMethodId: string, now: Date): Promise<boolean> {
   if (!(await bookingCardSeen(tx, bookingId, paymentMethodId))) return false;

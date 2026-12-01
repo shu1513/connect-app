@@ -1,9 +1,9 @@
 # Plan 64: a card typed in again is kept for the call
 
-**Status:** built on 30 November 2026, in one change, by the builder, from the founder's wish
-of that day: "build the proper fix, carefully, without overengineering". Not yet tried against
-Stripe: the check scripts and the test website were not run for this change (only the type
-check, the lint and the unit tests of the website, and the type check of the app, which pass).
+**Status:** built on 30 November 2026 by the builder, from the founder's wish of that day:
+"build the proper fix, carefully, without overengineering". The check scripts passed on the
+first build. After Astra's review three points were taken (see the end); the check scripts were
+not run again after those (only the type check, the lint and the unit tests, which pass).
 
 ## For the founder
 
@@ -46,6 +46,11 @@ nothing is held." This part was already built and is unchanged.
    kept: "By providing your card information, you allow Connect to charge your card for future
    payments in accordance with their terms." The membership's card form already shows it.
 
+And, for a moment only: if Cory opens the call's page while the app is still trying his saved
+card, he reads "Your saved card is being tried first. If it cannot be held, you can enter a card
+here in a moment." in place of the card form. The website's page asks again by itself every few
+seconds; in the app he presses the button again. The form comes as soon as the try is over.
+
 **The words Cory agreed to did not change.** The box he ticked when he asked for the call
 already says that Connect may save his card for this booking only, that more time is held "on
 the same card", and that "the card is removed once the call is over". The new point says the
@@ -74,15 +79,21 @@ I looked at them only to see whether they have the same gap. None has.
    (`keepTypedCard`). It is the mark a membership's payment already carries. Only for a call's
    own payment, and only when the booking's words say the card is kept until the call is over
    (`cardKeptForTheCall` in `src/lib/booking/rules.ts`).
-2. **The try with the saved card** (`confirmWithSavedCard`). Stripe refuses a try in the
-   background while a hold carries that mark, so the try takes the mark off, as a membership's
-   try does. If the try does not hold the money, the mark is put back at once
-   (`placeHoldWithSavedCard`), so a card form that was already open keeps the card too.
-3. **Writing the card down** (`applyHeld` and `keepCardForCall`, same file). When the hold is
-   written down, the typed card is written on the booking (`bookings.stripe_payment_method_id`,
-   the place a booking's saved card is written) and remembered as a booking's card for good
-   (`booking_cards`), so a membership or a contribution can never take it. This happens even
-   when the hold itself comes too late to count, so the card is always removed.
+2. **First the saved card's try, then the card form** (`byHandStepOf` in the same file). Stripe
+   refuses a try in the background on a hold that carries that mark. So the order is fixed: no
+   card form is handed out while the booking's saved card is still to be tried or is being
+   tried (`CardTriedFirstError`, the sentence `CALL_WORDS.payCardTriedFirst`). The try itself
+   is unchanged. The website's pay panel asks again by itself
+   (`src/app/calls/[id]/pay-panel.tsx`); the app shows the sentence and the button stays.
+3. **Writing the card down** (`applyHeld` in the same file, `keepTypedCardForCall` in
+   `src/lib/membership/cards.ts`). When the hold is written down, the typed card is written on
+   the booking (`bookings.stripe_payment_method_id`, the place a booking's saved card is
+   written) and remembered as a booking's card for good (`booking_cards`), so a membership or a
+   contribution can never take it. This happens even when the hold itself comes too late to
+   count. The same is done when a hold is let go (`keptCardOf` and `applyReleased` in
+   `src/lib/payments/actions.ts`, and the helper's own finish in `src/lib/payments/jobs.ts`):
+   a card the bank approved a moment before a host cancelled is written down too. So a card
+   Stripe keeps is always removed.
 4. **Removing it** (`removeSavedCards` in `src/lib/booking/jobs.ts`). The clean-up now removes
    both cards a booking can have: the one saved when the call was asked for, and the typed one.
    When it runs is unchanged.
@@ -100,13 +111,16 @@ No change to the database's shape. No change in the phone app's own files.
 
 - **Unit tests:** the new point is the last one when the card is kept, and is absent otherwise
   (`src/lib/call-page/words.test.ts`).
-- **`scripts/extend-check.ts`, journey 9** (with Stripe's test mode; written, not yet run): a
-  call paid by hand. The hold handed to the card form tells Stripe to keep the card. After the
-  money is held, Stripe keeps the card for the customer and it is written on the booking. More
-  time is asked for: its price is held on that same card and the host can say yes. During the
-  call the helper leaves the card alone. After the call the card is removed from Stripe. The
-  second half of journey 9 (a booking under the oldest words still cannot add time) is
-  unchanged.
+- **`scripts/extend-check.ts`, journey 9** (with Stripe's test mode), as the iPhone walk went:
+  the card saved with the request cannot be held. While that try is still to come, no card form
+  is handed out. After it, the customer pays by hand with another card. Stripe keeps both cards
+  and the typed one is written on the booking. More time is asked for: its price is held on the
+  typed card, not the first one, and the host says yes. During the call the helper leaves both
+  cards alone. After the call both are removed from Stripe, and both stay remembered as a
+  booking's. The second half of journey 9 (a booking under the oldest words still cannot add
+  time) is unchanged.
+- **`scripts/booking-check.ts`:** one journey made its hold through the pay step before the
+  saved card was tried. It now also checks that no card form is handed out at that moment.
 - **To try by hand:** Stripe's test card 4000 0027 6000 3184 always asks for approval. Book a
   paid call with it, approve the hold by hand on the call's page, and press "Add time" in the
   last 2 minutes. The request should now be refused with the "bank wants you to approve"
@@ -127,14 +141,29 @@ No change to the database's shape. No change in the phone app's own files.
   "Payment could not be started. Please try again." rather than paying with a card that would
   silently not be kept.
 
+- **While a host cannot be paid, the customer cannot pay by hand either.** The app does not try
+  a saved card while the host's payout account is not ready, and the card form now waits for
+  that try. Before, the customer could pay by hand meanwhile. If the host does not sort it out,
+  the booking is cancelled for free at the cut-off, as before.
+
+## After Astra's review (30 November 2026)
+
+All three points taken.
+
+- **A card form opened before the saved card's try could lose the mark.** The first build let
+  the try take the mark off and put it back afterwards; a form that was already open could
+  confirm in between, and the card was then not kept. Now the order is fixed instead: no card
+  form before the try is over (point 2 of "What was changed"). The taking off and putting back
+  are gone, and the try's request to Stripe is what it was before this plan.
+- **A host's cancellation could leave a typed card with Stripe for good.** When the bank had
+  approved the hold and our record had not heard of it yet, the hold was let go without its
+  card being written down. Letting a hold go now writes the card down too (point 3).
+- **Journey 9 did not walk the real case.** It now starts with a saved card that cannot be
+  held and uses two different cards, and the check of the clean-up no longer passes when the
+  card's line is missing.
+
 ## What is left
 
-- The check scripts were not run. `extend-check` should be run first. Other scripts pay test
-  calls by hand too (`booking-check`, `payments-check`, `tip-check`, `membership-check` and
-  more); their test cards are now kept and then removed by the helper, which should not change
-  what they check, but it is not proven.
-- One rare case is not covered: the try with the saved card ends without an answer from Stripe
-  (a timeout), the helper later finds that it failed, and the customer pays in a card form that
-  was opened before that try. The mark is then missing, the card is not kept, and "Add time" is
-  refused with the old sentence. A form opened after the failed try is fine.
+- The check scripts were not run again after the review's fixes. `extend-check` and
+  `booking-check` first.
 - Not looked at on a phone.

@@ -512,35 +512,48 @@ async function main() {
     }
 
     // ----------------------------------------------------------------------
-    console.log("\n9. A paid call paid by hand: the card typed in is kept for the call (plans/64-a-card-typed-in-again-is-kept.md)");
+    console.log("\n9. The saved card cannot be held, the customer pays by hand: the card typed in is kept for the call (plans/64-a-card-typed-in-again-is-kept.md)");
     {
-      // The customer typed a card on the call page (the saved card could not be held, say): it is kept like a saved card.
+      // What the iPhone walk found: the card saved with the request cannot be held, so the customer types a card on the call's page.
       const cust = await person("p4");
-      const startsAt = slot(14);
-      const { callId } = await B.createTestCall({ hostId: hana.id, customerId: cust.id, startsAt, endsAt: new Date(startsAt.getTime() + 15 * MINUTE), pricePer15Cents: 2000, freeCancelMinutes: 0 });
+      const { callId, hold } = await instantCall(hana, cust, slot(14), 2000, "pm_card_chargeCustomerFail");
+      const booked = await callOf(callId);
       const own = async () => (await ownPaymentOf(callId))!;
-      await startHold({ payment: await own(), call: await callOf(callId), customer: cust, now: new Date() });
-      check("the hold handed to the card form tells Stripe to keep the card that pays it", (await intentOf(await own())).setup_future_usage === "off_session");
+      const tried = await bookingOf(callId);
+      const first = tried.stripePaymentMethodId!;
+      check("the saved card could not be held: the call waits for the customer to pay by hand", hold === "not_held" && (await own()).status === "awaiting_payment" && Boolean(first) && tried.holdFailedAt !== null);
+
+      // The order: first the saved card's own try, then the card form. (The try is pretended not to have been made yet.)
+      await db.update(schema.bookings).set({ holdTriedAt: null, holdFailedAt: null }).where(eq(schema.bookings.id, tried.id));
+      const early = await startHold({ payment: await own(), call: booked, customer: cust, now: new Date() }).catch((e) => e);
+      check("while the saved card's try is still to come, no card form is handed out, and the hold is not marked", early instanceof MoneyError && early.message.includes("tried first") && (await intentOf(await own())).setup_future_usage === null, early?.message);
+      await db.update(schema.bookings).set({ holdTriedAt: tried.holdTriedAt, holdFailedAt: tried.holdFailedAt }).where(eq(schema.bookings.id, tried.id));
+
+      const form = await startHold({ payment: await own(), call: booked, customer: cust, now: new Date() });
+      check("after the try, the card form is handed out, on a hold that tells Stripe to keep the card that pays it", "clientSecret" in form && (await intentOf(await own())).setup_future_usage === "off_session");
       await stripe().paymentIntents.confirm((await own()).stripePaymentIntentId!, { payment_method: "pm_card_visa", return_url: "https://example.com/return" });
       await syncHold((await own()).id, new Date());
-      check("the money for the call is held on a card that was typed in", (await own()).status === "held");
+      check("the money for the call is held on the card that was typed in", (await own()).status === "held");
       const typed = (await intentOf(await own())).payment_method as string;
       const [known] = await db.select().from(schema.stripeCustomers).where(eq(schema.stripeCustomers.userId, cust.id));
-      const [line] = await db.select().from(schema.bookingCards).where(eq(schema.bookingCards.stripePaymentMethodId, typed));
-      check("Stripe keeps that card for this customer", (await stripe().paymentMethods.retrieve(typed)).customer === known.stripeCustomerId);
-      check("it is written down as the booking's card, and remembered as a booking's", (await bookingOf(callId)).stripePaymentMethodId === typed && line?.bookingId === (await bookingOf(callId)).id && line.removedAt === null);
+      const lineOf = async (card: string) => (await db.select().from(schema.bookingCards).where(eq(schema.bookingCards.stripePaymentMethodId, card)))[0];
+      const keptAtStripe = async (card: string) => (await stripe().paymentMethods.retrieve(card)).customer === known.stripeCustomerId;
+      check("it is another card than the saved one, and Stripe keeps both for this customer", typed !== first && (await keptAtStripe(typed)) && (await keptAtStripe(first)));
+      check("the typed card is written down as the booking's card, and remembered as a booking's", (await bookingOf(callId)).stripePaymentMethodId === typed && (await lineOf(typed))?.bookingId === tried.id && (await lineOf(typed))?.removedAt === null);
 
       const asked = await ask(callId, cust, 5, 80);
       const extra = async () => paymentOfExtension(asked.extensionId);
-      check("more time can be added: its price is held on the typed card before the host is asked", asked.state === "waiting" && (await extra()).status === "held" && (await extra()).bookedCents === extensionPriceCents(2000, 5) && (await X.extensionView(callId)).open?.ready === true, `${asked.state} ${(await extra()).status} ${(await extra()).bookedCents}`);
+      check("more time can be added: its price is held before the host is asked", asked.state === "waiting" && (await extra()).status === "held" && (await extra()).bookedCents === extensionPriceCents(2000, 5) && (await X.extensionView(callId)).open?.ready === true, `${asked.state} ${(await extra()).status} ${(await extra()).bookedCents}`);
       const [ownIntent, extraIntent] = [await intentOf(await own()), await intentOf(await extra())];
-      check("Stripe holds both amounts on that same card", ownIntent.status === "requires_capture" && extraIntent.status === "requires_capture" && extraIntent.payment_method === typed && extraIntent.amount_capturable === extensionPriceCents(2000, 5));
-      check("the host says yes, and the call is 5 minutes longer", (await answer(asked.extensionId, callId, hana, true, 40)) === "accepted" && (await callOf(callId)).endsAt.getTime() === startsAt.getTime() + 20 * MINUTE);
+      check("Stripe holds both amounts on the typed card, not on the first one", ownIntent.status === "requires_capture" && extraIntent.status === "requires_capture" && ownIntent.payment_method === typed && extraIntent.payment_method === typed && extraIntent.amount_capturable === extensionPriceCents(2000, 5));
+      check("the host says yes, and the call is 5 minutes longer", (await answer(asked.extensionId, callId, hana, true, 40)) === "accepted" && (await callOf(callId)).endsAt.getTime() === booked.endsAt.getTime() + 5 * MINUTE);
       await runBookingJobs(new Date((await callOf(callId)).endsAt.getTime() - MINUTE));
-      check("during the call the helper leaves the typed card alone", (await bookingOf(callId)).stripePaymentMethodId === typed && (await stripe().paymentMethods.retrieve(typed)).customer === known.stripeCustomerId);
+      check("during the call the helper leaves both cards alone", (await bookingOf(callId)).stripePaymentMethodId === typed && (await keptAtStripe(typed)) && (await keptAtStripe(first)));
       await runBookingJobs(new Date((await callOf(callId)).endsAt.getTime() + 3 * MINUTE));
-      const [gone] = await db.select().from(schema.bookingCards).where(eq(schema.bookingCards.stripePaymentMethodId, typed));
-      check("once the call is over, the typed card is removed from Stripe like a saved card", (await bookingOf(callId)).stripePaymentMethodId === null && (await stripe().paymentMethods.retrieve(typed)).customer === null && gone?.removedAt !== null);
+      const after = await bookingOf(callId);
+      const [typedCard, firstCard, typedLine, firstLine] = [await stripe().paymentMethods.retrieve(typed), await stripe().paymentMethods.retrieve(first), await lineOf(typed), await lineOf(first)];
+      check("once the call is over, both cards are removed from Stripe", typedCard.customer === null && firstCard.customer === null, `${typedCard.customer} ${firstCard.customer}`);
+      check("the booking names no card any more, and both stay remembered as a booking's, now removed", after.stripePaymentMethodId === null && after.stripeSetupIntentId === null && typedLine != null && typedLine.removedAt !== null && firstLine != null && firstLine.removedAt !== null);
       check("the two holds are untouched by that", (await own()).status === "held" && (await extra()).status === "held");
       await db.update(schema.callExtensions).set({ status: "ran_out" }).where(eq(schema.callExtensions.id, asked.extensionId));
       await X.closeFinishedExtensions(new Date((await callOf(callId)).endsAt.getTime() + 3 * MINUTE));

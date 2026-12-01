@@ -604,7 +604,9 @@ async function main() {
       const payment = async () => (await db.select().from(schema.payments).where(eq(schema.payments.callId, callId)))[0];
       const at = new Date(slot.getTime() - 47 * HOUR);
       // The helper made the hold, wrote down "trying the saved card", and then stopped before hearing back.
-      await startHold({ payment: await payment(), call, customer: una, now: at });
+      // (The hold is made here through the pay step. It makes the hold and hands out no card form: the saved card is tried first, plans/64.)
+      const early = await startHold({ payment: await payment(), call, customer: una, now: at }).catch((e) => e);
+      check("before the saved card has been tried, the customer is given no card form", early instanceof MoneyError && early.message.includes("tried first"), early?.message);
       const p0 = await payment();
       await db.update(schema.bookings).set({ holdTriedAt: new Date(Date.now() - 10 * MINUTE) }).where(eq(schema.bookings.id, booking.id));
       await db.insert(schema.moneyOperations).values({ paymentId: p0.id, kind: "hold", label: `holdcard:${p0.id}:1`, params: JSON.stringify({ intentId: p0.stripePaymentIntentId, paymentMethodId: sent.stripePaymentMethodId }), createdAt: new Date(Date.now() - 10 * MINUTE) });
