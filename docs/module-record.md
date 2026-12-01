@@ -8365,3 +8365,27 @@ counts; an X account and someone else's account refused; picking changes her pag
 the search and her page in the app; a replaced, a removed and a retyped account fall back.
 Suggestions and the booking pages read the same order and were not walked again. Nobody
 looked at a screen: the button was not pressed in a browser or on a phone.
+
+**After Astra's review (30 November 2026).** One point taken, three not.
+
+- *Taken: the phone app takes an answer without the two new fields.* The app's check of the
+  Hosting answer (`mobile/src/lib/hosting-rules.ts`) asked for `heading` and `asHeading` on
+  every account. If the website is ever put back to a state from before this change, a host
+  with an account could not open Hosting in the app at all. A missing field is now taken as
+  "nothing"; the screen draws no line and no button for it.
+- *Not taken: a button on an old screen can pick the account that has since taken that
+  line.* Mia's phone still shows TikTok @old; on the website she has connected @new, which
+  keeps the same line. Pressing the button beside @old makes @new her heading. Both accounts
+  are hers, the screen reads everything again and shows which one is the heading, and one
+  press puts it back. "Remove" and "Check now" beside the same line behave the same way.
+- *Not taken: the server does not ask for two accounts that count.* A mark on her only
+  account that counts changes nothing anyone can see: that account is the heading anyway, and
+  it stays the heading when a later one is added, as the first proven would.
+- *Not taken now, to do before real hosts: pages approved before part 3 with no account that
+  counts.* An automatic security scan of part 3 found that such a page (approved with only an
+  X account, or with none) can remove its last confirmed account and stay live, under the
+  typed name alone. No page can get into that state any more: going live, staff's "Approve",
+  removing, replacing and "Take this account off" all ask for an account that counts. Only
+  test accounts from before part 3 are in it, and the shared test data relies on approved
+  pages with no accounts, so nothing was changed. **Before the first real host: look for
+  approved pages with no automatically confirmed account, and put them back to waiting.**

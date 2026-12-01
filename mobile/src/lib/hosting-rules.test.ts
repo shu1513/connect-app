@@ -50,7 +50,8 @@ describe("the server's answer for the Hosting screens", () => {
     // "Use as my heading": the sentence under the heading and the button's label are words or nothing.
     expect(isHosting(hosting({ profile, accounts: { ...accounts, list: [{ ...accounts.list[0], heading: "This account is your heading." }, { ...accounts.list[0], id: "a2", asHeading: "Use as my heading" }] } }))).toBe(true);
     expect(isHosting({ ...hosting({ profile }), accounts: { ...accounts, list: [{ ...accounts.list[0], asHeading: true }] } })).toBe(false);
-    expect(isHosting({ ...hosting({ profile }), accounts: { ...accounts, list: [{ ...accounts.list[0], heading: undefined }] } })).toBe(false);
+    // An answer from a server from before the heading choice has neither field, and is still taken.
+    expect(isHosting({ ...hosting({ profile }), accounts: { ...accounts, list: [{ id: "a1", name: "Instagram: @hana", lines: [["Confirmed."]], code: null, ready: null, remove: "Remove" }] } })).toBe(true);
   });
   it("is not taken when a part is missing or of another kind", () => {
     expect(isHosting(null)).toBe(false);
