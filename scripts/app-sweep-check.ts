@@ -430,7 +430,8 @@ async function main() {
       memberships: "named",
       membershipsHosts: [...new Set([...before.membershipsHosts, mayaPerson.id])],
       projects: "named",
-      projectsHosts: [...new Set([...before.projectsHosts, mayaPerson.id])],
+      // (Off keeps the founder's old list of named hosts: it is only carried along when the switch already stood at "named".)
+      projectsHosts: [...new Set([...(before.projects === "named" ? before.projectsHosts : []), mayaPerson.id])],
       tipsOff: false,
       conversationsOff: false,
       accountDeletion: true,

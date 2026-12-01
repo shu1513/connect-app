@@ -66,8 +66,9 @@ export async function saveChoicesAction(formData: FormData) {
     try {
       const hostId = String(formData.get("hostId") ?? "");
       // While projects are not switched on for this host, the diary tick is not on the form: the saved choice is
-      // left as it is, so it is still there when projects come back (plans/69, part 1).
-      const tellPosts = (await projectsOnFor(hostId)) ? formData.get("posts") === "on" : undefined;
+      // left as it is, so it is still there when projects come back (plans/69, part 1). The same for a form that
+      // was drawn without the box and is sent after the founder switched projects on.
+      const tellPosts = formData.get("postsShown") === "1" && (await projectsOnFor(hostId)) ? formData.get("posts") === "on" : undefined;
       await saveChoices({ followerId: user.id, hostId, tellOnline: formData.get("online") === "on", tellPosts, hours, now: new Date() });
     } catch (error) {
       notice = problem(error);

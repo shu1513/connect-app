@@ -251,7 +251,8 @@ async function main() {
 
     // ----------------------------------------------------------------------
     console.log("\n1. Switched on for everyone: the project is there to be seen (so that \"gone\" below means something)");
-    await setSwitches({ projects: "everyone", projectsHosts: [] });
+    // (Tips have a switch of their own. It is set to on for this run, so the tip offer below does not depend on what was saved here before.)
+    await setSwitches({ projects: "everyone", projectsHosts: [], tipsOff: false });
     {
       const hostPage = await page(`/h/${hana.handle}`);
       const diary = await page(`/h/${hana.handle}/project`);
@@ -315,6 +316,7 @@ async function main() {
       if (founder.status === 200) {
         const waitingPart = markup(founder.text).match(/data-admin-picture="waiting"[\s\S]*?<\/form>/g)?.find((part) => part.includes(`/pictures/${waiting}`));
         check("it still opens, with the switch at \"off\" and her post in its list", /<option[^>]*value="off"[^>]*selected/.test(founder.text) && founder.words.includes(HANA_WORDS), "the switch is not shown as off, or the post is missing");
+        check("its list of projects has her project, without the link to the diary \"as visitors see it\", which would be \"not found\" now", founder.words.includes(hana.projectName) && founder.text.includes(`/admin/projects?project=${hana.projectId}`) && !markup(founder.text).includes(`/h/${hana.handle}/project/`));
         check("it still shows the picture that waits for a look, from the picture's own address", Boolean(waitingPart));
         const handed = await page(`/pictures/${waiting}`, admin);
         const shownOne = await page(`/pictures/${shown}`, admin);
@@ -346,9 +348,12 @@ async function main() {
 
     // ----------------------------------------------------------------------
     console.log("\n5. Switched off: a follower saves her email hours, and her diary tick is not lost");
+    /** Hana's form on "Following" as it was drawn while projects were off, to send again later, as a tab left open would. */
+    let drawnWhileOff: Array<[string, string]> = [];
     {
       const drawn = await page("/following", fay);
       const form = diaryTick(drawn, hana);
+      drawnWhileOff = form?.fields ?? [];
       check("the form for Hana is there without the diary's tick box", Boolean(form) && !form!.fields.some(([name]) => name === "posts") && !form!.html.includes('name="posts"'), drawn.text.includes("data-email-choices") ? "" : "the page has no email choices: start the app with FOLLOW_EMAILS_ADDRESS set");
       if (form) {
         // As the browser sends it: every field of the form as drawn, with the two hours chosen and "available now" ticked.
@@ -379,6 +384,20 @@ async function main() {
       const following = await page("/following", fay);
       const ticked = (host: Host) => Boolean(diaryTick(following, host)?.fields.some(([name]) => name === "posts"));
       check("\"Following\" has the diary tick for the named host only, still ticked", ticked(hana) && !ticked(olga) && Boolean(diaryTick(following, olga)));
+      // A tab left open: the form drawn while projects were off has no diary box, and is sent now that they are on for her.
+      const sendForm = async (fields: Array<[string, string]>) => {
+        const data = new FormData();
+        for (const [name, value] of fields) data.append(name, value);
+        return send("/following", { form: data, jar: fay.jar });
+      };
+      const stale = await sendForm(drawnWhileOff);
+      check("a form drawn while projects were off, sent after they were switched on, still leaves the diary tick as it was", drawnWhileOff.length > 0 && stale.status === 303 && (await followLine(hana)).tellPosts === true, String(stale.status));
+      // And the box still works when it is on the form: unticked it is saved as off, ticked again as on.
+      const withBox = diaryTick(following, hana)?.fields ?? [];
+      await sendForm(withBox.filter(([name]) => name !== "posts"));
+      const unticked = (await followLine(hana)).tellPosts;
+      await sendForm(withBox);
+      check("a form drawn with the box saves the diary tick both ways: unticked, and ticked again", withBox.some(([name]) => name === "postsShown") && unticked === false && (await followLine(hana)).tellPosts === true, `unticked: ${unticked}`);
     }
 
     // ----------------------------------------------------------------------
@@ -409,14 +428,14 @@ async function main() {
       check("where no switch was ever saved: projects are off, and memberships and tips are as they were (on)", unsaved.projects === "off" && unsaved.memberships === "everyone" && unsaved.tipsOff === false, JSON.stringify(unsaved));
     }
   } finally {
-    await setSwitches({ projects: atStart.projects, projectsHosts: atStart.projectsHosts }).catch((error) => check("afterwards: the projects switch could be put back", false, String(error)));
+    await setSwitches({ projects: atStart.projects, projectsHosts: atStart.projectsHosts, tipsOff: atStart.tipsOff }).catch((error) => check("afterwards: the switches could be put back", false, String(error)));
     await wipe().catch((error) => check("afterwards: what this run made could be removed", false, String(error)));
     await db.delete(schema.rateLimit);
   }
 
   const left = await db.select({ id: schema.user.id }).from(schema.user).where(like(schema.user.email, "phidden-%"));
   const atEnd = await switches();
-  check("the script's own test data was cleaned up, and the founder's switch is as it was before the script", left.length === 0 && atEnd.projects === atStart.projects && atEnd.projectsHosts.join(",") === atStart.projectsHosts.join(","), `${left.length} people left; ${atEnd.projects}`);
+  check("the script's own test data was cleaned up, and the founder's switches are as they were before the script", left.length === 0 && atEnd.projects === atStart.projects && atEnd.projectsHosts.join(",") === atStart.projectsHosts.join(",") && atEnd.tipsOff === atStart.tipsOff, `${left.length} people left; ${atEnd.projects}`);
   console.log(failures === 0 ? "\nAll checks passed." : `\n${failures} check(s) FAILED.`);
   process.exit(failures === 0 ? 0 : 1);
 }

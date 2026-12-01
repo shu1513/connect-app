@@ -8949,6 +8949,33 @@ test area), started with the switch at Off and an old name left on its list: aft
 switch stood exactly as before. `app-hosts-check` only runs against a database whose name ends
 in "_check"; it was run from a throwaway copy that accepts the private database's name.
 
+**The pull request's reviews (#178, 1 December 2026): CodeRabbit, four points, and a fresh
+Fable review, one point.** Each was read against the code. All five were taken; each is a line
+or two.
+
+- *The founder's list of projects still linked to "The diary as visitors see it" for a host
+  whose diary is "not found"* (CodeRabbit, outside the diff). The link is drawn only while
+  projects are on for that host. "Every post" stays.
+- *The switch's description said that nothing of a project is shown to anyone but the founder.*
+  A contributor still sees their own contribution, with the project's name, on its page and on
+  their account page; that was left as it is on purpose (nobody has contributed). The
+  description now says so.
+- *A "Following" form left open while the founder switches projects on, then saved, lost the
+  diary tick.* Astra's first review raised this and it was not taken then, as too rare. Raised a
+  second time, with a fix of two lines: a hidden field says that the box was on the form, and
+  the choice is only read when it was. Taken now.
+- *The new check depended on the tips switch as it was saved.* It sets tips to on for its run
+  and puts the switch back.
+- *`app-sweep-check.ts` still copied the founder's old list of named hosts* (the Fable review;
+  the one script the second round missed). It names only its own host unless the switch already
+  stood at "named".
+
+**Checked after these** (private database, port 3269): type check, lint, unit tests (1,584).
+`projects-hidden-check` 44 of 44, started with tips saved as off and an old name on the list,
+both put back afterwards; it has three new lines (the founder's list, a form sent after the
+switch, the box saved both ways). `app-sweep-check` 72 and `project-journey-check` 88, both with
+Stripe's test area; the first from a throwaway copy that accepts the private database's name.
+
 **Left for the founder.** Press Off once on `/admin/projects` on the live site, and on the
 shared test database, where a switch is already saved. `docs/for-the-lawyer.md` has one new
 section (37): the agreements still describe projects.

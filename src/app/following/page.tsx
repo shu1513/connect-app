@@ -133,9 +133,13 @@ export default async function FollowingPage(props: PageProps<"/following">) {
                       </label>
                     </p>
                     {projects && projectsCover(projects, host.hostId) && (
-                      <label className="mt-1 flex min-h-11 items-center gap-2">
-                        <input type="checkbox" name="posts" defaultChecked={host.tellPosts} /> When they write in their diary
-                      </label>
+                      <>
+                        {/* Says that the box below was on this form: without it, a missing "posts" is not read as "unticked". */}
+                        <input type="hidden" name="postsShown" value="1" />
+                        <label className="mt-1 flex min-h-11 items-center gap-2">
+                          <input type="checkbox" name="posts" defaultChecked={host.tellPosts} /> When they write in their diary
+                        </label>
+                      </>
                     )}
                   </fieldset>
                   <button type="submit" className={`${warm.secondary} mt-2`}>
