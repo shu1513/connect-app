@@ -13,6 +13,14 @@ import { CardTriedFirstError, startHold, syncHold } from "./hold";
 import { MoneyError } from "./operations";
 import { stripePublishableKey } from "./stripe";
 
+/**
+ * The offer as the website and the phone app are handed it: the card as Stripe calls it, and every sentence of the
+ * step. Put together here once, for a call's hold and for a membership's month (plans/66-approve-the-membership-month.md).
+ */
+export function approveOffer(card: { paymentMethodId: string; brand: string; last4: string }): AppApprove {
+  return { paymentMethodId: card.paymentMethodId, ...approveWords(card) };
+}
+
 /** A step that was refused: the sentence to show, and how the website's address numbers it. */
 export type StepRefused = { refused: { status: 403 | 404 | 409 | 502; message: string; /** Not yet: the saved card is tried first. The website's page asks again by itself. */ wait?: true } };
 const refused = (status: 403 | 404 | 409 | 502, message: string): StepRefused => ({ refused: { status, message } });
@@ -32,7 +40,7 @@ export async function startPaymentFor(user: { id: string; name: string; email: s
     const started = await startHold({ payment: access.payment, call: access.call, customer: user, now });
     if ("alreadyHeld" in started) return { alreadyHeld: true };
     const { approve } = started;
-    return { clientSecret: started.clientSecret, publishableKey: stripePublishableKey(), ...(approve ? { approve: { paymentMethodId: approve.paymentMethodId, ...approveWords(approve) } } : {}) };
+    return { clientSecret: started.clientSecret, publishableKey: stripePublishableKey(), ...(approve ? { approve: approveOffer(approve) } : {}) };
   } catch (error) {
     if (error instanceof CardTriedFirstError) return { refused: { status: 409, message: error.message, wait: true } };
     if (error instanceof MoneyError) return refused(409, error.message);

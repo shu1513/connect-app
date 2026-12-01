@@ -338,6 +338,16 @@ export const APPROVE_NOTE = "approveCard";
 const ONLY_APPROVAL_MISSING = ["authentication_required", "payment_intent_authentication_failure"];
 
 /**
+ * Whether Stripe's answer to a try says "the cardholder must approve": as the answer's code, or as the bank's
+ * reason beside "declined" (`card_declined` with the decline code `authentication_required`). The one reading of
+ * the bank's reply: the offer to approve goes by it (`onlyApprovalMissing`), and so does what a member is told
+ * about a month that did not go through (`recordIntent` in src/lib/membership/charge.ts).
+ */
+export function saysApprovalMissing(answer: WaitingHold["last_payment_error"]): boolean {
+  return Boolean(answer) && (ONLY_APPROVAL_MISSING.includes(answer?.code ?? "") || answer?.decline_code === "authentication_required");
+}
+
+/**
  * Whether a hold only waits for the cardholder's own approval of the booking's saved card
  * (plans/65-approve-with-the-saved-card.md). The customer then approves on this same hold with that same card,
  * and does not type a card again.
@@ -353,7 +363,7 @@ export function onlyApprovalMissing(hold: WaitingHold, savedCardId: string): boo
   if (hold.status === "requires_action") return (typeof hold.payment_method === "string" ? hold.payment_method : hold.payment_method?.id) === savedCardId;
   if (hold.status !== "requires_payment_method") return false;
   const answer = hold.last_payment_error;
-  if (answer) return (ONLY_APPROVAL_MISSING.includes(answer.code ?? "") || answer.decline_code === "authentication_required") && answer.payment_method?.id === savedCardId;
+  if (answer) return saysApprovalMissing(answer) && answer.payment_method?.id === savedCardId;
   return hold.metadata?.[APPROVE_NOTE] === savedCardId;
 }
 

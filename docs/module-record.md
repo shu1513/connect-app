@@ -8737,3 +8737,77 @@ website with pretended settings; three of its lines now also ask that after the 
 try neither the reason that shows the website's link nor the app's page is sent, that a host
 is not told to try again while the check is not set up, and that staff are told at that step.
 No style was touched, so no build was made.
+## Approve a membership's month with the saved card (plan 66, 30 November 2026)
+
+**What it is.** The founder's wish of 30 November 2026: the same "Approve with your bank" button
+for a membership's monthly payment. When a try on the membership's card in use was answered "the
+cardholder must approve", "Pay now" now offers to approve with that card, in place of the card
+form (website) or the card sheet (app). The plan is `plans/66-approve-the-membership-month.md`.
+"Resume" and the joining step are unchanged: there is no card in use then.
+
+**The pay step.** `payNow` in `src/lib/membership/charge.ts` reads the membership's card in use
+(`cardInUse`), retrieves the month's PaymentIntent and asks plan 65's `onlyApprovalMissing`,
+**before** its update that sets `setup_future_usage: "off_session"` (Stripe clears
+`last_payment_error` on an update). When there is a card in use, that same update writes the
+metadata note `approveCard` (`APPROVE_NOTE`): the card's id, or an empty value, which removes
+it. A month is tried again on later days, so a note from an earlier "Pay now" must not outlive
+a later try that was refused outright. Without a card in use the update is the request it was.
+`secretToPay` (the page that is only being loaded) asks the same rule of the intent it reads
+already and changes nothing. Both return `approve` (`CardToApprove`: the payment method's id,
+brand, last 4 digits) through `cardToApprove`, which is now exported from
+`src/lib/payments/hold.ts`. Nothing else in `charge.ts` changed: an approved saved card comes
+through `recordIntent` like any card, and `takeCardForMembership` returns the card that is in
+use already. No new failed try is counted for an approval that is begun or fails (`tryFinished`
+looks for an action of the current try number, and there is none).
+
+**What travels.** `approveOffer` in `src/lib/payments/steps.ts` turns the card into `AppApprove`
+with plan 65's `approveWords`; `startPaymentFor` uses it too. `payCurrentMonth` in
+`src/lib/membership/member-steps.ts` returns it, and the "pay" step of
+`src/app/api/app/memberships/[id]/[step]/route.ts` passes it on as `AppMembershipPay.approve`.
+The website's page builds it from `secretToPay`.
+
+**The website.** `ApproveStep` moved from `src/app/calls/[id]/pay-panel.tsx` to
+`src/components/approve-step.tsx`; in place of a call's id it takes `held`, a function that asks
+the server. The call's panel passes its `/payment/sync` question. `MembershipPayStep` in
+`src/app/h/[handle]/membership/card-form.tsx` passes the membership's `/sync` question, and
+after an approval that did not go through it keeps the bank's message and calls
+`router.refresh()`: the page then comes back with the offer (the step stays) or without it (the
+card form, with the message above). `CardForm` takes `otherCard`, so that a payment left in
+`requires_action` by an unfinished approval does not turn "Use a different card" into "Continue
+to your bank". `src/app/memberships/[id]/pay/page.tsx` renders `MembershipPayStep` and leaves
+out `payNowSmall` when the month's `needsAction` is set. The joining page still renders
+`MembershipCardForm`.
+
+**The app.** `mobile/src/app/memberships/[id].tsx`: `card` takes a way ("start", "approve",
+"other") as `pay` does on a call's screen; the offer is kept with its month and shown only
+while that month is the one to pay. `approveOf` (`mobile/src/lib/call-rules.ts`) and
+`approveHold` (`mobile/src/lib/card.ts`, now typed for any step with a secret and a key) are
+plan 65's. The way back from a bank ("connect://safepay") was already handled for every screen.
+
+**After Astra's review.** `saysApprovalMissing` in `src/lib/payments/rules.ts` is the one
+reading of `last_payment_error` (the code `authentication_required` or
+`payment_intent_authentication_failure`, or the decline code `authentication_required`).
+`onlyApprovalMissing` uses it, and so does `recordIntent` for `months.needs_action`, which the
+failed-payment email and the pay page's wording go by: before, `card_declined` with the decline
+code `authentication_required` was offered for approval and worded as refused. In the app,
+`card` asks "pay" anew after every step that did not finish while an offer was on the screen
+(not only after a failed approval), so an offer does not outlive a different card refused in
+the sheet. `app-membership-check` compares the handed-out client secret with the renewal's own
+at Stripe before it confirms anything.
+
+**After CodeRabbit's review.** `recordIntent` also sets `needs_action` when
+`onlyApprovalMissing` is true for the card in use: that covers a "Pay now" whose update cleared
+`last_payment_error` between a try's answer and its being recorded, leaving only the note; an
+error on the intent still wins over the note. In `payNow` and `secretToPay` the reads for the
+offer (`cardInUse`, `cardToApprove`) now come before the final look at the month and its
+deadlines, so that look is again the last thing before a secret is returned.
+
+**Checked.** Type check, lint and unit tests of the website (1,583) and of the app (346); the
+Android bundle builds. `scripts/membership-check.ts` (the approval journey and the refused-card
+journey), `scripts/app-membership-check.ts` (new part 11, one more line in part 9) and
+`scripts/membership-journey-check.ts` (one more line in part 9) passed on the first build, with
+`extend-check`, `app-booking-check` and `tip-check --payouts`; `membership-check` and
+`app-membership-check` were changed again for the review and not run since.
+The bank's own step cannot be clicked by a script; the plan lists what to look at by eye. No
+migration. `docs/for-the-lawyer.md` is unchanged: no words a member agrees to changed, and no
+card is kept anywhere new.

@@ -4,6 +4,7 @@ import { Elements, PaymentElement, useElements, useStripe } from "@stripe/react-
 import { loadStripe, type Stripe } from "@stripe/stripe-js";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { ApproveStep, type Approve } from "@/components/approve-step";
 
 /** A piece of a sentence: plain words, or words to stress (src/lib/booking/book-words.ts; this panel's points name no moments). */
 type Part = string | { bold: string } | { time: string };
@@ -24,13 +25,6 @@ type Props = {
   notConfirmed: string;
   notStarted: string;
 };
-
-/**
- * In place of the card form, when the saved card only waits for the cardholder's approval at the bank
- * (plans/65-approve-with-the-saved-card.md). Sent by the server with its words; of the card, only what Stripe
- * calls it and the sentence that names its brand and last 4 digits.
- */
-type Approve = { paymentMethodId: string; words: string; button: string; otherCard: string; notApproved: string };
 
 /** Whatever the browser thinks happened, the server asks Stripe for the truth. True when the money is held. */
 async function heldSaysServer(callId: string): Promise<boolean> {
@@ -123,7 +117,7 @@ export function PayPanel(props: Props) {
       )}
 
       {setup?.approve && !otherCard ? (
-        <ApproveStep callId={props.callId} stripe={setup.stripe} clientSecret={setup.clientSecret} approve={setup.approve} busyWords={props.busyWords} notConfirmed={props.notConfirmed} onOtherCard={() => setOtherCard(true)} onNotApproved={afterNotApproved} />
+        <ApproveStep held={() => heldSaysServer(props.callId)} stripe={setup.stripe} clientSecret={setup.clientSecret} approve={setup.approve} busyWords={props.busyWords} notConfirmed={props.notConfirmed} onOtherCard={() => setOtherCard(true)} onNotApproved={afterNotApproved} />
       ) : setup ? (
         <div className="mt-4 rounded bg-white p-4">
           <Elements stripe={setup.stripe} options={{ clientSecret: setup.clientSecret }}>
@@ -134,57 +128,6 @@ export function PayPanel(props: Props) {
         !error && <p className="mt-4 text-sm opacity-70">{waiting ?? "Loading the secure card form…"}</p>
       )}
     </section>
-  );
-}
-
-/**
- * The saved card only waits for its bank's approval: the customer approves on the same hold with that same card.
- * Stripe shows the bank's own step over the page. No card is typed, and no card number is shown.
- */
-function ApproveStep({ callId, stripe, clientSecret, approve, busyWords, notConfirmed, onOtherCard, onNotApproved }: { callId: string; stripe: Promise<Stripe | null>; clientSecret: string; approve: Approve; busyWords: string; notConfirmed: string; onOtherCard: () => void; onNotApproved: (message: string) => Promise<boolean> }) {
-  const router = useRouter();
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  async function onApprove() {
-    setBusy(true);
-    setError(null);
-    const loaded = await stripe.catch(() => null);
-    // The hold the server made, confirmed with the card the server named. Stripe asks the bank and shows its step.
-    const result = loaded ? await loaded.confirmCardPayment(clientSecret, { payment_method: approve.paymentMethodId }).catch(() => null) : null;
-    if (!result || result.error) {
-      // Stripe may have the money on hold all the same (an answer that got lost, a second press): the server is asked.
-      if (await heldSaysServer(callId)) return router.refresh();
-      const message = result?.error?.message ?? approve.notApproved;
-      // If the card was refused outright, the panel shows the card form from here on, and this part is gone.
-      if (!(await onNotApproved(message))) return;
-      setError(message);
-      setBusy(false);
-      return;
-    }
-    if (await heldSaysServer(callId)) {
-      router.refresh();
-    } else {
-      setError(notConfirmed);
-      setBusy(false);
-    }
-  }
-
-  return (
-    <div className="mt-4">
-      <p className="text-sm">{approve.words}</p>
-      {error && (
-        <p role="alert" className="mt-3 text-sm text-red-600">
-          {error}
-        </p>
-      )}
-      <button type="button" onClick={onApprove} disabled={busy} className="mt-4 w-full rounded bg-blue-600 px-4 py-2 font-medium text-white disabled:opacity-50">
-        {busy ? busyWords : approve.button}
-      </button>
-      <button type="button" onClick={onOtherCard} disabled={busy} className="mt-3 w-full text-sm underline disabled:opacity-50">
-        {approve.otherCard}
-      </button>
-    </div>
   );
 }
 

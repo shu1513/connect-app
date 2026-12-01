@@ -1,11 +1,12 @@
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useRef, useState } from "react";
 import { Alert, AppState, StyleSheet, Text } from "react-native";
-import type { AppMembership, AppMembershipAgree, AppMembershipAsk, AppMembershipPay, AppSure } from "../../../../src/lib/app-door/types";
+import type { AppApprove, AppMembership, AppMembershipAgree, AppMembershipAsk, AppMembershipPay, AppSure } from "../../../../src/lib/app-door/types";
 import { ask } from "@/lib/api";
 import { UNREACHABLE, type Answer } from "@/lib/api-rules";
 import { plainWords, sameId } from "@/lib/book-rules";
-import { holdMonth, type CardOutcome } from "@/lib/card";
+import { approveOf } from "@/lib/call-rules";
+import { approveHold, holdMonth, type CardOutcome } from "@/lib/card";
 import { useWatch } from "@/lib/here";
 import { localTime } from "@/lib/home-rules";
 import { agreedFor, isMembership, isMembershipAsk, isMembershipPay, keyAfter, keyToSend, saidAfter, type PressKey, type Said } from "@/lib/membership-rules";
@@ -34,6 +35,10 @@ type CardStep = "join" | "resume" | "pay";
  *
  * The card goes into Stripe's own sheet, on the payment the server made for the month. Whatever
  * the sheet reports, the app then asks the server, which asks Stripe.
+ *
+ * When the server says that the membership's saved card only needs its bank's approval, that is
+ * offered in place of the sheet: which card, "Approve with your bank", and "Use a different card"
+ * for the sheet (plans/66-approve-the-membership-month.md). No card is typed again.
  */
 export default function MembershipScreen() {
   const { id: given } = useLocalSearchParams<{ id?: string | string[] }>();
@@ -55,7 +60,9 @@ function OneMembership({ id }: { id: string }) {
   const say = (words: string) => setSaid({ words, untilRead: false });
   /** What became of the last step is not known: said as that, with "Look again". */
   const [unsure, setUnsure] = useState(false);
-  const [busy, setBusy] = useState<Step | CardStep | null>(null);
+  const [busy, setBusy] = useState<Step | CardStep | "approve" | null>(null);
+  /** The server's last answer to "pay" said that the saved card only needs its bank's approval: for which month, which card, and the two buttons. */
+  const [approval, setApproval] = useState<{ month: string; offer: AppApprove } | null>(null);
   /** Stripe's sheet finished and the server has not yet said that the month is held: the screen offers to ask again, without the card being entered a second time. */
   const [unchecked, setUnchecked] = useState<string | null>(null);
   const [pulling, setPulling] = useState(false);
@@ -208,17 +215,24 @@ function OneMembership({ id }: { id: string }) {
     }
   }
 
-  /** "Join", "Resume" or paying a month: the server's step, then Stripe's sheet on the payment it made, then the server's word on what became of it. */
-  async function card(step: CardStep, body: Record<string, unknown>, button: string) {
+  /**
+   * "Join", "Resume" or paying a month: the server's step, then Stripe's sheet on the payment it made, then the server's word on what became of it.
+   *
+   * `way`: "start" is the screen's own button. If the server then says that the saved card only needs its bank's
+   * approval, nothing of Stripe's is shown yet: the screen offers "approve" (the bank's step, with that card) and
+   * "other" (the sheet, as before). Each press asks the server anew, so a step is never used that has gone stale.
+   */
+  async function card(step: CardStep, body: Record<string, unknown>, button: string, way: "start" | "approve" | "other" = "start") {
     if (acting.current) return;
     acting.current = true;
     // The sheet is shown only on the screen it was asked for, to the person who asked.
     const still = watch();
     newest.current++;
-    setBusy(step);
+    setBusy(way === "approve" ? "approve" : step);
     setSaid(null);
     setUnsure(false);
     setUnchecked(null);
+    const offered = approval?.offer ?? null;
     const made = await ask<AppMembershipPay>(`${path}/${step}`, { body });
     // The month an earlier sheet finished for is forgotten only now that the server has answered this press: with a
     // card step, or by refusing it. A press that did not reach the server asked Stripe nothing, so the kept month
@@ -226,11 +240,35 @@ function OneMembership({ id }: { id: string }) {
     if (made.ok ? isMembershipPay(made.data) : made.code !== "unreachable") sheetMonth.current = null;
     let outcome: CardOutcome | null = null;
     let month: string | null = null;
+    let offer: AppApprove | null = null;
     if (made.ok && isMembershipPay(made.data)) {
+      offer = approveOf(made.data);
+      // What the server offers now is what the screen offers from here on.
+      setApproval(offer ? { month: made.data.month, offer } : null);
+      if (offer && way === "start") {
+        // The saved card only needs its bank's approval: the choice is put on the screen, and this press is through.
+        acting.current = false;
+        setBusy(null);
+        return;
+      }
       month = made.data.month;
-      outcome = await holdMonth(made.data, button, still);
+      if (way !== "approve") outcome = await holdMonth(made.data, button, still);
+      // Approving is no longer offered (the card was refused meanwhile, say): no sheet comes up unasked.
+      else outcome = offer ? await approveHold(made.data, offer.paymentMethodId, still) : "failed";
       if (outcome === "not_shown") outcome = null;
+      // A step that did not finish while approving was on offer: the server is asked anew what it offers. A card its
+      // bank refused outright is no longer offered for approval, and neither is the saved card once a different card
+      // was tried in the sheet and refused there: the screen's own button is then back, which leads to the sheet.
+      if (offer && outcome !== null && outcome !== "finished" && still()) {
+        const again = await ask<AppMembershipPay>(`${path}/${step}`, { body });
+        if (again.ok && isMembershipPay(again.data)) {
+          const now = approveOf(again.data);
+          setApproval(now ? { month: again.data.month, offer: now } : null);
+        }
+      }
     }
+    // What is said when the bank's own step was closed or did not go through, in place of the sheet's sentences.
+    const approving = way === "approve" ? (offer ?? offered) : null;
     // Whatever the sheet said: the server is asked where the payment stands, and answers with the membership.
     const mine = ++newest.current;
     const after = month ? settle(await ask<AppMembership>(`${path}/pay-check`, { body: { month } }), mine) : null;
@@ -247,7 +285,7 @@ function OneMembership({ id }: { id: string }) {
       setUnsure(true);
     } else if (after?.pay) {
       // The month is still to be paid: said by how the sheet ended.
-      if (outcome !== null) say(outcome === "given_up" ? after.pay.givenUp : outcome === "failed" ? after.pay.failed : after.pay.notConfirmed);
+      if (outcome !== null) say(outcome === "given_up" ? (approving?.givenUp ?? after.pay.givenUp) : outcome === "failed" ? (approving?.notApproved ?? after.pay.failed) : after.pay.notConfirmed);
       if (outcome === "finished") setUnchecked(after.pay.notConfirmed);
     } else if (!after && outcome === "finished") {
       // The sheet finished and the server could not be asked: the month may well be held. The month is kept, so
@@ -283,6 +321,8 @@ function OneMembership({ id }: { id: string }) {
   const agree = join ?? resume;
   const ticked = agree !== null && agreedTo !== null && agreedTo === agreedFor(agree);
   const idle = busy === null;
+  // The offer holds for the month it was made for, while that month is the one to pay.
+  const approve = pay && approval?.month === pay.month ? approval.offer : null;
 
   return (
     <Page refreshing={pulling} onRefresh={() => void pull()} said={unsure ? page.notKnown : (said?.words ?? null)}>
@@ -307,8 +347,17 @@ function OneMembership({ id }: { id: string }) {
           {pay.lines.map((line, index) => (
             <Sentence key={index} parts={line} />
           ))}
+          {/* The saved card only needs its bank's approval: which card, and nothing of it but its brand and last 4 digits. */}
+          {approve ? <Words>{approve.words}</Words> : null}
           {unchecked ? <Button label={pay.checkAgain} busy={busy === "pay-check"} disabled={!idle} onPress={() => void act("pay-check", { month: pay.month }, false)} /> : null}
-          <Button label={pay.button} kind={unchecked ? "plain" : "main"} busy={busy === "pay"} disabled={!idle} onPress={() => void card("pay", { month: pay.month }, pay.button)} />
+          {approve ? (
+            <>
+              <Button label={approve.button} kind={unchecked ? "plain" : "main"} busy={busy === "approve"} disabled={!idle} onPress={() => void card("pay", { month: pay.month }, pay.button, "approve")} />
+              <Button label={approve.otherCard} kind="plain" busy={busy === "pay"} disabled={!idle} onPress={() => void card("pay", { month: pay.month }, pay.button, "other")} />
+            </>
+          ) : (
+            <Button label={pay.button} kind={unchecked ? "plain" : "main"} busy={busy === "pay"} disabled={!idle} onPress={() => void card("pay", { month: pay.month }, pay.button)} />
+          )}
           <Words soft>{pay.small}</Words>
         </Card>
       ) : check ? (

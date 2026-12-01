@@ -17,7 +17,11 @@
  * sentences and its question only while the server says it is open, the same words as the
  * website's page, a press that was not confirmed never carried out, every case that has no
  * button refused in the money function's own sentence, a press that cannot be finished yet
- * answered as that and put on record, and the real press, which ends the membership once.
+ * answered as that and put on record, and the real press, which ends the membership once. And a
+ * month whose bank wants the member's own approval (plans/66-approve-the-membership-month.md):
+ * "Pay now" is answered with the offer to approve with the saved card, by its brand and last 4
+ * digits only, again after an approval that was begun and left, and the card sheet still pays
+ * the same payment. (The bank's own step cannot be taken by a tool: that is looked at by eye.)
  *
  * Not here: booking from a conversation (decision 12), which is not built yet. And of "Cancel
  * within 14 days": the helper finishing a request by itself, a call the database will not cancel,
@@ -166,7 +170,9 @@ async function main() {
   const F = await import("../src/lib/membership/fourteen-days");
   const { MEMBER_WORDS, MEMBER_BOOK_WORDS } = await import("../src/lib/membership/member-words");
   // The phone app's own check of a membership's screen: an answer it would not take is no answer for the app.
-  const { isMembership } = await import("../mobile/src/lib/membership-rules");
+  const { isMembership, isMembershipPay } = await import("../mobile/src/lib/membership-rules");
+  const { approveOf } = await import("../mobile/src/lib/call-rules");
+  const { closeMonth } = await import("../src/lib/membership/close");
   const { STOPPED_IN_APP } = await import("../src/lib/disputes/paying");
   const { setSwitches, switches } = await import("../src/lib/safety/switches");
   await db.delete(schema.rateLimit);
@@ -656,6 +662,7 @@ async function main() {
       const evePay = payOf(await to(invitedEve.membershipId, "join", eve.jar, { invite: invitedEve.inviteId, requestId: randomUUID(), agreed: true, wording: MEMBERSHIP_WORDING_VERSION }));
       const danPay = payOf(await to(invitedDan.membershipId, "join", dan.jar, { invite: invitedDan.inviteId, requestId: randomUUID(), agreed: true, wording: MEMBERSHIP_WORDING_VERSION }));
       if (!evePay || !danPay) throw new Error("The two test card steps could not be begun in the app.");
+      check("the card step of someone who joins carries no offer to approve: there is no saved card yet (plans/66)", evePay.approve === undefined && danPay.approve === undefined);
       await sheet(danPay.month);
       // A month of a running membership that did not go through, which its member began to pay again in an app
       // (written straight into the database: our own record only, with no payment at Stripe).
@@ -897,6 +904,65 @@ async function main() {
         `${told(resumedPress)} / ${cancelledNow?.status} / ${withAccount?.status}`,
       );
       check("none of these answers is about a project, a contribution, a diary or a tip, and no account id travels", sentToApp.length >= 10 && sentToApp.every((text) => nothingForbidden(text) && !text.includes(host.id) && !text.includes(dan.id) && !text.includes(alice.id)), `${sentToApp.length} answers`);
+    }
+
+    // ----------------------------------------------------------------------
+    console.log("\n11. A month whose bank wants the member's own approval: \"Approve with your bank\" in place of the card sheet (plans/66-approve-the-membership-month.md)");
+    {
+      await setSwitches({ appMemberships: "on" });
+      await founderOn();
+      await offerOn(true);
+      // Fay is a member (made by this tool) whose first month is paid. Then her saved card becomes Stripe's test
+      // card 4000 0027 6000 3184, whose bank wants its owner to approve every payment, and her month ends.
+      const fay = await newPerson("fay");
+      payments.set(fay.id, await talked(host.id, fay));
+      const fays = await member(fay);
+      await C.takeNow(fays.monthId, new Date());
+      const [customer] = await db.select().from(schema.stripeCustomers).where(eq(schema.stripeCustomers.userId, fay.id));
+      const card = await stripe().paymentMethods.attach("pm_card_authenticationRequired", { customer: customer.stripeCustomerId });
+      await db.update(schema.membershipCards).set({ retiredAt: new Date() }).where(and(eq(schema.membershipCards.membershipId, fays.membershipId), sql`${schema.membershipCards.retiredAt} is null`));
+      await db.insert(schema.membershipCards).values({ membershipId: fays.membershipId, stripePaymentMethodId: card.id, savedAt: new Date() });
+      await closeMonth(fays.monthId, (await monthOf(fays.monthId)).endsAt!);
+      const renewalId = (await membershipOf(fays.membershipId)).currentMonthId ?? "";
+      const renewal = await monthOf(renewalId);
+      if (!renewal || renewal.id === fays.monthId || renewal.status !== "to_pay" || !renewal.needsAction || !renewal.stripePaymentIntentId) throw new Error("The test member's next month is not waiting for her bank's approval, so the offer to approve cannot be checked.");
+
+      const unpaid = (await screen(fays.membershipId, fay.jar)).body;
+      check("her screen says that the payment did not go through because her bank wants her approval, and offers to pay that month", unpaid?.pay?.month === renewal.id && lines(unpaid).includes("Your bank wants you to approve it yourself."), lines(unpaid).slice(0, 160));
+      const pressed = await to(fays.membershipId, "pay", fay.jar, { month: renewal.id });
+      const step = payOf(pressed);
+      const offer = step ? approveOf(step) : null;
+      // The secret of this month's own payment, as Stripe has it: what the app is handed must be exactly that one.
+      const own = (await stripe().paymentIntents.retrieve(renewal.stripePaymentIntentId)).client_secret;
+      if (!step || !own || step.clientSecret !== own) throw new Error("The app was not handed the secret of the renewal's own payment, so approving cannot be checked.");
+      check(
+        "\"Pay now\" is answered with the month's own payment and the offer to approve, as the app's own checks take them: which card in words, one button, and the way to the card sheet",
+        step !== null && isMembershipPay(step) && step.month === renewal.id && step.clientSecret === own && offer?.paymentMethodId === card.id && offer.words === "Your bank wants you to approve this hold yourself. Your saved card: Visa ending 3184." && offer.button === "Approve with your bank" && offer.otherCard === "Use a different card" && offer.notApproved === "Your bank did not approve the hold. Please try again, or use a different card." && offer.givenUp === "You closed your bank's approval before the hold was placed. Nothing is held.",
+        told(pressed),
+      );
+      check("of the card, nothing but its brand and last 4 digits travels: no number, no month, no year", step !== null && !/[0-9]{5,}/.test(JSON.stringify(step.approve ?? null).replace(card.id, "")) && !JSON.stringify(step).includes("exp_"));
+      check("a stranger pressing for her month is told \"not found\"", refusal(await to(fays.membershipId, "pay", stranger.jar, { month: renewal.id })) === "not_found");
+
+      // The press on "Approve with your bank", as far as a tool can go: the same payment is confirmed with the saved
+      // card, the member being there. Stripe then waits for the bank's own step, which only a person can take.
+      const begun = await stripe().paymentIntents.confirm(renewal.stripePaymentIntentId, { payment_method: card.id, return_url: "https://example.com/return" });
+      const waiting = pageOf(await to(fays.membershipId, "pay-check", fay.jar, { month: renewal.id }));
+      const second = payOf(await to(fays.membershipId, "pay", fay.jar, { month: renewal.id }));
+      check(
+        "approving is begun on that payment with the saved card: Stripe waits for the bank's own step, the month is still to pay, and the next press is offered the approval again",
+        begun.status === "requires_action" && begun.payment_method === card.id && waiting?.pay?.month === renewal.id && (await monthOf(renewal.id)).status === "to_pay" && second?.clientSecret === own && (second ? approveOf(second) : null)?.paymentMethodId === card.id,
+        `${begun.status} / ${(await monthOf(renewal.id)).status}`,
+      );
+
+      // "Use a different card": the card sheet, on the same payment.
+      await sheet(renewal.id);
+      const paid = pageOf(await to(fays.membershipId, "pay-check", fay.jar, { month: renewal.id }));
+      const after = await monthOf(renewal.id);
+      check(
+        "with a different card in the sheet, the month is held on the same payment, and there is nothing left to pay or approve",
+        paid !== null && paid.pay === null && after.status === "held" && after.stripePaymentIntentId === renewal.stripePaymentIntentId && (await membershipOf(fays.membershipId)).status === "active" && refusal(await to(fays.membershipId, "pay", fay.jar, { month: renewal.id })) === "not_valid",
+        `${after.status} / ${(await membershipOf(fays.membershipId)).status}`,
+      );
     }
   } finally {
     // The founder's switches go back first, whatever becomes of the rest.

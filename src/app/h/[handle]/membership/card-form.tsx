@@ -4,8 +4,20 @@ import { Elements, PaymentElement, useElements, useStripe } from "@stripe/react-
 import { loadStripe } from "@stripe/stripe-js";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
+import { ApproveStep, type Approve } from "@/components/approve-step";
 
-type Props = { membershipId: string; monthId: string; clientSecret: string; publishableKey: string; button: string };
+type Props = {
+  membershipId: string;
+  monthId: string;
+  clientSecret: string;
+  publishableKey: string;
+  button: string;
+  /** "Use a different card" was pressed: the form is for a card typed in, also while an approval with the saved card was left unfinished. */
+  otherCard?: boolean;
+};
+
+const ONE_MOMENT = "One moment…";
+const NOT_CONFIRMED = "The payment could not be confirmed yet. Please reload the page in a moment.";
 
 /**
  * Whatever the browser thinks happened, the server asks Stripe for the truth and the page is drawn
@@ -37,7 +49,55 @@ export function MembershipCardForm(props: Props) {
   );
 }
 
-function CardForm({ membershipId, monthId, clientSecret, button }: Props) {
+/**
+ * "Pay now" for a month that did not go through (plans/66-approve-the-membership-month.md). When the server says
+ * that the membership's saved card only waits for its owner's approval at the bank (`approve`), that card is
+ * approved with one button and no card is typed; "Use a different card" shows the card form, as before. Without
+ * `approve` it is the card form.
+ */
+export function MembershipPayStep({ approve, ...props }: Props & { approve: Approve | null }) {
+  const stripe = useMemo(() => loadStripe(props.publishableKey), [props.publishableKey]);
+  const router = useRouter();
+  const [otherCard, setOtherCard] = useState(false);
+  /** What the bank said to an approval that did not go through: shown above the card form when the server then no longer offers approving (the card was refused outright). */
+  const [refused, setRefused] = useState<string | null>(null);
+
+  if (approve && !otherCard) {
+    return (
+      <ApproveStep
+        stripe={stripe}
+        clientSecret={props.clientSecret}
+        approve={approve}
+        busyWords={ONE_MOMENT}
+        notConfirmed={NOT_CONFIRMED}
+        held={async () => {
+          const after = await askServer(props.membershipId, props.monthId);
+          return Boolean(after && (after.status !== "to_pay" || after.ended));
+        }}
+        onOtherCard={() => setOtherCard(true)}
+        onNotApproved={async (message) => {
+          // The server has asked Stripe by now. The page is drawn again from what it knows: with this step if
+          // approving is still offered, with the card form if the bank refused the card.
+          setRefused(message);
+          router.refresh();
+          return true;
+        }}
+      />
+    );
+  }
+  return (
+    <>
+      {!approve && refused && (
+        <p role="alert" className="mt-3 text-sm text-red-600">
+          {refused}
+        </p>
+      )}
+      <MembershipCardForm {...props} otherCard={otherCard} />
+    </>
+  );
+}
+
+function CardForm({ membershipId, monthId, clientSecret, button, otherCard }: Props) {
   const stripe = useStripe();
   const elements = useElements();
   const router = useRouter();
@@ -58,7 +118,8 @@ function CardForm({ membershipId, monthId, clientSecret, button }: Props) {
     let stop = false;
     stripe.retrievePaymentIntent(clientSecret).then(({ paymentIntent }) => {
       if (stop || !paymentIntent) return;
-      if (paymentIntent.status === "requires_action") setBankStep(true);
+      // (An approval with the saved card that was left unfinished is not taken up again by someone who asked for the card form.)
+      if (paymentIntent.status === "requires_action") setBankStep(!otherCard);
       else if (paymentIntent.status !== "requires_payment_method" && paymentIntent.status !== "requires_confirmation") void tellServer();
       else if (new URLSearchParams(window.location.search).get("redirect_status") === "failed") setError("Your bank did not approve the payment. Please try again, or use another card.");
     });
@@ -80,7 +141,7 @@ function CardForm({ membershipId, monthId, clientSecret, button }: Props) {
       return;
     }
     if (!(await tellServer())) {
-      setError("The payment could not be confirmed yet. Please reload the page in a moment.");
+      setError(NOT_CONFIRMED);
       setBusy(false);
     }
   }
@@ -103,7 +164,7 @@ function CardForm({ membershipId, monthId, clientSecret, button }: Props) {
         <>
           <p className="text-sm">Your bank wants you to approve this payment.</p>
           <button type="button" onClick={finishBankStep} disabled={!stripe || busy} className="mt-4 w-full rounded bg-blue-600 px-4 py-2 font-medium text-white disabled:opacity-50">
-            {busy ? "One moment…" : "Continue to your bank"}
+            {busy ? ONE_MOMENT : "Continue to your bank"}
           </button>
         </>
       ) : (
@@ -111,7 +172,7 @@ function CardForm({ membershipId, monthId, clientSecret, button }: Props) {
           {/* Cards only. Stripe's "Link" extras cannot be held and charged later. */}
           <PaymentElement options={{ wallets: { link: "never" } }} />
           <button type="submit" disabled={!stripe || busy} className="mt-4 w-full rounded bg-blue-600 px-4 py-2 font-medium text-white disabled:opacity-50">
-            {busy ? "One moment…" : button}
+            {busy ? ONE_MOMENT : button}
           </button>
         </>
       )}

@@ -1296,8 +1296,12 @@ export type AppMembership = {
  */
 export type AppMembershipAsk = { ask: AppSure };
 
-/** The answer of POST …/join, resume and pay: what Stripe's sheet needs to hold the month's amount, and the month it is for. */
-export type AppMembershipPay = { membershipId: string; month: string; clientSecret: string; publishableKey: string; merchant: string };
+/**
+ * The answer of POST …/join, resume and pay: what Stripe's sheet needs to hold the month's amount, and the month it is for.
+ * With `approve`, the membership's saved card only needs the bank's approval: that is offered first, and the sheet
+ * on request (plans/66-approve-the-membership-month.md).
+ */
+export type AppMembershipPay = { membershipId: string; month: string; clientSecret: string; publishableKey: string; merchant: string; approve?: AppApprove };
 
 /**
  * The answer of GET /api/app/hosts/[handle]/member-book: what a member reads before booking a
