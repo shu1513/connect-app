@@ -4,8 +4,9 @@
 code as it is on `main` after pull request 176, and from what the founder decided that day. The
 founder read it the same day, answered its one open question and added a rule for the phone apps
 (decisions 4 and 8). Astra checked it once the same day ("not ready"); what was taken and what
-was not is at the end. It changes plans 36, 38 and 43 (the home page and its calendar), reuses
-plan 56 (a time for one person), and adds to plan 32 (a host's notes).
+was not is at the end. It checked again ("ready with changes"); that round is at the end too.
+It changes plans 36, 38 and 43 (the home page and its calendar), reuses plan 56 (a time for one
+person), and adds to plan 32 (a host's notes).
 
 ## For the founder: what this is
 
@@ -109,6 +110,14 @@ Every point here is the founder's and is not reopened.
   answered) is no longer on the home page; she was told by email, as today.
 - F2. The calendar is drawn for anyone who has something on it. Today that is a call or a
   request to answer; now also a request of her own, a dated note or a kept time alone.
+- F3. Her own requests are also in the calendar's "List" view and in the plain list that is
+  shown before the calendar is drawn (or when scripts are off), each with its link. Both list
+  only calls today, and the link to "Finish booking" must not be lost with "Your requests". A
+  request of hers on a day that is not in view is named in one line under the calendar, with
+  its link, so it can never be out of sight on the home page.
+- F4. A row of the calendar leaves out the customer's details of the next call, because the
+  card above shows them. That holds only while the card is shown. With no card, the row shows
+  the details, so a host never loses them (website and phone).
 - G. A dated note sits in a thin row at the top of its day and shows only "Note: Sam". The text
   appears when she taps it. Creators often show their screen (the same reason plan 38 folds the
   notepad).
@@ -142,6 +151,11 @@ Every point here is the founder's and is not reopened.
 
 - O. "Propose another time" is on every waiting request, not only when two people ask for the
   same slot. With one asker it works the same, and a button that comes and goes would confuse.
+  Not on a request for a call right now: that one is answered within two minutes on "Available
+  now", and the server refuses a proposal for it.
+- O1. The time she proposes cannot be the very start that was asked for: "That is the time
+  they asked for. Accept the request." Otherwise she could end one person's request, keep the
+  same slot for them and so block Accept for the others.
 - O2. Proposing is the only new way in. The list of people on "A time for one person" (plan 56)
   stays as it is: people she has talked to. A proposal starts from one waiting request and
   takes the person and the length from it, never from the form. So a first-time asker can only
@@ -156,7 +170,10 @@ Every point here is the founder's and is not reopened.
   - The request is ended by the code that ends every waiting request (`endWaiting`), so the
     customer's time at the old slot is free again and the card saved for it is removed by the
     existing clean-up. It ends as "passed over" with its own reason, "the host proposed another
-    time": not a decline, so nothing counts against the customer.
+    time": not a decline, so nothing counts against the customer. The old request's page would
+    say "The host accepted another request for that time", which is untrue here: this reason
+    gets its own sentence, "The host proposed another time", for both people, on the website
+    and in the app (both read `src/lib/booking/request-words.ts`).
   - It does not count among the customer's requests of the last 24 hours either. That limit is
     three to one host; without this, someone who had asked Maria three times that day could not
     book the time she offers.
@@ -202,10 +219,12 @@ Every point here is the founder's and is not reopened.
 
 - X. One line per host where she has a month she can book from with minutes left: "Emma: 45
   minutes left until 14 Dec · Book a time", leading to the host's page. Under the calendar,
-  above "Hosts you follow". "Can book from" is asked of the rule the host's page uses
-  (`memberBookingView`), so never across a block. In the apps the link is only offered where
-  the app's own host page offers member booking (`mayInApp`): with the apps' switch at "use
-  only", not for a month whose money is only held, because booking from it takes the payment.
+  above "Hosts you follow". "Can book from" is `memberBookingView`, with the two things the
+  host's page adds to it: no block either way between the two, and at least one of her lengths
+  still fits in the minutes left. Without both, no line. In the apps the link is only offered
+  where the app's own host page offers member booking (`mayInApp`): with the apps' switch at
+  "use only", not for a month whose money is only held, because booking from it takes the
+  payment.
 
 ## What already exists and needs no building
 
@@ -246,8 +265,13 @@ While projects are not on for a host: her diary addresses (`/h/<handle>/project`
 project's page) answer "not found"; the project box on her page and the box after a call are
 not drawn; "News from your hosts" is not read or shown; "Your project" in hosting settings and
 `/host/project` are gone; the tick box "When they write in their diary" on "Following" is not
-shown; a diary picture's address answers "not found"; a diary email still in the queue is not
-sent; starting a contribution answers "not found".
+shown; a diary picture's address answers "not found" to everyone but the founder's signed-in
+admin session, which keeps the look it has today (the moderation page under `/admin/projects`
+loads its pictures from that same address); a post cannot be reported (`publicPost`, which
+the report form asks, follows the switch too); a diary email still in the queue is not sent;
+starting a contribution answers "not found"; and a host's yearly statement and its file leave
+out the line "Contributions to your project" when it is $0.00. With money on it the line
+stays, and the sums never change.
 
 Two things that would otherwise go wrong:
 - Saving the email hours on "Following" today writes the diary tick as "off" whenever the box
@@ -264,7 +288,8 @@ Files: `src/lib/projects/projects.ts` (`diaryFor`), `src/lib/projects/ask.ts`,
 `src/lib/projects/pictures.ts`, `src/lib/follows/follows.ts` and `emails.ts`,
 `src/lib/home/gather.ts`, `src/app/page.tsx`, `src/app/host/page.tsx`, `src/app/host/project/`,
 `src/app/following/page.tsx` and `actions.ts`, `src/app/unsubscribe/page.tsx`,
-`src/app/contributions/new/page.tsx`,
+`src/app/contributions/new/page.tsx`, `src/lib/projects/posts.ts` (`publicPost`),
+`src/lib/payments/statement.ts` and `src/app/host/statement/page.tsx`,
 `src/lib/safety/switches.ts`, a migration, the older check scripts named below,
 `docs/for-the-lawyer.md` (the agreements describe
 projects while they are switched off), `docs/module-record.md`.
@@ -272,7 +297,9 @@ projects while they are switched off), `docs/module-record.md`.
 **The check script** (`scripts/projects-hidden-check.ts`, new) must prove: with the switch off,
 a visitor, a follower, a past customer and the host herself each find no project, diary or
 contribution on any page they can open, and every project address answers "not found"; the
-tip offer after a call is still there; the founder's page still opens; with "only the hosts I
+tip offer after a call is still there; the founder's page still opens and still shows a
+picture that waits for a look; a statement with no contribution money does not name them, and
+one with some still does; with "only the hosts I
 name", the named host's project shows and nobody else's; a follower who saves her email hours
 while projects are off still has her diary tick when they are on again; switched on again,
 everything is back and nothing was deleted.
@@ -283,6 +310,10 @@ diary "stays readable" while the switch is off, and must now expect "not found".
 `scripts/tip-check.ts` refuses to run unless projects are on for everyone (it changes the
 switch, and a hold let go by that cannot be brought back). With Off as the normal position it
 is run against a scratch database of the builder's own where projects are on, as plan 48 did.
+`scripts/home-check.ts` (the news) and `scripts/follow-emails-check.ts` (posts and their
+emails) count on projects being on and never set the switch. Each switches projects on for
+its own hosts for its run and puts back what it found, as the membership checks do with their
+switch; without that, part 1 could not be merged with its checks passing.
 
 ### Part 2: the home page in order, rating on "Past calls", the email that waits
 
@@ -299,7 +330,8 @@ No database change.
   takes them from that function too, as the app's requests address does.
   `scripts/app-requests-check.ts` expects "soonest first" in so many words and is changed.
 - `src/components/calls-calendar.tsx` and `src/lib/home/calendar.ts`: her own requests as
-  blocks.
+  blocks, in the List view, in the plain list, and the line for other days (choice F3); the
+  next call's details when there is no card (choice F4).
 - `src/app/page.tsx`: the order; the card only when urgent; "Waiting for your rating" and "Your
   requests" go; the member-time lines.
 - `src/app/calls/page.tsx`: the column "Your rating".
@@ -316,8 +348,11 @@ No database change.
   the phone is sent: with six slots, the slot with the newest request is among the five shown
   also when it is the latest by date. Accept and Decline do what they did.
 - The calendar holds her own waiting request, also a member's booking that waits for its
-  payment, and not an ended one. It is drawn for someone who has nothing but such a request.
-  Nobody's calendar holds anything of another person.
+  payment, and not an ended one. Its link is there in the calendar, in the List view and for a
+  request on a day not in view. The calendar is drawn for someone who has nothing but such a
+  request. A host with a call tomorrow and no card still sees that customer's details in the
+  calendar's row. Nobody's calendar holds anything of another person.
+- The member-time line is absent across a block and when no length fits in the minutes left.
 - The home page says nothing about rating. "Past calls" shows the stars she gave, "Rate" for a
   call that can be rated, nothing for one that cannot, and never the other person's stars.
 - The member-time line shows the right minutes, only for a month that can be booked from.
@@ -349,13 +384,16 @@ deletes it; nothing of it reaches the phone app yet.
 
 ### Part 4: propose another time
 
-One small database change: `kept_times` gets "expires at" and "the request it answers".
+One small database change: `kept_times` gets "expires at". A kept time with an expiry is a
+proposal. It does not point back to the request it replaced: wiping an account deletes such a
+request before the kept time, and a link between them would stop the wipe.
 
 - `src/lib/booking/kept-times.ts`: `proposeTime`, as choices O2 and P say. `peopleToKeepFor`
   is not changed. `removeKeptTime` and `keptTimeOver` ask the shared question of choice R.
 - `src/lib/booking/bookings.ts`: the shared question, asked by `openKeptTimesOf` (and so by
   `takenAsHost`) and by `keptTimeToBook`; `endWaiting` can end a request for a proposal without
-  the usual email; the 24-hour count leaves a replaced request out.
+  the usual email; the 24-hour count leaves a replaced request out (known by its reason).
+- `src/lib/booking/request-words.ts`: the sentence for a request a proposal replaced.
 - `src/lib/extend/extend.ts`: more time for a call under way asks the shared question too.
 - `src/app/host/requests/request-list.tsx`: the button and its small form (day, time in her
   calendar's time zone), on the home page and the requests page.
@@ -365,12 +403,15 @@ One small database change: `kept_times` gets "expires at" and "the request it an
 
 **The check script** (`scripts/kept-time-check.ts`, extended) must prove: a time can be
 proposed to someone she never talked to who has a waiting request, with that request's length,
-and not to a stranger; that person still cannot be given an ordinary kept time; two proposals
+and not to a stranger; not for a request for a call right now, and not at the very start that
+was asked for; that person still cannot be given an ordinary kept time; two proposals
 that touch each other, or a call or its break, are refused; a request that was answered or
 taken back a moment before cannot be proposed for, and nothing is kept; the customer books and
 the call is fixed with no step by the host, free and paid (Stripe's test area); the old request
-ended, not as a decline, the customer's old time is free, its saved card is removed, and it
-does not count in the day's limit; with three people asking, two proposals and then Accept
+ended, not as a decline, its page says "The host proposed another time" and the customer got
+the one message about the kept time and no other, the customer's old time is free, its saved
+card is removed, and it does not count in the day's limit; an account can still be wiped after
+a proposal, also one that was booked; with three people asking, two proposals and then Accept
 leave everyone with the right thing; after 24 hours the proposal cannot be booked, also when
 the customer is at the card step at that moment, its link says so, the slot is open to others
 again, and it no longer shortens the time that can be added to a call; an ordinary kept time
@@ -388,6 +429,9 @@ Needs part 2. No database change, no new address.
 - `src/lib/app-door/calls.ts`: for a past call, the stars she gave, or that it can be rated.
 - The home screen (`mobile/src/app/(tabs)/index.tsx` and `mobile/src/home/`): the same order;
   the call card only when urgent; "Waiting for your rating" and the list "Your requests" go.
+  Choices F3 and F4 hold here too: her own requests with their link in the calendar's list,
+  and the next call's details in its row when there is no card (`mobile/src/home/calendar.tsx`
+  is told which call is next only while the card is shown).
 - The Calls place (`mobile/src/app/(tabs)/calls.tsx`): each past call shows her stars, or
   "Rate", which opens the results screen that exists.
 
@@ -395,9 +439,11 @@ Needs part 2. No database change, no new address.
 the same person gets the same urgent call, requests and calendar on the website and in the app;
 the member line follows the apps' switch, and with "use only" offers no booking from a month
 that is only held; the app's home says nothing about rating, and its past calls show her stars
-and never the other person's. The check runs with projects switched on for a host the person
-follows: with projects off everywhere, a diary that leaked into what the app is sent would not
-be noticed.
+and never the other person's. The check for "nothing of a project" runs with projects
+switched on for a host the person follows, and with a post of hers that has words found
+nowhere else: the follower sees those words on the website's home page, and they are nowhere
+in what the app is sent. With projects off, or with no post, that check would pass whatever
+the app was sent.
 
 ### Part 6: the phone apps, dated notes and "Propose another time"
 
@@ -539,3 +585,41 @@ weighed on the points about older installed apps.
 - *Tips switched off as one more case, and a race between a proposal and Accept as a test of
   its own.* The first is covered by the tips check as it is; the second by the calendar locks
   both steps already take, and the plan's check of a request answered a moment before.
+
+## Astra's second check (1 December 2026): "ready with changes", eight points
+
+Each read against the code again.
+
+**Taken:**
+
+- *1. A link from a proposal to its old request would stop an account's wipe.* The wipe
+  deletes requests that never became a call before it deletes kept times. Taken by not storing
+  the link at all: nothing needs it (part 4).
+- *2. The member-time line.* `memberBookingView` asks nothing about a block and can give
+  minutes when no length fits; the host's page adds both. The line does too (choice X).
+- *3. Proposing the very start that was asked for* would end that person's request, keep the
+  slot for them and block Accept for the others. Refused (choice O1).
+- *4. The old request's page would say "The host accepted another request".* It gets its own
+  sentence. And a request for a call right now cannot be proposed for, which also keeps its
+  extra phone alert out (choices O and P).
+- *5. The yearly statement names "Contributions to your project"* for every host, also with
+  $0.00. Left out when it is zero (part 1).
+- *6. A plain "not found" for diary pictures would have broken the founder's moderation page,*
+  which loads them from the same address. The founder's look stays. The report form's own
+  lookup follows the switch (part 1).
+- *7. The next call's details and the List view.* Without the card, the row that leaves the
+  details out would have hidden them for good; and the List view lists only calls. Choices F3
+  and F4. Reading this, the builder added one thing Astra did not ask for: a request on a day
+  not in view is named under the calendar, or its link would be nowhere on the home page.
+- *8. Two more check scripts count on projects being on,* and the phone's check needs a real
+  post to prove anything (parts 1 and 5).
+
+**Not taken, with the reason:**
+
+- *From 3: also refuse a proposed time that touches the old slot while others still wait for
+  it.* "Not at 6:00, but 6:15" is a fair proposal. If she then accepts someone else for 6:00,
+  she is told plainly that she is keeping that time and what to do. Her own choice, no money
+  at stake.
+- *From 5: other words on the page for deleting an account when the person only has a held
+  tip.* A tip is only held for three days; someone deleting their account inside them is rare.
+- *From 1 and 2: tests of their own for each.* One clause each in the checks that exist.
