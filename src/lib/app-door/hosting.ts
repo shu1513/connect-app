@@ -60,6 +60,7 @@ export async function hostingFor(person: { id: string; name: string; paused: boo
     status: profile?.status ?? null,
     identityPassed: identity.passed,
     proven: socials.some((social) => social.confirmedAt),
+    paused: person.paused,
     paid: profile ? profile.pricePer15Cents > 0 : false,
     payoutsReady: Boolean(settings?.payoutsReady) && stripeConfigured(),
     hasHours: hours.length > 0,

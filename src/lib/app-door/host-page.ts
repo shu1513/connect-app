@@ -17,7 +17,7 @@ import { timeWords } from "@/lib/membership/rules";
 import { formatMoney } from "@/lib/payments/access";
 
 import { gatherHostPage, hostProfileFor } from "@/lib/profiles/host-page";
-import { ASK_WORDS, askTitle, callWords, lengthChoice, membershipLinkWords, membershipStateWords, notTakingWords, priceWords } from "@/lib/profiles/host-page-words";
+import { ASK_WORDS, askTitle, callWords, hostHeading, lengthChoice, membershipLinkWords, membershipStateWords, notTakingWords, priceWords } from "@/lib/profiles/host-page-words";
 import { languageNames } from "@/lib/profiles/languages";
 import { sellerLine } from "@/lib/profiles/profiles";
 import { searchHosts } from "@/lib/profiles/search";
@@ -49,6 +49,7 @@ export async function searchFor(viewer: { id: string } | null, q: unknown): Prom
     hosts: results.map((host) => ({
       handle: host.handle,
       name: host.displayName,
+      heading: hostHeading(host.displayName, host.socials[0]),
       about: host.about,
       price: host.pricePer15Cents === 0 ? "Free calls" : `${formatMoney(host.pricePer15Cents)} per 15 minutes`,
       languages: languageNames(host.languages),
@@ -92,6 +93,8 @@ export async function hostPageFor(viewer: { id: string } | null, handle: string,
   return {
     handle: profile.handle,
     name: profile.displayName,
+    // Her confirmed account as the big line (the one proven first), with its own address; her typed name alone on a page that shows no accounts.
+    heading: { ...hostHeading(profile.displayName, profile.socials[0]), url: profile.socials[0]?.url ?? null },
     about: profile.about,
     photoId: profile.photoId,
     languages: page.languages,

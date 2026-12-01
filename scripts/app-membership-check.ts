@@ -392,6 +392,18 @@ async function main() {
       const ok = read?.kind === "ok" ? read : null;
       const points = (ok?.points ?? []).map(said);
       check("the summary is the website's, with the sentence about \"End call now\" and that this booking takes the held month's money", ok?.title === MEMBER_BOOK_WORDS.title(hostName) && ok.wordsVersion === CARD_CONSENT_VERSION && points.some((point) => point.includes("End call now")) && points.some((point) => point.includes("$60.00 that is held on your card is taken now")) && ok.paid.words === "Uses 30 minutes of your membership ($15.00 of the $60.00 you have left)", points.join(" | ").slice(0, 200));
+      // plans/62-stand-in-hosts.md, decision 28: the host's heading at the top of the member's summary too.
+      check("with no confirmed account the heading is the name she typed, with nothing below it", ok?.heading.main === hostName && ok.heading.below === null, JSON.stringify(ok?.heading));
+      await db.insert(schema.socialAccounts).values({ userId: host.id, network: "youtube", nameTyped: `amhost${RUN}`, nameKey: `amhost${RUN}`, url: `https://example.test/youtube/amhost${RUN}`, code: "check", codeExpiresAt: new Date(Date.now() + DAY), claimedAt: new Date(), confirmedAt: new Date() });
+      const headed = (await summary(handle, alice.jar, first.startsAt)).body;
+      const memberPage = (await asBrowser(`/h/${handle}/book?as=member&length=30&start=${encodeURIComponent(first.startsAt)}`, { jar: alice.jar })).text;
+      check("with one, it is that account with the typed name below it, in the app and at the top of the website's page for booking as a member; the title keeps the typed name", headed?.kind === "ok" && headed.heading.main === `YouTube @amhost${RUN}` && headed.heading.below === hostName && headed.title === MEMBER_BOOK_WORDS.title(hostName) && new RegExp(`data-host-heading[^>]*><span[^>]*>YouTube @amhost${RUN}</span><span[^>]*>${hostName}</span>`).test(memberPage), JSON.stringify(headed?.kind === "ok" ? headed.heading : headed?.kind));
+      // A page she hides from the public still opens for her member, and shows none of her accounts: the typed name stands alone.
+      await db.update(schema.hostProfiles).set({ hidden: true }).where(eq(schema.hostProfiles.userId, host.id));
+      const whileHidden = await summary(handle, alice.jar, first.startsAt);
+      const hiddenPage = (await asBrowser(`/h/${handle}/book?as=member&length=30&start=${encodeURIComponent(first.startsAt)}`, { jar: alice.jar })).text;
+      await db.update(schema.hostProfiles).set({ hidden: false }).where(eq(schema.hostProfiles.userId, host.id));
+      check("on a page hidden from the public, her member still reads the summary, under the typed name alone and with none of her accounts", whileHidden.body?.kind === "ok" && whileHidden.body.heading.main === hostName && whileHidden.body.heading.below === null && !whileHidden.reply.text.includes(`amhost${RUN}`) && !hiddenPage.includes(`amhost${RUN}`) && !hiddenPage.includes("data-host-heading"), JSON.stringify(whileHidden.body?.kind === "ok" ? whileHidden.body.heading : whileHidden.body?.kind));
       const sending = { start: first.startsAt, length: 30, seen: ok?.seen ?? { price: MEMBER_PRICE, freeCancel: 0 } };
       const countBookings = async () => (await db.select({ id: schema.bookings.id }).from(schema.bookings).where(and(eq(schema.bookings.customerId, alice.id), eq(schema.bookings.source, "member")))).length;
       const noVersion = await book(handle, alice.jar, { ...sending, requestKey: randomUUID() });
@@ -943,6 +955,7 @@ async function main() {
     await quietly(db.delete(schema.weeklyHours).where(inArray(schema.weeklyHours.hostId, ids)));
     await quietly(db.delete(schema.hostCalendars).where(inArray(schema.hostCalendars.userId, ids)));
     await quietly(db.delete(schema.hostSettings).where(inArray(schema.hostSettings.userId, ids)));
+    await quietly(db.delete(schema.socialAccounts).where(inArray(schema.socialAccounts.userId, ids)));
     await quietly(db.delete(schema.hostProfiles).where(inArray(schema.hostProfiles.userId, ids)));
     await quietly(db.delete(schema.emailOutbox).where(like(schema.emailOutbox.to, `appmember-${RUN}-%`)));
     await quietly(db.delete(schema.user).where(inArray(schema.user.id, ids)));

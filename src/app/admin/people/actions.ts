@@ -27,7 +27,7 @@ function problem(error: unknown): string {
   return "Something went wrong. Nothing was changed. Please try again.";
 }
 
-/** Approve, decline or suspend a host profile. */
+/** Approve or suspend a host profile, for the rare case (a page goes live by itself). The server still takes "declined", which no page offers any more. */
 export async function decideProfileAction(formData: FormData) {
   const admin = await requireAdmin();
   const decision = String(formData.get("decision") ?? "");
@@ -78,7 +78,8 @@ export async function takeAccountOffAction(formData: FormData) {
   try {
     // The name staff were looking at goes along: a host who has connected another account on the same line since keeps it.
     const { account, hidden } = await takeAccountOff({ id: String(formData.get("id") ?? ""), nameKey: String(formData.get("nameKey") ?? ""), by: admin.id });
-    notice = `${account} was taken off the profile, and the host was emailed.${hidden ? " It was the page's last confirmed account, so the page is hidden: it waits for approval again once an account is confirmed." : ""}`;
+    // (No person approves a page any more, plans/62-stand-in-hosts.md, decision 27: whoever still holds that account could confirm it again.)
+    notice = `${account} was taken off the profile, and the host was emailed.${hidden ? " It was the page's last confirmed account, so the page is hidden. It goes live again by itself as soon as an account is confirmed: if it must stay down, suspend the page now." : ""}`;
   } catch (error) {
     notice = problem(error);
   }
@@ -178,9 +179,9 @@ export async function decideSocialAction(formData: FormData) {
   try {
     if (!/^[0-9a-f-]{36}$/i.test(id)) throw new ProfileError("Request not found.");
     if (formData.get("found") === "yes") {
-      await confirmSocialName({ id, nameKey: String(formData.get("nameKey") ?? ""), code: String(formData.get("code") ?? ""), by: admin.id });
-      await recordAdminAction({ adminId: admin.id, action: "social account confirmed", targetId: id, detail: String(formData.get("nameKey") ?? "") });
-      notice = "The account is confirmed and now shown on the host's page.";
+      const { wentLive } = await confirmSocialName({ id, nameKey: String(formData.get("nameKey") ?? ""), code: String(formData.get("code") ?? ""), by: admin.id });
+      await recordAdminAction({ adminId: admin.id, action: "social account confirmed", targetId: id, detail: `${String(formData.get("nameKey") ?? "")}${wentLive ? ". The page went live by itself." : ""}` });
+      notice = wentLive ? "The account is confirmed. It was the last thing missing, so the host's page went live by itself, and the host was emailed." : "The account is confirmed.";
     } else {
       await rejectSocialName({ id, nameKey: String(formData.get("nameKey") ?? ""), code: String(formData.get("code") ?? "") });
       notice = "Not confirmed. The host can try again.";

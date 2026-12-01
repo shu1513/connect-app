@@ -139,12 +139,27 @@ export async function refreshIdentity(userId: string): Promise<IdentityState> {
     // leaves the check open for the next look, and a check never pauses anyone a second time.
     // Loaded here and not at the top: reports.ts reads the profiles, and those read this file.
     if (status === "verified" && adult === false) await (await import("./reports")).pauseUnderage({ userId, checkId: check.id, save: (writer) => saveIdentityResult(writer, check.id, result) });
+    else if (status === "verified" && adult === true) await saveAdultResult(userId, check.id, result);
     else await saveIdentityResult(db, check.id, result);
   }
   return identityState(userId);
 }
 
 export type IdentityResult = { status: string; adult: boolean | null; verifiedName: string | null; checkedAt: Date };
+
+/**
+ * Writes the result "a real person, 18 or older". If this was the last thing a waiting host page needed, the page
+ * goes live in the same database step (plans/62-stand-in-hosts.md, decision 24): the result and the page are there
+ * together or not at all, so a page can never be left waiting for a step that has already happened.
+ * (The profiles are loaded here and not at the top: they read this file.)
+ */
+export async function saveAdultResult(userId: string, checkId: string, result: IdentityResult): Promise<void> {
+  const { approveIfReadyIn } = await import("@/lib/profiles/profiles");
+  await db.transaction(async (tx) => {
+    await saveIdentityResult(tx, checkId, result);
+    await approveIfReadyIn(tx, userId);
+  });
+}
 
 /**
  * Writes what Stripe said about one check, unless the check has its final answer already (passed with a known

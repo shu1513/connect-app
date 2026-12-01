@@ -238,12 +238,20 @@ export type AppAsk = { startsAt: string; endsAt: string; count: number };
 /** A request waiting for this host's answer, as the home page lists it. What else she may know about the person asking is on the request's own screen. */
 export type AppWaitingRequest = { id: string; startsAt: string; endsAt: string; minutes: number; price: string; name: string; respondBy: string | null };
 
+/**
+ * A host's heading wherever a customer chooses or books (plans/62-stand-in-hosts.md, decision 28): `main` is the
+ * big line, her confirmed account ("YouTube @miacooks"), and `below` the name she typed ("Mia"). When none of her
+ * accounts may be shown, `main` is the typed name and `below` is null.
+ */
+export type AppHeading = { main: string; below: string | null };
+
 /** A suggested host, as a search result shows one. Never why they are suggested. */
 export type AppSuggestedHost = {
   /** The place in today's row (1 to 6): what "seen", "opened" and "hide" name. */
   place: number;
   handle: string;
   name: string;
+  heading: AppHeading;
   price: string;
   languages: string[];
   /** Already marked as seen today. */
@@ -293,6 +301,7 @@ export type AppHome = {
 export type AppFoundHost = {
   handle: string;
   name: string;
+  heading: AppHeading;
   about: string;
   price: string;
   languages: string[];
@@ -323,6 +332,8 @@ export type AppLength = { minutes: number; words: string };
 export type AppHostPage = {
   handle: string;
   name: string;
+  /** Her heading, and where its big line leads: the confirmed account itself. Null when no account is shown. */
+  heading: AppHeading & { url: string | null };
   about: string;
   photoId: string | null;
   languages: string[];
@@ -432,6 +443,8 @@ export type AppBookSummary =
       kind: "ok";
       /** For a time the host keeps for this person: its id, which goes back with the request. Null for any other time. */
       kept: string | null;
+      /** The host's heading, shown at the top so that two hosts with the same typed name can be told apart at the last step. */
+      heading: AppHeading;
       title: string;
       startsAt: string;
       minutes: number;
@@ -461,6 +474,7 @@ export type AppBookSummary =
   /** A call right now, with a host who is available now: what the "ok" summary has, without a time, a note or a cancelling rule. */
   | {
       kind: "now";
+      heading: AppHeading;
       title: string;
       minutes: number;
       price: string;
@@ -1273,6 +1287,8 @@ export type AppMemberBook =
   | { kind: "confirm_id"; title: string; words: string; small: string; button: string }
   | {
       kind: "ok";
+      /** The host's heading, as on the ordinary booking summary. On a page hidden from the public it is her typed name alone. */
+      heading: AppHeading;
       title: string;
       startsAt: string;
       minutes: number;

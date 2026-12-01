@@ -22,7 +22,7 @@ import http from "node:http";
 import { and, desc, eq, inArray, like, sql } from "drizzle-orm";
 import { APP_ORIGIN } from "../src/lib/auth-rules";
 import { APP_HEADER, SIGN_IN_HEADER } from "../src/lib/app-door/rules";
-import type { AppHosting, AppHostingDone, Refusal } from "../src/lib/app-door/types";
+import type { AppHosting, AppHostingDone, AppHostPage, Refusal } from "../src/lib/app-door/types";
 import { TERMS_VERSION } from "../src/lib/terms";
 import { requireLocalDatabase } from "./local-only";
 
@@ -209,10 +209,13 @@ async function main() {
     const applied = await step(hana, "apply", form);
     const written = await profileOf(hana);
     const [accepted] = await db.select().from(schema.agreementAcceptances).where(and(eq(schema.agreementAcceptances.userId, hana.id), eq(schema.agreementAcceptances.document, "host-agreement")));
-    check("applied: the website's sentence, a profile waiting for approval, the handle in small letters", said(applied) === HOSTING_WORDS.applied && written?.status === "pending" && written.handle === handle.toLowerCase() && written.pricePer15Cents === 2000 && written.country === "US" && written.sellerKind === "private");
+    check("applied: the website's sentence, a profile that is not live yet, the handle in small letters", said(applied) === HOSTING_WORDS.applied && written?.status === "pending" && written.handle === handle.toLowerCase() && written.pricePer15Cents === 2000 && written.country === "US" && written.sellerKind === "private");
     check("the Host Agreement is recorded as accepted, in the version the app was shown", accepted?.version === today && accepted.occasion === "host_application");
     const after = await read(hana);
-    check("the screen now shows the profile, waiting, with step 1 done", after.profile?.status === "pending" && after.profile.words === HOSTING_WORDS.pending && after.profile.reason === null && after.profile.page === null && after.start?.steps[0].done === true && after.seller.chosen === "private" && after.box === null);
+    check("the screen now shows the profile, not live yet, with step 1 done", after.profile?.status === "pending" && after.profile.words === HOSTING_WORDS.pending && after.profile.reason === null && after.profile.page === null && after.start?.steps[0].done === true && after.seller.chosen === "private" && after.box === null);
+    // plans/62-stand-in-hosts.md, decision 27: no person approves a page, and the list says which of the two steps is missing.
+    const fourth = after.start?.steps.find((one) => one.key === "approval");
+    check("the fourth step is \"Your page goes live\", and says that both steps are still missing, never that someone will look", fourth?.words === "Your page goes live." && fourth.note === "It goes live by itself once you have confirmed who you are (step 2) and proven one social media account (step 3)." && !/approv|look at/i.test(`${HOSTING_WORDS.pending} ${HOSTING_WORDS.applied} ${fourth.note}`), fourth?.note ?? "");
     check("applying a second time, and another person asking for the same handle: refused", said(await step(hana, "apply", form)) === "refused: You already have a host profile." && said(await step(other, "apply", { ...form, displayName: `Other ${RUN}` })) === "refused: That handle is not available.");
 
     // ----------------------------------------------------------------------
@@ -227,14 +230,20 @@ async function main() {
     check("a change that keeps the name is saved and leaves an approved profile approved", said(await step(hana, "profile", { ...change, about: "Only the text changed." })) === HOSTING_WORDS.saved && (await profileOf(hana)).about === "Only the text changed." && (await profileOf(hana)).status === "approved");
     check("a change with a value of the wrong kind is refused, and wipes nothing", said(await step(hana, "profile", { ...change, about: 7 })) === `refused: ${HOSTING_WORDS.needsYesOrNo}` && said(await step(hana, "profile", { ...change, languages: "en" })) === `refused: ${HOSTING_WORDS.needsYesOrNo}` && (await profileOf(hana)).about === "Only the text changed." && (await profileOf(hana)).languages.join(",") === "en,fr");
     check("a price that is no plain amount is refused, never read as another number", said(await step(hana, "profile", { ...change, price: "0x20" })) === "refused: The price must be a whole number of cents." && said(await step(hana, "profile", { ...change, price: "20.000000001" })) === "refused: The price must be a whole number of cents." && (await profileOf(hana)).pricePer15Cents === 2550);
+    // plans/62-stand-in-hosts.md, decision 26: an edit never changes where a page stands.
     await step(hana, "profile", { ...change, displayName: `Hana Renamed ${RUN}` });
-    check("a new display name sends an approved profile for approval again", (await profileOf(hana)).status === "pending");
+    check("a new display name changes nothing: an approved profile stays approved, and its page stays named", (await profileOf(hana)).status === "approved" && (await profileOf(hana)).displayName === `Hana Renamed ${RUN}` && (await read(hana)).profile?.page === `/h/${handle.toLowerCase()}`);
+    check("the name's hint no longer says that a rename is sent for approval", (await read(hana)).form.name.hint === HOSTING_WORDS.displayNameHint && !/approv/i.test(HOSTING_WORDS.displayNameHint));
     const TYPED = `typed-by-the-team-${RUN}`;
     await db.update(schema.hostProfiles).set({ status: "declined", decidedReason: TYPED }).where(eq(schema.hostProfiles.userId, hana.id));
     const declined = await asApp("/api/app/hosting", { jar: hana.jar });
     check("declined with a reason: the app is told where the reason can be read, never the reason itself", (declined.json as AppHosting).profile?.reason === HOSTING_WORDS.reasonElsewhere && (declined.json as AppHosting).profile?.words === HOSTING_WORDS.declined && !declined.text.includes(TYPED));
-    await step(hana, "profile", { ...change, displayName: `Hana Renamed ${RUN}` });
-    check("sent again after a decline: waiting once more, and the old reason is gone", (await profileOf(hana)).status === "pending" && (await profileOf(hana)).decidedReason === null && (await read(hana)).profile?.reason === null);
+    await step(hana, "profile", { ...change, displayName: `Hana Renamed Again ${RUN}` });
+    const stillDeclined = await read(hana);
+    check(
+      "an edit after a decline is saved and changes nothing else: the page stays declined with its reason, and she is told to contact support, not that it will be looked at again",
+      (await profileOf(hana)).status === "declined" && (await profileOf(hana)).decidedReason === TYPED && (await profileOf(hana)).displayName === `Hana Renamed Again ${RUN}` && stillDeclined.profile?.words === HOSTING_WORDS.declined && stillDeclined.profile.reason === HOSTING_WORDS.reasonElsewhere && /Contact support/.test(HOSTING_WORDS.declined) && stillDeclined.start?.steps.find((one) => one.key === "approval")?.note === "Your page was not approved. Contact support if you think this is a mistake.",
+    );
 
     // ----------------------------------------------------------------------
     console.log("\n4. The box for a host who still owes an answer");
@@ -300,6 +309,37 @@ async function main() {
       await db.update(schema.hostProfiles).set({ status: "pending" }).where(eq(schema.hostProfiles.userId, hana.id));
       check("a host who is not approved can: removed, with the website's sentence", said(await account(hana, `/${added.id}/remove`)) === ACCOUNT_WORDS.removed && !(await rowsOf(hana)).some((one) => one.id === added.id));
       check("an id that is none, a step that is none, and nobody: refused", refusal(await account(hana, "/not-an-id/ready")) === "not_found" && refusal(await account(hana, `/${yt.id}/confirm`)) === "not_found" && refusal(await account(null, `/${yt.id}/remove`)) === "not_signed_in");
+    }
+
+    // ----------------------------------------------------------------------
+    console.log("\n6b. Becoming a host with no person approving (plans/62, part 3)");
+    {
+      const account = (who: Person, path: string, body: Record<string, unknown> = {}) => asApp(`/api/app/hosting/accounts${path}`, { jar: who.jar, body });
+      const profiles = await import("../src/lib/profiles/profiles");
+      const { saveAdultResult } = await import("../src/lib/safety/identity");
+      const { liftPause } = await import("../src/lib/safety/reports");
+      const noteOf = async (who: Person) => (await read(who)).start?.steps.find((one) => one.key === "approval")?.note ?? null;
+      const mia = await newPerson("mia");
+      const miaHandle = `ah${RUN}mia`;
+      const sent = await read(mia);
+      await step(mia, "apply", { displayName: `Mia ${RUN}`, handle: miaHandle, about: "", price: "20", country: "US", languages: ["en"], sellerKind: "private", agreed: true, agreements: sent.agreements.map(({ name, version }) => ({ name, version })) });
+      // She types an X account in the app and says the code is in place; a person on staff reads the code. Staff only read a code.
+      const xName = `m${RUN}`;
+      await account(mia, "", { network: "x", name: xName });
+      const [claim] = await db.select().from(schema.socialAccounts).where(eq(schema.socialAccounts.userId, mia.id));
+      await account(mia, `/${claim.id}/ready`);
+      const read1 = await profiles.confirmSocialName({ id: claim.id, nameKey: claim.nameKey, code: claim.code, by: mia.id });
+      check("with one account confirmed, the list says that only the identity check is missing", !read1.wentLive && (await profileOf(mia)).status === "pending" && (await noteOf(mia)) === "It goes live by itself once you have confirmed who you are (step 2).", String(await noteOf(mia)));
+      // Her identity result arrives while her account is paused.
+      await db.update(schema.user).set({ pausedAt: new Date(), pausedReason: "a check" }).where(eq(schema.user.id, mia.id));
+      const [started] = await db.insert(schema.identityChecks).values({ userId: mia.id, stripeSessionId: `vs_apphosting_${RUN}`, status: "started" }).returning();
+      await saveAdultResult(mia.id, started.id, { status: "verified", adult: true, verifiedName: mia.name, checkedAt: new Date() });
+      check("both steps done on a paused account: not live, and the list says that the pause is what it waits for", (await profileOf(mia)).status === "pending" && (await noteOf(mia)) === "Steps 2 and 3 are done. Your page goes live when your account is no longer paused.", String(await noteOf(mia)));
+      await liftPause({ adminId: mia.id, userId: mia.id });
+      const live = await read(mia);
+      check("the pause lifted: her page is live with nobody approving it, and the app names it", (await profileOf(mia)).status === "approved" && (await profileOf(mia)).decidedBy === null && live.profile?.page === `/h/${miaHandle}` && live.profile.words === HOSTING_WORDS.approvedPublic && (live.start?.steps.find((one) => one.key === "approval")?.done ?? true) === true);
+      const opened = await asApp(`/api/app/hosts/${miaHandle}`, {});
+      check("and anyone can open it in the app, under her confirmed account as the heading", opened.status === 200 && (opened.json as AppHostPage).heading.main === `X @${xName}` && (opened.json as AppHostPage).heading.below === `Mia ${RUN}`, `${opened.status} ${JSON.stringify((opened.json as AppHostPage | null)?.heading)}`);
     }
 
     // ----------------------------------------------------------------------
@@ -407,6 +447,9 @@ async function main() {
       }
     }
     await db.delete(schema.hostPhotoTries).where(inArray(schema.hostPhotoTries.userId, ids));
+    // Section 6b: an identity result, and the pause that a test person "lifted" for herself.
+    await db.delete(schema.identityChecks).where(inArray(schema.identityChecks.userId, ids));
+    await db.delete(schema.adminActions).where(inArray(schema.adminActions.targetUserId, ids));
     await db.delete(schema.hostPhotos).where(inArray(schema.hostPhotos.userId, ids));
     await db.delete(schema.socialAccounts).where(inArray(schema.socialAccounts.userId, ids));
     await db.delete(schema.agreementAcceptances).where(inArray(schema.agreementAcceptances.userId, ids));

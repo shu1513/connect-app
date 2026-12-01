@@ -375,7 +375,29 @@ async function main() {
       check("the separate step makes today's", make.status === 200 && after?.suggested?.made === true, `${make.status}`);
       const shown = after?.suggested?.hosts.find((h) => h.handle === sug.handle);
       check("a host with an open time is among them, as a search result shows one", shown !== undefined && shown.name === sug.displayName && shown.price === "Free calls" && shown.seen === false && shown.availableNow === true, JSON.stringify(shown ?? after?.suggested?.hosts.map((h) => h.handle)));
-      check("a suggested host says nothing of why, and carries no account id", after?.suggested?.hosts.every((h) => Object.keys(h).sort().join(",") === "availableNow,handle,languages,name,nextOpen,photoId,place,price,rating,seen") === true);
+      check("a suggested host says nothing of why, and carries no account id", after?.suggested?.hosts.every((h) => Object.keys(h).sort().join(",") === "availableNow,handle,heading,languages,name,nextOpen,photoId,place,price,rating,seen") === true);
+      check("with no confirmed account, her heading is the name she typed, with nothing below it", shown?.heading.main === sug.displayName && shown.heading.below === null, JSON.stringify(shown?.heading));
+      {
+        // plans/62-stand-in-hosts.md, decision 28: two hosts who typed the very same name, told apart by the confirmed account in the heading.
+        const { makeSuggestions } = await import("../src/lib/suggestions/suggestions");
+        const one = await asHost(await person("twin1"), "twin1", `Twin ${RUN}`);
+        const two = await asHost(await person("twin2"), "twin2", `Twin ${RUN}`);
+        await goOnline(one.id);
+        await goOnline(two.id);
+        const proven = (userId: string, network: string, nameKey: string, confirmedAt: Date) => ({ userId, network, nameTyped: nameKey, nameKey, url: `https://example.test/${network}/${nameKey}`, code: "check", codeExpiresAt: new Date(Date.now() + DAY), claimedAt: confirmedAt, confirmedAt });
+        const at = new Date();
+        await db.insert(schema.socialAccounts).values([proven(one.id, "youtube", `aht1${RUN}`, at), proven(one.id, "tiktok", `aht1later${RUN}`, new Date(at.getTime() + 60_000)), proven(two.id, "instagram", `aht2${RUN}`, at)]);
+        const looker = await newPerson("twinlooker");
+        // (Among these two only, as the suggestions' own check does it: the row has six places, and this database holds other hosts.)
+        await makeSuggestions(looker.id, new Date(), [one.id, two.id]);
+        const row = (await home(looker.jar)).body?.suggested?.hosts ?? [];
+        const headingOf = (handle: string) => row.find((h) => h.handle === handle)?.heading;
+        check("two suggested hosts who typed the same name are told apart: each heading is her own confirmed account, the one proven first, with the typed name below", row.length === 2 && headingOf(one.handle)?.main === `YouTube @aht1${RUN}` && headingOf(two.handle)?.main === `Instagram @aht2${RUN}` && row.every((h) => h.heading.below === `Twin ${RUN}` && h.name === `Twin ${RUN}`), JSON.stringify(row.map((h) => h.heading)));
+        // The hosts a person already follows keep the typed name (the plan's open point 2a).
+        await db.insert(schema.follows).values({ followerId: looker.id, hostId: one.id, how: "self" });
+        const followed = (await home(looker.jar)).body?.followed.hosts ?? [];
+        check("the list of hosts a person already follows keeps the typed name, and carries no heading", followed.length === 1 && followed[0].name === `Twin ${RUN}` && Object.keys(followed[0]).sort().join(",") === "available,handle,name,photoId", JSON.stringify(followed));
+      }
       if (shown && after?.suggested) {
         const day = after.suggested.day;
         check("'seen' needs a day and places", refusal(await asApp("/api/app/suggestions/seen", { body: { day }, jar: fresh.jar })) === "not_valid");
@@ -504,6 +526,7 @@ async function main() {
     await db.delete(schema.calls).where(inArray(schema.calls.id, callIds));
     await db.delete(schema.weeklyHours).where(inArray(schema.weeklyHours.hostId, ids));
     await db.delete(schema.hostCalendars).where(inArray(schema.hostCalendars.userId, ids));
+    await db.delete(schema.socialAccounts).where(inArray(schema.socialAccounts.userId, ids));
     await db.delete(schema.hostProfiles).where(inArray(schema.hostProfiles.userId, ids));
     await db.delete(schema.emailOutbox).where(like(schema.emailOutbox.to, `apphome-${RUN}-%`));
     await db.delete(schema.user).where(inArray(schema.user.id, ids));

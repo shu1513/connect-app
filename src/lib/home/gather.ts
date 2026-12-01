@@ -85,8 +85,8 @@ export async function gatherHome(user: { id: string; name: string; paused: boole
     db.select({ handle: schema.hostProfiles.handle, status: schema.hostProfiles.status, hidden: schema.hostProfiles.hidden }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, user.id)),
   ]);
   const ownProfile = ownProfiles[0] ?? null;
-  // Who has hosting to do. Not only an approved profile: a host who changed her display name waits for approval
-  // again, and a declined or suspended host can still have calls booked.
+  // Who has hosting to do. Not only an approved profile: a host whose page is not live (her last confirmed account
+  // was taken off, say), or was declined or suspended, can still have calls booked.
   const hosts = ownProfile?.status === "approved" || hostedOne.length > 0 || toAnswer.length > 0;
   const nameOf = new Map(people.map((p) => [p.id, p.name]));
   const hostNameOf = new Map(hostProfiles.map((p) => [p.userId, p.displayName]));

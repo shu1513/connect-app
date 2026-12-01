@@ -164,7 +164,9 @@ async function main() {
       const repeated = await profileOf(cara.id);
       check("the same decision given again changes nothing: the first reason and its moment stay, and no second email goes out", repeated?.decidedReason === reason && repeated.decidedAt?.getTime() === declined?.decidedAt?.getTime() && (await mailTo("cara", "was not approved")).length === 1);
       await P.updateHostProfile(cara.id, { displayName: "Cara Check", about: "Changed, and sent in again.", pricePer15Cents: 2000, languages: ["en"] });
-      check("a declined page that is sent in again is waiting again, and the reason goes with the decline", (await profileOf(cara.id))?.status === "pending" && (await profileOf(cara.id))?.decidedReason === null);
+      // plans/62-stand-in-hosts.md, decision 26: an edit never changes where a page stands, or it would make a declined page live again by itself.
+      check("a declined page that its host edits stays declined, and keeps the reason it was given", (await profileOf(cara.id))?.status === "declined" && (await profileOf(cara.id))?.decidedReason === reason && (await profileOf(cara.id))?.about === "Changed, and sent in again.");
+      check("the email she got no longer promises another look after an edit: it says where to write", !told[0].body.includes("look at it again") && told[0].body.includes("If you think this is a mistake, write to"));
       await P.decideProfile({ userId: old.id, decision: "suspended", by: decider.id, reason: { ruleKey: "scam", note: "Asked customers for money outside Connect." } });
       const suspendedMail = await mailTo("old", "has been suspended");
       check("a suspension carries its reason too, on the page and in the email", (await profileOf(old.id))?.decidedReason === "No scams. Asked customers for money outside Connect." && suspendedMail.length === 1 && suspendedMail[0].body.includes("The reason:\n\nNo scams. Asked customers for money outside Connect."));

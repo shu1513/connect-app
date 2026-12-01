@@ -4,6 +4,7 @@ import { StyleSheet, Text, View } from "react-native";
 import type { AppBookSent, AppBookSummary } from "../../../../src/lib/app-door/types";
 import { ask } from "@/lib/api";
 import { UNREACHABLE } from "@/lib/api-rules";
+import { BookingHeading } from "@/hosts/heading";
 import { chosenKept, chosenTime, isBookSummary, isId, tickedFor } from "@/lib/book-rules";
 import { useWatch } from "@/lib/here";
 import { localTime } from "@/lib/home-rules";
@@ -319,6 +320,7 @@ function OneSummary({ handle, time, nowLength, kept }: { handle: string; time: {
     // below the screen's edge, and the button seemed to do nothing (plans/61-walk-findings.md).
     <Page said={said}>
       <BackLink onBack={back} />
+      <BookingHeading heading={summary.heading} />
       <Text accessibilityRole="header" maxFontSizeMultiplier={1.5} style={[styles.title, { color: colors.text }]}>
         {summary.title}
       </Text>

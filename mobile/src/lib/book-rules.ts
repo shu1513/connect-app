@@ -5,6 +5,7 @@
  * with no phone in it, so it can be tested on its own.
  */
 import type { AppBooking, AppBookSummary, AppCardStep, AppIdentity, AppNoteSaved, AppPart, AppRequests, AppWaitingOne } from "../../../src/lib/app-door/types";
+import { isHeading } from "./host-rules";
 import { isIdentityNotice } from "./legal-rules";
 
 const isThing = (value: unknown): value is Record<string, unknown> => value !== null && typeof value === "object" && !Array.isArray(value);
@@ -53,7 +54,7 @@ export function isBookSummary(data: unknown): data is AppBookSummary {
   if (data.kind !== "ok" && data.kind !== "now") return false;
   // A call right now (plans/45-phone-apps/11-available-now.md): no time, no note, and no cancelling rule to hand back.
   const now = data.kind === "now";
-  if (!isWhole(data.minutes) || !isText(data.price) || !isText(data.what) || !isText(data.pointsTitle) || !isTextOrNull(data.seller)) return false;
+  if (!isWhole(data.minutes) || !isText(data.price) || !isText(data.what) || !isText(data.pointsTitle) || !isTextOrNull(data.seller) || !isHeading(data.heading)) return false;
   if (!now && (!isMoment(data.startsAt) || !isText(data.hostTime))) return false;
   // A time the host keeps for this person carries its id, which goes back with the request; any other time carries none.
   if (!now && !(data.kept === null || isId(data.kept))) return false;

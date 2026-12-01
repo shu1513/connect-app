@@ -1,8 +1,9 @@
 # Plan 62: stand-in hosts (someone else takes a creator's calls)
 
 **Status:** a plan, written 30 November 2026 from the founder's decisions of that day and from
-the code as it is in this worktree (main after pull request 158). **Parts 1 and 2 are built** (30
-November 2026; see "Part 1, as built" and "Part 2, as built" at the end). Parts 3 and 4 are not.
+the code as it is in this worktree (main after pull request 158). **Parts 1, 2 and 3 are built**
+(30 November 2026; see "Part 1, as built", "Part 2, as built" and "Part 3, as built" at the end).
+Part 4 is not.
 
 **Its size, said plainly:** four parts, each its own pull request. Part 1 is the heart: one new
 report reason, the money waits, a second report pauses. Part 4 (the face check) is switched on
@@ -353,18 +354,21 @@ and the founder can change any of it.
     one-time step sends no email: there are only test accounts today (open point 6). Nobody
     compares a name with anything.
 25. **An account read by a person counts too. (builder)** Some accounts Connect cannot read
-    itself, and a person on staff reads the code in the bio instead: X always, and Instagram or
+    itself, and a person on staff reads the code in the bio instead: X always; Instagram or
     YouTube while Connect's keys for reading them are missing (`socialNameReady`,
-    `profiles.ts:684`). Every account staff confirm this way (`confirmSocialName`) lets a page
-    go live, whichever network it is. Staff only read a code; they do not judge the host. See
-    Open points.
+    `profiles.ts:684`); and TikTok while its sign-in is not set up (`addSocialName`,
+    `profiles.ts:491`, then takes a TikTok name with a code). Every account staff confirm this
+    way (`confirmSocialName`) lets a page go live, whichever network it is. Staff only read a
+    code; they do not judge the host. See Open points.
 26. **Nothing is sent back to waiting by an edit. (founder for the rename; the rest is the
     builder's)** `profiles.ts:223-231` no longer changes the status. A declined or suspended
     page stays so until staff change it; otherwise an edit would make it live again by itself.
-    Two sentences promise a declined host "change it and we will look again" today: the line on
-    her Hosting page (`src/lib/profiles/hosting-words.ts:35`) and the email
-    (`src/lib/profiles/decision-email.ts:34`). Both will say to write to support instead, as
-    the suspended ones do.
+    Three sentences promise a declined host "change it and we will look again" today: the line
+    on her Hosting page (`src/lib/profiles/hosting-words.ts:35`), the fourth line of "Getting
+    started" for a declined page (`hosting-words.ts:146`) and the email
+    (`src/lib/profiles/decision-email.ts:34`). All three will say to write to support instead,
+    as the suspended ones do. And the hint under the display name
+    (`hosting-words.ts:26`), which warns that a rename is sent for approval again, goes.
 27. **Staff's waiting list goes. (founder)** The list on `src/app/admin/people/page.tsx:133-205`,
     with its sentence about checking the name and its "Decline" button, is removed. Pages that
     are not complete show in the table below it, with what is missing. "Suspend" and "Approve"
@@ -372,6 +376,8 @@ and the founder can change any of it.
     an approved one, `:290-306`; `decideProfile` allows it already). The reason: when staff
     take Mia's last proven account off, her page is waiting, and whoever holds that account
     could prove it again and bring the page back with nobody looking. "Suspend" keeps it down.
+    The sentence staff read after taking a last account off
+    (`src/app/admin/people/actions.ts:81`) says so, in place of "it waits for approval again".
     The Hosting checklist, on the website and the phone, says which of the two steps is missing
     instead of "waiting for approval".
 28. **The heading. (founder; the details are the builder's)** One helper builds it for every
@@ -583,11 +589,15 @@ Nothing is sold here.
    failed check (no entry to that call). In the EU and UK (the host's country is known), she may
    still enter, and staff get an email to do the eye check.
 2. **Accounts a person reads** (X always; Instagram or YouTube while Connect's keys are
-   missing) are still proven by staff reading the bio, and such an account lets a page go live
-   (decision 25). Is that wanted, or must an X-only host prove another network first?
+   missing; TikTok while its sign-in is not set up) are still proven by staff reading the bio,
+   and such an account lets a page go live (decision 25). Is that wanted, or must an X-only
+   host prove another network first?
 2a. **The lists of hosts a fan already follows** (on Home and on Following, website and phone)
-   keep the typed name. The fan chose each of those hosts on a page that shows the heading, and
-   the booking pages show it again. Say if the heading is wanted in those lists too.
+   keep the typed name. A fan does not always choose a followed host on a page that shows the
+   heading: "Follow" can be pressed on a call's results page, which names the other person by
+   the typed name, and Connect can follow a host for the fan after a call. What holds is that
+   the heading is shown again at the next step that matters: her page, and every page where
+   the fan asks, calls now or books. Say if the heading is wanted in those lists too.
 3. **Does "Someone else took this call" pause or suspend by itself?** The builder's choice is no
    (decision 7). A report staff closed as a confirmed stand-in still counts toward the
    second-report pause (decision 8), and staff can use Pause or Suspend on the same card.
@@ -832,3 +842,88 @@ press the button, add a picture in the phone's browser, see it on staff's card).
 send the report the app's way, press the website's own forms, upload through the upload
 address as a browser does, and read staff's two pages. Nobody opened the link to Stripe's
 dashboard.
+
+---
+
+## Part 3, as built (30 November 2026)
+
+Built as decisions 24 to 28c say, with one migration (0082, the one-time approval; it changes no
+table). The founder's rules that win over the plan's text were kept: no person approves hosts,
+no name is compared with anything, and two different fans still pause a host at once.
+
+What the builder chose where the plan left room, and where the code's reality was followed:
+
+- **One function, in the proving step's own database step (decision 24).** `approveIfReadyIn`
+  (`src/lib/profiles/profiles.ts`) is called inside the same database step as each thing that
+  can make a page ready, so "proved" and "live" are there together or not at all, and no page
+  can be left waiting for a step that has already happened. For that, three steps that were a
+  single write became a small database step with the person's and the profile's locks taken
+  first: Connect's own reading of a bio, staff's "The code is there: confirm", and the saving
+  of an adult identity result (now `saveAdultResult` in `src/lib/safety/identity.ts`).
+  `decidedBy` stays empty on a page that went live by itself; that is how it is told from one
+  staff approved.
+- **The email (decision 24)** is the one that exists, word for word ("Your Connect page is
+  approved"): the founder's decision 1 says a host "is approved by the app".
+- **Staff's "Approve" (decision 27)** is offered only for a suspended or a declined page. A
+  page that is not live yet shows what is missing ("the identity check is not passed", "no
+  social media account is confirmed", "the account is paused") and "Suspend". One safety net:
+  if a page were ever not live with nothing missing (the app cannot make one), its row says
+  so and offers "Approve", so that no page is stuck. The server still takes "declined"; no
+  page offers it any more, so pages declined before today are the only declined ones.
+- **The Hosting checklist (decision 27)** keeps its fourth line, now "Your page goes live.",
+  with which of the two steps is missing. If both are done and the page still waits, it says
+  that the account is paused; the key of the line stays "approval", which copies of the phone
+  app already know.
+- **Other sentences that said "approval" (decision 26, and Astra's second point).** Besides
+  the three the plan names: the hint under the display name, the sentence above the form, the
+  sentence after applying, the button ("Create my host profile", on the website and in the
+  app), and the intro above a host's social media accounts.
+- **Where the heading is (decision 28).** The helper is `hostHeading` in
+  `src/lib/profiles/heading.ts` (a file of its own, so that it can be tested without a
+  database; `host-page-words.ts` hands it on). On the host's own page the big line is a link
+  to the account, and the page's title is "YouTube @miacooks (Mia)". On a card it leads to
+  her Connect page. On the three booking pages it stands above the page's own title, which
+  keeps the typed name. A host with no confirmed account to show keeps the typed name as the
+  big line, with nothing below it.
+- **"The others stay listed below" (decision 28).** The list of confirmed accounts under a
+  host's page and on a search card is left whole, the first account included: each line says
+  "(account confirmed)", which the heading itself does not say.
+- **The Connect handle (decision 28)** is no longer written as "@handle" on a host's page, in
+  its title, on a search card, on a suggestion card, or on the two Hosting screens of the app;
+  a host reads "Your Connect address: /h/mia-cooks". The search boxes still say "Name,
+  @handle, or Instagram, TikTok, YouTube or X name": a handle can still be searched for, with
+  or without the "@". Staff's own pages still write "@handle".
+- **Signing in again (decision 28).** "The same account" is the network's own number for it;
+  for an entry that was proven with a code and has no number yet, the same name.
+- **The phone app (decision 28)** is sent the heading in every answer that names a host to
+  choose or book: search, a host's page (with where its big line leads), a suggested host,
+  and the three summaries before asking, calling now and booking as a member. The app refuses
+  an answer without it, as it does for every part it reads.
+- **Staff's card (decisions 28b, 28c).** "A really paid call" moved to a file of its own
+  (`src/lib/safety/paid-call.ts`), with both halves in one place, so the round that pauses by
+  itself and the card count the very same. The two sentences are `STAND_IN_WORDS.recordPaidBy`
+  and `recordEarlier`; with no earlier report the second reads "This customer has made no
+  earlier report of this kind."
+- **The one-time step (decision 24)** was tried on the scratch database with four staged
+  pages: the ready one became live, and the one without an account, the paused one and the
+  declined one stayed as they were. It sends no email.
+
+Astra's four points on the plan's second look, as the builder decided them (all taken, each a
+wording change):
+
+1. *The sentence staff read after taking a last account off* now says that the page comes back
+   by itself when an account is confirmed, and to suspend it if it must stay down.
+2. *The declined line of the checklist and the rename hint* were changed with the status line
+   and the email.
+3. *TikTok's by-hand way* is named in decision 25 and open point 2. Nothing had to be built:
+   "every account staff confirm" already covered it.
+4. *Open point 2a's reason* was corrected: a fan can follow from a call's results page, and
+   Connect can follow for the fan after a call. The lists keep the typed name, as decided; the
+   heading is shown again on her page and on every booking page.
+
+Not done by hand: becoming a host from nothing in a browser and on the Android test phone. The
+scripts sign a person up through the website and through the app's own addresses, apply, save
+an identity result as Stripe's answer would be saved, prove an account, and read the pages and
+the app's answers; nobody looked at a screen. An identity result cannot be made to pass in
+Stripe's test area by a script, so `saveAdultResult` is called with a pretended answer, the way
+`safety-check` plays a result under 18.

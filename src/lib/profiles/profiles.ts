@@ -3,7 +3,7 @@
  * through here, so the rules are in one place. (Closing accounts is in closing.ts.)
  */
 import { randomInt } from "node:crypto";
-import { and, desc, eq, gt, inArray, isNotNull, isNull, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gt, inArray, isNotNull, isNull, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { lockCalendar } from "@/lib/membership/locks";
 import { memberPriceFloor } from "@/lib/membership/room";
@@ -35,7 +35,7 @@ const SOCIAL_CODE_DAYS = 7;
 
 export type ProfileStatus = "pending" | "approved" | "declined" | "suspended";
 
-export const NO_CONFIRMED_ACCOUNT = "This host has no confirmed social media account yet, so the profile cannot be approved.";
+export const NO_CONFIRMED_ACCOUNT = "This host has no confirmed social media account, so the profile cannot be approved.";
 export const LAST_CONFIRMED_ACCOUNT = "Your page needs one confirmed account. Confirm another one first, or write to us.";
 const TAKEN_BY_ANOTHER_HOST = "That account is already confirmed for another host. If it is yours, write to us.";
 /** While TikTok's sign-in is switched on, a TikTok account is proven there and no longer with a code. */
@@ -144,7 +144,9 @@ export async function sellerLine(hostId: string, displayName: string): Promise<s
 }
 
 /**
- * A person applies to host. The profile waits for the founder's approval before anyone can see it.
+ * A person applies to host. No person approves the profile: it goes live by itself once the identity check is
+ * passed and one social media account is confirmed (`approveIfReadyIn`, asked here too, for someone who has both
+ * already).
  *
  * They accept the Host Agreement by a tick on the form: `agreements` names the version the form
  * showed, and the acceptance is written in the same database step as the profile, or neither is
@@ -187,6 +189,7 @@ export async function createHostProfile(
       await tx.insert(schema.hostProfiles).values({ userId, handle, handleKey: handleKey(handle), ...details, country, sellerKind, usConfirmedAt: now });
       // A Host Agreement that is coming: the new host is written to about it in this same step (plans/46, part 2).
       await queueNoticesFor(tx, userId, "hosts", now);
+      await approveIfReadyIn(tx, userId);
     });
   } catch (error) {
     if (error instanceof AgreementError) throw new ProfileError(error.message);
@@ -199,7 +202,12 @@ export async function createHostProfile(
 
 /**
  * The host edits their profile. The handle cannot be changed here. The languages are replaced by
- * what was ticked this time; changing them never sends an approved profile for approval again.
+ * what was ticked this time.
+ *
+ * An edit never changes where the page stands (plans/62-stand-in-hosts.md, decision 26). A rename no longer
+ * sends an approved page back to waiting: the confirmed account is the heading a customer reads, and the typed
+ * name sits below it. A declined or suspended page stays so until staff change it; otherwise an edit would make
+ * it live again by itself.
  */
 export async function updateHostProfile(
   userId: string,
@@ -220,16 +228,7 @@ export async function updateHostProfile(
         `Your regular price cannot be lower than your member price (${moneyText(floor)} per 15 minutes). Lower the member price first. Your regular price can follow when the months at the old price have ended.`,
       );
     }
-    // A new name must be approved again, so an approved profile cannot be renamed into someone famous.
-    // A declined profile that is edited goes back in the queue. A suspended one stays suspended.
-    const renamed = details.displayName !== profile.displayName;
-    const status =
-      profile.status === "declined" || (profile.status === "approved" && renamed) ? "pending" : profile.status;
-    await tx
-      .update(schema.hostProfiles)
-      // A declined page that is sent in again is no longer declined, so the reason it was declined for goes with it.
-      .set({ ...details, status, ...(status === "pending" ? { decidedReason: null } : {}), updatedAt: new Date() })
-      .where(eq(schema.hostProfiles.userId, userId));
+    await tx.update(schema.hostProfiles).set({ ...details, updatedAt: new Date() }).where(eq(schema.hostProfiles.userId, userId));
   });
 }
 
@@ -332,7 +331,31 @@ export async function setProfileHidden(userId: string, hidden: boolean): Promise
 }
 
 /**
- * The founder approves, declines or suspends a profile. An approval names
+ * A page goes live by itself (plans/62-stand-in-hosts.md, decision 24): a "pending" page whose owner has passed
+ * the identity check (a real person, 18 or older), has at least one confirmed social media account, and whose
+ * account is neither paused nor closed, becomes "approved", and the host gets the email that exists. No person
+ * looks, and no name is compared with anything.
+ *
+ * Asked right after each step that can make it true, inside that step's own database step, so the two are there
+ * together or not at all: an account is confirmed (by sign-in, by Connect reading the bio, or by staff reading
+ * it), an adult identity result is saved, a profile is made, staff lift a pause. It takes the person's and the
+ * profile's locks itself, in the order everything here uses. A declined or suspended page is never touched:
+ * only staff bring those back. True when this call made the page live.
+ */
+export async function approveIfReadyIn(tx: Tx, userId: string): Promise<boolean> {
+  const { closed, paused, profile } = await lockedProfile(tx, userId);
+  if (profile?.status !== "pending" || closed || paused) return false;
+  if (!(await identityState(userId, tx)).passed || (await confirmedAccounts(tx, userId)) === 0) return false;
+  const at = new Date();
+  // Nobody decided: `decidedBy` stays empty, which is how a page that went live by itself is told from one staff approved.
+  await tx.update(schema.hostProfiles).set({ status: "approved", decidedBy: null, decidedAt: at, decidedReason: null, updatedAt: at }).where(eq(schema.hostProfiles.userId, userId));
+  await queueProfileDecisionEmail(tx, { userId, decision: "approved" });
+  return true;
+}
+
+/**
+ * Staff approve, decline or suspend a profile, for the rare case: a page goes live by itself (`approveIfReadyIn`),
+ * and staff's "Approve" brings back one that was suspended or declined. An approval names
  * what the founder was looking at: if the host changed the name or the text
  * in the meantime, nothing is approved.
  */
@@ -406,6 +429,9 @@ export async function decideProfile(input: {
   if (givenUpPayments.length > 0) await (await import("@/lib/contributions/ending")).letGoAll(givenUpPayments, decidedAt);
 }
 
+/** The order of a host's confirmed accounts everywhere a customer reads them: the one proven first comes first, and is the heading. */
+export const FIRST_PROVEN = [asc(schema.socialAccounts.confirmedAt), asc(schema.socialAccounts.id)] as const;
+
 export type PublicProfile = {
   /** Used by the server to look up open times. Never put in a page. */
   userId: string;
@@ -416,6 +442,7 @@ export type PublicProfile = {
   freeCancelMinutes: number;
   /** The codes of the languages the host can hold a call in (languages.ts). Empty for a host who has not chosen yet. */
   languages: string[];
+  /** Her confirmed accounts, the one proven first at the front: that one is the page's heading. */
   socials: Array<{ network: Network; label: string; name: string; url: string }>;
 };
 
@@ -453,7 +480,9 @@ export async function publicProfile(typedHandle: string): Promise<PublicProfile 
   const socials = await db
     .select({ network: schema.socialAccounts.network, nameKey: schema.socialAccounts.nameKey, url: schema.socialAccounts.url })
     .from(schema.socialAccounts)
-    .where(and(eq(schema.socialAccounts.userId, row.userId), isNotNull(schema.socialAccounts.confirmedAt)));
+    .where(and(eq(schema.socialAccounts.userId, row.userId), isNotNull(schema.socialAccounts.confirmedAt)))
+    // The account proven first comes first: it is the page's heading (plans/62-stand-in-hosts.md, decision 28).
+    .orderBy(...FIRST_PROVEN);
   return {
     userId: row.userId,
     handle: row.handle,
@@ -549,6 +578,7 @@ export async function confirmSocialByLogin(input: { userId: string; network: "ti
     await db.transaction(async (tx) => {
       await activeHost(tx, input.userId);
       await writeConfirmed(tx, input.userId, input.network, confirmed);
+      await approveIfReadyIn(tx, input.userId);
     });
   } catch (error) {
     if (isTaken(error)) throw new ProfileError(TAKEN_BY_ANOTHER_HOST);
@@ -583,12 +613,25 @@ async function activeHost(tx: Tx, userId: string): Promise<void> {
   if (!profile) throw new ProfileError("Fill in your host profile first.");
 }
 
-/** The one write that covers every case: whatever the host's entry for this network was, it becomes this account, confirmed. */
+/**
+ * The one write that covers every case: whatever the host's entry for this network was, it becomes this account, confirmed.
+ *
+ * Signing in again with the same account keeps the day it was first proven (plans/62-stand-in-hosts.md, decision
+ * 28): the account proven first is the page's heading, and a routine sign-in must not hand the heading to another
+ * account. "The same account" is the network's own number for it; for an entry proven with a code, which has no
+ * number yet, the same name. A different account on that network gets a new day. Called with the profile's lock held.
+ */
 async function writeConfirmed(tx: Tx, userId: string, network: "tiktok" | "instagram", confirmed: NonNullable<ReturnType<typeof confirmedEntry>>): Promise<void> {
+  const [was] = await tx
+    .select({ confirmedAt: schema.socialAccounts.confirmedAt, nameKey: schema.socialAccounts.nameKey, providerAccountId: schema.socialAccounts.providerAccountId })
+    .from(schema.socialAccounts)
+    .where(and(eq(schema.socialAccounts.userId, userId), eq(schema.socialAccounts.network, network)));
+  const same = was?.confirmedAt && (was.providerAccountId ? was.providerAccountId === confirmed.providerAccountId : was.nameKey === confirmed.nameKey);
+  const entry = same ? { ...confirmed, confirmedAt: was.confirmedAt } : confirmed;
   await tx
     .insert(schema.socialAccounts)
-    .values({ userId, network, ...confirmed })
-    .onConflictDoUpdate({ target: [schema.socialAccounts.userId, schema.socialAccounts.network], set: confirmed });
+    .values({ userId, network, ...entry })
+    .onConflictDoUpdate({ target: [schema.socialAccounts.userId, schema.socialAccounts.network], set: entry });
   // If this is another account than the one the host's photo came from, the photo goes in this same step (plans/29).
   await dropPhotoIfSourceGone(tx, userId);
 }
@@ -630,6 +673,7 @@ export async function confirmInstagramBySignIn(input: { userId: string; shared: 
       const confirmed = confirmedEntry("instagram", choice.account, now);
       if (!confirmed) throw new ProfileError("Meta's answer could not be read. Nothing was changed.");
       await writeConfirmed(tx, input.userId, "instagram", confirmed);
+      await approveIfReadyIn(tx, input.userId);
       return { nameKey: confirmed.nameKey };
     });
   } catch (error) {
@@ -709,8 +753,9 @@ export async function socialNameReady(
  *    check the limits, and write down that a check starts. Only then is the network asked.
  * 2. The network is asked outside any database step, so nothing is held while waiting for it.
  * 3. The entry is confirmed with one guarded change: only if it is still this person's, with the
- *    name and the code that were looked for, not confirmed, and its code not run out. Confirming
- *    only ever adds a confirmed account, so the locks that guard removing one are not needed.
+ *    name and the code that were looked for, not confirmed, and its code not run out. In the same
+ *    database step, with the person's and the profile's locks taken first, the page goes live if
+ *    this was the last thing missing (`approveIfReadyIn`).
  * A failure of any kind confirms nothing.
  */
 async function checkBioNow(
@@ -768,23 +813,29 @@ async function checkBioNow(
   if (!found) return { outcome: "not_found", nameKey: reserved.nameKey };
 
   try {
-    const at = clock();
-    const changed = await db
-      .update(schema.socialAccounts)
-      .set({ confirmedAt: at, confirmedBy: null, claimedAt: null })
-      .where(
-        and(
-          eq(schema.socialAccounts.id, id),
-          eq(schema.socialAccounts.userId, userId),
-          eq(schema.socialAccounts.network, network),
-          eq(schema.socialAccounts.nameKey, reserved.nameKey),
-          eq(schema.socialAccounts.code, reserved.code),
-          isNull(schema.socialAccounts.confirmedAt),
-          gt(schema.socialAccounts.codeExpiresAt, at),
-        ),
-      )
-      .returning({ id: schema.socialAccounts.id });
-    return { outcome: changed.length > 0 ? "confirmed" : "gone", nameKey: reserved.nameKey };
+    const confirmed = await db.transaction(async (tx) => {
+      // The person and the profile first, then the account: the order everything here locks in.
+      await lockedProfile(tx, userId);
+      const at = clock();
+      const changed = await tx
+        .update(schema.socialAccounts)
+        .set({ confirmedAt: at, confirmedBy: null, claimedAt: null })
+        .where(
+          and(
+            eq(schema.socialAccounts.id, id),
+            eq(schema.socialAccounts.userId, userId),
+            eq(schema.socialAccounts.network, network),
+            eq(schema.socialAccounts.nameKey, reserved.nameKey),
+            eq(schema.socialAccounts.code, reserved.code),
+            isNull(schema.socialAccounts.confirmedAt),
+            gt(schema.socialAccounts.codeExpiresAt, at),
+          ),
+        )
+        .returning({ id: schema.socialAccounts.id });
+      if (changed.length > 0) await approveIfReadyIn(tx, userId);
+      return changed.length > 0;
+    });
+    return { outcome: confirmed ? "confirmed" : "gone", nameKey: reserved.nameKey };
   } catch (error) {
     // The name was confirmed for another host in the meantime: the database itself refuses a second owner.
     if (isTaken(error)) return { outcome: "taken", nameKey: reserved.nameKey };
@@ -850,7 +901,8 @@ export async function removeSocialName(userId: string, id: string): Promise<void
  * "Take this account off this profile" (plans/62-stand-in-hosts.md, part 2, decision 21): staff remove a confirmed
  * account from a host's page, so that the real creator can prove it herself. The account's line is deleted, with a
  * photo taken from it. The rule that keeps one confirmed account does not hold here: if it was the last one, an
- * approved page goes back to "pending", which hides it, until an account is confirmed and staff approve it again.
+ * approved page goes back to "pending", which hides it. It goes live again by itself when an account is confirmed
+ * (plans/62-stand-in-hosts.md, decision 27): staff suspend the page if it must stay down.
  * The host is emailed, and it is written in the admins' record, all in one step. Nothing moves to anyone else by itself.
  *
  * `nameKey` is the account's name as staff saw it. A host's line for a network keeps its number when she connects
@@ -881,27 +933,40 @@ export async function takeAccountOff(input: { id: string; nameKey: string; by: s
 }
 
 /**
- * The founder has seen the code in the bio and confirms the name. `nameKey`
- * and `code` are what the founder was looking at: if the host changed the
+ * Staff have seen the code in the bio and confirm the name. `nameKey`
+ * and `code` are what staff were looking at: if the host changed the
  * name, or the code was replaced or has run out, nothing is confirmed.
+ *
+ * An account a person read counts like any other (plans/62-stand-in-hosts.md, decision 25): X always, and
+ * Instagram, YouTube or TikTok while Connect cannot read or sign in to them itself. So the page goes live in
+ * this same step if this was the last thing missing. Staff only read a code; they do not judge the host.
+ * Answers whether the page went live, so that staff are told.
  */
-export async function confirmSocialName(input: { id: string; nameKey: string; code: string; by: string }): Promise<void> {
+export async function confirmSocialName(input: { id: string; nameKey: string; code: string; by: string }): Promise<{ wentLive: boolean }> {
+  const GONE = "That request has changed, run out, or is no longer waiting. Nothing was confirmed.";
   try {
-    const changed = await db
-      .update(schema.socialAccounts)
-      .set({ confirmedAt: new Date(), confirmedBy: input.by })
-      .where(
-        and(
-          eq(schema.socialAccounts.id, input.id),
-          eq(schema.socialAccounts.nameKey, input.nameKey),
-          eq(schema.socialAccounts.code, input.code),
-          gt(schema.socialAccounts.codeExpiresAt, new Date()),
-          isNotNull(schema.socialAccounts.claimedAt),
-          isNull(schema.socialAccounts.confirmedAt),
-        ),
-      )
-      .returning({ id: schema.socialAccounts.id });
-    if (changed.length === 0) throw new ProfileError("That request has changed, run out, or is no longer waiting. Nothing was confirmed.");
+    return await db.transaction(async (tx) => {
+      const [found] = await tx.select({ userId: schema.socialAccounts.userId }).from(schema.socialAccounts).where(eq(schema.socialAccounts.id, input.id));
+      if (!found) throw new ProfileError(GONE);
+      // The person and the profile first, then the account: the order everything here locks in.
+      await lockedProfile(tx, found.userId);
+      const changed = await tx
+        .update(schema.socialAccounts)
+        .set({ confirmedAt: new Date(), confirmedBy: input.by })
+        .where(
+          and(
+            eq(schema.socialAccounts.id, input.id),
+            eq(schema.socialAccounts.nameKey, input.nameKey),
+            eq(schema.socialAccounts.code, input.code),
+            gt(schema.socialAccounts.codeExpiresAt, new Date()),
+            isNotNull(schema.socialAccounts.claimedAt),
+            isNull(schema.socialAccounts.confirmedAt),
+          ),
+        )
+        .returning({ id: schema.socialAccounts.id });
+      if (changed.length === 0) throw new ProfileError(GONE);
+      return { wentLive: await approveIfReadyIn(tx, found.userId) };
+    });
   } catch (error) {
     if (isTaken(error)) throw new ProfileError(TAKEN_BY_ANOTHER_HOST);
     throw error;

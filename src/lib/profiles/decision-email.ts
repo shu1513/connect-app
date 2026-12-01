@@ -1,5 +1,5 @@
 /**
- * The words of the email a host gets when the founder decides about their profile. Kept apart
+ * The words of the email a host gets when their page goes live (by itself, or by staff) or when staff decline or suspend it. Kept apart
  * from the sending (see emails.ts) so they can be read and tested on their own.
  */
 import { SUPPORT_EMAIL } from "@/lib/terms";
@@ -28,11 +28,11 @@ export function profileDecisionEmail(
     declined: {
       subject: "Your Connect host profile was not approved",
       lines: [
-        "We looked at your host profile and could not approve it as it is. Your page is not public.",
+        "Your host profile was not approved. Your page is not public.",
         ...why,
         "",
-        "You can change your profile on your Hosting page, and we will look at it again:",
-        hosting,
+        // A declined page stays declined until staff change it (plans/62-stand-in-hosts.md, decision 26): no "change it and we look again".
+        `If you think this is a mistake, write to ${SUPPORT_EMAIL} and say what you want looked at again. A person reads it.`,
       ],
     },
     suspended: {

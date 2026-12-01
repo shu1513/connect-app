@@ -15,19 +15,22 @@ const isListOf = (value: unknown, each: (item: Record<string, unknown>) => boole
 const isRating = (value: unknown): boolean => value === null || (isThing(value) && typeof value.average === "number" && typeof value.count === "number");
 const isLengths = (value: unknown): boolean => isListOf(value, (length) => typeof length.minutes === "number" && isText(length.words));
 const isNumberOrNull = (value: unknown): boolean => value === null || typeof value === "number";
+/** A host's heading: the big line, and the typed name below it or nothing (plans/62-stand-in-hosts.md, decision 28). */
+export const isHeading = (value: unknown): boolean => isThing(value) && isText(value.main) && value.main !== "" && isTextOrNull(value.below);
 
 /** Whether an answer really is a search result, with the parts the screen reads. */
 export function isSearch(data: unknown): data is AppSearch {
   if (!isThing(data) || !isText(data.typed) || typeof data.searched !== "boolean" || !isTextOrNull(data.hint) || !isTextOrNull(data.more)) return false;
   return isListOf(
     data.hosts,
-    (host) => isText(host.handle) && isText(host.name) && isText(host.about) && isText(host.price) && Array.isArray(host.languages) && host.languages.every(isText) && isListOf(host.socials, (social) => isText(social.label) && isText(social.name)) && isRating(host.rating) && isTextOrNull(host.photoId),
+    (host) => isText(host.handle) && isText(host.name) && isHeading(host.heading) && isText(host.about) && isText(host.price) && Array.isArray(host.languages) && host.languages.every(isText) && isListOf(host.socials, (social) => isText(social.label) && isText(social.name)) && isRating(host.rating) && isTextOrNull(host.photoId),
   );
 }
 
 /** Whether an answer really is a host's page, with the parts the screen reads. */
 export function isHostPage(data: unknown): data is AppHostPage {
   if (!isThing(data) || !isText(data.handle) || !isText(data.name) || !isText(data.about) || !isTextOrNull(data.photoId) || !isRating(data.rating)) return false;
+  if (!isHeading(data.heading) || !isTextOrNull((data.heading as Record<string, unknown>).url)) return false;
   if (!Array.isArray(data.languages) || !data.languages.every(isText) || !isListOf(data.socials, (social) => isText(social.label) && isText(social.name) && isText(social.url))) return false;
   if (typeof data.own !== "boolean" || !isTextOrNull(data.report) || !isTextOrNull(data.shareUrl) || !isText(data.price) || !isTextOrNull(data.seller) || !isText(data.callWords) || typeof data.verifiedOnly !== "boolean" || typeof data.confirmId !== "boolean") return false;
   if (data.follow !== null && data.follow !== "following" && data.follow !== "ended" && data.follow !== "none" && data.follow !== "visitor") return false;

@@ -197,16 +197,27 @@ function OneHostPage({ handle }: { handle: string }) {
   const availableNow = page.now !== null && clock < nowUntil ? page.now : null;
   // The heading over the ordinary way of asking goes with what is shown above it.
   const askHeading = page.now !== null && !availableNow ? page.ask.titleNotNow : page.ask.title;
+  const headingUrl = page.heading.url;
   return (
       <Page refreshing={pulling} onRefresh={() => void pull()}>
         <BackLink onBack={back} />
         <View style={styles.head}>
           <Photo photoId={page.photoId} name={page.name} />
           <View style={styles.headWords}>
-            <Text accessibilityRole="header" maxFontSizeMultiplier={1.5} style={[styles.name, { color: colors.text }]}>
-              {page.name}
-            </Text>
-            <Text style={[styles.small, { color: colors.soft }]}>@{page.handle}</Text>
+            {/* Her confirmed account is the big line, and leads to that account; the name she typed sits below it. Never the
+                Connect handle as "@handle" (plans/62-stand-in-hosts.md, decision 28). */}
+            {headingUrl ? (
+              <Pressable accessibilityRole="link" accessibilityLabel={`${page.heading.main}, account confirmed`} onPress={() => void Linking.openURL(headingUrl).catch(() => {})}>
+                <Text accessibilityRole="header" maxFontSizeMultiplier={1.5} style={[styles.name, { color: colors.text, textDecorationLine: "underline", textDecorationColor: colors.accent }]}>
+                  {page.heading.main}
+                </Text>
+              </Pressable>
+            ) : (
+              <Text accessibilityRole="header" maxFontSizeMultiplier={1.5} style={[styles.name, { color: colors.text }]}>
+                {page.heading.main}
+              </Text>
+            )}
+            {page.heading.below ? <Text style={[styles.small, { color: colors.soft }]}>{page.heading.below}</Text> : null}
             <Text style={[styles.small, { color: colors.text }]}>{ratingWords(page.rating, "New on Connect")}</Text>
             {page.languages.length > 0 ? <Text style={[styles.small, { color: colors.text }]}>Languages: {page.languages.join(", ")}</Text> : null}
           </View>

@@ -267,6 +267,33 @@ async function main() {
     }
 
     // ----------------------------------------------------------------------
+    console.log("\n5b. The heading: a host's confirmed account as the big line (plans/62, part 3)");
+    {
+      // Two hosts who typed the very same name. Olga proved a YouTube account; her namesake an Instagram account first and a TikTok account later.
+      const twin = await host("twin", online.displayName);
+      const proven = (userId: string, network: string, nameKey: string, confirmedAt: Date) => ({ userId, network, nameTyped: nameKey, nameKey, url: `https://example.test/${network}/${nameKey}`, code: "check", codeExpiresAt: new Date(Date.now() + 86_400_000), claimedAt: confirmedAt, confirmedAt });
+      const at = new Date();
+      await db.insert(schema.socialAccounts).values([proven(online.id, "youtube", `hcolga${RUN}`, at), proven(twin.id, "tiktok", `hctwinlater${RUN}`, new Date(at.getTime() + 60_000)), proven(twin.id, "instagram", `hctwin${RUN}`, at)]);
+      const found = await page(`/search?q=${encodeURIComponent(online.displayName)}`);
+      const cardOf = (handle: string) => found.html.match(new RegExp(`<li[^>]*data-found-host="${handle}"[\\s\\S]*?</li>`))?.[0] ?? "";
+      const headingOf = (handle: string) => cardOf(handle).match(/<a[^>]*data-host-heading[^>]*>([^<]*)</)?.[1] ?? "";
+      const belowOf = (handle: string) => cardOf(handle).match(/data-host-typed-name[^>]*>([^<]*)</)?.[1] ?? null;
+      check("the search finds both hosts who typed the same name, and each card's big line is her own confirmed account, which leads to her Connect page", headingOf(online.handle) === `YouTube @hcolga${RUN}` && headingOf(twin.handle) === `Instagram @hctwin${RUN}` && cardOf(online.handle).includes(`href="/h/${online.handle}"`), `${headingOf(online.handle)} | ${headingOf(twin.handle)}`);
+      check("the name each typed sits below it, and the account proven later is listed, not made the heading", belowOf(online.handle) === online.displayName && belowOf(twin.handle) === online.displayName && words(cardOf(twin.handle)).includes(`TikTok: @hctwinlater${RUN}`));
+      check("no card shows a Connect handle as \"@handle\"", !found.html.includes(`@${online.handle}`) && !found.html.includes(`@${twin.handle}`));
+      const noAccount = await page(`/search?q=${encodeURIComponent(anna.displayName)}`);
+      const annaCard = noAccount.html.match(new RegExp(`<li[^>]*data-found-host="${anna.handle}"[\\s\\S]*?</li>`))?.[0] ?? "";
+      check("a host with no confirmed account keeps the name she typed as the big line, with nothing below it", annaCard.match(/data-host-heading[^>]*>([^<]*)</)?.[1] === anna.displayName && !annaCard.includes("data-host-typed-name"));
+      // Her own page: the heading is a link to the account itself, and the typed name sits below it.
+      const own = await page(`/h/${online.handle}`);
+      check("on her own page the heading leads to the account itself, with the typed name below and in the page's title", new RegExp(`data-host-heading[^>]*>\\s*<a [^>]*href="https://example.test/youtube/hcolga${RUN}"[^>]*>YouTube @hcolga${RUN}</a>`).test(own.html) && new RegExp(`data-host-typed-name[^>]*>${online.displayName}<`).test(own.html) && own.html.includes(`<title>YouTube @hcolga${RUN} (${online.displayName})`) && !own.html.includes(`@${online.handle}`));
+      // The lists of hosts a person already follows keep the typed name (the plan's open point 2a).
+      const followedNow = (await page("/", cust.jar)).html.match(/<section[^>]*data-followed-hosts[\s\S]*?<\/section>/)?.[0] ?? "";
+      check("the list of hosts a person already follows keeps the typed name", followedNow.includes(online.displayName) && !followedNow.includes(`hcolga${RUN}`));
+      await db.update(schema.hostProfiles).set({ status: "suspended" }).where(eq(schema.hostProfiles.userId, twin.id));
+    }
+
+    // ----------------------------------------------------------------------
     console.log("\n6. News from your hosts");
     {
       const [project] = await db.insert(schema.projects).values({ hostId: anna.id, name: `Album ${RUN}`, startedAt: new Date(now.getTime() - 60 * DAY) }).returning();
@@ -700,6 +727,7 @@ async function main() {
     await db.delete(schema.calls).where(inArray(schema.calls.id, callIds));
     await db.delete(schema.weeklyHours).where(inArray(schema.weeklyHours.hostId, ids));
     await db.delete(schema.hostCalendars).where(inArray(schema.hostCalendars.userId, ids));
+    await db.delete(schema.socialAccounts).where(inArray(schema.socialAccounts.userId, ids));
     await db.delete(schema.hostProfiles).where(inArray(schema.hostProfiles.userId, ids));
     await db.delete(schema.emailOutbox).where(like(schema.emailOutbox.to, `homecheck-${RUN}-%`));
     await removeTestsOf(ids);

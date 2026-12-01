@@ -350,7 +350,14 @@ async function main() {
       const { reply, body } = await nowSummary(hana.handle, 15, cust.jar);
       const s = body?.kind === "now" ? body : null;
       check("what the customer reads first: the website's summary, in the app's words where a tab is spoken of", s !== null && s.title === `Call ${hana.displayName} now` && s.minutes === 15 && s.price === "Free" && s.what.startsWith("A live, private one-to-one video call.") && s.pointsTitle === NOW_WORDS.pointsTitle && JSON.stringify(s.points).includes("Keep the app open") && !JSON.stringify(s.points).includes("this tab") && s.button === "Ask now" && s.cardTerms === null && s.cardTermsVersion === null && s.seen.price === 0 && isUuid(s.requestKey), reply.text.slice(0, 200));
-      check("it has exactly the parts the app knows", keys(s) === "button,cardTerms,cardTermsVersion,idLine,kind,minutes,points,pointsTitle,price,requestKey,seen,seller,title,what", keys(s));
+      check("it has exactly the parts the app knows", keys(s) === "button,cardTerms,cardTermsVersion,heading,idLine,kind,minutes,points,pointsTitle,price,requestKey,seen,seller,title,what", keys(s));
+      // plans/62-stand-in-hosts.md, decision 28: the host's heading at the top, also before a call right now.
+      check("with no confirmed account the heading is the name she typed, with nothing below it", s?.heading.main === hana.displayName && s.heading.below === null, JSON.stringify(s?.heading));
+      await db.insert(schema.socialAccounts).values({ userId: hana.id, network: "youtube", nameTyped: `anhana${RUN}`, nameKey: `anhana${RUN}`, url: `https://example.test/youtube/anhana${RUN}`, code: "check", codeExpiresAt: new Date(Date.now() + 86_400_000), claimedAt: new Date(), confirmedAt: new Date() });
+      const headed = (await nowSummary(hana.handle, 15, cust.jar)).body;
+      const webNow = await asBrowser(`/h/${hana.handle}/now?length=15`, { jar: cust.jar });
+      check("with one, it is that account, with the typed name below it; the title keeps the typed name; and the website's page shows the same at its top", headed?.kind === "now" && headed.heading.main === `YouTube @anhana${RUN}` && headed.heading.below === hana.displayName && headed.title === `Call ${hana.displayName} now` && new RegExp(`data-host-heading[^>]*><span[^>]*>YouTube @anhana${RUN}</span><span[^>]*>${hana.displayName}</span>`).test(webNow.text), JSON.stringify(headed?.kind === "now" ? headed.heading : headed?.kind));
+      await db.delete(schema.socialAccounts).where(eq(schema.socialAccounts.userId, hana.id));
       check("a length that does not fit, and a host nobody can find, are said the website's way", (await nowSummary(hana.handle, 45, cust.jar)).body?.kind === "gone" && (await nowSummary(hana.handle, 45, cust.jar)).body?.title === `${hana.displayName} is not available right now` && refusal((await nowSummary(`an${RUN}nobody`, 15, cust.jar)).reply) === "not_found");
       check("her own page is her own", (await nowSummary(hana.handle, 15, hana.jar)).body?.kind === "own");
       // No ID: a free call needs one, said before anything is sent, and held again when it is sent anyway.

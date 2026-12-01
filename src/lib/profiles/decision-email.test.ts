@@ -17,11 +17,13 @@ describe("the email a host gets about their profile", () => {
     expect(text).not.toContain("public:");
     expect(text).not.toContain("/h/hana_host");
   });
-  it("declined: says the page is not public and that it can be changed and looked at again", () => {
+  it("declined: says the page is not public and where to write, and no longer promises another look after an edit", () => {
     const { subject, text } = profileDecisionEmail("declined", host, "https://connect.example");
     expect(subject).toContain("not approved");
     expect(text).toContain("not public");
-    expect(text).toContain("https://connect.example/host");
+    expect(text).toContain("If you think this is a mistake, write to");
+    expect(text).not.toContain("look at it again");
+    expect(text).not.toContain("https://connect.example/host");
     expect(text).not.toContain("/h/hana_host");
   });
   it("suspended: does not claim that every call has already been cancelled", () => {

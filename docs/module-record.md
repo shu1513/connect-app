@@ -7651,6 +7651,208 @@ under the earlier notice, and whether a look by eye is "biometric" anywhere; whe
 is enough to hold a manager; taking an account off and setting a check aside on staff's
 judgment; and that the new drafts took effect on the day they were written.
 
+## Stand-in hosts, part 3: approval by itself and the heading (plan 62, 30 November 2026)
+
+**What it is.** Part 3 of `plans/62-stand-in-hosts.md` (decisions 24 to 28c). Parts 1 and 2 built
+the guard that replaces the person: the report "Someone else took my call", the money that
+waits, the pause at the second customer, and staff's tools. With that in place, the person who
+approved every host page by hand is taken away. An example: Mia fills in her host profile,
+passes Stripe's identity check and proves her YouTube account. Her page is public the moment
+the second of those two is done.
+
+- **A page goes live by itself** (`approveIfReadyIn`, `src/lib/profiles/profiles.ts`). A page
+  that is not live yet becomes "approved", and its host gets the email that exists, when its
+  owner has passed the identity check (a real person, 18 or older), has at least one confirmed
+  social media account, and has an account that is neither paused nor closed. It is asked
+  inside the same database step as each thing that can make it true: an account proven by
+  signing in at TikTok or at Meta, by Connect reading a bio, or by a person on staff reading
+  it; an adult identity result saved; a profile made; a pause lifted by staff. Nobody compares
+  a name with anything. A declined or a suspended page is never touched.
+- **An account a person read counts too** (decision 25): X always, and Instagram, YouTube or
+  TikTok while Connect cannot read them or sign in to them itself. Staff only read a code.
+- **An edit changes nothing** (decision 26). A rename no longer sends an approved page back to
+  waiting, and an edited declined page stays declined, with its reason.
+- **Staff's waiting list is gone** (decision 27). `/admin/people` lists every host page in one
+  table. A page that is not live says what is missing. "Suspend" is offered for a live page
+  and for one that is not live; "Approve" for a suspended or a declined one.
+- **The heading** (decision 28; `hostHeading`, `src/lib/profiles/heading.ts`). Wherever a
+  customer chooses or books, the big line is the network and the account the host proved
+  first ("YouTube @miacooks"), and the name she typed sits below it ("Mia"): on her page and
+  in its title, on a search card, on a suggestion card, and above the title of the three pages
+  where a call is asked for, started now, or booked as a member; on the website and in the
+  phone app. The Connect handle is no longer written as "@handle" there; a host reads "Your
+  Connect address: /h/mia-cooks". Signing in again with the same account keeps the day it was
+  first proven, so the heading does not move.
+- **Two plain facts on staff's card of "Someone else took my call"** (decision 28b): "Mia was
+  paid by 14 different people in the last 90 days." and "This customer has made 2 earlier
+  reports of this kind, about 2 hosts." Nothing is decided, sorted or coloured by them.
+- **"Calls together" counts only really paid calls,** on every report's card (decision 28c),
+  by plan 52's rule, which now lives in `src/lib/safety/paid-call.ts` with both of its halves.
+- **One migration, 0082:** the one-time approval of pages that are ready on the day this is
+  merged. It changes no table and sends no email.
+- **The phone app** (`mobile/`): the heading on a host's page, in search, on a suggested host
+  and at the top of the three booking screens; "Your Connect address" on the two Hosting
+  screens; and "Create my host profile" in place of "Send for approval". It refuses an answer
+  that comes without a heading.
+
+**Whose decisions.** The founder's: no person approves every host; no name matching; the proven
+account as the heading with the typed name below it; the Connect handle not looking like an "@"
+account; a rename no longer sending a page back; and, kept as it is, two different customers
+pausing a host at once. Fable's, at the founder's request (decisions 28a to 28d): no track
+record in the rules, the two facts on staff's card, paid calls only in "calls together". The
+builder's (the plan's and this build's): that an account read by staff counts, whichever
+network; that a declined or suspended page stays so after an edit; which pages and screens
+show the heading, and that the lists of followed hosts keep the typed name; "the account
+proven first"; and the points under "Part 3, as built" at the end of the plan.
+
+**Astra's four points on the plan** (its second look, `e175b213`). All four were wording, and
+all four were taken, each in its smallest form:
+
+1. *The sentence staff read after taking a last account off* said the page "waits for approval
+   again". It now says that the page goes live again by itself as soon as an account is
+   confirmed, and to suspend it now if it must stay down. The text above the tool says the
+   same.
+2. *Two more sentences a host reads:* the declined line of "Getting started" ("Change your
+   profile below and we look at it again") now says to contact support, and the hint under the
+   display name ("Changing your display name sends your profile for approval again") now says
+   what the name is for. The plan's decision 26 names them.
+3. *TikTok's by-hand way* (a code in the bio that staff read while TikTok's sign-in is not set
+   up) is named in decision 25 and in open point 2. Nothing had to be built: `confirmSocialName`
+   is the one step for every account staff confirm.
+4. *Open point 2a's reason* was wrong: a customer can press "Follow" on a call's results page,
+   which names the other person by the typed name, and Connect can follow a host for them after
+   a call. The plan now rests the choice on what holds: the heading is shown again on her page
+   and on every page where a call is asked for or booked.
+
+**Where the code's reality was followed.**
+
+- The plan put the heading helper into `host-page-words.ts`. That file imports the money
+  helpers, which open the database, so a unit test of it cannot run alone; the helper is in
+  `heading.ts`, and `host-page-words.ts` hands it on.
+- Three proving steps were one bare write each. Each is now a short database step that takes
+  the person's and the profile's locks first (the order everything in `profiles.ts` uses), so
+  that the proof and the page going live cannot come apart if the server stops between them.
+- An identity result cannot be made to pass by a script in Stripe's test area. The saving of
+  an adult result became a named step, `saveAdultResult`, which the look at Stripe calls and
+  the check scripts call with a pretended answer (as `safety-check` does for a result under 18).
+- The Host Agreement (2.1) still says "We decide whether to approve a page", and names
+  Instagram, TikTok and YouTube but not X. No legal text was changed in this part; both are
+  written down for the lawyer.
+
+**How it was built.** By Claude Fable 5.2 as the builder, from a brief, on the scratch database
+`influencer_app_standin` with its own website on port 3410. Nothing was committed by the
+builder. The check scripts ran from throwaway copies (the port swapped, and the scratch
+database accepted where a phone-app check asks for a name ending in "_check"); every copy was
+deleted.
+
+**Checks (30 November 2026, all on the scratch database and Stripe's test area).** Each ended
+with "All checks passed."
+
+- Grown, the ones the plan names:
+  - `accounts-check`, 240 checks (219 before). A new part 6f: the two steps in either order (the
+    identity check first and then an account staff read; an account first and then the adult
+    identity result); an account Connect read itself, and one proven by signing in at TikTok
+    and at Meta; someone who has both when the profile is made; the email, once each time; not
+    for a paused account, and lifting the pause then makes it live; not for a declined page
+    (also after its host edits it) and not for a suspended one; staff's "Approve" still brings
+    a suspended page back; the last account taken off hides the page, a newly confirmed one
+    brings it back, unless staff suspended the page meanwhile; the account proven first is the
+    heading, signing in again with the same account keeps its day, a different account gets a
+    new one. And in part 5: a rename leaves the page approved and public, with the confirmed
+    account as its heading, the new name below it and in the page's title, and no "@handle".
+  - `verified-check`, 36 (30): the identity half. While Stripe is still checking, the page
+    waits; the adult result makes it live in the same step, with one email; a result under 18,
+    a check staff set aside, and no check at all never do.
+  - `stand-in-check`, 159 (142). Part 12: Mia has paid calls from three people (one of them
+    twice), a call cancelled late that was charged, a call nobody paid for and a paid call from
+    100 days ago, and staff's card says "paid by 3 different people"; Lena's second report,
+    about another host, says "1 earlier report of this kind, about 1 host"; "calls together"
+    counts only the paid ones; a report with another reason shows neither sentence; and the
+    second customer still pauses Mia, although three people paid her. Part 13, through staff's
+    own page and its forms: the waiting list, its sentence about the name and "Decline" are
+    gone; a page that is not live says what is missing and can be suspended; the sentence
+    after a last account is taken off; a newly confirmed account brings the page back, and
+    staff are told; a page staff suspended while it was not live stays down; a paused account
+    with both steps done; and a page with nothing missing that is still not live (staged, as
+    the app cannot make one) is offered "Approve".
+  - `home-check`, 124 (118): the search finds two hosts who typed the same name, each card
+    headed by her own confirmed account, which leads to her Connect page; the account proven
+    later is listed and not the heading; a host with no confirmed account keeps her typed name
+    as the big line; on her own page the heading is a link to the account; the list of
+    followed hosts keeps the typed name.
+  - `suggestions-check` with the home page itself, 115 (110): the same on the cards of
+    "Suggested hosts", with an account that was only claimed never shown.
+  - `booking-check`, 151, run again unchanged: it reads no page. The heading on the website's
+    booking pages is checked where those pages are read: `app-booking-check` (asking),
+    `app-now-check` (calling now) and `app-membership-check` (booking as a member).
+  - From throwaway copies that also accept the scratch database: `app-hosts-check`, 75 (71:
+    the heading in search and on a host's page with where it leads, two hosts with the same
+    name, and a hidden page opened by a member still shows the typed name alone and none of
+    her accounts); `app-home-check`, 93 (90: a suggested host's heading, two with the same
+    name, the followed list without one); `app-booking-check`, 203 (200); `app-hosting-check`,
+    88 (82: the fourth line of "Getting started" in each state, a rename and an edit after a
+    decline that change nothing, and becoming a host through the app's own addresses with
+    nobody approving, the pause lifted as the last step).
+- Grown because they pinned what changed: `app-now-check`, 87 (85); `app-membership-check`,
+  100 (97), with the heading for a member on a public page and the typed name alone on a
+  hidden one; `journey-check`, 63, where the new host's page now goes live by itself;
+  `agreements-check` with the document pages, 86 (85), where an edited declined page stays
+  declined.
+- Run again unchanged: `safety-check` (83), `auto-pause-check` (54, the paid-call rule moved to
+  its own file), `photo-check` (293), `app-sign-in-check` (32), `top-price-check` (42),
+  `membership-journey-check` (125).
+- Unit tests: 104 files, 1,564 tests passed, with new ones for the heading
+  (`heading.test.ts`), the two sentences on staff's card, the Hosting sentences and the
+  declined email. `npm run typecheck` and `npm run lint` are clean.
+- The phone app (`mobile/`): the type check and lint are clean; 28 test files, 339 tests
+  passed, with new ones for the heading in each answer the app reads.
+- The migration was tried on the scratch database with four staged pages: the one that was
+  ready became live; the one without an account, the paused one and the declined one stayed
+  as they were; no email was written. The four were put back afterwards.
+
+**Check scripts that had to follow.** `accounts-check`, `app-hosting-check` and
+`agreements-check` each held a check that a rename or an edit sends a page back to waiting;
+each now checks the opposite. `journey-check` approved its new host by hand and now only
+confirms her account. `app-hosts-check`, `app-home-check`, `app-booking-check` and
+`app-now-check` list the exact parts of an answer, which now include the heading. The
+clean-up of `accounts-check`, `app-hosting-check`, `home-check`, `suggestions-check`,
+`app-home-check`, `app-booking-check`, `app-membership-check` and `verified-check` also
+removes the confirmed accounts and the admins' record lines their new checks make.
+
+**What was not tried.** Becoming a host from nothing by hand, in a browser and on the Android
+test phone, with no admin: the scripts do every step through the website's forms and the app's
+own addresses, but nobody looked at a screen, so how the heading looks (a long account name on
+a narrow phone, say) is unseen. An identity result that really passes at Stripe and then makes
+a page live: Stripe's answer is pretended. The migration on a database with real pages: the
+scratch database had no page that was ready, so four were staged for it. `npx expo export` for
+the phone app was not run: nothing was added to the three folders its bundler reads.
+
+**What is open.**
+
+- **Before or right after merging, on the shared test database:** migration 0082 has to be
+  applied. Every test page that is "pending" there with a passed identity check and a
+  confirmed account becomes public by it, with no email.
+- **The founder's:** open point 2 (may a page go live on an X account alone, or on any account
+  a person read?) and open point 2a (is the heading wanted in the lists of followed hosts?).
+- **The email still says "Your Connect page is approved".** It is the email that exists, and
+  the founder's own word ("approved by the app"). Say if it should say "is live".
+- **The search boxes still say "@handle"** ("Name, @handle, or Instagram, TikTok, YouTube or X
+  name"): a Connect handle can still be searched for, with or without the "@".
+- **Staff's own pages still write "@handle"** beside a host's typed name.
+- **A page declined before today** stays declined until staff approve it; its host is told to
+  write to support. Nothing declines a page any more.
+- **An older copy of the phone app** shows a host as before (typed name and "@handle"): it does
+  not read the new part of the answer. A copy from this build refuses an answer without it.
+- **A host cannot choose which account is her heading** (the plan's "Not built"): it is the
+  one proven first.
+- Part 4 of the plan (the face check) is not built.
+
+**For the lawyer** (`docs/for-the-lawyer.md`, section 34): that no person approves hosts, and
+what "confirmed" now means; the Host Agreement's "We decide whether to approve a page" and its
+list of networks without X; the rename with nobody's yes; a network's name and an account's
+name as the heading, and whether it suggests that the creator herself is on the call; and the
+customer's earlier reports shown to the person who decides.
+
 ## The walk's findings put right (plan 61, 30 November 2026)
 
 **What it is.** The walk of plan 45 on the Android test phone (30 November 2026) ended with

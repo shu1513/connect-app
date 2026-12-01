@@ -392,10 +392,18 @@ async function main() {
         (await savedLanguages(earlier.id)) === "" && (await profiles.publicProfile(earlierHandle))?.languages.length === 0 && earlierFound?.languages.length === 0 && earlierPage.status === 200 && !earlierPage.text.includes("Languages:"),
         `${earlierPage.status} ${JSON.stringify(earlierFound?.languages)}`,
       );
+      // A rename changes nothing about where the page stands (plans/62-stand-in-hosts.md, decision 26): the confirmed
+      // account is the heading a customer reads, and the typed name only sits below it.
       await profiles.updateHostProfile(host.id, { displayName: "A Famous Person", about: "A new about text.", pricePer15Cents: 2500, languages: ["en"] });
-      check("a new display name must be approved again", (await page(handle)).status === 404);
+      const renamed = await page(handle);
+      const [afterRename] = await db.select().from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, host.id));
+      check("a new display name changes nothing: the page stays approved and public", renamed.status === 200 && afterRename.status === "approved", `${renamed.status} ${afterRename.status}`);
+      check(
+        "its heading is the confirmed account, with the new name below it, and the Connect handle is nowhere shown as \"@handle\"",
+        new RegExp(`data-host-heading[^>]*>\\s*<a [^>]*href="https://example.test/youtube/chk-yt-${RUN}"[^>]*>YouTube @chk-yt-${RUN}</a>`).test(renamed.text) && /data-host-typed-name[^>]*>A Famous Person</.test(renamed.text) && renamed.text.includes(`<title>YouTube @chk-yt-${RUN} (A Famous Person)`) && !renamed.text.includes(`@${handle}`),
+      );
       const stale = profiles.decideProfile({ userId: host.id, decision: "approved", by: host.id, seen: { displayName: "Check Host", about: "A new about text." } });
-      check("approving the old name (an admin page left open) does not approve the new one", (await refused(stale)) && (await page(handle)).status === 404);
+      check("an approval that names the old name (an admin page left open) is still refused", await refused(stale));
       await approve(host.id);
 
       await profiles.decideProfile({ userId: host.id, decision: "suspended", by: host.id, reason: { ruleKey: "scam", note: "Made up for this check." } });
@@ -516,6 +524,10 @@ async function main() {
       await profiles.removeSocialName(ana.id, lastOne.id);
       check("a host who is not approved can remove their last confirmed account", (await confirmedOf(ana.id)).length === 0);
       check("and then cannot be approved again, also from the list of other profiles", (await refusedWith(approve(ana.id), "no confirmed social media account")) && (await statusOf(ana.id)) === "declined");
+      // A declined page that is edited stays declined, with its reason (plans/62-stand-in-hosts.md, decision 26): otherwise an edit would make it live again by itself.
+      await profiles.updateHostProfile(ana.id, { displayName: "Check ana again", about: "Changed.", pricePer15Cents: 500, languages: ["en"] });
+      const [anaEdited] = await db.select().from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, ana.id));
+      check("a declined page that its host edits stays declined, and keeps the reason it was given", anaEdited.status === "declined" && anaEdited.decidedReason === "No scams. Made up for this check." && anaEdited.displayName === "Check ana again", `${anaEdited.status} ${anaEdited.decidedReason}`);
 
       // An approval and the removal of the only confirmed account at the same moment, several times over.
       // Whichever gets there first wins, and the other is refused for exactly that reason. (Which one is
@@ -1197,6 +1209,136 @@ async function main() {
     }
 
     // ----------------------------------------------------------------------
+    console.log("\n6f. A page goes live by itself, with no person approving it (plans/62, part 3)");
+    await freshLimits();
+    {
+      const R = await import("../src/lib/safety/reports");
+      const I = await import("../src/lib/safety/identity");
+      const profileOf = async (userId: string) => (await db.select().from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, userId)))[0];
+      const statusOf = async (userId: string) => (await profileOf(userId)).status;
+      const accountsOf = (userId: string) => db.select().from(schema.socialAccounts).where(eq(schema.socialAccounts.userId, userId));
+      const confirmedOf = async (userId: string) => (await accountsOf(userId)).filter((a) => a.confirmedAt !== null);
+      /** The emails "your page is approved" this person was sent. */
+      const liveMails = async (to: string) => (await db.select({ id: schema.emailOutbox.id }).from(schema.emailOutbox).where(and(eq(schema.emailOutbox.to, to), like(schema.emailOutbox.subject, "%Your Connect page is approved%")))).length;
+      const newHost = async (label: string) => {
+        const person = await newPerson(label);
+        await profiles.createHostProfile(person.id, { handle: `${label}_${RUN}`, displayName: `Check ${label}`, about: "", pricePer15Cents: 500, country: "US", languages: ["en"], ...consent });
+        return { ...person, handle: `${label}_${RUN}` };
+      };
+      /** Stripe's answer "a real person, 18 or older", saved as the app saves it: a check that was started, then its result. */
+      const adultResult = async (person: { id: string; name: string }) => {
+        const [started] = await db.insert(schema.identityChecks).values({ userId: person.id, stripeSessionId: `vs_acct_${randomUUID()}`, status: "started" }).returning();
+        await I.saveAdultResult(person.id, started.id, { status: "verified", adult: true, verifiedName: person.name, checkedAt: new Date() });
+      };
+      /** An account a person on staff confirms after reading the code in its bio (X always goes this way). */
+      const staffConfirms = async (userId: string, name: string) => {
+        await profiles.addSocialName(userId, "x", name);
+        const claim = (await accountsOf(userId)).find((a) => a.network === "x")!;
+        await profiles.markSocialNameReady(userId, claim.id);
+        return profiles.confirmSocialName({ id: claim.id, nameKey: claim.nameKey, code: claim.code, by: host.id });
+      };
+      const details = (name: string) => ({ displayName: name, about: "", pricePer15Cents: 500, languages: ["en"] });
+      const reason = { ruleKey: "scam", note: "Made up for this check." };
+
+      // The two steps, in either order.
+      const idFirst = await newHost("gl1");
+      await adultResult(idFirst);
+      check("the identity check alone does not make a page live", (await statusOf(idFirst.id)) === "pending" && (await page(idFirst.handle)).status === 404);
+      const second = await staffConfirms(idFirst.id, `g1${RUN}`);
+      const liveNow = await profileOf(idFirst.id);
+      check("the second step, an account staff confirmed by reading its bio, makes it live at once, with no person deciding", second.wentLive && liveNow.status === "approved" && liveNow.decidedBy === null && liveNow.decidedAt !== null && (await page(idFirst.handle)).status === 200, `${second.wentLive} ${liveNow.status}`);
+      check("and the host gets the email that exists, once", (await liveMails(idFirst.email)) === 1, String(await liveMails(idFirst.email)));
+
+      const accountFirst = await newHost("gl2");
+      const early = await staffConfirms(accountFirst.id, `g2${RUN}`);
+      check("a confirmed account alone does not make a page live", !early.wentLive && (await statusOf(accountFirst.id)) === "pending" && (await page(accountFirst.handle)).status === 404);
+      await adultResult(accountFirst);
+      check("the other order: the adult identity result is the second step, and the page is live in that same step", (await statusOf(accountFirst.id)) === "approved" && (await page(accountFirst.handle)).status === 200 && (await liveMails(accountFirst.email)) === 1);
+
+      // Each of the other ways an account is proven.
+      const byBio = await newHost("gl3");
+      await adultResult(byBio);
+      await profiles.addSocialName(byBio.id, "instagram", `gl3.${RUN}`);
+      const [bioClaim] = await accountsOf(byBio.id);
+      const read = await profiles.socialNameReady(byBio.id, bioClaim.id, { read: async () => ({ kind: "bio", text: `hello ${bioClaim.code}` }), settings: { instagram: { token: "pretend", accountId: "17841400000000000" }, youtube: { key: "pretend" } } });
+      check("an account Connect read itself (the code in an Instagram bio) makes the page live", read.outcome === "confirmed" && (await statusOf(byBio.id)) === "approved" && (await liveMails(byBio.email)) === 1, read.outcome);
+      const byTikTok = await newHost("gl4");
+      await adultResult(byTikTok);
+      await profiles.confirmSocialByLogin({ userId: byTikTok.id, network: "tiktok", accountId: `open-gl4-${RUN}`, username: `gl4.${RUN}` });
+      const byMeta = await newHost("gl5");
+      await adultResult(byMeta);
+      await profiles.confirmInstagramBySignIn({ userId: byMeta.id, shared: [{ accountId: `1784${RUN}5`, username: `gl5.${RUN}` }] });
+      check("so does an account proven by signing in, at TikTok and at Meta", (await statusOf(byTikTok.id)) === "approved" && (await statusOf(byMeta.id)) === "approved" && (await liveMails(byTikTok.email)) === 1 && (await liveMails(byMeta.email)) === 1);
+
+      // Someone who has both already when the profile is made (the identity check can be passed as a customer).
+      const both = await newPerson("gl6");
+      await passId(both);
+      await prove(both.id, "youtube", `gl6-${RUN}`);
+      await profiles.createHostProfile(both.id, { handle: `gl6_${RUN}`, country: "US", ...details("Check gl6"), ...consent });
+      check("someone who has both when the profile is made is live at once", (await statusOf(both.id)) === "approved" && (await page(`gl6_${RUN}`)).status === 200);
+
+      // A paused account: her identity result arrives while she is paused, and lifting the pause is then the last step.
+      const paused = await newHost("gl7");
+      await staffConfirms(paused.id, `g7${RUN}`);
+      await db.update(schema.user).set({ pausedAt: new Date(), pausedReason: "Made up for this check." }).where(eq(schema.user.id, paused.id));
+      await adultResult(paused);
+      check("not for a paused account: both steps are done, and the page stays hidden", (await statusOf(paused.id)) === "pending" && (await page(paused.handle)).status === 404 && (await liveMails(paused.email)) === 0);
+      const lifted = await R.liftPause({ adminId: host.id, userId: paused.id });
+      check("lifting the pause is then the last step, and makes it live", lifted && (await statusOf(paused.id)) === "approved" && (await page(paused.handle)).status === 200 && (await liveMails(paused.email)) === 1);
+
+      // A declined page and a suspended one stay so, whatever is proven afterwards: only staff bring those back.
+      const declined = await newHost("gl8");
+      await profiles.decideProfile({ userId: declined.id, decision: "declined", by: host.id, reason });
+      await adultResult(declined);
+      const forDeclined = await staffConfirms(declined.id, `g8${RUN}`);
+      await profiles.updateHostProfile(declined.id, details("Check gl8 again"));
+      const suspendedHost = await newHost("gl9");
+      // (Staff can suspend a page that is not live yet: decision 27.)
+      await profiles.decideProfile({ userId: suspendedHost.id, decision: "suspended", by: host.id, reason });
+      await adultResult(suspendedHost);
+      const forSuspended = await staffConfirms(suspendedHost.id, `g9${RUN}`);
+      check(
+        "not for a declined page, also after its host edits it, and not for a suspended one",
+        !forDeclined.wentLive && (await statusOf(declined.id)) === "declined" && !forSuspended.wentLive && (await statusOf(suspendedHost.id)) === "suspended" && (await page(declined.handle)).status === 404 && (await page(suspendedHost.handle)).status === 404 && (await liveMails(declined.email)) + (await liveMails(suspendedHost.email)) === 0,
+        `${await statusOf(declined.id)} ${await statusOf(suspendedHost.id)}`,
+      );
+      await approve(suspendedHost.id);
+      check("staff's \"Approve\" still brings a suspended page back", (await statusOf(suspendedHost.id)) === "approved" && (await profileOf(suspendedHost.id)).decidedBy !== null);
+
+      // The last account taken off hides the page, and a new one brings it back, unless staff suspended the waiting page.
+      const [only] = await confirmedOf(idFirst.id);
+      const off = await profiles.takeAccountOff({ id: only.id, nameKey: only.nameKey, by: host.id });
+      check("staff take a host's last confirmed account off: the page is hidden", off.hidden && (await statusOf(idFirst.id)) === "pending" && (await page(idFirst.handle)).status === 404);
+      const back = await staffConfirms(idFirst.id, `g1b${RUN}`);
+      check("a newly confirmed account brings it back by itself", back.wentLive && (await statusOf(idFirst.id)) === "approved" && (await page(idFirst.handle)).status === 200);
+      const [again] = await confirmedOf(idFirst.id);
+      await profiles.takeAccountOff({ id: again.id, nameKey: again.nameKey, by: host.id });
+      await profiles.decideProfile({ userId: idFirst.id, decision: "suspended", by: host.id, reason });
+      const kept = await staffConfirms(idFirst.id, `g1c${RUN}`);
+      check("unless staff suspended the waiting page: then a newly confirmed account changes nothing", !kept.wentLive && (await statusOf(idFirst.id)) === "suspended" && (await page(idFirst.handle)).status === 404);
+
+      // Which account is the heading: the one proven first, and signing in again with the same account keeps its day.
+      const mia = await newHost("gl10");
+      await adultResult(mia);
+      const firstDay = new Date(Date.now() - 3 * 86_400_000);
+      await profiles.confirmSocialByLogin({ userId: mia.id, network: "tiktok", accountId: `open-mia-${RUN}`, username: `mia.${RUN}`, now: firstDay });
+      await prove(mia.id, "youtube", `mia-yt-${RUN}`);
+      const headingOf = async () => {
+        const shown = await profiles.publicProfile(mia.handle);
+        return shown ? `${shown.socials[0]?.label} @${shown.socials[0]?.name}` : "no page";
+      };
+      const tiktokDay = async () => (await accountsOf(mia.id)).find((a) => a.network === "tiktok")!.confirmedAt!.getTime();
+      const before = await headingOf();
+      await profiles.confirmSocialByLogin({ userId: mia.id, network: "tiktok", accountId: `open-mia-${RUN}`, username: `mia.new.${RUN}` });
+      check("the account proven first is the heading, also after a later one is added", before === `TikTok @mia.${RUN}`, before);
+      check("signing in again with the same account (under a new name) keeps the day it was first proven, and the heading stays with it", (await tiktokDay()) === firstDay.getTime() && (await headingOf()) === `TikTok @mia.new.${RUN}`, await headingOf());
+      await profiles.confirmSocialByLogin({ userId: mia.id, network: "tiktok", accountId: `open-other-${RUN}`, username: `other.${RUN}` });
+      check("a different account on that network gets a new day, and the heading goes to the account that is now the first", (await tiktokDay()) > firstDay.getTime() && (await headingOf()) === `YouTube @mia-yt-${RUN}`, await headingOf());
+      const miaPage = await page(mia.handle);
+      check("her page lists the others below the heading, each as a confirmed account", miaPage.text.includes(`@other.${RUN}`) && miaPage.text.includes("account confirmed") && new RegExp(`data-host-heading[^>]*>\\s*<a [^>]*>YouTube @mia-yt-${RUN}</a>`).test(miaPage.text));
+    }
+
+    // ----------------------------------------------------------------------
     console.log("\n7. Doors that must stay shut");
     await freshLimits();
     {
@@ -1281,6 +1423,8 @@ async function main() {
       // The Host Agreement's line that applying to host writes (plans/46).
       await db.delete(schema.agreementAcceptances).where(inArray(schema.agreementAcceptances.userId, ids));
       await db.delete(schema.hostProfiles).where(inArray(schema.hostProfiles.userId, ids));
+      // What staff's steps wrote down in section 6f (an account taken off, a pause lifted): made by a test person, about a test person.
+      await db.delete(schema.adminActions).where(or(inArray(schema.adminActions.adminId, ids), inArray(schema.adminActions.targetUserId, ids)));
     }
     for (const id of ids) {
       await db.delete(schema.identityChecks).where(eq(schema.identityChecks.userId, id));

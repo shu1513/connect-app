@@ -4,6 +4,7 @@ const ID = "157202f9-5fd5-49e8-a4b7-e80af19ab4e8";
 const summary = {
   kind: "ok",
   kept: null,
+  heading: { main: "Instagram @mayamakes", below: "Maya" },
   title: "Ask Maya for a call",
   startsAt: "2026-11-21T17:00:00.000Z",
   minutes: 30,
@@ -49,6 +50,7 @@ const booking = {
 /** What a customer reads before asking for a call right now: no time, no note, no cancelling rule to hand back. */
 const nowSummary = {
   kind: "now",
+  heading: { main: "Instagram @mayamakes", below: "Maya" },
   title: "Call Maya now",
   minutes: 15,
   price: "$20.00 at most ($20.00 per 15 minutes)",
@@ -97,6 +99,9 @@ describe("what a customer reads before asking", () => {
 describe("what a customer reads before asking for a call right now", () => {
   it("is taken when whole, paid or free", () => {
     expect(isBookSummary(nowSummary)).toBe(true);
+    // The host's heading comes with it, for a booked call and for a call now (plans/62-stand-in-hosts.md, decision 28).
+    expect(isBookSummary({ ...nowSummary, heading: undefined })).toBe(false);
+    expect(isBookSummary({ ...summary, heading: undefined })).toBe(false);
     expect(isBookSummary({ ...nowSummary, cardTerms: null, cardTermsVersion: null, button: "Ask now" })).toBe(true);
   });
   it("is not taken with a part missing, or with the box's words and their version apart", () => {

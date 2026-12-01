@@ -14,7 +14,7 @@ import { lockMonthsOfCall } from "@/lib/membership/locks";
 import { RULES, SUPPORT_EMAIL } from "@/lib/terms";
 import { endRequestsAndCallsOf } from "@/lib/profiles/closing";
 import { photosOf } from "@/lib/profiles/photo";
-import { publicProfile } from "@/lib/profiles/profiles";
+import { approveIfReadyIn, publicProfile } from "@/lib/profiles/profiles";
 import { liftSuspectedByReport, lockPost, markSuspectedByReport } from "@/lib/projects/picture-steps";
 import { picturesOf } from "@/lib/projects/pictures";
 import { publicPost } from "@/lib/projects/posts";
@@ -25,6 +25,7 @@ import { AUTO_PAUSE, AUTO_PAUSE_WORDS } from "./auto-pause-rules";
 import { block } from "./blocks";
 import { keepMessages, type KeptSummary, keptSummaries, MessageGoneError, reportableMessage } from "./kept-messages";
 import { type ReportBlock, type ReportedBack, REPORT_TEXT_MAX } from "./report-words";
+import { reallyPaidCall } from "./paid-call";
 import { chargeAsUsual, giveCallBack, holdMoneyForStandIn, standInRefusal, standInReporters } from "./stand-in";
 import { STAND_IN, STAND_IN_CONFIRMED, STAND_IN_NOT_CONFIRMED, STAND_IN_WORDS } from "./stand-in-words";
 
@@ -249,15 +250,17 @@ export async function openReports() {
     .orderBy(desc(schema.reports.urgent), desc(schema.reports.createdAt));
   // That messages are kept with a report, and how many: never their words (kept-messages.ts).
   const kept = await keptSummaries(rows.filter(({ report }) => report.context === "message").map(({ report }) => report.id));
-  const out: Array<{ report: (typeof rows)[number]["report"]; reporterName: string; reported: { name: string; email: string; pausedAt: Date | null; closedAt: Date | null } | null; profile: typeof schema.hostProfiles.$inferSelect | null; earlierReports: number; callsTogether: number; reportedBack: ReportedBack; actions: (typeof schema.adminActions.$inferSelect)[]; kept: KeptSummary | null }> = [];
+  const out: Array<{ report: (typeof rows)[number]["report"]; reporterName: string; reported: { name: string; email: string; pausedAt: Date | null; closedAt: Date | null } | null; profile: typeof schema.hostProfiles.$inferSelect | null; earlierReports: number; /** Really paid calls only (paid-call.ts). */ callsTogether: number; reportedBack: ReportedBack; actions: (typeof schema.adminActions.$inferSelect)[]; kept: KeptSummary | null }> = [];
   for (const { report, reporterName } of rows) {
     const [reported] = await db.select({ name: schema.user.name, email: schema.user.email, pausedAt: schema.user.pausedAt, closedAt: schema.user.closedAt }).from(schema.user).where(eq(schema.user.id, report.reportedId));
     const [profile] = await db.select().from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, report.reportedId));
     const [{ earlier }] = await db.select({ earlier: sql<number>`count(*)::int` }).from(schema.reports).where(and(eq(schema.reports.reportedId, report.reportedId), sql`${schema.reports.id} <> ${report.id}`));
+    // Only calls that were really paid for, by plan 52's rule (plans/62-stand-in-hosts.md, decision 28c): not a cancelled
+    // call, and not one nobody paid for. A call for which nothing has been charged yet, as the reported call mostly is, is not in it.
     const [{ together }] = await db
       .select({ together: sql<number>`count(*)::int` })
-      .from(schema.calls)
-      .where(or(and(eq(schema.calls.hostId, report.reporterId), eq(schema.calls.customerId, report.reportedId)), and(eq(schema.calls.hostId, report.reportedId), eq(schema.calls.customerId, report.reporterId))));
+      .from(sql`"calls" c`)
+      .where(sql`((c.host_id = ${report.reporterId} and c.customer_id = ${report.reportedId}) or (c.host_id = ${report.reportedId} and c.customer_id = ${report.reporterId})) and ${reallyPaidCall("c")}`);
     // Reports the other way round, open or closed: the person this report is about has also reported its reporter
     // (plans/51, decision 26). Read for the founder only; nothing follows from it by itself.
     const back = await db
@@ -631,6 +634,10 @@ export async function liftPause(input: { adminId: string; userId: string; since?
     // passed are skipped, and each contributor is told.
     // (It reads the moment of the lift itself, once it holds its locks.)
     await resumeContributionsOf(tx, input.userId);
+    // A host page that only waited for this pause to end goes live now (plans/62-stand-in-hosts.md, decision 24):
+    // her identity result or her confirmed account can have arrived while she was paused, and without this her
+    // page would stay waiting for good.
+    await approveIfReadyIn(tx, input.userId);
     return true;
   });
 }

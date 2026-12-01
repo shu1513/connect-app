@@ -25,6 +25,8 @@ import { refundReason } from "@/lib/payments/founder-refund";
 import { lockPayment, MoneyError, type Tx } from "@/lib/payments/operations";
 import { decisionDeadline } from "@/lib/payments/rules";
 import { ordinaryPayments } from "@/lib/payments/take";
+import { AUTO_PAUSE } from "./auto-pause-rules";
+import { reallyPaidCall } from "./paid-call";
 import { STAND_IN, STAND_IN_CONFIRMED, STAND_IN_WORDS, standInReviewReason, stripeIdentityUrl } from "./stand-in-words";
 
 type Reader = Pick<typeof db, "select">;
@@ -252,4 +254,28 @@ export async function standInCompare(hostId: string, now: Date): Promise<{ accou
     idCheckUrl: check ? stripeIdentityUrl(check.stripeSessionId) : null,
     agreed: await holdsIdentityNotice(hostId, now),
   };
+}
+
+/**
+ * Two plain facts for staff's card of such a report, and only that card (plans/62-stand-in-hosts.md, decision 28b):
+ *   paidBy          how many different customers had a really paid call with this host, as the host, in the last
+ *                   90 days (plan 52's rule, both halves: paid-call.ts)
+ *   earlierReports  this customer's other reports with this reason, made before this one, open or closed, whatever
+ *                   staff found; and `earlierHosts`, how many different hosts they were about
+ *
+ * No line belongs to either number. Nothing is sorted, coloured, held, paused or decided by them (decision 28a): a
+ * customer's history is never used against them, and the second customer still pauses the host whatever they say.
+ * They only help the person who decides.
+ */
+export async function standInRecord(report: { id: string; reporterId: string; reportedId: string; createdAt: Date }, now: Date): Promise<{ paidBy: number; earlierReports: number; earlierHosts: number }> {
+  const since = new Date(now.getTime() - AUTO_PAUSE.withinDays * 24 * 3_600_000).toISOString();
+  const [paid] = await db
+    .select({ people: sql<number>`count(distinct c.customer_id)::int` })
+    .from(sql`"calls" c`)
+    .where(sql`c.host_id = ${report.reportedId} and c.starts_at > ${since}::timestamptz and ${reallyPaidCall("c")}`);
+  const [earlier] = await db
+    .select({ reports: sql<number>`count(*)::int`, hosts: sql<number>`count(distinct ${schema.reports.reportedId})::int` })
+    .from(schema.reports)
+    .where(and(eq(schema.reports.reporterId, report.reporterId), eq(schema.reports.reason, STAND_IN), ne(schema.reports.id, report.id), sql`${schema.reports.createdAt} < ${report.createdAt.toISOString()}::timestamptz`));
+  return { paidBy: paid?.people ?? 0, earlierReports: earlier?.reports ?? 0, earlierHosts: earlier?.hosts ?? 0 };
 }

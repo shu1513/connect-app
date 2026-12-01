@@ -1393,9 +1393,9 @@ against the sender. The plan is `plans/60-message-word-filter.md`.
 ## 34. Stand-in hosts: someone else takes a creator's calls (new, plan 62, 30 November 2026)
 
 The plan is `plans/62-stand-in-hosts.md`. It has four parts, each built by itself; this section
-grows with each part. **Parts 1 and 2 are built** (the report, the money, the pause; then the
-picture, the new versions of five documents, staff's tools and the tick). Connect is not open
-to real people yet.
+grows with each part. **Parts 1, 2 and 3 are built** (the report, the money, the pause; then the
+picture, the new versions of five documents, staff's tools and the tick; then approval with no
+person, and the heading). Connect is not open to real people yet.
 
 **What part 1 does.** An example: Mia has a YouTube channel, and Tom is her manager. Lena, a
 fan, books "Mia" and gets Tom on the call. Lena can now report "Someone else took my call".
@@ -1545,8 +1545,76 @@ Community Rules again at their next visit. Once versions are published, a change
 needs the 30 days (the Terms, section 23.2; the Host Agreement, 19.2), or a stated reason for
 the hurry.
 
-*(Parts 3 and 4 add their points here when they are built: approval with no person, the
-heading, and the face check.)*
+**What part 3 does.** Until now a person at Connect approved every host page by hand. That has
+ended. An example: Mia fills in her host profile, passes Stripe's identity check (a real person,
+18 or older) and proves that she controls one social media account. The moment the second of
+those two is done, her page is public. Nobody at Connect looks at it, and nobody compares the
+name she typed with the name on her ID or with her account. People at Connect handle only the
+rare cases: a report, a dispute, a page they suspend.
+
+**Part 3, point 1: no person approves hosts, and what "confirmed" now means.** A page is public
+when (a) Stripe says its owner is a real adult and (b) one account is proven: by signing in at
+TikTok or Meta, by a code in the account's bio that Connect reads itself (Instagram, YouTube),
+or by a code in the bio that a person at Connect reads (X always; the other three while
+Connect's own keys for them are not set up). So "account confirmed" on a page means only "the
+person who holds this Connect login controlled that account when it was proven", and the
+identity check means only "the person who did the check is a real adult". Neither says that
+the two are the same person, or that this person is on the calls. The guards for that are the
+ones of parts 1 and 2: the tick before the identity check, the report "Someone else took my
+call", and staff's tools. The questions:
+
+- **The Host Agreement (2.1) still says "We decide whether to approve a page. We may refuse,
+  and we may ask for more before deciding", and the Terms of Service list "refuse or take back
+  a host's approval" among what Connect may do.** Nobody decides any more before a page goes
+  public; Connect can still suspend a page afterwards. Must these sentences change, and do
+  they promise customers or hosts a check that no longer happens?
+- **The Host Agreement (2.1) names "at least one Instagram, TikTok or YouTube account".** The
+  app also takes an X account, and a page can go public on an X account alone. Should the
+  agreement name X, or should the app ask an X-only host for one of the other three first?
+  (This is open point 2 of the plan, and the founder's to decide.)
+- **What may the page say?** Each confirmed account is shown with "(account confirmed)". Does
+  that phrase, or the heading of point 2, tell a customer more than Connect knows? The Terms
+  already say that the identity check "does not tell you that a person is honest, safe, skilled
+  or who they say they are on social media", and disclaim "THAT ANY HOST OR CUSTOMER IS WHO THEY SAY THEY ARE".
+  Is that enough beside a heading that names a real creator's account?
+- **A rename no longer needs anyone's yes.** A host can change the name she typed at any time,
+  to any name, and her page stays public. The name sits below the confirmed account. The
+  Community Rules forbid pretending to be someone else, and a report "Pretending to be someone
+  else" is how such a name is found. Is that enough?
+- **A page that was declined or suspended** stays so until a person at Connect changes it; its
+  host is told to write to Connect, and no longer that an edit will be looked at again. Nothing
+  declines a page any more: staff suspend, with the rule and a sentence, as before.
+- **Pages that were ready on the day this was merged** were made public by a one-time step
+  with no email to their hosts. There are only test accounts today.
+
+**Part 3, point 2: a network's name and an account's name as the heading.** Wherever a customer
+chooses or books a host (her page and its title, search, suggestions, and the pages where a
+call is asked for, started now, or booked as a member, on the website and in the phone apps),
+the big line is now the network and the account she proved first, for example "YouTube
+@miacooks", with the name she typed below it. On her own page that line is a link to the
+account. The questions:
+
+- **May Connect use "YouTube", "Instagram", "TikTok" and "X" this way,** as plain words with no
+  logo, to say which account a host has proven? Does it suggest that the network endorses the
+  host or Connect (trademark, and each network's rules for naming it)?
+- **Does the heading suggest that the creator herself is on the call?** It is exactly what a
+  manager would want a customer to believe. Parts 1 and 2 are the answer the app has; is a
+  sentence needed beside the heading, or in the words a customer agrees to when booking?
+- **Which account is the heading** is not the host's choice: it is the one proven first, and a
+  later one never replaces it by itself. The lists of hosts a person already follows still
+  show the typed name only.
+
+**Part 3, point 3: two numbers on staff's page for a report "Someone else took my call".** The
+person at Connect who decides such a report now reads two more sentences: how many different
+customers really paid this host in the last 90 days, and how many earlier reports of this kind
+the reporting customer has made, about how many hosts (whatever was found then). Nothing is
+decided by them: no line, no score, no sorting, and the customer's money waits on a first
+report exactly as on a fifth. **Is it a problem that a customer's earlier reports are shown to
+the person who decides, where the customer is not told that they are kept and used this way**
+(the Privacy Policy draft says reports are kept; it does not name this use)? And every report's
+page now counts only really paid calls between the two people, not every call.
+
+*(Part 4 adds its points here when it is built: the face check.)*
 
 ## 35. Small points from the walk of the phone apps (new, plan 61, 30 November 2026)
 

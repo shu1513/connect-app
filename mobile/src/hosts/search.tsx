@@ -50,15 +50,16 @@ export function Search({ onBack }: { onBack?: () => void }) {
         <Pressable
           key={host.handle}
           accessibilityRole="link"
-          accessibilityLabel={`${host.name}, @${host.handle}`}
+          accessibilityLabel={host.heading.below ? `${host.heading.main}, ${host.heading.below}` : host.heading.main}
           onPress={() => router.push({ pathname: "/h/[handle]", params: { handle: host.handle } })}
           style={({ pressed }) => [styles.card, { backgroundColor: pressed ? colors.notice : colors.surface, borderColor: colors.line }]}
         >
           <View style={styles.top}>
             <Photo photoId={host.photoId} name={host.name} small />
             <View style={styles.words}>
-              <Text style={[styles.name, { color: colors.text }]}>{host.name}</Text>
-              <Text style={[styles.small, { color: colors.soft }]}>@{host.handle}</Text>
+              {/* Her confirmed account is the big line; the name she typed sits below it (plans/62-stand-in-hosts.md, decision 28). */}
+              <Text style={[styles.name, { color: colors.text }]}>{host.heading.main}</Text>
+              {host.heading.below ? <Text style={[styles.small, { color: colors.soft }]}>{host.heading.below}</Text> : null}
             </View>
           </View>
           <Text style={[styles.small, { color: colors.text }]}>

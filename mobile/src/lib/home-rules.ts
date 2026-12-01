@@ -10,6 +10,7 @@
 import type { AppAsk, AppCall, AppHome } from "../../../src/lib/app-door/types";
 import { CALENDAR, daysInView, hostedTotal, hoursToDraw, inLanes, minuteOfDay, parseDay, segmentsOf } from "../../../src/lib/home/calendar";
 import { agoWords, dayOf } from "../../../src/lib/home/rules";
+import { isHeading } from "./host-rules";
 import { isDisputeId } from "./phone-notice-rules";
 
 const isThing = (value: unknown): value is Record<string, unknown> => value !== null && typeof value === "object" && !Array.isArray(value);
@@ -58,7 +59,7 @@ export function isHome(data: unknown): data is AppHome {
   if (suggested !== null) {
     if (!isThing(suggested) || !isText(suggested.day) || typeof suggested.made !== "boolean" || typeof suggested.shownFirst !== "number" || !isText(suggested.why)) return false;
     const isHost = (h: Record<string, unknown>) =>
-      typeof h.place === "number" && isText(h.handle) && isText(h.name) && isText(h.price) && Array.isArray(h.languages) && h.languages.every(isText) && typeof h.seen === "boolean" && isTextOrNull(h.photoId) && typeof h.availableNow === "boolean" && (h.nextOpen === null || isMoment(h.nextOpen)) && (h.rating === null || (isThing(h.rating) && typeof h.rating.average === "number" && typeof h.rating.count === "number"));
+      typeof h.place === "number" && isText(h.handle) && isText(h.name) && isHeading(h.heading) && isText(h.price) && Array.isArray(h.languages) && h.languages.every(isText) && typeof h.seen === "boolean" && isTextOrNull(h.photoId) && typeof h.availableNow === "boolean" && (h.nextOpen === null || isMoment(h.nextOpen)) && (h.rating === null || (isThing(h.rating) && typeof h.rating.average === "number" && typeof h.rating.count === "number"));
     if (!isListOf(suggested.hosts, isHost)) return false;
   }
   return data.hosting === null || (isThing(data.hosting) && isTextOrNull(data.hosting.page));
