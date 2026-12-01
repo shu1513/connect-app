@@ -42,6 +42,8 @@ function stateWords(page: CallPage): Pick<AppCallPage, "words" | "small"> {
   if (state === "blocked") return { words: [CALL_WORDS.blocked], small: null };
   if (state === "too_early") return { words: [CALL_WORDS.tooEarlyBefore, { time: payOpensAt(call.startsAt).toISOString() }, CALL_WORDS.tooEarlyAfter], small: CALL_WORDS.tooEarlySmall };
   if (state === "host_waits") return { words: [CALL_WORDS.hostWaits(page.otherName ?? "the customer")], small: `${CALL_WORDS.hostWaitsSmall(page.bookedPrice ?? "")}${CALL_WORDS.updatesByItself}` };
+  // The customer, once the hold is in place: what is held, said above the countdown (plans/63-three-small-decisions.md).
+  if (state === "room" && page.heldWords) return { words: [page.heldWords], small: null };
   return { words: null, small: null };
 }
 

@@ -39,6 +39,12 @@ type Props = {
    * the call itself: the call screen can share the screen, and the note must not be on it.
    */
   whileWaiting?: ReactNode;
+  /**
+   * For the customer of a call paid by card: "$40.00 is held on your card. You are charged after the call."
+   * (plans/63-three-small-decisions.md). Shown while waiting, and only until the booked start by this screen's own
+   * clock: a camera check left open past the start no longer says it.
+   */
+  heldWords?: string | null;
 };
 
 type Connection = { token: string; serverUrl: string };
@@ -424,11 +430,20 @@ export function CallRoom(props: Props) {
   if (now >= closesAt && !connection) return <p className="mt-10 opacity-70">{ROOM_WORDS.oneMoment}</p>;
   if (askingAfterDrop && !connection) return <p className="mt-10 opacity-70">{ROOM_WORDS.oneMoment}</p>;
 
+  // What is held on the customer's card: said until the booked start, and gone at that moment without a reload.
+  const heldLine =
+    props.heldWords && now < startsAt ? (
+      <p className="mt-2 text-sm opacity-70" data-held>
+        {props.heldWords}
+      </p>
+    ) : null;
+
   if (now < opensAt) {
     return (
       <section className="mt-10">
         <p className="text-lg">The room opens in {formatDuration((opensAt - now) / 1000)}.</p>
         <p className="mt-2 text-sm opacity-70">It opens 5 minutes before the booked start. This page will update by itself.</p>
+        {heldLine}
         {props.whileWaiting}
       </section>
     );
@@ -534,6 +549,7 @@ export function CallRoom(props: Props) {
             {notice}
           </p>
         )}
+        {heldLine}
         {props.whileWaiting}
         <p className="mt-2 text-sm opacity-70">{ROOM_WORDS.check}</p>
         <Lobby userName={props.userName} joining={joining} onJoin={join} onProblem={setNotice} />

@@ -304,7 +304,8 @@ function OneCall({ id }: { id: string }) {
         <Words soft>{page.paidHow}</Words>
       </Card>
 
-      {page.words ? (
+      {/* With the countdown on the screen, the page's sentence is what is held on the card: the countdown draws it, until the booked start. */}
+      {page.words && !page.room ? (
         <View>
           <Sentence parts={page.words} />
           {page.small ? <Words soft>{page.small}</Words> : null}
@@ -403,6 +404,9 @@ function Countdown({ page, room, onDue, onEnter }: { page: AppCallPage; room: No
 
   const words = countdownWords((opensAt - now) / 1000);
   return (
+    <>
+    {/* "$40.00 is held on your card. You are charged after the call.": gone at the booked start by this screen's own count, also when the server cannot be asked again (plans/63-three-small-decisions.md). */}
+    {page.words && now < startsAt ? <Sentence parts={page.words} /> : null}
     <View style={[styles.room, { backgroundColor: room.open ? colors.notice : colors.surface, borderColor: room.open ? colors.noticeLine : colors.line }]}>
       {room.open ? (
         <>
@@ -420,6 +424,7 @@ function Countdown({ page, room, onDue, onEnter }: { page: AppCallPage; room: No
         </>
       )}
     </View>
+    </>
   );
 }
 

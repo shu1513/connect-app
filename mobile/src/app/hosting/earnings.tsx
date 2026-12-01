@@ -1,10 +1,10 @@
 import { router, useFocusEffect } from "expo-router";
 import { Fragment, useCallback, useRef, useState } from "react";
-import { Pressable, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 import type { AppEarnings, AppEarningsCollected } from "../../../../src/lib/app-door/types";
 import { ask } from "@/lib/api";
 import { UNREACHABLE } from "@/lib/api-rules";
-import { isEarnings, saidAfterPress } from "@/lib/earnings-rules";
+import { isEarnings, saidAfterPress, waitingFoldLabel, waitingFolds } from "@/lib/earnings-rules";
 import { useWatch } from "@/lib/here";
 import { useOpening } from "@/lib/opening";
 import { BackLink, Button, Card, Loading, Notice, Page, Problem, TextLink, Title, Words } from "@/ui/pieces";
@@ -31,6 +31,8 @@ export default function HostEarningsScreen() {
   // "Collect earnings" was pressed once and the app is asking once more: a touch by mistake must not move money.
   const [asking, setAsking] = useState(false);
   const [sending, setSending] = useState(false);
+  // A long list under "Not ready yet" is folded until she opens it (plans/63-three-small-decisions.md).
+  const [listOpen, setListOpen] = useState(false);
   const [pulling, setPulling] = useState(false);
   const watch = useWatch();
   const newest = useRef(0);
@@ -90,6 +92,7 @@ export default function HostEarningsScreen() {
 
   const back = () => (router.canGoBack() ? router.back() : router.replace("/hosting"));
   const box = page?.box ?? null;
+  const folded = waitingFolds(box?.waiting?.lines.length ?? 0);
   return (
     <Page
       said={said}
@@ -142,7 +145,15 @@ export default function HostEarningsScreen() {
               {box.waiting ? (
                 <Card>
                   <Sentence parts={box.waiting.words} />
-                  {box.waiting.lines.map((line, index) => (
+                  {/* The total always stands. More than six lines are folded behind one button, as on the website. */}
+                  {folded ? (
+                    <Pressable accessibilityRole="button" accessibilityState={{ expanded: listOpen }} accessibilityLabel={waitingFoldLabel(listOpen, box.waiting.lines.length)} onPress={() => setListOpen(!listOpen)} style={styles.fold}>
+                      <Words>
+                        {listOpen ? "▾" : "▸"} {waitingFoldLabel(listOpen, box.waiting.lines.length)}
+                      </Words>
+                    </Pressable>
+                  ) : null}
+                  {(folded && !listOpen ? [] : box.waiting.lines).map((line, index) => (
                     <Fragment key={index}>
                       {line.callId ? (
                         // A call's line leads to that call's results.
@@ -198,3 +209,7 @@ export default function HostEarningsScreen() {
     </Page>
   );
 }
+
+const styles = StyleSheet.create({
+  fold: { minHeight: 44, justifyContent: "center" },
+});

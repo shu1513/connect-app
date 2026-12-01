@@ -137,6 +137,8 @@ export default async function CallPage(props: PageProps<"/calls/[id]">) {
           billing={call.billing}
           wholeBookingSaid={page.wholeBookingSaid}
           whileWaiting={about?.text ? <AboutCustomer name={other?.name ?? "this customer"} text={about.text} /> : null}
+          // The customer, once the hold is in place: what is held, under the countdown, until the booked start (plans/63-three-small-decisions.md).
+          heldWords={page.heldWords}
         />
         </>
       )}

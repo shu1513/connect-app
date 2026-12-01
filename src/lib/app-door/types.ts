@@ -201,7 +201,11 @@ export type AppCallPage = {
   serverNow: string;
   /** "blocked": nothing can be done here. Its sentence says why: the payment is no longer in place, or the call's two people may no longer act (an account closed or paused, or a block between them), and then no pay step and no way into the room is offered. */
   state: "cancelled" | "ended" | "too_early" | "pay" | "host_waits" | "blocked" | "room";
-  /** The state's own sentence and a smaller one under it; null where the state has its own part below ("pay", "room"). */
+  /**
+   * The state's own sentence and a smaller one under it; null where the state has its own part below ("pay", "room").
+   * One exception: in "room", the customer of a call paid by card reads here what is held on the card, until the
+   * booked start ("$40.00 is held on your card. You are charged after the call."; plans/63-three-small-decisions.md).
+   */
   words: AppPart[] | null;
   small: string | null;
   /** The customer's confirm-and-pay step: the money is held, never taken, by it. */
