@@ -128,9 +128,10 @@ export async function publicPostCount(projectId: string): Promise<number> {
 }
 
 /**
- * A post as anyone may see it, with its project and host, or null: not removed, not hidden, and
- * on a host page that is open to everyone. Asked by the report form, so that only a post the
- * reporter can really see can be reported.
+ * A post as anyone may see it, with its project and host, or null: not removed, not hidden, on a
+ * host page that is open to everyone, and with projects switched on for that host (plans/69,
+ * decision 6). Asked by the report form, so that only a post the reporter can really see can be
+ * reported.
  */
 export async function publicPost(postId: string): Promise<{ post: ProjectPost; project: Project; handle: string } | null> {
   if (!isId(postId)) return null;
@@ -141,7 +142,7 @@ export async function publicPost(postId: string): Promise<{ post: ProjectPost; p
     .innerJoin(schema.hostProfiles, eq(schema.hostProfiles.userId, schema.projects.hostId))
     .where(and(eq(schema.projectPosts.id, postId), isNull(schema.projectPosts.removedAt), isNull(schema.projectPosts.hiddenAt)));
   // Whether her page is open is asked of the one function that knows (approved, not hidden by her, account open).
-  if (!row || !(await publicProfile(row.handle))) return null;
+  if (!row || !(await publicProfile(row.handle)) || !(await projectsOnFor(row.project.hostId))) return null;
   return row;
 }
 

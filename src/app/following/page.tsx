@@ -9,6 +9,7 @@ import { followedHosts } from "@/lib/follows/follows";
 import { EMAILS, FOLLOW, followEmailsOn } from "@/lib/follows/rules";
 import { FOLLOWING_WORDS, HOUR_NAMES } from "@/lib/people/people-words";
 import { readNotice } from "@/lib/notice";
+import { projectsCover, switches } from "@/lib/safety/switches";
 import { requireUser } from "@/lib/session";
 import { saveChoicesAction, unfollowAction } from "./actions";
 
@@ -26,6 +27,8 @@ export default async function FollowingPage(props: PageProps<"/following">) {
   const hosts = await followedHosts(user.id, new Date());
   // The emails of plans/31, only while they are switched on for the whole site (there is a postal address for them).
   const emails = followEmailsOn() ? { accountOn: await followEmailsOf(user.id) } : null;
+  // The diary tick is only shown for a host whose project can be seen (plans/69, decision 6). The switch is read once for the whole list.
+  const projects = emails ? await switches() : null;
 
   return (
     <SitePage className="mx-auto w-full max-w-2xl px-4 py-10 sm:px-6 sm:py-12">
@@ -129,9 +132,15 @@ export default async function FollowingPage(props: PageProps<"/following">) {
                         </select>
                       </label>
                     </p>
-                    <label className="mt-1 flex min-h-11 items-center gap-2">
-                      <input type="checkbox" name="posts" defaultChecked={host.tellPosts} /> When they write in their diary
-                    </label>
+                    {projects && projectsCover(projects, host.hostId) && (
+                      <>
+                        {/* Says that the box below was on this form: without it, a missing "posts" is not read as "unticked". */}
+                        <input type="hidden" name="postsShown" value="1" />
+                        <label className="mt-1 flex min-h-11 items-center gap-2">
+                          <input type="checkbox" name="posts" defaultChecked={host.tellPosts} /> When they write in their diary
+                        </label>
+                      </>
+                    )}
                   </fieldset>
                   <button type="submit" className={`${warm.secondary} mt-2`}>
                     {FOLLOWING_WORDS.save}

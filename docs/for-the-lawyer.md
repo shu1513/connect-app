@@ -1796,3 +1796,29 @@ Connect to charge your card for future payments in accordance with their terms."
 - **The Privacy Policy draft says that Stripe collects card details and what Connect receives.
   Does it need a sentence that a card typed in to pay for a call is kept until the call is
   over?** The draft was not changed.
+
+## 37. Projects are switched off, and the agreements still describe them (new, plan 69 part 1, 1 December 2026)
+
+**What changed.** The founder decided to switch projects off for now (a host's project, its
+diary, and contributions to it). While they are off, nothing of them can be seen on the
+website: no diary pages, no project box on a host's page or after a call, no "News from your
+hosts", no way to start a contribution, and not the host's own project pages. Nothing is
+deleted, and the founder can switch them on again, for everyone or for hosts named one by one.
+Tips are not part of this and stay as they are. The app has not launched, so nobody has
+contributed to a project.
+
+**What did not change.** The words of the agreements. The Terms of Service, the Host Agreement,
+the Payment Terms, the Privacy Policy and the Community Rules still speak of projects, diaries
+and contributions as if they were offered. No version was changed and nobody is asked to agree again.
+
+**The questions.**
+
+- **May the agreements describe a feature that is switched off, or do they need a sentence that
+  some features (projects, contributions) may not be available at a given time?**
+- **If projects are switched on again later, for everyone or for a few named hosts first, is the
+  acceptance each person gave before enough, or must the terms about projects be shown again at
+  that moment?**
+- **A host's yearly statement no longer has the line "Contributions to your project" while that
+  amount is $0.00; with money on it the line is there as before, and no sum changed.** The
+  explanations of the columns under the table still mention contributions in general words. Is
+  that acceptable for a statement that says it is not a tax form?

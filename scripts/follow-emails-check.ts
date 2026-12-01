@@ -42,11 +42,18 @@ async function main() {
   const { block } = await import("../src/lib/safety/blocks");
   const { deliverEmails } = await import("../src/lib/notifications/delivery");
   const { unsubscribeTokenFor, unsubscribeWithToken } = await import("../src/lib/notifications/unsubscribe");
+  const { setSwitches, switches } = await import("../src/lib/safety/switches");
   type Transport = Parameters<typeof deliverEmails>[1] & object;
 
   const T0 = new Date();
   const made: string[] = [];
   const projects: string[] = [];
+  // The posts and their emails need projects switched on, and the founder's switch starts off (plans/69, decision 6).
+  // Unless it is on for everyone, each host made here is named on it for this run; what was found is put back at the end.
+  const switchBefore = await switches();
+  // (Off keeps the founder's old list of named hosts. It is only carried along when the switch already stood at "named": from Off, nobody else's project is opened.)
+  const namedBefore = switchBefore.projects === "named" ? switchBefore.projectsHosts : [];
+  const ownHosts: string[] = [];
   const ONLY = { toLike: `femail-${RUN}-%` };
   const emailOf = (name: string) => `femail-${RUN}-${name}@example.test`;
 
@@ -66,6 +73,8 @@ async function main() {
     await db.insert(schema.weeklyHours).values([1, 2, 3, 4, 5, 6, 7].map((weekday) => ({ hostId: p.id, weekday, startMinute: 0, endMinute: 1440 })));
     const [project] = await db.insert(schema.projects).values({ hostId: p.id, name: `Secret project of ${name}`, description: "A description only the site shows.", startedAt: T0 }).returning();
     projects.push(project.id);
+    ownHosts.push(p.id);
+    if (switchBefore.projects !== "everyone") await setSwitches({ projects: "named", projectsHosts: [...namedBefore, ...ownHosts] });
     return { ...p, handle, displayName, projectId: project.id };
   }
   /** Someone who follows a host, with the given ticks. */
@@ -142,7 +151,8 @@ async function main() {
       check("the choices cannot be saved", await refused(E.saveChoices({ followerId: f.id, hostId: h.id, tellOnline: true, now: T0 }), "not available"));
       await db.insert(schema.emailOutbox).values({ to: f.email, kind: "follow", subject: "Left over", body: "x", dedupeKey: `follow-online:${h.id}:${f.id}:1` });
       check("an email of this kind that exists is not sent", (await E.followEmailProblem(`follow-online:${h.id}:${f.id}:1`, new Date())) === "emails to followers are switched off");
-      await deliverEmails(new Date(), pretend, ONLY);
+      // (A second later: the email was written this very millisecond by the database's finer clock, and would not count as due yet about every other run.)
+      await deliverEmails(new Date(Date.now() + SECOND), pretend, ONLY);
       check("also not by the sending itself", sent.length === 0 && (await mail("offf"))[0].status === "failed");
 
       process.env.FOLLOW_EMAILS_ADDRESS = ADDRESS;
@@ -379,6 +389,12 @@ async function main() {
       await db.update(schema.projectPosts).set({ removedAt: null, hiddenAt: T0 }).where(eq(schema.projectPosts.id, p.id));
       check("nor for a post the founder has hidden since", (await E.followEmailProblem(diary.dedupeKey!, new Date())) === "the post is no longer there");
       await db.update(schema.projectPosts).set({ hiddenAt: null }).where(eq(schema.projectPosts.id, p.id));
+      // Projects switched off after the email was written (plans/69, decision 6). Put straight back to what this run set.
+      const during = await switches();
+      await setSwitches({ projects: "off" });
+      check("nor while projects are switched off, and the \"available now\" email is not held back by that", (await E.followEmailProblem(diary.dedupeKey!, new Date())) === "projects are switched off" && (await E.followEmailProblem(online.dedupeKey!, new Date())) === null);
+      await setSwitches({ projects: during.projects, projectsHosts: during.projectsHosts });
+      check("with projects on again it may be sent", (await E.followEmailProblem(diary.dedupeKey!, new Date())) === null);
 
       await earlier("lookf", EMAILS.perDay, "sent");
       check(`someone who was really sent ${EMAILS.perDay} in the last day gets no more, however late this one is`, String(await E.followEmailProblem(online.dedupeKey!, new Date())).includes(`${EMAILS.perDay} of these emails`));
@@ -496,6 +512,18 @@ async function main() {
       const [a, b] = [await post(h.projectId, 50), await post(h.projectId, 51)];
       const both = await together(f.id, [() => E.announcePosts(T0, [a.id]), () => E.announcePosts(T0, [b.id])]);
       check("two posts of one host announced at the same moment: one email", both.reached && both.wrote[0] + both.wrote[1] === 1 && (await mail("diaryf")).length === 2, both);
+
+      // Projects switched off while a post waits for its half hour (plans/69, decision 6): no email is written at all,
+      // so none of the follower's five a day, and not their one diary email about this host, is used up.
+      const quiet = await host("quiet", "Quiet Host");
+      const quietF = await follower("quietf", quiet.id, { posts: true });
+      const during = await switches();
+      await setSwitches({ projects: "off" });
+      const unseen = await post(quiet.projectId, 31);
+      check("while projects are switched off no diary email is written, and the post is marked as dealt with", (await E.announcePosts(T0, [unseen.id])) === 0 && (await mail("quietf")).length === 0 && (await line(quietF.id, quiet.id)).toldPostAt === null && (await marked(unseen.id)));
+      await setSwitches({ projects: during.projects, projectsHosts: during.projectsHosts });
+      const seen = await post(quiet.projectId, 32);
+      check("with projects on again the next post is announced, since nothing was used up", (await E.announcePosts(T0, [seen.id])) === 1 && (await mail("quietf")).length === 1);
     }
 
     // ----------------------------------------------------------------------
@@ -581,6 +609,7 @@ async function main() {
       check("and is marked as dealt with", (await db.select().from(schema.projectPosts).where(eq(schema.projectPosts.id, ripe.id)))[0].announcedAt !== null);
     }
   } finally {
+    await setSwitches({ projects: switchBefore.projects, projectsHosts: switchBefore.projectsHosts }).catch((error) => check("afterwards: the projects switch could be put back", false, String(error)));
     const ids = made.length ? made : ["-"];
     const projectIds = projects.length ? projects : [randomUUID()];
     await db.delete(schema.emailOutbox).where(or(like(schema.emailOutbox.to, ONLY.toLike), like(schema.emailOutbox.to, `nowcheck-none-${RUN}%`)));

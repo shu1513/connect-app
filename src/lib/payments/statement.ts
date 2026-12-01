@@ -122,6 +122,13 @@ export function plainDollars(cents: number): string {
 /** What "Paid by customers" was paid for, in the words of the page and the file. */
 export const PAID_FOR: Record<Source, string> = { call: "Calls paid by card", membership: "Membership months", contribution: "Contributions to your project", tip: "Tips, with the payment fee paid on top" };
 
+/**
+ * The lines under "What customers paid for", for the page and the file. "Contributions to your project" is left
+ * out while it is $0.00 (plans/69, part 1: projects are switched off, and a host who never had one is not told
+ * of them). With money on it the line stays, whatever the switch says; the sums never change.
+ */
+export const sourcesShown = (statement: Statement): Source[] => SOURCES.filter((source) => source !== "contribution" || statement.paidBy.contribution !== 0);
+
 /** The statement as a file for a spreadsheet: a line for each month, one for the year, and what was paid for. Only words of our own and numbers are in it. */
 export function statementCsv(statement: Statement): string {
   const row = (label: string, sums: Sums) => [label, ...COLUMNS.map((column) => plainDollars(sums[column.key]))].join(",");
@@ -132,7 +139,7 @@ export function statementCsv(statement: Statement): string {
     row(`Year ${statement.year}`, statement.total),
     "",
     `"Paid by customers in ${statement.year}, by what it was paid for"`,
-    ...SOURCES.map((source) => `"${PAID_FOR[source]}",${plainDollars(statement.paidBy[source])}`),
+    ...sourcesShown(statement).map((source) => `"${PAID_FOR[source]}",${plainDollars(statement.paidBy[source])}`),
     "",
   ].join("\r\n");
 }

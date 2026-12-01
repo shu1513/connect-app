@@ -18,6 +18,7 @@ import { instantOffer } from "@/lib/booking/bookings";
 import { whenFor } from "@/lib/booking/emails";
 import { queueEmail } from "@/lib/email";
 import { isUnsubscribeToken, unsubscribeHeaders, unsubscribeTokenFor, unsubscribeUrl } from "@/lib/notifications/unsubscribe";
+import { projectsOnFor } from "@/lib/safety/switches";
 import { SUPPORT_EMAIL } from "@/lib/terms";
 import { dropWaiting, FollowError, lockFollowers } from "./follows";
 import { EMAILS, followEmailsAddress, followEmailsOn, insideHours } from "./rules";
@@ -79,6 +80,8 @@ async function standingOf(reader: Reader, followerId: string, hostId: string, ki
     .where(eq(schema.hostProfiles.userId, hostId));
   if (!host || host.closedAt || host.status !== "approved" || host.hidden) return { problem: "the host's page is not open to everyone" };
   if (host.pausedAt) return { problem: "the host is paused" };
+  // A diary email is neither written nor sent while projects are switched off for this host (plans/69, decision 6).
+  if (kind === "post" && !(await projectsOnFor(hostId, reader))) return { problem: "projects are switched off" };
   const [block] = await reader
     .select({ blockerId: schema.blocks.blockerId })
     .from(schema.blocks)

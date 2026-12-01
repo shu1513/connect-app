@@ -124,7 +124,7 @@ async function main() {
   if (!up || up.status !== 200) throw new Error(`The app is not running at ${BASE}. Start it first.`);
   await db.delete(schema.rateLimit);
 
-  const { setSwitches } = await import("../src/lib/safety/switches");
+  const { setSwitches, switches } = await import("../src/lib/safety/switches");
   // The founder's switches exactly as they were, to put back at the end.
   const [saved] = (await db.execute(sql`select row_to_json(s)::text as row from site_switches s where id = 1`)) as unknown as { row: string }[];
   async function restoreSwitches() {
@@ -360,6 +360,12 @@ async function main() {
       const [project] = await db.insert(schema.projects).values({ hostId: maya.id, name: `Album ${RUN}`, startedAt: new Date(now.getTime() - 60 * DAY) }).returning();
       projects.push(project.id);
       await db.insert(schema.projectPosts).values({ projectId: project.id, text: `A diary post ${RUN}`, createdAt: now, updatedAt: now });
+      // The founder's projects switch starts off (plans/69, decision 6), and with it off the lines below would pass whatever
+      // the app was sent. So she is named on it for this part (the switches are put back at the end), and the website must show her diary.
+      const position = await switches();
+      if (position.projects !== "everyone") await setSwitches({ projects: "named", projectsHosts: [...(position.projects === "named" ? position.projectsHosts : []), maya.id] });
+      const onTheWeb = await asBrowser(`/h/${maya.handle}/project`);
+      check("(her diary is there to be read on the website, so the lines below mean something)", onTheWeb.status === 200 && onTheWeb.text.includes(`A diary post ${RUN}`), String(onTheWeb.status));
       const withProject = await page(maya.handle, cust.jar);
       const names = [...namesIn(withProject.body)];
       check("a host with a running project and a diary: her page for the app names none of it", withProject.reply.status === 200 && !names.some((name) => /project|diary|post|contribut|tip/i.test(name)), names.filter((name) => /project|diary|post|contribut|tip/i.test(name)).join(","));
