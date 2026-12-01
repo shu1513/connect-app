@@ -19,6 +19,7 @@ import { randomUUID } from "node:crypto";
 import { and, eq, inArray, like, or, sql } from "drizzle-orm";
 import Stripe from "stripe";
 import { requireLocalDatabase } from "./local-only";
+import { staleMembershipsSwitch } from "./stale-switch";
 import { refusalWhileDisputed, whileDisputed } from "./stopped-customer";
 
 let failures = 0;
@@ -2846,6 +2847,9 @@ async function main() {
     await wipe(true);
   }
   const afterwards = await switches();
+  // (Looked at here, after the clean-up: a stopped run's own hosts are gone by now, so its leftover list shows at once.)
+  const stale = await staleMembershipsSwitch(afterwards);
+  check("afterwards: the memberships switch does not name only hosts that no longer exist (what a stopped check run leaves behind)", stale === "", stale);
   check("afterwards: the founder's memberships switch is as it was before the script, with the same hosts named", afterwards.memberships === before.memberships && afterwards.membershipsHosts.join(",") === before.membershipsHosts.join(","), `${afterwards.memberships} ${afterwards.membershipsHosts.length}`);
 
   console.log(failures === 0 ? "\nAll checks passed." : `\n${failures} check(s) FAILED.`);

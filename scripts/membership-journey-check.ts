@@ -29,6 +29,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { and, desc, eq, inArray, like, or, sql } from "drizzle-orm";
 import { TERMS_VERSION } from "../src/lib/terms";
 import { requireLocalDatabase } from "./local-only";
+import { staleMembershipsSwitch } from "./stale-switch";
 import { totpCode } from "./totp";
 
 const BASE = "http://localhost:3000";
@@ -735,6 +736,9 @@ async function main() {
 
   const [left] = await db.select({ n: sql<number>`count(*)::int` }).from(schema.user).where(like(schema.user.email, "mjourney-%"));
   const atEnd = await switches();
+  // (Looked at here, after the clean-up: a stopped run's own hosts are gone by now, so its leftover list shows at once.)
+  const stale = await staleMembershipsSwitch(atEnd);
+  check("afterwards: the memberships switch does not name only hosts that no longer exist (what a stopped check run leaves behind)", stale === "", stale);
   check("the script's own test data was cleaned up, and the founder's switch is as it was before the script", left.n === 0 && atEnd.memberships === atStart.memberships && atEnd.membershipsHosts.join(",") === atStart.membershipsHosts.join(","), `${left.n} people left; ${atEnd.memberships}`);
   console.log(failures === 0 ? "\nAll checks passed." : `\n${failures} check(s) FAILED.`);
   process.exit(failures === 0 ? 0 : 1);
