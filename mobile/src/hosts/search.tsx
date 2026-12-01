@@ -1,7 +1,7 @@
 import { router } from "expo-router";
 import { useEffect, useRef, useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
-import type { AppSearch } from "../../../src/lib/app-door/types";
+import { Keyboard, Pressable, StyleSheet, Text, View } from "react-native";
+import type { AppFoundHost, AppSearch } from "../../../src/lib/app-door/types";
 import { ask } from "@/lib/api";
 import { UNREACHABLE } from "@/lib/api-rules";
 import { ratingWords } from "@/lib/home-rules";
@@ -20,6 +20,9 @@ const ASK_FROM = 2;
  * (plans/45-phone-apps/05-search-and-a-hosts-page.md). Open to anyone, signed in or not, like the
  * website's search. The server searches and says everything there is to say (too little typed,
  * nobody found, more than are shown); this only shows it.
+ *
+ * While someone types, the hosts found are short rows, so that several fit above the keyboard. After
+ * "Search" is pressed the keyboard closes and they are the full cards (plans/68-phone-search-short-rows.md).
  */
 export function Search({ onBack }: { onBack?: () => void }) {
   const colors = useColors();
@@ -27,6 +30,8 @@ export function Search({ onBack }: { onBack?: () => void }) {
   const [found, setFound] = useState<AppSearch | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  /** "Search" was pressed for what is typed: the hosts are full cards. Typing again makes them short rows. */
+  const [full, setFull] = useState(false);
   /** Only the newest search counts. */
   const newest = useRef(0);
 
@@ -36,6 +41,7 @@ export function Search({ onBack }: { onBack?: () => void }) {
   /** While someone types, the same search runs by itself once the typing pauses (plans/67-search-as-you-type.md). */
   function onType(text: string) {
     setTyped(text);
+    setFull(false);
     clearTimeout(timer.current ?? undefined);
     if (text.trim().length >= ASK_FROM) timer.current = setTimeout(() => void search(text, false), PAUSE_MS);
     else {
@@ -47,11 +53,18 @@ export function Search({ onBack }: { onBack?: () => void }) {
     }
   }
 
-  /** `pressed`: "Search" was pressed, which shows the button busy. A search after a pause in typing does not. */
+  /** `pressed`: "Search" was pressed, which shows the button busy, closes the keyboard and shows full cards. A search after a pause in typing does none of these. */
   async function search(text: string, pressed: boolean) {
     clearTimeout(timer.current ?? undefined);
     const q = text.trim();
     if (!q) return;
+    if (pressed) {
+      Keyboard.dismiss();
+      setFull(true);
+      // Rows found for other words do not become cards under these words: they go while the answer is on its way.
+      // (The server sends back the words exactly as they were asked.)
+      if (found && found.typed !== q) setFound(null);
+    }
     const mine = ++newest.current;
     // Each search that starts takes over from the one before it, the button's "busy" too.
     setBusy(pressed);
@@ -71,40 +84,90 @@ export function Search({ onBack }: { onBack?: () => void }) {
       <Button label="Search" busy={busy} disabled={!typed.trim()} onPress={() => void search(typed, true)} />
       {problem ? <Notice>{problem}</Notice> : null}
       {found?.hint ? <Words soft>{found.hint}</Words> : null}
-      {found?.hosts.map((host) => (
-        <Pressable
-          key={host.handle}
-          accessibilityRole="link"
-          accessibilityLabel={host.heading.below ? `${host.heading.main}, ${host.heading.below}` : host.heading.main}
-          onPress={() => router.push({ pathname: "/h/[handle]", params: { handle: host.handle } })}
-          style={({ pressed }) => [styles.card, { backgroundColor: pressed ? colors.notice : colors.surface, borderColor: colors.line }]}
-        >
-          <View style={styles.top}>
-            <Photo photoId={host.photoId} name={host.name} small />
-            <View style={styles.words}>
-              {/* Her confirmed account is the big line; the name she typed sits below it (plans/62-stand-in-hosts.md, decision 28). */}
-              <Text style={[styles.name, { color: colors.text }]}>{host.heading.main}</Text>
-              {host.heading.below ? <Text style={[styles.small, { color: colors.soft }]}>{host.heading.below}</Text> : null}
-            </View>
+      {found && found.hosts.length > 0 ? (
+        full ? (
+          found.hosts.map((host) => <Card key={host.handle} host={host} />)
+        ) : (
+          <View style={[styles.rows, { backgroundColor: colors.surface, borderColor: colors.line }]}>
+            {found.hosts.map((host, at) => (
+              <Row key={host.handle} host={host} first={at === 0} />
+            ))}
           </View>
-          <Text style={[styles.small, { color: colors.text }]}>
-            {ratingWords(host.rating, "New on Connect")} · {host.price}
-          </Text>
-          {host.languages.length > 0 ? <Text style={[styles.small, { color: colors.text }]}>Languages: {host.languages.join(", ")}</Text> : null}
-          {host.socials.length > 0 ? <Text style={[styles.small, { color: colors.soft }]}>{host.socials.map((social) => `${social.label}: @${social.name}`).join(" · ")} (confirmed)</Text> : null}
-          {host.about ? (
-            <Text style={[styles.small, { color: colors.soft }]} numberOfLines={4}>
-              {host.about}
-            </Text>
-          ) : null}
-        </Pressable>
-      ))}
+        )
+      ) : null}
       {found?.more ? <Words soft>{found.more}</Words> : null}
     </Page>
   );
 }
 
+function open(host: AppFoundHost) {
+  Keyboard.dismiss();
+  router.push({ pathname: "/h/[handle]", params: { handle: host.handle } });
+}
+
+const labelOf = (host: AppFoundHost) => (host.heading.below ? `${host.heading.main}, ${host.heading.below}` : host.heading.main);
+
+/** A host while someone types: her photo and the two lines of her heading, as in the website's list. */
+function Row({ host, first }: { host: AppFoundHost; first: boolean }) {
+  const colors = useColors();
+  return (
+    <Pressable
+      accessibilityRole="link"
+      accessibilityLabel={labelOf(host)}
+      onPress={() => open(host)}
+      style={({ pressed }) => [styles.row, { backgroundColor: pressed ? colors.notice : undefined, borderColor: colors.line, borderTopWidth: first ? 0 : StyleSheet.hairlineWidth }]}
+    >
+      <Photo photoId={host.photoId} name={host.name} small />
+      <View style={styles.words}>
+        <Text style={[styles.rowName, { color: colors.text }]} numberOfLines={1}>
+          {host.heading.main}
+        </Text>
+        {host.heading.below ? (
+          <Text style={[styles.small, { color: colors.soft }]} numberOfLines={1}>
+            {host.heading.below}
+          </Text>
+        ) : null}
+      </View>
+    </Pressable>
+  );
+}
+
+/** A host after "Search" was pressed: everything the search says about her. */
+function Card({ host }: { host: AppFoundHost }) {
+  const colors = useColors();
+  return (
+    <Pressable
+      accessibilityRole="link"
+      accessibilityLabel={labelOf(host)}
+      onPress={() => open(host)}
+      style={({ pressed }) => [styles.card, { backgroundColor: pressed ? colors.notice : colors.surface, borderColor: colors.line }]}
+    >
+      <View style={styles.top}>
+        <Photo photoId={host.photoId} name={host.name} small />
+        <View style={styles.words}>
+          {/* Her confirmed account is the big line; the name she typed sits below it (plans/62-stand-in-hosts.md, decision 28). */}
+          <Text style={[styles.name, { color: colors.text }]}>{host.heading.main}</Text>
+          {host.heading.below ? <Text style={[styles.small, { color: colors.soft }]}>{host.heading.below}</Text> : null}
+        </View>
+      </View>
+      <Text style={[styles.small, { color: colors.text }]}>
+        {ratingWords(host.rating, "New on Connect")} · {host.price}
+      </Text>
+      {host.languages.length > 0 ? <Text style={[styles.small, { color: colors.text }]}>Languages: {host.languages.join(", ")}</Text> : null}
+      {host.socials.length > 0 ? <Text style={[styles.small, { color: colors.soft }]}>{host.socials.map((social) => `${social.label}: @${social.name}`).join(" · ")} (confirmed)</Text> : null}
+      {host.about ? (
+        <Text style={[styles.small, { color: colors.soft }]} numberOfLines={4}>
+          {host.about}
+        </Text>
+      ) : null}
+    </Pressable>
+  );
+}
+
 const styles = StyleSheet.create({
+  rows: { borderWidth: 1, borderRadius: 12, overflow: "hidden" },
+  row: { flexDirection: "row", gap: 12, alignItems: "center", paddingVertical: 8, paddingHorizontal: 12 },
+  rowName: { fontSize: type.body, fontWeight: "700", lineHeight: 22 },
   card: { borderWidth: 1, borderRadius: 24, padding: 20, gap: 6 },
   top: { flexDirection: "row", gap: 12, alignItems: "center" },
   words: { flex: 1 },
