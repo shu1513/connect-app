@@ -1,4 +1,4 @@
-import { callScreen, isCallPage, isCalls, isPayStep } from "./call-rules";
+import { approveOf, callScreen, isBankReturn, isCallPage, isCalls, isPayStep } from "./call-rules";
 
 const ID = "157202f9-5fd5-49e8-a4b7-e80af19ab4e8";
 const page = {
@@ -86,6 +86,41 @@ describe("what the card sheet is given to place a hold", () => {
     expect(isPayStep({ ...step, publishableKey: "sk_test_51Abc" })).toBe(false);
     expect(isPayStep({ ...step, merchant: "" })).toBe(false);
     expect(isPayStep({ alreadyHeld: true })).toBe(false);
+  });
+});
+
+describe("the offer to approve with the saved card, in place of the card sheet (plans/65-approve-with-the-saved-card.md)", () => {
+  const step = { clientSecret: "pi_MadeUp123_secret_MadeUp456", publishableKey: "pk_test_51Abc", merchant: "Connect" };
+  const approve = { paymentMethodId: "pm_1MadeUp", words: "Your bank wants you to approve this hold yourself. Your saved card: Visa ending 3184.", button: "Approve with your bank", otherCard: "Use a different card", notApproved: "Your bank did not approve the hold.", givenUp: "You closed your bank's approval." };
+  it("a step that comes with one is still a step for the sheet, and the offer is read from it", () => {
+    expect(isPayStep({ ...step, approve })).toBe(true);
+    expect(approveOf({ ...step, approve })).toEqual(approve);
+    // Nothing more than the screen reads is taken along.
+    expect(approveOf({ ...step, approve: { ...approve, number: "4000002760003184" } as typeof approve })).toEqual(approve);
+  });
+  it("a step without one, or with one that is not whole, has none: the sheet is shown, as before", () => {
+    expect(approveOf(step)).toBeNull();
+    expect(approveOf({ ...step, approve: { ...approve, paymentMethodId: "4000002760003184" } })).toBeNull();
+    expect(approveOf({ ...step, approve: { ...approve, paymentMethodId: "pi_MadeUp123_secret_MadeUp456" } })).toBeNull();
+    expect(approveOf({ ...step, approve: { ...approve, button: " " } })).toBeNull();
+    expect(approveOf({ ...step, approve: { ...approve, otherCard: undefined } as unknown as typeof approve })).toBeNull();
+    expect(approveOf({ ...step, approve: "yes" as unknown as typeof approve })).toBeNull();
+  });
+});
+
+describe("the way back from a bank after approving with the saved card", () => {
+  it("is the app's own scheme and \"safepay\", with whatever Stripe puts after it", () => {
+    expect(isBankReturn("connect", "connect://safepay")).toBe(true);
+    expect(isBankReturn("connect", "connect://safepay?payment_intent=pi_1&redirect_status=succeeded")).toBe(true);
+    expect(isBankReturn("connect", "connect://safepay/")).toBe(true);
+  });
+  it("and nothing else: a screen of the app, another app's link, a longer word, no link", () => {
+    expect(isBankReturn("connect", "connect://calls/0b0e4a3e-2f3c-4f0e-9d53-4a0d3a0f8c11")).toBe(false);
+    expect(isBankReturn("connect", "other://safepay")).toBe(false);
+    expect(isBankReturn("connect", "connect://safepayments")).toBe(false);
+    expect(isBankReturn("connect", "https://connect.example/safepay")).toBe(false);
+    expect(isBankReturn("connect", null)).toBe(false);
+    expect(isBankReturn("", "://safepay")).toBe(false);
   });
 });
 

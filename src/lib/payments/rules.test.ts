@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { LENGTH_CHOICES_MINUTES } from "@/lib/booking/rules";
 import {
+  APPROVE_NOTE,
   ASK_WINDOW_MS,
   DEADLINE_CUSHION_MS,
   cancellationOutcome,
   canMovePayment,
+  cardShown,
   canMoveTransfer,
   decisionDeadline,
   holdCoversCall,
@@ -15,6 +17,7 @@ import {
   heldBack,
   payWindow,
   readyToCollectAt,
+  onlyApprovalMissing,
   takeDecision,
 } from "./rules";
 
@@ -381,5 +384,49 @@ describe("the moments of a call paid from a membership: no card hold cuts them s
     expect(takeDecision({ ...before, now: at("2027-01-14T09:03:00Z") })).toBe("take");
     expect(takeDecision({ ...before, now: at("2027-03-01T00:00:00Z") })).toBe("take");
     expect(takeDecision({ ...before, decided: true, now: at("2027-01-13T10:30:00Z") })).toBe("take");
+  });
+});
+
+describe("a saved card that only waits for its bank's approval (plans/65-approve-with-the-saved-card.md)", () => {
+  const answered = (code: string, card = "pm_saved", decline_code?: string) => ({ status: "requires_payment_method", payment_method: null, last_payment_error: { code, decline_code, payment_method: { id: card } } });
+  const noted = { [APPROVE_NOTE]: "pm_saved" };
+
+  it("the try in the background was answered \"the cardholder must approve\": as the answer's code, or as the bank's reason beside \"declined\"", () => {
+    expect(onlyApprovalMissing(answered("authentication_required"), "pm_saved")).toBe(true);
+    expect(onlyApprovalMissing(answered("card_declined", "pm_saved", "authentication_required"), "pm_saved")).toBe(true);
+  });
+  it("an approval with it that is under way, or that did not go through, can be approved again", () => {
+    expect(onlyApprovalMissing({ status: "requires_action", payment_method: "pm_saved" }, "pm_saved")).toBe(true);
+    expect(onlyApprovalMissing({ status: "requires_action", payment_method: { id: "pm_saved" } }, "pm_saved")).toBe(true);
+    expect(onlyApprovalMissing(answered("payment_intent_authentication_failure"), "pm_saved")).toBe(true);
+  });
+  it("Stripe forgot its answer when the hold was changed: the note written on the hold stands in for it", () => {
+    expect(onlyApprovalMissing({ status: "requires_payment_method", last_payment_error: null, metadata: noted }, "pm_saved")).toBe(true);
+    expect(onlyApprovalMissing({ status: "requires_payment_method", last_payment_error: null, metadata: { paymentId: "p1" } }, "pm_saved")).toBe(false);
+    expect(onlyApprovalMissing({ status: "requires_payment_method", last_payment_error: null, metadata: noted }, "pm_other")).toBe(false);
+  });
+  it("the newest answer decides: a card the bank refused is not offered, whatever was noted before", () => {
+    for (const code of ["card_declined", "expired_card", "incorrect_cvc", "processing_error"]) {
+      expect(onlyApprovalMissing(answered(code), "pm_saved")).toBe(false);
+      expect(onlyApprovalMissing({ ...answered(code), metadata: noted }, "pm_saved")).toBe(false);
+    }
+    expect(onlyApprovalMissing(answered("card_declined", "pm_saved", "insufficient_funds"), "pm_saved")).toBe(false);
+  });
+  it("nor any other card than the booking's saved one: a card typed in by hand that waits for its bank, or was refused", () => {
+    expect(onlyApprovalMissing({ status: "requires_action", payment_method: "pm_typed", metadata: noted }, "pm_saved")).toBe(false);
+    expect(onlyApprovalMissing({ ...answered("authentication_required", "pm_typed"), metadata: noted }, "pm_saved")).toBe(false);
+    expect(onlyApprovalMissing({ status: "requires_payment_method", last_payment_error: { code: "authentication_required" } }, "pm_saved")).toBe(false);
+  });
+  it("nor a hold that waits for nothing of the kind: fresh, being confirmed, held, or cancelled", () => {
+    expect(onlyApprovalMissing({ status: "requires_payment_method", last_payment_error: null }, "pm_saved")).toBe(false);
+    for (const status of ["processing", "requires_capture", "succeeded", "canceled", "requires_confirmation"]) {
+      expect(onlyApprovalMissing({ status, payment_method: "pm_saved", last_payment_error: { code: "authentication_required", payment_method: { id: "pm_saved" } }, metadata: noted }, "pm_saved")).toBe(false);
+    }
+  });
+  it("of the card, only Stripe's brand and four digits are ever handed out, and only while Stripe keeps it for a customer", () => {
+    expect(cardShown({ customer: "cus_1", card: { brand: "visa", last4: "3184" } })).toEqual({ brand: "visa", last4: "3184" });
+    expect(cardShown({ customer: null, card: { brand: "visa", last4: "3184" } })).toBeNull();
+    expect(cardShown({ customer: "cus_1", card: { brand: "visa", last4: "4000002760003184" } })).toBeNull();
+    expect(cardShown({ customer: "cus_1", card: null })).toBeNull();
   });
 });
