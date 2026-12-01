@@ -74,6 +74,16 @@ export async function bookingCardSeen(tx: Tx, bookingId: string, paymentMethodId
 }
 
 /**
+ * Whether a booking's clean-up has removed this card at Stripe, or is removing it (`bookingMayRemoveCard` marks it
+ * first, under the card's lock). Asked under that same lock, after `bookingCardSeen`, by every step that is about
+ * to write a card on a booking: a card that is gone is never written down.
+ */
+export async function bookingCardRemoved(tx: Tx, paymentMethodId: string): Promise<boolean> {
+  const [line] = await tx.select({ removedAt: schema.bookingCards.removedAt }).from(schema.bookingCards).where(eq(schema.bookingCards.stripePaymentMethodId, paymentMethodId));
+  return Boolean(line?.removedAt);
+}
+
+/**
  * A card typed in by hand to pay for a call, which Stripe now keeps for the customer
  * (plans/64-a-card-typed-in-again-is-kept.md): it is written down as the booking's card, the place a booking's
  * saved card is written down, so that it is removed like one when the call is over (`removeSavedCards` in
@@ -90,8 +100,7 @@ export async function keepTypedCardForCall(tx: Tx, callId: string, paymentMethod
   const [booking] = await tx.select({ id: schema.bookings.id, stripePaymentMethodId: schema.bookings.stripePaymentMethodId }).from(schema.bookings).where(eq(schema.bookings.callId, callId));
   if (!booking || booking.stripePaymentMethodId === paymentMethodId) return;
   if (!(await bookingCardSeen(tx, booking.id, paymentMethodId))) return;
-  const [line] = await tx.select({ removedAt: schema.bookingCards.removedAt }).from(schema.bookingCards).where(eq(schema.bookingCards.stripePaymentMethodId, paymentMethodId));
-  if (line?.removedAt) return;
+  if (await bookingCardRemoved(tx, paymentMethodId)) return;
   await tx.update(schema.bookings).set({ stripePaymentMethodId: paymentMethodId }).where(eq(schema.bookings.id, booking.id));
 }
 
@@ -100,6 +109,10 @@ export async function keepTypedCardForCall(tx: Tx, callId: string, paymentMethod
  * booking still names it as its card (plans/65-approve-with-the-saved-card.md): that booking may still need it
  * for more time during its call, and its own clean-up removes the card when it is over. Looked at under the
  * card's lock, which every step that writes a card on a booking takes too.
+ *
+ * A booking whose card step is not finished names its card only at Stripe so far, and is not seen here. If this
+ * clean-up removes the card first, that booking's card step finds it marked as removed and ends the request
+ * (`bookingCardRemoved` in `finishCardStep`), so no booking ever names a card that is gone.
  */
 export async function bookingMayRemoveCard(tx: Tx, bookingId: string, paymentMethodId: string, now: Date): Promise<boolean> {
   if (!(await bookingCardSeen(tx, bookingId, paymentMethodId))) return false;

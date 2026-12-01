@@ -93,6 +93,11 @@ export function PayPanel(props: Props) {
     try {
       const response = await fetch(`/api/calls/${props.callId}/payment/start`, { method: "POST" });
       const body = await response.json();
+      // The money is held after all (the bank approved, and the answer got lost): the page moves on.
+      if (response.ok && body.alreadyHeld) {
+        router.refresh();
+        return false;
+      }
       if (!response.ok || body.wait || !body.clientSecret || body.approve) return true;
       setError(message);
       setSetup((before) => (before ? { ...before, clientSecret: body.clientSecret, approve: null } : before));

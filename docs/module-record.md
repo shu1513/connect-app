@@ -8423,7 +8423,12 @@ another of their bookings. `bookingMayRemoveCard` in `src/lib/membership/cards.t
 false while another booking names the card in `bookings.stripe_payment_method_id`, under the
 card's lock; `removeSavedCards` then clears only its own booking's reference, and the last
 booking's clean-up detaches the card. `keepTypedCardForCall` does not write down a card whose
-line in `booking_cards` is marked removed.
+line in `booking_cards` is marked removed. After CodeRabbit's review the same guard
+(`bookingCardRemoved`) is in `finishCardStep` in `src/lib/booking/bookings.ts`: a request whose
+card another booking's clean-up has just removed ends at its card step with a card message and
+is not sent. That also covers a booking whose card is so far only on its set-up at Stripe; the
+clean-up does not read other bookings' set-ups. The app now asks "pay" again after a failed
+approval, and the website's `afterNotApproved` moves on when the money is held after all.
 
 **What travels.** `startPaymentFor` in `src/lib/payments/steps.ts` turns `approve` into
 `AppApprove` (`src/lib/app-door/types.ts`): `paymentMethodId` and five sentences from

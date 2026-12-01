@@ -148,13 +148,14 @@ async function main() {
   // The paid host is shared with earlier runs of this script and with other check scripts, whose calls are left as
   // test data. She cannot be "available now" while a call of hers is under way (plans/61-walk-findings.md), and this
   // script leaves that rule and those calls alone. Its own times are moved instead, 5 minutes at a time, until none
-  // of her calls that are still open lies over the first half hour of any journey's two hours.
+  // of her calls that are still open lies over the first 35 minutes of any journey's two hours (the longest a journey
+  // needs her: a call that ends 16 minutes 20 seconds in, 10 more minutes, and her 5-minute break).
   if (hana) {
     const open = await db
       .select({ startsAt: schema.calls.startsAt, endsAt: schema.calls.endsAt })
       .from(schema.calls)
       .where(and(or(eq(schema.calls.hostId, hana.id), eq(schema.calls.customerId, hana.id)), isNull(schema.calls.cancelledAt), isNull(schema.calls.safetyEndedAt), isNull(schema.calls.closedAt), gt(schema.calls.endsAt, new Date())));
-    const inTheWay = () => open.some((call) => Array.from({ length: 22 }, (_, k) => slot(k).getTime()).some((from) => call.startsAt.getTime() < from + 30 * MINUTE && call.endsAt.getTime() > from));
+    const inTheWay = () => open.some((call) => Array.from({ length: 22 }, (_, k) => slot(k).getTime()).some((from) => call.startsAt.getTime() < from + 35 * MINUTE && call.endsAt.getTime() > from));
     for (let moved = 0; inTheWay(); moved++) {
       if (moved >= 24) throw new Error("host@test.local has open test calls over every time this script could use. Mark her leftover test calls closed (closed_at), then run it again.");
       T0 += 5 * MINUTE;

@@ -248,6 +248,13 @@ function OneCall({ id }: { id: string }) {
       }
       return;
     }
+    // An approval that did not go through: the server is asked anew what it offers. A card its bank refused outright
+    // is no longer offered for approval, and the page's own button is back, which leads to the card sheet. A bank's
+    // step that only failed or was closed is still offered.
+    if (way === "approve" && offer && outcome === "failed") {
+      const again = await ask<AppPayStep | AppCallPage>(`${path}/pay`, { body: {} });
+      if (again.ok && isPayStep(again.data)) setApproval(approveOf(again.data));
+    }
     // Whatever the sheet said, and also when it was not shown: the server is asked where the hold stands.
     const after = await asked("/pay-check");
     if (after?.pay) {

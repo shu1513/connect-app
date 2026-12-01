@@ -200,6 +200,22 @@ script now moves its own times, 5 minutes at a time, until none of her open call
 way, and marks its own calls closed when it ends. The other four scripts and `membership-check`
 passed.
 
+## After CodeRabbit's review (30 November 2026)
+
+- **The app kept "Approve with your bank" after the bank refused the card outright.** After an
+  approval that fails, the app now asks the server again, as the website does.
+- **The website could say "not approved" when the money was held after all.** It now moves on.
+- **The check script's free-time window** was 80 seconds too short for one journey. Now 35
+  minutes.
+- **A card of another booking, removed a moment before a request is sent.** A request whose
+  card was just removed by another booking's clean-up now ends at its card step with "that
+  card is no longer saved, so it cannot be used for this request; please ask again and enter
+  your card". This is my choice (to end the request, not to try another way), and it can only
+  happen to someone who uses one booking's saved card for another booking by hand.
+- **Not built:** letting the clean-up look into other bookings' unfinished card steps at
+  Stripe. The point above already keeps a booking from naming a card that is gone, and reading
+  Stripe for every other booking while a card is locked would be new machinery for a rare case.
+
 ## What is left
 
 - Run `extend-check` again (journeys 9 and 9b have not run with the fixes yet).
