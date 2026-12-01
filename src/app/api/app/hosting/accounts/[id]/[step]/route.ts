@@ -1,12 +1,12 @@
 import { answer, appRequest, refuse } from "@/lib/app-door/gate";
 import type { AppHostingDone } from "@/lib/app-door/types";
 import { ACCOUNT_WORDS, accountReadyWords, HOSTING_WORDS } from "@/lib/profiles/hosting-words";
-import { ProfileError, removeSocialName, socialNameReady, USE_TIKTOK_SIGN_IN } from "@/lib/profiles/profiles";
+import { chooseHeading, ProfileError, removeSocialName, socialNameReady, USE_TIKTOK_SIGN_IN } from "@/lib/profiles/profiles";
 
 const IS_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /**
- * The two buttons beside a social media account, from the phone app
+ * The buttons beside a social media account, from the phone app
  * (plans/45-phone-apps/14-becoming-a-host.md, second piece), on the functions the website's
  * buttons call:
  *
@@ -14,6 +14,8 @@ const IS_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
  *                                                it is, is decided by the server from the entry
  *   POST /api/app/hosting/accounts/[id]/remove   with the rule about an approved host's last
  *                                                confirmed account as the server has it
+ *   POST /api/app/hosting/accounts/[id]/heading  "Use as my heading" (plans/62-stand-in-hosts.md, "Heading
+ *                                                choice"): only an account that counts for her page
  *
  * For an account that is not paused. An entry is only ever found among the signed-in person's own.
  */
@@ -22,11 +24,15 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
   if (asked instanceof Response) return asked;
   const me = asked.person!;
   const { id, step } = await context.params;
-  if (!IS_ID.test(id) || (step !== "ready" && step !== "remove")) return refuse("not_found");
+  if (!IS_ID.test(id) || (step !== "ready" && step !== "remove" && step !== "heading")) return refuse("not_found");
   try {
     if (step === "remove") {
       await removeSocialName(me.id, id);
       return answer({ said: ACCOUNT_WORDS.removed } satisfies AppHostingDone);
+    }
+    if (step === "heading") {
+      await chooseHeading(me.id, id);
+      return answer({ said: ACCOUNT_WORDS.headingChanged } satisfies AppHostingDone);
     }
     const { outcome, network, nameKey } = await socialNameReady(me.id, id);
     return answer({ said: accountReadyWords(outcome, network, nameKey) } satisfies AppHostingDone);

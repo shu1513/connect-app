@@ -424,6 +424,12 @@ export const socialAccounts = pgTable(
      * number TikTok gives the account for our app, so it only means something with that app's keys.
      */
     providerAccountId: text("provider_account_id"),
+    /**
+     * The host picked this account as her heading (plans/62-stand-in-hosts.md, "Heading choice"). At most one of her
+     * accounts carries the mark, and only one that was confirmed automatically. With no mark, her heading is the
+     * first account that was confirmed automatically (`FIRST_PROVEN` in profiles.ts).
+     */
+    isHeading: boolean("is_heading").notNull().default(false),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [

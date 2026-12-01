@@ -41,12 +41,16 @@ describe("the server's answer for the Hosting screens", () => {
       title: "Your social media accounts",
       intro: "…",
       elsewhere: [],
-      list: [{ id: "a1", name: "Instagram: @hana", lines: [["Put this code anywhere in that account's bio:"], ["The code works until ", { time: "2026-12-01T10:00:00.000Z" }, "."]], code: "connect-1234", ready: "Check now", remove: "Remove" }],
+      list: [{ id: "a1", name: "Instagram: @hana", lines: [["Put this code anywhere in that account's bio:"], ["The code works until ", { time: "2026-12-01T10:00:00.000Z" }, "."]], code: "connect-1234", ready: "Check now", remove: "Remove", heading: null, asHeading: null }],
       add: { network: "Network", networks: [{ value: "instagram", label: "Instagram" }], name: "Account name", nameMost: 200, hint: "…", button: "Add" },
     };
     expect(isHosting(hosting({ profile, accounts }))).toBe(true);
     expect(isHosting({ ...hosting({ profile }), accounts: { ...accounts, list: [{ ...accounts.list[0], lines: [[{ time: "not a moment" }]] }] } })).toBe(false);
     expect(isHosting({ ...hosting({ profile }), accounts: { ...accounts, add: { ...accounts.add, networks: "instagram" } } })).toBe(false);
+    // "Use as my heading": the sentence under the heading and the button's label are words or nothing.
+    expect(isHosting(hosting({ profile, accounts: { ...accounts, list: [{ ...accounts.list[0], heading: "This account is your heading." }, { ...accounts.list[0], id: "a2", asHeading: "Use as my heading" }] } }))).toBe(true);
+    expect(isHosting({ ...hosting({ profile }), accounts: { ...accounts, list: [{ ...accounts.list[0], asHeading: true }] } })).toBe(false);
+    expect(isHosting({ ...hosting({ profile }), accounts: { ...accounts, list: [{ ...accounts.list[0], heading: undefined }] } })).toBe(false);
   });
   it("is not taken when a part is missing or of another kind", () => {
     expect(isHosting(null)).toBe(false);

@@ -1383,6 +1383,57 @@ async function main() {
       check("a different account on that network gets a new day, and the heading goes to the account that is now the first", (await tiktokDay()) > firstDay.getTime() && (await headingOf()) === `YouTube @mia-yt-${RUN}`, await headingOf());
       const miaPage = await page(mia.handle);
       check("her page lists the others below the heading, each as a confirmed account", miaPage.text.includes(`@other.${RUN}`) && miaPage.text.includes("account confirmed") && new RegExp(`data-host-heading[^>]*>\\s*<a [^>]*>YouTube @mia-yt-${RUN}</a>`).test(miaPage.text));
+
+      // "Use as my heading" (plans/62-stand-in-hosts.md, "Heading choice"): with two or more accounts that count, she picks.
+      const { searchHosts } = await import("../src/lib/profiles/search");
+      const NOT_HERS = "That account is no longer on your profile.";
+      /** Her own Hosting page: how many "Use as my heading" buttons it has, and how often it says which account is the heading. */
+      const hostingPage = async (who: { jar: Jar }) => {
+        const { text } = await send("/host", { jar: who.jar });
+        // Only the markup is counted: the page carries every attribute a second time, in the data Next sends along for the browser.
+        return `${text.split("data-use-as-heading=").length - 1} button(s), ${text.split("data-heading-now=").length - 1} line(s)`;
+      };
+      const marked = async (userId: string) => (await accountsOf(userId)).filter((a) => a.isHeading).map((a) => a.network).join();
+      const mine = async (network: string) => (await accountsOf(mia.id)).find((a) => a.network === network)!;
+      // Someone with one account that counts and an X account a person confirmed: nothing to choose.
+      const solo = await newHost("gl12");
+      await adultResult(solo);
+      await connectReads(solo.id, `gl12-${RUN}`);
+      await staffConfirms(solo.id, `gl12x${RUN}`);
+      const soloX = (await accountsOf(solo.id)).find((a) => a.network === "x")!;
+      check("with one account that counts (and an X account beside it), her Hosting page has no \"Use as my heading\" button", (await statusOf(solo.id)) === "approved" && (await hostingPage(solo)) === "0 button(s), 0 line(s)", await hostingPage(solo));
+      check("an X account cannot be picked: refused in the server's words, and nothing is marked", (await refusedWith(profiles.chooseHeading(solo.id, soloX.id), profiles.HEADING_MUST_COUNT)) && (await marked(solo.id)) === "" && (await profiles.publicProfile(solo.handle))?.socials[0]?.label === "YouTube");
+      // Mia has two that count (YouTube, proven first, and TikTok), and gets an X account as well.
+      await staffConfirms(mia.id, `miax${RUN}`);
+      check("with two accounts that count, the page says which one is the heading and has one button, beside the other; the X account has none", (await hostingPage(mia)) === "1 button(s), 1 line(s)", await hostingPage(mia));
+      check("her X account cannot be picked either, and an account that is not hers is not found", (await refusedWith(profiles.chooseHeading(mia.id, (await mine("x")).id), profiles.HEADING_MUST_COUNT)) && (await refusedWith(profiles.chooseHeading(solo.id, (await mine("tiktok")).id), NOT_HERS)) && (await marked(mia.id)) === "" && (await headingOf()) === `YouTube @mia-yt-${RUN}`, await headingOf());
+      await profiles.chooseHeading(mia.id, (await mine("tiktok")).id);
+      const pickedPage = await page(mia.handle);
+      const pickedFound = (await searchHosts(mia.handle, null, new Date())).find((h) => h.handle === mia.handle);
+      check(
+        "she picks her TikTok account: it is the heading on her page, in the page's title and in the search, and the account proven first is listed below it",
+        (await headingOf()) === `TikTok @other.${RUN}` && new RegExp(`data-host-heading[^>]*>\\s*<a [^>]*>TikTok @other\\.${RUN}</a>`).test(pickedPage.text) && new RegExp(`<title>[^<]*TikTok @other\\.${RUN}`).test(pickedPage.text) && pickedPage.text.includes(`href="https://example.test/youtube/mia-yt-${RUN}"`) && pickedFound?.socials[0]?.name === `other.${RUN}` && pickedFound.socials.length === 3 && pickedFound.socials[2].network === "x",
+        `${await headingOf()} / ${pickedFound?.socials.map((one) => `${one.network}:${one.name}`).join()} / ${pickedPage.text.match(/<title>([^<]*)/)?.[1]}`,
+      );
+      check("her Hosting page then has the button beside the other account, still one", (await hostingPage(mia)) === "1 button(s), 1 line(s)" && (await marked(mia.id)) === "tiktok", `${await hostingPage(mia)} ${await marked(mia.id)}`);
+      await profiles.chooseHeading(mia.id, (await mine("youtube")).id);
+      const backToFirst = `${await headingOf()} ${await marked(mia.id)}`;
+      await profiles.chooseHeading(mia.id, (await mine("tiktok")).id);
+      check("she can switch back and again, as often as she likes; one account is marked at a time", backToFirst === `YouTube @mia-yt-${RUN} youtube` && (await headingOf()) === `TikTok @other.${RUN}` && (await marked(mia.id)) === "tiktok", `${backToFirst} / ${await headingOf()} ${await marked(mia.id)}`);
+      await profiles.confirmSocialByLogin({ userId: mia.id, network: "tiktok", accountId: `open-other-${RUN}`, username: `other.new.${RUN}` });
+      check("signing in again with the picked account (under a new name) keeps it the heading", (await headingOf()) === `TikTok @other.new.${RUN}` && (await marked(mia.id)) === "tiktok", await headingOf());
+      await profiles.confirmSocialByLogin({ userId: mia.id, network: "tiktok", accountId: `open-third-${RUN}`, username: `third.${RUN}` });
+      check("a different account on that network replaces the picked one: the choice is cleared, and the heading falls back to the account proven first", (await headingOf()) === `YouTube @mia-yt-${RUN}` && (await marked(mia.id)) === "", `${await headingOf()} ${await marked(mia.id)}`);
+      await profiles.chooseHeading(mia.id, (await mine("tiktok")).id);
+      const beforeRemoval = await headingOf();
+      await profiles.removeSocialName(mia.id, (await mine("tiktok")).id);
+      check("she removes the picked account: the heading falls back, and with one account that counts the button is gone", beforeRemoval === `TikTok @third.${RUN}` && (await headingOf()) === `YouTube @mia-yt-${RUN}` && (await marked(mia.id)) === "" && (await hostingPage(mia)) === "0 button(s), 0 line(s)", `${beforeRemoval} / ${await headingOf()} / ${await hostingPage(mia)}`);
+      // The picked account's name is typed again as another one: its proof starts again, and it stops counting.
+      await profiles.confirmSocialByLogin({ userId: mia.id, network: "tiktok", accountId: `open-fourth-${RUN}`, username: `fourth.${RUN}` });
+      await profiles.chooseHeading(mia.id, (await mine("youtube")).id);
+      const pickedFirst = await marked(mia.id);
+      await profiles.addSocialName(mia.id, "youtube", `mia-yt-two-${RUN}`);
+      check("she types another name over the picked account, which then waits for its proof: the choice is cleared, and the heading is the account that still counts", pickedFirst === "youtube" && (await marked(mia.id)) === "" && (await headingOf()) === `TikTok @fourth.${RUN}` && (await mine("youtube")).confirmedAt === null, `${pickedFirst} / ${await marked(mia.id)} / ${await headingOf()}`);
     }
 
     // ----------------------------------------------------------------------

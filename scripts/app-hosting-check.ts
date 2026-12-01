@@ -353,6 +353,22 @@ async function main() {
       const opened = await asApp(`/api/app/hosts/${miaHandle}`, {});
       // (The X account was confirmed first, by a person: an extra never is the heading. The heading is the account her page stands on.)
       check("and anyone can open it in the app, under the account her page stands on as the heading, with the X account listed as well", opened.status === 200 && (opened.json as AppHostPage).heading.main === `YouTube @${ytName}` && (opened.json as AppHostPage).heading.below === `Mia ${RUN}` && (opened.json as AppHostPage).socials.length === 2, `${opened.status} ${JSON.stringify((opened.json as AppHostPage | null)?.heading)}`);
+
+      // "Use as my heading" (plans/62-stand-in-hosts.md, "Heading choice"): with two or more accounts that count, she picks.
+      const listed = async () => ((await read(mia)).accounts?.list ?? []).map((one) => `${one.name.split(":")[0]}:${one.heading === ACCOUNT_WORDS.isHeading ? "heading" : one.heading === null ? "" : "?"}${one.asHeading === ACCOUNT_WORDS.asHeading ? "button" : one.asHeading === null ? "" : "?"}`).join(" ");
+      const headingInApp = async () => ((await asApp(`/api/app/hosts/${miaHandle}`, {})).json as AppHostPage | null)?.heading.main ?? "no page";
+      check("with one account that counts and an X account, the app is sent no button and no line about the heading", (await listed()) === "X: YouTube:", await listed());
+      check("the X account cannot be picked: refused in the server's words", said(await account(mia, `/${claim.id}/heading`)) === `refused: ${profiles.HEADING_MUST_COUNT}` && (await headingInApp()) === `YouTube @${ytName}`);
+      // A second account that counts: her TikTok account, proven by signing in.
+      const ttName = `mia.tt.${RUN}`;
+      await profiles.confirmSocialByLogin({ userId: mia.id, network: "tiktok", accountId: `open-ah-${RUN}`, username: ttName });
+      const tiktok = (await db.select().from(schema.socialAccounts).where(eq(schema.socialAccounts.userId, mia.id))).find((one) => one.network === "tiktok")!;
+      check("with two that count: the account proven first carries the line, the other one the button, the X account neither", (await listed()) === "TikTok:button X: YouTube:heading" && (await headingInApp()) === `YouTube @${ytName}`, await listed());
+      check("someone else cannot pick her account, and nobody can without signing in", said(await account(hana, `/${tiktok.id}/heading`)) === "refused: That account is no longer on your profile." && refusal(await account({ ...mia, jar: new Map() }, `/${tiktok.id}/heading`)) === "not_signed_in" && (await headingInApp()) === `YouTube @${ytName}`);
+      const picked = said(await account(mia, `/${tiktok.id}/heading`));
+      check("she presses \"Use as my heading\" beside her TikTok account: said in the website's sentence, and her page in the app is under it", picked === ACCOUNT_WORDS.headingChanged && (await headingInApp()) === `TikTok @${ttName}` && (await listed()) === "TikTok:heading X: YouTube:button", `${picked} / ${await headingInApp()} / ${await listed()}`);
+      check("she can pick the other one back, and switch again", said(await account(mia, `/${tube.id}/heading`)) === ACCOUNT_WORDS.headingChanged && (await headingInApp()) === `YouTube @${ytName}` && said(await account(mia, `/${tiktok.id}/heading`)) === ACCOUNT_WORDS.headingChanged && (await headingInApp()) === `TikTok @${ttName}`, await headingInApp());
+      check("she removes the picked account: the heading falls back to the account that is left, and the button is gone", said(await account(mia, `/${tiktok.id}/remove`)) === ACCOUNT_WORDS.removed && (await headingInApp()) === `YouTube @${ytName}` && (await listed()) === "X: YouTube:", `${await headingInApp()} / ${await listed()}`);
     }
 
     // ----------------------------------------------------------------------

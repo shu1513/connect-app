@@ -191,6 +191,10 @@ export const ACCOUNT_WORDS = {
   checkNow: "Check now",
   doneIt: "I've done it",
   remove: "Remove",
+  /** Only for a host with two or more accounts that count (plans/62-stand-in-hosts.md, "Heading choice"). */
+  asHeading: "Use as my heading",
+  isHeading: "This account is your heading: the big line people see on your page and wherever they find or book you.",
+  headingChanged: "Done. That account is now your heading.",
   network: "Network",
   name: "Account name",
   add: "Add",

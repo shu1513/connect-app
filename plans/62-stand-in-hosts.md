@@ -969,3 +969,72 @@ an identity result as Stripe's answer would be saved, prove an account, and read
 the app's answers; nobody looked at a screen. An identity result cannot be made to pass in
 Stripe's test area by a script, so `saveAdultResult` is called with a pretended answer, the way
 `safety-check` plays a result under 18.
+
+## Heading choice (after part 3)
+
+Decided by the founder on 30 November 2026 ("Yes, queue it"), after Astra and Fable agreed. A
+small change of its own, built after part 3.
+
+**The case.** Mia proved her YouTube channel first and her Instagram account a week later.
+Most of her fans know her from Instagram. Until now her heading was "YouTube @miacooks" for
+good, because that account was proven first. Now she can make "Instagram @mia.cooks" her
+heading herself.
+
+Decisions:
+
+1. **A host with two or more automatically proven accounts can pick which one is her
+   heading. (founder)**
+2. **Nothing changes for a host who picks nothing. (the proposal the founder said yes to)** Her heading stays the first
+   automatically proven account, as part 3 built it.
+3. **Only an account that counts can be picked. (founder)** That is an Instagram, YouTube or
+   TikTok account the app proved by itself. An account a person at Connect confirmed (X
+   always) is never the heading and cannot be picked.
+4. **Where she picks. (the proposal the founder said yes to)** A button "Use as my heading" beside each account she can
+   pick, on the website's Hosting page and on the phone's accounts screen. It is only there
+   when she has two or more accounts that count.
+5. **No limit on switching. (the proposal the founder said yes to)**
+6. **If the picked account goes, the choice goes with it. (the proposal the founder said yes to)** When she removes it,
+   when staff take it off, when another account takes its place on that network, or when it
+   stops counting, the heading falls back to the first automatically proven account.
+7. **Stored as one yes/no mark on the account's own line (builder; Fable's shape).** Column
+   `is_heading` on `social_accounts`. At most one of her accounts carries it.
+8. **The account that is the heading says so, and has no button (builder).** With two or more
+   accounts that count, the heading's line reads "This account is your heading: the big line
+   people see on your page and wherever they find or book you." The button stands beside the
+   others.
+9. **No email and no entry in the admins' record (builder).** It is the host's own setting,
+   like hiding her page.
+
+What gets built:
+
+- **The table.** Migration 0083 adds `is_heading` (no by default).
+- **The order.** `FIRST_PROVEN` in `src/lib/profiles/profiles.ts` becomes: the accounts
+  confirmed automatically before the extras, among them the picked one first, then the one
+  proven first. Every place that reads this order (her page and its title, search,
+  suggestions, the booking pages, the phone) needs no change.
+- **The step.** `chooseHeading` in `profiles.ts`, with her profile locked: the account must be
+  hers and must count; the mark goes onto it and off every other account of hers.
+- **Clearing.** A removed account's line is deleted, and the mark with it. A new name typed
+  over the account (`addSocialName`) and a different account signed in on that network
+  (`writeConfirmed`) write the mark as "no". Signing in again with the same account keeps it.
+- **Which buttons there are.** One helper, `headingChoice` in `src/lib/profiles/heading.ts`,
+  says which account is the heading and which others can be picked; the Hosting page and the
+  phone's answer both ask it.
+- **The website.** The line and the button in the account list of `src/app/host/page.tsx`,
+  and the action `pickHeading`.
+- **The phone.** Two new fields on each account in the Hosting answer (`heading`, the
+  sentence, and `asHeading`, the button's label), a third step on the existing address
+  (`POST /api/app/hosting/accounts/[id]/heading`, next to `ready` and `remove`), and the
+  line and the button on `mobile/src/app/hosting/accounts.tsx`.
+
+What gets checked:
+
+- A unit test of `headingChoice`: nothing to choose with one account that counts; the first
+  proven is the heading; the picked one is; an X account never is and cannot be picked.
+- `accounts-check`: no button with one account that counts; one button with two; an X
+  account and someone else's account are refused; picking changes her page, its title and
+  the search; switching back and again; signing in again keeps the choice; a replaced, a
+  removed and a retyped account each fall back.
+- `app-hosting-check`: the same through the phone's addresses: which fields are sent, the
+  step, the refusals, her page in the app, and the fall back after removing.
+- Lint, type check and unit tests of the website and of the phone app.

@@ -1606,9 +1606,11 @@ account. The questions:
 - **Does the heading suggest that the creator herself is on the call?** It is exactly what a
   manager would want a customer to believe. Parts 1 and 2 are the answer the app has; is a
   sentence needed beside the heading, or in the words a customer agrees to when booking?
-- **Which account is the heading** is not the host's choice: it is the one proven first, and a
-  later one never replaces it by itself. The lists of hosts a person already follows still
-  show the typed name only.
+- **Which account is the heading** is the one proven first, and a later one never replaces it
+  by itself. Since the founder's decision of 30 November 2026, a host with two or more
+  automatically proven accounts (Instagram, YouTube, TikTok) can pick which of them it is, and
+  switch as often as she likes; an X account, or any account a person at Connect confirmed,
+  can never be it. The lists of hosts a person already follows still show the typed name only.
 
 **Part 3, point 3: two numbers on staff's page for a report "Someone else took my call".** The
 person at Connect who decides such a report now reads two more sentences: how many different

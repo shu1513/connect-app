@@ -16,7 +16,7 @@ const NOT_KNOWN = "We could not tell whether that was done. Look at what the scr
 /**
  * A host's social media accounts, typed by hand (plans/45-phone-apps/14-becoming-a-host.md, second
  * piece): add one, put the code Connect gives in that account's bio, press the button beside it,
- * remove one. Every sentence, the code and which buttons there are come from the server; a step is
+ * remove one, and, with two or more that count, pick which one is her heading. Every sentence, the code and which buttons there are come from the server; a step is
  * sent, its sentence is shown, and everything is read again.
  *
  * Proving an account by logging in at TikTok or Meta is done on the website for now: the server
@@ -119,7 +119,9 @@ export default function HostAccountsScreen() {
             </Text>
           ) : null}
           {one.code ? one.lines.slice(1).map((line, index) => <Sentence key={`after-${index}`} parts={line} />) : null}
+          {one.heading ? <Words soft>{one.heading}</Words> : null}
           {one.ready ? <Button label={one.ready} busy={busy === `ready:${one.id}`} disabled={off} onPress={() => void step(`ready:${one.id}`, `/api/app/hosting/accounts/${one.id}/ready`, {})} /> : null}
+          {one.asHeading ? <Button label={one.asHeading} busy={busy === `heading:${one.id}`} disabled={off} onPress={() => void step(`heading:${one.id}`, `/api/app/hosting/accounts/${one.id}/heading`, {})} /> : null}
           <Button label={one.remove} kind="plain" busy={busy === `remove:${one.id}`} disabled={off} onPress={() => remove(one)} />
         </Card>
       ))}

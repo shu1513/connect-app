@@ -21,7 +21,7 @@ const isSentences = (value: unknown): value is AppPart[][] => Array.isArray(valu
 /** A host's social media accounts, as the answer carries them. */
 function isAccounts(value: unknown): boolean {
   if (!isThing(value) || !isText(value.title) || !isText(value.intro) || !isTexts(value.elsewhere) || !Array.isArray(value.list) || !isThing(value.add)) return false;
-  if (!value.list.every((one) => isThing(one) && isText(one.id) && isText(one.name) && isSentences(one.lines) && isTextOrNull(one.code) && isTextOrNull(one.ready) && isText(one.remove))) return false;
+  if (!value.list.every((one) => isThing(one) && isText(one.id) && isText(one.name) && isSentences(one.lines) && isTextOrNull(one.code) && isTextOrNull(one.ready) && isText(one.remove) && isTextOrNull(one.heading) && isTextOrNull(one.asHeading))) return false;
   const { add } = value;
   return isText(add.network) && isChoices(add.networks) && isText(add.name) && isLimit(add.nameMost) && isText(add.hint) && isText(add.button);
 }
