@@ -7864,7 +7864,7 @@ Not taken, with the reason:
   against cannot leave a page stuck: a page that became ready between the migration and the
   new code shows on staff's page as "Nothing is missing, and it is still not live", with
   "Approve", and its host's list tells her to contact support. The order is written down
-  under "What is open".
+  under "What is open" (corrected in the second round, below: the migration comes first).
 - *The check scripts can change another session's data on the shared test database* (the
   review's last paragraph). True of these scripts as they have always been (they empty the
   attempt limits, run the money helper, put the founder's switches back). Nothing was changed:
@@ -7881,6 +7881,31 @@ heading, with one in the app and on the website, and none while her page is hidd
 check and lint clean, 28 files and 339 tests, with the card step's heading in its check of a
 request's answer.
 
+**Astra's second round (30 November 2026):** "request changes", two points (six in the first),
+both about migration 0082 and the order it is applied in. No code and no migration was changed.
+
+Taken, as a correction of this record:
+
+- *The order was written the wrong way round* (point 1). The first round's note said to apply
+  0082 "together with the new code or after it". True as Astra says: with the new code first,
+  a page that was declined and then edited is still "pending", and its host's last proof
+  publishes it before the migration has put the decline back. The note under "What is open"
+  now says: the migration first, then the new code. What the first round worried about (a
+  page that becomes ready in between) is the milder case, and staff's "Approve" covers it.
+
+Not taken, with the reason:
+
+- *A decline from before the admins' record existed has no line in it* (point 2). Read against
+  the history: profile decisions came with pull request 4 and the admins' record with pull
+  request 7, both on 6 November 2026, so the gap is part of one day of building, long before
+  anyone but test accounts. (A check script that calls the step directly writes no line
+  either.) Such a page cannot be told from an approved page that was renamed, so the
+  migration cannot decide it; a marker for it would be machinery for test data. The query
+  that lists such pages is written under "What is open", for whoever applies the migration.
+
+Checks after this round: nothing that runs was changed, so no check script was run again.
+`npm run lint` and `npm run typecheck` are clean; unit tests: 104 files, 1,564 tests passed.
+
 **What was not tried.** Becoming a host from nothing by hand, in a browser and on the Android
 test phone, with no admin: the scripts do every step through the website's forms and the app's
 own addresses, but nobody looked at a screen, so how the heading looks (a long account name on
@@ -7891,12 +7916,26 @@ the phone app was not run: nothing was added to the three folders its bundler re
 
 **What is open.**
 
-- **On the shared test database:** migration 0082 has to be applied, together with the new
-  code or after it, not before. A test page that is "pending" there and was last declined is
-  declined again by it; every other pending page with a passed identity check and a confirmed
-  account becomes public, with no email. A page that became ready under the old code after
-  the migration ran is not approved by anything: staff's page then offers "Approve" for it.
-  How many test pages this touches on the shared database was not counted.
+- **On the shared test database:** migration 0082 has to be applied BEFORE the new code
+  takes requests (migrate, then start the new code; the usual order), not after. The other
+  order has the worse hole: with the new code running first, a page that was declined and then
+  edited is still "pending", and its host's last proof would publish it before the migration
+  has declined it again. With the migration first, the only thing that can go wrong is mild:
+  a page that became ready under the old code after the migration ran is not approved by
+  anything, and staff's page then offers "Approve" for it. A test page that is "pending" and
+  was last declined is declined again by the migration; every other pending page with a
+  passed identity check and a confirmed account becomes public, with no email. How many test
+  pages this touches on the shared database was not counted.
+- **A decline that is not in the admins' record is not put back.** The migration knows a
+  decline only from that record. Two kinds are not in it: a decline made on 6 November 2026
+  between the merge that brought profile decisions (#4) and the one that brought the record
+  (#7, the same day), and a decline a check script made by calling the step directly. Such a
+  page, edited back to waiting, cannot be told from an approved page that was renamed (both
+  carry a decision's date and nothing else), and with both proofs 0082 approves it. There are
+  only test accounts. To look first, on the database it is applied to:
+  `select p.handle from host_profiles p where p.status = 'pending' and p.decided_at is not
+  null and not exists (select 1 from admin_actions a where a.target_user_id = p.user_id and
+  a.action like 'profile %');` and suspend any page in that list that should not be public.
 - Two staff who act against each other on one host in the same seconds (one pressing "The ID
   check was done by someone else", the other "Approve" on the page that the first has just
   suspended) can leave the page approved on a check that is then set aside. Staff press the
