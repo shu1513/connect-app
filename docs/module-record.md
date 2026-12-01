@@ -8795,7 +8795,14 @@ code `authentication_required` was offered for approval and worded as refused. I
 the sheet. `app-membership-check` compares the handed-out client secret with the renewal's own
 at Stripe before it confirms anything.
 
-**Checked.** Type check, lint and unit tests of the website (1,581) and of the app (346); the
+**After CodeRabbit's review.** `recordIntent` also sets `needs_action` when
+`onlyApprovalMissing` is true for the card in use: that covers a "Pay now" whose update cleared
+`last_payment_error` between a try's answer and its being recorded, leaving only the note; an
+error on the intent still wins over the note. In `payNow` and `secretToPay` the reads for the
+offer (`cardInUse`, `cardToApprove`) now come before the final look at the month and its
+deadlines, so that look is again the last thing before a secret is returned.
+
+**Checked.** Type check, lint and unit tests of the website (1,583) and of the app (346); the
 Android bundle builds. `scripts/membership-check.ts` (the approval journey and the refused-card
 journey), `scripts/app-membership-check.ts` (new part 11, one more line in part 9) and
 `scripts/membership-journey-check.ts` (one more line in part 9) passed on the first build, with

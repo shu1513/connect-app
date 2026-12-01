@@ -96,7 +96,7 @@ No change to the database. No new file in the folders the phone bundler reads.
 
 ## How it is checked
 
-- **Unit tests** (website 1,581, app 346, all passing; one slow picture test timed out once
+- **Unit tests** (website 1,583, app 346, all passing; one slow picture test timed out once
   while other work ran on the computer and passed when run alone). New: the app takes a
   month's pay step with the offer (`mobile/src/lib/membership-rules.test.ts`). The rule itself
   has plan 65's tests.
@@ -156,11 +156,24 @@ them; the type checks, the lint and the unit tests pass.
   secret the app was handed with the secret of the month's own payment at Stripe, and stops if
   they differ.
 
+## After CodeRabbit's review (30 November 2026)
+
+Both points taken; each is a few lines. The check scripts were not run again after them.
+
+- **"Refused" in the email after a "Pay now" pressed in the same moment as a try.** If Cory
+  presses "Pay now" in the instant after a try by itself was answered and before it is written
+  down, Stripe forgets its answer and only our note on the payment remembers "approve". The
+  step that writes the failed try down now reads that note too, for the membership's own card.
+  A newer refusal still decides. `membership-check` plays both.
+- **The last look at the month comes after the card's name is read.** Reading "Visa ending
+  3184" from Stripe takes a moment. The look that keeps the secret of a month whose time has
+  run out from being handed out now comes after that reading, as it came last before this plan.
+
 ## What is left
 
-- Run `membership-check` and `app-membership-check` again (changed after the review).
+- Run `membership-check` again (changed after CodeRabbit's review), with `app-membership-check`
+  and `membership-journey-check`, since the pay step itself was touched.
 - Look at it in a browser and on both phones (the list above).
-- CodeRabbit's review.
 - A call's screen in the app has the same small gap as the second point above (plan 65's
   code): after a different card is refused in the sheet, its offer is not asked for anew. Not
   touched here.

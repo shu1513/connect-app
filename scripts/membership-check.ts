@@ -529,6 +529,18 @@ async function main() {
     const recorded = await C.recordIntent(await M(renewal.id), asDeclined, T, new Date());
     month = await M(renewal.id);
     check("answered \"declined\" with the bank's reason \"the cardholder must approve\", the month is marked as waiting for approval too, so the email and the page say so", recorded && month.needsAction && month.try === 2 && month.status === "to_pay", `${recorded} ${month.needsAction} ${month.try}`);
+    // The same step, when "Pay now" changed the payment before the try was written down: Stripe has then forgotten
+    // its answer, and the note on the payment stands in for it. A newer refusal still decides, note or no note.
+    const writtenAs = async (answer: Partial<Stripe.PaymentIntent>) => {
+      await db.update(months).set({ try: 1, needsAction: false }).where(eq(months.id, renewal.id));
+      await C.recordIntent(await M(renewal.id), { ...asDeclined, ...answer } as Stripe.PaymentIntent, T, new Date());
+      return (await M(renewal.id)).needsAction;
+    };
+    const noted = { ...tried.metadata, approveCard: old };
+    const refusedWithNote = await writtenAs({ last_payment_error: { ...asDeclined.last_payment_error!, decline_code: "insufficient_funds" }, metadata: noted });
+    const forgottenWithNote = await writtenAs({ last_payment_error: null, metadata: noted });
+    month = await M(renewal.id);
+    check("with Stripe's answer forgotten, the note for the card in use marks the month as waiting for approval; a newer refusal beside the note does not", !refusedWithNote && forgottenWithNote && month.try === 2 && month.status === "to_pay", `${refusedWithNote} ${forgottenWithNote} ${month.try}`);
     check("opening the page hands out nothing before \"Pay now\" is pressed", (await C.secretToPay({ monthId: renewal.id, memberId: m.member.id })) === null);
     const stranger = await person("stranger");
     const ready = await C.payNow({ monthId: renewal.id, memberId: m.member.id });
