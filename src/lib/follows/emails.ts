@@ -80,6 +80,8 @@ async function standingOf(reader: Reader, followerId: string, hostId: string, ki
     .where(eq(schema.hostProfiles.userId, hostId));
   if (!host || host.closedAt || host.status !== "approved" || host.hidden) return { problem: "the host's page is not open to everyone" };
   if (host.pausedAt) return { problem: "the host is paused" };
+  // A diary email is neither written nor sent while projects are switched off for this host (plans/69, decision 6).
+  if (kind === "post" && !(await projectsOnFor(hostId, reader))) return { problem: "projects are switched off" };
   const [block] = await reader
     .select({ blockerId: schema.blocks.blockerId })
     .from(schema.blocks)
@@ -310,8 +312,6 @@ export async function followEmailProblem(key: string, at: Date, to?: string): Pr
     .innerJoin(schema.projects, eq(schema.projects.id, schema.projectPosts.projectId))
     .where(and(sql`${schema.projectPosts.id}::text = ${about}`, eq(schema.projects.hostId, hostId)));
   if (!post || post.removedAt || post.hiddenAt || post.status !== "running") return "the post is no longer there";
-  // A diary email that was written before the founder switched projects off for this host is not sent (plans/69, decision 6).
-  if (!(await projectsOnFor(hostId))) return "projects are switched off";
   return null;
 }
 

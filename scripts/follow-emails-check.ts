@@ -510,6 +510,18 @@ async function main() {
       const [a, b] = [await post(h.projectId, 50), await post(h.projectId, 51)];
       const both = await together(f.id, [() => E.announcePosts(T0, [a.id]), () => E.announcePosts(T0, [b.id])]);
       check("two posts of one host announced at the same moment: one email", both.reached && both.wrote[0] + both.wrote[1] === 1 && (await mail("diaryf")).length === 2, both);
+
+      // Projects switched off while a post waits for its half hour (plans/69, decision 6): no email is written at all,
+      // so none of the follower's five a day, and not their one diary email about this host, is used up.
+      const quiet = await host("quiet", "Quiet Host");
+      const quietF = await follower("quietf", quiet.id, { posts: true });
+      const during = await switches();
+      await setSwitches({ projects: "off" });
+      const unseen = await post(quiet.projectId, 31);
+      check("while projects are switched off no diary email is written, and the post is marked as dealt with", (await E.announcePosts(T0, [unseen.id])) === 0 && (await mail("quietf")).length === 0 && (await line(quietF.id, quiet.id)).toldPostAt === null && (await marked(unseen.id)));
+      await setSwitches({ projects: during.projects, projectsHosts: during.projectsHosts });
+      const seen = await post(quiet.projectId, 32);
+      check("with projects on again the next post is announced, since nothing was used up", (await E.announcePosts(T0, [seen.id])) === 1 && (await mail("quietf")).length === 1);
     }
 
     // ----------------------------------------------------------------------

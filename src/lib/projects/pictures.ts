@@ -193,12 +193,14 @@ export async function pictureFor(viewer: Viewer, pictureId: string): Promise<{ b
 
   const isHost = viewer?.id === row.hostId;
   const isFounder = Boolean(viewer?.admin);
-  if (!isFounder && !(await projectsOnFor(row.hostId))) return null;
+  const projectsOn = await projectsOnFor(row.hostId);
+  if (!isFounder && !projectsOn) return null;
   let open = false;
   if (picture.suspectedByFounder || row.postRemovedAt) {
     if (!isFounder) return null;
   } else if (picture.state === "shown" && !row.postHiddenAt && row.handle && (await publicProfile(row.handle))) {
-    open = true;
+    // While projects are off for her only the founder comes this far, and that answer is not one a browser may keep.
+    open = projectsOn;
   } else if (!isHost && !isFounder) {
     return null;
   }

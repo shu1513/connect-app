@@ -1470,13 +1470,17 @@ async function main() {
     // (With part two: the host's actions about contributions set her suggested amounts, and the summary page before a contribution reads a project's id.)
     const hostsOwn = ["src/app/host/page.tsx", "src/app/host/project/actions.ts", "src/app/host/project/contribution-actions.ts", "src/app/host/project/page.tsx", "src/app/host/project/posts/[id]/page.tsx", "src/app/host/project/posts/[id]/pictures/route.ts"];
     // (With the home page, plans/36: its "News from your hosts" shows the first picture of a post through `picturesOf`, the reader's own question, which gives only the pictures everyone may see.)
-    const readersOwn = ["src/app/contributions/new/page.tsx", "src/app/h/[handle]/page.tsx", "src/app/h/[handle]/project/diary.tsx", "src/app/page.tsx", "src/app/pictures/[id]/route.ts"];
-    const home = uses.find((file) => file.path === "src/app/page.tsx");
+    // (Since the phone apps, plans/45: the home page and a host's page read through src/lib/home/gather.ts and src/lib/profiles/host-page.ts, so neither page file names this code itself.)
+    // (Since plans/69: the report form asks `publicPost`, the reader's own question, before it is drawn for a post.)
+    const readersOwn = ["src/app/contributions/new/page.tsx", "src/app/h/[handle]/project/diary.tsx", "src/app/pictures/[id]/route.ts", "src/app/report/page.tsx"];
+    // (Since plans/62: a picture sent with a report takes the one place for working on a picture, and nothing else, from this code.)
+    const sharesThePlace = ["src/app/api/report/[reference]/picture/route.ts"];
+    const home = { text: readFileSync("src/lib/home/gather.ts", "utf8") };
     // Every import from that code, whichever quotes it is written with and however it is laid out; and the word "forHost" nowhere on the page at all, which is simpler and stricter than reading the call.
     const taken = home ? [...home.text.matchAll(/import\s+(?:type\s+)?([^;]*?)\s+from\s+["']@\/lib\/projects\/(?:projects|posts|pictures|moderation|picture-steps|queue|child-safety|checks\/[\w-]+)["']/g)].map((m) => m[1].replace(/\s+/g, " ").trim()) : [];
-    check("the home page takes one thing from that code: the reader's question about pictures, never the host's or the founder's", taken.join(" | ") === "{ picturesOf }" && !/forHost/.test(home!.text), home ? taken.join(" | ") : "the home page does not use it");
+    check("the home page takes one thing from that code: the reader's question about pictures, never the host's or the founder's", taken.join(" | ") === "{ picturesOf }" && !/forHost/.test(home.text), taken.join(" | "));
     const foundersOwn = ["src/app/admin/projects/actions.ts", "src/app/admin/projects/page.tsx"];
-    const expected = [...hostsOwn, ...readersOwn, ...foundersOwn];
+    const expected = [...hostsOwn, ...readersOwn, ...foundersOwn, ...sharesThePlace];
     const elsewhere = uses.filter((file) => !expected.includes(file.path)).map((file) => file.path);
     check("only the host's, the reader's and the founder's pages and the two picture addresses reach the code of projects, posts and pictures", elsewhere.length === 0 && uses.length === expected.length, { elsewhere, found: uses.map((file) => file.path) });
 
@@ -1540,7 +1544,8 @@ async function main() {
     const moderation = readFileSync("src/lib/projects/moderation.ts", "utf8");
     check("the code of each of the founder's four decisions about a picture has its line for the record, written with the same database step", (moderation.match(/^    await recordAdminAction\(\{.*\}, tx\);$/gm) ?? []).length === 4);
     const report = readFileSync("src/lib/safety/reports.ts", "utf8");
-    check("the report code blocks for a person and not for a post, in one place", (report.match(/await block\(/g) ?? []).length === 1 && /if \(input\.context !== "post"\) await block\(/.test(report));
+    // (That a report of a post blocks nobody, and a report of a person still does, is checked by what happens, in "Reporting a post" above.)
+    check("the report code blocks in one place", (report.match(/await block\(/g) ?? []).length === 1);
   });
 
   // ------------------------------------------------------------------------

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { readNotice } from "@/lib/notice";
+import { publicPost } from "@/lib/projects/posts";
 import { endedScreenFor } from "@/lib/call-page/ended";
 import { callStopState, reportReasonsFor } from "@/lib/safety/report-form";
 import { REPORT_TEXT_MAX, REPORT_WORDS } from "@/lib/safety/report-words";
@@ -18,6 +19,8 @@ export default async function ReportPage(props: PageProps<"/report">) {
   const context = (["call", "booking", "profile", "post", "message"] as const).find((c) => typeof query[c] === "string");
   if (!context) notFound();
   const contextId = String(query[context]);
+  // A post that cannot be seen cannot be reported: removed, hidden, or with projects switched off for its host (plans/69, decision 6).
+  if (context === "post" && !(await publicPost(contextId))) notFound();
   const notice = readNotice("/report", query);
   // Said only when true: the call really was ended with the button. And "has been ended for both" only once the
   // room is written down as closed; until then, "is being ended" (as in the phone app).

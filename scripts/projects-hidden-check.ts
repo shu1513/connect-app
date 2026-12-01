@@ -18,7 +18,7 @@
  * It needs the app running, started with FOLLOW_EMAILS_ADDRESS set (the "Following" page only
  * has its email choices then), and the Stripe test key (the box after a call and the tip offer
  * are only drawn with it). The founder's own view needs the test admin's second login step
- * (npx tsx scripts/secure-test-admin.ts); without it that part is skipped with a note. It works
+ * (npx tsx scripts/secure-test-admin.ts); without it that part fails. It works
  * on this computer's test database only, changes the founder's projects switch while it runs
  * (so no other check that reads it may run beside it), and removes what it made (people whose
  * email starts "phidden-").
@@ -49,7 +49,7 @@ function check(label: string, ok: boolean, detail: unknown = "") {
 }
 
 type Jar = Map<string, string>;
-type Reply = { status: number; text: string; words: string; location: string; type: string };
+type Reply = { status: number; text: string; words: string; location: string; type: string; cache: string };
 
 const unescape = (text: string) => text.replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#x27;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">");
 /** The page without its scripts: the data the browser part is given is in there a second time. */
@@ -75,7 +75,7 @@ async function send(path: string, options: { json?: unknown; form?: FormData; ja
   const type = response.headers.get("content-type") ?? "";
   // A picture is not read as text.
   const text = type.startsWith("image/") ? "" : await response.text();
-  return { status: response.status, text, words: words(text), location: (response.headers.get("location") ?? "").replace(BASE, ""), type };
+  return { status: response.status, text, words: words(text), location: (response.headers.get("location") ?? "").replace(BASE, ""), type, cache: response.headers.get("cache-control") ?? "" };
 }
 
 /** A form as a page drew it: its buttons and every field a browser would send (hidden ones, ticked boxes, chosen options), in order. */
@@ -262,7 +262,7 @@ async function main() {
       check("and the diary tick on \"Following\", ticked (the app must be started with FOLLOW_EMAILS_ADDRESS set)", Boolean(diaryTick(following, hana)?.fields.some(([name]) => name === "posts")) && following.words.includes("When they write in their diary"), following.text.includes("data-email-choices") ? "" : "the page has no email choices: start the app with FOLLOW_EMAILS_ADDRESS set");
       const results = await page(`/calls/${call}/results`, cory);
       check("her past customer sees the project's box after the call, and no tip offer beside it (the Stripe test key must be set)", results.text.includes("data-project-ask") && !results.text.includes("data-tip-ask"), String(results.status));
-      check("and can open the page that starts a contribution", (await page(newContribution(hana), cory)).status === 200);
+      check("and can open the page that starts a contribution, and the form to report her post", (await page(newContribution(hana), cory)).status === 200 && (await page(`/report?post=${hana.postId}`, cory)).status === 200);
       const hosting = await page("/host", hana);
       check("the host has \"Your project\" in her hosting settings, and her own project page", hosting.words.includes("Your project") && hosting.text.includes('href="/host/project"') && (await page("/host/project", hana)).words.includes(HANA_WORDS) && (await page(`/host/project/posts/${hana.postId}`, hana)).status === 200);
       check("the unsubscribe page names the diary", (await page("/unsubscribe?what=follows&token=x")).words.includes("or writes in their diary"));
@@ -301,7 +301,7 @@ async function main() {
     await allNotFound("a past customer", cory, [...diaryAddresses, newContribution(hana), newContribution(olga)]);
     await walk("the host herself", hana, ["/", "/host", `/h/${hana.handle}`, "/account", "/calls", `/calls/${call}`, `/calls/${call}/results`, "/contacts", "/host/calendar"]);
     await allNotFound("the host herself", hana, [...diaryAddresses, "/host/project", `/host/project?project=${hana.projectId}`, `/host/project/posts/${hana.postId}`, `/pictures/${waiting}`]);
-    check("a post cannot be reported: the report form's own lookup follows the switch, and its page shows nothing of the post", (await publicPost(hana.postId)) === null && !(await page(`/report?post=${hana.postId}`, cory)).text.includes(HANA_WORDS));
+    check("a post cannot be reported: the report form's own lookup follows the switch, and the form for it is \"not found\"", (await publicPost(hana.postId)) === null && (await page(`/report?post=${hana.postId}`, cory)).status === 404);
     {
       const results = await page(`/calls/${call}/results`, cory);
       check("the tip offer after a call is still there, now that no project box stands before it", results.status === 200 && results.text.includes("data-tip-ask") && !results.text.includes("data-project-ask"), String(results.status));
@@ -317,12 +317,13 @@ async function main() {
         check("it still opens, with the switch at \"off\" and her post in its list", /<option[^>]*value="off"[^>]*selected/.test(founder.text) && founder.words.includes(HANA_WORDS), "the switch is not shown as off, or the post is missing");
         check("it still shows the picture that waits for a look, from the picture's own address", Boolean(waitingPart));
         const handed = await page(`/pictures/${waiting}`, admin);
-        check("and that address still hands the picture to the founder's signed-in admin session, and the shown one too", handed.status === 200 && handed.type === "image/jpeg" && (await page(`/pictures/${shown}`, admin)).status === 200, `${handed.status} ${handed.type}`);
+        const shownOne = await page(`/pictures/${shown}`, admin);
+        check("and that address still hands the picture to the founder's signed-in admin session, and the shown one too", handed.status === 200 && handed.type === "image/jpeg" && shownOne.status === 200, `${handed.status} ${handed.type}`);
+        check("neither answer may be kept by the browser: only the founder gets these now", handed.cache === "no-store" && shownOne.cache === "no-store", `${handed.cache} / ${shownOne.cache}`);
         await send("/api/auth/sign-out", { json: {}, jar: admin.jar });
-      } else if (adminSecret && adminPassword) {
-        check("the founder's page opens for the test admin's login", false, `it answered ${founder.status}`);
       } else {
-        console.log("   SKIPPED the founder's own view: the test admin's login is not set up (npx tsx scripts/secure-test-admin.ts).");
+        // Never skipped: without the founder's own view this part proves nothing.
+        check("the founder's page opens for the test admin's login", false, adminSecret && adminPassword ? `it answered ${founder.status}` : "the test admin's second login step is not set up: npx tsx scripts/secure-test-admin.ts");
       }
     }
 

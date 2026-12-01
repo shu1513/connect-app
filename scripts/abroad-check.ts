@@ -33,8 +33,8 @@
  * and that never got written down here. Like the others it needs the test database to itself, and
  * the Stripe test account too: its accounts there are found by their email address, so a run on
  * another database with the same Stripe test key would remove the accounts of a run that is still
- * going here. Projects must be switched on for every host (the founder's switch, "everyone"): the
- * UK host's contribution needs it, and the host is made by the run, so naming hosts is not enough.
+ * going here. The UK host's contribution needs projects switched on for her: unless the founder's
+ * switch is on for everyone, the run names her on it and puts back what it found at the end.
  *
  * Usage: npx tsx scripts/abroad-check.ts
  *        npx tsx scripts/abroad-check.ts --setup-host=<email>
@@ -88,7 +88,10 @@ async function main() {
   const consent = { sellerKind: "private", agreements: (await import("../src/legal/accept")).hostAgreementShown(new Date()) };
   const { HOST_COUNTRIES } = await import("../src/lib/profiles/countries");
   const { startProject, runningProjectOf } = await import("../src/lib/projects/projects");
-  const { projectsOnFor } = await import("../src/lib/safety/switches");
+  const { projectsOnFor, setSwitches, switches } = await import("../src/lib/safety/switches");
+  // The founder's projects switch starts off (plans/69, decision 6). Unless it is on for everyone, the one host with a
+  // contribution here is named on it for this run; what was found is put back at the end.
+  const switchBefore = await switches();
   const C = await import("../src/lib/contributions/charge");
   const pays = schema.contributionPayments;
 
@@ -516,6 +519,7 @@ async function main() {
       // The UK host also has a contribution's share, so that a second kind of share crosses a border once.
       let contributionShare = null as Awaited<ReturnType<typeof takenContribution>> | null;
       if (country === "GB") {
+        if (switchBefore.projects !== "everyone") await setSwitches({ projects: "named", projectsHosts: [...switchBefore.projectsHosts, host.id] });
         const on = await projectsOnFor(host.id);
         check("GB: (the founder's projects switch covers this host, so a contribution can be made)", on, "run this script while projects are switched on");
         if (on) contributionShare = await takenContribution(host, await person("giver"));
@@ -540,6 +544,7 @@ async function main() {
     }
     }
   } finally {
+    await setSwitches({ projects: switchBefore.projects, projectsHosts: switchBefore.projectsHosts }).catch((error) => check("afterwards: the projects switch could be put back", false, String(error)));
     await wipe().then(
       (gone) => gone || check("afterwards: what this run made could be removed", false),
       (error) => check("afterwards: what this run made could be removed", false, String(error)),
