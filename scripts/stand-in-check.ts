@@ -957,7 +957,7 @@ async function main() {
       await P.markSocialNameReady(host.id, extra.id);
       const byHand = await press("/admin/people", [`name="id" value="${extra.id}"`, "The code is there: confirm"], { found: "yes" }, staffJar);
       const withExtra = await rowOf();
-      check("an X account that staff confirm is confirmed and changes nothing else: the page stays hidden, and still says that an automatically confirmed account is missing", noticeOf(byHand.to) === "The account is confirmed and now shown on the host's page." && (await accountsOf(host.id)).some((account) => account.id === extra.id && account.confirmedAt !== null) && (await profileOf(host.id)).status === "pending" && words(withExtra.row).includes("Missing: no Instagram, YouTube or TikTok account is confirmed automatically."), noticeOf(byHand.to));
+      check("an X account that staff confirm is confirmed and changes nothing else: the page stays hidden, and still says that an automatically confirmed account is missing", noticeOf(byHand.to) === "The account is confirmed. It is shown on the host's page whenever that page is public." && (await accountsOf(host.id)).some((account) => account.id === extra.id && account.confirmedAt !== null) && (await profileOf(host.id)).status === "pending" && words(withExtra.row).includes("Missing: no Instagram, YouTube or TikTok account is confirmed automatically."), noticeOf(byHand.to));
       check("staff's page says so above the accounts to check", words(withExtra.html).includes("It never makes a page go live: for that the host needs an Instagram, YouTube or TikTok account that Connect confirmed by itself."));
 
       // Whoever holds an account proves it again automatically (here: she signs in at TikTok), and the page is back with nobody approving it.

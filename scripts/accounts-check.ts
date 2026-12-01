@@ -526,7 +526,8 @@ async function main() {
       const refusedAsLast = (r: PromiseSettledResult<unknown>) => r.status === "rejected" && r.reason instanceof ProfileError && r.reason.message.includes(LAST);
       check("with two confirmed accounts, two removals at the same moment: one goes, one is refused as the last one", both.filter((r) => r.status === "fulfilled").length === 1 && both.filter(refusedAsLast).length === 1 && (await confirmedOf(ana.id)).length === 1, both.map((r) => r.status).join(" "));
 
-      await prove(ana.id, "x", `x2${RUN}`);
+      // (An Instagram account: `prove` writes an account as confirmed by nobody, which the app only ever does for the three networks it can confirm itself.)
+      await prove(ana.id, "instagram", `ig2.${RUN}`);
       const [toReplace] = await confirmedOf(ana.id);
       await profiles.addSocialName(ana.id, toReplace.network, `fresh.${RUN}`.replace(/\./g, toReplace.network === "x" ? "_" : "."));
       check("with two confirmed accounts, one can be given a new name", (await confirmedOf(ana.id)).length === 1 && (await accounts(ana.id)).length === 2);
@@ -1364,6 +1365,21 @@ async function main() {
       check("the account proven first is the heading, also after a later one is added", before === `TikTok @mia.${RUN}`, before);
       check("signing in again with the same account (under a new name) keeps the day it was first proven, and the heading stays with it", (await tiktokDay()) === firstDay.getTime() && (await headingOf()) === `TikTok @mia.new.${RUN}`, await headingOf());
       await profiles.confirmSocialByLogin({ userId: mia.id, network: "tiktok", accountId: `open-other-${RUN}`, username: `other.${RUN}` });
+      // An account a person on staff confirmed, and that she then proves by signing in, counts from the sign-in, not from the
+      // day staff read its bio: it must not take the heading from an account that was proven automatically before it.
+      await freshLimits();
+      const lia = await newHost("gl11");
+      await adultResult(lia);
+      await profiles.addSocialName(lia.id, "tiktok", `lia.${RUN}`);
+      const liaClaim = (await accountsOf(lia.id)).find((a) => a.network === "tiktok")!;
+      await profiles.markSocialNameReady(lia.id, liaClaim.id);
+      await profiles.confirmSocialName({ id: liaClaim.id, nameKey: liaClaim.nameKey, code: liaClaim.code, by: host.id });
+      const byHandDay = (await accountsOf(lia.id)).find((a) => a.network === "tiktok")!.confirmedAt!.getTime();
+      await connectReads(lia.id, `lia-yt-${RUN}`);
+      await profiles.confirmSocialByLogin({ userId: lia.id, network: "tiktok", accountId: `open-lia-${RUN}`, username: `lia.${RUN}`, now: new Date(Date.now() + 60 * 60_000) });
+      const liaTikTok = (await accountsOf(lia.id)).find((a) => a.network === "tiktok")!;
+      const liaShown = await profiles.publicProfile(lia.handle);
+      check("an account staff had confirmed, proven by signing in afterwards, counts from the sign-in: the account proven automatically before it keeps the heading", liaTikTok.confirmedBy === null && liaTikTok.confirmedAt!.getTime() > byHandDay && liaShown?.socials.map((one) => one.label).join() === "YouTube,TikTok", `${liaShown?.socials.map((one) => one.label).join()}`);
       check("a different account on that network gets a new day, and the heading goes to the account that is now the first", (await tiktokDay()) > firstDay.getTime() && (await headingOf()) === `YouTube @mia-yt-${RUN}`, await headingOf());
       const miaPage = await page(mia.handle);
       check("her page lists the others below the heading, each as a confirmed account", miaPage.text.includes(`@other.${RUN}`) && miaPage.text.includes("account confirmed") && new RegExp(`data-host-heading[^>]*>\\s*<a [^>]*>YouTube @mia-yt-${RUN}</a>`).test(miaPage.text));

@@ -956,7 +956,8 @@ opened (decision 25 and open points 2 and 2a now carry them):
   own line says so too.
 - **The heading is an account the page stands on.** The automatically proven accounts come
   before the extras, so an X account that was confirmed first is listed, and is not the
-  heading.
+  heading. An account staff had confirmed that is then proven by signing in counts from the
+  sign-in.
 - **While Connect's own keys for a network are missing,** a host cannot go live on that
   network: its accounts are read by staff then, and are extras. With no key for any of the
   three, nobody can go live.

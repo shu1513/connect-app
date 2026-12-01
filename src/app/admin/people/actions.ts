@@ -182,7 +182,7 @@ export async function decideSocialAction(formData: FormData) {
       await confirmSocialName({ id, nameKey: String(formData.get("nameKey") ?? ""), code: String(formData.get("code") ?? ""), by: admin.id });
       await recordAdminAction({ adminId: admin.id, action: "social account confirmed", targetId: id, detail: String(formData.get("nameKey") ?? "") });
       // (An account a person confirms is an extra: it never makes a page go live, plans/62-stand-in-hosts.md, decision 25.)
-      notice = "The account is confirmed and now shown on the host's page.";
+      notice = "The account is confirmed. It is shown on the host's page whenever that page is public.";
     } else {
       await rejectSocialName({ id, nameKey: String(formData.get("nameKey") ?? ""), code: String(formData.get("code") ?? "") });
       notice = "Not confirmed. The host can try again.";

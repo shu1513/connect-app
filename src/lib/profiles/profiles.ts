@@ -638,14 +638,17 @@ async function activeHost(tx: Tx, userId: string): Promise<void> {
  * Signing in again with the same account keeps the day it was first proven (plans/62-stand-in-hosts.md, decision
  * 28): the account proven first is the page's heading, and a routine sign-in must not hand the heading to another
  * account. "The same account" is the network's own number for it; for an entry proven with a code, which has no
- * number yet, the same name. A different account on that network gets a new day. Called with the profile's lock held.
+ * number yet, the same name. A different account on that network gets a new day. So does an account that a person on
+ * staff had confirmed until now: it is proven automatically from this moment, not from the day staff read its bio,
+ * and must not take the heading from an account that was proven automatically before it. Called with the profile's
+ * lock held.
  */
 async function writeConfirmed(tx: Tx, userId: string, network: "tiktok" | "instagram", confirmed: NonNullable<ReturnType<typeof confirmedEntry>>): Promise<void> {
   const [was] = await tx
-    .select({ confirmedAt: schema.socialAccounts.confirmedAt, nameKey: schema.socialAccounts.nameKey, providerAccountId: schema.socialAccounts.providerAccountId })
+    .select({ confirmedAt: schema.socialAccounts.confirmedAt, confirmedBy: schema.socialAccounts.confirmedBy, nameKey: schema.socialAccounts.nameKey, providerAccountId: schema.socialAccounts.providerAccountId })
     .from(schema.socialAccounts)
     .where(and(eq(schema.socialAccounts.userId, userId), eq(schema.socialAccounts.network, network)));
-  const same = was?.confirmedAt && (was.providerAccountId ? was.providerAccountId === confirmed.providerAccountId : was.nameKey === confirmed.nameKey);
+  const same = was && countsForLive(was) && (was.providerAccountId ? was.providerAccountId === confirmed.providerAccountId : was.nameKey === confirmed.nameKey);
   const entry = same ? { ...confirmed, confirmedAt: was.confirmedAt } : confirmed;
   await tx
     .insert(schema.socialAccounts)

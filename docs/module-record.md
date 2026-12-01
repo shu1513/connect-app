@@ -7980,6 +7980,45 @@ a person confirmed, left waiting; an automatically confirmed account, approved; 
 approved. Unit tests: 104 files, 1,565 tests passed. `npm run typecheck` and `npm run lint` are clean. Nothing in
 `mobile/` was touched in this round.
 
+**Astra's look at the commit with the founder's first decision (30 November 2026).** Five
+points. The builder read each against the code and decided.
+
+Taken, each a line or two:
+
+- *An account staff had confirmed, proven by signing in afterwards, kept the day staff read its
+  bio* (point 2), and so could take the heading from an account that was proven automatically
+  before it. It now counts from the sign-in: the earlier day is kept only when the account was
+  proven automatically already.
+- *The accounts check wrote an X account as confirmed by nobody* (point 3), which the app never
+  does. The fixture now uses an Instagram account.
+- *Staff were told "now shown on the host's page" for a page that may not be public* (point 5).
+  The notice now reads "The account is confirmed. It is shown on the host's page whenever that
+  page is public."
+
+Not taken, with the reason:
+
+- *Send every approved page with no automatically proven account back to waiting, in the
+  migration* (point 1). Nobody is a real host. On the test databases almost every approved
+  page is one a script or the seed wrote straight in, with no account at all: `host@test.local`
+  itself has none. That statement would hide all of them, for every session, and break the
+  checks that use them. It stays under "What is open", for the day real hosts are let in.
+- *Ask for one of the three networks as well as "confirmed by nobody", wherever an account
+  counts* (the other half of point 3). The app cannot write an X account as confirmed by
+  nobody: the one step that confirms an X account always writes who did it. A second
+  condition in four places would guard against the check scripts only.
+- *A YouTube, Instagram or TikTok account that staff confirmed while Connect's key was missing
+  has no way to be checked again once the key is there* (point 4): its line says it does not
+  count, there is no "Check now", and typing the same name again changes nothing. True, and
+  only where Connect has run without its keys, which is the local test set-up; with them,
+  such an account never goes to staff. The host can remove the account and add it again.
+  Written down under "What is open".
+
+Checks after these changes, each "All checks passed.": `accounts-check` (246, one new: an
+account staff had confirmed, then proven by signing in, counts from the sign-in, and the
+account proven automatically before it keeps the heading) and `stand-in-check` (162). Unit
+tests: 104 files, 1,565 tests passed. `npm run typecheck` and `npm run lint` are clean. Nothing
+in `mobile/` was touched.
+
 **What was not tried.** Becoming a host from nothing by hand, in a browser and on the Android
 test phone, with no admin: the scripts do every step through the website's forms and the app's
 own addresses, but nobody looked at a screen, so how the heading looks (a long account name on
@@ -8025,10 +8064,17 @@ the phone app was not run: nothing was added to the three folders its bundler re
   network** (its accounts are read by staff then, and are extras). The local test set-up has
   none of the three, so a test host goes live there only through a check script that pretends
   the network's answer, or through staff's "Approve" on a page the app could not make live.
-- **A page that is live today on nothing but an account staff confirmed stays live.** Nothing
-  takes such a page down; the new rule holds from its next change (its host cannot remove an
-  automatically confirmed account she does not have, and staff's "Take this account off"
-  hides it). Only test accounts.
+- **A page that is live today with no automatically confirmed account stays live.** Nothing
+  takes such a page down, and its host can remove an extra and stay public; only staff's
+  "Take this account off" and "Suspend" hide it. Today these are test pages only (most are
+  written straight into the database with no account at all, the seeded test host among
+  them), which is why the migration leaves them. Before real hosts are let in, look:
+  `select p.handle from host_profiles p where p.status = 'approved' and not exists (select 1
+  from social_accounts s where s.user_id = p.user_id and s.confirmed_at is not null and
+  s.confirmed_by is null);`
+- **An account staff confirmed while Connect's key for its network was missing** does not
+  count, and is not checked again by itself once the key is there: the host removes it and
+  adds it again. Only where Connect has run without its keys.
 - **The email still says "Your Connect page is approved".** It is the email that exists, and
   the founder's own word ("approved by the app"). Say if it should say "is live".
 - **The search boxes still say "@handle"** ("Name, @handle, or Instagram, TikTok, YouTube or X
