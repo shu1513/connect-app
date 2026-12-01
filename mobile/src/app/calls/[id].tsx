@@ -1,12 +1,12 @@
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Alert, AppState, Pressable, StyleSheet, Text, View } from "react-native";
-import type { AppCallPage, AppPayStep } from "../../../../src/lib/app-door/types";
+import type { AppApprove, AppCallPage, AppPayStep } from "../../../../src/lib/app-door/types";
 import { ask } from "@/lib/api";
 import { UNREACHABLE, type Answer } from "@/lib/api-rules";
 import { sameId } from "@/lib/book-rules";
-import { isCallPage, isPayStep } from "@/lib/call-rules";
-import { placeHold, type CardOutcome } from "@/lib/card";
+import { approveOf, isCallPage, isPayStep } from "@/lib/call-rules";
+import { approveHold, placeHold, type CardOutcome } from "@/lib/card";
 import { useWatch } from "@/lib/here";
 import { countdownWords, localTime, startLine } from "@/lib/home-rules";
 import { useOpening } from "@/lib/opening";
@@ -18,6 +18,10 @@ import { type, useColors } from "@/ui/theme";
  * One call's page before the call (plans/45-phone-apps/08-the-calls-page.md): who and when, the
  * countdown to the room, the customer's confirm-and-pay step, and cancelling. Which of the call's
  * two people is reading, and what they are shown, is decided on the server.
+ *
+ * When the server says that the saved card only needs its bank's approval, that is offered in place of the
+ * sheet: which card, one button, and "Use a different card", which shows the sheet as before
+ * (plans/65-approve-with-the-saved-card.md).
  *
  * Paying places a hold in Stripe's own sheet: the money is held, never taken, by it. Whatever
  * the sheet reports, the app then asks the server, which asks Stripe; only the server's answer
@@ -42,7 +46,9 @@ function OneCall({ id }: { id: string }) {
   const [gone, setGone] = useState(false);
   /** What the app has to say about what was just tried, with the state the call's page was in: shown only while it still is. */
   const [said, setSaid] = useState<{ words: string; state: string | null } | null>(null);
-  const [busy, setBusy] = useState<"pay" | "check" | "cancel" | null>(null);
+  const [busy, setBusy] = useState<"pay" | "approve" | "check" | "cancel" | null>(null);
+  /** The server's last answer to "pay" said that the saved card only needs its bank's approval: which card, and the two buttons. */
+  const [approval, setApproval] = useState<AppApprove | null>(null);
   /** Stripe's sheet finished and the server has not yet said the money is held: the screen offers to ask again, without the card being entered twice. */
   const [unchecked, setUnchecked] = useState(false);
   /**
@@ -192,20 +198,43 @@ function OneCall({ id }: { id: string }) {
     else if (wanted) void look(false, true);
   }
 
-  /** Confirm and pay: Stripe's sheet places the hold, and then the server says whether the money is held. */
-  async function pay(words: NonNullable<AppCallPage["pay"]>) {
+  /**
+   * Confirm and pay: Stripe's sheet places the hold, and then the server says whether the money is held.
+   *
+   * `way`: "start" is the page's own button. If the server then says that the saved card only needs its bank's
+   * approval, nothing of Stripe's is shown yet: the screen offers "approve" (the bank's step, with that card) and
+   * "other" (the sheet, as before). Each press asks the server anew, so a step is never used that has gone stale.
+   */
+  async function pay(words: NonNullable<AppCallPage["pay"]>, way: "start" | "approve" | "other" = "start") {
     if (acting.current) return;
     acting.current = true;
     const still = watch();
     newest.current++;
-    setBusy("pay");
+    setBusy(way === "approve" ? "approve" : "pay");
     setSaid(null);
     setUnchecked(false);
+    const offered = approval;
     const step = await ask<AppPayStep | AppCallPage>(`${path}/pay`, { body: {} });
     let outcome: CardOutcome | null = null;
     // The money is held already (the answer is then the page itself), or the sheet is shown.
     const usable = step.ok && isPayStep(step.data);
-    if (step.ok && isPayStep(step.data)) outcome = await placeHold(step.data, id, words.button, still);
+    const offer = step.ok && isPayStep(step.data) ? approveOf(step.data) : null;
+    // What the server offers now is what the screen offers from here on.
+    if (usable) setApproval(offer);
+    if (offer && way === "start") {
+      // The saved card only needs its bank's approval: the choice is put on the screen, and this press is through.
+      acting.current = false;
+      setBusy(null);
+      afterStep(false);
+      return;
+    }
+    if (step.ok && isPayStep(step.data)) {
+      if (way !== "approve") outcome = await placeHold(step.data, id, words.button, still);
+      // Approving is no longer offered (another card was tried meanwhile, say): no sheet comes up unasked.
+      else outcome = offer ? await approveHold(step.data, offer.paymentMethodId, still) : "failed";
+    }
+    // What is said when the bank's own step was closed or did not go through, in place of the sheet's sentences.
+    const approving = way === "approve" ? (offer ?? offered) : null;
     if (outcome === "not_shown") outcome = null;
     if (!still()) {
       // The person has left this page meanwhile: nothing more is asked for them now. When they come back to it,
@@ -219,11 +248,18 @@ function OneCall({ id }: { id: string }) {
       }
       return;
     }
+    // An approval that did not go through: the server is asked anew what it offers. A card its bank refused outright
+    // is no longer offered for approval, and the page's own button is back, which leads to the card sheet. A bank's
+    // step that only failed or was closed is still offered.
+    if (way === "approve" && offer && outcome === "failed") {
+      const again = await ask<AppPayStep | AppCallPage>(`${path}/pay`, { body: {} });
+      if (again.ok && isPayStep(again.data)) setApproval(approveOf(again.data));
+    }
     // Whatever the sheet said, and also when it was not shown: the server is asked where the hold stands.
     const after = await asked("/pay-check");
     if (after?.pay) {
       if (outcome === null) setSaid(!step.ok ? { words: step.message, state: after.state } : !usable && !isCallPage(step.data) ? { words: UNREACHABLE, state: after.state } : null);
-      else setSaid({ words: outcome === "given_up" ? words.givenUp : outcome === "failed" ? words.notHeld : words.notConfirmed, state: after.state });
+      else setSaid({ words: outcome === "given_up" ? (approving?.givenUp ?? words.givenUp) : outcome === "failed" ? (approving?.notApproved ?? words.notHeld) : words.notConfirmed, state: after.state });
     }
     if (outcome === "finished" && (!after || after.pay)) setUnchecked(true);
     if (!step.ok && step.code !== "not_valid" && step.code !== "unreachable" && step.code !== "paused" && step.code !== "not_found") void askOpening();
@@ -320,9 +356,18 @@ function OneCall({ id }: { id: string }) {
           {page.pay.points.map((point, index) => (
             <Sentence key={index} parts={point} lead="• " />
           ))}
+          {/* The saved card only needs its bank's approval: which card, and nothing of it but its brand and last 4 digits. */}
+          {approval ? <Words>{approval.words}</Words> : null}
           {saying ? <Notice>{saying}</Notice> : null}
           {mayCheck ? <Button label={page.pay.checkAgain} busy={busy === "check"} disabled={busy !== null} onPress={() => void checkAgain(page.pay!)} /> : null}
-          <Button label={page.pay.button} kind={mayCheck ? "plain" : "main"} busy={busy === "pay"} disabled={busy !== null} onPress={() => void pay(page.pay!)} />
+          {approval ? (
+            <>
+              <Button label={approval.button} kind={mayCheck ? "plain" : "main"} busy={busy === "approve"} disabled={busy !== null} onPress={() => void pay(page.pay!, "approve")} />
+              <Button label={approval.otherCard} kind="plain" busy={busy === "pay"} disabled={busy !== null} onPress={() => void pay(page.pay!, "other")} />
+            </>
+          ) : (
+            <Button label={page.pay.button} kind={mayCheck ? "plain" : "main"} busy={busy === "pay"} disabled={busy !== null} onPress={() => void pay(page.pay!)} />
+          )}
         </Card>
       ) : saying ? (
         <Notice>{saying}</Notice>

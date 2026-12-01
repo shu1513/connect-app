@@ -10,7 +10,7 @@
  * booking ever had. A membership's cards are remembered in membership_cards: the one in use, and
  * the retired ones until (and after) they are removed. A retired card is never used again.
  */
-import { and, eq, inArray, isNotNull, isNull, lte, sql } from "drizzle-orm";
+import { and, eq, inArray, isNotNull, isNull, lte, ne, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
 import type { MembershipCard } from "@/db/schema";
 import { MoneyError, type Tx } from "@/lib/payments/operations";
@@ -74,6 +74,16 @@ export async function bookingCardSeen(tx: Tx, bookingId: string, paymentMethodId
 }
 
 /**
+ * Whether a booking's clean-up has removed this card at Stripe, or is removing it (`bookingMayRemoveCard` marks it
+ * first, under the card's lock). Asked under that same lock, after `bookingCardSeen`, by every step that is about
+ * to write a card on a booking: a card that is gone is never written down.
+ */
+export async function bookingCardRemoved(tx: Tx, paymentMethodId: string): Promise<boolean> {
+  const [line] = await tx.select({ removedAt: schema.bookingCards.removedAt }).from(schema.bookingCards).where(eq(schema.bookingCards.stripePaymentMethodId, paymentMethodId));
+  return Boolean(line?.removedAt);
+}
+
+/**
  * A card typed in by hand to pay for a call, which Stripe now keeps for the customer
  * (plans/64-a-card-typed-in-again-is-kept.md): it is written down as the booking's card, the place a booking's
  * saved card is written down, so that it is removed like one when the call is over (`removeSavedCards` in
@@ -81,17 +91,33 @@ export async function bookingCardSeen(tx: Tx, bookingId: string, paymentMethodId
  * like every step that learns a booking's card. A card a membership or a contribution has stays theirs: nothing
  * is written down then. (The card saved when the call was asked for is still found through the booking's card
  * set-up at Stripe, and is removed with this one.)
+ *
+ * A customer can pay one call with the saved card of another of their bookings (Stripe lets a customer use any
+ * card it keeps for them). Two bookings then name one card: see `bookingMayRemoveCard`. A card that another
+ * booking's clean-up has already removed, or is removing, is not written down: it is gone.
  */
 export async function keepTypedCardForCall(tx: Tx, callId: string, paymentMethodId: string): Promise<void> {
   const [booking] = await tx.select({ id: schema.bookings.id, stripePaymentMethodId: schema.bookings.stripePaymentMethodId }).from(schema.bookings).where(eq(schema.bookings.callId, callId));
   if (!booking || booking.stripePaymentMethodId === paymentMethodId) return;
   if (!(await bookingCardSeen(tx, booking.id, paymentMethodId))) return;
+  if (await bookingCardRemoved(tx, paymentMethodId)) return;
   await tx.update(schema.bookings).set({ stripePaymentMethodId: paymentMethodId }).where(eq(schema.bookings.id, booking.id));
 }
 
-/** The booking job is about to remove this card at Stripe. False means: leave it, a membership has it. */
+/**
+ * The booking job is about to remove this card at Stripe. False means: leave it. A membership has it; or another
+ * booking still names it as its card (plans/65-approve-with-the-saved-card.md): that booking may still need it
+ * for more time during its call, and its own clean-up removes the card when it is over. Looked at under the
+ * card's lock, which every step that writes a card on a booking takes too.
+ *
+ * A booking whose card step is not finished names its card only at Stripe so far, and is not seen here. If this
+ * clean-up removes the card first, that booking's card step finds it marked as removed and ends the request
+ * (`bookingCardRemoved` in `finishCardStep`), so no booking ever names a card that is gone.
+ */
 export async function bookingMayRemoveCard(tx: Tx, bookingId: string, paymentMethodId: string, now: Date): Promise<boolean> {
   if (!(await bookingCardSeen(tx, bookingId, paymentMethodId))) return false;
+  const [other] = await tx.select({ id: schema.bookings.id }).from(schema.bookings).where(and(eq(schema.bookings.stripePaymentMethodId, paymentMethodId), ne(schema.bookings.id, bookingId))).limit(1);
+  if (other) return false;
   await tx.update(schema.bookingCards).set({ removedAt: now }).where(eq(schema.bookingCards.stripePaymentMethodId, paymentMethodId));
   return true;
 }

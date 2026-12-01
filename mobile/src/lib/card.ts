@@ -11,12 +11,12 @@
  * What the sheet reports is only ever a hint for what to say. Whether the card really was saved
  * is asked of the server afterwards, which asks Stripe.
  */
-import { handleURLCallback, initPaymentSheet, initStripe, PaymentSheet, PaymentSheetError, presentPaymentSheet } from "@stripe/stripe-react-native";
+import { confirmPayment, ConfirmPaymentError, handleURLCallback, initPaymentSheet, initStripe, PaymentSheet, PaymentSheetError, presentPaymentSheet } from "@stripe/stripe-react-native";
 import { useEffect } from "react";
 import { AppState, Linking } from "react-native";
 import type { AppCardStep, AppMembershipPay, AppPayStep } from "../../../src/lib/app-door/types";
 import { requestScreen } from "./book-rules";
-import { callScreen } from "./call-rules";
+import { callScreen, isBankReturn } from "./call-rules";
 import { APP_SCHEME } from "./config";
 import { membershipScreen } from "./membership-rules";
 
@@ -56,6 +56,34 @@ export async function placeHold(step: AppPayStep, callId: string, button: string
  */
 export async function holdMonth(step: AppMembershipPay, button: string, still: () => boolean): Promise<CardOutcome> {
   return sheet({ paymentIntentClientSecret: step.clientSecret }, step, membershipScreen(APP_SCHEME, step.membershipId), button, still);
+}
+
+/**
+ * The saved card only needs its bank's approval (plans/65-approve-with-the-saved-card.md): the hold the server
+ * made is confirmed with the card the server named, and Stripe's kit shows the bank's own step. No card is typed
+ * and no sheet is shown. As with the sheet, what the kit reports is only a hint: the server is asked afterwards.
+ *
+ * A bank may send its customer to its own app or page to approve. On an iPhone the kit then needs the app's own
+ * scheme to give the bank a way back ("<scheme>://safepay", which the kit makes itself); `useCardReturns` hands
+ * that link to the kit, and src/app/+native-intent.ts keeps it from opening a screen. An Android phone finds its
+ * own way back, and the kit does not use the scheme there.
+ */
+export async function approveHold(step: AppPayStep, paymentMethodId: string, still: () => boolean): Promise<CardOutcome> {
+  // One of Stripe's steps at a time, whatever was tapped twice.
+  if (open) return "given_up";
+  open = true;
+  try {
+    if (!inFront(still)) return "not_shown";
+    await initStripe({ publishableKey: step.publishableKey, urlScheme: APP_SCHEME });
+    if (!inFront(still)) return "not_shown";
+    const done = await confirmPayment(step.clientSecret, { paymentMethodType: "Card", paymentMethodData: { paymentMethodId } });
+    if (!done.error) return "finished";
+    return done.error.code === ConfirmPaymentError.Canceled ? "given_up" : "failed";
+  } catch {
+    return "failed";
+  } finally {
+    open = false;
+  }
 }
 
 /** The screen that asked is still the one in front, and the app itself is on the phone's screen (not behind another app, not locked). */
@@ -101,7 +129,8 @@ async function sheet(secret: { setupIntentClientSecret: string } | { paymentInte
 export function useCardReturns(): void {
   useEffect(() => {
     const hand = (url: string | null | undefined) => {
-      if (url?.startsWith(`${APP_SCHEME}://bookings/`) || url?.startsWith(`${APP_SCHEME}://calls/`) || url?.startsWith(`${APP_SCHEME}://memberships/`)) void handleURLCallback(url).catch(() => {});
+      // (And the way back from a bank after "Approve with your bank", which is no screen: plans/65-approve-with-the-saved-card.md.)
+      if (url?.startsWith(`${APP_SCHEME}://bookings/`) || url?.startsWith(`${APP_SCHEME}://calls/`) || url?.startsWith(`${APP_SCHEME}://memberships/`) || isBankReturn(APP_SCHEME, url)) void handleURLCallback(url!).catch(() => {});
     };
     void Linking.getInitialURL()
       .then(hand)

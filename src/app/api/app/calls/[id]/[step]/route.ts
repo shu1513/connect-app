@@ -249,7 +249,8 @@ export async function POST(request: Request, ctx: RouteContext<"/api/app/calls/[
     const started = await startPaymentFor(me, id, new Date());
     if ("refused" in started) return refusalOf(started);
     if ("alreadyHeld" in started) return page();
-    const body: AppPayStep = { clientSecret: started.clientSecret, publishableKey: started.publishableKey, merchant: "Connect" };
+    // With `approve`, the saved card only needs its bank's approval: the app offers that first (plans/65-approve-with-the-saved-card.md).
+    const body: AppPayStep = { clientSecret: started.clientSecret, publishableKey: started.publishableKey, merchant: "Connect", ...(started.approve ? { approve: started.approve } : {}) };
     return answer(body);
   }
 

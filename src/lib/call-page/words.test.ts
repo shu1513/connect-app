@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CALL_WORDS, CARD_KEPT_RULE, cancelledWords, cancelWords, payPoints } from "./words";
+import { approveWords, CALL_WORDS, CARD_KEPT_RULE, cancelledWords, cancelWords, cardName, payPoints } from "./words";
 
 describe("the confirm-and-pay step, where a card is typed in by hand", () => {
   const step = { pricePer15: "$20.00", bookedPrice: "$40.00", billing: "host", cancelRule: "You can cancel for free until the call starts." };
@@ -13,6 +13,26 @@ describe("the confirm-and-pay step, where a card is typed in by hand", () => {
   it("says nothing of it for a booking made under the earlier words, whose typed card is used once", () => {
     expect(JSON.stringify(payPoints(step))).not.toContain("is kept");
     expect(payPoints({ ...step, cardKept: false })).toHaveLength(payPoints({ ...step, cardKept: true }).length - 1);
+  });
+});
+
+describe("approving the hold with the saved card, in place of typing a card again (plans/65-approve-with-the-saved-card.md)", () => {
+  it("names the card by its brand and last 4 digits, and by nothing else", () => {
+    expect(cardName("visa", "4242")).toBe("Visa ending 4242");
+    expect(cardName("amex", "0005")).toBe("American Express ending 0005");
+    expect(cardName("mastercard", "4444")).toBe("Mastercard ending 4444");
+    // A brand Stripe names that this list does not know, or does not name at all.
+    expect(cardName("cartes_bancaires", "1001")).toBe("Card ending 1001");
+    expect(cardName("unknown", "1001")).toBe("Card ending 1001");
+  });
+
+  it("says which card, with one button to approve and the way to the card form", () => {
+    const step = approveWords({ brand: "visa", last4: "3184" });
+    expect(step.words).toBe("Your bank wants you to approve this hold yourself. Your saved card: Visa ending 3184.");
+    expect(step.button).toBe("Approve with your bank");
+    expect(step.otherCard).toBe("Use a different card");
+    expect(step.notApproved).toBe("Your bank did not approve the hold. Please try again, or use a different card.");
+    expect(step.givenUp).toBe("You closed your bank's approval before the hold was placed. Nothing is held.");
   });
 });
 

@@ -14,7 +14,7 @@ import { lockPayment, MayNotActError, MoneyError, OutcomeUnknownError, runMoneyO
 import { CALL_WORDS } from "@/lib/call-page/words";
 import { cardPayment } from "./own";
 import { bookedTotalCents, DEFAULT_FEE_TERMS } from "./pricing";
-import { holdExpiry, payWindow } from "./rules";
+import { APPROVE_NOTE, cardShown, holdExpiry, onlyApprovalMissing, payWindow } from "./rules";
 import { stripe } from "./stripe";
 
 /** Creates the payment record for a paid call (the call's own payment, for the whole booked time), fixing its terms at this moment. */
@@ -192,7 +192,7 @@ export class CardTriedFirstError extends MoneyError {}
  * saved card did not work (which the helper also does, after two minutes, for a try that never got as far as
  * Stripe). Once it is over, no second try ever comes (`tryHoldOnce` in src/lib/booking/jobs.ts).
  */
-async function byHandStepOf(payment: Pick<Payment, "id" | "callId" | "extensionId">): Promise<{ keepsCard: boolean; triedFirst: boolean }> {
+async function byHandStepOf(payment: Pick<Payment, "id" | "callId" | "extensionId">): Promise<{ keepsCard: boolean; triedFirst: boolean; savedCard?: string | null }> {
   if (!payment.callId || payment.extensionId) return { keepsCard: false, triedFirst: false };
   const [booking] = await db
     .select({ cardConsentVersion: schema.bookings.cardConsentVersion, source: schema.bookings.source, card: schema.bookings.stripePaymentMethodId, holdTriedAt: schema.bookings.holdTriedAt, holdFailedAt: schema.bookings.holdFailedAt })
@@ -201,9 +201,9 @@ async function byHandStepOf(payment: Pick<Payment, "id" | "callId" | "extensionI
   if (!booking) return { keepsCard: false, triedFirst: false };
   const keepsCard = cardKeptForTheCall(booking.cardConsentVersion);
   // Only a booking that a customer made has a saved card that is tried by itself.
-  if (!booking.card || !["customer", "now"].includes(booking.source) || booking.holdFailedAt) return { keepsCard, triedFirst: false };
+  if (!booking.card || !["customer", "now"].includes(booking.source) || booking.holdFailedAt) return { keepsCard, triedFirst: false, savedCard: booking.card };
   const tries = await db.select({ status: schema.moneyOperations.status }).from(schema.moneyOperations).where(and(eq(schema.moneyOperations.paymentId, payment.id), eq(schema.moneyOperations.kind, "hold")));
-  return { keepsCard, triedFirst: !booking.holdTriedAt || tries.length === 0 || tries.some((one) => one.status === "started") };
+  return { keepsCard, triedFirst: !booking.holdTriedAt || tries.length === 0 || tries.some((one) => one.status === "started"), savedCard: booking.card };
 }
 
 /**
@@ -216,21 +216,48 @@ async function byHandStepOf(payment: Pick<Payment, "id" | "callId" | "extensionI
  * there, so that more time asked for during the call can be held on it. It is the mark a membership's payment
  * carries. The card is written down as the booking's when the hold is (`applyHeld`), and removed when the call is
  * over. If Stripe cannot be told, this throws and no form is handed out.
+ *
+ * `approve` (plans/65-approve-with-the-saved-card.md): the booking's saved card was tried and the bank only wants
+ * the cardholder to approve. The customer can then approve on this same hold with that same card, in place of
+ * typing a card again; the card form stays one press away. Only its brand and last 4 digits are handed out, as
+ * Stripe gives them. Like the card form, it is only ever handed out once the saved card's own try is over. Nothing
+ * else changes: the hold carries the same mark, and what the bank approves is written down by the same steps.
  */
 export async function startHold(input: {
   payment: Payment;
   call: Call;
   customer: Payer;
   now: Date;
-}): Promise<{ clientSecret: string } | { alreadyHeld: true }> {
+}): Promise<{ clientSecret: string; approve?: { paymentMethodId: string; brand: string; last4: string } } | { alreadyHeld: true }> {
   const found = await holdIntentFor(input);
   if (found.held) return { alreadyHeld: true };
   const step = await byHandStepOf(input.payment);
   if (step.triedFirst) throw new CardTriedFirstError(CALL_WORDS.payCardTriedFirst);
+  // Asked of Stripe now, after the saved card's own try is over, so that it is that try's answer which is read. And
+  // before the hold is changed below: Stripe forgets its answer to the last try when a hold is changed. So the
+  // answer is noted on the hold in that same change (`APPROVE_NOTE`), and is still known at the next request (the
+  // page loaded again, the app's second press). If Stripe cannot be asked, this throws and nothing is handed out.
+  const savedCard = step.savedCard ?? null;
+  const waits = savedCard !== null && onlyApprovalMissing(await stripe().paymentIntents.retrieve(found.intentId), savedCard);
   if (step.keepsCard && !found.keepsCard && WAITS_FOR_CARD.includes(found.status)) {
-    await stripe().paymentIntents.update(found.intentId, { setup_future_usage: "off_session" });
+    await stripe().paymentIntents.update(found.intentId, { setup_future_usage: "off_session", ...(waits ? { metadata: { [APPROVE_NOTE]: savedCard } } : {}) });
   }
-  return { clientSecret: found.clientSecret };
+  const approve = waits ? await cardToApprove(savedCard) : null;
+  return { clientSecret: found.clientSecret, ...(approve ? { approve } : {}) };
+}
+
+/**
+ * The saved card as it is named to its owner: by its brand and last 4 digits, as Stripe gives them. Null for a
+ * card Stripe no longer keeps for the customer, and when Stripe cannot be asked: the card form is then offered, as before.
+ */
+async function cardToApprove(savedCardId: string): Promise<{ paymentMethodId: string; brand: string; last4: string } | null> {
+  try {
+    const shown = cardShown(await stripe().paymentMethods.retrieve(savedCardId));
+    return shown ? { paymentMethodId: savedCardId, ...shown } : null;
+  } catch (error) {
+    console.error(`[payments] could not read the brand and last 4 digits of saved card ${savedCardId}`, error);
+    return null;
+  }
 }
 
 type HoldDetails = {

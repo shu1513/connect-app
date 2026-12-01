@@ -15,7 +15,7 @@ import { config } from "dotenv";
 config({ path: ".env.local", quiet: true });
 
 import { randomUUID } from "node:crypto";
-import { and, eq, inArray, like, or } from "drizzle-orm";
+import { and, eq, gt, inArray, isNull, like, or, sql } from "drizzle-orm";
 import { TERMS_VERSION } from "../src/lib/terms";
 import { requireLocalDatabase } from "./local-only";
 import { refusalWhileDisputed, whileDisputed } from "./stopped-customer";
@@ -41,7 +41,8 @@ async function main() {
   const { reconcileOperations, runPaymentJobs, settleFinishedCalls } = await import("../src/lib/payments/jobs");
   const { collectEarnings } = await import("../src/lib/payments/collect");
   const { capturePayment, refundPayment, releasePayment } = await import("../src/lib/payments/actions");
-  const { startHold, syncHold } = await import("../src/lib/payments/hold");
+  const { startHold, stripeCustomerFor, syncHold } = await import("../src/lib/payments/hold");
+  const { startPaymentFor } = await import("../src/lib/payments/steps");
   const { MoneyError } = await import("../src/lib/payments/operations");
   const { paymentToRefund } = await import("../src/lib/payments/access");
   const { ownPaymentOf, paymentsOfCall } = await import("../src/lib/payments/own");
@@ -56,7 +57,8 @@ async function main() {
   const { ExtendError } = X;
 
   // Each journey gets its own two hours, starting a few hours from now, so calls never get in each other's way.
-  const T0 = Math.ceil(Date.now() / 1000) * 1000 + 3 * HOUR;
+  // (Moved a little further on below, if a call of the shared test host's is in the way.)
+  let T0 = Math.ceil(Date.now() / 1000) * 1000 + 3 * HOUR;
   const slot = (k: number) => new Date(T0 + k * 2 * HOUR);
 
   type Person = { id: string; name: string; email: string };
@@ -107,13 +109,22 @@ async function main() {
   const freeCall = async (host: Person, customer: Person, startsAt: Date, minutes = 15) =>
     (await B.createTestCall({ hostId: host.id, customerId: customer.id, startsAt, endsAt: new Date(startsAt.getTime() + minutes * MINUTE), pricePer15Cents: 0, freeCancelMinutes: 0 })).callId;
   /** An instant call asked for at this moment and accepted 20 seconds later: it starts a minute after that and lasts 15 minutes. */
-  async function instantCall(host: Person, customer: Person, at: Date, price: number, card = "pm_card_visa") {
+  /**
+   * `swapTo`: the booking's saved card is replaced by this one before its hold is tried. For a card that Stripe will
+   * not save without the bank's own step (which a script cannot click), and which the bank wants approved again
+   * whenever it is used without its owner there.
+   */
+  async function instantCall(host: Person, customer: Person, at: Date, price: number, card = "pm_card_visa", swapTo?: string) {
     await N.setAvailableNow({ hostId: host.id, minutes: 60, now: at });
     const { booking } = await B.askNow({ customer, hostId: host.id, lengthMinutes: 15, requestKey: randomUUID(), agreedToCardTerms: true, seen: { pricePer15Cents: price }, now: at });
     if (price > 0) {
       const [fresh] = await db.select().from(schema.bookings).where(eq(schema.bookings.id, booking.id));
       await stripe().setupIntents.confirm(fresh.stripeSetupIntentId!, { payment_method: card, return_url: "https://example.com/return" });
       await B.finishCardStep({ bookingId: booking.id, customerId: customer.id, now: at });
+      if (swapTo) {
+        const kept = await stripe().paymentMethods.attach(swapTo, { customer: await stripeCustomerFor(customer) });
+        await db.update(schema.bookings).set({ stripePaymentMethodId: kept.id }).where(eq(schema.bookings.id, booking.id));
+      }
     }
     const acceptedAt = new Date(at.getTime() + 20 * 1000);
     await db.update(schema.hostCalendars).set({ availableSeenAt: acceptedAt }).where(eq(schema.hostCalendars.userId, host.id));
@@ -134,6 +145,22 @@ async function main() {
   }
 
   const [hana] = await db.select().from(schema.user).where(eq(schema.user.email, "host@test.local"));
+  // The paid host is shared with earlier runs of this script and with other check scripts, whose calls are left as
+  // test data. She cannot be "available now" while a call of hers is under way (plans/61-walk-findings.md), and this
+  // script leaves that rule and those calls alone. Its own times are moved instead, 5 minutes at a time, until none
+  // of her calls that are still open lies over the first 35 minutes of any journey's two hours (the longest a journey
+  // needs her: a call that ends 16 minutes 20 seconds in, 10 more minutes, and her 5-minute break).
+  if (hana) {
+    const open = await db
+      .select({ startsAt: schema.calls.startsAt, endsAt: schema.calls.endsAt })
+      .from(schema.calls)
+      .where(and(or(eq(schema.calls.hostId, hana.id), eq(schema.calls.customerId, hana.id)), isNull(schema.calls.cancelledAt), isNull(schema.calls.safetyEndedAt), isNull(schema.calls.closedAt), gt(schema.calls.endsAt, new Date())));
+    const inTheWay = () => open.some((call) => Array.from({ length: 22 }, (_, k) => slot(k).getTime()).some((from) => call.startsAt.getTime() < from + 35 * MINUTE && call.endsAt.getTime() > from));
+    for (let moved = 0; inTheWay(); moved++) {
+      if (moved >= 24) throw new Error("host@test.local has open test calls over every time this script could use. Mark her leftover test calls closed (closed_at), then run it again.");
+      T0 += 5 * MINUTE;
+    }
+  }
   if (!hana) throw new Error("Run `npm run seed` first.");
   if (!(await refreshPayoutsReady(hana.id))) throw new Error("Set up payouts for host@test.local on the Hosting page first.");
   const [hanaProfileBefore] = await db.select().from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, hana.id));
@@ -529,8 +556,13 @@ async function main() {
       check("while the saved card's try is still to come, no card form is handed out, and the hold is not marked", early instanceof MoneyError && early.message.includes("tried first") && (await intentOf(await own())).setup_future_usage === null, early?.message);
       await db.update(schema.bookings).set({ holdTriedAt: tried.holdTriedAt, holdFailedAt: tried.holdFailedAt }).where(eq(schema.bookings.id, tried.id));
 
+      // (Read before the pay step: it changes the hold, and Stripe then forgets its answer to the last try.)
+      const refusal = (await intentOf(await own())).last_payment_error;
       const form = await startHold({ payment: await own(), call: booked, customer: cust, now: new Date() });
       check("after the try, the card form is handed out, on a hold that tells Stripe to keep the card that pays it", "clientSecret" in form && (await intentOf(await own())).setup_future_usage === "off_session");
+      // A card the bank refused is not a card that only needs approving (plans/65-approve-with-the-saved-card.md).
+      const again9 = await startHold({ payment: await own(), call: booked, customer: cust, now: new Date() });
+      check("the saved card was refused outright, so it is not offered for approval, now or when asked again: only the card form", refusal?.code === "card_declined" && refusal.decline_code !== "authentication_required" && "clientSecret" in form && !("approve" in form) && "clientSecret" in again9 && !("approve" in again9), `${refusal?.code} ${refusal?.decline_code}`);
       await stripe().paymentIntents.confirm((await own()).stripePaymentIntentId!, { payment_method: "pm_card_visa", return_url: "https://example.com/return" });
       await syncHold((await own()).id, new Date());
       check("the money for the call is held on the card that was typed in", (await own()).status === "held");
@@ -567,6 +599,83 @@ async function main() {
       check("a booking made under the earlier wording loses its saved card once the money is held, as its customer was told", (await bookingOf(made5.callId)).stripePaymentMethodId === null);
       check("so more time cannot be added to that call", await refusedWith(ask(made5.callId, old, 5, 80), "was not saved"));
       await releasePayment({ paymentId: (await ownPaymentOf(made5.callId))!.id, note: "Released by the check." });
+    }
+
+    // ----------------------------------------------------------------------
+    console.log("\n9b. The saved card only needs the bank's approval: it is offered for approval, and no card is typed again (plans/65-approve-with-the-saved-card.md)");
+    {
+      // Stripe's test card 4000 0027 6000 3184: the bank wants its owner to approve every payment.
+      const cust = await person("p4b");
+      const { callId, hold } = await instantCall(hana, cust, slot(17), 2000, "pm_card_visa", "pm_card_authenticationRequired");
+      const booked = await callOf(callId);
+      const own = async () => (await ownPaymentOf(callId))!;
+      const tried = await bookingOf(callId);
+      const saved = tried.stripePaymentMethodId!;
+      const after = await intentOf(await own());
+      check("the bank wants the cardholder to approve: nothing is held, and the call waits for the customer", hold === "not_held" && (await own()).status === "awaiting_payment" && tried.holdFailedAt !== null);
+      check(
+        "Stripe left the hold waiting, with that answer and that card written on it",
+        (after.status === "requires_payment_method" && (after.last_payment_error?.code === "authentication_required" || after.last_payment_error?.decline_code === "authentication_required") && after.last_payment_error.payment_method?.id === saved) || (after.status === "requires_action" && after.payment_method === saved),
+        `${after.status} ${after.last_payment_error?.code} ${after.last_payment_error?.decline_code}`,
+      );
+
+      // The order of plans/64 holds for the approval too: nothing is handed out before the saved card's own try is over.
+      await db.update(schema.bookings).set({ holdTriedAt: null, holdFailedAt: null }).where(eq(schema.bookings.id, tried.id));
+      const early = await startPaymentFor(cust, callId, new Date());
+      check("while the saved card's try is still to come, neither the approval nor the card form is handed out", "refused" in early && early.refused.wait === true && !JSON.stringify(early).includes(saved), JSON.stringify(early).slice(0, 120));
+      await db.update(schema.bookings).set({ holdTriedAt: tried.holdTriedAt, holdFailedAt: tried.holdFailedAt }).where(eq(schema.bookings.id, tried.id));
+
+      const step = await startHold({ payment: await own(), call: booked, customer: cust, now: new Date() });
+      const offer = "approve" in step ? step.approve : undefined;
+      check("after the try, the saved card is offered for approval: the booking's own card, by its brand and last 4 digits", offer?.paymentMethodId === saved && offer.brand === "visa" && offer.last4 === "3184" && Object.keys(offer).sort().join() === "brand,last4,paymentMethodId", JSON.stringify(offer));
+      const marked = await intentOf(await own());
+      check("on the same hold, with its secret, and marked so that Stripe keeps the card as before", "clientSecret" in step && step.clientSecret === marked.client_secret && marked.id === after.id && marked.setup_future_usage === "off_session");
+      // Marking the hold made Stripe forget its answer to the try. What it said was noted on the hold in that same change.
+      check("Stripe has forgotten its answer by now, and the hold carries the note that this card waits for approval", !marked.last_payment_error && marked.metadata.approveCard === saved && marked.metadata.paymentId === (await own()).id, `${marked.last_payment_error?.code} ${JSON.stringify(marked.metadata)}`);
+
+      // What the website's address and the app's address both hand out (the one function behind them). It is the
+      // second request for this hold, as when the page is loaded again or the app's second button is pressed.
+      const door = await startPaymentFor(cust, callId, new Date());
+      const said = "approve" in door ? door.approve : undefined;
+      check(
+        "asked again, the website and the app are still handed which card in words, one button to approve, and the way to the card form",
+        "clientSecret" in door && door.clientSecret === marked.client_secret && said?.paymentMethodId === saved && said.words === "Your bank wants you to approve this hold yourself. Your saved card: Visa ending 3184." && said.button === "Approve with your bank" && said.otherCard === "Use a different card",
+        JSON.stringify(said),
+      );
+      check("of the card, nothing but its brand and last 4 digits: no number, no month, no year", !/[0-9]{5,}/.test(JSON.stringify(said).replace(saved, "")) && !JSON.stringify(door).includes("exp_"));
+
+      // The press on "Approve with your bank", as far as a script can go: the same hold is confirmed with the saved
+      // card, the customer being there. Stripe then waits for the bank's own step, which only a person can take.
+      const begun = await stripe().paymentIntents.confirm(marked.id, { payment_method: saved, return_url: "https://example.com/return" });
+      await syncHold((await own()).id, new Date());
+      check("approving is begun on that same hold with the saved card: Stripe waits for the bank's own step, and nothing is held yet", begun.status === "requires_action" && begun.payment_method === saved && (await own()).status === "awaiting_payment", begun.status);
+      const again = await startHold({ payment: await own(), call: booked, customer: cust, now: new Date() });
+      check("left unfinished (the page is loaded again, say), the approval is offered again", "approve" in again && again.approve?.paymentMethodId === saved && again.approve.last4 === "3184");
+
+      // "Use a different card": today's card form, on the same hold, and the card typed in is kept as plans/64 says.
+      await stripe().paymentIntents.confirm(marked.id, { payment_method: "pm_card_visa", return_url: "https://example.com/return" });
+      await syncHold((await own()).id, new Date());
+      const typed = (await intentOf(await own())).payment_method as string;
+      check("with a different card typed in, the money is held on that card, on the same hold", (await own()).status === "held" && (await own()).stripePaymentIntentId === after.id && typed !== saved);
+      check("and that card is written down as the booking's, as before; the saved one stays kept at Stripe until the call is over", (await bookingOf(callId)).stripePaymentMethodId === typed && Boolean((await stripe().paymentMethods.retrieve(saved)).customer));
+      const held = await startPaymentFor(cust, callId, new Date());
+      check("once the money is held, nothing more is offered", "alreadyHeld" in held);
+
+      // One card on two bookings of the same customer: Stripe lets a customer pay a call with any card it keeps for
+      // them, so with the card of another of their bookings too. It is removed only when the last booking is done with it.
+      const second = await instantCall(hana, cust, slot(19), 2000);
+      const other = await bookingOf(second.callId);
+      const othersOwn = other.stripePaymentMethodId!;
+      await db.update(schema.bookings).set({ stripePaymentMethodId: typed }).where(eq(schema.bookings.id, other.id));
+      await runBookingJobs(new Date((await callOf(callId)).endsAt.getTime() + 3 * MINUTE));
+      check("the first call is over: its booking names no card any more, and the card its customer's other booking still names stays at Stripe", (await bookingOf(callId)).stripePaymentMethodId === null && Boolean((await stripe().paymentMethods.retrieve(typed)).customer) && (await bookingOf(second.callId)).stripePaymentMethodId === typed);
+      await runBookingJobs(new Date((await callOf(second.callId)).endsAt.getTime() + 3 * MINUTE));
+      check("once the other call is over too, the card is removed from Stripe, with that booking's own", (await stripe().paymentMethods.retrieve(typed)).customer === null && (await stripe().paymentMethods.retrieve(othersOwn)).customer === null && (await bookingOf(second.callId)).stripePaymentMethodId === null);
+      await releasePayment({ paymentId: (await ownPaymentOf(second.callId))!.id, note: "Released by the check." });
+      // (The card this check swapped in by hand is on no record of the booking any more, so the clean-up cannot know
+      // it. A real saved card is found through the booking's card set-up at Stripe: journey 9 checks that.)
+      await stripe().paymentMethods.detach(saved).catch(() => undefined);
+      await releasePayment({ paymentId: (await own()).id, note: "Released by the check." });
     }
 
     // ----------------------------------------------------------------------
@@ -636,6 +745,9 @@ async function main() {
       await db.delete(schema.bookings).where(inArray(schema.bookings.id, ids));
     }
     // Calls, requests for more time and payments are left as test data, like the other scripts do; the people are kept with them.
+    // This run's calls are marked closed, at their booked end: none of them then looks "under way" to a later run or
+    // to another script (the shared test host cannot be "available now" during a call of hers).
+    await db.update(schema.calls).set({ closedAt: sql`${schema.calls.endsAt}` }).where(and(or(inArray(schema.calls.customerId, people), inArray(schema.calls.hostId, people)), isNull(schema.calls.closedAt)));
     await db.delete(schema.emailOutbox).where(like(schema.emailOutbox.to, `extendcheck-${RUN}-%`));
     await db.delete(schema.identityChecks).where(inArray(schema.identityChecks.userId, people));
     for (const id of made) await db.update(schema.hostProfiles).set({ status: "suspended", hidden: true }).where(eq(schema.hostProfiles.userId, id));

@@ -4,7 +4,7 @@
  * them, and the address the card sheet comes back to. Plain logic with no phone in it, so it can
  * be tested on its own.
  */
-import type { AppCallPage, AppCalls, AppPart, AppPayStep } from "../../../src/lib/app-door/types";
+import type { AppApprove, AppCallPage, AppCalls, AppPart, AppPayStep } from "../../../src/lib/app-door/types";
 import { isId } from "./book-rules";
 
 const isThing = (value: unknown): value is Record<string, unknown> => value !== null && typeof value === "object" && !Array.isArray(value);
@@ -55,6 +55,31 @@ export function isCalls(data: unknown): data is AppCalls {
  */
 export function isPayStep(data: unknown): data is AppPayStep {
   return isThing(data) && isText(data.clientSecret) && /^pi_[A-Za-z0-9]+_secret_[A-Za-z0-9]+$/.test(data.clientSecret) && isText(data.publishableKey) && /^pk_(test|live)_[A-Za-z0-9]+$/.test(data.publishableKey) && isText(data.merchant) && data.merchant.trim() !== "";
+}
+
+/**
+ * The offer that comes with a pay step when the saved card only needs its bank's approval
+ * (plans/65-approve-with-the-saved-card.md): the card as Stripe names it (never a number) and every sentence the
+ * screen needs. Null when there is none, or when it is not whole: the card sheet is then shown, as before.
+ */
+export function approveOf(step: AppPayStep): AppApprove | null {
+  const offer: unknown = step.approve;
+  if (!isThing(offer) || !isText(offer.paymentMethodId) || !/^(pm|card)_[A-Za-z0-9]+$/.test(offer.paymentMethodId)) return null;
+  const sentences = [offer.words, offer.button, offer.otherCard, offer.notApproved, offer.givenUp];
+  if (!sentences.every((one) => isText(one) && one.trim() !== "")) return null;
+  return { paymentMethodId: offer.paymentMethodId, words: offer.words as string, button: offer.button as string, otherCard: offer.otherCard as string, notApproved: offer.notApproved as string, givenUp: offer.givenUp as string };
+}
+
+/**
+ * Whether a link into the app is the way back from a bank after an approval begun without the card sheet
+ * (plans/65-approve-with-the-saved-card.md). Stripe's kit makes that address itself: the app's own scheme and
+ * "safepay", with Stripe's own details after it. It leads to no screen: it is handed to the kit, and the person
+ * stays on the call's page.
+ */
+export function isBankReturn(scheme: string, url: string | null | undefined): boolean {
+  if (typeof url !== "string" || !/^[a-z][a-z0-9+.-]*$/.test(scheme)) return false;
+  const rest = url.startsWith(`${scheme}://safepay`) ? url.slice(`${scheme}://safepay`.length) : null;
+  return rest !== null && (rest === "" || rest.startsWith("?") || rest.startsWith("/") || rest.startsWith("#"));
 }
 
 /** The address of the app's own screen for a call: where the card sheet comes back to after a bank's approval. */

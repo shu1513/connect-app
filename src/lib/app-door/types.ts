@@ -244,8 +244,18 @@ export type AppCallPage = {
   notice: string | null;
 };
 
-/** The answer of POST /api/app/calls/[id]/pay when a card is needed: what Stripe's sheet needs to place the hold. */
-export type AppPayStep = { clientSecret: string; publishableKey: string; merchant: string };
+/**
+ * In place of the card form, when the booking's saved card only waits for the cardholder's own approval at the bank
+ * (plans/65-approve-with-the-saved-card.md): the card to approve with, as Stripe names it (never its number), and
+ * the words. `words` says which card ("Visa ending 4242"); `button` approves; `otherCard` leads to the card form.
+ */
+export type AppApprove = { paymentMethodId: string; words: string; button: string; otherCard: string; notApproved: string; givenUp: string };
+
+/**
+ * The answer of POST /api/app/calls/[id]/pay when a card is needed: what Stripe's sheet needs to place the hold.
+ * With `approve`, the saved card only needs the bank's approval: that is offered first, and the sheet on request.
+ */
+export type AppPayStep = { clientSecret: string; publishableKey: string; merchant: string; approve?: AppApprove };
 
 /** A time people have asked a host for and she has not answered: when, and how many asked. Never who. */
 export type AppAsk = { startsAt: string; endsAt: string; count: number };

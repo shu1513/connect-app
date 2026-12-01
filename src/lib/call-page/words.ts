@@ -56,6 +56,29 @@ export function payPoints(input: {
  */
 export const CARD_KEPT_RULE = "The card you enter here is kept for this call only: if you ask for more time during the call, the price of that time is held on it. The card is removed once the call is over.";
 
+/** The names of the card brands as Stripe gives them, as a person knows them. Any other brand is simply a "Card". */
+const CARD_BRANDS: Record<string, string> = { visa: "Visa", mastercard: "Mastercard", amex: "American Express", discover: "Discover", diners: "Diners Club", jcb: "JCB", unionpay: "UnionPay" };
+
+/** "Visa ending 4242": all that is ever shown of a saved card (plans/65-approve-with-the-saved-card.md). */
+export function cardName(brand: string, last4: string): string {
+  return `${CARD_BRANDS[brand] ?? "Card"} ending ${last4}`;
+}
+
+/**
+ * The step in place of the card form, when the booking's saved card only waits for the cardholder's approval at
+ * the bank (plans/65-approve-with-the-saved-card.md): which card, the one button, the way to the card form, and
+ * what is said when the approval does not go through. One copy for the website and the phone app.
+ */
+export function approveWords(card: { brand: string; last4: string }): { words: string; button: string; otherCard: string; notApproved: string; givenUp: string } {
+  return {
+    words: CALL_WORDS.approveWhat(cardName(card.brand, card.last4)),
+    button: CALL_WORDS.approveButton,
+    otherCard: CALL_WORDS.approveOtherCard,
+    notApproved: CALL_WORDS.approveNotApproved,
+    givenUp: CALL_WORDS.approveGivenUp,
+  };
+}
+
 /** What cancelling right now would mean, said above the button. */
 export function cancelWords(input: { member: boolean; outcome: "free" | "late_charge"; bookedPrice: string | null; frozen?: boolean }): string {
   if (input.member) {
@@ -121,6 +144,13 @@ export const CALL_WORDS = {
   payNotStarted: "Payment could not be started. Please try again.",
   /** No card form yet: the booking's saved card is tried first (plans/64). The website asks again by itself; in the app the button is pressed again. */
   payCardTriedFirst: "Your saved card is being tried first. If it cannot be held, you can enter a card here in a moment.",
+  /** In place of the card form, when the saved card only waits for the cardholder's approval at the bank (plans/65). */
+  approveWhat: (card: string) => `Your bank wants you to approve this hold yourself. Your saved card: ${card}.`,
+  approveButton: "Approve with your bank",
+  approveOtherCard: "Use a different card",
+  approveNotApproved: "Your bank did not approve the hold. Please try again, or use a different card.",
+  /** For the phone app, where the bank's approval can be closed. */
+  approveGivenUp: "You closed your bank's approval before the hold was placed. Nothing is held.",
   payNotChecked: "Could not check the payment. Please try again.",
   payOnlyCustomer: "Only the customer can pay for this call.",
   payFromMembership: "This call is paid from your membership. There is nothing to pay by card.",

@@ -8389,6 +8389,91 @@ looked at a screen: the button was not pressed in a browser or on a phone.
   test accounts from before part 3 are in it, and the shared test data relies on approved
   pages with no accounts, so nothing was changed. **Before the first real host: look for
   approved pages with no automatically confirmed account, and put them back to waiting.**
+## Approve with the saved card, without typing it again (plan 65, 30 November 2026)
+
+**What it is.** The founder's wish of 30 November 2026: "Not having to type the whole card again
+when paying by hand or resuming a membership." When the background try on a booking's saved card
+is answered "the cardholder must approve", the call's confirm-and-pay step now offers to approve
+with that card ("Visa ending 3184", "Approve with your bank", "Use a different card") in place
+of the card form. The plan is `plans/65-approve-with-the-saved-card.md`. Built for a call's
+hold only; memberships are listed there as not built.
+
+**The rule.** `onlyApprovalMissing` in `src/lib/payments/rules.ts`, plain logic. It reads a
+PaymentIntent and the booking's saved card. True when the status is `requires_action` with that
+card on the intent; or the status is `requires_payment_method` and `last_payment_error` names
+that card with the code `authentication_required` or `payment_intent_authentication_failure`,
+or the decline code `authentication_required`; or there is no `last_payment_error` and the
+intent's metadata carries `approveCard` (`APPROVE_NOTE`) with that card's id. An error always
+wins over the note. `cardShown` gives the brand and last 4 digits of a card that is still
+attached to a customer.
+
+**The pay step.** `startHold` in `src/lib/payments/hold.ts` is unchanged up to and including the
+gate of plan 64 (`CardTriedFirstError` while the saved card's try is not over). Then, only when
+the booking has a card written on it (`byHandStepOf` now hands that card back), the intent is
+retrieved and the rule is asked, **before** the update that sets
+`setup_future_usage: "off_session"`: Stripe clears `last_payment_error` on an update. The same
+update writes the note into the metadata, so the next request still knows. `cardToApprove` then
+retrieves the payment method for its brand and last 4 digits; if that fails, it is logged and
+the card form is offered. Nothing about a hold being written down changed: an approved saved
+card comes through `applyHeld` like any card, and `keepTypedCardForCall` does nothing for a card
+that is the booking's already.
+
+**One card, two bookings.** A customer can confirm one booking's hold with the saved card of
+another of their bookings. `bookingMayRemoveCard` in `src/lib/membership/cards.ts` now answers
+false while another booking names the card in `bookings.stripe_payment_method_id`, under the
+card's lock; `removeSavedCards` then clears only its own booking's reference, and the last
+booking's clean-up detaches the card. `keepTypedCardForCall` does not write down a card whose
+line in `booking_cards` is marked removed. After CodeRabbit's review the same guard
+(`bookingCardRemoved`) is in `finishCardStep` in `src/lib/booking/bookings.ts`: a request whose
+card another booking's clean-up has just removed ends at its card step with a card message and
+is not sent. That also covers a booking whose card is so far only on its set-up at Stripe; the
+clean-up does not read other bookings' set-ups. The app now asks "pay" again after a failed
+approval, and the website's `afterNotApproved` moves on when the money is held after all.
+
+**What travels.** `startPaymentFor` in `src/lib/payments/steps.ts` turns `approve` into
+`AppApprove` (`src/lib/app-door/types.ts`): `paymentMethodId` and five sentences from
+`approveWords` in `src/lib/call-page/words.ts` (`cardName` makes "Visa ending 3184"; an unknown
+brand is "Card"). Both addresses pass it on: `src/app/api/calls/[id]/payment/start/route.ts`
+and the "pay" step of `src/app/api/app/calls/[id]/[step]/route.ts`. No card number, month or
+year is ever read or sent.
+
+**The website.** `ApproveStep` in `src/app/calls/[id]/pay-panel.tsx` calls
+`stripe.confirmCardPayment(clientSecret, { payment_method })`, which shows the bank's step, and
+then asks `/payment/sync`, also after an error (the hold may be in place all the same). After
+an error the panel asks `/payment/start` again (`afterNotApproved`): if the server no longer
+offers approval (the card was declined), the card form is shown with the error above it. "Use a
+different card" switches the panel to the card form on the same secret.
+
+**The app.** `approveOf` in `mobile/src/lib/call-rules.ts` checks the offer; an installed copy
+without it ignores the extra field (`isPayStep` does not mind it) and shows the sheet.
+`approveHold` in `mobile/src/lib/card.ts` calls the kit's `confirmPayment` with
+`paymentMethodData.paymentMethodId`. In `mobile/src/app/calls/[id].tsx`, `pay` takes a way:
+"start" (the page's button; with an offer it only puts the choice on the screen), "approve" and
+"other" (the sheet). Every press asks "pay" anew. For the approval the kit is started with
+`urlScheme: APP_SCHEME`, so on an iPhone a bank's own app or page comes back through
+"connect://safepay" (the kit makes that address). `useCardReturns` hands it to
+`handleURLCallback` (`isBankReturn` in `call-rules.ts`), and
+`mobile/src/app/+native-intent.ts` (`redirectSystemPath`) answers null for it, so the router
+opens no screen. The card sheet's own start-up is unchanged.
+
+**Checked.** Type check, lint and unit tests of the website (1,569) and of the app (343).
+`scripts/extend-check.ts` has a new journey 9b (the saved card is swapped for
+`pm_card_authenticationRequired` before the try; it ends with one card on two bookings) and one
+more check in journey 9; `scripts/booking-check.ts` one more in journey 7. The first build was
+run: `extend-check` failed three lines, all from the cleared `last_payment_error`, and
+`booking-check`, `payments-check --payouts`, `app-booking-check` and `app-calls-check` passed.
+After Astra's review (all points taken: the cleared error, the iPhone return address, the card
+on two bookings, the website's refresh after a refusal) they were run again: `booking-check`,
+`payments-check --payouts`, `app-booking-check`, `app-calls-check` and `membership-check`
+passed; `extend-check` stopped at journey 8, because the shared test host had open calls of the
+run before at nearly the same pretend times (plan 61: no "available now" during a call). The
+script now moves its times until none of her open calls is in the way, and marks its own calls
+closed at the end. Journeys 9 and 9b have not run with the fixes yet. The
+bank's own step cannot be clicked by a script: that the money is then held on the saved card,
+and a different card after an unfinished approval, are to be looked at by eye. No migration.
+`docs/for-the-lawyer.md` is unchanged: no words a customer agrees to changed, and no card is
+kept anywhere new.
+
 
 ## Stand-in hosts, part 4: the automatic face check (plan 62, 30 November 2026)
 

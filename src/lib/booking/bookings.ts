@@ -13,7 +13,7 @@ import { whyNoNewPayment } from "@/lib/disputes/paying";
 import { and, asc, desc, eq, gt, inArray, isNull, lt, lte, ne, or, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
 import type { Booking, KeptTime } from "@/db/schema";
-import { bookingCardSeen } from "@/lib/membership/cards";
+import { bookingCardRemoved, bookingCardSeen } from "@/lib/membership/cards";
 import { createPaymentForCall, stripeCustomerFor } from "@/lib/payments/hold";
 import { bookedTotalCents, MIN_CHARGE_CENTS } from "@/lib/payments/pricing";
 import { stripe, stripeConfigured } from "@/lib/payments/stripe";
@@ -899,6 +899,9 @@ export async function finishCardStep(input: { bookingId: string; customerId: str
           .returning()
           .then((rows) => rows[0]);
       if (!mine) return end("that card is saved for a membership, so it cannot be used for a booking; please ask again with another card");
+      // A saved card of another of this customer's bookings, which that booking's clean-up removed a moment ago
+      // (plans/65-approve-with-the-saved-card.md): it can no longer be held, so the request ends here and is not sent.
+      if (await bookingCardRemoved(tx, paymentMethodId)) return end("that card is no longer saved, so it cannot be used for this request; please ask again and enter your card");
       // The card step lasts as long as the customer was told, and no longer: past it the request ends here, in the
       // helper's own words, whether or not the helper has been by. (The card is kept on the row so the helper removes it.)
       if (!cardStepOpen(booking.createdAt, real)) return end("the card was not entered in time");
