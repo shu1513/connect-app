@@ -14,6 +14,11 @@ export const HOME = {
   newsLetters: 280,
   /** How many of the times people asked a host for are shown on the home page; the rest are on the requests page. */
   requestTimesShown: 5,
+  /**
+   * A call is urgent from this many minutes before its booked start (plans/69-home-page-in-order.md, decision 1). The one
+   * number for the card on top of the home page and for the email about new requests, which waits while a call is urgent.
+   */
+  urgentMinutes: 15,
 } as const;
 
 export type CallMoments = { startsAt: Date; endsAt: Date; cancelledAt: Date | null; safetyEndedAt: Date | null };
@@ -24,6 +29,14 @@ export type CallMoments = { startsAt: Date; endsAt: Date; cancelledAt: Date | nu
  */
 export function notOver(call: CallMoments, now: Date): boolean {
   return !call.cancelledAt && !call.safetyEndedAt && call.endsAt.getTime() > now.getTime();
+}
+
+/**
+ * A call is urgent from 15 minutes before its booked start until its booked end, so a call that is under way is urgent
+ * too (plans/69, choice A). Only then is the card of the next call on the home page.
+ */
+export function urgent(call: CallMoments, now: Date): boolean {
+  return notOver(call, now) && call.startsAt.getTime() - now.getTime() <= HOME.urgentMinutes * 60_000;
 }
 
 /** The call the countdown is about: the soonest that is not over. With the same start, the one that ends first. */

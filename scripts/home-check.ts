@@ -1,6 +1,9 @@
 /**
  * Testing tool: the home page and "Past calls" (plans/36), what a host sees on the home page
- * (plans/38) and what the calendar is handed (plans/43), read from the running app the way a browser gets them, against the local database.
+ * (plans/38), what the calendar is handed (plans/43) and the home page in order (plans/69, part 2: the card only
+ * for an urgent call, requests newest first, a person's own requests on the calendar, member time, the rating on
+ * "Past calls", the email about new requests that waits), read from the running app the way a browser gets them,
+ * against the local database.
  *
  * What is real and what is pretended:
  *   real       sign-up and the confirmation link (so each person has a real login), and every
@@ -24,7 +27,7 @@ import { config } from "dotenv";
 config({ path: ".env.local", quiet: true });
 
 import { randomBytes, randomUUID } from "node:crypto";
-import { and, desc, eq, inArray, isNotNull, like, ne, or } from "drizzle-orm";
+import { and, desc, eq, inArray, isNotNull, like, ne, or, sql } from "drizzle-orm";
 import { TERMS_VERSION } from "../src/lib/terms";
 import { requireLocalDatabase } from "./local-only";
 
@@ -160,6 +163,13 @@ async function main() {
     return row;
   }
   const listed = (html: string, callId: string) => html.includes(`data-call="${callId}"`);
+  /** Moves a call, with its 30 minutes, to start so many minutes from now. */
+  async function moveTo(callId: string, startsInMinutes: number) {
+    const startsAt = new Date(Math.floor((Date.now() + startsInMinutes * MINUTE) / 1000) * 1000);
+    await db.update(schema.calls).set({ startsAt, endsAt: new Date(startsAt.getTime() + 30 * MINUTE) }).where(eq(schema.calls.id, callId));
+  }
+  /** Takes a call away again, so that what follows finds the page as it was. */
+  const remove = (callId: string) => db.delete(schema.calls).where(eq(schema.calls.id, callId));
 
   // --- for part 8 (plans/38) ---
   /** The request a call came from, sent to the host and accepted, as a real booking leaves it. */
@@ -194,8 +204,9 @@ async function main() {
     {
       const home = await page("/", cust.jar);
       check("a new person gets the home page, with their first name", home.status === 200 && home.words.includes("Hello, Home"), String(home.status));
-      check("no call: the card says so and offers the search box", home.html.includes('data-next-call="none"') && home.words.includes("Welcome to Connect") && home.html.includes('action="/search"'));
-      check("nothing of what they do not have is shown, and no calendar for someone who never had a call", !home.html.includes("data-calendar") && !home.html.includes("data-followed-hosts") && !home.html.includes("data-diary-news") && !home.html.includes("data-waiting"));
+      const welcome = home.html.match(/<section[^>]*data-welcome[\s\S]*?<\/section>/)?.[0] ?? "";
+      check("nothing yet: the welcome line and the search box, and no card of a call", words(welcome).includes("Welcome to Connect") && welcome.includes('action="/search"') && !home.html.includes("data-next-call"));
+      check("nothing of what they do not have is shown, and no calendar for someone who never had a call", !home.html.includes("data-calendar") && !home.html.includes("data-followed-hosts") && !home.html.includes("data-diary-news") && !home.html.includes("data-requests-to-answer") && !home.html.includes("data-member-time"));
       check("the top bar says Home", /<nav[\s\S]*?>\s*Home\s*<[\s\S]*?<\/nav>/.test(home.html) && !home.words.includes("Your calls"));
       check("their past calls page is empty", (await page("/calls", cust.jar)).words.includes("No past calls yet."));
       const visitor = await page("/");
@@ -204,7 +215,7 @@ async function main() {
     }
 
     // ----------------------------------------------------------------------
-    console.log("\n2. The next call and the countdown");
+    console.log("\n2. The card of the next call, only while that call is urgent (plans/69, decision 1)");
     const anna = await host("anna", `Anna Display ${RUN}`);
     const cancelledSoon = await call({ hostId: anna.id, customerId: cust.id, startsInMinutes: 10, cancelled: true });
     const reported = await call({ hostId: anna.id, customerId: cust.id, startsInMinutes: -5, safetyEnded: true });
@@ -213,16 +224,28 @@ async function main() {
     const threeDays = await call({ hostId: anna.id, customerId: cust.id, startsInMinutes: 3 * 24 * 60 });
     {
       const home = await page("/", cust.jar);
-      check("the card is about the soonest call that is not over", home.html.includes(`data-next-call="${twoHours.id}"`), home.html.match(/data-next-call="[^"]*"/)?.[0] ?? "no card");
-      check("never a cancelled call or one ended with a report, though they are sooner", !home.html.includes(`data-next-call="${cancelledSoon.id}"`) && !home.html.includes(`data-next-call="${reported.id}"`));
-      check("it counts down to the moment the room opens, five minutes before the start", home.html.includes('data-countdown="waiting"') && /You can enter in 1 hour 5[45] minutes/.test(home.words), home.words.match(/You can enter[^.]*/)?.[0] ?? "");
-      check("and does not offer to enter yet", home.html.includes('data-enter="not-open"') && !home.words.includes("Enter the room") && home.words.includes("The room opens 5 minutes before the start."));
+      check("a call two hours away brings no card, and no welcome line either", !home.html.includes("data-next-call") && !home.html.includes("data-welcome"));
+      check("nor does a cancelled call ten minutes away, or one ended with a report that would still be under way", !home.html.includes(cancelledSoon.id) && !home.html.includes(reported.id));
       check("the host is shown by the name on their page, never their account name", home.words.includes(anna.displayName) && !home.words.includes(anna.name));
       check("the list holds the calls that are not over", listed(home.html, twoHours.id) && listed(home.html, threeDays.id));
       check("and none that is cancelled, ended with a report, or over", !listed(home.html, cancelledSoon.id) && !listed(home.html, reported.id) && !listed(home.html, over.id));
       const past = await page("/calls", cust.jar);
       check("past calls hold exactly the others", listed(past.html, cancelledSoon.id) && listed(past.html, reported.id) && listed(past.html, over.id) && !listed(past.html, twoHours.id) && !listed(past.html, threeDays.id));
       check("with what became of each", past.words.includes("Cancelled") && past.words.includes("Finished") && past.words.includes(anna.displayName));
+
+      const near = await call({ hostId: anna.id, customerId: cust.id, startsInMinutes: 16 });
+      check("16 minutes before a call there is no card", !(await page("/", cust.jar)).html.includes("data-next-call"));
+      await moveTo(near.id, 15);
+      const atFifteen = await page("/", cust.jar);
+      check("15 minutes before it the card is there, about that call", atFifteen.html.includes(`data-next-call="${near.id}"`) && count(atFifteen.html, "data-next-call=") === 1 && atFifteen.words.includes("Your call starts soon"), atFifteen.html.match(/data-next-call="[^"]*"/)?.[0] ?? "no card");
+      check("it counts down to the moment the room opens, five minutes before the start, as it did", atFifteen.html.includes('data-countdown="waiting"') && /You can enter in 9:[0-5]\d/.test(atFifteen.words), atFifteen.words.match(/You can enter[^.]*/)?.[0].slice(0, 40) ?? "");
+      check("and does not offer to enter yet", atFifteen.html.includes('data-enter="not-open"') && !atFifteen.words.includes("Enter the room") && atFifteen.words.includes("The room opens 5 minutes before the start."));
+      await moveTo(near.id, -5);
+      const during = await page("/", cust.jar);
+      check("during the call the card stays, with the way in, and says that the call has started", during.html.includes(`data-next-call="${near.id}"`) && during.words.includes("Your call has started") && during.html.includes('data-countdown="open"') && during.html.includes('data-enter="open"'));
+      await moveTo(near.id, -31);
+      check("after its booked end the card is gone", !(await page("/", cust.jar)).html.includes("data-next-call"));
+      await remove(near.id);
     }
 
     // ----------------------------------------------------------------------
@@ -246,8 +269,17 @@ async function main() {
     const hosted = await call({ hostId: hostess.id, customerId: cust.id, startsInMinutes: 300 });
     {
       const hers = await page("/", hostess.jar);
-      check("a host sees the call they host as their next call, with its label", hers.html.includes(`data-next-call="${hosted.id}"`) && hers.words.includes("You host this call"));
+      check("a host with a call five hours away has no card: the call is in her calendar's list, with its label", !hers.html.includes("data-next-call") && listed(hers.html, hosted.id) && hers.words.includes("You host this call"));
       check("and the customer by their account name", hers.words.includes(cust.name));
+      const hostedSoon = await call({ hostId: hostess.id, customerId: cust.id, startsInMinutes: 12 });
+      const cardOf = (html: string) => html.match(/<section[^>]*data-next-call[\s\S]*?<\/section>/)?.[0] ?? "";
+      const soonHers = await page("/", hostess.jar);
+      check("a call she hosts that starts in 12 minutes brings the card, with its label", soonHers.html.includes(`data-next-call="${hostedSoon.id}"`) && words(cardOf(soonHers.html)).includes("You host this call") && words(cardOf(soonHers.html)).includes(cust.name));
+      const bookedSooner = await call({ hostId: anna.id, customerId: hostess.id, startsInMinutes: 8 });
+      const both = await page("/", hostess.jar);
+      check("someone with both, a call she hosts and a call she booked, sees one card: the sooner call", both.html.includes(`data-next-call="${bookedSooner.id}"`) && count(both.html, "data-next-call=") === 1 && words(cardOf(both.html)).includes(anna.displayName) && !words(cardOf(both.html)).includes("You host this call"));
+      await remove(hostedSoon.id);
+      await remove(bookedSooner.id);
       const his = await page("/", cust.jar);
       check("the customer sees the same call in their list, under the host's display name", listed(his.html, hosted.id) && his.words.includes(hostess.displayName));
       check("and no host label on a call they do not host", count(his.html, "data-hosting") === 0);
@@ -409,7 +441,8 @@ async function main() {
         { hostId: bri.id, customerId: pausedMember.id, status: "paused", since: now },
       ]);
 
-      const withRegular = await call({ hostId: bri.id, customerId: regular.id, startsInMinutes: 90 });
+      // Twelve minutes away: urgent, so its card is on the page (plans/69).
+      const withRegular = await call({ hostId: bri.id, customerId: regular.id, startsInMinutes: 12 });
       await requestOf(withRegular, { words: `Advice on my first video ${RUN}` });
       const withFirst = await call({ hostId: bri.id, customerId: first.id, startsInMinutes: 200 });
       await requestOf(withFirst, { words: `Sponsors question ${RUN}` });
@@ -564,6 +597,25 @@ async function main() {
       const requestsPage = await page("/host/requests", bri.jar);
       check("the requests page shows all of them, with its own return field, and the note folded", count(requestsPage.html, "data-request=") === 8 && count(requestsPage.html, 'name="from" value="requests"') === 16 && !requestsPage.html.includes('name="from" value="home"') && requestsPage.html.includes('data-host-note="folded"'), `${count(requestsPage.html, "data-request=")} shown`);
       check("the customer who asked sees no list of requests to answer", !(await page("/", regular.jar)).html.includes("data-request-list"));
+
+      // Newest first (plans/69, choice E). Until here every request was sent in the same instant, which reads as "the sooner call first".
+      {
+        await db.update(schema.bookings).set({ requestedAt: new Date(now.getTime() + 2 * MINUTE) }).where(eq(schema.bookings.id, more[4].id));
+        await db.update(schema.bookings).set({ requestedAt: new Date(now.getTime() + MINUTE) }).where(eq(schema.bookings.id, sameTime[1].id));
+        const shownOn = async (path: string) => {
+          const html = (await page(path, bri.jar)).html;
+          return { html, order: [...html.slice(html.indexOf("data-request-list=")).matchAll(/data-request="([^"]+)"/g)].map((m) => m[1]) };
+        };
+        const home = await shownOn("/");
+        check(`with seven times asked for, the time with the newest request is the first of the ${HOME.requestTimesShown} shown, though it is the latest by date; the time that was fifth is no longer shown`, home.order[0] === more[4].id && home.order.length === HOME.requestTimesShown + 1 && !home.order.includes(more[2].id) && !home.order.includes(more[3].id), home.order.map((id) => id.slice(0, 4)).join());
+        check("one new request moves its whole time up, and inside a time the newest request is first", home.order[1] === sameTime[1].id && home.order[2] === sameTime[0].id);
+        const list = home.html.slice(home.html.indexOf("data-request-list="));
+        check("each with who asked", [asking[0].name, asking[1].name, regular.name].every((name) => words(list).includes(name)));
+        check('under the heading "Requests for you", above the calendar', home.html.includes("data-requests-to-answer") && words(home.html).includes("Requests for you") && home.html.indexOf("data-requests-to-answer") < home.html.indexOf("data-calendar") && home.html.indexOf("data-next-call") < home.html.indexOf("data-requests-to-answer") && home.html.indexOf("data-next-call") >= 0);
+        const all = await shownOn("/host/requests");
+        check("the requests page uses the same order, for all eight", all.order.length === 8 && all.order.slice(0, 3).join() === [more[4].id, sameTime[1].id, sameTime[0].id].join() && all.order.slice(3).join() === [fromRegular.id, more[0].id, more[1].id, more[2].id, more[3].id].join(), all.order.map((id) => id.slice(0, 4)).join());
+        await db.update(schema.bookings).set({ requestedAt: now }).where(inArray(schema.bookings.id, [more[4].id, sameTime[1].id]));
+      }
       // A request that is still waiting although the account was closed, or a block was made (ending it can fail). Its
       // two people may no longer act, so it is not on a list at all, nor in its number, as if it had been ended
       // (plans/45-phone-apps/09a-what-is-built-put-right.md, decision 6). Until that part, this check expected both
@@ -586,6 +638,20 @@ async function main() {
       }
       await db.update(schema.user).set({ closedAt: null }).where(eq(schema.user.id, asking[1].id));
       await db.delete(schema.blocks).where(and(eq(schema.blocks.blockerId, regular.id), eq(schema.blocks.blockedId, bri.id)));
+
+      // Accept and Decline do what they did (the buttons call these two steps).
+      {
+        const { accept, decline } = await import("../src/lib/booking/bookings");
+        const hostHome = async () => (await page("/", bri.jar)).html;
+        await decline({ bookingId: more[0].id, hostId: bri.id, now: new Date() });
+        const afterDecline = await hostHome();
+        check("Decline ends that one request, and the others stay", !afterDecline.includes(`data-request="${more[0].id}"`) && afterDecline.includes(`data-request="${sameTime[0].id}"`) && afterDecline.includes(`data-request="${sameTime[1].id}"`));
+        const accepted = await accept({ bookingId: sameTime[0].id, hostId: bri.id, now: new Date() });
+        calls.push(accepted.callId);
+        const afterAccept = await hostHome();
+        const [other] = await db.select().from(schema.bookings).where(eq(schema.bookings.id, sameTime[1].id));
+        check("Accept books the call, which is on her calendar's list, and ends the other request for that time", listed(afterAccept, accepted.callId) && !afterAccept.includes(`data-request="${sameTime[0].id}"`) && !afterAccept.includes(`data-request="${sameTime[1].id}"`) && other.stage === "passed_over", other.stage);
+      }
 
       // A host whose profile waits for approval again still has hosting to do.
       await db.update(schema.hostProfiles).set({ status: "pending" }).where(eq(schema.hostProfiles.userId, bri.id));
@@ -636,7 +702,9 @@ async function main() {
       check("a refund in part lowers it", hers.text.includes(earnedHalf) && earnedHalf !== formatMoney(4263 - Math.round(4263 * 0.049) - 30), earnedHalf);
       check("a call with nothing charged comes with no figure, only its own words", hers.text.includes("$43.91 held") && count(hers.text, "$43.91") === count(hers.text, "$43.91 held"));
       check("a call she booked comes with what she was charged, never with what its host earned", hers.text.includes("Charged $25.19") && !hers.text.includes(sellersShare), sellersShare);
-      check("the coming call she hosts still has the customer's details", hers.text.includes(`Calendar words ${RUN}`) && count(hers.html, "data-customer-details=") === 1);
+      // Her next call is tomorrow, so there is no card. The call's row keeps the customer's details then (plans/69, choice F4).
+      const plainList = hers.html.match(/<ul[^>]*data-days="plain"[\s\S]*?<\/ul>/)?.[0] ?? "";
+      check("a host with a call tomorrow and no card still sees that customer's details, once, in the calendar's row", !hers.html.includes("data-next-call") && count(hers.html, "data-customer-details=") === 1 && plainList.includes(`data-customer-details="${coming.id}"`) && words(plainList).includes(`Calendar words ${RUN}`));
       // Searched in everything the page hands over, not only in what is drawn before the calendar is laid out.
       check("a finished call is handed over without what its customer wrote, and without their photo", hers.text.includes(pastOnly.id) && !hers.text.includes(`Words of a finished call ${RUN}`) && !hers.text.includes(`Words of the past guest ${RUN}`) && !hers.text.includes(pastGuestsPhoto.id));
 
@@ -653,7 +721,7 @@ async function main() {
        * can be looked at field by field. Null when the page hands the calendar nothing. (In that
        * data, words that begin with a dollar sign are written with two: "$$39.04" is "$39.04".)
        */
-      type Handed = { calls: Array<Record<string, unknown> & { id: string }>; asks: Array<Record<string, unknown>> };
+      type Handed = { calls: Array<Record<string, unknown> & { id: string }>; asks: Array<Record<string, unknown>>; own: Array<Record<string, unknown>> };
       const handedTo = (raw: string): Handed | null => {
         const data = [...raw.matchAll(/self\.__next_f\.push\(\[1,("(?:[^"\\]|\\.)*")\]\)/g)].map((piece) => JSON.parse(piece[1]) as string).join("");
         const from = data.indexOf('{"calls":[');
@@ -696,22 +764,226 @@ async function main() {
       const hisHanded = handedTo(his.text);
       const theirCalls = [paid, halfBack, held, coming].map((c) => callIn(hisHanded, c.id));
       check("the person who asked is handed an empty list of times", hisHanded !== null && hisHanded.asks.length === 0, JSON.stringify(hisHanded?.asks ?? "nothing handed over"));
+      check("and their own two requests, which the host who was asked is not handed", hisHanded?.own.length === 2 && hersHanded?.own.length === 0, JSON.stringify(hisHanded?.own ?? "nothing handed over").slice(0, 200));
       check("and each of their calls, finished or coming, without what it earned, whether its money is open, or anything a host is told about a customer", theirCalls.every((one) => one !== undefined && one.hosting === false && !("earned" in one) && !("moneyOpen" in one) && !("about" in one)), JSON.stringify(theirCalls.map((one) => (one ? Object.keys(one).sort().join() : "missing"))).slice(0, 300));
       check("the customer of those calls is handed the same calls, and nothing a host earned", [paid, halfBack, held, coming].every((c) => his.text.includes(c.id)) && !his.text.includes(earnedPaid) && !his.text.includes(earnedHalf) && !his.text.includes("earned") && !his.text.includes(`Calendar words ${RUN}`));
       check("and never the call their host booked with someone else", !his.text.includes(sheBooked.id));
       const nobody = await page("/", outsider.jar);
-      check("someone else is handed none of them", ![paid, halfBack, held, coming, sheBooked, longAgo].some((c) => nobody.text.includes(c.id)) && !nobody.html.includes("data-calendar"));
+      // (They asked her for a call themselves, so they have a calendar now: with that one request of their own, and no call.)
+      const nobodyHanded = handedTo(nobody.text);
+      check("someone else is handed none of them", ![paid, halfBack, held, coming, sheBooked, longAgo].some((c) => nobody.text.includes(c.id)) && nobodyHanded?.calls.length === 0 && nobodyHanded.own.length === 1 && nobodyHanded.asks.length === 0);
 
       const day = (daysAgo: number) => new Date(Date.now() - daysAgo * DAY).toISOString().slice(0, 10);
       const then = await page(`/?day=${day(30)}`, cal.jar);
       check("asked for a day a month ago, the calendar is handed the calls around that day instead", then.text.includes(longAgo.id) && !then.text.includes(paid.id) && then.status === 200);
-      check("the coming call is still on the page then, in the card of the next call", then.html.includes(`data-next-call="${coming.id}"`));
+      check("the coming call is still handed to the page then, though no card is shown for a call tomorrow", listed(then.html, coming.id) && !then.html.includes("data-next-call"));
       for (const bad of ["2026-02-31", "yesterday", "2026-11-23%27%3B--", ""]) {
         const read = await page(`/?day=${bad}`, cal.jar);
         if (!(read.status === 200 && read.text.includes(paid.id) && !read.text.includes(longAgo.id))) check(`a day that is not a day ("${bad}") is read as today`, false, String(read.status));
       }
       check("a day in the address that is not a real day is read as today", true);
       check("someone else asking for that day is still handed none of her calls", !(await page(`/?day=${day(30)}`, outsider.jar)).text.includes(longAgo.id));
+
+      // ----------------------------------------------------------------------
+      console.log("\n10. Her own requests on the calendar (plans/69, choices F to F3)");
+      {
+        // Ten people have signed up from this one network address by now: the counters are cleared again for the ones that follow.
+        await db.delete(schema.rateLimit);
+        const asked = await host("asked", `Asked Display ${RUN}`);
+        const asker = await signUp("asker");
+        /** A request of the asker's to that host, at some stage. */
+        const ownRequest = async (startsInMinutes: number, more: Partial<typeof schema.bookings.$inferInsert> = {}) => {
+          const startsAt = new Date(Math.floor((Date.now() + startsInMinutes * MINUTE) / 1000) * 1000);
+          const [row] = await db
+            .insert(schema.bookings)
+            .values({ hostId: asked.id, customerId: asker.id, startsAt, endsAt: new Date(startsAt.getTime() + 30 * MINUTE), lengthMinutes: 30, breakMinutes: 5, pricePer15Cents: 0, totalCents: 0, freeCancelMinutes: 0, note: `Asker words ${RUN}`, stage: "waiting", requestKey: randomUUID(), requestedAt: now, respondBy: new Date(Date.now() + DAY), ...more })
+            .returning();
+          return row;
+        };
+        const waits = await ownRequest(2 * 24 * 60);
+        const atCard = await ownRequest(3 * 24 * 60, { stage: "card", requestedAt: null, respondBy: null });
+        const paying = await ownRequest(4 * 24 * 60, { stage: "paying", source: "member", requestedAt: null, respondBy: null });
+        const farOff = await ownRequest(20 * 24 * 60);
+        const ended = await ownRequest(5 * 24 * 60, { stage: "declined", endedAt: new Date(), endedReason: "declined by host" });
+
+        const home = await page("/", asker.jar);
+        const handed = handedTo(home.text);
+        const ownOf = (id: string) => handed?.own.find((one) => one.id === id);
+        check("someone who has nothing but requests of their own gets the calendar, with no call on it, and no welcome line", home.html.includes("data-calendar") && handed?.calls.length === 0 && !home.html.includes("data-welcome") && !home.html.includes("data-next-call"));
+        const one = ownOf(waits.id);
+        check("it is handed her waiting request: the host's name as on her page, the time, how it stands, and nothing else", Boolean(one) && Object.keys(one!).sort().join() === "endsAt,id,name,startsAt,words" && one!.name === asked.displayName && one!.startsAt === waits.startsAt.toISOString() && one!.endsAt === waits.endsAt.toISOString() && one!.words === "waiting for the host's answer", JSON.stringify(one ?? null));
+        check("also one that waits for her card, and a member's booking that waits for its month's payment", ownOf(atCard.id)?.words === "card details needed to send it" && ownOf(paying.id)?.words === "this month's payment is being taken; open it to finish the booking", `${ownOf(atCard.id)?.words} | ${ownOf(paying.id)?.words}`);
+        check("never one that has ended: nothing of it is on the home page", !ownOf(ended.id) && !home.text.includes(ended.id) && handed?.own.length === 4, String(handed?.own.length));
+        check("a request on a day far from the days in view is handed over too, so the calendar can name it under itself with its link", Boolean(ownOf(farOff.id)));
+        const rowOf = (id: string) => home.html.match(new RegExp(`<li[^>]*data-own-ask="${id}"[\\s\\S]*?</li>`))?.[0] ?? "";
+        check('the plain list, shown before the calendar is drawn, holds each of them with its link, where "Finish booking" is', [waits, atCard, paying, farOff].every((b) => rowOf(b.id).includes(`href="/bookings/${b.id}"`)) && words(rowOf(waits.id)).includes(asked.displayName) && words(rowOf(waits.id)).includes("Your request: waiting for the host's answer"), words(rowOf(waits.id)).slice(0, 120));
+        check('the separate list "Your requests" is gone, and the host is never named by her account name', !home.words.includes("Your requests") && !home.text.includes(asked.name));
+        check("the request's page still opens from that link", (await page(`/bookings/${waits.id}`, asker.jar)).status === 200);
+        // Nobody's calendar holds anything of another person.
+        const others = [await page("/", cal.jar), await page("/", guest.jar), await page("/", outsider.jar)];
+        check("nobody else's home page holds any of her requests", others.every((other) => ![waits, atCard, paying, farOff, ended].some((b) => other.text.includes(b.id))) && ![paid, coming].some((c) => home.text.includes(c.id)));
+      }
+
+      // ----------------------------------------------------------------------
+      console.log("\n11. Your member time (plans/69, choice X)");
+      {
+        const club = await host("club", `Club Display ${RUN}`);
+        await goOnline(club.id);
+        const member = await signUp("member");
+        const monthEnds = new Date(Math.floor((Date.now() + 25 * DAY) / 1000) * 1000);
+        const [membership] = await db.insert(schema.memberships).values({ hostId: club.id, customerId: member.id, status: "active", period: 1, since: new Date(Date.now() - 5 * DAY) }).returning({ id: schema.memberships.id });
+        const [agreement] = await db.insert(schema.membershipAgreements).values({ membershipId: membership.id, requestId: randomUUID(), kind: "joined", offerVersion: 1, pricePer15Cents: 750, minutes: 120, firstMonthNumber: 1, at: new Date(Date.now() - 5 * DAY) }).returning({ id: schema.membershipAgreements.id });
+        // A running month of $60.00 at $7.50 per 15 minutes, with $22.50 still free: 45 minutes.
+        const [month] = await db
+          .insert(schema.membershipMonths)
+          .values({ membershipId: membership.id, period: 1, number: 1, agreementId: agreement.id, originKey: `homecheck-${RUN}-month`, pricePer15Cents: 750, includedMinutes: 120, totalCents: 6000, feePercentBps: 0, feeFixedCents: 0, feeForeignCardBps: 0, status: "running", freeCents: 2250, usedCents: 3750, startsAt: new Date(Date.now() - 5 * DAY), endsAt: monthEnds } as typeof schema.membershipMonths.$inferInsert)
+          .returning({ id: schema.membershipMonths.id });
+        await db.update(schema.memberships).set({ currentMonthId: month.id, agreementId: agreement.id }).where(eq(schema.memberships.id, membership.id));
+        const setMonth = (values: Partial<typeof schema.membershipMonths.$inferInsert>) => db.update(schema.membershipMonths).set(values).where(eq(schema.membershipMonths.id, month.id));
+        const asItWas = { status: "running", freeCents: 2250, usedCents: 3750, dispute: "none", endsAt: monthEnds };
+        const memberTime = async (jar: Jar = member.jar) => {
+          const home = await page("/", jar);
+          const section = home.html.match(/<section[^>]*data-member-time[\s\S]*?<\/section>/)?.[0] ?? "";
+          return { home, section, said: words(section) };
+        };
+        const line = new RegExp(`${club.displayName}\\s*: 45 minutes left until\\s*${monthEnds.toISOString().slice(0, 10)}\\s*· Book a time`);
+        const shown = await memberTime();
+        check("a member with 45 minutes left has one line: the host by the name on her page, the minutes, the day the month ends, and the way to her page to book", count(shown.section, "data-member-line=") === 1 && shown.section.includes(`data-member-line="${club.handle}"`) && line.test(shown.said) && shown.section.includes(`href="/h/${club.handle}"`), shown.said.slice(0, 160));
+        check("it is under the calendar's place and has nothing of the host's account", !shown.home.text.includes(club.id) && !shown.home.text.includes(club.name));
+        await setMonth({ status: "held", freeCents: 0, usedCents: 0 });
+        check("a month whose money is only held shows all of its time", (await memberTime()).said.includes("2 hours left until"));
+        await setMonth(asItWas);
+        for (const [blockerId, blockedId, which] of [
+          [member.id, club.id, "the member blocked the host"],
+          [club.id, member.id, "the host blocked the member"],
+        ] as const) {
+          await db.insert(schema.blocks).values({ blockerId, blockedId });
+          check(`across a block (${which}) there is no line`, !(await memberTime()).home.html.includes("data-member-time"));
+          await db.delete(schema.blocks).where(and(eq(schema.blocks.blockerId, blockerId), eq(schema.blocks.blockedId, blockedId)));
+        }
+        await setMonth({ freeCents: 700, usedCents: 5300 });
+        check("with $7.00 left, none of her lengths fits any more: no line", !(await memberTime()).home.html.includes("data-member-time"));
+        await setMonth(asItWas);
+        // Only for a month that can be booked from.
+        await setMonth({ dispute: "open" });
+        const frozen = !(await memberTime()).home.html.includes("data-member-time");
+        await setMonth({ ...asItWas, endsAt: new Date(Date.now() - MINUTE) });
+        const monthOver = !(await memberTime()).home.html.includes("data-member-time");
+        await setMonth(asItWas);
+        await db.update(schema.memberships).set({ status: "paused" }).where(eq(schema.memberships.id, membership.id));
+        const paused = !(await memberTime()).home.html.includes("data-member-time");
+        await db.update(schema.memberships).set({ status: "active" }).where(eq(schema.memberships.id, membership.id));
+        check("no line for a month that cannot be booked from: one with a bank dispute, one that is over, a paused membership", frozen && monthOver && paused, `${frozen} ${monthOver} ${paused}`);
+        check("with all of that put back, the line is there again; nobody else has one", line.test((await memberTime()).said) && !(await memberTime(outsider.jar)).home.html.includes("data-member-time") && !(await memberTime(cal.jar)).home.html.includes("data-member-time"));
+      }
+
+      // ----------------------------------------------------------------------
+      console.log("\n12. The rating is on \"Past calls\", not on the home page (plans/69, decision 5)");
+      {
+        const { rateCall } = await import("../src/lib/ratings/ratings");
+        const rated = await asHost(await signUp("rated"), "rated", `Rated Display ${RUN}`);
+        const rater = await signUp("rater");
+        /** A call of theirs that happened: both were in it from its start to its end, and the room is closed. */
+        const happened = async (startsInMinutes: number, more: { cancelled?: boolean } = {}) => {
+          const row = await call({ hostId: rated.id, customerId: rater.id, startsInMinutes, ...more });
+          await requestOf(row);
+          for (const identity of [rated.id, rater.id]) {
+            const event = (type: string, providerTime: Date) => ({ provider: "livekit", providerEventId: `EV_${randomUUID()}`, callId: row.id, type, roomSessionId: `RM_home_${RUN}`, participantIdentity: identity, participantSessionId: `PA_${row.id.slice(0, 8)}_${identity.slice(-6)}`, providerTime, payload: "{}" });
+            await db.insert(schema.attendanceEvents).values([event("participant_joined", row.startsAt), event("participant_left", row.endsAt)]);
+          }
+          return row;
+        };
+        const both = await happened(-2 * 60);
+        const onlyHost = await happened(-4 * 60);
+        const open = await happened(-6 * 60);
+        const cancelled = await happened(-8 * 60, { cancelled: true });
+        const tooLate = await happened(-8 * 24 * 60);
+        await rateCall({ callId: both.id, raterId: rater.id, stars: 5, now: new Date() });
+        await rateCall({ callId: both.id, raterId: rated.id, stars: 2, now: new Date() });
+        await rateCall({ callId: onlyHost.id, raterId: rated.id, stars: 3, now: new Date() });
+
+        const home = await page("/", rater.jar);
+        check("the home page says nothing about rating, and has no link to a call's results", !home.words.includes("Waiting for your rating") && !home.words.includes("Rate your call") && !/\bRate\b/.test(home.words) && !home.html.includes("/results"));
+        const ratingCell = (html: string, callId: string) => {
+          const row = html.match(new RegExp(`<tr[^>]*data-call="${callId}"[\\s\\S]*?</tr>`))?.[0] ?? "";
+          return { mark: row.match(/data-own-rating="([^"]*)"/)?.[1] ?? "missing", said: words(row.match(/<td[^>]*data-own-rating[\s\S]*?<\/td>/)?.[0] ?? "").trim(), row };
+        };
+        const his = (await page("/calls", rater.jar)).html;
+        check('"Past calls" has the column "Your rating"', words(his).includes("Your rating"));
+        check("a call he rated shows the stars he gave, never the 2 stars the host gave him", ratingCell(his, both.id).mark === "5" && ratingCell(his, both.id).said === "5 stars" && !words(ratingCell(his, both.id).row).includes("2 stars"), ratingCell(his, both.id).said);
+        check('a call he can still rate says "Rate", which leads to the call\'s results', ratingCell(his, open.id).mark === "open" && ratingCell(his, open.id).said === "Rate" && new RegExp(`<td[^>]*data-own-rating[^>]*>\\s*<a[^>]*href="/calls/${open.id}/results"`).test(ratingCell(his, open.id).row));
+        check('a call only the host has rated says "Rate" to him too, and nothing of her 3 stars', ratingCell(his, onlyHost.id).mark === "open" && !words(his).includes("3 stars"));
+        check("a cancelled call, and one whose 7 days are over, show nothing there", ratingCell(his, cancelled.id).mark === "" && ratingCell(his, cancelled.id).said === "" && ratingCell(his, tooLate.id).mark === "" && ratingCell(his, tooLate.id).said === "");
+        const hers = (await page("/calls", rated.jar)).html;
+        check("the host sees her own stars on the same calls, never his 5", ratingCell(hers, both.id).said === "2 stars" && ratingCell(hers, onlyHost.id).said === "3 stars" && ratingCell(hers, open.id).said === "Rate" && !words(hers).includes("5 stars"));
+        await rateCall({ callId: open.id, raterId: rater.id, stars: 1, now: new Date() });
+        check('once rated, "Rate" gives way to what he gave', ratingCell((await page("/calls", rater.jar)).html, open.id).said === "1 star");
+      }
+
+      // ----------------------------------------------------------------------
+      console.log("\n13. The email about a new request waits while a call is near or under way (plans/69, decision 2)");
+      {
+        const { tellHostsAboutNewRequests } = await import("../src/lib/booking/jobs");
+        const sender = await person("sender");
+        const other = await person("othercaller");
+        /** A host with a phone, so the alert that is written with the email can be counted. */
+        const hostWithPhone = async (name: string) => {
+          const made = await host(name, `${name} Display ${RUN}`);
+          await db.insert(schema.appPhones).values({ userId: made.id, sessionId: `homecheck-${RUN}`, address: `ExponentPushToken[homecheck-${RUN}-${name}]`, platform: "ios" });
+          return { ...made, email: `homecheck-${RUN}-${name}@example.test` };
+        };
+        const told = async (who: { id: string; email: string }) => {
+          const [emails] = await db.select({ n: sql<number>`count(*)::int` }).from(schema.emailOutbox).where(and(eq(schema.emailOutbox.to, who.email), like(schema.emailOutbox.subject, "%new call request%")));
+          const [alerts] = await db.select({ n: sql<number>`count(*)::int` }).from(schema.phoneNotices).where(and(eq(schema.phoneNotices.userId, who.id), eq(schema.phoneNotices.kind, "requests_waiting")));
+          return `${emails.n} email, ${alerts.n} alert`;
+        };
+        const untold = async (bookingId: string) => (await db.select().from(schema.bookings).where(eq(schema.bookings.id, bookingId)))[0].hostNotifiedAt === null;
+        const afterEnd = (row: { endsAt: Date }) => new Date(row.endsAt.getTime() + MINUTE);
+
+        // Her call as a host starts in 10 minutes.
+        const busy = await hostWithPhone("busy");
+        const hersSoon = await call({ hostId: busy.id, customerId: other.id, startsInMinutes: 10 });
+        const arrives = await waitingRequest(busy.id, sender.id, 2 * 24 * 60, "");
+        await tellHostsAboutNewRequests(new Date(), busy.id);
+        check("a request that arrives 10 minutes before her call brings no email and no phone alert, and stays \"not yet told\"", (await told(busy)) === "0 email, 0 alert" && (await untold(arrives.id)), await told(busy));
+        await tellHostsAboutNewRequests(new Date(hersSoon.startsAt.getTime() + 10 * MINUTE), busy.id);
+        check("nor during the call", (await told(busy)) === "0 email, 0 alert" && (await untold(arrives.id)), await told(busy));
+        await tellHostsAboutNewRequests(afterEnd(hersSoon), busy.id);
+        await tellHostsAboutNewRequests(new Date(afterEnd(hersSoon).getTime() + MINUTE), busy.id);
+        check("after the call's end one email goes out, with one alert, as the request still waits; and no second one", (await told(busy)) === "1 email, 1 alert" && !(await untold(arrives.id)), await told(busy));
+
+        // Answered, or run out, in the meantime.
+        const answers = await hostWithPhone("answers");
+        const theirCall = await call({ hostId: answers.id, customerId: other.id, startsInMinutes: 10 });
+        const declined = await waitingRequest(answers.id, sender.id, 2 * 24 * 60, "");
+        const ranOut = await waitingRequest(answers.id, other.id, 3 * 24 * 60, "");
+        await tellHostsAboutNewRequests(new Date(), answers.id);
+        await db.update(schema.bookings).set({ stage: "declined", endedAt: new Date(), endedReason: "declined by host" }).where(eq(schema.bookings.id, declined.id));
+        await db.update(schema.bookings).set({ stage: "ran_out", endedAt: new Date() }).where(eq(schema.bookings.id, ranOut.id));
+        await tellHostsAboutNewRequests(afterEnd(theirCall), answers.id);
+        check("none goes out after the call when the request was answered or ran out meanwhile", (await told(answers)) === "0 email, 0 alert", await told(answers));
+
+        // She is the customer of the call that is near.
+        const booker = await hostWithPhone("booker");
+        const sheBooked = await call({ hostId: anna.id, customerId: booker.id, startsInMinutes: 10 });
+        const toBooker = await waitingRequest(booker.id, sender.id, 2 * 24 * 60, "");
+        await tellHostsAboutNewRequests(new Date(), booker.id);
+        const waited = (await told(booker)) === "0 email, 0 alert" && (await untold(toBooker.id));
+        await tellHostsAboutNewRequests(afterEnd(sheBooked), booker.id);
+        check("the same when she is the customer of that call: nothing before its end, one email after it", waited && (await told(booker)) === "1 email, 1 alert", `${waited} ${await told(booker)}`);
+
+        // No call near: a call 16 minutes away is not near, and a cancelled one 10 minutes away does not count.
+        const free = await hostWithPhone("free");
+        await call({ hostId: free.id, customerId: other.id, startsInMinutes: 16 });
+        await call({ hostId: free.id, customerId: other.id, startsInMinutes: 10, cancelled: true });
+        await waitingRequest(free.id, sender.id, 2 * 24 * 60, "");
+        await tellHostsAboutNewRequests(new Date(), free.id);
+        check("with no call near (one 16 minutes away, and a cancelled one), the email goes out at once, as before", (await told(free)) === "1 email, 1 alert", await told(free));
+        const idle = await hostWithPhone("idle");
+        await waitingRequest(idle.id, sender.id, 2 * 24 * 60, "");
+        await tellHostsAboutNewRequests(new Date(), idle.id);
+        check("and for a host with no call at all", (await told(idle)) === "1 email, 1 alert", await told(idle));
+      }
     }
   } finally {
     await setSwitches({ projects: switchBefore.projects, projectsHosts: switchBefore.projectsHosts }).catch((error) => check("afterwards: the projects switch could be put back", false, String(error)));
@@ -719,8 +991,15 @@ async function main() {
     const callIds = calls.length ? calls : [randomUUID()];
     // Part 8: what hangs on the calls and the people.
     await db.delete(schema.attendanceEvents).where(inArray(schema.attendanceEvents.callId, callIds));
+    await db.delete(schema.ratings).where(inArray(schema.ratings.callId, callIds));
+    await db.delete(schema.busyEntries).where(inArray(schema.busyEntries.userId, ids));
     await db.delete(schema.bookings).where(or(inArray(schema.bookings.hostId, ids), inArray(schema.bookings.customerId, ids)));
     await db.delete(schema.hostNotes).where(or(inArray(schema.hostNotes.hostId, ids), inArray(schema.hostNotes.customerId, ids)));
+    const membershipIds = (await db.select({ id: schema.memberships.id }).from(schema.memberships).where(or(inArray(schema.memberships.hostId, ids), inArray(schema.memberships.customerId, ids)))).map((m) => m.id);
+    if (membershipIds.length) {
+      await db.delete(schema.membershipMonths).where(inArray(schema.membershipMonths.membershipId, membershipIds));
+      await db.delete(schema.membershipAgreements).where(inArray(schema.membershipAgreements.membershipId, membershipIds));
+    }
     await db.delete(schema.memberships).where(or(inArray(schema.memberships.hostId, ids), inArray(schema.memberships.customerId, ids)));
     await db.delete(schema.identityChecks).where(inArray(schema.identityChecks.userId, ids));
     await db.delete(schema.hostPhotos).where(inArray(schema.hostPhotos.userId, ids));

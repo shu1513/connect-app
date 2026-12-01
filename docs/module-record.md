@@ -8979,3 +8979,93 @@ Stripe's test area; the first from a throwaway copy that accepts the private dat
 **Left for the founder.** Press Off once on `/admin/projects` on the live site, and on the
 shared test database, where a switch is already saved. `docs/for-the-lawyer.md` has one new
 section (37): the agreements still describe projects.
+
+## The home page in order, rating on "Past calls", the email that waits (plan 69, part 2, 1 December 2026)
+
+**What it is.** The founder's decisions 1, 2, 5 and 7 of `plans/69-home-page-in-order.md`: one
+order on the home page for everyone, the email about a new request that waits while a call is
+near, the rating moved to "Past calls", and one line for a member's unused time. No database
+change. The website only; the phone apps' screens follow in part 5.
+
+**The one number.** `HOME.urgentMinutes` (15) and `urgent(call, now)` in `src/lib/home/rules.ts`:
+a call is urgent from 15 minutes before its booked start until its booked end. The home page's
+card and the email job both ask it (the job says the same to the database).
+
+**The home page** (`src/app/page.tsx`), from top to bottom: the greeting and the hosting
+shortcuts; the card of the next call, only while that call is urgent ("Your call starts soon",
+and "Your call has started" once its start has passed); "Requests for you"; the calendar; "Your
+member time"; hosts you follow; news (only where projects are on); suggested hosts. Gone: the
+card that was always there, "Waiting for your rating" and the list "Your requests". Someone with
+no call coming, no request either way and nobody followed still gets the welcome line and the
+search box (choice C).
+
+- *Requests, newest first.* `byTime` in `src/lib/booking/waiting-list.ts` is the one place that
+  orders them: the time whose latest request is the newest comes first, and inside a time the
+  newest request. The home page, `/host/requests` and the phone's requests address all go
+  through it; the phone's home (`src/lib/app-door/home.ts`) used to pick its five times by
+  itself, soonest first, and now takes them from there too.
+- *Her own requests on the calendar.* `gatherHome` hands over the requests she sent that are
+  still alive (waiting for the host, for her card, or for a member's month's payment) as
+  `ownAsks`: the id, the host's name as on her page, the time, and how it stands in words.
+  `CallsCalendar` draws each as a dashed block, "Asked: Maria"; a tap shows how it stands and
+  the link to `/bookings/<id>`. They are also in the List view and in the plain list shown
+  before the calendar is drawn, and one on a day that is not in view is named in a line under
+  the calendar with its link. The calendar is drawn for someone who has nothing but such a
+  request.
+- *The next call's details.* The calendar is told which call is next only while the card is
+  shown, so without the card that call's row keeps the customer's details (choice F4).
+- *Member time.* `memberTimeOf` in `src/lib/home/gather.ts`: one line for each host where
+  `memberBookingView` gives a month, there is no block either way, and at least one of her
+  lengths still fits. "Emma: 45 minutes left until Dec 14, 2026 · Book a time", to her page.
+
+**"Past calls"** (`src/app/calls/page.tsx`) has the column "Your rating": the stars this person
+gave, or "Rate" (a link to the call's results) while it can still be rated, or nothing.
+`ownRatingsOf` in `src/lib/ratings/ratings.ts` reads only this person's own ratings, and looks
+at the record only of calls from the last seven days that are not yet rated.
+
+**The email that waits** (`tellHostsAboutNewRequests` in `src/lib/booking/jobs.ts`): a host who
+has a call, as host or as customer, that starts within 15 minutes or is under way is passed over
+on that run. Nothing is stored: her requests stay "not yet told", and the first run after the
+call tells her if one still waits. The alert for her phones is written in the same step, so it
+waits too. The function is now exported, with a host's id as a second argument, for the check.
+
+**What the phone apps get.** Nothing new reaches a phone except the order of requests. The
+gathering still reads the calls to rate and the whole list of requests for the app's home,
+which shows them until part 5. Two plain files the phone bundles were touched (`rules.ts`, and
+a type in `calendar.ts`); neither imports anything.
+
+**The builder's small choices** (the founder can change any): the card's two headings; the
+welcome line is also left out for a host who has requests waiting, so nothing stands above
+"Requests for you"; the words "Your request: …" in a request's row and "Your requests on other
+days:" under the calendar; stars are written as words ("5 stars").
+
+**Left as it is, for part 5:** the phone's home says "And 2 more, for later times" under its
+short list of requests, which no longer fits an order by newest; the phone's own home screen
+still has its card, "Waiting for your rating" and "Your requests".
+
+**For the lawyer.** Nothing new in this part: no new information is kept, shown to anyone new,
+or charged.
+
+**The check scripts.** `scripts/home-check.ts`, extended: the card at 16 and 15 minutes, during
+the call and after its end, for a hosted and a booked call and for someone with both; requests
+newest first on both pages, with Accept and Decline; her own requests (waiting, at the card
+step, a member's that waits for its payment, never an ended one) in what the calendar is handed
+and in the plain list; the details in the row when there is no card; the member-time line and
+each case without one; the rating column; the email in six cases. Changed:
+`scripts/journey-check.ts` (the rating reminder on the home page became "Rate" on "Past calls",
+and a call days away has no card), `scripts/app-requests-check.ts` (expects newest first, with
+request times set so that the order differs from both "soonest" and "latest"), and
+`scripts/app-home-check.ts` (one new check: with six times asked for, the five sent to the
+phone are the newest). New unit tests: `urgent` (`src/lib/home/rules.test.ts`) and the order
+(`src/lib/booking/waiting-list.test.ts`).
+
+**Checked** (private database `influencer_app_p69`, the app on port 3269): type check, lint,
+unit tests (1,590). `home-check` 170 of 170, `journey-check` 52 (its paid part skips itself
+without the seeded test host), `app-home-check` 94, `app-requests-check` 80, and
+`app-notices-check` 91 (it runs the email job); the three phone checks and the journey check
+from throwaway copies (the private database's name, the port). The phone app's own lint, type
+check and tests (347), and `npx expo export` for iPhone and Android. A look in a hidden Chrome
+at one person who is host and customer, wide and phone-sized, 14 points: the order of the page,
+the card counting down, her own request as a dashed block, its row and link on a tap, the line
+for a request on another day, the List view, the member line. Not run: `booking-check`, which
+needs the seeded test host with Stripe payouts, and the private database has none.

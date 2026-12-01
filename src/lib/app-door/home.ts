@@ -9,6 +9,7 @@
 import "server-only";
 import type { ListedCall } from "@/components/call-row";
 import { keptTimeOver } from "@/lib/booking/kept-times";
+import { byTime } from "@/lib/booking/waiting-list";
 import { roomOpensAt } from "@/lib/calls";
 import { FOLLOW } from "@/lib/follows/rules";
 import { CALENDAR } from "@/lib/home/calendar";
@@ -60,9 +61,9 @@ async function requestWordsFor(booking: { source: string; stage: string; endedRe
 export async function homeFor(person: { id: string; name: string; paused: boolean }, dayAsked: unknown, switches: AppSwitches): Promise<AppHome> {
   // Never the diary: projects are not in the apps, and nothing of one is read for them.
   const home = await gatherHome(person, dayAsked, { diary: false });
-  // The times asked for, soonest first, each with the people who asked for it; the first few times are listed.
-  const starts = [...new Set(home.toAnswer.map(({ booking }) => booking.startsAt.toISOString()))];
-  const listedStarts = new Set(starts.slice(0, HOME.requestTimesShown));
+  // The times asked for, newest first, each with the people who asked for it; the first few times are listed. The
+  // order is the website's own, from the one function that groups them (plans/69, choice E).
+  const times = byTime(home.toAnswer);
   return {
     serverNow: home.drawn.toISOString(),
     firstName: person.name.trim().split(/\s+/)[0] ?? "",
@@ -79,9 +80,10 @@ export async function homeFor(person: { id: string; name: string; paused: boolea
     },
     toAnswer: {
       count: home.toAnswer.length,
-      times: starts.length,
-      shown: home.toAnswer
-        .filter(({ booking }) => listedStarts.has(booking.startsAt.toISOString()))
+      times: times.length,
+      shown: times
+        .slice(0, HOME.requestTimesShown)
+        .flatMap(([, rows]) => rows)
         .map(({ booking, customerName }) => ({
           id: booking.id,
           startsAt: booking.startsAt.toISOString(),

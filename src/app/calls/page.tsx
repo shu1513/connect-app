@@ -5,6 +5,7 @@ import { SitePage } from "@/components/site-page";
 import { warm } from "@/components/warm-ui";
 import { CALL_WORDS } from "@/lib/call-page/words";
 import { listCalls, pastCallRows } from "@/lib/home/list-calls";
+import { ownRatingsOf } from "@/lib/ratings/ratings";
 import { requireUser } from "@/lib/session";
 
 export const metadata: Metadata = { title: "Past calls" };
@@ -16,6 +17,9 @@ export const dynamic = "force-dynamic";
  * "Past calls" (plans/36, decision 7): this person's calls that are over, the newest first. It
  * holds exactly the calls the home page does not: cancelled, ended with a report, or with their
  * booked end passed. Never a call the person is not part of.
+ *
+ * "Your rating" (plans/69-home-page-in-order.md, decision 5): the stars this person gave, or "Rate" while the call
+ * can still be rated, or nothing. Never what the other person gave.
  */
 export default async function PastCallsPage(props: PageProps<"/calls">) {
   const user = await requireUser("/calls");
@@ -29,6 +33,7 @@ export default async function PastCallsPage(props: PageProps<"/calls">) {
   // Each call described in the one place that decides who is named how and what the money line says, for this
   // page, the home page and the phone app alike.
   const rowOf = new Map((await listCalls(user.id, calls, now)).map((row) => [row.id, row]));
+  const ratingOf = await ownRatingsOf(user.id, calls, now);
   const pageLink = (n: number) => (n === 1 ? "/calls" : `/calls?page=${n}`);
   const plainLink = "inline-flex min-h-11 items-center underline underline-offset-2";
 
@@ -53,11 +58,14 @@ export default async function PastCallsPage(props: PageProps<"/calls">) {
                 <th className="py-2 pr-4 font-medium">You were</th>
                 <th className="py-2 pr-4 font-medium">Status</th>
                 <th className="py-2 pr-4 font-medium">Payment</th>
+                <th className="py-2 pr-4 font-medium">Your rating</th>
                 <th className="py-2 font-medium"></th>
               </tr>
             </thead>
             <tbody>
-              {calls.map((call) => (
+              {calls.map((call) => {
+                const rating = ratingOf.get(call.id);
+                return (
                 <tr key={call.id} className="border-b border-neutral-300/40" data-call={call.id}>
                   <td className="py-2 pr-4">
                     <LocalTime iso={call.startsAt.toISOString()} year />
@@ -66,13 +74,23 @@ export default async function PastCallsPage(props: PageProps<"/calls">) {
                   <td className="py-2 pr-4">{call.hostId === user.id ? "Host" : "Customer"}</td>
                   <td className="py-2 pr-4">{call.cancelledAt ? CALL_WORDS.statusCancelled : CALL_WORDS.statusEnded}</td>
                   <td className="py-2 pr-4">{rowOf.get(call.id)?.payment}</td>
+                  <td className="py-2 pr-4 whitespace-nowrap" data-own-rating={rating === "open" ? "open" : (rating?.stars ?? "")}>
+                    {rating === "open" ? (
+                      <Link href={`/calls/${call.id}/results`} className="underline underline-offset-2">
+                        Rate
+                      </Link>
+                    ) : rating ? (
+                      `${rating.stars} ${rating.stars === 1 ? "star" : "stars"}`
+                    ) : null}
+                  </td>
                   <td className="py-2 whitespace-nowrap">
                     <Link href={`/calls/${call.id}/results`} className="underline underline-offset-2">
                       Results
                     </Link>
                   </td>
                 </tr>
-              ))}
+                );
+              })}
             </tbody>
           </table>
         </div>

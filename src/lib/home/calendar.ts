@@ -167,6 +167,13 @@ export function inLanes<S extends { from: number; to: number }>(segments: S[], l
 export type Ask = { startsAt: string; endsAt: string; count: number };
 
 /**
+ * A request this person sent herself that is still alive (plans/69-home-page-in-order.md, choice F): waiting for the
+ * host's answer, for her card, or for a member's month's payment. With the host's name as on her page, how the request
+ * stands in words, and nothing else. Its page, where "Finish booking" is, is `/bookings/<id>`.
+ */
+export type OwnAsk = { id: string; name: string; startsAt: string; endsAt: string; words: string };
+
+/**
  * The requests waiting for a host's answer as the calendar shows them (plans/43, decision 10): one
  * for each time asked for, with the number of people who asked. People who ask for the same start
  * sit together, as on the requests page; the block is as long as the longest of their calls.

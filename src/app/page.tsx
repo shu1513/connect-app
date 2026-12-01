@@ -17,7 +17,8 @@ import { FOLLOW } from "@/lib/follows/rules";
 import { gatherHome } from "@/lib/home/gather";
 import { notPaidYet } from "@/lib/home/payment-line";
 import { HOME } from "@/lib/home/rules";
-import { noCallWords, requestWords } from "@/lib/home/words";
+import { noCallWords } from "@/lib/home/words";
+import { timeWords } from "@/lib/membership/rules";
 import { readNotice } from "@/lib/notice";
 import { firstLines } from "@/lib/projects/rules";
 import { getSignedIn, requireUser } from "@/lib/session";
@@ -83,9 +84,12 @@ function FrontPage() {
 }
 
 /**
- * The home page of someone who is logged in (plans/36-customer-home-page.md), from top to bottom:
- * the next call with its countdown, what is waiting for them, their calendar (plans/43), the hosts
- * they follow, news from those hosts, and suggested hosts (plans/37). Calls that are over are on /calls.
+ * The home page of someone who is logged in, in one order for everyone (plans/69-home-page-in-order.md,
+ * decision 1), from top to bottom: the card of the next call with its countdown, only while that call
+ * is urgent (it starts within 15 minutes, or is under way); the requests other people sent to this
+ * person as a host, newest first; one calendar with their calls and their own requests (plans/43);
+ * their member time; the hosts they follow, news from those hosts, and suggested hosts (plans/37).
+ * Calls that are over, with what this person rated them, are on /calls.
  *
  * One page for everyone: a person can be a customer and a host with the same account, so the
  * calls they host and the requests waiting for their answer are here too. A host sees more on it
@@ -103,7 +107,9 @@ export default async function HomePage(props: PageProps<"/">) {
   const query = await props.searchParams;
   const notice = readNotice("/", query);
   // Everything the page is made of is put together in one place, shared with the phone app (src/lib/home/gather.ts).
-  const { drawn, day, cut, hasCalls, soonest, next, nextListed, listed, asks, paymentsOf, requests, toAnswer, toRate, followed, shownHosts, news, photos, pictures, suggested, ownProfile, hosts } = await gatherHome(user, query.day, { diary: true });
+  const { drawn, day, cut, hasCalls, soonest, next, nextListed, urgent, listed, asks, ownAsks, memberTime, paymentsOf, requests, toAnswer, followed, shownHosts, news, photos, pictures, suggested, ownProfile, hosts } = await gatherHome(user, query.day, { diary: true });
+  // The card of the next call is only on the page while that call is urgent (plans/69, decision 1).
+  const card = urgent && next && nextListed ? { call: next, listed: nextListed } : null;
   const requestTimes = timesAskedFor(toAnswer);
   const firstName = user.name.trim().split(/\s+/)[0] ?? "";
   const sectionTitle = "text-lg font-bold";
@@ -112,8 +118,8 @@ export default async function HomePage(props: PageProps<"/">) {
   return (
     <SitePage className="mx-auto w-full max-w-2xl px-4 py-10 sm:px-6 sm:py-12">
       {/*
-        Who is available, which room is open, a follow that comes by itself after a call and a call that is to be
-        rated all appear without a reload: the page asks the server again every minute while it is in front.
+        Who is available, which room is open, a call that has become urgent and a follow that comes by itself after
+        a call all appear without a reload: the page asks the server again every minute while it is in front.
       */}
       <RefreshEvery seconds={FOLLOW.refreshSeconds} />
       <h1 className={warm.title}>{firstName ? `Hello, ${firstName}` : "Hello"}</h1>
@@ -161,43 +167,43 @@ export default async function HomePage(props: PageProps<"/">) {
         </p>
       )}
 
-      {next && nextListed ? (
-        <section className={`${roomState(next, drawn) === "open" ? warm.available : warm.card} mt-6`} data-next-call={next.id}>
-          <h2 className="text-sm font-bold text-[#9a3412]">Your next call</h2>
+      {card && (
+        <section className={`${roomState(card.call, drawn) === "open" ? warm.available : warm.card} mt-6`} data-next-call={card.call.id}>
+          <h2 className="text-sm font-bold text-[#9a3412]">{card.call.startsAt.getTime() > drawn.getTime() ? "Your call starts soon" : "Your call has started"}</h2>
           <div className="mt-3 flex items-center gap-3">
-            <HostPhoto photoId={nextListed.photoId} name={nextListed.name} />
+            <HostPhoto photoId={card.listed.photoId} name={card.listed.name} />
             <div className="min-w-0">
-              <p className="text-xl font-extrabold">{nextListed.name}</p>
+              <p className="text-xl font-extrabold">{card.listed.name}</p>
               <p className="text-sm text-[#57534e]">
-                <LocalTime iso={nextListed.startsAt} /> · {nextListed.minutes} minutes
+                <LocalTime iso={card.listed.startsAt} /> · {card.listed.minutes} minutes
               </p>
               <p className="text-sm text-[#57534e]">
-                {nextListed.payment}
-                {nextListed.hosting && " · You host this call"}
+                {card.listed.payment}
+                {card.listed.hosting && " · You host this call"}
               </p>
             </div>
           </div>
-          {nextListed.about && (
+          {card.listed.about && (
             <div className="mt-3 text-sm">
-              <CustomerDetailsLines callId={next.id} name={nextListed.name} about={nextListed.about} />
+              <CustomerDetailsLines callId={card.call.id} name={card.listed.name} about={card.listed.about} />
             </div>
           )}
           <Countdown
-            callId={next.id}
+            callId={card.call.id}
             serverNow={drawn.toISOString()}
-            opensAt={roomOpensAt(next).toISOString()}
-            startsAt={next.startsAt.toISOString()}
-            endsAt={next.endsAt.toISOString()}
-            open={roomState(next, drawn) === "open"}
-            notPaid={notPaidYet(paymentsOf.get(next.id) ?? [])}
+            opensAt={roomOpensAt(card.call).toISOString()}
+            startsAt={card.call.startsAt.toISOString()}
+            endsAt={card.call.endsAt.toISOString()}
+            open={roomState(card.call, drawn) === "open"}
+            notPaid={notPaidYet(paymentsOf.get(card.call.id) ?? [])}
           />
         </section>
-      ) : (
-        <section className={`${warm.card} mt-6`} data-next-call="none">
-          <h2 className="text-sm font-bold text-[#9a3412]">Your next call</h2>
-          <p className="mt-2 text-[#57534e]">
-            {noCallWords(followed.length === 0 && requests.length === 0)}
-          </p>
+      )}
+
+      {/* Someone with no call coming, no request either way and nobody followed gets the welcome line and the search box (plans/69, choice C). Everyone else finds search in the top bar. */}
+      {!next && followed.length === 0 && requests.length === 0 && toAnswer.length === 0 && (
+        <section className={`${warm.card} mt-6`} data-welcome>
+          <p className="text-[#57534e]">{noCallWords(true)}</p>
           <SearchBox
             min={SEARCH.min}
             max={SEARCH.max}
@@ -208,66 +214,47 @@ export default async function HomePage(props: PageProps<"/">) {
         </section>
       )}
 
-      {(toRate.length > 0 || toAnswer.length > 0) && (
-        <section className="mt-6 rounded-3xl border border-[#fed7aa] bg-[#fff7ed] p-5 text-sm" data-waiting>
-          <h2 className={sectionTitle}>Waiting for you</h2>
-          {toAnswer.length > 0 && (
-            <div data-requests-to-answer>
-              <p className="mt-1">
-                You have {toAnswer.length} {toAnswer.length === 1 ? "request" : "requests"} for a call waiting for your answer.
-              </p>
-              {/* The requests themselves, to answer here (plans/38): the list of the requests page, its first few times. */}
-              <div className="mt-3">
-                <RequestList hostId={user.id} waiting={toAnswer} from="home" times={HOME.requestTimesShown} />
-              </div>
-              <p>
-                <Link href="/host/requests" className={plainLink}>
-                  {requestTimes > HOME.requestTimesShown ? `See all ${toAnswer.length} requests` : "The requests page"}
-                </Link>
-              </p>
-            </div>
-          )}
-          {toRate.length > 0 && (
-            <>
-              <h3 className="mt-2 font-semibold">Waiting for your rating</h3>
-              <ul>
-                {toRate.map((call) => (
-                  <li key={call.callId}>
-                    <Link href={`/calls/${call.callId}/results`} className={plainLink}>
-                      Rate your call with {call.otherName}
-                    </Link>{" "}
-                    <span className="text-[#57534e]">
-                      (<LocalTime iso={call.endsAt.toISOString()} />)
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </>
-          )}
+      {/* The requests other people sent to this person as a host (plans/38), newest first (plans/69, choice E): the list of the requests page, its first few times. */}
+      {toAnswer.length > 0 && (
+        <section className="mt-6 rounded-3xl border border-[#fed7aa] bg-[#fff7ed] p-5 text-sm" data-requests-to-answer>
+          <h2 className={sectionTitle}>Requests for you</h2>
+          <p className="mt-1">
+            You have {toAnswer.length} {toAnswer.length === 1 ? "request" : "requests"} for a call waiting for your answer.
+          </p>
+          <div className="mt-3">
+            <RequestList hostId={user.id} waiting={toAnswer} from="home" times={HOME.requestTimesShown} />
+          </div>
+          <p>
+            <Link href="/host/requests" className={plainLink}>
+              {requestTimes > HOME.requestTimesShown ? `See all ${toAnswer.length} requests` : "The requests page"}
+            </Link>
+          </p>
         </section>
       )}
 
-      {/* The calendar (plans/43): the calls of the days in view, also the ones that are over. Not for someone who never had a call. */}
-      {/* Also for a host whose first requests wait before she has had any call: they are on the calendar too. */}
-      {(hasCalls || toAnswer.length > 0) && (
+      {/* The calendar (plans/43): the calls of the days in view, also the ones that are over. Not for someone who has nothing on it. */}
+      {/* Also for a host whose first requests wait before she has had any call, and for someone who has only sent a request (plans/69, choice F2). */}
+      {(hasCalls || toAnswer.length > 0 || ownAsks.length > 0) && (
         <section className={`${warm.card} mt-6`} data-calendar>
           <h2 className={sectionTitle}>Your calendar</h2>
           <div className="mt-2">
-            <CallsCalendar calls={listed} asks={asks} serverNow={drawn.toISOString()} day={day} nextId={next?.id ?? null} cut={cut} />
+            {/* Told which call is next only while its card is shown: without the card, that call's row keeps the customer's details (choice F4). */}
+            <CallsCalendar calls={listed} asks={asks} own={ownAsks} serverNow={drawn.toISOString()} day={day} nextId={card?.call.id ?? null} cut={cut} />
           </div>
         </section>
       )}
 
-      {requests.length > 0 && (
-        <section className={`${warm.card} mt-6`} data-requests>
-          <h2 className={sectionTitle}>Your requests</h2>
+      {/* A member's unused time, one line for each host (plans/69, choice X). */}
+      {memberTime.length > 0 && (
+        <section className={`${warm.card} mt-6`} data-member-time>
+          <h2 className={sectionTitle}>Your member time</h2>
           <ul className="mt-1 text-sm">
-            {requests.map(({ booking, hostName }) => (
-              <li key={booking.id}>
-                <Link href={`/bookings/${booking.id}`} className={plainLink}>
-                  {hostName}, <LocalTime iso={booking.startsAt.toISOString()} />
+            {memberTime.map((line) => (
+              <li key={line.handle} data-member-line={line.handle}>
+                <strong>{line.name}</strong>: {timeWords(line.minutesLeft)} left until <LocalTime iso={line.monthEndsAt.toISOString()} dateOnly /> ·{" "}
+                <Link href={`/h/${line.handle}`} className={plainLink}>
+                  Book a time
                 </Link>
-                : {requestWords(booking)}
               </li>
             ))}
           </ul>

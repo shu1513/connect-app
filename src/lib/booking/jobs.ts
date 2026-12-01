@@ -2,7 +2,7 @@
  * The work the always-on helper does for bookings, every few seconds:
  *   - drop paid requests whose card was never entered,
  *   - end requests the host did not answer in time,
- *   - tell hosts about new requests (at most one email an hour each),
+ *   - tell hosts about new requests (at most one email an hour each, and not while a call of theirs is near or under way),
  *   - place the hold on the saved card when its time comes (one try),
  *   - tell the customer when that try did not work, and remind them once before the cut-off,
  *   - cancel, for free, bookings whose money is not held by the cut-off,
@@ -15,6 +15,7 @@ import { and, eq, gt, inArray, isNotNull, isNull, like, lte, ne, notExists, notI
 import { db, schema } from "@/db";
 import type { Booking, Call, Payment } from "@/db/schema";
 import { queueEmail } from "@/lib/email";
+import { HOME } from "@/lib/home/rules";
 import { bookingMayRemoveCard } from "@/lib/membership/cards";
 import { cancelCall } from "@/lib/payments/cancel";
 import { ownPaymentOn } from "@/lib/payments/own";
@@ -35,17 +36,39 @@ function log(message: string, error?: unknown) {
   else console.log(`[bookings] ${message}`);
 }
 
-/** One email per host, at most once an hour, covering every request they have not been told about. */
-async function tellHostsAboutNewRequests(now: Date): Promise<void> {
+/**
+ * One email per host, at most once an hour, covering every request they have not been told about.
+ *
+ * Not while a call of hers, as host or as customer, starts within 15 minutes or is under way
+ * (plans/69-home-page-in-order.md, decision 2; `urgent` in src/lib/home/rules.ts, said here to the database): she is
+ * passed over this time. Nothing is stored for that: her requests stay "not yet told", and the next run after the
+ * call tells her if any still waits. The alert for her phones is written in the same step, so it waits too.
+ * `onlyHostId` is for the check scripts.
+ */
+export async function tellHostsAboutNewRequests(now: Date, onlyHostId?: string): Promise<void> {
   const hosts = await db
     .selectDistinct({ hostId: schema.bookings.hostId })
     .from(schema.bookings)
-    .where(and(eq(schema.bookings.stage, "waiting"), isNull(schema.bookings.hostNotifiedAt)));
+    .where(and(eq(schema.bookings.stage, "waiting"), isNull(schema.bookings.hostNotifiedAt), onlyHostId ? eq(schema.bookings.hostId, onlyHostId) : undefined));
   for (const { hostId } of hosts) {
     await db.transaction(async (tx) => {
       // Under the host's calendar lock, so two helpers cannot both decide to send, and so this
       // never crosses paths with the host accepting.
       await lockCalendars(tx, [hostId]);
+      const [urgentCall] = await tx
+        .select({ id: schema.calls.id })
+        .from(schema.calls)
+        .where(
+          and(
+            or(eq(schema.calls.hostId, hostId), eq(schema.calls.customerId, hostId)),
+            isNull(schema.calls.cancelledAt),
+            isNull(schema.calls.safetyEndedAt),
+            gt(schema.calls.endsAt, now),
+            lte(schema.calls.startsAt, new Date(now.getTime() + HOME.urgentMinutes * 60_000)),
+          ),
+        )
+        .limit(1);
+      if (urgentCall) return;
       const [recent] = await tx
         .select({ id: schema.emailOutbox.id })
         .from(schema.emailOutbox)

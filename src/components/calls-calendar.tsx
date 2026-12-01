@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useState, useSyncExternalStore } from "react";
+import { Fragment, useState, useSyncExternalStore } from "react";
 import { CallRow, type ListedCall } from "@/components/call-row";
-import { type Ask, CALENDAR, daysInView, dayToMoveTo, dollars, hostedTotal, hoursToDraw, inLanes, minuteOfDay, segmentsOf, weekStartFrom } from "@/lib/home/calendar";
+import { LocalTime } from "@/components/local-time";
+import { type Ask, CALENDAR, type OwnAsk, daysInView, dayToMoveTo, dollars, hostedTotal, hoursToDraw, inLanes, minuteOfDay, segmentsOf, weekStartFrom } from "@/lib/home/calendar";
 import { dayAfter, dayOf } from "@/lib/home/rules";
 
 const never = () => () => {};
@@ -37,6 +38,12 @@ const firstName = (name: string) => name.trim().split(/\s+/)[0] ?? name;
  * her for and she has not answered is a dashed block that leads to the requests; a line says what
  * the calls she hosted in these days earned together; a red line marks "now" in today's column.
  *
+ * A request this person sent herself and that is still alive (plans/69-home-page-in-order.md,
+ * choices F and F3) is a dashed block too, "Asked: Maria"; tapping it shows how it stands and the
+ * link to its page, where "Finish booking" is. Such a request is also in the list view and in the
+ * plain list, and one on a day that is not in view is named in a line under the calendar, so its
+ * link is never out of sight.
+ *
  * Seven days in a wide window, three in a narrow one (the calendar's own width follows the window's). The arrows are links: the day is in the
  * page's address, so the back button works and the page's own refresh stays where it is.
  *
@@ -49,7 +56,7 @@ const firstName = (name: string) => name.trim().split(/\s+/)[0] ?? name;
  * exactly the words and numbers for the person looking. Which call is chosen is remembered by its
  * id only, so what is shown about it is always what the server sent last.
  */
-export function CallsCalendar({ calls, asks, serverNow, day, nextId, cut }: { calls: ListedCall[]; asks: Ask[]; serverNow: string; day: string | null; nextId: string | null; cut: boolean }) {
+export function CallsCalendar({ calls, asks, own, serverNow, day, nextId, cut }: { calls: ListedCall[]; asks: Ask[]; own: OwnAsk[]; serverNow: string; day: string | null; /** The call whose card is shown above, if one is. */ nextId: string | null; cut: boolean }) {
   const zone = useSyncExternalStore(
     never,
     () => Intl.DateTimeFormat().resolvedOptions().timeZone,
@@ -64,13 +71,16 @@ export function CallsCalendar({ calls, asks, serverNow, day, nextId, cut }: { ca
   const [view, setView] = useState<"calendar" | "list">("calendar");
 
   if (!zone || wide === null) {
-    // The details of the next call are in the card above, once: its row here goes without them.
+    // The details of the next call are in the card above, once: its row here goes without them. (Only while the card is shown.)
     const coming = calls.filter((call) => !call.finished).map((call) => (call.id === nextId ? { ...call, about: undefined } : call));
     return (
       <>
         <ul data-days="plain">
           {coming.map((call) => (
             <CallRow key={call.id} call={call} timeOnly={false} />
+          ))}
+          {own.map((ask) => (
+            <OwnAskRow key={ask.id} ask={ask} timeOnly={false} />
           ))}
         </ul>
         {/* This list is only the coming days: the page loads the calls around the day in view, not every call. It is said
@@ -97,10 +107,17 @@ export function CallsCalendar({ calls, asks, serverNow, day, nextId, cut }: { ca
     days,
     zone,
   );
-  // Calls and asked-for times together, so two that would cover each other stand side by side.
-  const pieces: Array<{ day: string; from: number; to: number; call: ListedCall | null; ask: Ask | null }> = [
-    ...segments.map((segment) => ({ day: segment.day, from: segment.from, to: segment.to, call: segment.call.call, ask: null })),
-    ...askSegments.map((segment) => ({ day: segment.day, from: segment.from, to: segment.to, call: null, ask: segment.call.ask })),
+  // The requests she sent herself that are still alive: a block each.
+  const ownSegments = segmentsOf(
+    own.map((ask) => ({ ask, startsAt: new Date(ask.startsAt), endsAt: new Date(ask.endsAt) })),
+    days,
+    zone,
+  );
+  // Calls, asked-for times and her own requests together, so two that would cover each other stand side by side.
+  const pieces: Array<{ day: string; from: number; to: number; call: ListedCall | null; ask: Ask | null; own: OwnAsk | null }> = [
+    ...segments.map((segment) => ({ day: segment.day, from: segment.from, to: segment.to, call: segment.call.call, ask: null, own: null })),
+    ...askSegments.map((segment) => ({ day: segment.day, from: segment.from, to: segment.to, call: null, ask: segment.call.ask, own: null })),
+    ...ownSegments.map((segment) => ({ day: segment.day, from: segment.from, to: segment.to, call: null, ask: null, own: segment.call.ask })),
   ];
   const hours = hoursToDraw(pieces);
   const height = (hours.to - hours.from) * CALENDAR.hourPixels;
@@ -112,6 +129,12 @@ export function CallsCalendar({ calls, asks, serverNow, day, nextId, cut }: { ca
   for (const segment of [...segments].sort((a, b) => (a.day < b.day ? -1 : a.day > b.day ? 1 : 0))) if (!firstDayOf.has(segment.call.call.id)) firstDayOf.set(segment.call.call.id, segment.day);
   const inView = calls.filter((call) => firstDayOf.has(call.id));
   const chosenCall = inView.find((call) => call.id === chosen) ?? null;
+  // Her own requests the same way: the first day in view each has a part in. One with no part in these days is named under the calendar.
+  const firstDayOfOwn = new Map<string, string>();
+  for (const segment of [...ownSegments].sort((a, b) => (a.day < b.day ? -1 : a.day > b.day ? 1 : 0))) if (!firstDayOfOwn.has(segment.call.ask.id)) firstDayOfOwn.set(segment.call.ask.id, segment.day);
+  const ownInView = own.filter((ask) => firstDayOfOwn.has(ask.id));
+  const ownElsewhere = own.filter((ask) => !firstDayOfOwn.has(ask.id));
+  const chosenOwn = ownInView.find((ask) => ask.id === chosen) ?? null;
   // What the calls she hosted in these days earned together; nothing to say when she hosted none that is over.
   const total = hostedTotal(inView);
   const dayName = (one: string, long = false) => plain(one).toLocaleDateString(undefined, { weekday: long ? "long" : "short", day: "numeric", ...(long ? { month: "long" } : {}), timeZone: "UTC" });
@@ -219,6 +242,24 @@ export function CallsCalendar({ calls, asks, serverNow, day, nextId, cut }: { ca
                       </Link>
                     );
                   }
+                  if (segment.own) {
+                    const ask = segment.own;
+                    return (
+                      // A request she sent herself: a dashed block. Tapping it shows how it stands, and the link to it.
+                      <button
+                        key={`own-${ask.id}-${one}`}
+                        type="button"
+                        aria-label={`${dayName(dayOf(new Date(ask.startsAt), zone), true)}, ${new Date(ask.startsAt).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}, you asked ${ask.name} for a call, ${ask.words}`}
+                        aria-pressed={chosen === ask.id}
+                        onClick={() => setChosen(chosen === ask.id ? null : ask.id)}
+                        data-calendar-own={ask.id}
+                        className={`absolute overflow-hidden rounded-md border border-dashed border-[#0f766e] bg-white px-1 text-left text-[11px] leading-[12px] whitespace-nowrap text-[#134e4a] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#1c1917] ${chosen === ask.id ? "ring-2 ring-[#1c1917]" : ""}`}
+                        style={place}
+                      >
+                        <span className="block overflow-hidden text-ellipsis">Asked: {firstName(ask.name)}</span>
+                      </button>
+                    );
+                  }
                   const call = segment.call!;
                   return (
                     <button
@@ -258,24 +299,30 @@ export function CallsCalendar({ calls, asks, serverNow, day, nextId, cut }: { ca
             <Key look="bg-[#99f6e4]" words="You booked" />
             <Key look="bg-[#e7e5e4]" words="Finished" />
             {askSegments.length > 0 && <Key look="border border-dashed border-[#57534e] bg-white" words="Asked for, not answered" />}
+            {ownSegments.length > 0 && <Key look="border border-dashed border-[#0f766e] bg-white" words="You asked, not booked yet" />}
           </p>
-          <div className="mt-3 border-t border-[#e7e5e4]" data-calendar-chosen={chosenCall?.id ?? ""}>
+          <div className="mt-3 border-t border-[#e7e5e4]" data-calendar-chosen={chosenCall?.id ?? chosenOwn?.id ?? ""}>
             {chosenCall ? (
               <ul>
                 <CallRow call={chosenCall} timeOnly={false} />
               </ul>
+            ) : chosenOwn ? (
+              <ul>
+                <OwnAskRow ask={chosenOwn} timeOnly={false} />
+              </ul>
             ) : (
-              <p className="pt-3 text-sm text-[#57534e]">{inView.length > 0 ? "Tap a call to see it." : "No calls in these days."}</p>
+              <p className="pt-3 text-sm text-[#57534e]">{inView.length > 0 ? "Tap a call to see it." : ownInView.length > 0 ? "Tap your request to see it." : "No calls in these days."}</p>
             )}
           </div>
         </>
       ) : (
         <div className="mt-3" data-calendar-list>
-          {inView.length === 0 && <p className="text-sm text-[#57534e]">No calls in these days.</p>}
+          {inView.length === 0 && ownInView.length === 0 && <p className="text-sm text-[#57534e]">No calls in these days.</p>}
           {days.map((one) => {
             // A call that began the day before the first day in view is listed under that first day, with its own date.
             const starting = inView.filter((call) => firstDayOf.get(call.id) === one);
-            if (starting.length === 0) return null;
+            const asked = ownInView.filter((ask) => firstDayOfOwn.get(ask.id) === one);
+            if (starting.length === 0 && asked.length === 0) return null;
             return (
               <section key={one} className="mt-4 first:mt-0">
                 <h3 className="text-sm font-bold text-[#9a3412]">{one === today ? "Today" : one === dayAfter(today) ? "Tomorrow" : dayName(one, true)}</h3>
@@ -283,13 +330,52 @@ export function CallsCalendar({ calls, asks, serverNow, day, nextId, cut }: { ca
                   {starting.map((call) => (
                     <CallRow key={call.id} call={call} timeOnly={dayOf(new Date(call.startsAt), zone) === one} />
                   ))}
+                  {asked.map((ask) => (
+                    <OwnAskRow key={ask.id} ask={ask} timeOnly={dayOf(new Date(ask.startsAt), zone) === one} />
+                  ))}
                 </ul>
               </section>
             );
           })}
         </div>
       )}
+      {/* A request of hers on a day that is not in view: named here with its link, so it is never out of sight on the home page. */}
+      {ownElsewhere.length > 0 && (
+        <p className="mt-3 text-sm text-[#57534e]" data-own-asks-elsewhere>
+          Your requests on other days:{" "}
+          {ownElsewhere.map((ask, index) => (
+            <Fragment key={ask.id}>
+              {index > 0 && " · "}
+              <Link href={`/bookings/${ask.id}`} className="inline-flex min-h-11 items-center underline underline-offset-2" data-own-ask={ask.id}>
+                {ask.name}, {new Date(ask.startsAt).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}
+              </Link>
+            </Fragment>
+          ))}
+        </p>
+      )}
     </div>
+  );
+}
+
+/** A request this person sent herself, as a row: when, whom she asked, how it stands, and the link to its page. */
+function OwnAskRow({ ask, timeOnly }: { ask: OwnAsk; timeOnly: boolean }) {
+  return (
+    <li className="flex items-center gap-3 border-t border-[#e7e5e4] py-3 first:border-t-0" data-own-ask={ask.id}>
+      <div className="min-w-0 flex-1 text-sm">
+        <p className="text-base font-bold">
+          {timeOnly ? (
+            <time dateTime={ask.startsAt}>{new Date(ask.startsAt).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit", timeZoneName: "short" })}</time>
+          ) : (
+            <LocalTime iso={ask.startsAt} />
+          )}{" "}
+          · {ask.name}
+        </p>
+        <p className="text-[#57534e]">Your request: {ask.words}</p>
+      </div>
+      <Link href={`/bookings/${ask.id}`} className="inline-flex min-h-11 shrink-0 items-center underline underline-offset-2">
+        Open
+      </Link>
+    </li>
   );
 }
 

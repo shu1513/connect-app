@@ -749,7 +749,7 @@ export type AppNow = {
  */
 export type AppNowAnswered = { callId: string | null; notice: string | null; blockAgain: string | null; now: AppNow };
 
-/** The answer of GET /api/app/requests: the requests a host has to answer, grouped by the time asked for, the soonest first. */
+/** The answer of GET /api/app/requests: the requests a host has to answer, grouped by the time asked for, the newest request first (plans/69, choice E). */
 export type AppRequests = {
   title: string;
   /** The lines under the title. */

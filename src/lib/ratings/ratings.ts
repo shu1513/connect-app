@@ -47,6 +47,26 @@ export async function myRating(callId: string, raterId: string, reader: Reader =
 }
 
 /**
+ * For "Past calls" (plans/69-home-page-in-order.md, choice T): for each of these calls of this person's, the stars
+ * they gave, or "open" while they can still rate it. A call that is neither is not in the answer. Only ever their
+ * own stars, never what the other person gave.
+ */
+export async function ownRatingsOf(userId: string, calls: Call[], now: Date): Promise<Map<string, { stars: number } | "open">> {
+  if (calls.length === 0) return new Map();
+  const given = await db
+    .select({ callId: schema.ratings.callId, stars: schema.ratings.stars })
+    .from(schema.ratings)
+    .where(and(eq(schema.ratings.raterId, userId), inArray(schema.ratings.callId, calls.map((call) => call.id))));
+  const answer = new Map<string, { stars: number } | "open">(given.map((row) => [row.callId, { stars: row.stars }]));
+  for (const call of calls) {
+    // Only a call of the last days can still be rated: each of those few has its record looked at properly.
+    if (answer.has(call.id) || call.cancelledAt || call.endsAt.getTime() <= countedUpTo(now).getTime()) continue;
+    if ((await ratingStateOf(call, now)) === "open") answer.set(call.id, "open");
+  }
+  return answer;
+}
+
+/**
  * One person rates the other after a call. Who gives it comes from the
  * login; who receives it, and in which role, comes from the call. The browser
  * supplies only the call and the stars. One rating per person per call: the
