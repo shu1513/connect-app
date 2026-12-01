@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { SearchBox } from "@/components/search-box";
+import { SEARCH } from "@/lib/profiles/search-rules";
 import { CallsCalendar } from "@/components/calls-calendar";
 import { Countdown } from "@/components/countdown";
 import { CustomerDetailsLines } from "@/components/customer-details";
@@ -51,21 +53,15 @@ function FrontPage() {
           A private video call, just the two of you. You choose who, when and for how long.
         </p>
 
-        <form action="/search" method="get" className={`${warm.searchPill} mx-auto mt-9 max-w-[560px]`}>
-          <label htmlFor="front-search" className="sr-only">Who would you like to talk to?</label>
-          <input
-            id="front-search"
-            name="q"
-            type="search"
-            maxLength={50}
-            placeholder="Who would you like to talk to?"
-            aria-describedby="front-search-hint"
-            className={`${warm.searchInput} ${focus}`}
-          />
-          <button type="submit" className={`${warm.button} ${focus}`}>
-            Search
-          </button>
-        </form>
+        <SearchBox
+          min={SEARCH.min}
+          max={SEARCH.max}
+          label="Who would you like to talk to?"
+          placeholder="Who would you like to talk to?"
+          className="mx-auto mt-9 max-w-[560px]"
+          inputClassName={focus}
+          describedBy="front-search-hint"
+        />
         <p id="front-search-hint" className="mt-3.5 text-sm text-[#78716c]">Type a name or their @handle from Instagram, TikTok or YouTube.</p>
         <p className="mt-10 flex flex-wrap items-center justify-center gap-2 text-[15px] text-[#57534e]">
           <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#c2410c" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -202,15 +198,13 @@ export default async function HomePage(props: PageProps<"/">) {
           <p className="mt-2 text-[#57534e]">
             {noCallWords(followed.length === 0 && requests.length === 0)}
           </p>
-          <form action="/search" method="get" className={`${warm.searchPill} mt-4`}>
-            <label className="min-w-0 flex-1">
-              <span className="sr-only">Find a host by name, handle or social media name</span>
-              <input name="q" type="search" maxLength={50} placeholder="Name, @handle or social media name" className={`${warm.searchInput} w-full`} />
-            </label>
-            <button type="submit" className={warm.button}>
-              Search
-            </button>
-          </form>
+          <SearchBox
+            min={SEARCH.min}
+            max={SEARCH.max}
+            label="Find a host by name, handle or social media name"
+            placeholder="Name, @handle or social media name"
+            className="mt-4"
+          />
         </section>
       )}
 

@@ -8,6 +8,7 @@ import { hostHeading } from "@/lib/profiles/host-page-words";
 import { searchHosts } from "@/lib/profiles/search";
 import { SEARCH, searchTerms } from "@/lib/profiles/search-rules";
 import { getUser } from "@/lib/session";
+import { SearchBox } from "@/components/search-box";
 import { SitePage } from "@/components/site-page";
 import { warm } from "@/components/warm-ui";
 
@@ -25,22 +26,7 @@ export default async function SearchPage(props: PageProps<"/search">) {
   return (
     <SitePage className="mx-auto w-full max-w-2xl px-4 py-10 sm:px-6 sm:py-12">
       <h1 className={warm.title}>Find a host</h1>
-      <form action="/search" method="get" className={`${warm.searchPill} mt-6`}>
-        <label className="min-w-0 flex-1">
-          <span className="sr-only">Name, handle, or social media name</span>
-          <input
-            name="q"
-            type="search"
-            defaultValue={typed}
-            maxLength={SEARCH.max}
-            placeholder="Name, @handle, or Instagram, TikTok, YouTube or X name"
-            className={`${warm.searchInput} w-full`}
-          />
-        </label>
-        <button type="submit" className={warm.button}>
-          Search
-        </button>
-      </form>
+      <SearchBox key={typed} typed={typed} min={SEARCH.min} max={SEARCH.max} />
 
       {typed !== "" && !searched && <p className="mt-6 text-sm opacity-70">Type at least {SEARCH.min} letters or numbers.</p>}
       {searched && results.length === 0 && <p className="mt-6 text-sm opacity-70">Nobody found. Check the spelling, or try their handle or social media name.</p>}
