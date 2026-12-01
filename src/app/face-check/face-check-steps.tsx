@@ -18,7 +18,7 @@ export function FaceCheckSteps(props: { callId: string; noticeVersion: string; a
   const { words } = props;
   const [ticked, setTicked] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [session, setSession] = useState<{ sessionId: string; proof: string } | null>(null);
+  const [session, setSession] = useState<{ sessionId: string; attempt: string; proof: string } | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [tries, setTries] = useState(words.tries);
   const [stage, setStage] = useState<"ask" | "done" | "over">("ask");
@@ -37,7 +37,7 @@ export function FaceCheckSteps(props: { callId: string; noticeVersion: string; a
     setNotice(null);
     const answer = await post("/api/face-check/start", { callId: props.callId, agreed: props.agreed || ticked, shown: props.noticeVersion });
     setBusy(false);
-    if (answer.ok && typeof answer.body.sessionId === "string" && typeof answer.body.proof === "string") setSession({ sessionId: answer.body.sessionId, proof: answer.body.proof });
+    if (answer.ok && typeof answer.body.sessionId === "string" && typeof answer.body.attempt === "string" && typeof answer.body.proof === "string") setSession({ sessionId: answer.body.sessionId, attempt: answer.body.attempt, proof: answer.body.proof });
     else setNotice(typeof answer.body.error === "string" ? answer.body.error : words.notReached);
   }
 

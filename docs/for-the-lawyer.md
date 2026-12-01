@@ -1642,8 +1642,12 @@ no database, file or log. Amazon is asked to store no picture (no storage place 
 
 A pass lets Mia into that one call. If she does not pass, she can try again, 3 times for each
 call. After the third time she cannot enter that call; the customer of that call is charged
-nothing, as when a host does not come, and Mia is paid nothing for it; staff get an email.
-Nothing is paused by this, and a pass does not close the report.
+nothing and Mia is paid nothing for it; staff get an email. If the call has not started yet,
+Connect cancels it at that moment, at no charge, and the customer is told; if it has started,
+it is settled as when a host does not come. Nothing is paused by this, and a pass does not
+close the report. Nothing else lets her in: while the check cannot be made (a setting is
+missing, Amazon or Stripe does not answer, or Stripe has no picture of her face), she stays
+out, no try is counted, and staff are told.
 
 Before the first check Mia is shown the new **Face Check Notice** (a short document of its own)
 with a box that is not ticked. Without the tick no check is made. Her tick is recorded like the
@@ -1671,17 +1675,20 @@ The questions:
   for the check within [VERIFIED PERIOD FROM AWS]": how long Amazon holds the video and the
   pictures of a check is not known to us. And both say "We have told AWS not to use them to
   improve its own services": that is a setting in Connect's Amazon account (the opt-out from
-  Amazon's use of content for its AI services) which the founder must switch on before the
-  first real check. Until it is on, the sentence is not true.
+  Amazon's use of content for its AI services). The app makes no face check, and takes no
+  host's agreement to one, until the person who set up the Amazon account has confirmed in the
+  app's settings that this opt-out is on. Is a setting in Amazon's account enough to make the
+  sentence true, or is something in writing from Amazon needed?
 - **What a "no" may cost.** Outside the EU and the UK, a host who does not tick the box cannot
   enter that call, and is not paid for it (the founder's decision). In Illinois, Texas and
   Washington, may entry to a call be made to depend on this consent? In the EU and the UK a
   host who does not tick the box may still enter, and staff are emailed to compare her
   pictures by eye instead (the founder's decision; the eye check itself is the point of part 2
-  above). **Which countries:** we read "EU and UK" as the 27 member states and the United
-  Kingdom, and added Iceland, Liechtenstein and Norway, where the same law applies. Not
-  Switzerland. Is that the right list? The country is the one on the host's page (where her
-  payout account is), not where she happens to be.
+  above). **Which countries:** exactly the 27 member states of the EU and the United Kingdom,
+  as the founder said. Hosts can also be based in Liechtenstein, Norway and Switzerland, and
+  they are treated like a host in the United States: no tick, no entry. Must Liechtenstein and
+  Norway (where the EU's rule applies too) or Switzerland be added? The country is the one on
+  the host's page (where her payout account is), not where she happens to be.
 - **A host in the EU or the UK can press "I do not agree: enter without the face check" at
   every call, also after she agreed once.** So for those hosts the machine check is voluntary
   in fact. Is that what the law asks, or may an earlier consent be relied on until she takes
@@ -1703,8 +1710,10 @@ The questions:
   key and sends it to Amazon for a different comparison, at a later time. Do Stripe's terms for
   Stripe Identity allow this use of the picture? Does Stripe's consent cover it, or does only
   Connect's own notice and tick? And if Stripe's keeping time is shortened (the founder's
-  side), a host reported long after her identity check has no picture left to compare with;
-  the app then lets her in and asks staff to compare by eye.
+  side), a host reported long after her identity check has no picture left to compare with.
+  The app then keeps her out of her calls and tells staff, who decide the report or have her
+  do the identity check again. Is it acceptable that she cannot host meanwhile through no
+  fault of hers?
 - **Amazon as a service provider.** Which agreement with Amazon covers this (its data
   processing terms; its own terms for face data, which put notice and consent on the
   customer)? The video goes from the host's browser straight to Amazon in the Amazon region
@@ -1715,13 +1724,17 @@ The questions:
   until staff decide. The email of this part tells her that a customer made such a report (not
   who, not which call), because she must know why she is asked for her face. Is that a problem
   for the customer who reported?
-- **The line "by eye".** When a host says no (EU and UK), or Stripe has no picture, Connect
-  writes a line for that call with "by eye" in place of passed or failed, and emails staff.
-  That records that she refused. Is that acceptable?
-- **Until the Amazon keys are set,** the face check is switched on but cannot be made. In that
-  state no host is kept out; staff are emailed to compare by eye for each call of a host with
-  an open report, in every country. That is the eye check of part 2, which the Identity Check
-  Notice already describes for hosts who agreed to it.
+- **The line "by eye".** When a host in the EU or the UK says no, Connect writes a line for
+  that call with "by eye" in place of passed or failed, and emails staff. That records that
+  she refused. Is that acceptable?
+- **A call cancelled after the third failed try.** If the call has not started, Connect
+  cancels it at once and the customer is emailed that Connect cancelled it (not why). The
+  host loses that call on a machine's answer. Do the Host Agreement and the Terms need to say
+  that Connect may cancel a call for this reason?
+- **Until the Amazon account is set up,** the face check is switched on but cannot be made. In
+  that state a host with an open report cannot enter her calls at all (a host in the EU or
+  the UK can still say no and enter), staff are emailed for each such call, and staff can
+  switch the check off. This is so that a missing setting can never quietly open the door.
 
 ## 35. Small points from the walk of the phone apps (new, plan 61, 30 November 2026)
 

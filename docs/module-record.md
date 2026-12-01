@@ -8402,9 +8402,11 @@ each check (who, which call, how it came out, when). The plan is part 4 of
 
 **Switched on, and not set up.** The founder decided that the check is on when merged. The
 switch is `faceCheckOff` in `src/lib/safety/switches.ts` (false unless staff set it; the box
-"The face check is on" on `/admin/reports`). There are no Amazon keys yet. While they are
-missing (`faceCheckConfigured()` in `src/lib/safety/face-services.ts` says no), no host is kept
-out: she enters, and each admin gets one email for each such call, "Please compare by eye".
+"The face check is on" on `/admin/reports`). There are no Amazon keys yet. While a setting is
+missing (`faceCheckConfigured()` in `src/lib/safety/face-services.ts` says no), a host who is
+asked cannot enter her calls, no agreement is taken, and each admin gets one email for each
+such call; staff's switch lets hosts in meanwhile. (First built the other way round; see
+"After Astra's review" below.)
 
 **Stored.** Migration 0084: the table `face_checks` (id, user, call, outcome, when; the outcome
 is "passed", "failed" or "by_eye"), the occasion "face_check" for an agreement, and the switch.
@@ -8412,8 +8414,8 @@ is "passed", "failed" or "by_eye"), the occasion "face_check" for an agreement, 
 **The rules** are in `src/lib/safety/face-check.ts`:
 
 - `faceCheckState(host, call)`: not needed (no open report, or switched off); done (this call
-  has a "passed" or a "by_eye" line); not set up; no tries (3 "failed" lines for this call);
-  or needed, with the tries left.
+  has a "passed" or a "by_eye" line); no tries (3 "failed" lines for this call); or needed,
+  with the tries left.
 - `faceCheckAtEntry(host, call)`: asked by the join check (`src/lib/video/enter.ts`) for a
   host, after everything else has said yes and before a pass is made. It gives the sentence
   that keeps her out, or nothing. The refusal's reason is "face_check" (status 403). The
@@ -8423,18 +8425,20 @@ is "passed", "failed" or "by_eye"), the occasion "face_check" for an agreement, 
 - `startFaceCheck`: only for the call's host, only while one is needed and the call's room is
   open. Without her agreement to the Face Check Notice in effect nothing is started: the tick
   is written first (`acceptFaceCheckNotice` in `src/legal/accept.ts`), then Amazon is asked
-  for a session. The answer is Amazon's number for it and a mark made with the server's secret
-  from the host, the call and that number (`markFor`).
+  for a session. The answer is Amazon's number for it, the try's own number, and a mark made
+  with the server's secret from the host, the call and those two (`markFor`).
 - `finishFaceCheck`: checks the mark, asks Amazon how the video came out, fetches the ID
   picture of her newest passed identity check from Stripe, has Amazon compare the two, and
-  writes the line, one at a time for each host and call. Under 90 for "a live person" or for
-  "the same face" is "failed" (both marks are settings). No ID picture at Stripe is "by_eye".
-  The third "failed" line emails each admin once.
+  writes the line, one at a time for each host and call, under the try's own number. Under 90
+  for "a live person" or for "the same face" is "failed" (both marks are settings). No usable
+  ID picture at Stripe: no line, she stays out, and each admin is emailed once. The third
+  "failed" line emails each admin once, and a call that has not started is then cancelled by
+  Connect at no charge (`cancelCall`, as for a paused host's calls).
 - `enterWithoutFaceCheck`: for a host based where she may say no (`mayDeclineFaceCheck` in
-  `face-words.ts`: the EU, Iceland, Liechtenstein, Norway, the United Kingdom). Writes
-  "by_eye" for that call and emails each admin once.
+  `face-words.ts`: the 27 countries of the EU and the United Kingdom). Writes "by_eye" for
+  that call and emails each admin once.
 - `tellHostOfFaceChecks`: the one email to the host, in the report's own step
-  (`createReport` in `reports.ts`), only while the check is switched on and set up.
+  (`createReport` in `reports.ts`), while the check is switched on.
 
 **Amazon and Stripe** are behind `src/lib/safety/face-services.ts` and nowhere else: a liveness
 session made with no storage place and no audit pictures; its result; the picture of the face
@@ -8494,3 +8498,74 @@ picture older than 48 hours) is from memory and from the types that ship with St
 package, not from Stripe's guide. Which Amazon regions offer Face Liveness was not looked up.
 The phone app's button was not pressed on a phone. The first try with real keys is the
 founder's (the plan's "Open, for the founder").
+
+**After Astra's review (30 November 2026).** Eight points. Four taken, one taken in part, three
+not. The founder's rules were kept as they are: switched on, the "no" only for the EU and the
+UK, no automatic pause.
+
+- *Taken (1): a missing setting, or a picture Stripe does not hand over, let her in.* As first
+  built, a host with an open report entered with only an email to staff when an Amazon
+  setting was missing, and a check ended as "by eye" (she enters) when Stripe gave no
+  picture, also when Stripe merely answered with an error at that moment. Now nothing but a
+  pass, or an EU or UK host's "no", opens the door. Not set up: she is asked and stays out, no
+  agreement is taken, staff are emailed once for each call, and staff's switch is the way to
+  let hosts in. Stripe not answering, or the picture not loading: "try again", no try
+  counted. Stripe clearly has no picture (or Amazon cannot read it): she stays out, no line
+  is written, staff are emailed once for that call, and decide the report or have her do the
+  identity check again. "by_eye" is now written only for a host who said no.
+- *Taken (2): after three fails the customer could still be charged.* A customer who
+  cancelled late himself, or pressed "End call now" before the booked start, in the minutes
+  after the host's third fail, would have paid the late price. Now `finishFaceCheck` cancels a
+  call that has not started, as Connect, at no charge, with `cancelCall` (the step that
+  cancels a paused host's calls): the hold is let go at once and the customer gets the email
+  that Connect cancelled. A call that has already started cannot be cancelled and is left to
+  its record: "End call now" charges a customer the rest only if the host was in the call,
+  and she was not. If the cancelling itself fails, it is written to the log and she is kept
+  out all the same. That staff closing the report makes earlier fails stop counting is meant:
+  the report is what asks for the check.
+- *Taken (5): one try could be counted twice.* Each try now gets a number of its own when it
+  starts (part of the mark the server makes), and that number is the id of its line. The
+  same try's result asked for again answers what was written and asks Amazon nothing. No
+  new column, and Amazon's own number is still not kept.
+- *Taken (6): the "no" reached beyond the EU and the UK.* Iceland, Liechtenstein and Norway
+  were on the list as the builder's addition. They are off it: the 27 member states and the
+  United Kingdom, as the founder said. The Face Check Notice and the Identity Check Notice's
+  third draft say so; whether those three or Switzerland must be added is asked of the lawyer.
+- *Taken in part (7): the notice says the Amazon opt-out is on before it is.* The sentence
+  stays, because it will be true before any real check: the Amazon account does not exist
+  yet, and the opt-out is switched on when it is made. So that this cannot be forgotten, the
+  check counts as set up only when a fifth setting, `FACE_CHECK_AWS_OPT_OUT_ON=yes`, says
+  that it was done; until then no check is made and no agreement is taken (before, a host
+  could tick the box while the check was not set up). The two blanks, how long Amazon keeps a
+  check's data and the privacy address, stay: every legal document here is still a draft
+  with blanks, and they are in the lawyer's file.
+- *Not taken (3): a pass on one device lets every device of the account in.* True, and said
+  in the plan under "What this cannot stop". The check stops a stand-in who acts alone, and
+  makes one who has the ID-checked person's help need her before every call. Tying a pass to
+  the joining device needs a secret kept with each check, a cookie for the website and a
+  hand-over from the phone's browser back to the app. The plan's decisions 29 and 35 say one
+  pass counts for the call, from wherever she enters. It is the founder's to decide, as a
+  plan of its own.
+- *Not taken (4): an entry pass handed out just before the first report still works.* A host
+  who pressed "Join" in the minutes before a customer's report about an earlier call is filed
+  can still connect with that pass (it lasts ten minutes), once. From her next entry on she
+  is asked. A host who is already in a call when the report comes is not put out either. A
+  rare case, accepted.
+- *Not taken (8): the check script empties the attempt limits, sets switches and runs the
+  helper for every call that is due.* So do the scripts it is modelled on. It refuses any
+  database whose name does not end in "_check", and was run on a scratch database of this
+  session's own.
+
+**Checked again after these changes.** Type check and lint of the website, its unit tests
+(1,574), and a production build. `face-check-check` (84 lines, all ok) on a test website with
+pretended settings: besides what it showed before, Stripe not answering is "try again" and
+keeps her out; no ID picture, and a picture Amazon cannot read, keep her out with no line and
+one email to staff; the third fail cancels a call that has not started and lets the real $40.00
+hold go at Stripe at once; a call that has started is not cancelled and is settled at nothing
+by the helper; a try asked for twice is counted once; Norway, Iceland and Liechtenstein may
+not say no; without the Amazon key, and without the opt-out setting, she is kept out, no
+agreement is taken and staff are told once. On a test website with no Amazon settings:
+`stand-in-check` (162), `app-room-check` (86), `end-now-check` (91), `agreements-check` (76),
+all ok. `stand-in-check` had one line changed: "the host is told nothing about the report"
+now allows the one email about face checks, which names neither the customer nor the call.
+The phone app was not touched.

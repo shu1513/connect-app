@@ -10,11 +10,10 @@ export const FACE_TRIES = 3;
 
 /**
  * Where a host who does not agree to the face check may still enter, with a person on staff comparing by eye
- * instead (the founder's decision of 30 November 2026: "EU and UK"). The 27 member states and the United Kingdom,
- * and with them Iceland, Liechtenstein and Norway, where the same law (the GDPR) applies. Not Switzerland: a
- * question for the lawyer.
+ * instead: the EU and the United Kingdom, as the founder decided on 30 November 2026. The 27 member states and
+ * "GB", and nothing else. (Whether Iceland, Liechtenstein, Norway or Switzerland should be added is asked of the lawyer.)
  */
-export const BY_EYE_COUNTRIES: readonly string[] = ["AT", "BE", "BG", "HR", "CY", "CZ", "DK", "EE", "FI", "FR", "DE", "GR", "HU", "IE", "IT", "LV", "LT", "LU", "MT", "NL", "PL", "PT", "RO", "SK", "SI", "ES", "SE", "GB", "IS", "LI", "NO"];
+export const BY_EYE_COUNTRIES: readonly string[] = ["AT", "BE", "BG", "HR", "CY", "CZ", "DK", "EE", "FI", "FR", "DE", "GR", "HU", "IE", "IT", "LV", "LT", "LU", "MT", "NL", "PL", "PT", "RO", "SK", "SI", "ES", "SE", "GB"];
 
 /** Whether a host based in this country may say no to the face check and still enter. */
 export const mayDeclineFaceCheck = (country: string): boolean => BY_EYE_COUNTRIES.includes(country);
@@ -61,20 +60,24 @@ export const FACE_WORDS = {
   hostText: (name: string, appUrl: string, supportEmail: string) =>
     `Hi ${name},\n\nA customer told Connect that someone else took one of your calls. We are looking into it.\n\nUntil we have looked, you are asked for a quick face check before you enter each call you host. You look into your camera for a few seconds, and the picture is compared with the one from your identity check. Nothing of it is kept. Please come two minutes early.\n\nBefore the first check you are shown a short notice and asked whether you agree. The notice says what happens if you do not: ${appUrl}/face-check-notice\n\nIf you think this is a mistake, write to ${supportEmail}.`,
 
-  /** Staff's emails. */
-  staffFailedSubject: (hostName: string) => `Face check not passed: ${hostName}`,
-  staffFailedText: (hostName: string, callStart: string, references: string, link: string) =>
-    `${hostName} did not pass the face check ${FACE_TRIES} times before the call of ${callStart}. The host cannot enter that call, and its customer is not charged. Nothing was paused: poor light can cause a wrong result.\n\nThe open report about this host (${references}):\n${link}`,
-  staffByEyeSubject: (hostName: string) => `Please compare by eye: ${hostName}`,
-  staffByEyeText: (hostName: string, callStart: string, why: ByEyeReason, references: string, link: string) =>
-    `${hostName} entered the call of ${callStart} without a face check by machine, because ${BY_EYE_BECAUSE[why]}. Please compare by eye: the host's ID picture at Stripe, the customer's picture, and the host's public videos.\n\nThe open report about this host (${references}):\n${link}`,
+  /** Stripe has no picture of her face to compare with (or none Amazon can read): no check can be made, and she stays out until staff have looked. */
+  noIdPicture: (supportEmail: string) => `The face check cannot be made: the picture from your identity check could not be used. You cannot enter this call until our team has looked. They have been told. You can also write to ${supportEmail}.`,
+
+  /** Staff's emails: one to each admin, once for each call and kind. */
+  staffSubject: (kind: StaffNote, hostName: string) => (kind === "failed" ? `Face check not passed: ${hostName}` : kind === "declined" ? `Please compare by eye: ${hostName}` : `Face check cannot be made: ${hostName}`),
+  staffText: (kind: StaffNote, hostName: string, callStart: string, references: string, link: string) => `${STAFF_SAYS[kind](hostName, callStart)}\n\nThe open report about this host (${references}):\n${link}`,
 } as const;
 
-/** Why no check by machine was made for a call, and a person compares instead. */
-export type ByEyeReason = "declined" | "not_set_up" | "no_id_picture";
+/** What staff are emailed about: three fails; a host who may say no did; the check is switched on but not set up; Stripe has no usable ID picture. */
+export type StaffNote = "failed" | "declined" | "not_set_up" | "no_id_picture";
 
-const BY_EYE_BECAUSE: Record<ByEyeReason, string> = {
-  declined: "the host did not agree to it, and is based in the EU, the EEA or the UK, where a host may say no",
-  not_set_up: "the face check is switched on but not set up (the Amazon keys or the restricted Stripe key are missing)",
-  no_id_picture: "the host's ID picture could not be fetched from Stripe (it may have been deleted there, or the Stripe key may not reach it)",
+const STAFF_SAYS: Record<StaffNote, (hostName: string, callStart: string) => string> = {
+  failed: (host, start) =>
+    `${host} did not pass the face check ${FACE_TRIES} times before the call of ${start}. The host cannot enter that call, and its customer is not charged: if the call had not started yet, it was cancelled at no charge and the customer was told. Nothing was paused: poor light can cause a wrong result.`,
+  declined: (host, start) =>
+    `${host} entered the call of ${start} without a face check by machine: the host did not agree to it, and is based in the EU or the UK, where a host may say no. Please compare by eye: the host's ID picture at Stripe, the customer's picture, and the host's public videos.`,
+  not_set_up: (host, start) =>
+    `${host} was asked for a face check before the call of ${start}, but the face check is switched on and not set up (an Amazon setting or the restricted Stripe key is missing). The host cannot enter until it is set up, the report is closed, or the face check is switched off on the reports page.`,
+  no_id_picture: (host, start) =>
+    `${host} could not do the face check before the call of ${start}: the picture from the host's identity check could not be fetched from Stripe or could not be read (it may have been deleted there, or the Stripe key may not reach it). The host cannot enter calls until the report is closed. Please decide the report, or have the host do the identity check again.`,
 };

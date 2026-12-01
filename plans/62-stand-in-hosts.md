@@ -3,7 +3,8 @@
 **Status:** a plan, written 30 November 2026 from the founder's decisions of that day and from
 the code as it is in this worktree (main after pull request 158). **All four parts are built**
 (30 November 2026; see "Part 1, as built" to "Part 4, as built" at the end). Part 4, the face
-check, is switched on; it does nothing by machine until the founder has set the Amazon keys.
+check, is switched on; until the Amazon account is set up, a host who is asked for one cannot
+enter her calls, and staff are told (or staff switch the check off).
 
 **Its size, said plainly:** four parts, each its own pull request. Part 1 is the heart: one new
 report reason, the money waits, a second report pauses. Part 4 (the face check) is switched on
@@ -979,9 +980,10 @@ only a host with an open report "Someone else took my call" is asked, before eve
 staff close it; nothing of a face is stored; a fail keeps her out of that call and pauses
 nothing; a host in the EU or the UK who does not tick may still enter, and staff compare by eye.
 
-**There are no Amazon keys yet, so today the check cannot be made by machine.** In that state no
-host is kept out: she enters as before, and staff get one email for each such call, to compare
-by eye. The moment the keys are set (see "Open, for the founder" below), the check is real.
+**There are no Amazon keys yet, so today the check cannot be made.** In that state a host with
+an open report is still asked, and cannot enter her calls: a missing setting never opens the
+door (changed after Astra's look, below). Staff get one email for each such call, and can
+switch the check off on `/admin/reports` until the keys are set (see "Open, for the founder").
 
 An example of the whole thing. Lena reports that someone else took her call with Mia. Mia gets
 one email. Ten minutes later Mia presses "Join" for her next call. The website says "Before you
@@ -1021,12 +1023,11 @@ What the builder chose where the plan left room, and where the code's reality wa
   Stripe not answering, count for nothing: she is told to try again.
 - **The line has a third word.** Besides "passed" and "failed" there is "by_eye": no check by
   machine was made for this call, she may enter, and staff were emailed to compare by eye. It
-  is written when a host in the EU or the UK says no, and when Stripe has no ID picture for
-  her (open point 7): that is not her failure, so she is not kept out.
+  is written only when a host in the EU or the UK says no.
 - **Who may say no and still enter (open point 1).** By the country on her host page: the 27
-  member states and the United Kingdom, and with them Iceland, Liechtenstein and Norway, where
-  the same law applies. Not Switzerland (asked of the lawyer). Such a host sees a second
-  button, "I do not agree: enter without the face check", at every call, also when she agreed
+  member states of the EU and the United Kingdom, as the founder said, and no other country
+  (whether Liechtenstein, Norway or Switzerland must be added is asked of the lawyer). Such a
+  host sees a second button, "I do not agree: enter without the face check", at every call, also when she agreed
   once before. A host anywhere else has no such button, and the server refuses the step.
 - **When a check can be made.** Only while the call's room is open (from 5 minutes before the
   start), so a pass cannot be collected hours before the call.
@@ -1051,15 +1052,38 @@ What the builder chose where the plan left room, and where the code's reality wa
   is closed (iPhone) or the app is back in front (Android), the app tries to enter again by
   itself. She signs in on the page if the phone's browser does not know her. A copy of the
   app from before this shows the sentence alone.
-- **The email to the host (decision 33)** goes out in the report's own step, only while the
-  check is switched on and set up, so nobody is told about a check that will not be asked.
+- **The email to the host (decision 33)** goes out in the report's own step, while the check
+  is switched on, so nobody is told about a check that will not be asked.
 - **Staff.** The switch has a line that says whether the check is set up. Staff's emails name
   the host, the call and the open report. The lines themselves are not shown on staff's page.
 
 **What this cannot stop, said plainly.** The check and the call are not tied to one device.
 Mia can pass the check on her own phone at home while Sam, signed in to her account on his
-laptop, enters the call. Catching that needs the check inside the call itself, which Amazon's
-ready-made screen does not offer. And a host in the EU or the UK can always say no.
+laptop, enters the call. So the check stops a stand-in who acts alone, and it makes a
+stand-in who has the ID-checked person's help need that person before every single call; it
+does not stop the two together. Tying a pass to the device that joins was not built: it needs
+a secret kept with each check and a hand-over from the phone's browser back to the app, and
+the plan's decisions 29 and 35 say one pass counts for the call, from wherever she enters. It
+is a decision for the founder, as a plan of its own. And a host in the EU or the UK can
+always say no.
+
+Changed after Astra's look at the code (30 November 2026; what was taken and what was not is in
+`docs/module-record.md`):
+
+- **Nothing but a pass, or an EU or UK host's "no", opens the door.** Before, a missing Amazon
+  setting, or Stripe having no picture of her face, let her in with an email to staff. Now
+  she stays out in both cases, no try is counted, and staff are told. A picture that Stripe
+  has but does not hand over at that moment is "try again", never "there is none".
+- **After the third failed try a call that has not started is cancelled by Connect, at no
+  charge,** with the step that cancels a paused host's calls. Before, the customer could
+  still have been charged the late-cancelling price if he cancelled himself, or pressed "End
+  call now", in the minutes before the start. A call that has already started is left to its
+  record: a host who was never in it earns nothing and its customer pays nothing.
+- **A try is counted once.** Each try gets its own number when it starts, and that number is
+  the id of its line. Asking for the same try's result again answers what was written.
+- **"EU and UK" means exactly that:** Iceland, Liechtenstein and Norway were taken off the list.
+- **The opt-out sentence.** No check is made, and no host's agreement is taken, until the
+  setting `FACE_CHECK_AWS_OPT_OUT_ON=yes` says that Amazon's opt-out is switched on.
 
 **Open, for the founder** (nothing here can be done by the builder):
 
@@ -1069,8 +1093,9 @@ ready-made screen does not offer. And a host in the EU or the UK can always say 
    Cognito identity pool with guest access whose guest role may only call
    `StartFaceLivenessSession`. Then four settings: `FACE_CHECK_AWS_REGION`,
    `FACE_CHECK_AWS_ACCESS_KEY_ID`, `FACE_CHECK_AWS_SECRET_ACCESS_KEY`, `FACE_CHECK_IDENTITY_POOL_ID`.
-2. **Amazon's opt-out** from using content for its AI services, switched on in that account
-   before the first real check. Both notices already say it is.
+2. **Amazon's opt-out** from using content for its AI services, switched on in that account,
+   and then the fifth setting, `FACE_CHECK_AWS_OPT_OUT_ON=yes`. Both notices say the opt-out
+   is on, so the app makes no check before somebody has said so with this setting.
 3. **The restricted Stripe key** (`STRIPE_IDENTITY_KEY`, which is not set on this Mac either):
    besides the age, it must be allowed to read the pictures of a check and to make file links.
    Stripe's guide was not on hand; from memory, a picture older than 48 hours needs a key tied

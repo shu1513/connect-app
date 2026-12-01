@@ -3120,8 +3120,10 @@ export const reportPictures = pgTable("report_pictures", {
  *
  *   passed   Amazon found a live person whose face matches her ID picture at Stripe: she may enter this call.
  *   failed   it did not: after a few of these she cannot enter this call.
- *   by_eye   no check by machine was made for this call (she is in the EU or the UK and did not agree, or her ID
- *            picture could not be fetched): she may enter, and staff were asked to compare by eye.
+ *   by_eye   no check by machine was made for this call: she is based in the EU or the UK and said no. She may
+ *            enter, and staff were asked to compare by eye.
+ *
+ * The id of a line is the number its try was given when it started, so a try is counted once.
  */
 export const faceChecks = pgTable(
   "face_checks",

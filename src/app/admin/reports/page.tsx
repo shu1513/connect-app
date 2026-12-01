@@ -586,7 +586,7 @@ export default async function AdminReportsPage(props: PageProps<"/admin/reports"
         kept out. Switch it off only in an emergency (for example when the check wrongly keeps hosts out).{" "}
         {faceCheckConfigured()
           ? "It is set up."
-          : "It is NOT set up yet (the Amazon keys or the restricted Stripe key are missing): until it is, no host is kept out, and you get an email to compare by eye for each such call."}
+          : "It is NOT set up yet (an Amazon setting or the restricted Stripe key is missing): until it is, a host with such a report cannot enter her calls (a host in the EU or the UK can still say no and enter), and you get an email for each such call. Set it up, or switch the check off here."}
       </p>
       <form action={faceCheckSwitchAction} className="mt-2 space-y-2 text-sm">
         <label className="flex items-center gap-2">

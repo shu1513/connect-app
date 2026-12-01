@@ -7,16 +7,18 @@
  * one is asked before every call, on the website's address and on the phone app's, and a request
  * made directly to either is refused; without her tick no check is started and Amazon is not
  * asked; a pass lets her in for that one call only, and does not close the report; three fails
- * keep her out of that call, email staff once and pause nobody; the customer's real hold for that
- * call is let go, as for a host who did not come; a host in the EU or the UK may say no and enter,
- * and staff are asked to compare by eye; a host elsewhere may not; a pass made for one call is
- * refused for another; nothing but the one line is written; the switch turns it all off; and
- * while the Amazon keys are missing nobody is kept out.
+ * keep her out of that call, email staff once and pause nobody; a call that has not started is
+ * then cancelled at no charge, its customer's real hold let go at once, and one that has started
+ * is settled as for a host who did not come; a try is counted once however often its result is
+ * asked for; a host in the EU or the UK may say no and enter, and staff are asked to compare by
+ * eye; a host elsewhere may not; a pass made for one call is refused for another; nothing but the
+ * one line is written; the switch turns it all off; and nothing else opens the door: not a
+ * missing setting, not a missing ID picture, not Amazon or Stripe failing to answer.
  *
  * Needs: the app running WITH pretended settings for the face check, so that its join check
  * counts it as set up (nothing this script asks of the app reaches Amazon or Stripe's ID pictures):
  *   FACE_CHECK_AWS_REGION=us-east-1 FACE_CHECK_AWS_ACCESS_KEY_ID=pretend FACE_CHECK_AWS_SECRET_ACCESS_KEY=pretend
- *   FACE_CHECK_IDENTITY_POOL_ID=us-east-1:pretend STRIPE_IDENTITY_KEY=rk_test_pretend
+ *   FACE_CHECK_IDENTITY_POOL_ID=us-east-1:pretend FACE_CHECK_AWS_OPT_OUT_ON=yes STRIPE_IDENTITY_KEY=rk_test_pretend
  * and the test accounts (npm run seed, then scripts/secure-test-admin.ts) with test-accounts.local.md.
  * It only runs against a database made for checking (its name must end in "_check"): it empties
  * the attempt limits. It removes what it made, here and at Stripe.
@@ -26,7 +28,7 @@
 import { config } from "dotenv";
 config({ path: ".env.local", quiet: true });
 // This script's own surroundings: the face check counts as set up here too. (The answers are pretended below.)
-const PRETENDED = { FACE_CHECK_AWS_REGION: "us-east-1", FACE_CHECK_AWS_ACCESS_KEY_ID: "pretend", FACE_CHECK_AWS_SECRET_ACCESS_KEY: "pretend", FACE_CHECK_IDENTITY_POOL_ID: "us-east-1:pretend", STRIPE_IDENTITY_KEY: "rk_test_pretend" };
+const PRETENDED = { FACE_CHECK_AWS_REGION: "us-east-1", FACE_CHECK_AWS_ACCESS_KEY_ID: "pretend", FACE_CHECK_AWS_SECRET_ACCESS_KEY: "pretend", FACE_CHECK_IDENTITY_POOL_ID: "us-east-1:pretend", FACE_CHECK_AWS_OPT_OUT_ON: "yes", STRIPE_IDENTITY_KEY: "rk_test_pretend" };
 Object.assign(process.env, PRETENDED);
 
 import { randomBytes, randomUUID } from "node:crypto";
@@ -173,7 +175,7 @@ async function main() {
   const LIVE = new TextEncoder().encode(`pretended-live-picture-${RUN}`);
   const ID_PICTURE = new TextEncoder().encode(`pretended-id-picture-${RUN}`);
   const asked = { sessions: 0, results: 0, idPictures: [] as string[], compared: 0 };
-  const next = { reachable: true, finished: true, confidence: 99, hasIdPicture: true, similarity: 97 as number | null };
+  const next = { reachable: true, stripeAnswers: true, finished: true, confidence: 99, hasIdPicture: true, similarity: 97 as number | null };
   const pretended: FaceServices = {
     async createSession() {
       if (!next.reachable) throw new Error("Amazon cannot be reached (pretended).");
@@ -187,6 +189,7 @@ async function main() {
     },
     async idPicture(stripeSessionId) {
       asked.idPictures.push(stripeSessionId);
+      if (!next.stripeAnswers) throw new Error("Stripe answered 503 for the picture (pretended).");
       return next.hasIdPicture ? ID_PICTURE : null;
     },
     async similarity(live, idPicture) {
@@ -195,7 +198,7 @@ async function main() {
       return next.similarity;
     },
   };
-  const answer = (over: Partial<typeof next>) => Object.assign(next, { reachable: true, finished: true, confidence: 99, hasIdPicture: true, similarity: 97 }, over);
+  const answer = (over: Partial<typeof next>) => Object.assign(next, { reachable: true, stripeAnswers: true, finished: true, confidence: 99, hasIdPicture: true, similarity: 97 }, over);
 
   // ---- People and calls -----------------------------------------------------------------------------------------
   /** Signs up through the website, confirms the email, finishes "18 and terms" (pretended), and signs in both ways: a browser's and the app's. */
@@ -351,7 +354,8 @@ async function main() {
       // A finish without any agreement: also when Amazon's number and the mark are right.
       const { markFor } = await import("../src/lib/app-door/mark");
       const session = "pretended-session-without-consent";
-      check("a check cannot be finished without the agreement either", (await refused(F.finishFaceCheck({ userId: mia.id, callId: free.id, sessionId: session, proof: markFor("face-check", mia.id, free.id, session), now: new Date() }, pretended))) === FACE_WORDS.agreeNeeded && asked.results === 0);
+      const attempt = randomUUID();
+      check("a check cannot be finished without the agreement either", (await refused(F.finishFaceCheck({ userId: mia.id, callId: free.id, sessionId: session, attempt, proof: markFor("face-check", mia.id, free.id, session, attempt), now: new Date() }, pretended))) === FACE_WORDS.agreeNeeded && asked.results === 0);
     }
 
     // ------------------------------------------------------------------------------------------------------------
@@ -364,20 +368,25 @@ async function main() {
       check("starting wrote that one agreement line and nothing else", changed(counts, await rowCounts()) === "agreement_acceptances +1", changed(counts, await rowCounts()));
       check("Amazon was asked for one session", asked.sessions === 1 && started.sessionId.startsWith("pretended-session-"));
 
-      check("a mark that was not made for this session is refused", (await refused(F.finishFaceCheck({ userId: mia.id, callId: free.id, sessionId: started.sessionId, proof: "made-up", now: new Date() }, pretended))) === FACE_WORDS.notFinished && asked.results === 0);
+      check("a mark that was not made for this session is refused", (await refused(F.finishFaceCheck({ userId: mia.id, callId: free.id, sessionId: started.sessionId, attempt: started.attempt, proof: "made-up", now: new Date() }, pretended))) === FACE_WORDS.notFinished && asked.results === 0);
       answer({ finished: false });
       check("a video that never came in whole counts for nothing", (await F.finishFaceCheck({ userId: mia.id, callId: free.id, ...started, now: new Date() }, pretended)).outcome === "not_finished" && (await linesOf(mia.id, free.id)).length === 0);
       answer({ reachable: false });
       check("Amazon cannot be reached: she is told to try again, and nothing is counted", (await refused(F.finishFaceCheck({ userId: mia.id, callId: free.id, ...started, now: new Date() }, pretended))) === FACE_WORDS.couldNot && (await linesOf(mia.id, free.id)).length === 0);
+      answer({ stripeAnswers: false });
+      check("Stripe does not hand over the picture just now: the same, and she is still kept out", (await refused(F.finishFaceCheck({ userId: mia.id, callId: free.id, ...started, now: new Date() }, pretended))) === FACE_WORDS.couldNot && (await linesOf(mia.id, free.id)).length === 0 && (await enterWeb(free.id, mia)).status === 403);
 
       answer({});
       const beforeFinish = await rowCounts();
       const result = await F.finishFaceCheck({ userId: mia.id, callId: free.id, ...started, now: new Date() }, pretended);
       const wrote = changed(beforeFinish, await rowCounts());
       check("a live person whose face matches: passed", result.outcome === "passed");
-      check("the ID picture was fetched from Stripe at that moment, for her own passed identity check", asked.idPictures.length === 1 && asked.idPictures[0] === mia.stripeSessionId && asked.compared === 1, asked.idPictures.join(","));
+      check("the ID picture was fetched from Stripe at that moment, for her own passed identity check", asked.idPictures.length === 2 && asked.idPictures[1] === mia.stripeSessionId && asked.compared === 1, asked.idPictures.join(","));
       check("the check wrote exactly one line, in one table", wrote === "face_checks +1", wrote);
       const [line] = await linesOf(mia.id, free.id);
+      const askedBefore = asked.results;
+      const twice = await F.finishFaceCheck({ userId: mia.id, callId: free.id, ...started, now: new Date() }, pretended);
+      check("the same try asked for again answers the same, writes nothing more, and asks Amazon nothing", twice.outcome === "passed" && (await linesOf(mia.id, free.id)).length === 1 && asked.results === askedBefore && line.id === started.attempt);
       check("the line says who, which call, how it came out and when, and has no other column", line.userId === mia.id && line.callId === free.id && line.outcome === "passed" && Object.keys(line).sort().join(",") === "callId,createdAt,id,outcome,userId");
       const columns = ((await db.execute(sql`select column_name from information_schema.columns where table_schema = 'public' and table_name = 'face_checks' order by column_name`)) as unknown as { column_name: string }[]).map((c) => c.column_name).join(",");
       check("the table itself has no place for a picture, a measurement or a score", columns === "call_id,created_at,id,outcome,user_id", columns);
@@ -399,50 +408,69 @@ async function main() {
     }
 
     // ------------------------------------------------------------------------------------------------------------
-    console.log("\n5. Three fails: no entry to that call, one email to staff, nobody paused; the customer's hold is let go");
+    console.log("\n5. Three fails: no entry, one email to staff, nobody paused; a call that has not started is cancelled at no charge");
     {
-      const payer = await newPerson("payer");
-      // A call of $40.00 that starts in two minutes, with a real hold in Stripe's test area.
-      const paid = await newCall(mia.id, payer.id, 2, 2000);
-      const payOf = async () => (await db.select().from(schema.payments).where(eq(schema.payments.callId, paid.id)))[0];
-      await startHold({ payment: await payOf(), call: paid, customer: payer, now: new Date() });
-      await stripe().paymentIntents.confirm((await payOf()).stripePaymentIntentId!, { payment_method: "pm_card_visa", return_url: "https://example.com/return" });
-      await syncHold((await payOf()).id, new Date());
-      const intent = async () => stripe().paymentIntents.retrieve((await payOf()).stripePaymentIntentId!);
+      /** A call of $40.00 that starts in two minutes, with a real hold in Stripe's test area. */
+      const heldCall = async (customer: { id: string; name: string; email: string }) => {
+        const call = await newCall(mia.id, customer.id, 2, 2000);
+        const payOf = async () => (await db.select().from(schema.payments).where(eq(schema.payments.callId, call.id)))[0];
+        await startHold({ payment: await payOf(), call, customer, now: new Date() });
+        await stripe().paymentIntents.confirm((await payOf()).stripePaymentIntentId!, { payment_method: "pm_card_visa", return_url: "https://example.com/return" });
+        await syncHold((await payOf()).id, new Date());
+        return { call, payOf, intent: async () => stripe().paymentIntents.retrieve((await payOf()).stripePaymentIntentId!) };
+      };
+      const { call: paid, payOf, intent } = await heldCall(await silentPerson("payer"));
       check("the customer's $40.00 is on hold, and the host is asked for a face check", (await payOf()).status === "held" && (await intent()).amount_capturable === 4000 && (await enterWeb(paid.id, mia)).status === 403);
 
+      const fetched = asked.idPictures.length;
       answer({ confidence: 62 });
       const first = await oneCheck(mia, paid.id);
-      check("not a live person (Amazon is 62 sure, the mark is 90): failed, 2 tries left, and no picture is fetched from Stripe", first.outcome === "failed" && first.triesLeft === 2 && asked.idPictures.length === 1, JSON.stringify(first));
+      check("not a live person (Amazon is 62 sure, the mark is 90): failed, 2 tries left, and no picture is fetched from Stripe", first.outcome === "failed" && first.triesLeft === 2 && asked.idPictures.length === fetched, JSON.stringify(first));
       answer({ similarity: 0 });
       const second = await oneCheck(mia, paid.id);
-      check("a live person, but not the face of the ID picture: failed, 1 try left", second.outcome === "failed" && second.triesLeft === 1 && asked.idPictures.length === 2, JSON.stringify(second));
-      check("no email to staff yet", (await staffEmails("Face check not passed", paid.id)).length === 0);
+      check("a live person, but not the face of the ID picture: failed, 1 try left", second.outcome === "failed" && second.triesLeft === 1 && asked.idPictures.length === fetched + 1, JSON.stringify(second));
+      check("no email to staff yet, and the call stands", (await staffEmails("Face check not passed", paid.id)).length === 0 && (await callOf(paid.id)).cancelledAt === null);
       answer({ similarity: 89.9 });
-      const third = await oneCheck(mia, paid.id);
+      const lastTry = await F.startFaceCheck({ userId: mia.id, callId: paid.id, agreed: true, shown: noticeNow, now: new Date() }, pretended);
+      const third = await F.finishFaceCheck({ userId: mia.id, callId: paid.id, ...lastTry, now: new Date() }, pretended);
       check("just under the mark: failed, no try left", third.outcome === "failed" && third.triesLeft === 0);
+      const sameAgain = await F.finishFaceCheck({ userId: mia.id, callId: paid.id, ...lastTry, now: new Date() }, pretended);
+      check("a try is counted once: its result asked for again is the same answer, and still three lines", sameAgain.outcome === "failed" && sameAgain.triesLeft === 0 && (await linesOf(mia.id, paid.id)).map((l) => l.outcome).join(",") === "failed,failed,failed");
       check("the state says so, and a fourth check cannot be started", (await F.faceCheckState(mia.id, paid.id)).kind === "no_tries" && (await refused(F.startFaceCheck({ userId: mia.id, callId: paid.id, agreed: true, shown: noticeNow, now: new Date() }, pretended))) === FACE_WORDS.noTries(SUPPORT_EMAIL));
       const mails = await staffEmails("Face check not passed", paid.id);
       check("staff get one email each, once: who, which call, nothing paused", mails.length === adminCount && mails.some((mail) => mail.to === admin.email && mail.body.includes(`did not pass the face check ${FACE_TRIES} times`) && mail.body.includes(`R-${report.reference}`) && mail.body.includes("Nothing was paused")), `${mails.length} of ${adminCount}`);
+
+      const cancelled = await callOf(paid.id);
+      const let_go = await payOf();
+      check("the call had not started: Connect cancelled it at once, at no charge", cancelled.cancelledAt !== null && cancelled.cancelledBy === "admin" && cancelled.cancelledLate === false, `${cancelled.cancelledBy} ${cancelled.cancelledLate}`);
+      check("the customer's hold is let go then and there, at Stripe too: no way is left to charge him for this call", let_go.status === "closed_uncharged" && (let_go.chargedCents ?? 0) === 0 && (await intent()).status === "canceled" && (await intent()).amount_received === 0, `${let_go.status} ${(await intent()).status}`);
       const web = await enterWeb(paid.id, mia);
       const app = await enterApp(paid.id, mia);
-      check("she cannot enter that call, asked directly on either address: the sentence says why, and that the customer is not charged", web.status === 403 && (web.json as { error?: string } | null)?.error === FACE_WORDS.noTries(SUPPORT_EMAIL) && (app.json as Refusal | null)?.error?.message === FACE_WORDS.noTries(SUPPORT_EMAIL), `${web.status} ${app.status}`);
-      check("her page says the same, and offers no further try", (await asBrowser(faceCheckPage(paid.id), { jar: mia.web })).text.includes('data-face-check="no-tries"'));
+      check("she cannot enter it, asked directly on either address", web.status === 409 && (app.json as Refusal | null)?.error?.code === "not_valid" && !gotPass(web) && !gotPass(app), `${web.status} ${app.status}`);
+      check("her page says why: three tries, and that the customer is not charged", words((await asBrowser(faceCheckPage(paid.id), { jar: mia.web })).text).includes(FACE_WORDS.noTries(SUPPORT_EMAIL)));
       const [account] = await db.select().from(schema.user).where(eq(schema.user.id, mia.id));
       check("no automatic pause, and the report stays open", account.pausedAt === null && (await db.select().from(schema.reports).where(eq(schema.reports.id, report.id)))[0].status === "open");
-      check("three lines, all failed, and nothing else about a face", (await linesOf(mia.id, paid.id)).map((l) => l.outcome).join(",") === "failed,failed,failed");
-      check("the customer can enter his call all the same", gotPass(await enterApp(paid.id, payer)));
 
+      // A call that has already started when she fails for the third time: it cannot be cancelled any more.
+      const payer2 = await newPerson("payer2");
+      const { call: late, payOf: latePay, intent: lateIntent } = await heldCall(payer2);
+      const back = (column: SQLWrapper, seconds: number) => sql`${column} + make_interval(secs => ${seconds}::double precision)`;
+      await db.update(schema.calls).set({ startsAt: back(schema.calls.startsAt, -180), endsAt: back(schema.calls.endsAt, -180) }).where(eq(schema.calls.id, late.id));
+      await db.update(schema.payments).set({ coversFrom: back(schema.payments.coversFrom, -180), coversUntil: back(schema.payments.coversUntil, -180) }).where(eq(schema.payments.callId, late.id));
+      answer({ similarity: 12 });
+      for (let i = 0; i < FACE_TRIES; i++) await oneCheck(mia, late.id);
+      const web2 = await enterWeb(late.id, mia);
+      check("a call that has started is not cancelled: she is kept out of it, in the sentence that says the customer is not charged", (await callOf(late.id)).cancelledAt === null && web2.status === 403 && (web2.json as { error?: string } | null)?.error === FACE_WORDS.noTries(SUPPORT_EMAIL) && (await asBrowser(faceCheckPage(late.id), { jar: mia.web })).text.includes('data-face-check="no-tries"'), String(web2.status));
+      check("its customer can enter all the same", gotPass(await enterApp(late.id, payer2)));
       // The call goes by without her: he was in the room alone. It is moved into the past, and the helper runs by the real clock.
-      const seconds = Math.floor((Date.now() - DAY - 5 * MIN) / 1000) - Math.floor(paid.startsAt.getTime() / 1000);
-      const moved = (column: SQLWrapper) => sql`${column} + make_interval(secs => ${seconds}::double precision)`;
-      await db.update(schema.calls).set({ startsAt: moved(schema.calls.startsAt), endsAt: moved(schema.calls.endsAt) }).where(eq(schema.calls.id, paid.id));
-      await db.update(schema.payments).set({ coversFrom: moved(schema.payments.coversFrom), coversUntil: moved(schema.payments.coversUntil) }).where(eq(schema.payments.callId, paid.id));
-      await attend(await callOf(paid.id), [["customer", 0, 1800]]);
+      const seconds = Math.floor((Date.now() - DAY - 5 * MIN) / 1000) - Math.floor((await callOf(late.id)).startsAt.getTime() / 1000);
+      await db.update(schema.calls).set({ startsAt: back(schema.calls.startsAt, seconds), endsAt: back(schema.calls.endsAt, seconds) }).where(eq(schema.calls.id, late.id));
+      await db.update(schema.payments).set({ coversFrom: back(schema.payments.coversFrom, seconds), coversUntil: back(schema.payments.coversUntil, seconds) }).where(eq(schema.payments.callId, late.id));
+      await attend(await callOf(late.id), [["customer", 0, 1800]]);
       await settleFinishedCalls(new Date());
-      const after = await payOf();
-      check("the customer is charged nothing, as when a host does not come: the hold is let go", after.status === "closed_uncharged" && (after.chargedCents ?? 0) === 0, `${after.status} ${after.chargedCents}`);
-      check("at Stripe too: the hold is cancelled and nothing was received", (await intent()).status === "canceled" && (await intent()).amount_received === 0);
+      const after = await latePay();
+      check("he is charged nothing, as when a host does not come: the helper lets the hold go, at Stripe too", after.status === "closed_uncharged" && (after.chargedCents ?? 0) === 0 && (await lateIntent()).status === "canceled" && (await lateIntent()).amount_received === 0, `${after.status} ${after.chargedCents}`);
+      answer({});
     }
 
     // ------------------------------------------------------------------------------------------------------------
@@ -454,9 +482,10 @@ async function main() {
       const page = await asBrowser(faceCheckPage(call.id), { jar: lena.web });
       check("a host based in Germany is shown the box, and a button to enter without the face check", page.text.includes("data-face-check-agree") && page.text.includes("data-face-check-decline") && words(page.text).includes(FACE_WORDS.noByEye));
       check("before she chooses she is asked, like everyone", (await enterWeb(call.id, lena)).status === 403);
+      const sessionsBefore = asked.sessions;
       await F.enterWithoutFaceCheck({ userId: lena.id, callId: call.id, now: new Date() });
       const lenaLines = await linesOf(lena.id, call.id);
-      check('she says no: one line "by eye", no agreement, and Amazon is not asked', lenaLines.map((l) => l.outcome).join(",") === "by_eye" && (await consentOf(lena.id)).length === 0 && asked.sessions === 4, String(asked.sessions));
+      check('she says no: one line "by eye", no agreement, and Amazon is not asked', lenaLines.map((l) => l.outcome).join(",") === "by_eye" && (await consentOf(lena.id)).length === 0 && asked.sessions === sessionsBefore, String(asked.sessions));
       const mails = await staffEmails("Please compare by eye", call.id);
       check("staff get an email to compare by eye instead, once, with the reason", mails.length === adminCount && mails[0].body.includes("the host did not agree to it") && mails[0].body.includes(`R-${lenaReport.reference}`), String(mails.length));
       check("she may enter that call", gotPass(await enterWeb(call.id, lena)) && gotPass(await enterApp(call.id, lena)));
@@ -467,24 +496,27 @@ async function main() {
       check("at her next call she is asked again", (await enterWeb(next6.id, lena)).status === 403);
       await retire(next6.id);
 
-      // The United Kingdom counts too. The United States does not: there, no tick means no entry.
-      const { mayDeclineFaceCheck } = await import("../src/lib/safety/face-words");
-      check("the United Kingdom, Ireland and France may say no; the United States, Canada and Switzerland may not", ["GB", "IE", "FR"].every(mayDeclineFaceCheck) && !["US", "CA", "CH", ""].some(mayDeclineFaceCheck));
+      // The founder's rule is "EU and UK": the 27 member states and the United Kingdom, and no other country.
+      const { BY_EYE_COUNTRIES, mayDeclineFaceCheck } = await import("../src/lib/safety/face-words");
+      check("the United Kingdom, Ireland and France may say no; the United States, Canada, Switzerland, Norway, Iceland and Liechtenstein may not", BY_EYE_COUNTRIES.length === 28 && ["GB", "IE", "FR"].every(mayDeclineFaceCheck) && !["US", "CA", "CH", "NO", "IS", "LI", ""].some(mayDeclineFaceCheck));
       const usCall = await newCall(mia.id, (await silentPerson("c6c")).id, 1);
       check("a host in the United States cannot enter without it, also when the server is asked directly: nothing is written", (await refused(F.enterWithoutFaceCheck({ userId: mia.id, callId: usCall.id, now: new Date() }))) === FACE_WORDS.noElsewhere && (await linesOf(mia.id, usCall.id)).length === 0 && (await enterWeb(usCall.id, mia)).status === 403);
 
       // ----------------------------------------------------------------------------------------------------------
-      console.log("\n7. Stripe has no ID picture: not her failure");
+      console.log("\n7. Stripe has no ID picture: the check cannot be made, and that does not let her in");
       answer({ hasIdPicture: false });
-      const result = await oneCheck(mia, usCall.id);
-      const noPicture = await staffEmails("Please compare by eye", usCall.id);
-      check("she enters, and staff are asked to compare by eye, with the reason", result.outcome === "by_eye" && (await linesOf(mia.id, usCall.id)).map((l) => l.outcome).join(",") === "by_eye" && noPicture.length === adminCount && noPicture[0].body.includes("could not be fetched from Stripe") && gotPass(await enterWeb(usCall.id, mia)));
+      const gone = await refused(oneCheck(mia, usCall.id));
+      const noPicture = await staffEmails("Face check cannot be made", usCall.id);
+      check("she is told that it cannot be made, no line is written and no try is counted", gone === FACE_WORDS.noIdPicture(SUPPORT_EMAIL) && (await linesOf(mia.id, usCall.id)).length === 0 && JSON.stringify(await F.faceCheckState(mia.id, usCall.id)) === JSON.stringify({ kind: "needed", triesLeft: FACE_TRIES }), gone);
+      check("she is still kept out, and staff are told why, once", (await enterWeb(usCall.id, mia)).status === 403 && noPicture.length === adminCount && noPicture[0].body.includes("could not be fetched from Stripe"), String(noPicture.length));
+      answer({ similarity: null });
+      check("a picture Amazon cannot read is the same: not a failed try, and no way in", (await refused(oneCheck(mia, usCall.id))) === FACE_WORDS.noIdPicture(SUPPORT_EMAIL) && (await linesOf(mia.id, usCall.id)).length === 0 && (await staffEmails("Face check cannot be made", usCall.id)).length === adminCount && (await enterWeb(usCall.id, mia)).status === 403);
       answer({});
       await retire(usCall.id);
     }
 
     // ------------------------------------------------------------------------------------------------------------
-    console.log("\n8. The switch, the missing keys, and the closed report");
+    console.log("\n8. The switch, the missing settings, and the closed report");
     {
       const call = await newCall(mia.id, (await silentPerson("c8")).id, 1);
       check("asked, as before", (await enterWeb(call.id, mia)).status === 403);
@@ -508,18 +540,24 @@ async function main() {
       const staffPage = await asStaff("/admin/reports", staffJar);
       check("staff's page has the switch, ticked, and says that the check is set up", staffPage.status === 200 && /name="faceCheck"[^>]*checked/.test(staffPage.text) && words(staffPage.text).includes("It is set up."), String(staffPage.status));
 
-      // The Amazon keys are missing (in this script's own surroundings): nobody is kept out.
+      // A setting is missing (in this script's own surroundings): that never opens the door.
+      const quietCall = await newCall(quiet.id, (await silentPerson("c8b")).id, 1);
+      for (const missing of ["FACE_CHECK_AWS_ACCESS_KEY_ID", "FACE_CHECK_AWS_OPT_OUT_ON"] as const) {
+        delete process.env[missing];
+        const sessionsBefore = asked.sessions;
+        const atDoor = await F.faceCheckAtEntry(mia.id, call);
+        await F.faceCheckAtEntry(mia.id, call);
+        const told = (await staffEmails("Face check cannot be made", call.id)).filter((mail) => mail.body.includes("not set up"));
+        check(`without ${missing} the check is not set up: she is kept out all the same, and staff are told once for that call`, !faceCheckConfigured() && (await F.faceCheckState(mia.id, call.id)).kind === "needed" && atDoor === FACE_WORDS.needed && told.length === adminCount, `${atDoor?.slice(0, 30)} ${told.length}`);
+        check("no check can be started then: no agreement is taken, Amazon is not asked, and no line is written", (await refused(F.startFaceCheck({ userId: quiet.id, callId: quietCall.id, agreed: true, shown: noticeNow, now: new Date() }, pretended))) === FACE_WORDS.couldNot && (await consentOf(quiet.id)).length === 0 && asked.sessions === sessionsBefore && (await linesOf(quiet.id, quietCall.id)).length === 0);
+        Object.assign(process.env, PRETENDED);
+      }
       delete process.env.FACE_CHECK_AWS_ACCESS_KEY_ID;
-      const state = await F.faceCheckState(mia.id, call.id);
-      const atDoor = await F.faceCheckAtEntry(mia.id, call);
-      const again = await F.faceCheckAtEntry(mia.id, call);
-      const notSetUp = await staffEmails("Please compare by eye", call.id);
-      check("switched on but not set up: she is not kept out, and staff are asked to compare by eye, once for that call", !faceCheckConfigured() && state.kind === "not_set_up" && atDoor === null && again === null && notSetUp.length === adminCount && notSetUp[0].body.includes("not set up"), `${state.kind} ${notSetUp.length}`);
-      check("no check can be started then, and no line is written", (await refused(F.startFaceCheck({ userId: mia.id, callId: call.id, agreed: true, shown: noticeNow, now: new Date() }, pretended))) === FACE_WORDS.notNeeded && (await linesOf(mia.id, call.id)).length === 0);
       const unset = await silentHost("unset");
       await reportAbout(unset, "4");
-      check("and a host whose report opens then is not told about face checks", (await db.select().from(schema.emailOutbox).where(and(eq(schema.emailOutbox.to, unset.email), eq(schema.emailOutbox.subject, FACE_WORDS.hostSubject)))).length === 0);
-      process.env.FACE_CHECK_AWS_ACCESS_KEY_ID = PRETENDED.FACE_CHECK_AWS_ACCESS_KEY_ID;
+      check("a host whose report opens then is still told that she will be asked: she will be", (await db.select().from(schema.emailOutbox).where(and(eq(schema.emailOutbox.to, unset.email), eq(schema.emailOutbox.subject, FACE_WORDS.hostSubject)))).length === 1);
+      Object.assign(process.env, PRETENDED);
+      await retire(quietCall.id);
 
       // Staff close the report: it was the host.
       await R.hostTookCall({ reportId: report.id, adminId: admin.id });
@@ -540,7 +578,7 @@ async function main() {
       }
       check(`neither pretended picture, nor one of Amazon's session numbers, is in any of the ${columns.length} columns that could hold one`, found === "", found);
       const all = await db.select().from(schema.faceChecks).where(inArray(schema.faceChecks.userId, made));
-      check("this run's lines: one pass, three fails, two by eye", all.map((l) => l.outcome).sort().join(",") === "by_eye,by_eye,failed,failed,failed,passed", all.map((l) => l.outcome).sort().join(","));
+      check("this run's lines: one pass, six fails (three for each of two calls), one by eye", all.map((l) => l.outcome).sort().join(",") === "by_eye,failed,failed,failed,failed,failed,failed,passed", all.map((l) => l.outcome).sort().join(","));
       const notice = await asBrowser("/face-check-notice");
       const idNotice = await asBrowser("/identity-notice?version=2026-12-01");
       check("the Face Check Notice has its own page, a draft; the Identity Check Notice's next version has the face check and the rule for destroying face data", notice.status === 200 && notice.text.includes("Draft. Not in force yet.") && words(notice.text).includes("Amazon Web Services") && idNotice.status === 200 && words(idNotice.text).includes("The face check before a call") && words(idNotice.text).includes("Our rule for destroying face data"), `${notice.status} ${idNotice.status}`);

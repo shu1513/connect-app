@@ -55,11 +55,12 @@ runs but nobody passes. `SUPPORT_EMAIL` is the address people are told to write 
 
 The face check before a call (a host with an open report "Someone else took my call", `plans/62`,
 part 4) is switched on, and needs Amazon keys to work: `FACE_CHECK_AWS_REGION`,
-`FACE_CHECK_AWS_ACCESS_KEY_ID`, `FACE_CHECK_AWS_SECRET_ACCESS_KEY` and `FACE_CHECK_IDENTITY_POOL_ID`
-(what each must be allowed to do is at the top of `src/lib/safety/face-services.ts`), and a
-`STRIPE_IDENTITY_KEY` that may also read the pictures of an identity check. Without them no host is
-kept out, and staff are emailed to compare by eye instead. The two pass marks are
-`FACE_CHECK_LIVENESS_MIN` and `FACE_CHECK_MATCH_MIN` (90 each if not set).
+`FACE_CHECK_AWS_ACCESS_KEY_ID`, `FACE_CHECK_AWS_SECRET_ACCESS_KEY`, `FACE_CHECK_IDENTITY_POOL_ID`
+and `FACE_CHECK_AWS_OPT_OUT_ON=yes` (what each is, and what the keys must be allowed to do, is at
+the top of `src/lib/safety/face-services.ts`), and a `STRIPE_IDENTITY_KEY` that may also read the
+pictures of an identity check. While one of them is missing, a host who is asked for a face check
+cannot enter her calls and staff are emailed; the switch on `/admin/reports` turns the check off.
+The two pass marks are `FACE_CHECK_LIVENESS_MIN` and `FACE_CHECK_MATCH_MIN` (90 each if not set).
 
 ## Checking that it works
 

@@ -57,8 +57,8 @@ face check before entering each call:
 - It is used for one thing only: to confirm that the person entering the call is the person
   who passed the identity check for that host page.
 - The host is shown the [Face Check Notice](face-check-notice.md) first, with a box that is
-  not ticked. Without the tick no face check is made. A host in the European Union, Iceland,
-  Liechtenstein, Norway or the United Kingdom who does not tick it can still enter the call,
+  not ticked. Without the tick no face check is made. A host in the European Union or the
+  United Kingdom who does not tick it can still enter the call,
   and a member of our staff compares the pictures by eye instead, as section 3 describes. A
   host anywhere else who does not tick it cannot enter that call.
 - Connect keeps one line for each check: who, which call, whether it passed, and when.

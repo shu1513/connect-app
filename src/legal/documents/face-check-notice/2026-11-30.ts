@@ -46,8 +46,12 @@ came into our hands, we would destroy it when the report is closed.
 
 - **Passed:** you enter the call. A pass counts for that one call.
 - **Not passed:** you can try again, up to 3 times for each call. After the third time you
-  cannot enter that call. The customer is not charged for it and you are not paid for it, as
-  when a host does not come, and our staff are told. Your account is not paused because of it.
+  cannot enter that call. If it has not started yet, it is cancelled. The customer is not
+  charged for it and you are not paid for it, as when a host does not come, and our staff are
+  told. Your account is not paused because of it.
+- **The check cannot be made** (for example because Stripe no longer has the picture from
+  your identity check): you cannot enter the call until our staff have looked. No try is
+  counted.
 - A check that fails is not a finding that you did anything wrong: poor light is a known cause.
   If it fails and you are the host, write to [SUPPORT EMAIL]. A person looks at it.
 
@@ -61,9 +65,9 @@ for each version of this notice.
 
 You do not have to agree. To say no, leave the box unticked.
 
-- **If you host from the European Union, Iceland, Liechtenstein, Norway or the United
-  Kingdom:** you can enter your call without the face check. A member of our staff then
-  compares your pictures by eye instead, as section 3 of the Identity Check Notice describes.
+- **If you host from the European Union or the United Kingdom:** you can enter your call
+  without the face check. A member of our staff then compares your pictures by eye instead,
+  as section 3 of the Identity Check Notice describes.
 - **If you host from anywhere else:** without the face check you cannot enter this call. The
   customer is not charged for it.
 

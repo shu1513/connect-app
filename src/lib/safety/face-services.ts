@@ -17,6 +17,9 @@
  *                                     short-lived Amazon keys from it, to send the video straight to Amazon
  *   STRIPE_IDENTITY_KEY               the restricted Stripe key that exists for the age; for the face check it
  *                                     must also be allowed to read the pictures of a check and to make file links
+ *   FACE_CHECK_AWS_OPT_OUT_ON         "yes", set by the person who has switched on, in that Amazon account, the opt-out
+ *                                     from Amazon using content to improve its AI services. Both notices tell a
+ *                                     host that it is on, so no check is made before somebody has said so here
  *   FACE_CHECK_LIVENESS_MIN           the pass mark for "a live person", 0 to 100 (90 if not set)
  *   FACE_CHECK_MATCH_MIN              the pass mark for "the same face", 0 to 100 (90 if not set)
  *
@@ -37,7 +40,7 @@ export type FaceServices = {
    * picture of the face from the video, or null when Amazon has none.
    */
   livenessResult(sessionId: string): Promise<{ finished: boolean; confidence: number; picture: Uint8Array | null }>;
-  /** Stripe: the picture of the face from this identity check, or null when Stripe has none to give (deleted there, or the key may not read it). */
+  /** Stripe: the picture of the face from this identity check, or null when Stripe clearly has none to give (deleted there, or the key may not read it). Throws when Stripe could not be asked or the picture could not be loaded: that is tried again. */
   idPicture(stripeSessionId: string): Promise<Uint8Array | null>;
   /** Amazon: how alike the face in the live picture and the face in the ID picture are, 0 to 100. Null when the ID picture cannot be used (too large, or not a picture Amazon reads). */
   similarity(live: Uint8Array, idPicture: Uint8Array): Promise<number | null>;
@@ -45,9 +48,13 @@ export type FaceServices = {
 
 const setting = (name: string): string => process.env[name]?.trim() ?? "";
 
-/** Whether everything the face check needs is set. While it is not, no check by machine is made: staff are asked to compare by eye instead (face-check.ts). */
+/**
+ * Whether everything the face check needs is set. While it is not, no check can be made and no agreement to one is
+ * taken: a host who is asked for one stays out of her calls, and staff are told (face-check.ts). Staff's switch is
+ * the way to let hosts in meanwhile.
+ */
 export function faceCheckConfigured(): boolean {
-  return Boolean(setting("FACE_CHECK_AWS_REGION") && setting("FACE_CHECK_AWS_ACCESS_KEY_ID") && setting("FACE_CHECK_AWS_SECRET_ACCESS_KEY") && setting("FACE_CHECK_IDENTITY_POOL_ID")) && identityResultsKeyConfigured();
+  return Boolean(setting("FACE_CHECK_AWS_REGION") && setting("FACE_CHECK_AWS_ACCESS_KEY_ID") && setting("FACE_CHECK_AWS_SECRET_ACCESS_KEY") && setting("FACE_CHECK_IDENTITY_POOL_ID")) && setting("FACE_CHECK_AWS_OPT_OUT_ON") === "yes" && identityResultsKeyConfigured();
 }
 
 /** What the browser needs to send the video to Amazon. Neither is a secret. */
@@ -99,13 +106,14 @@ export const amazonAndStripe: FaceServices = {
       if (!file) return null;
       // A link to the file that works for half a minute, read at once. The picture is never written anywhere.
       const link = await stripe.fileLinks.create({ file, expires_at: Math.floor(Date.now() / 1000) + 30 });
-      if (!link.url) return null;
+      if (!link.url) throw new Error("Stripe gave no address for the picture.");
       const response = await fetch(link.url);
-      if (!response.ok) return null;
+      // (The picture is there and could not be loaded just now: tried again, never taken for "there is none".)
+      if (!response.ok) throw new Error(`Stripe answered ${response.status} for the picture.`);
       return new Uint8Array(await response.arrayBuffer());
     } catch (error) {
       // Stripe's clear "no" (the check or its picture is gone, or this key may not read it): there is no picture to
-      // compare with. Anything else (Stripe could not be reached) is not known, and is tried again.
+      // compare with, and staff are told. Anything else (Stripe could not be reached) is not known, and is tried again.
       if (isDefiniteRefusal(error)) return null;
       throw error;
     }

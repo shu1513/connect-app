@@ -7,7 +7,7 @@ import { getUser } from "@/lib/session";
  * Starts a face check before a call (plans/62-stand-in-hosts.md, part 4). The body is
  * { callId, agreed, shown }: the call, the tick, and the version of the Face Check Notice the page
  * showed. Without the host's agreement no check is started. Answers Amazon's number for the
- * check, which the browser sends the video to, and a mark that ties it to this host and call.
+ * check, which the browser sends the video to, the try's own number, and a mark that ties both to this host and call.
  */
 export async function POST(request: Request) {
   const user = await getUser();
