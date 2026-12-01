@@ -1080,7 +1080,14 @@ Changed after Astra's look at the code (30 November 2026; what was taken and wha
   call now", in the minutes before the start. A call that has already started is left to its
   record: a host who was never in it earns nothing and its customer pays nothing.
 - **A try is counted once.** Each try gets its own number when it starts, and that number is
-  the id of its line. Asking for the same try's result again answers what was written.
+  the id of its line. Asking for the same try's result again answers how things stand for
+  the call and changes nothing; only the request that writes the third failed line cancels
+  (second round).
+- **An ID picture Amazon finds no face in** is "the picture cannot be used", not a failed
+  try (second round).
+- **Left as it is, and why (second round):** between the third failed line and the cancelling
+  there is an instant in which a customer who presses "End call now" before the start can
+  still be charged the booking. Staff are emailed about every third fail.
 - **"EU and UK" means exactly that:** Iceland, Liechtenstein and Norway were taken off the list.
 - **The opt-out sentence.** No check is made, and no host's agreement is taken, until the
   setting `FACE_CHECK_AWS_OPT_OUT_ON=yes` says that Amazon's opt-out is switched on.

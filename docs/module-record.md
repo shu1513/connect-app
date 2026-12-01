@@ -8548,9 +8548,10 @@ UK, no automatic pause.
   plan of its own.
 - *Not taken (4): an entry pass handed out just before the first report still works.* A host
   who pressed "Join" in the minutes before a customer's report about an earlier call is filed
-  can still connect with that pass (it lasts ten minutes), once. From her next entry on she
-  is asked. A host who is already in a call when the report comes is not put out either. A
-  rare case, accepted.
+  can still connect with that pass. The pass is good for ten minutes and is not used up by
+  one connection: within those ten minutes it can be used again (wording corrected after
+  Astra's second round). Once it has run out she is asked. A host who is already in a call
+  when the report comes is not put out either. A rare case, accepted.
 - *Not taken (8): the check script empties the attempt limits, sets switches and runs the
   helper for every call that is due.* So do the scripts it is modelled on. It refuses any
   database whose name does not end in "_check", and was run on a scratch database of this
@@ -8569,3 +8570,48 @@ agreement is taken and staff are told once. On a test website with no Amazon set
 all ok. `stand-in-check` had one line changed: "the host is told nothing about the report"
 now allows the one email about face checks, which names neither the customer nor the call.
 The phone app was not touched.
+
+**After Astra's second round (30 November 2026).** Four points and one correction. Three points
+taken, one not. The founder decided meanwhile that tying a pass to one device (round 1, point 3)
+is left for now.
+
+- *Not taken (1): the customer can still be charged in the instant after the third fail.* The
+  third failed line is saved first, and the call is cancelled right after it, as a second
+  step. If the customer presses "End call now" before the booked start in the moment between
+  the two, the call counts as ended by him, the cancelling passes it over, and the rule for a
+  press before the start can charge him the booking. Closing this means deciding the third
+  fail and the cancelling in one step with the call held, which the cancelling step
+  (`cancelCall`, shared by every way a call is cancelled) is not built for; or teaching the
+  money rule for "End call now" about face checks. The gap is a few thousandths of a second,
+  and needs a customer who presses that one button in it. Accepted and written down; staff
+  are emailed about every third fail and can give the money back.
+- *Taken (2): a result asked for twice could cancel a call after one fail.* Lena's host fails
+  once, then passes; a second copy of the request for the failed try arrives late. It found
+  the failed line, read "no tries left" from the fact that the call was already done, and
+  cancelled the call. Now only the request that itself writes the third failed line cancels
+  (`writeLine` says so with `lastTryFailed`), and a try asked for again answers how things
+  stand for the call, from its lines alone: "passed" once a line lets her in, otherwise
+  "failed" with the tries left. Asking never changes anything.
+- *Taken (3): the finish did not ask again whether the check is set up.* A try begun while
+  everything was set could be finished after the opt-out setting had gone (or on a server
+  without it): pictures fetched and compared all the same. `finishFaceCheck` now asks
+  `faceCheckConfigured()` before anything is asked of Amazon or Stripe.
+- *Taken (4): an ID picture Amazon finds no face in used up her tries.* Amazon answers such a
+  comparison with an error, which was read as "not the same face": three tries against the
+  same picture, and the call was cancelled. It is now read as "the picture cannot be used",
+  like a picture that is too large: no try is counted, she stays out, and staff are told.
+  (The same error would come if no face were found in the live picture; that picture has
+  just been judged to show a live face, so this is taken to be about the ID picture.) This
+  mapping sits in the real Amazon step, which no test here runs; the check script plays "the
+  picture cannot be used" with its pretended Amazon.
+- *The correction:* taken, in round 1's point 4 above.
+
+**Checked again.** Type check and lint. `face-check-check` (87 lines, all ok) on a test website
+with pretended settings, with three new lines: a failed try asked for again after a pass
+answers "passed", cancels nothing and adds no line; and a try begun before the Amazon key, or
+the opt-out setting, went missing cannot be finished, with nothing asked of Amazon or Stripe.
+`stand-in-check` (162) and `agreements-check` (76) on a test website with no Amazon settings,
+all ok. These last runs were made after midnight UTC, so with the third drafts of the Identity
+Check Notice and the Privacy Policy in effect. Unit tests of the website: 1,574 passed in each
+of four runs; in one run before those, started in the second the test website was being
+stopped, one test failed. Its name was not caught, and it did not fail again.

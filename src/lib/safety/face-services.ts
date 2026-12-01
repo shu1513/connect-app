@@ -42,7 +42,7 @@ export type FaceServices = {
   livenessResult(sessionId: string): Promise<{ finished: boolean; confidence: number; picture: Uint8Array | null }>;
   /** Stripe: the picture of the face from this identity check, or null when Stripe clearly has none to give (deleted there, or the key may not read it). Throws when Stripe could not be asked or the picture could not be loaded: that is tried again. */
   idPicture(stripeSessionId: string): Promise<Uint8Array | null>;
-  /** Amazon: how alike the face in the live picture and the face in the ID picture are, 0 to 100. Null when the ID picture cannot be used (too large, or not a picture Amazon reads). */
+  /** Amazon: how alike the face in the live picture and the face in the ID picture are, 0 to 100. Null when the two cannot be compared at all (Amazon finds no face in one of them, or the ID picture is too large or not a picture Amazon reads): that is not a failed try. */
   similarity(live: Uint8Array, idPicture: Uint8Array): Promise<number | null>;
 };
 
@@ -126,10 +126,10 @@ export const amazonAndStripe: FaceServices = {
       // Only faces at or above the pass mark are listed: none listed means "not the same face".
       return Math.max(0, ...(compared.FaceMatches ?? []).map((one) => one.Similarity ?? 0));
     } catch (error) {
-      // Amazon found no face in one of the two pictures: not the same face.
-      if (errorName(error) === "InvalidParameterException") return 0;
-      // The ID picture is one Amazon cannot read at all: nothing can be compared by machine.
-      if (errorName(error) === "ImageTooLargeException" || errorName(error) === "InvalidImageFormatException") return null;
+      // Amazon found no face in one of the two pictures (its own notes on CompareFaces), or cannot read the ID
+      // picture at all. The live picture has just been judged to show a live face, so it is the ID picture that
+      // cannot be used: nothing can be compared by machine. That must not cost her a try: staff are told instead.
+      if (["InvalidParameterException", "ImageTooLargeException", "InvalidImageFormatException"].includes(errorName(error))) return null;
       throw error;
     }
   },

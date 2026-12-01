@@ -404,6 +404,14 @@ async function main() {
       check("a session that was started for one call is refused for another", (await refused(F.finishFaceCheck({ userId: mia.id, callId: second.id, ...started, now: new Date() }, pretended))) === FACE_WORDS.notFinished && (await linesOf(mia.id, second.id)).length === 0);
       const agreedPage = await asBrowser(faceCheckPage(second.id), { jar: mia.web });
       check("she agreed to this version of the notice, so the box is not shown again", agreedPage.status === 200 && agreedPage.text.includes("data-face-check-notice") && !agreedPage.text.includes("data-face-check-agree"));
+      // A try that failed, then a pass, then the failed try's result asked for once more (a request that came twice).
+      answer({ similarity: 0 });
+      const failedTry = await F.startFaceCheck({ userId: mia.id, callId: second.id, agreed: true, shown: noticeNow, now: new Date() }, pretended);
+      const failedOnce = await F.finishFaceCheck({ userId: mia.id, callId: second.id, ...failedTry, now: new Date() }, pretended);
+      answer({});
+      const passedThen = await oneCheck(mia, second.id);
+      const askedAgain = await F.finishFaceCheck({ userId: mia.id, callId: second.id, ...failedTry, now: new Date() }, pretended);
+      check("a failed try asked for again after she has passed says how things stand now, and changes nothing: the call is not cancelled, and no line is added", failedOnce.outcome === "failed" && failedOnce.triesLeft === 2 && passedThen.outcome === "passed" && askedAgain.outcome === "passed" && (await callOf(second.id)).cancelledAt === null && (await linesOf(mia.id, second.id)).map((l) => l.outcome).join(",") === "failed,passed", JSON.stringify(askedAgain));
       await retire(second.id);
     }
 
@@ -543,8 +551,13 @@ async function main() {
       // A setting is missing (in this script's own surroundings): that never opens the door.
       const quietCall = await newCall(quiet.id, (await silentPerson("c8b")).id, 1);
       for (const missing of ["FACE_CHECK_AWS_ACCESS_KEY_ID", "FACE_CHECK_AWS_OPT_OUT_ON"] as const) {
+        // A try that began while everything was set, and is finished after the setting has gone.
+        const begun = await F.startFaceCheck({ userId: mia.id, callId: call.id, agreed: true, shown: noticeNow, now: new Date() }, pretended);
         delete process.env[missing];
         const sessionsBefore = asked.sessions;
+        const resultsBefore = asked.results;
+        const picturesBefore = asked.idPictures.length;
+        check(`a try begun before ${missing} went missing cannot be finished: nothing is asked of Amazon or Stripe, and nothing is counted`, (await refused(F.finishFaceCheck({ userId: mia.id, callId: call.id, ...begun, now: new Date() }, pretended))) === FACE_WORDS.couldNot && asked.results === resultsBefore && asked.idPictures.length === picturesBefore && (await linesOf(mia.id, call.id)).length === 0);
         const atDoor = await F.faceCheckAtEntry(mia.id, call);
         await F.faceCheckAtEntry(mia.id, call);
         const told = (await staffEmails("Face check cannot be made", call.id)).filter((mail) => mail.body.includes("not set up"));
@@ -578,7 +591,7 @@ async function main() {
       }
       check(`neither pretended picture, nor one of Amazon's session numbers, is in any of the ${columns.length} columns that could hold one`, found === "", found);
       const all = await db.select().from(schema.faceChecks).where(inArray(schema.faceChecks.userId, made));
-      check("this run's lines: one pass, six fails (three for each of two calls), one by eye", all.map((l) => l.outcome).sort().join(",") === "by_eye,failed,failed,failed,failed,failed,failed,passed", all.map((l) => l.outcome).sort().join(","));
+      check("this run's lines: two passes, seven fails (three for each of two calls, and one before a pass), one by eye", all.map((l) => l.outcome).sort().join(",") === "by_eye,failed,failed,failed,failed,failed,failed,failed,passed,passed", all.map((l) => l.outcome).sort().join(","));
       const notice = await asBrowser("/face-check-notice");
       const idNotice = await asBrowser("/identity-notice?version=2026-12-01");
       check("the Face Check Notice has its own page, a draft; the Identity Check Notice's next version has the face check and the rule for destroying face data", notice.status === 200 && notice.text.includes("Draft. Not in force yet.") && words(notice.text).includes("Amazon Web Services") && idNotice.status === 200 && words(idNotice.text).includes("The face check before a call") && words(idNotice.text).includes("Our rule for destroying face data"), `${notice.status} ${idNotice.status}`);

@@ -199,6 +199,9 @@ export async function finishFaceCheck(input: { userId: string; callId: string; s
   if (found.state.kind !== "needed") throw new FaceCheckError(whyNot(found.state));
   if (!found.roomOpen) throw new FaceCheckError(FACE_WORDS.notOpenYet);
   if (!found.agreed) throw new FaceCheckError(FACE_WORDS.agreeNeeded);
+  // Asked again here, as at the start: no picture is fetched or compared while the check does not count as set up
+  // (a setting taken away since this try began, or a server that does not have it).
+  if (!faceCheckConfigured()) throw new FaceCheckError(FACE_WORDS.couldNot);
 
   let outcome: "passed" | "failed" | "no_id_picture";
   try {
@@ -230,8 +233,9 @@ export async function finishFaceCheck(input: { userId: string; callId: string; s
     await tellStaff(db, input.userId, found.call, "no_id_picture");
     throw new FaceCheckError(FACE_WORDS.noIdPicture(SUPPORT_EMAIL));
   }
-  const result = await writeLine({ id: input.attempt, userId: input.userId, call: found.call, outcome });
-  if (result.outcome === "failed" && result.triesLeft === 0) await cancelIfNotStarted(found.call.id);
+  const { result, lastTryFailed } = await writeLine({ id: input.attempt, userId: input.userId, call: found.call, outcome });
+  // Only the request that wrote the last failed line cancels: a try whose result is asked for again changes nothing.
+  if (lastTryFailed) await cancelIfNotStarted(found.call.id);
   return result;
 }
 
@@ -249,33 +253,39 @@ export async function enterWithoutFaceCheck(input: { userId: string; callId: str
   await writeLine({ id: randomUUID(), userId: input.userId, call: found.call, outcome: "by_eye" });
 }
 
-/** What a try that has its line came to, or null when it has none yet. */
+/**
+ * For a try that has its line already: how things stand for this call now, read from the call's lines alone. Null
+ * when the try has no line yet. A try that failed answers "passed" once another line lets her in, and otherwise
+ * "failed" with the tries that are left. Asking never changes anything.
+ */
 async function resultOf(attempt: string, userId: string, callId: string, reader: Reader = db): Promise<FaceResult | null> {
-  const [line] = await reader.select({ outcome: schema.faceChecks.outcome }).from(schema.faceChecks).where(and(eq(schema.faceChecks.id, attempt), eq(schema.faceChecks.userId, userId), eq(schema.faceChecks.callId, callId)));
-  if (!line) return null;
-  if (line.outcome !== "failed") return { outcome: line.outcome === "by_eye" ? "by_eye" : "passed" };
-  const state = await faceCheckState(userId, callId, reader);
-  return { outcome: "failed", triesLeft: state.kind === "needed" ? state.triesLeft : 0 };
+  const lines = await reader.select({ id: schema.faceChecks.id, outcome: schema.faceChecks.outcome }).from(schema.faceChecks).where(and(eq(schema.faceChecks.userId, userId), eq(schema.faceChecks.callId, callId)));
+  const own = lines.find((line) => line.id === attempt.toLowerCase());
+  if (!own) return null;
+  const letsIn = own.outcome !== "failed" ? own : lines.find((line) => line.outcome !== "failed");
+  if (letsIn) return { outcome: letsIn.outcome === "by_eye" ? "by_eye" : "passed" };
+  return { outcome: "failed", triesLeft: Math.max(0, FACE_TRIES - lines.length) };
 }
 
 /** Writes the one line of a try, one at a time for each host and call, and emails staff where the plan says so: once after the last failed try, and once when a host says no. */
-async function writeLine(input: { id: string; userId: string; call: Call; outcome: "passed" | "failed" | "by_eye" }): Promise<FaceResult> {
+async function writeLine(input: { id: string; userId: string; call: Call; outcome: "passed" | "failed" | "by_eye" }): Promise<{ result: FaceResult; /** This very write was the last failed try she had. */ lastTryFailed: boolean }> {
   const { userId, call, outcome } = input;
+  const only = (result: FaceResult) => ({ result, lastTryFailed: false });
   return db.transaction(async (tx) => {
     await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`face-check:${userId}:${call.id}`}))`);
     // Asked again with the place held: the same try may have been written a moment ago (its result asked for
     // twice), or another check of hers for this call may have finished.
     const written = await resultOf(input.id, userId, call.id, tx);
-    if (written) return written;
+    if (written) return only(written);
     const state = await faceCheckState(userId, call.id, tx);
-    if (state.kind === "done") return { outcome: "passed" as const };
+    if (state.kind === "done") return only({ outcome: "passed" });
     if (state.kind !== "needed") throw new FaceCheckError(whyNot(state));
     await tx.insert(schema.faceChecks).values({ id: input.id, userId, callId: call.id, outcome });
     if (outcome === "by_eye") await tellStaff(tx, userId, call, "declined");
-    if (outcome !== "failed") return { outcome };
+    if (outcome !== "failed") return only({ outcome });
     const triesLeft = state.triesLeft - 1;
     if (triesLeft === 0) await tellStaff(tx, userId, call, "failed");
-    return { outcome, triesLeft };
+    return { result: { outcome, triesLeft }, lastTryFailed: triesLeft === 0 };
   });
 }
 
