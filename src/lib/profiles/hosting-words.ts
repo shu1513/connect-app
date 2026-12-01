@@ -19,7 +19,7 @@ export const HOSTING_WORDS = {
   sellerHint: "Your page shows this. In some countries a customer has more rights when buying from a business.",
 
   // The forms.
-  applyIntro: "Fill this in to become a host. Your page goes live by itself once you have confirmed who you are and proven one social media account. Nobody at Connect has to approve it.",
+  applyIntro: "Fill this in to become a host. Your page goes live by itself once you have confirmed who you are and proven one Instagram, TikTok or YouTube account. Nobody at Connect has to approve it.",
   handleHint: "3 to 30 letters, numbers and underscores. Choose carefully: only support can change it later.",
   countryHint:
     "For now, hosts can only be paid in these countries. Choose carefully: this cannot be changed later, because your payout account is opened for this country. Outside the United States: your price and your earnings are in US dollars, and Stripe pays you in your own money at its exchange rate of that moment.",
@@ -31,7 +31,7 @@ export const HOSTING_WORDS = {
   stopHiding: "Stop hiding my profile",
 
   // Where a profile stands.
-  pending: "Your page is not public yet. It goes live by itself once you have confirmed who you are and proven one social media account.",
+  pending: "Your page is not public yet. It goes live by itself once you have confirmed who you are and proven one Instagram, TikTok or YouTube account.",
   // A declined page stays declined until staff change it: an edit no longer sends it back for another look (plans/62-stand-in-hosts.md, decision 26).
   declined: "Your profile was not approved and is not public. Contact support if you think this is a mistake.",
   suspended: "Your profile has been suspended and is not public. Contact support if you think this is a mistake.",
@@ -39,7 +39,7 @@ export const HOSTING_WORDS = {
   approvedPublic: "Your page is public:",
 
   // What each step answers with.
-  applied: "Your host profile is saved. Your page goes live by itself once you have confirmed who you are and proven one social media account.",
+  applied: "Your host profile is saved. Your page goes live by itself once you have confirmed who you are and proven one Instagram, TikTok or YouTube account.",
   saved: "Your host profile was saved.",
   boxSaved: "Thank you. That is saved.",
   nowHidden: "Your profile is now hidden. Calls already booked still happen.",
@@ -119,7 +119,10 @@ export type StartFacts = {
   /** null: no profile yet. */
   status: string | null;
   identityPassed: boolean;
-  /** One social media account is confirmed. */
+  /**
+   * One account that counts is confirmed: an Instagram, TikTok or YouTube account, confirmed automatically
+   * (`countsForLive` in profiles.ts). An X account, or one a person at Connect confirmed, is an extra and does not count.
+   */
   proven: boolean;
   /** Her account is paused: the one thing besides the two steps that keeps a page from going live. */
   paused?: boolean;
@@ -148,10 +151,10 @@ export function gettingStarted(facts: StartFacts): StartStep[] {
           ? "Steps 2 and 3 are done. Your page goes live when your account is no longer paused."
           : "Steps 2 and 3 are done. If your page is not live in a few minutes, contact support."
         : !facts.identityPassed && !facts.proven
-          ? "It goes live by itself once you have confirmed who you are (step 2) and proven one social media account (step 3)."
+          ? "It goes live by itself once you have confirmed who you are (step 2) and proven one Instagram, TikTok or YouTube account (step 3)."
           : !facts.identityPassed
             ? "It goes live by itself once you have confirmed who you are (step 2)."
-            : "It goes live by itself once you have proven one social media account (step 3)."
+            : "It goes live by itself once you have proven one Instagram, TikTok or YouTube account (step 3)."
       : facts.status === "declined"
         ? "Your page was not approved. Contact support if you think this is a mistake."
         : facts.status === "suspended"
@@ -160,7 +163,7 @@ export function gettingStarted(facts: StartFacts): StartStep[] {
   return [
     { key: "profile", done: has, text: "Fill in your profile.", go: "Your host profile" },
     { key: "identity", done: facts.identityPassed, text: "Confirm who you are, with a photo of your ID and a selfie.", go: "Start the check" },
-    { key: "account", done: facts.proven, text: "Prove one social media account: Instagram, TikTok, YouTube or X.", ...(has ? { go: "Your social media accounts" } : { note: "You can do this once your profile is sent (step 1)." }) },
+    { key: "account", done: facts.proven, text: "Prove one Instagram, TikTok or YouTube account.", ...(has ? { go: "Your social media accounts" } : { note: "You can do this once your profile is sent (step 1)." }) },
     { key: "approval", done: facts.status === "approved", text: "Your page goes live.", note: approvalNote },
     ...(facts.paid ? [{ key: "payouts" as const, done: facts.payoutsReady, text: "Set up payouts, so you can be paid for calls.", go: "Getting paid" }] : []),
     { key: "calendar", done: facts.hasHours, text: "Set up your calendar: your time zone, the call lengths you offer, and your hours.", go: "Your calendar" },
@@ -178,9 +181,11 @@ export const placeOf = (network: string) => (network === "youtube" ? "that chann
 export const ACCOUNT_WORDS = {
   title: "Your social media accounts",
   intro:
-    "People find you by these names, and one of them shows us that you run that account. Your page needs at least one confirmed account before it can go live. Add an account, put the code we give you in that account's bio (on YouTube, the channel's description), and press the button next to it. Where we can, the account is confirmed at once; otherwise we look ourselves. Only confirmed accounts are shown on your page.",
+    "People find you by these names, and one of them shows us that you run that account. Your page needs at least one Instagram, TikTok or YouTube account that we could confirm automatically before it can go live. An X account, or any account we have to look at ourselves, is shown on your page too, but does not count for that. Add an account, put the code we give you in that account's bio (on YouTube, the channel's description), and press the button next to it. Where we can, the account is confirmed at once; otherwise we look ourselves. Only confirmed accounts are shown on your page.",
   confirmedBySignIn: "Confirmed. It is shown on your page.",
   confirmed: "Confirmed. It is shown on your page. You can remove the code from the bio.",
+  /** Confirmed by a person at Connect who read the code (X always): shown on the page, an extra that does not count for going live. */
+  confirmedByHand: "Confirmed. It is shown on your page. You can remove the code from the bio. It does not count toward your page going live: for that, confirm an Instagram, TikTok or YouTube account.",
   expired: "The code has run out. Add the account again to get a new one.",
   creatorOnly: " This works for Creator and Business accounts.",
   checkNow: "Check now",

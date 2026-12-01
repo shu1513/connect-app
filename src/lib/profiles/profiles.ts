@@ -35,8 +35,8 @@ const SOCIAL_CODE_DAYS = 7;
 
 export type ProfileStatus = "pending" | "approved" | "declined" | "suspended";
 
-export const NO_CONFIRMED_ACCOUNT = "This host has no confirmed social media account, so the profile cannot be approved.";
-export const LAST_CONFIRMED_ACCOUNT = "Your page needs one confirmed account. Confirm another one first, or write to us.";
+export const NO_CONFIRMED_ACCOUNT = "This host has no Instagram, YouTube or TikTok account that was confirmed automatically, so the profile cannot be approved.";
+export const LAST_CONFIRMED_ACCOUNT = "Your page needs one confirmed Instagram, TikTok or YouTube account. Confirm another one first, or write to us.";
 const TAKEN_BY_ANOTHER_HOST = "That account is already confirmed for another host. If it is yours, write to us.";
 /** While TikTok's sign-in is switched on, a TikTok account is proven there and no longer with a code. */
 export const USE_TIKTOK_SIGN_IN = "Press \"Connect your TikTok\" to confirm a TikTok account.";
@@ -63,17 +63,27 @@ export async function lockedProfile(tx: Tx, userId: string): Promise<{ closed: b
   return { closed: Boolean(person?.closedAt), paused: Boolean(person?.pausedAt), profile };
 }
 
-async function confirmedAccounts(tx: Tx, userId: string): Promise<number> {
+/**
+ * Whether a confirmed account counts for a page being live (the founder, 30 November 2026; plans/62-stand-in-hosts.md,
+ * decision 25): only one that was confirmed automatically, with nobody at Connect looking: by signing in at TikTok
+ * or at Meta, or by Connect reading the bio itself (Instagram, YouTube). An account that a person on staff
+ * confirmed by reading its bio (X always) is shown on the page as an extra, and does not count: a page could not
+ * go live by itself if it waited for a person.
+ */
+export const countsForLive = (account: { confirmedAt: Date | null; confirmedBy: string | null }): boolean => account.confirmedAt !== null && account.confirmedBy === null;
+
+/** How many of a host's accounts count for the page being live (see `countsForLive`). */
+async function countingAccounts(tx: Tx, userId: string): Promise<number> {
   const [row] = await tx
     .select({ n: sql<number>`count(*)::int` })
     .from(schema.socialAccounts)
-    .where(and(eq(schema.socialAccounts.userId, userId), isNotNull(schema.socialAccounts.confirmedAt)));
+    .where(and(eq(schema.socialAccounts.userId, userId), isNotNull(schema.socialAccounts.confirmedAt), isNull(schema.socialAccounts.confirmedBy)));
   return row.n;
 }
 
-/** Refuses to leave an approved host without a confirmed account. Call it with the profile's lock held. */
+/** Refuses to leave an approved host without an account that counts. Call it with the profile's lock held, and only for an account that counts itself. */
 async function keepOneConfirmed(tx: Tx, userId: string, profile: { status: string } | undefined): Promise<void> {
-  if (profile?.status === "approved" && (await confirmedAccounts(tx, userId)) <= 1) throw new ProfileError(LAST_CONFIRMED_ACCOUNT);
+  if (profile?.status === "approved" && (await countingAccounts(tx, userId)) <= 1) throw new ProfileError(LAST_CONFIRMED_ACCOUNT);
 }
 
 /** True when the database refused a row because a unique value is already taken. */
@@ -332,20 +342,22 @@ export async function setProfileHidden(userId: string, hidden: boolean): Promise
 
 /**
  * A page goes live by itself (plans/62-stand-in-hosts.md, decision 24): a "pending" page whose owner has passed
- * the identity check (a real person, 18 or older), has at least one confirmed social media account, and whose
- * account is neither paused nor closed, becomes "approved", and the host gets the email that exists. No person
- * looks, and no name is compared with anything.
+ * the identity check (a real person, 18 or older), has at least one account that was confirmed automatically
+ * (`countsForLive`: Instagram, YouTube or TikTok, by sign-in or by Connect reading the bio), and whose account is
+ * neither paused nor closed, becomes "approved", and the host gets the email that exists. No person looks, and no
+ * name is compared with anything.
  *
  * Asked right after each step that can make it true, inside that step's own database step, so the two are there
- * together or not at all: an account is confirmed (by sign-in, by Connect reading the bio, or by staff reading
- * it), an adult identity result is saved, a profile is made, staff lift a pause. It takes the person's and the
+ * together or not at all: an account is confirmed by sign-in or by Connect reading the bio, an adult identity
+ * result is saved, a profile is made, staff lift a pause. (Not when staff confirm an account by reading its bio:
+ * such an account does not count.) It takes the person's and the
  * profile's locks itself, in the order everything here uses. A declined or suspended page is never touched:
  * only staff bring those back. True when this call made the page live.
  */
 export async function approveIfReadyIn(tx: Tx, userId: string): Promise<boolean> {
   const { closed, paused, profile } = await lockedProfile(tx, userId);
   if (profile?.status !== "pending" || closed || paused) return false;
-  if (!(await identityState(userId, tx)).passed || (await confirmedAccounts(tx, userId)) === 0) return false;
+  if (!(await identityState(userId, tx)).passed || (await countingAccounts(tx, userId)) === 0) return false;
   const at = new Date();
   // Nobody decided: `decidedBy` stays empty, which is how a page that went live by itself is told from one staff approved.
   await tx.update(schema.hostProfiles).set({ status: "approved", decidedBy: null, decidedAt: at, decidedReason: null, updatedAt: at }).where(eq(schema.hostProfiles.userId, userId));
@@ -407,7 +419,7 @@ export async function decideProfile(input: {
     // Nor is a page brought back while its owner's account is paused, as a page never goes live by itself then
     // (plans/62-stand-in-hosts.md, decision 24). The pause is lifted first. (The same answer given again changes nothing.)
     if (input.decision === "approved" && paused && before.status !== "approved") throw new ProfileError("This account is paused. Lift the pause before approving its profile.");
-    if (input.decision === "approved" && (await confirmedAccounts(tx, input.userId)) === 0) throw new ProfileError(NO_CONFIRMED_ACCOUNT);
+    if (input.decision === "approved" && (await countingAccounts(tx, input.userId)) === 0) throw new ProfileError(NO_CONFIRMED_ACCOUNT);
     // The same decision given again changes nothing: the reason the host was told, and its moment, stay as they are.
     const again = before.status === input.decision;
     const changed = await tx
@@ -432,8 +444,12 @@ export async function decideProfile(input: {
   if (givenUpPayments.length > 0) await (await import("@/lib/contributions/ending")).letGoAll(givenUpPayments, decidedAt);
 }
 
-/** The order of a host's confirmed accounts everywhere a customer reads them: the one proven first comes first, and is the heading. */
-export const FIRST_PROVEN = [asc(schema.socialAccounts.confirmedAt), asc(schema.socialAccounts.id)] as const;
+/**
+ * The order of a host's confirmed accounts everywhere a customer reads them: the one proven first comes first, and is
+ * the heading. The accounts that were confirmed automatically come before the extras a person confirmed (X always),
+ * so the heading is an account the page stands on (`countsForLive`).
+ */
+export const FIRST_PROVEN = [asc(sql`${schema.socialAccounts.confirmedBy} is not null`), asc(schema.socialAccounts.confirmedAt), asc(schema.socialAccounts.id)] as const;
 
 export type PublicProfile = {
   /** Used by the server to look up open times. Never put in a page. */
@@ -539,7 +555,7 @@ export async function addSocialName(userId: string, network: string, typed: stri
         and(eq(schema.socialAccounts.network, network), eq(schema.socialAccounts.nameKey, read.nameKey), isNotNull(schema.socialAccounts.confirmedAt)),
       );
     if (taken) throw new ProfileError(TAKEN_BY_ANOTHER_HOST);
-    if (mine?.confirmedAt) await keepOneConfirmed(tx, userId, profile);
+    if (mine && countsForLive(mine)) await keepOneConfirmed(tx, userId, profile);
 
     const fresh = {
       nameTyped: typed.trim().slice(0, 200),
@@ -889,11 +905,12 @@ export async function removeSocialName(userId: string, id: string): Promise<void
   await db.transaction(async (tx) => {
     const { profile } = await lockedProfile(tx, userId);
     const [mine] = await tx
-      .select({ confirmedAt: schema.socialAccounts.confirmedAt })
+      .select({ confirmedAt: schema.socialAccounts.confirmedAt, confirmedBy: schema.socialAccounts.confirmedBy })
       .from(schema.socialAccounts)
       .where(and(eq(schema.socialAccounts.id, id), eq(schema.socialAccounts.userId, userId)));
     if (!mine) return;
-    if (mine.confirmedAt) await keepOneConfirmed(tx, userId, profile);
+    // (An extra account, one a person confirmed, can always go: the page does not stand on it.)
+    if (countsForLive(mine)) await keepOneConfirmed(tx, userId, profile);
     await tx.delete(schema.socialAccounts).where(and(eq(schema.socialAccounts.id, id), eq(schema.socialAccounts.userId, userId)));
     // A photo taken from this account goes with it (plans/29).
     await dropPhotoIfSourceGone(tx, userId);
@@ -926,10 +943,10 @@ export async function takeAccountOff(input: { id: string; nameKey: string; by: s
     if (!taken) throw new ProfileError(GONE);
     // A photo taken from this account goes with it (plans/29).
     await dropPhotoIfSourceGone(tx, found.userId);
-    const hidden = profile?.status === "approved" && (await confirmedAccounts(tx, found.userId)) === 0;
+    const hidden = profile?.status === "approved" && (await countingAccounts(tx, found.userId)) === 0;
     if (hidden) await tx.update(schema.hostProfiles).set({ status: "pending", updatedAt: new Date() }).where(eq(schema.hostProfiles.userId, found.userId));
     const account = `${isNetwork(taken.network) ? NETWORKS[taken.network].label : taken.network} @${taken.nameKey}`;
-    await recordAdminAction({ adminId: input.by, action: "social account taken off", targetUserId: found.userId, targetId: input.id, detail: `${account}.${hidden ? " It was the last confirmed account: the page is hidden." : ""}` }, tx);
+    await recordAdminAction({ adminId: input.by, action: "social account taken off", targetUserId: found.userId, targetId: input.id, detail: `${account}.${hidden ? " No automatically confirmed account is left: the page is hidden." : ""}` }, tx);
     await queueAccountTakenOffEmail(tx, { userId: found.userId, accountId: input.id, account, hidden });
     return { account, hidden };
   });
@@ -940,36 +957,26 @@ export async function takeAccountOff(input: { id: string; nameKey: string; by: s
  * and `code` are what staff were looking at: if the host changed the
  * name, or the code was replaced or has run out, nothing is confirmed.
  *
- * An account a person read counts like any other (plans/62-stand-in-hosts.md, decision 25): X always, and
- * Instagram, YouTube or TikTok while Connect cannot read or sign in to them itself. So the page goes live in
- * this same step if this was the last thing missing. Staff only read a code; they do not judge the host.
- * Answers whether the page went live, so that staff are told.
+ * An account confirmed this way is shown on the host's page as an extra. It does not count for the page going
+ * live (`countsForLive`; the founder, 30 November 2026), so nothing is asked of the page here.
  */
-export async function confirmSocialName(input: { id: string; nameKey: string; code: string; by: string }): Promise<{ wentLive: boolean }> {
-  const GONE = "That request has changed, run out, or is no longer waiting. Nothing was confirmed.";
+export async function confirmSocialName(input: { id: string; nameKey: string; code: string; by: string }): Promise<void> {
   try {
-    return await db.transaction(async (tx) => {
-      const [found] = await tx.select({ userId: schema.socialAccounts.userId }).from(schema.socialAccounts).where(eq(schema.socialAccounts.id, input.id));
-      if (!found) throw new ProfileError(GONE);
-      // The person and the profile first, then the account: the order everything here locks in.
-      await lockedProfile(tx, found.userId);
-      const changed = await tx
-        .update(schema.socialAccounts)
-        .set({ confirmedAt: new Date(), confirmedBy: input.by })
-        .where(
-          and(
-            eq(schema.socialAccounts.id, input.id),
-            eq(schema.socialAccounts.nameKey, input.nameKey),
-            eq(schema.socialAccounts.code, input.code),
-            gt(schema.socialAccounts.codeExpiresAt, new Date()),
-            isNotNull(schema.socialAccounts.claimedAt),
-            isNull(schema.socialAccounts.confirmedAt),
-          ),
-        )
-        .returning({ id: schema.socialAccounts.id });
-      if (changed.length === 0) throw new ProfileError(GONE);
-      return { wentLive: await approveIfReadyIn(tx, found.userId) };
-    });
+    const changed = await db
+      .update(schema.socialAccounts)
+      .set({ confirmedAt: new Date(), confirmedBy: input.by })
+      .where(
+        and(
+          eq(schema.socialAccounts.id, input.id),
+          eq(schema.socialAccounts.nameKey, input.nameKey),
+          eq(schema.socialAccounts.code, input.code),
+          gt(schema.socialAccounts.codeExpiresAt, new Date()),
+          isNotNull(schema.socialAccounts.claimedAt),
+          isNull(schema.socialAccounts.confirmedAt),
+        ),
+      )
+      .returning({ id: schema.socialAccounts.id });
+    if (changed.length === 0) throw new ProfileError("That request has changed, run out, or is no longer waiting. Nothing was confirmed.");
   } catch (error) {
     if (isTaken(error)) throw new ProfileError(TAKEN_BY_ANOTHER_HOST);
     throw error;

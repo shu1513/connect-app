@@ -627,6 +627,8 @@ async function main() {
     await db.delete(schema.weeklyHours).where(inArray(schema.weeklyHours.hostId, ids));
     await db.delete(schema.hostCalendars).where(inArray(schema.hostCalendars.userId, ids));
     await db.delete(schema.hostSettings).where(inArray(schema.hostSettings.userId, ids));
+    // (The confirmed account of the heading's check, also when that part stopped half way: the person could not be removed with it.)
+    await db.delete(schema.socialAccounts).where(inArray(schema.socialAccounts.userId, ids));
     await db.delete(schema.hostProfiles).where(inArray(schema.hostProfiles.userId, ids));
     await db.delete(schema.emailOutbox).where(like(schema.emailOutbox.to, `appnow-${RUN}-%`));
     await db.delete(schema.user).where(inArray(schema.user.id, ids));

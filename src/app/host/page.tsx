@@ -19,7 +19,7 @@ import { languageNames } from "@/lib/profiles/languages";
 import { PHOTO } from "@/lib/profiles/photo-rules";
 import { ACCOUNT_WORDS, CANCEL_RULE_LABEL, gettingStarted, hostBoxWords, HOSTING_WORDS, placeOf, topPriceWords } from "@/lib/profiles/hosting-words";
 import { connectAddress } from "@/lib/profiles/host-page-words";
-import { ABOUT_MAX, NAME_MAX, NAME_MIN, sellerKindOf } from "@/lib/profiles/profiles";
+import { ABOUT_MAX, countsForLive, NAME_MAX, NAME_MIN, sellerKindOf } from "@/lib/profiles/profiles";
 import { acceptedHostAgreementBefore, holdsHostAgreement, hostBoxAgreements, shownValue } from "@/legal/accept";
 import { comingVersions, dayInWords } from "@/legal/notices";
 import { agreementsToAccept, versionHref } from "@/legal/versions";
@@ -138,7 +138,8 @@ export default async function HostPage(props: PageProps<"/host">) {
   const abroad = profile ? profile.country !== HOME_COUNTRY : false;
   // The host's saved languages by name; none for a host who has not chosen yet (plans/34-host-languages.md).
   const savedLanguages = profile ? languageNames(profile.languages) : [];
-  const proven = socials.some((social) => social.confirmedAt);
+  // Only an account that was confirmed automatically counts for the page going live (plans/62-stand-in-hosts.md, decision 25).
+  const proven = socials.some(countsForLive);
   const checkSettings = bioSettings();
   // While this is on, a TikTok account is proven by signing in at TikTok, and no longer with a code.
   const tiktokOn = tiktokSignInOn();
@@ -425,7 +426,7 @@ export default async function HostPage(props: PageProps<"/host">) {
                     </p>
                     {social.confirmedAt ? (
                       <p className="mt-1 text-green-700">
-                        {social.providerAccountId ? ACCOUNT_WORDS.confirmedBySignIn : ACCOUNT_WORDS.confirmed}
+                        {social.providerAccountId ? ACCOUNT_WORDS.confirmedBySignIn : social.confirmedBy ? ACCOUNT_WORDS.confirmedByHand : ACCOUNT_WORDS.confirmed}
                       </p>
                     ) : bySignIn && (expired || !social.claimedAt) ? (
                       <p className="mt-1">Press &quot;Connect your TikTok&quot; above to confirm this account.</p>

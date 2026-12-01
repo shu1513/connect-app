@@ -1547,16 +1547,18 @@ the hurry.
 
 **What part 3 does.** Until now a person at Connect approved every host page by hand. That has
 ended. An example: Mia fills in her host profile, passes Stripe's identity check (a real person,
-18 or older) and proves that she controls one social media account. The moment the second of
-those two is done, her page is public. Nobody at Connect looks at it, and nobody compares the
+18 or older) and proves that she controls one Instagram, TikTok or YouTube account, in a way
+that needs nobody at Connect. The moment the second of those two is done, her page is public. Nobody at Connect looks at it, and nobody compares the
 name she typed with the name on her ID or with her account. People at Connect handle only the
 rare cases: a report, a dispute, a page they suspend.
 
 **Part 3, point 1: no person approves hosts, and what "confirmed" now means.** A page is public
-when (a) Stripe says its owner is a real adult and (b) one account is proven: by signing in at
-TikTok or Meta, by a code in the account's bio that Connect reads itself (Instagram, YouTube),
-or by a code in the bio that a person at Connect reads (X always; the other three while
-Connect's own keys for them are not set up). So "account confirmed" on a page means only "the
+when (a) Stripe says its owner is a real adult and (b) one Instagram, TikTok or YouTube account
+is proven automatically: by signing in at TikTok or Meta, or by a code in the account's bio
+that Connect reads itself (Instagram, YouTube). An account that a person at Connect confirms by
+reading a code in its bio (X always) is shown on the page too, also as "account confirmed",
+but a page never goes public on such an account alone (the founder's decision of 30 November
+2026). So "account confirmed" on a page means only "the
 person who holds this Connect login controlled that account when it was proven", and the
 identity check means only "the person who did the check is a real adult". Neither says that
 the two are the same person, or that this person is on the calls. The guards for that are the
@@ -1569,9 +1571,11 @@ call", and staff's tools. The questions:
   public; Connect can still suspend a page afterwards. Must these sentences change, and do
   they promise customers or hosts a check that no longer happens?
 - **The Host Agreement (2.1) names "at least one Instagram, TikTok or YouTube account".** The
-  app also takes an X account, and a page can go public on an X account alone. Should the
-  agreement name X, or should the app ask an X-only host for one of the other three first?
-  (This is open point 2 of the plan, and the founder's to decide.)
+  app now does the same: an X account can be added and is shown, but a page goes public only
+  on one of those three, proven automatically (the founder decided this on 30 November 2026).
+  Is it a problem that the agreement does not mention that an X account may be shown as well,
+  or that both kinds read "(account confirmed)" on the page although they were confirmed in
+  different ways?
 - **What may the page say?** Each confirmed account is shown with "(account confirmed)". Does
   that phrase, or the heading of point 2, tell a customer more than Connect knows? The Terms
   already say that the identity check "does not tell you that a person is honest, safe, skilled

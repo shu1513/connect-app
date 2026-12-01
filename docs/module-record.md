@@ -7665,11 +7665,15 @@ the second of those two is done.
   owner has passed the identity check (a real person, 18 or older), has at least one confirmed
   social media account, and has an account that is neither paused nor closed. It is asked
   inside the same database step as each thing that can make it true: an account proven by
-  signing in at TikTok or at Meta, by Connect reading a bio, or by a person on staff reading
-  it; an adult identity result saved; a profile made; a pause lifted by staff. Nobody compares
+  signing in at TikTok or at Meta, or by Connect reading a bio (as first built, also by a
+  person on staff reading it: see decision 25 below); an adult identity result saved; a
+  profile made; a pause lifted by staff. Nobody compares
   a name with anything. A declined or a suspended page is never touched.
-- **An account a person read counts too** (decision 25): X always, and Instagram, YouTube or
-  TikTok while Connect cannot read them or sign in to them itself. Staff only read a code.
+- **Only an automatically proven account counts** (decision 25, the founder's, given after the
+  pull request was opened; see "The founder's two decisions" below): an Instagram, YouTube or
+  TikTok account proven by signing in or by Connect reading the bio itself. An account a
+  person on staff confirmed by reading its bio (X always) is an extra: shown, never counted.
+  (As first built, such an account counted too.)
 - **An edit changes nothing** (decision 26). A rename no longer sends an approved page back to
   waiting, and an edited declined page stays declined, with its reason.
 - **Staff's waiting list is gone** (decision 27). `/admin/people` lists every host page in one
@@ -7700,8 +7704,8 @@ account as the heading with the typed name below it; the Connect handle not look
 account; a rename no longer sending a page back; and, kept as it is, two different customers
 pausing a host at once. Fable's, at the founder's request (decisions 28a to 28d): no track
 record in the rules, the two facts on staff's card, paid calls only in "calls together". The
-builder's (the plan's and this build's): that an account read by staff counts, whichever
-network; that a declined or suspended page stays so after an edit; which pages and screens
+builder's (the plan's and this build's): that a declined or suspended page stays so after an
+edit; which pages and screens
 show the heading, and that the lists of followed hosts keep the typed name; "the account
 proven first"; and the points under "Part 3, as built" at the end of the plan.
 
@@ -7906,6 +7910,76 @@ Not taken, with the reason:
 Checks after this round: nothing that runs was changed, so no check script was run again.
 `npm run lint` and `npm run typecheck` are clean; unit tests: 104 files, 1,564 tests passed.
 
+**The founder's two decisions (30 November 2026), given after pull request 168 was opened.**
+
+1. *A page goes live only on an automatically proven account:* Instagram, YouTube or TikTok, by
+   signing in or by Connect reading the bio itself. An X account, or any account a person on
+   staff confirms by reading the bio, can be added as an extra, but does not count toward
+   going live. ("If we want automatic host approval, we can't have this right?") This turns
+   the builder's choice of decision 25 round. What changed:
+   - One helper says which account counts (`countsForLive` in `src/lib/profiles/profiles.ts`:
+     confirmed, and by nobody at Connect), and everything that asked "has she a confirmed
+     account?" for the page being live now asks it: going live by itself; staff's "Approve";
+     the rule that a live page keeps one such account (an extra can always be removed);
+     staff's "Take this account off" (a page left with only extras is hidden).
+   - Staff's "The code is there: confirm" is the plain step it was before this part: it
+     confirms the account, which is then shown, and makes nothing go live.
+   - Migration 0082 approves only a page with such an account.
+   - What a host reads: "Instagram, TikTok or YouTube" in place of "one social media account"
+     in the list and its sentences; the text above her accounts says that an X account, or one
+     Connect has to look at itself, is shown but does not count; such an account's own line
+     says the same. Staff's page says it above the accounts to check and in what a page is
+     missing.
+   - The heading is an account the page stands on: the automatically proven accounts come
+     before the extras, so an X account that was confirmed first is listed and is not the
+     heading. (The builder's; it follows from "an extra".)
+2. *The private "Following" list keeps the host's typed name;* the heading stays only where
+   customers choose or book. As built; nothing changed.
+
+The plan's decision 25 and its open points 2 and 2a carry both, marked as the founder's.
+
+**CodeRabbit's review of pull request 168 (30 November 2026):** four comments on lines, and
+nothing more in the review's own text. Each was read against the code.
+
+Taken:
+
+- *The migration's note left out the old code still running after it* (on this record). True:
+  under the old code an edit of a declined page still sends it back to "pending", after the
+  migration has looked, and the new code would then publish it. The note under "What is open"
+  now names both wrong orders and the right one: stop the old code, apply 0082, start the new
+  code. How the old code is stopped is the deploy's own step.
+- *`app-now-check` could leave a confirmed account behind when its new part stopped half way,*
+  and the clean-up then could not remove the person. Its clean-up now removes the confirmed
+  accounts of its own people first. (`app-hosting-check` got the same for the line that
+  Connect's own reading of a bio writes.)
+
+Not taken, with the reason:
+
+- *Write staff's "account confirmed" record in the same database step as the page going live.*
+  It no longer applies: by the founder's first decision above, an account staff confirm makes
+  no page go live, and the step is again the one it was before this part.
+- *Count a closed account among what a page is missing.* A page that is not live cannot belong
+  to a closed account: closing an account suspends its page in the same step
+  (`src/lib/profiles/closing.ts`), opening it again leaves the page suspended, and a closed
+  account can neither apply nor prove anything. The row CodeRabbit describes cannot come about.
+
+Checks after these changes, each "All checks passed.": `accounts-check` (245: an account a
+person confirmed does not make a page live and staff cannot approve on it; the same account
+then confirmed by signing in does; an extra beside it can always be removed and the account
+the page stands on cannot; taking that one off hides the page although the extra is still
+there), `verified-check` (38, two new: an adult result with only an X account a person
+confirmed, and then with an automatic one beside it), `stand-in-check` (162: staff's own
+"confirm" form changes nothing but the account, and the page says what is missing),
+`app-hosting-check` (89: the app shows the extra as confirmed and not counting, the list still
+asks for one of the three, and the heading is the account the page stands on), `journey-check`
+(63: Connect reads the new host's YouTube code itself), `photo-check` (293), `app-now-check`
+(87), `home-check` (124), `suggestions-check` with the page (115), `app-hosts-check` (75),
+`app-booking-check` (206), `safety-check` (83), `agreements-check` (86). The migration was
+tried again on four staged pages: declined and then edited, declined again; only an X account
+a person confirmed, left waiting; an automatically confirmed account, approved; both kinds,
+approved. Unit tests: 104 files, 1,565 tests passed. `npm run typecheck` and `npm run lint` are clean. Nothing in
+`mobile/` was touched in this round.
+
 **What was not tried.** Becoming a host from nothing by hand, in a browser and on the Android
 test phone, with no admin: the scripts do every step through the website's forms and the app's
 own addresses, but nobody looked at a screen, so how the heading looks (a long account name on
@@ -7916,16 +7990,21 @@ the phone app was not run: nothing was added to the three folders its bundler re
 
 **What is open.**
 
-- **On the shared test database:** migration 0082 has to be applied BEFORE the new code
-  takes requests (migrate, then start the new code; the usual order), not after. The other
-  order has the worse hole: with the new code running first, a page that was declined and then
-  edited is still "pending", and its host's last proof would publish it before the migration
-  has declined it again. With the migration first, the only thing that can go wrong is mild:
-  a page that became ready under the old code after the migration ran is not approved by
-  anything, and staff's page then offers "Approve" for it. A test page that is "pending" and
-  was last declined is declined again by the migration; every other pending page with a
-  passed identity check and a confirmed account becomes public, with no email. How many test
-  pages this touches on the shared database was not counted.
+- **The order on the shared test database (and at any real launch): stop the old code, apply
+  migration 0082, start the new code.** No page that staff declined may become public without
+  a staff decision, also during that step, and each other order has a hole:
+  - *The new code before the migration:* a page that was declined and then edited is still
+    "pending", and its host's last proof would publish it before the migration has declined it
+    again.
+  - *The old code still running after the migration* (CodeRabbit's point on pull request 168):
+    under the old code an edit of a declined page still sends it back to "pending", after the
+    migration has looked, and the new code would then make it live at its host's next proof.
+  With the old code stopped first, neither can happen. How the old code is stopped is the
+  deploy's own step; the repository does not hold one, and there is one server today. A test
+  page that is "pending" and was last declined is declined again by the migration; every
+  other pending page with a passed identity check and an automatically confirmed account
+  becomes public, with no email. How many test pages this touches on the shared database was
+  not counted.
 - **A decline that is not in the admins' record is not put back.** The migration knows a
   decline only from that record. Two kinds are not in it: a decline made on 6 November 2026
   between the merge that brought profile decisions (#4) and the one that brought the record
@@ -7942,8 +8021,14 @@ the phone app was not run: nothing was added to the three folders its bundler re
   first button again.
 - A page that is declined again by the migration has no reason to show: the edit that sent it
   back to waiting cleared it.
-- **The founder's:** open point 2 (may a page go live on an X account alone, or on any account
-  a person read?) and open point 2a (is the heading wanted in the lists of followed hosts?).
+- **While Connect's own key or sign-in for a network is missing, nobody can go live on that
+  network** (its accounts are read by staff then, and are extras). The local test set-up has
+  none of the three, so a test host goes live there only through a check script that pretends
+  the network's answer, or through staff's "Approve" on a page the app could not make live.
+- **A page that is live today on nothing but an account staff confirmed stays live.** Nothing
+  takes such a page down; the new rule holds from its next change (its host cannot remove an
+  automatically confirmed account she does not have, and staff's "Take this account off"
+  hides it). Only test accounts.
 - **The email still says "Your Connect page is approved".** It is the email that exists, and
   the founder's own word ("approved by the app"). Say if it should say "is live".
 - **The search boxes still say "@handle"** ("Name, @handle, or Instagram, TikTok, YouTube or X

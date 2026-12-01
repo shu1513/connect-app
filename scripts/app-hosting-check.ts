@@ -215,7 +215,7 @@ async function main() {
     check("the screen now shows the profile, not live yet, with step 1 done", after.profile?.status === "pending" && after.profile.words === HOSTING_WORDS.pending && after.profile.reason === null && after.profile.page === null && after.start?.steps[0].done === true && after.seller.chosen === "private" && after.box === null);
     // plans/62-stand-in-hosts.md, decision 27: no person approves a page, and the list says which of the two steps is missing.
     const fourth = after.start?.steps.find((one) => one.key === "approval");
-    check("the fourth step is \"Your page goes live\", and says that both steps are still missing, never that someone will look", fourth?.words === "Your page goes live." && fourth.note === "It goes live by itself once you have confirmed who you are (step 2) and proven one social media account (step 3)." && !/approv|look at/i.test(`${HOSTING_WORDS.pending} ${HOSTING_WORDS.applied} ${fourth.note}`), fourth?.note ?? "");
+    check("the fourth step is \"Your page goes live\", and says that both steps are still missing, never that someone will look", fourth?.words === "Your page goes live." && fourth.note === "It goes live by itself once you have confirmed who you are (step 2) and proven one Instagram, TikTok or YouTube account (step 3)." && !/approv|look at/i.test(`${HOSTING_WORDS.pending} ${HOSTING_WORDS.applied} ${fourth.note}`), fourth?.note ?? "");
     check("applying a second time, and another person asking for the same handle: refused", said(await step(hana, "apply", form)) === "refused: You already have a host profile." && said(await step(other, "apply", { ...form, displayName: `Other ${RUN}` })) === "refused: That handle is not available.");
 
     // ----------------------------------------------------------------------
@@ -323,13 +323,25 @@ async function main() {
       const miaHandle = `ah${RUN}mia`;
       const sent = await read(mia);
       await step(mia, "apply", { displayName: `Mia ${RUN}`, handle: miaHandle, about: "", price: "20", country: "US", languages: ["en"], sellerKind: "private", agreed: true, agreements: sent.agreements.map(({ name, version }) => ({ name, version })) });
-      // She types an X account in the app and says the code is in place; a person on staff reads the code. Staff only read a code.
+      // She types an X account in the app and says the code is in place; a person on staff reads the code. Such an account is
+      // an extra (the founder, 30 November 2026): it is shown as confirmed, and does not count for the page going live.
       const xName = `m${RUN}`;
       await account(mia, "", { network: "x", name: xName });
       const [claim] = await db.select().from(schema.socialAccounts).where(eq(schema.socialAccounts.userId, mia.id));
       await account(mia, `/${claim.id}/ready`);
-      const read1 = await profiles.confirmSocialName({ id: claim.id, nameKey: claim.nameKey, code: claim.code, by: mia.id });
-      check("with one account confirmed, the list says that only the identity check is missing", !read1.wentLive && (await profileOf(mia)).status === "pending" && (await noteOf(mia)) === "It goes live by itself once you have confirmed who you are (step 2).", String(await noteOf(mia)));
+      await profiles.confirmSocialName({ id: claim.id, nameKey: claim.nameKey, code: claim.code, by: mia.id });
+      const withExtra = await read(mia);
+      check(
+        "an X account that a person confirmed is shown as confirmed and said not to count: step 3 is still open, and the list still asks for an Instagram, TikTok or YouTube account",
+        withExtra.accounts?.list.find((one) => one.id === claim.id)?.lines[0]?.[0] === ACCOUNT_WORDS.confirmedByHand && withExtra.start?.steps.find((one) => one.key === "account")?.done === false && withExtra.start.steps.find((one) => one.key === "account")?.words === "Prove one Instagram, TikTok or YouTube account." && (await noteOf(mia)) === "It goes live by itself once you have confirmed who you are (step 2) and proven one Instagram, TikTok or YouTube account (step 3).",
+        String(await noteOf(mia)),
+      );
+      // Then her YouTube channel, typed in the app; Connect reads the code itself (YouTube's answer is pretended).
+      const ytName = `mia${RUN}`;
+      await account(mia, "", { network: "youtube", name: ytName });
+      const tube = (await db.select().from(schema.socialAccounts).where(eq(schema.socialAccounts.userId, mia.id))).find((one) => one.network === "youtube")!;
+      await profiles.socialNameReady(mia.id, tube.id, { read: async () => ({ kind: "bio", text: tube.code }), settings: { instagram: null, youtube: { key: "pretend" } } });
+      check("with an account confirmed automatically, the list says that only the identity check is missing", (await profileOf(mia)).status === "pending" && (await read(mia)).start?.steps.find((one) => one.key === "account")?.done === true && (await noteOf(mia)) === "It goes live by itself once you have confirmed who you are (step 2).", String(await noteOf(mia)));
       // Her identity result arrives while her account is paused.
       await db.update(schema.user).set({ pausedAt: new Date(), pausedReason: "a check" }).where(eq(schema.user.id, mia.id));
       const [started] = await db.insert(schema.identityChecks).values({ userId: mia.id, stripeSessionId: `vs_apphosting_${RUN}`, status: "started" }).returning();
@@ -339,7 +351,8 @@ async function main() {
       const live = await read(mia);
       check("the pause lifted: her page is live with nobody approving it, and the app names it", (await profileOf(mia)).status === "approved" && (await profileOf(mia)).decidedBy === null && live.profile?.page === `/h/${miaHandle}` && live.profile.words === HOSTING_WORDS.approvedPublic && (live.start?.steps.find((one) => one.key === "approval")?.done ?? true) === true);
       const opened = await asApp(`/api/app/hosts/${miaHandle}`, {});
-      check("and anyone can open it in the app, under her confirmed account as the heading", opened.status === 200 && (opened.json as AppHostPage).heading.main === `X @${xName}` && (opened.json as AppHostPage).heading.below === `Mia ${RUN}`, `${opened.status} ${JSON.stringify((opened.json as AppHostPage | null)?.heading)}`);
+      // (The X account was confirmed first, by a person: an extra never is the heading. The heading is the account her page stands on.)
+      check("and anyone can open it in the app, under the account her page stands on as the heading, with the X account listed as well", opened.status === 200 && (opened.json as AppHostPage).heading.main === `YouTube @${ytName}` && (opened.json as AppHostPage).heading.below === `Mia ${RUN}` && (opened.json as AppHostPage).socials.length === 2, `${opened.status} ${JSON.stringify((opened.json as AppHostPage | null)?.heading)}`);
     }
 
     // ----------------------------------------------------------------------
@@ -450,6 +463,8 @@ async function main() {
     // Section 6b: an identity result, and the pause that a test person "lifted" for herself.
     await db.delete(schema.identityChecks).where(inArray(schema.identityChecks.userId, ids));
     await db.delete(schema.adminActions).where(inArray(schema.adminActions.targetUserId, ids));
+    // (And the line Connect's own reading of a bio writes.)
+    await db.delete(schema.bioChecks).where(inArray(schema.bioChecks.userId, ids));
     await db.delete(schema.hostPhotos).where(inArray(schema.hostPhotos.userId, ids));
     await db.delete(schema.socialAccounts).where(inArray(schema.socialAccounts.userId, ids));
     await db.delete(schema.agreementAcceptances).where(inArray(schema.agreementAcceptances.userId, ids));

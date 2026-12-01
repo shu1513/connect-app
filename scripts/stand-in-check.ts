@@ -743,7 +743,7 @@ async function main() {
       const last = await P.takeAccountOff({ id: tubeAgain.id, nameKey: tubeAgain.nameKey, by: admin.id });
       check('the last confirmed account: the page goes back to "pending", which hides it', last.hidden && (await accountsOf(host.id)).length === 0 && (await profileOf(host.id)).status === "pending" && (await P.publicProfile(handle)) === null);
       const lastMail = await emailsTo(host.email, "An account was taken off your Connect profile");
-      check("and the host is told that her page is not shown until an account is confirmed again", lastMail.length === 2 && lastMail.some((body) => body.includes("your page is not shown until an account is confirmed again")));
+      check("and the host is told that her page is not shown until an account is confirmed again", lastMail.length === 2 && lastMail.some((body) => body.includes("your page is not shown until such an account is confirmed again")));
       // An account that was only typed, never confirmed, is not staff's to take off.
       await P.addSocialName(host.id, "youtube", `si${RUN}tube`);
       const [typed] = await accountsOf(host.id);
@@ -946,27 +946,35 @@ async function main() {
 
       // Staff take her last confirmed account off, through the page's own form.
       const off = await press("/admin/people", [`name="id" value="${tube.id}"`], { sure: "on" }, staffJar);
-      check("staff are told that the page comes back by itself when an account is confirmed, and to suspend it if it must stay down", noticeOf(off.to).includes("the page is hidden. It goes live again by itself as soon as an account is confirmed: if it must stay down, suspend the page now.") && !/approval/.test(noticeOf(off.to)) && (await profileOf(host.id)).status === "pending", noticeOf(off.to));
+      check("staff are told that the page comes back by itself when such an account is confirmed, and to suspend it if it must stay down", noticeOf(off.to).includes("The page has no automatically confirmed account left, so it is hidden. It goes live again by itself as soon as an Instagram, YouTube or TikTok account is confirmed automatically: if it must stay down, suspend the page now.") && !/approval/.test(noticeOf(off.to)) && (await profileOf(host.id)).status === "pending", noticeOf(off.to));
       const waiting = await rowOf();
-      check("the page that is not live says what is missing, and can be suspended", words(waiting.row).includes("Not live yet") && words(waiting.row).includes("Missing: no social media account is confirmed. It goes live by itself when nothing is missing.") && waiting.row.includes('value="suspended"') && !waiting.row.includes('value="approved"'), words(waiting.row).slice(0, 300));
+      check("the page that is not live says what is missing, and can be suspended", words(waiting.row).includes("Not live yet") && words(waiting.row).includes("Missing: no Instagram, YouTube or TikTok account is confirmed automatically. It goes live by itself when nothing is missing.") && waiting.row.includes('value="suspended"') && !waiting.row.includes('value="approved"'), words(waiting.row).slice(0, 300));
 
-      // Whoever holds an account proves it again: a person on staff reads the code, and the page is back with nobody approving it.
+      // An account a person on staff confirms by reading its bio (X always) is an extra: it is shown, and never makes a page
+      // go live (the founder, 30 November 2026). Pressed through staff's own form.
+      await P.addSocialName(host.id, "x", `s13${RUN}`);
+      const extra = (await accountsOf(host.id)).find((account) => account.network === "x")!;
+      await P.markSocialNameReady(host.id, extra.id);
+      const byHand = await press("/admin/people", [`name="id" value="${extra.id}"`, "The code is there: confirm"], { found: "yes" }, staffJar);
+      const withExtra = await rowOf();
+      check("an X account that staff confirm is confirmed and changes nothing else: the page stays hidden, and still says that an automatically confirmed account is missing", noticeOf(byHand.to) === "The account is confirmed and now shown on the host's page." && (await accountsOf(host.id)).some((account) => account.id === extra.id && account.confirmedAt !== null) && (await profileOf(host.id)).status === "pending" && words(withExtra.row).includes("Missing: no Instagram, YouTube or TikTok account is confirmed automatically."), noticeOf(byHand.to));
+      check("staff's page says so above the accounts to check", words(withExtra.html).includes("It never makes a page go live: for that the host needs an Instagram, YouTube or TikTok account that Connect confirmed by itself."));
+
+      // Whoever holds an account proves it again automatically (here: she signs in at TikTok), and the page is back with nobody approving it.
       const proveAgain = async (name: string) => {
-        await P.addSocialName(host.id, "x", name);
-        const claim = (await accountsOf(host.id)).find((account) => account.network === "x")!;
-        await P.markSocialNameReady(host.id, claim.id);
-        return { claim, pressed: await press("/admin/people", [`name="id" value="${claim.id}"`, "The code is there: confirm"], { found: "yes" }, staffJar) };
+        await P.confirmSocialByLogin({ userId: host.id, network: "tiktok", accountId: `open-${name}`, username: name });
+        return (await accountsOf(host.id)).find((account) => account.network === "tiktok")!;
       };
-      const back = await proveAgain(`s13${RUN}`);
-      check("a newly confirmed account brings the page back by itself, and staff are told so", noticeOf(back.pressed.to) === "The account is confirmed. It was the last thing missing, so the host's page went live by itself, and the host was emailed." && (await profileOf(host.id)).status === "approved" && (await profileOf(host.id)).decidedBy === null && (await P.publicProfile(handle)) !== null, noticeOf(back.pressed.to));
+      const back = await proveAgain(`s13.${RUN}`);
+      check("a newly, automatically confirmed account brings the page back by itself", back.confirmedBy === null && (await profileOf(host.id)).status === "approved" && (await profileOf(host.id)).decidedBy === null && (await P.publicProfile(handle)) !== null, (await profileOf(host.id)).status);
 
       // The same again, but this time staff suspend the page while it is not live: it stays down.
-      await press("/admin/people", [`name="id" value="${back.claim.id}"`], { sure: "on" }, staffJar);
+      await press("/admin/people", [`name="id" value="${back.id}"`], { sure: "on" }, staffJar);
       const suspended = await press("/admin/people", [`name="userId" value="${host.id}"`, 'value="suspended"'], { decision: "suspended", ruleKey: "impersonation", reasonNote: "Made up for this check." }, staffJar);
       check("staff can suspend a page that is not live", noticeOf(suspended.to).startsWith("The profile is suspended and no longer public.") && (await profileOf(host.id)).status === "suspended", noticeOf(suspended.to));
-      const kept = await proveAgain(`s13b${RUN}`);
+      const kept = await proveAgain(`s13b.${RUN}`);
       const after13 = await rowOf();
-      check("then a newly confirmed account changes nothing: the page stays suspended, and only staff's \"Approve\" brings it back", noticeOf(kept.pressed.to) === "The account is confirmed." && (await profileOf(host.id)).status === "suspended" && (await P.publicProfile(handle)) === null && after13.row.includes('value="approved"') && words(after13.row).includes("Identity confirmed. Name on the ID: Host Thirteen."), noticeOf(kept.pressed.to));
+      check("then a newly confirmed account changes nothing: the page stays suspended, and only staff's \"Approve\" brings it back", kept.confirmedAt !== null && (await profileOf(host.id)).status === "suspended" && (await P.publicProfile(handle)) === null && after13.row.includes('value="approved"') && words(after13.row).includes("Identity confirmed. Name on the ID: Host Thirteen."), (await profileOf(host.id)).status);
 
       // A page whose two steps are done on a paused account: the list says that the pause is what it waits for.
       const pausedHost = await hostPerson("p13");

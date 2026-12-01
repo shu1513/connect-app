@@ -9,7 +9,7 @@ import { hostCountryName } from "@/lib/profiles/countries";
 import { languageNames } from "@/lib/profiles/languages";
 import { photosForAdmin } from "@/lib/profiles/photo";
 import { removalState, type RemovalState } from "@/lib/profiles/wiping";
-import { INSTAGRAM_PHOTO, INSTAGRAM_SIGN_IN, refusedBioChecks } from "@/lib/profiles/profiles";
+import { countsForLive, INSTAGRAM_PHOTO, INSTAGRAM_SIGN_IN, refusedBioChecks } from "@/lib/profiles/profiles";
 import { isNetwork, NETWORKS } from "@/lib/profiles/social";
 import { identityState } from "@/lib/safety/identity";
 import { requireAdmin } from "@/lib/session";
@@ -75,7 +75,7 @@ export default async function AdminPeoplePage(props: PageProps<"/admin/people">)
   // (plans/62-stand-in-hosts.md, part 2, decision 21).
   const confirmed = profiles.length
     ? await db
-        .select({ id: schema.socialAccounts.id, userId: schema.socialAccounts.userId, network: schema.socialAccounts.network, nameKey: schema.socialAccounts.nameKey, url: schema.socialAccounts.url })
+        .select({ id: schema.socialAccounts.id, userId: schema.socialAccounts.userId, network: schema.socialAccounts.network, nameKey: schema.socialAccounts.nameKey, url: schema.socialAccounts.url, confirmedAt: schema.socialAccounts.confirmedAt, confirmedBy: schema.socialAccounts.confirmedBy })
         .from(schema.socialAccounts)
         .where(and(inArray(schema.socialAccounts.userId, profiles.map((p) => p.profile.userId)), isNotNull(schema.socialAccounts.confirmedAt)))
         .orderBy(schema.socialAccounts.network)
@@ -89,7 +89,8 @@ export default async function AdminPeoplePage(props: PageProps<"/admin/people">)
   // by itself, and this says what it still waits for. Nobody compares a name with anything.
   const missingOf = (userId: string, paused: boolean): string[] => [
     ...(identity.get(userId)?.passed ? [] : ["the identity check is not passed"]),
-    ...(confirmed.some((account) => account.userId === userId) ? [] : ["no social media account is confirmed"]),
+    // Only an account confirmed automatically counts (decision 25): one that staff confirmed by reading its bio is an extra.
+    ...(confirmed.some((account) => account.userId === userId && countsForLive(account)) ? [] : ["no Instagram, YouTube or TikTok account is confirmed automatically"]),
     ...(paused ? ["the account is paused"] : []),
   ];
   // A page with nothing missing that is still not live should not exist: each step makes it live in its own database
@@ -141,8 +142,9 @@ export default async function AdminPeoplePage(props: PageProps<"/admin/people">)
       <h2 className="mt-8 text-lg font-semibold">Social media accounts to check ({claims.length})</h2>
       <p className="mt-1 text-sm opacity-70">
         Open the link, look for the code in that account&apos;s bio, and say whether it is there. You only read a code: you do not judge the host, and no name is compared
-        with anything. If the host has passed the identity check, confirming the account makes the page go live by itself. Instagram, YouTube and TikTok accounts are
-        normally confirmed by Connect itself. They come here only when their keys or sign-in are not set up, or when they were already waiting. X accounts always come here.
+        with anything. An account you confirm here is shown on the host&apos;s page as an extra. It never makes a page go live: for that the host needs an Instagram, YouTube
+        or TikTok account that Connect confirmed by itself. Those are normally confirmed by Connect itself, and come here only when their keys or sign-in are not set up, or
+        when they were already waiting. X accounts always come here.
       </p>
       {claims.length === 0 ? (
         <p className="mt-3 text-sm opacity-70">Nothing is waiting.</p>
@@ -181,9 +183,10 @@ export default async function AdminPeoplePage(props: PageProps<"/admin/people">)
 
       <h2 className="mt-10 text-lg font-semibold">Host profiles ({profiles.length})</h2>
       <p className="mt-1 text-sm opacity-70">
-        Nobody approves a host page. It goes live by itself once its owner has passed the identity check and one social media account is confirmed. A page that is not live
+        Nobody approves a host page. It goes live by itself once its owner has passed the identity check and one Instagram, YouTube or TikTok account is confirmed
+        automatically (by signing in, or by Connect reading the bio itself). A page that is not live
         yet says what is missing. &quot;Suspend&quot; and &quot;Approve&quot; are for the rare case: suspend a page that must be down, or must stay down (a page whose last
-        account you took off comes back by itself when an account is confirmed again); approve a page that was suspended or declined.
+        account you took off comes back by itself when such an account is confirmed again); approve a page that was suspended or declined.
       </p>
       {profiles.length > 0 && (
         <div className="mt-2 overflow-x-auto">
@@ -271,8 +274,8 @@ export default async function AdminPeoplePage(props: PageProps<"/admin/people">)
       <h2 id="stand-in" className="mt-10 text-lg font-semibold">Confirmed accounts and identity checks ({proven.length})</h2>
       <p className="mt-1 text-sm opacity-70">
         For the rare case that a page is run by someone other than the person on its calls. &quot;Take this account off this profile&quot; deletes a confirmed account from a
-        page, with a photo taken from it, so that its real owner can confirm it; if it was the page&apos;s last confirmed account, the page is hidden, and it comes back by
-        itself when an account is confirmed again: suspend the page above if it must stay down. Nothing moves to another host by itself. &quot;The ID check was done by someone else&quot; sets the passed check aside and suspends the page: its memberships and contributions end, its future
+        page, with a photo taken from it, so that its real owner can confirm it; if the page is left with no automatically confirmed account, it is hidden, and it comes back by
+        itself when one is confirmed again: suspend the page above if it must stay down. Nothing moves to another host by itself. &quot;The ID check was done by someone else&quot; sets the passed check aside and suspends the page: its memberships and contributions end, its future
         calls are cancelled at no charge, and the check can be taken again. Approve the page once the person customers see has passed it. The host is emailed each time.
       </p>
       {proven.length === 0 ? (

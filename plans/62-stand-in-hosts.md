@@ -340,10 +340,9 @@ and the founder can change any of it.
     whose owner has passed the ID check (18 or older), has at least one proven account, and
     whose account is neither paused nor closed, becomes "approved", and the host gets the email
     that exists. It is asked right after each step that can make it true:
-    - an account is proven. In `src/lib/profiles/profiles.ts` these are `confirmSocialByLogin`
-      (`:551`), `confirmInstagramBySignIn` (`:632`), `checkBioNow` (`:774`) and staff's
-      `confirmSocialName` (`:888`). The last one knows only the account today, so it must also
-      give back whose account it was;
+    - an account is proven automatically. In `src/lib/profiles/profiles.ts` these are
+      `confirmSocialByLogin` (`:551`), `confirmInstagramBySignIn` (`:632`) and `checkBioNow`
+      (`:774`). Not staff's `confirmSocialName` (`:888`): see decision 25;
     - an adult ID result is saved (`src/lib/safety/identity.ts:142`);
     - a profile is made (`createHostProfile`, `profiles.ts:159`);
     - staff lift a pause (`liftPause`, `src/lib/safety/reports.ts:605`). Mia's ID result can
@@ -353,13 +352,15 @@ and the founder can change any of it.
     Pages that are ready on the day this is merged are approved once by the migration. That
     one-time step sends no email: there are only test accounts today (open point 6). Nobody
     compares a name with anything.
-25. **An account read by a person counts too. (builder)** Some accounts Connect cannot read
-    itself, and a person on staff reads the code in the bio instead: X always; Instagram or
-    YouTube while Connect's keys for reading them are missing (`socialNameReady`,
-    `profiles.ts:684`); and TikTok while its sign-in is not set up (`addSocialName`,
-    `profiles.ts:491`, then takes a TikTok name with a code). Every account staff confirm this
-    way (`confirmSocialName`) lets a page go live, whichever network it is. Staff only read a
-    code; they do not judge the host. See Open points.
+25. **Only an automatically proven account counts. (founder, 30 November 2026)** A page goes
+    live only on an Instagram, YouTube or TikTok account that was proven with nobody at Connect
+    looking: by signing in at TikTok or at Meta, or by Connect reading the code in the bio
+    itself. An account that a person on staff confirms by reading the bio (X always; one of
+    the other three while Connect's own keys or sign-in for it are not set up) can be added as
+    an extra and is shown on the page, but does not count toward going live. The founder: "if
+    we want automatic host approval, we can't have this right?" The builder's first choice was
+    the opposite (an account read by a person counts too), so that an X-only host would not be
+    stuck; the founder decided against it. An X-only host proves one of the three.
 26. **Nothing is sent back to waiting by an edit. (founder for the rename; the rest is the
     builder's)** `profiles.ts:223-231` no longer changes the status. A declined or suspended
     page stays so until staff change it; otherwise an edit would make it live again by itself.
@@ -470,8 +471,8 @@ and the founder can change any of it.
 ### How it is checked
 
 - `verified-check` and `accounts-check`: a page goes live after the second of the two steps, in
-  either order; not for a paused account, and lifting the pause then makes it live; with an
-  account staff confirmed; not for a suspended or declined page; a rename changes nothing; the
+  either order; not for a paused account, and lifting the pause then makes it live; not with
+  an account that only staff confirmed; not for a suspended or declined page; a rename changes nothing; the
   last account taken off hides the page, and a new one brings it back, unless staff suspended
   the waiting page.
 - `home-check`, `suggestions-check`, `booking-check`, `app-hosts-check`, `app-home-check`,
@@ -588,16 +589,18 @@ Nothing is sold here.
    her videos). So outside the EU and UK, a host who does not tick the box is treated like a
    failed check (no entry to that call). In the EU and UK (the host's country is known), she may
    still enter, and staff get an email to do the eye check.
-2. **Accounts a person reads** (X always; Instagram or YouTube while Connect's keys are
-   missing; TikTok while its sign-in is not set up) are still proven by staff reading the bio,
-   and such an account lets a page go live (decision 25). Is that wanted, or must an X-only
-   host prove another network first?
+2. **Accounts a person reads. Answered (founder, 30 November 2026):** such an account (X
+   always; Instagram or YouTube while Connect's keys are missing; TikTok while its sign-in is
+   not set up) does not let a page go live. It can be added as an extra. A page goes live only
+   on an automatically proven Instagram, YouTube or TikTok account (decision 25).
 2a. **The lists of hosts a fan already follows** (on Home and on Following, website and phone)
    keep the typed name. A fan does not always choose a followed host on a page that shows the
    heading: "Follow" can be pressed on a call's results page, which names the other person by
    the typed name, and Connect can follow a host for the fan after a call. What holds is that
    the heading is shown again at the next step that matters: her page, and every page where
-   the fan asks, calls now or books. Say if the heading is wanted in those lists too.
+   the fan asks, calls now or books. **Answered (founder, 30 November 2026):** the private
+   "Following" list keeps the host's typed name; the heading stays only where fans choose or
+   book.
 3. **Does "Someone else took this call" pause or suspend by itself?** The builder's choice is no
    (decision 7). A report staff closed as a confirmed stand-in still counts toward the
    second-report pause (decision 8), and staff can use Pause or Suspend on the same card.
@@ -916,7 +919,8 @@ wording change):
 2. *The declined line of the checklist and the rename hint* were changed with the status line
    and the email.
 3. *TikTok's by-hand way* is named in decision 25 and open point 2. Nothing had to be built:
-   "every account staff confirm" already covered it.
+   "every account staff confirm" already covered it. (The founder has since decided that no
+   account staff confirm counts: see below.)
 4. *Open point 2a's reason* was corrected: a fan can follow from a call's results page, and
    Connect can follow for the fan after a call. The lists keep the typed name, as decided; the
    heading is shown again on her page and on every booking page.
@@ -935,6 +939,28 @@ Changed after Astra's look at the code (30 November 2026; what was taken and wha
   phone's "your request may or may not have arrived" screen.
 - **"Other reports about this person"** on every report's card, in place of "earlier": the
   number has always counted reports made before and after.
+
+Changed by the founder's two decisions of 30 November 2026, given after the pull request was
+opened (decision 25 and open points 2 and 2a now carry them):
+
+- **Only an automatically proven account counts.** One helper says which account counts
+  (`countsForLive` in `profiles.ts`: confirmed, and by nobody at Connect), and everything that
+  asked "has she a confirmed account?" for the page being live now asks it: going live by
+  itself, staff's "Approve", the rule that a live page keeps one such account (an extra can
+  always be removed), and staff's "Take this account off" (a page left with only extras is
+  hidden). Staff's "The code is there: confirm" is a plain step again: it confirms the account
+  and makes nothing go live. The one-time migration approves only on such an account.
+- **What a host reads.** The list and the sentences name "Instagram, TikTok or YouTube" in
+  place of "one social media account"; the text above her accounts says that an X account,
+  or one Connect has to look at itself, is shown but does not count; and such an account's
+  own line says so too.
+- **The heading is an account the page stands on.** The automatically proven accounts come
+  before the extras, so an X account that was confirmed first is listed, and is not the
+  heading.
+- **While Connect's own keys for a network are missing,** a host cannot go live on that
+  network: its accounts are read by staff then, and are extras. With no key for any of the
+  three, nobody can go live.
+- **The lists of followed hosts keep the typed name:** as built; nothing changed.
 
 Not done by hand: becoming a host from nothing in a browser and on the Android test phone. The
 scripts sign a person up through the website and through the app's own addresses, apply, save

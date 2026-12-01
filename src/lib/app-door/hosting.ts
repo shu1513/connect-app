@@ -25,7 +25,7 @@ import { instagramSignInOn } from "@/lib/profiles/instagram";
 import { ownPhotoState } from "@/lib/profiles/photo";
 import { PHOTO_WORDS, photoIntro } from "@/lib/profiles/photo-words";
 import { HOST_LANGUAGES, languageNames, MAX_LANGUAGES } from "@/lib/profiles/languages";
-import { ABOUT_MAX, NAME_MAX, NAME_MIN, sellerKindOf } from "@/lib/profiles/profiles";
+import { ABOUT_MAX, countsForLive, NAME_MAX, NAME_MIN, sellerKindOf } from "@/lib/profiles/profiles";
 import { isNetwork, NETWORKS } from "@/lib/profiles/social";
 import { tiktokSignInOn } from "@/lib/profiles/tiktok";
 import { identityState } from "@/lib/safety/identity";
@@ -59,7 +59,7 @@ export async function hostingFor(person: { id: string; name: string; paused: boo
   const steps = gettingStarted({
     status: profile?.status ?? null,
     identityPassed: identity.passed,
-    proven: socials.some((social) => social.confirmedAt),
+    proven: socials.some(countsForLive),
     paused: person.paused,
     paid: profile ? profile.pricePer15Cents > 0 : false,
     payoutsReady: Boolean(settings?.payoutsReady) && stripeConfigured(),
@@ -203,7 +203,7 @@ function accountsOf(socials: SocialAccount[], now: Date): AppHostingAccounts {
       const bySignIn = tiktokOn && social.network === "tiktok";
       const wantsCode = !social.confirmedAt && !expired && !(bySignIn && !social.claimedAt) && !(social.claimedAt && !automatic);
       const lines: AppPart[][] = social.confirmedAt
-        ? [[social.providerAccountId ? ACCOUNT_WORDS.confirmedBySignIn : ACCOUNT_WORDS.confirmed]]
+        ? [[social.providerAccountId ? ACCOUNT_WORDS.confirmedBySignIn : social.confirmedBy ? ACCOUNT_WORDS.confirmedByHand : ACCOUNT_WORDS.confirmed]]
         : bySignIn && (expired || !social.claimedAt)
           ? [[ACCOUNT_WORDS.tiktokOnWebsite]]
           : expired

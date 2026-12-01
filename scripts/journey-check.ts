@@ -198,24 +198,24 @@ async function main() {
       // Pretended: a host from before 19 November 2026, when a host could still set a price of zero. The first half of this journey is a call without payment.
       await db.update(schema.hostProfiles).set({ pricePer15Cents: 0 }).where(eq(schema.hostProfiles.userId, host.id));
       const sent = await page("/host", host.jar);
-      check("with the profile sent, the list says that the ID check and a proven account are what the page waits for", sent.words.includes("3. Prove one social media account: Instagram, TikTok, YouTube or X. Your social media accounts") && sent.words.includes("It goes live by itself once you have confirmed who you are (step 2) and proven one social media account (step 3)."));
+      check("with the profile sent, the list says that the ID check and a proven account are what the page waits for", sent.words.includes("3. Prove one Instagram, TikTok or YouTube account. Your social media accounts") && sent.words.includes("It goes live by itself once you have confirmed who you are (step 2) and proven one Instagram, TikTok or YouTube account (step 3)."));
       check("a free host is not asked to set up payouts", !sent.words.includes("Set up payouts, so you can be paid for calls."));
       check("the page is not public yet", (await page(`/h/${handle}`)).status === 404);
 
       await passIdCheck(host);
-      check("with the ID confirmed, the list says a proven account is still missing", (await page("/host", host.jar)).words.includes("It goes live by itself once you have proven one social media account (step 3)."));
+      check("with the ID confirmed, the list says a proven account is still missing", (await page("/host", host.jar)).words.includes("It goes live by itself once you have proven one Instagram, TikTok or YouTube account (step 3)."));
 
       const [admin] = await db.select({ id: schema.user.id }).from(schema.user).where(eq(schema.user.email, "admin@test.local"));
       const approve = () => profiles.decideProfile({ userId: host.id, decision: "approved", by: admin?.id ?? host.id, seen: { displayName: `Jo Journey ${RUN}`, about: "Here to talk." } });
       check("without a proven account staff cannot approve it either", (await approve().then(() => null, (e: unknown) => e)) instanceof profiles.ProfileError && (await page(`/h/${handle}`)).status === 404);
 
-      // The host proves an account with the code, and a person on staff reads the code and confirms it. Nobody approves the
-      // page: that was the last thing missing, so it goes live by itself (plans/62-stand-in-hosts.md, part 3).
+      // The host proves her YouTube channel with the code, and Connect reads it itself (YouTube's answer is pretended).
+      // Nobody approves the page, and nobody reads the code: that was the last thing missing, so it goes live by itself
+      // (plans/62-stand-in-hosts.md, part 3; only an automatically confirmed account counts).
       await profiles.addSocialName(host.id, "youtube", `@jrn-${RUN}`);
       const [claim] = await db.select().from(schema.socialAccounts).where(eq(schema.socialAccounts.userId, host.id));
       check("the Hosting page shows the code to put in the account's bio", (await page("/host", host.jar)).words.includes(claim.code));
-      await profiles.markSocialNameReady(host.id, claim.id);
-      await profiles.confirmSocialName({ id: claim.id, nameKey: claim.nameKey, code: claim.code, by: admin?.id ?? host.id });
+      await profiles.socialNameReady(host.id, claim.id, { read: async () => ({ kind: "bio", text: `Here to talk. ${claim.code}` }), settings: { instagram: null, youtube: { key: "pretend" } } });
       const [live] = await db.select().from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, host.id));
       check("with the ID and the account confirmed, the page is live at once, and no person approved it", live.status === "approved" && live.decidedBy === null && (await page(`/h/${handle}`)).status === 200, live.status);
       await approve(); // staff press "Approve" on a page that is live already: nothing changes
