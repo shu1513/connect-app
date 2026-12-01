@@ -11,6 +11,7 @@ import { agreementBox, CONTRIBUTION_WORDING_VERSION, summarySentences } from "@/
 import { readNotice } from "@/lib/notice";
 import { formatMoney } from "@/lib/payments/access";
 import { isId } from "@/lib/projects/projects";
+import { projectsOnFor } from "@/lib/safety/switches";
 import { requireUser } from "@/lib/session";
 import { startContributionAction } from "../actions";
 
@@ -44,7 +45,8 @@ export default async function NewContributionPage(props: PageProps<"/contributio
         .innerJoin(schema.hostProfiles, eq(schema.hostProfiles.userId, schema.projects.hostId))
         .where(eq(schema.projects.id, projectId))
     : [];
-  if (!found) notFound();
+  // While projects are not switched on for this host, nothing of her project is visible: the same "not found" (plans/69, decision 6).
+  if (!found || !(await projectsOnFor(found.project.hostId))) notFound();
   const { project, hostName, handle } = found;
   const back = `/h/${handle}/project`;
 

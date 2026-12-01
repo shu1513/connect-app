@@ -145,8 +145,9 @@ export default async function AdminProjectsPage(props: PageProps<"/admin/project
 
       <h2 className="mt-10 text-lg font-semibold">The switch</h2>
       <p className="mt-1 text-sm opacity-70">
-        Off: no host can start a project, write or change a post. What is written stays readable; a host can still remove a post
-        and end her project, and you can still hide a post. A host who is not named is treated as if this were off.
+        Off is where this switch starts. Off: no host can start a project, write or change a post, and nothing of a project is shown to
+        anyone but you: no diary, no box on a host&apos;s page, no news, and not the host&apos;s own project pages. Nothing is deleted, and you can still
+        look at posts and pictures here and hide them. A host who is not named is treated as if this were off; a named host&apos;s project shows as before.
       </p>
       <form action={projectsSwitchAction} className="mt-2 space-y-2 text-sm">
         <label className="block">

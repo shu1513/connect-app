@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
 import Link from "next/link";
+import { notFound } from "next/navigation";
 import { LocalTime } from "@/components/local-time";
 import { SitePage } from "@/components/site-page";
 import { db, schema } from "@/db";
@@ -39,6 +40,8 @@ const smallButton = "rounded border border-neutral-500 px-3 py-1.5 text-sm";
  */
 export default async function HostProjectPage(props: PageProps<"/host/project">) {
   const user = await requireUser("/host/project");
+  // While projects are not switched on for her, nothing of a project is visible, also to herself (plans/69, choice U).
+  if (!(await projectsOnFor(user.id))) notFound();
   const query = await props.searchParams;
   const notice = readNotice("/host/project", query);
   const page = typeof query.page === "string" && /^[1-9]\d{0,3}$/.test(query.page) ? Number(query.page) : 1;
@@ -51,7 +54,6 @@ export default async function HostProjectPage(props: PageProps<"/host/project">)
   const [profile] = await db.select({ handle: schema.hostProfiles.handle }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, user.id));
   // Whether anyone else can read the diary is the same question as whether her page is open.
   const open = profile ? Boolean(await publicProfile(profile.handle)) : false;
-  const switchOn = await projectsOnFor(user.id);
   const cannotStart = running ? null : await startProblem(user.id);
   const shown = earlier ?? running;
   const { posts, older } = shown ? await postsOf(shown.id, { page, forHost: true }) : { posts: [], older: false };
@@ -90,12 +92,6 @@ export default async function HostProjectPage(props: PageProps<"/host/project">)
         </section>
       ) : (
         <>
-          {running && !switchOn && (
-            <p className="mt-4 rounded border border-neutral-400 p-3 text-sm">
-              Projects are not open at the moment. What you have written stays readable. You cannot write or change anything until they are open again; you can still remove a post and end your project.
-            </p>
-          )}
-
           {!running ? (
             <section className="mt-8" data-start>
               <h2 className="text-lg font-semibold">Start a project</h2>
@@ -161,7 +157,7 @@ export default async function HostProjectPage(props: PageProps<"/host/project">)
                 <Paging page={page} older={older} link={pageLink} />
               </section>
 
-              <ContributionsPart hostId={user.id} project={running} earlierId={null} canChange={switchOn} />
+              <ContributionsPart hostId={user.id} project={running} earlierId={null} canChange />
 
               <section className="mt-10">
                 <h2 className="text-lg font-semibold">End this project</h2>

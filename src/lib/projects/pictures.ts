@@ -172,7 +172,9 @@ export type Viewer = { id: string; admin: boolean } | null;
  *   refused, removed                                   no        no         no
  *   locked                                             no        no         no
  *
- * Before all of it: the rule of child-safety.ts. `open` says whether the answer went to someone
+ * Before all of it: the rule of child-safety.ts. And while projects are not switched on for her
+ * (plans/69, decision 6), only the founder gets a picture, as in the table: the founder's page
+ * loads the pictures it shows from this same address. `open` says whether the answer went to someone
  * who could see the picture without being logged in; only such an answer may be kept by a browser.
  */
 export async function pictureFor(viewer: Viewer, pictureId: string): Promise<{ bytes: Buffer; open: boolean } | null> {
@@ -191,6 +193,7 @@ export async function pictureFor(viewer: Viewer, pictureId: string): Promise<{ b
 
   const isHost = viewer?.id === row.hostId;
   const isFounder = Boolean(viewer?.admin);
+  if (!isFounder && !(await projectsOnFor(row.hostId))) return null;
   let open = false;
   if (picture.suspectedByFounder || row.postRemovedAt) {
     if (!isFounder) return null;

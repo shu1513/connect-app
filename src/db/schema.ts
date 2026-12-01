@@ -560,9 +560,9 @@ export const siteSwitches = pgTable("site_switches", {
   membershipsHosts: text("memberships_hosts").notNull().default(""),
   /**
    * Projects (a host's diary and the contributions to it): "off", "named" or "everyone", read as the
-   * memberships switch is. On for everyone unless the founder says otherwise (plans/23, choice F).
+   * memberships switch is. Off unless the founder says otherwise (plans/69, decision 6).
    */
-  projects: text("projects").notNull().default("everyone"),
+  projects: text("projects").notNull().default("off"),
   /** The account IDs of the hosts the founder named for projects, separated by commas. Only read when projects is "named". */
   projectsHosts: text("projects_hosts").notNull().default(""),
   /** Tips after a call (plans/44): on for every host unless the founder switches them off. */

@@ -7,6 +7,7 @@ import { EMAILS, readHours } from "@/lib/follows/rules";
 import { FOLLOWING_WORDS } from "@/lib/people/people-words";
 import { withNotice } from "@/lib/notice";
 import { safeNext } from "@/lib/safe-next";
+import { projectsOnFor } from "@/lib/safety/switches";
 import { requireActiveUser, requireUser } from "@/lib/session";
 
 /** Where to go back to: the page the button was on, or the list. */
@@ -63,7 +64,11 @@ export async function saveChoicesAction(formData: FormData) {
   if (hours === false) notice = FOLLOWING_WORDS.hoursWrong;
   else {
     try {
-      await saveChoices({ followerId: user.id, hostId: String(formData.get("hostId") ?? ""), tellOnline: formData.get("online") === "on", tellPosts: formData.get("posts") === "on", hours, now: new Date() });
+      const hostId = String(formData.get("hostId") ?? "");
+      // While projects are not switched on for this host, the diary tick is not on the form: the saved choice is
+      // left as it is, so it is still there when projects come back (plans/69, part 1).
+      const tellPosts = (await projectsOnFor(hostId)) ? formData.get("posts") === "on" : undefined;
+      await saveChoices({ followerId: user.id, hostId, tellOnline: formData.get("online") === "on", tellPosts, hours, now: new Date() });
     } catch (error) {
       notice = problem(error);
     }

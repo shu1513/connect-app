@@ -28,6 +28,7 @@ import { isNetwork, NETWORKS } from "@/lib/profiles/social";
 import { instagramSignInOn } from "@/lib/profiles/instagram";
 import { tiktokSignInOn } from "@/lib/profiles/tiktok";
 import { runningProjectOf, startProblem } from "@/lib/projects/projects";
+import { projectsOnFor } from "@/lib/safety/switches";
 import { identityState } from "@/lib/safety/identity";
 import { requireUser } from "@/lib/session";
 import {
@@ -695,9 +696,11 @@ export default async function HostPage(props: PageProps<"/host">) {
 
 /**
  * The part "Your project" of Hosting: a short note and the way to the project's own page, where
- * everything about it is done (plans/24, choice 1).
+ * everything about it is done (plans/24, choice 1). Not drawn while projects are not switched on
+ * for her (plans/69, choice U).
  */
 async function ProjectPart({ hostId }: { hostId: string }) {
+  if (!(await projectsOnFor(hostId))) return null;
   const running = await runningProjectOf(hostId);
   const cannotStart = running ? null : await startProblem(hostId);
   return (

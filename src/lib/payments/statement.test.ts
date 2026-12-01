@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 // The sums only: reading the books is covered by scripts/statement-check.ts.
 vi.mock("@/db", () => ({ db: {}, schema: {} }));
 
-import { buildStatement, COLUMNS, plainDollars, readYear, statementCsv, type Source, type StatementLine } from "./statement";
+import { buildStatement, COLUMNS, plainDollars, readYear, sourcesShown, statementCsv, type Source, type StatementLine } from "./statement";
 
 const line = (kind: string, amountCents: number, at: string, source: Source = "call"): StatementLine => ({ kind, amountCents, at: new Date(at), source });
 
@@ -123,8 +123,19 @@ describe("the file and the year", () => {
     expect(csv[5]).toBe("April,0.00,5.00,0.00,0.00,0.00,0.00,0.00,0.00,0.00");
     expect(csv[14]).toBe("Year 2026,50.00,5.00,0.00,0.00,0.00,0.00,0.00,0.00,0.00");
     // Then what was paid for, so that someone who keeps only the file has those figures too.
-    expect(csv.slice(16, 21)).toEqual(['"Paid by customers in 2026, by what it was paid for"', '"Calls paid by card",50.00', '"Membership months",0.00', '"Contributions to your project",0.00', '"Tips, with the payment fee paid on top",0.00']);
-    expect(csv).toHaveLength(22);
+    // Contributions are not named while there is no money on them (plans/69, part 1).
+    expect(csv.slice(16, 20)).toEqual(['"Paid by customers in 2026, by what it was paid for"', '"Calls paid by card",50.00', '"Membership months",0.00', '"Tips, with the payment fee paid on top",0.00']);
+    expect(csv).toHaveLength(21);
+  });
+
+  it("names contributions only when customers paid some, and never changes a sum for it", () => {
+    const without = buildStatement([line("customer_charge", 5000, "2026-03-10T12:00:00Z")], 2026);
+    const withSome = buildStatement([line("customer_charge", 5000, "2026-03-10T12:00:00Z"), line("customer_charge", 2500, "2026-08-04T10:00:00Z", "contribution")], 2026);
+    expect(sourcesShown(without)).toEqual(["call", "membership", "tip"]);
+    expect(statementCsv(without)).not.toContain("Contributions");
+    expect(sourcesShown(withSome)).toEqual(["call", "membership", "contribution", "tip"]);
+    expect(statementCsv(withSome)).toContain('"Contributions to your project",25.00');
+    expect(withSome.total.paidCents).toBe(7500);
   });
 
   it("takes only a year the host can have a statement for", () => {

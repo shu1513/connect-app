@@ -18,6 +18,7 @@ import { isAvailableNow } from "@/lib/booking/now-rules";
 import { SETTLE_SECONDS } from "@/lib/calls";
 import { publicProfile } from "@/lib/profiles/profiles";
 import { isBlockedEitherWay } from "@/lib/safety/block-check";
+import { switches } from "@/lib/safety/switches";
 import { FOLLOW, followsAfterCall, inListOrder } from "./rules";
 
 /** A problem the person can understand. Its message is safe to show them. */
@@ -269,8 +270,13 @@ export type DiaryNews = { postId: string; hostId: string; hostName: string; hand
  * for a follower the host has blocked (leaving it out would be a sign of the block). The rules
  * are applied before anything is sorted or cut to ten, and only what is shown is returned (the
  * host's id is there for their photo, which is fetched from its own address).
+ *
+ * Only of hosts for whom projects are switched on (plans/69, decision 6). With the switch off
+ * nothing is read at all.
  */
 export async function diaryNews(userId: string, now: Date): Promise<DiaryNews[]> {
+  const { projects, projectsHosts } = await switches();
+  if (projects === "off" || (projects === "named" && projectsHosts.length === 0)) return [];
   return db
     .select({
       postId: schema.projectPosts.id,
@@ -290,6 +296,7 @@ export async function diaryNews(userId: string, now: Date): Promise<DiaryNews[]>
     .where(
       and(
         eq(schema.follows.followerId, userId),
+        projects === "named" ? inArray(schema.follows.hostId, projectsHosts) : undefined,
         isNull(schema.follows.unfollowedAt),
         isNull(schema.user.closedAt),
         eq(schema.hostProfiles.status, "approved"),

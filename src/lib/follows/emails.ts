@@ -18,6 +18,7 @@ import { instantOffer } from "@/lib/booking/bookings";
 import { whenFor } from "@/lib/booking/emails";
 import { queueEmail } from "@/lib/email";
 import { isUnsubscribeToken, unsubscribeHeaders, unsubscribeTokenFor, unsubscribeUrl } from "@/lib/notifications/unsubscribe";
+import { projectsOnFor } from "@/lib/safety/switches";
 import { SUPPORT_EMAIL } from "@/lib/terms";
 import { dropWaiting, FollowError, lockFollowers } from "./follows";
 import { EMAILS, followEmailsAddress, followEmailsOn, insideHours } from "./rules";
@@ -309,6 +310,8 @@ export async function followEmailProblem(key: string, at: Date, to?: string): Pr
     .innerJoin(schema.projects, eq(schema.projects.id, schema.projectPosts.projectId))
     .where(and(sql`${schema.projectPosts.id}::text = ${about}`, eq(schema.projects.hostId, hostId)));
   if (!post || post.removedAt || post.hiddenAt || post.status !== "running") return "the post is no longer there";
+  // A diary email that was written before the founder switched projects off for this host is not sent (plans/69, decision 6).
+  if (!(await projectsOnFor(hostId))) return "projects are switched off";
   return null;
 }
 

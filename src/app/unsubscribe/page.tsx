@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { stopFollowEmailsWithToken } from "@/lib/follows/emails";
 import { readStops, unsubscribeWithToken } from "@/lib/notifications/unsubscribe";
+import { switches } from "@/lib/safety/switches";
 import { SitePage } from "@/components/site-page";
 
 export const metadata: Metadata = { title: "Email choices" };
@@ -14,6 +15,8 @@ export default async function UnsubscribePage(props: PageProps<"/unsubscribe">) 
   const { token, done, what } = await props.searchParams;
   const value = typeof token === "string" ? token : "";
   const follows = readStops(what) === "follows";
+  // The diary is only named while projects are switched on at all (plans/69, decision 6).
+  const diaries = follows && (await switches()).projects !== "off";
   async function stop(formData: FormData) {
     "use server";
     const stopsFollows = readStops(formData.get("what")) === "follows";
@@ -39,7 +42,7 @@ export default async function UnsubscribePage(props: PageProps<"/unsubscribe">) 
           <input type="hidden" name="what" value={follows ? "follows" : "reminders"} />
           <p>
             {follows
-              ? "Stop all emails about hosts you follow (when one is available now, or writes in their diary)? You keep following them. Other emails are not changed."
+              ? `Stop all emails about hosts you follow (when one is available now${diaries ? ", or writes in their diary" : ""})? You keep following them. Other emails are not changed.`
               : "Stop reminder emails before calls and about requests? Emails about things that happen (an answer, a cancellation, money) are still sent."}
           </p>
           <button type="submit" className="mt-4 rounded bg-blue-600 px-4 py-2 font-medium text-white">

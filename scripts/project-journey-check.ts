@@ -142,7 +142,7 @@ async function main() {
   const { currentSplit } = await import("../src/lib/payments/actions");
   const { unsentEarnings } = await import("../src/lib/payments/collect");
   const { runPictureRound } = await import("../src/lib/projects/queue");
-  const { runningProjectOf, PROJECTS_OFF } = await import("../src/lib/projects/projects");
+  const { runningProjectOf } = await import("../src/lib/projects/projects");
   const { createReport } = await import("../src/lib/safety/reports");
   const pays = schema.contributionPayments;
   const withPayouts = process.argv.includes("--payouts");
@@ -703,21 +703,23 @@ async function main() {
     }
     const finnPressed = await press(finn, finnTo, "Continue to the card step", {}, { drawn: finnSummary.text });
     check("nobody can contribute to it: a form that was open before is refused, and nothing is started", finnPressed.found && noticeOf(finnPressed) === NOT_TAKING && (await contributionsOf(finn)).length === 0, noticeOf(finnPressed));
+    // Since plans/69 (decision 6) nothing of a project is visible while the switch is off: each of these addresses answers "not found".
     const finnSummaryOff = await page(finnTo, finn);
-    check("the page before paying says so too, and offers nothing to press", finnSummaryOff.status === 200 && finnSummaryOff.words.includes(NOT_TAKING) && !formsOf(finnSummaryOff.text).some((f) => f.buttons.some((b) => b.words === "Continue to the card step")));
+    check("the page before paying is \"not found\", and offers nothing to press", finnSummaryOff.status === 404 && !formsOf(finnSummaryOff.text).some((f) => f.buttons.some((b) => b.words === "Continue to the card step")), String(finnSummaryOff.status));
     const hoaPressed = await press(hoa, "/host/project", "Add to the diary", { text: "This must not be saved." }, { drawn: hoaDrawn.text });
-    check("she cannot write: a post from a form that was open before is not saved, and she is told why", hoaPressed.found && hoaPressed.words.includes(PROJECTS_OFF) && (await postsOf(project2.id)).length === 1, `${hoaPressed.status} ${noticeOf(hoaPressed)}`);
-    check("her own page says that projects are not open", (await page("/host/project", hoa)).words.includes("Projects are not open at the moment."));
+    check("she cannot write: a post from a form that was open before is not saved", hoaPressed.found && (await postsOf(project2.id)).length === 1, `${hoaPressed.status} ${noticeOf(hoaPressed)}`);
+    const hoaHosting = await page("/host", hoa);
+    check("her own project page is \"not found\", and \"Your project\" is gone from her hosting settings", (await page("/host/project", hoa)).status === 404 && hoaHosting.status === 200 && !hoaHosting.words.includes("Your project") && !hoaHosting.text.includes('href="/host/project"'));
     const offDiary = await page(`/h/${hoa.handle}/project`, finn);
-    check("the box after a call and the \"Contribute\" line are gone, and so is the diary's \"Contribute\" part", noBox(await results(finnCall, finn)) && ownLine(await page(`/h/${hoa.handle}`, finn)) === null && offDiary.status === 200 && !hasMark(offDiary, "data-contribute"));
-    check("her diary stays readable, for her customer and for a visitor who is not signed in", offDiary.status === 200 && offDiary.words.includes("The first beds are built.") && (await page(`/h/${hoa.handle}/project`)).words.includes("The first beds are built."));
+    check("the box after a call and the \"Contribute\" line are gone", noBox(await results(finnCall, finn)) && ownLine(await page(`/h/${hoa.handle}`, finn)) === null);
+    check("her diary is \"not found\", for her customer and for a visitor who is not signed in, at both of its addresses", offDiary.status === 404 && !offDiary.words.includes("The first beds are built.") && (await page(`/h/${hoa.handle}/project`)).status === 404 && (await page(`/h/${hoa.handle}/project/${project2.id}`, finn)).status === 404, String(offDiary.status));
     if (founderIn) {
       const on = await press(admin, "/admin/projects", "Save projects switch", { projects: "everyone" });
-      check("switched on again, the box and the line are back", on.found && boxShown(await results(finnCall, finn)) && ownLine(await page(`/h/${hoa.handle}`, finn)) === "contribute", noticeOf(on));
+      check("switched on again, the box, the line and the diary are back, with what she wrote", on.found && boxShown(await results(finnCall, finn)) && ownLine(await page(`/h/${hoa.handle}`, finn)) === "contribute" && (await page(`/h/${hoa.handle}/project`, finn)).words.includes("The first beds are built."), noticeOf(on));
       await send("/api/auth/sign-out", { json: {}, jar: admin.jar });
     } else {
       await setSwitches({ projects: "everyone", projectsHosts: [] });
-      check("switched on again, the box and the line are back", boxShown(await results(finnCall, finn)) && ownLine(await page(`/h/${hoa.handle}`, finn)) === "contribute");
+      check("switched on again, the box, the line and the diary are back, with what she wrote", boxShown(await results(finnCall, finn)) && ownLine(await page(`/h/${hoa.handle}`, finn)) === "contribute" && (await page(`/h/${hoa.handle}/project`, finn)).words.includes("The first beds are built."));
     }
 
     // ----------------------------------------------------------------------

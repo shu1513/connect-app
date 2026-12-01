@@ -164,12 +164,14 @@ export async function endProject(input: { hostId: string; projectId: string; now
 /**
  * The diary anyone may read, or null. Asked with the host's handle, and optionally one project's
  * id. Null whenever the host's page is not open to everyone (the same rule as her page: see
- * publicProfile), for an id that is not a project of that host, and for a host without a project.
+ * publicProfile), while projects are not switched on for her (plans/69, decision 6: then nothing
+ * of a project is visible, so her diary's addresses and the box on her page are gone), for an id
+ * that is not a project of that host, and for a host without a project.
  * Without an id: her running project, or the one that ended last when none is running.
  */
 export async function diaryFor(handle: string, projectId?: string): Promise<{ profile: PublicProfile; project: Project } | null> {
   const profile = await publicProfile(handle);
-  if (!profile) return null;
+  if (!profile || !(await projectsOnFor(profile.userId))) return null;
   if (projectId !== undefined) {
     if (!isId(projectId)) return null;
     // The project must be this host's: an id alone opens nothing under someone else's address.

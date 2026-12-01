@@ -3,7 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { SitePage } from "@/components/site-page";
 import { formatMoney } from "@/lib/payments/access";
-import { COLUMNS, MONTH_NAMES, PAID_FOR, readYear, SOURCES, statementFor, statementYears } from "@/lib/payments/statement";
+import { COLUMNS, MONTH_NAMES, PAID_FOR, readYear, sourcesShown, statementFor, statementYears } from "@/lib/payments/statement";
 import { requireUser } from "@/lib/session";
 
 export const metadata: Metadata = { title: "Yearly statement" };
@@ -98,7 +98,7 @@ export default async function StatementPage(props: PageProps<"/host/statement">)
 
       <h2 className="mt-6 text-lg font-semibold">What customers paid for</h2>
       <ul className="mt-2 list-disc pl-5 text-sm">
-        {SOURCES.map((source) => (
+        {sourcesShown(statement).map((source) => (
           <li key={source} data-paid-by={source}>
             {PAID_FOR[source]}: {formatMoney(statement.paidBy[source])}
           </li>

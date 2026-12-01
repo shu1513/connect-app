@@ -8811,3 +8811,69 @@ journey), `scripts/app-membership-check.ts` (new part 11, one more line in part 
 The bank's own step cannot be clicked by a script; the plan lists what to look at by eye. No
 migration. `docs/for-the-lawyer.md` is unchanged: no words a member agrees to changed, and no
 card is kept anywhere new.
+
+## Projects off and out of sight (plan 69, part 1, 1 December 2026)
+
+**What it is.** The founder's decision of 1 December 2026 (`plans/69-home-page-in-order.md`,
+decision 6): projects are off for now, and while they are off nothing of them is visible. The
+existing switch on `/admin/projects` is used; no new table.
+
+**Where the switch starts.** Off: the column's own start (migration `0085_projects_start_off`,
+which changes only that) and `switches()` where no switch was ever saved
+(`src/lib/safety/switches.ts`). A saved switch is not touched by the change: it is switched off
+with the button on `/admin/projects`, which also lets go of payments that were only held.
+`projectsCover` is the same question as `projectsOnFor` for a page that asks about several hosts
+and reads the switch once.
+
+**What is hidden while projects are not on for a host** (each asks `projectsOnFor`, so the
+middle position, "only the hosts I name", shows a named host's project as before):
+
+- Her diary's two addresses answer "not found", and the box on her page is not drawn: `diaryFor`
+  (`src/lib/projects/projects.ts`), which both ask.
+- The box after a call: `askAfterCall` (`src/lib/projects/ask.ts`) treats her as a host without
+  a project. A tip's start asks that same function, so the tip offer is there instead.
+- A diary picture's address answers "not found" to everyone but the founder's signed-in admin
+  session (`pictureFor`, `src/lib/projects/pictures.ts`); the founder's page loads its pictures
+  from that address.
+- A post cannot be reported: `publicPost` (`src/lib/projects/posts.ts`).
+- "News from your hosts": `diaryNews` (`src/lib/follows/follows.ts`) reads nothing with the
+  switch off, and only the named hosts with "named".
+- A diary email still in the queue is not sent: `followEmailProblem`
+  (`src/lib/follows/emails.ts`) answers "projects are switched off".
+- Starting a contribution (`/contributions/new`) answers "not found".
+- "Your project" in hosting settings is not drawn, and `/host/project` and a post's own page
+  answer "not found", also for the host herself.
+- "Following": the tick box "When they write in their diary" is not drawn for such a host, and
+  `saveChoicesAction` then leaves the saved tick as it is (it used to write "off" whenever the
+  box was not sent). The unsubscribe page names the diary only while the switch is not "off".
+- The yearly statement and its file leave out "Contributions to your project" while that amount
+  is $0.00 (`sourcesShown`, `src/lib/payments/statement.ts`). With money on it the line stays,
+  whatever the switch says; no sum changed. The explanations of the columns under the table
+  were not reworded.
+
+Nothing is deleted, and what a host could still do while off (remove a post, end her project)
+is unchanged in the library; only her pages for it are gone. Not changed: a contributor's own
+pages (`/contributions/<id>`, "Projects you support"), since nobody has contributed; the
+founder's page; tips; the phone apps, which never read anything of a project.
+
+**The check scripts.** New: `scripts/projects-hidden-check.ts` (needs the app started with
+`FOLLOW_EMAILS_ADDRESS` set, the Stripe test key, and the test admin's second login step).
+Changed: `project-check.ts` and `project-journey-check.ts` expect "not found" where they
+expected a readable diary while off; `home-check.ts` and `follow-emails-check.ts` name their own
+hosts on the switch for their run and put back what they found; `statement-check.ts` has one
+more line. `follow-emails-check.ts` also had a check that failed about every other run on its
+own (an email written and sent within one millisecond); it now asks a second later.
+`tip-check.ts` is unchanged and only runs where projects are on for everyone.
+`abroad-check.ts` says so itself when the switch does not cover its host.
+
+**Checked** (against a private test database, the app on port 3269): type check, lint, unit
+tests (1,584). `projects-hidden-check` 39 of 39, `home-check` 124, `follow-emails-check` 101,
+`statement-check` 18, `project-journey-check` 88 (with Stripe's test area), `tip-check` 138
+(with the switch at "everyone" for its run). `project-check`: 313 pass and 3 fail; the three
+read only files this part did not touch (`src/app/page.tsx`, the report picture's address,
+`src/lib/safety/reports.ts`), failed before it, and were left alone. Not walked by hand in a
+browser.
+
+**Left for the founder.** Press Off once on `/admin/projects` on the live site, and on the
+shared test database, where a switch is already saved. `docs/for-the-lawyer.md` has one new
+section (37): the agreements still describe projects.

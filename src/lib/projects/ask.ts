@@ -10,6 +10,7 @@ import type { LoadedAttendance } from "@/lib/attendance/load";
 import { kindsOffered } from "@/lib/contributions/rules";
 import { whyNotContribute } from "@/lib/contributions/start";
 import { isBlockedEitherWay } from "@/lib/safety/block-check";
+import { projectsOnFor } from "@/lib/safety/switches";
 import { runningProjectOf } from "./projects";
 import { mayAsk } from "./rules";
 
@@ -55,7 +56,8 @@ export async function askAfterCall(input: {
   const { call, attendance, hostPage } = input;
   // Only the customer of the call is ever asked: for the host and the founder nothing more is read.
   if (input.role !== "customer") return null;
-  const project = hostPage ? await runningProjectOf(call.hostId, reader) : null;
+  // A host whose project is hidden by the founder's switch counts as a host without one (plans/69, decision 6).
+  const project = hostPage && (await projectsOnFor(call.hostId, reader)) ? await runningProjectOf(call.hostId, reader) : null;
   const [report, blocked, refund, cannot, already] = await Promise.all([
     reader
       .select({ id: schema.reports.id })

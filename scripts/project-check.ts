@@ -370,7 +370,7 @@ async function main() {
   });
 
   // ========================================================================
-  journey("The founder's switch: off stops writing and starting, and nothing that is written disappears", async () => {
+  journey("The founder's switch: off stops writing and starting and hides the diary, and nothing that is written is deleted", async () => {
     const host = await newHost();
     const other = await newHost();
     const project = await start(host);
@@ -379,7 +379,9 @@ async function main() {
     check("off: projects are on for nobody", !(await projectsOnFor(host.id)) && !(await projectsOnFor(other.id)));
     check("nobody can start a project, and is told why", (await P.startProblem(other.id)) === P.PROJECTS_OFF && (await refusal(start(other))) === P.PROJECTS_OFF);
     check("she cannot write a post, change one, or change her project", (await refusal(write(host, "No"))) === P.PROJECTS_OFF && (await refusal(Posts.changePost({ hostId: host.id, postId: post.id, text: "No", links: [], now: tick() }))) === P.PROJECTS_OFF && (await refusal(change(host, "No", ""))) === P.PROJECTS_OFF);
-    check("what she wrote stays readable", (await P.diaryFor(host.handle))?.project.id === project.id && (await Posts.postsOf(project.id)).posts[0].text === "Written while projects were on");
+    // Since plans/69 (decision 6) nothing of a project is visible while the switch is off: the diary is "not found", at both of its addresses.
+    check("her diary is not found while projects are off, and her post cannot be reported", (await P.diaryFor(host.handle)) === null && (await P.diaryFor(host.handle, project.id)) === null && (await Posts.publicPost(post.id)) === null);
+    check("nothing she wrote was deleted", (await Posts.postsOf(project.id)).posts[0].text === "Written while projects were on");
     const admin = await person("admin");
     await Posts.hidePost({ adminId: admin.id, postId: post.id, note: "", now: tick() });
     check("the founder can still hide a post: it is gone for visitors at once, and written down", (await Posts.postsOf(project.id)).posts.length === 0 && (await db.select().from(schema.adminActions).where(eq(schema.adminActions.adminId, admin.id))).some((r) => r.action === "diary post hidden" && r.targetId === post.id));
@@ -393,6 +395,7 @@ async function main() {
     check("named with nobody named: on for nobody", !(await projectsOnFor(host.id)));
     await setSwitches({ projects: "named", projectsHosts: [host.id] });
     check("named: on for the host the founder names, off for everyone else", (await projectsOnFor(host.id)) && !(await projectsOnFor(other.id)) && (await refusal(start(other))) === P.PROJECTS_OFF);
+    check("named: her diary is back, with what she wrote", (await P.diaryFor(host.handle))?.project.id === project.id && (await Posts.publicPost(post.id))?.post.id === post.id);
     await write(host, "Written as a named host");
     check("the named host writes again", (await Posts.postsOf(project.id)).posts.length === 2);
     await setSwitches({ projects: "off" });
@@ -917,6 +920,12 @@ async function main() {
     const shown = await upload(host, post.id);
     await round();
     check("shown, its post up, her page open: everyone", (await who(shown.id)) === "yes yes yes yes" && (await Pics.pictureFor(null, shown.id))?.open === true);
+    // Since plans/69 (decision 6): while projects are off for her, only the founder, whose page loads its pictures from the same address.
+    await setSwitches({ projects: "off" });
+    check("the same picture while projects are switched off: only the founder, not even its host", (await who(shown.id)) === "no no no yes");
+    await setSwitches({ projects: "named", projectsHosts: [host.id] });
+    check("and with her named on the switch: everyone again", (await who(shown.id)) === "yes yes yes yes");
+    await setSwitches({ projects: "everyone", projectsHosts: [] });
     await Posts.hidePost({ adminId: admin.id, postId: post.id, note: "", now: tick() });
     check("shown, but its post is hidden by Connect: its host and the founder", (await who(shown.id)) === "no no yes yes" && (await Pics.pictureFor(asHost(host), shown.id))?.open === false);
     await Posts.showPost({ adminId: admin.id, postId: post.id, now: tick() });
@@ -1537,7 +1546,7 @@ async function main() {
   // ------------------------------------------------------------------------
   if (only && (only.length === 0 || only.some((n) => !Number.isInteger(n) || n < 1 || n > journeys.length))) throw new Error(`--only takes journey numbers from 1 to ${journeys.length}.`);
   // This script sets the founder's projects switch. Whatever position it finds is remembered here and put back at the
-  // end; its journeys start from "on for everyone", the position the feature has unless the founder says otherwise.
+  // end; its journeys start from "on for everyone" (the switch itself starts off since plans/69).
   const before = await switches();
   // The same for what the picture journeys set: the lines about the checking services, and the moment the child-safety tool was switched on.
   const checkersBefore = await db.select().from(schema.pictureCheckers).orderBy(schema.pictureCheckers.service);

@@ -1,0 +1,1 @@
+ALTER TABLE "site_switches" ALTER COLUMN "projects" SET DEFAULT 'off';

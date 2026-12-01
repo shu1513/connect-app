@@ -4,8 +4,10 @@
  * (on or off).
  *
  * Memberships are ON FOR EVERYONE unless the founder turns them off or names hosts (the founder's
- * decision, 18 November 2026). The switch is there to stop them, not to start them. Projects work
- * the same way (plans/23, choice F).
+ * decision, 18 November 2026). The switch is there to stop them, not to start them.
+ *
+ * Projects are OFF unless the founder turns them on or names hosts (the founder's decision, 1 December
+ * 2026: plans/69, decision 6). While they are off for a host, nothing of her project can be seen.
  */
 import { eq } from "drizzle-orm";
 import { db, schema } from "@/db";
@@ -69,8 +71,8 @@ export async function switches(reader: Pick<typeof db, "select"> = db): Promise<
     // Before the founder has saved any switch there is no row: memberships are on for everyone then, like the column's own default.
     memberships: row ? asPosition(row.memberships) : "everyone",
     membershipsHosts: (row?.membershipsHosts ?? "").split(",").filter(Boolean),
-    // The same for projects: no row yet means on for everyone, like the column's own default.
-    projects: row ? asPosition(row.projects) : "everyone",
+    // Projects start off (plans/69, decision 6): no row yet means off, like the column's own default.
+    projects: row ? asPosition(row.projects) : "off",
     projectsHosts: (row?.projectsHosts ?? "").split(",").filter(Boolean),
     // Tips are on unless the founder switched them off (plans/44, decision 12): no row yet means on.
     tipsOff: row?.tipsOff ?? false,
@@ -131,14 +133,20 @@ export async function membershipsOnFor(hostId: string, reader: Pick<typeof db, "
   return memberships === "everyone" || (memberships === "named" && membershipsHosts.includes(hostId));
 }
 
+/** The projects switch as it was read, asked about one host. For a page that asks about several hosts and reads the switch once. */
+export function projectsCover(position: Pick<Switches, "projects" | "projectsHosts">, hostId: string): boolean {
+  return position.projects === "everyone" || (position.projects === "named" && position.projectsHosts.includes(hostId));
+}
+
 /**
  * Are projects on for this host? Read exactly as memberships are: "everyone", or "named" with this
  * host on the list. While this says no she cannot start a project, write or change a post, or
- * upload; what she has written stays readable, and she can still remove a post and end her project.
+ * upload, and nothing of her project is shown to anyone but the founder: no diary, no box on her
+ * page or after a call, no news, no pictures, no way to contribute, and not her own project pages
+ * (plans/69, decision 6). Nothing is deleted: with the switch on again, everything is back.
  */
 export async function projectsOnFor(hostId: string, reader: Pick<typeof db, "select"> = db): Promise<boolean> {
-  const { projects, projectsHosts } = await switches(reader);
-  return projects === "everyone" || (projects === "named" && projectsHosts.includes(hostId));
+  return projectsCover(await switches(reader), hostId);
 }
 
 /** Are messages between hosts and customers switched on (plans/49-messaging.md, decision 31)? Off: nobody can send, everyone can still read. */

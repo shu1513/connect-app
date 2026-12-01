@@ -19,7 +19,8 @@ export const metadata: Metadata = { title: "Your post" };
 export default async function HostPostPage(props: PageProps<"/host/project/posts/[id]">) {
   const { id } = await props.params;
   const user = await requireUser(`/host/project/posts/${id}`);
-  const found = await postForHost(user.id, id);
+  // While projects are not switched on for her, her own project pages are gone too (plans/69, choice U).
+  const found = (await projectsOnFor(user.id)) ? await postForHost(user.id, id) : null;
   if (!found) notFound();
   const { post, project } = found;
   const notice = readNotice(`/host/project/posts/${post.id}`, await props.searchParams);
@@ -29,9 +30,7 @@ export default async function HostPostPage(props: PageProps<"/host/project/posts
     ? "This post was hidden by Connect, so it cannot be changed. You can remove it."
     : project.status !== "running"
       ? "This project has ended, so its posts can no longer be changed. You can remove this one."
-      : !(await projectsOnFor(user.id))
-        ? "Projects are not open at the moment, so posts cannot be changed. You can remove this one."
-        : null;
+      : null;
   const pictures = (await picturesOf([post.id], { forHost: true })).get(post.id) ?? [];
   // A picture that was not accepted is not one of the post's four.
   const counted = pictures.filter((picture) => picture.state !== "refused").length;
