@@ -491,6 +491,8 @@ async function main() {
       const fixAt = new Date(tryAt.getTime() + 2 * HOUR);
       const started = await startHold({ payment: await payment(), call, customer: yan, now: fixAt });
       check("they are given the same hold to fix, not a second one", "clientSecret" in started && (await payment()).stripePaymentIntentId === firstIntent);
+      // Only a saved card whose bank wants its owner's approval is offered for approval (plans/65-approve-with-the-saved-card.md; scripts/extend-check.ts, journey 9b).
+      check("a saved card the bank refused is not offered for approval: the card form, as before", "clientSecret" in started && !("approve" in started));
       await stripe().paymentIntents.confirm(firstIntent!, { payment_method: "pm_card_visa", return_url: "https://example.com/return" });
       await syncHold((await payment()).id, fixAt);
       const fixed = await payment();

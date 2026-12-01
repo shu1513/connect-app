@@ -366,7 +366,8 @@ async function removeSavedCards(now: Date): Promise<void> {
       // The card written on the booking: the same one, or a card typed in by hand to pay for the call.
       if (booking.stripePaymentMethodId) cards.add(booking.stripePaymentMethodId);
       for (const card of cards) {
-        // Under the card's lock: a card a membership has is never removed here, and a card removed here is remembered as a booking's for good.
+        // Under the card's lock: a card a membership has is never removed here, nor one that another booking still names
+        // (that booking's own clean-up removes it), and a card removed here is remembered as a booking's for good.
         if (!(await db.transaction((tx) => bookingMayRemoveCard(tx, booking.id, card, now)))) continue;
         await stripe()
           .paymentMethods.detach(card)

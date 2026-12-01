@@ -312,3 +312,56 @@ export const COLLECTED_WORDS = {
   card: "The host has already been paid for this call. A refund now has to go through support.",
   member: "The host has already been paid for this call. Giving time back now has to go through support.",
 } as const;
+
+// ---------------------------------------------------------------------------
+// A saved card that only waits for the bank's approval
+// ---------------------------------------------------------------------------
+
+/** What Stripe says of a hold that waits for a card, as far as this rule reads it. */
+export type WaitingHold = {
+  status: string;
+  /** The card on the hold. Read only while an approval is under way ("requires_action"). */
+  payment_method?: string | { id: string } | null;
+  /** The answer to the last try, with the card that was tried. */
+  last_payment_error?: { code?: string | null; decline_code?: string | null; payment_method?: { id?: string } | null } | null;
+  metadata?: Record<string, string> | null;
+};
+
+/**
+ * The note the pay step writes on a hold: "this saved card only waits for its owner's approval". Stripe forgets
+ * its answer to the last try whenever a hold is changed, and the pay step changes it (the mark "keep this card").
+ * So the answer is noted on the hold in that same change, and is still known when the page is loaded again.
+ */
+export const APPROVE_NOTE = "approveCard";
+
+/** Stripe's answers that mean "this card was not refused, only the cardholder's approval is missing": asked for, or begun and not finished well. */
+const ONLY_APPROVAL_MISSING = ["authentication_required", "payment_intent_authentication_failure"];
+
+/**
+ * Whether a hold only waits for the cardholder's own approval of the booking's saved card
+ * (plans/65-approve-with-the-saved-card.md). The customer then approves on this same hold with that same card,
+ * and does not type a card again.
+ *
+ * - An approval with the saved card is under way and not finished.
+ * - Or the newest answer Stripe has is about the saved card and says that only the approval is missing: the try
+ *   in the background was answered "the cardholder must approve" (Stripe says so as the answer's code, or as the
+ *   bank's reason beside "declined"), or an approval was closed or failed. The newest answer always decides: a
+ *   card the bank refused, or an answer about any other card, ends the offer.
+ * - Or Stripe has no answer any more, and the pay step noted on the hold that this card was waiting for approval.
+ */
+export function onlyApprovalMissing(hold: WaitingHold, savedCardId: string): boolean {
+  if (hold.status === "requires_action") return (typeof hold.payment_method === "string" ? hold.payment_method : hold.payment_method?.id) === savedCardId;
+  if (hold.status !== "requires_payment_method") return false;
+  const answer = hold.last_payment_error;
+  if (answer) return (ONLY_APPROVAL_MISSING.includes(answer.code ?? "") || answer.decline_code === "authentication_required") && answer.payment_method?.id === savedCardId;
+  return hold.metadata?.[APPROVE_NOTE] === savedCardId;
+}
+
+/**
+ * All that is ever handed out of a saved card: its brand and last 4 digits, as Stripe gives them. Null for a card
+ * Stripe no longer keeps for a customer, and for anything that is not exactly four digits.
+ */
+export function cardShown(card: { customer?: unknown; card?: { brand?: unknown; last4?: unknown } | null }): { brand: string; last4: string } | null {
+  if (!card.customer || typeof card.card?.brand !== "string" || typeof card.card.last4 !== "string" || !/^[0-9]{4}$/.test(card.card.last4)) return null;
+  return { brand: card.card.brand, last4: card.card.last4 };
+}

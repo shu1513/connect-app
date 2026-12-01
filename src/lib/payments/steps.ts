@@ -6,7 +6,8 @@
  * customer confirms in Stripe's own form, and what a browser or a phone says happened is never
  * believed.
  */
-import { CALL_WORDS } from "@/lib/call-page/words";
+import type { AppApprove } from "@/lib/app-door/types";
+import { approveWords, CALL_WORDS } from "@/lib/call-page/words";
 import { callForParticipant } from "./access";
 import { CardTriedFirstError, startHold, syncHold } from "./hold";
 import { MoneyError } from "./operations";
@@ -16,8 +17,12 @@ import { stripePublishableKey } from "./stripe";
 export type StepRefused = { refused: { status: 403 | 404 | 409 | 502; message: string; /** Not yet: the saved card is tried first. The website's page asks again by itself. */ wait?: true } };
 const refused = (status: 403 | 404 | 409 | 502, message: string): StepRefused => ({ refused: { status, message } });
 
-/** Starts (or takes up again) the hold for a paid call: what Stripe's card form needs, or that the money is held already. */
-export async function startPaymentFor(user: { id: string; name: string; email: string }, callId: string, now: Date): Promise<StepRefused | { alreadyHeld: true } | { clientSecret: string; publishableKey: string }> {
+/**
+ * Starts (or takes up again) the hold for a paid call: what Stripe's card form needs, or that the money is held already.
+ * With `approve`, the booking's saved card only waits for the cardholder's approval at the bank: the website and the
+ * app offer that first, with the card form one press away (plans/65-approve-with-the-saved-card.md).
+ */
+export async function startPaymentFor(user: { id: string; name: string; email: string }, callId: string, now: Date): Promise<StepRefused | { alreadyHeld: true } | { clientSecret: string; publishableKey: string; approve?: AppApprove }> {
   const access = await callForParticipant(callId, user.id);
   if (!access || !access.payment) return refused(404, CALL_WORDS.notFound);
   if (access.role !== "customer") return refused(403, CALL_WORDS.payOnlyCustomer);
@@ -26,7 +31,8 @@ export async function startPaymentFor(user: { id: string; name: string; email: s
   try {
     const started = await startHold({ payment: access.payment, call: access.call, customer: user, now });
     if ("alreadyHeld" in started) return { alreadyHeld: true };
-    return { clientSecret: started.clientSecret, publishableKey: stripePublishableKey() };
+    const { approve } = started;
+    return { clientSecret: started.clientSecret, publishableKey: stripePublishableKey(), ...(approve ? { approve: { paymentMethodId: approve.paymentMethodId, ...approveWords(approve) } } : {}) };
   } catch (error) {
     if (error instanceof CardTriedFirstError) return { refused: { status: 409, message: error.message, wait: true } };
     if (error instanceof MoneyError) return refused(409, error.message);
