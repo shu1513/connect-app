@@ -12,6 +12,7 @@ export async function POST(_request: Request, ctx: RouteContext<"/api/calls/[id]
   if (!user) return Response.json({ error: "Please sign in." }, { status: 401 });
   const { id } = await ctx.params;
   const pass = await enterCall(user, id);
-  if ("refused" in pass) return Response.json({ error: pass.refused.message }, { status: pass.refused.status });
+  // `why` is sent only for the face check, so that the call's screen can show the way to it (plans/62-stand-in-hosts.md, part 4).
+  if ("refused" in pass) return Response.json({ error: pass.refused.message, ...(pass.refused.why === "face_check" ? { why: "face_check" } : {}) }, { status: pass.refused.status });
   return Response.json(pass);
 }

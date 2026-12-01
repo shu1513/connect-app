@@ -29,6 +29,8 @@ const DAY_MS = 24 * 3_600_000;
  * Who a coming version of each document concerns. The Privacy Policy is told, not accepted. The
  * Copyright Policy is part of the Terms, so it is told like the Terms. The Identity Check Notice is
  * shown in full, in the version in effect, each time a check is started: nobody holds an old one.
+ * The Face Check Notice likewise: it is shown, with its box, before a face check, and a host who
+ * agreed to an older version is asked again.
  */
 export const AUDIENCE: Record<DocumentName, "everyone" | "hosts" | null> = {
   "terms-of-service": "everyone",
@@ -38,6 +40,7 @@ export const AUDIENCE: Record<DocumentName, "everyone" | "hosts" | null> = {
   "copyright-policy": "everyone",
   "host-agreement": "hosts",
   "identity-check-notice": null,
+  "face-check-notice": null,
 };
 
 export type Audience = "everyone" | "hosts";

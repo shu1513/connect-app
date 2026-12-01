@@ -20,9 +20,20 @@ const READABLE = /^\/(rules|terms|payment-terms|privacy|host-agreement|copyright
  * the page shows a report only to the person who made it, so a browser signed in as somebody else gets "not found".
  */
 const REPORT_PAGE = /^\/report\/saved\/[0-9]{1,12}$/;
+/**
+ * And the page of the face check before one call (plans/62-stand-in-hosts.md, part 4, decision 35): Amazon's
+ * screen for it has no version for the app, so the app opens the website's page. It needs the website's sign-in
+ * too, and exists only for the host of the call in its address.
+ */
+const FACE_CHECK_PAGE = /^\/face-check\?call=[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 export function isWebsitePage(page: string): boolean {
-  return READABLE.test(page) || REPORT_PAGE.test(page);
+  return READABLE.test(page) || REPORT_PAGE.test(page) || FACE_CHECK_PAGE.test(page);
+}
+
+/** Whether this is the page of a face check before a call: the only page the call's screen opens. */
+export function isFaceCheckPage(page: string): boolean {
+  return FACE_CHECK_PAGE.test(page);
 }
 
 export async function openWebsite(page: string): Promise<void> {

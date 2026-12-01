@@ -293,7 +293,9 @@ async function main() {
       check("the helper does not take it at the usual moment: still on hold, at Stripe too", (await pay(call.id)).status === "held" && (await intentOf(call.id)).status === "requires_capture");
       const card = await S.standInCard(call.id, new Date());
       check("staff's card: 30 minutes together, and the cut-off for the money (3 days after the call's end)", card?.togetherSeconds === 1800 && card.decideBy?.getTime() === old.endsAt.getTime() + 3 * DAY && card.letGoOn === null && card.takenCents === 0, JSON.stringify(card));
-      check("the host is told nothing about the report", (await db.select().from(schema.emailOutbox).where(eq(schema.emailOutbox.to, host.email))).length === 0);
+      // (Part 4: while the face check is switched on she gets its one email, which names neither the customer nor the call.)
+      const toHost = await db.select().from(schema.emailOutbox).where(eq(schema.emailOutbox.to, host.email));
+      check("the host is told nothing about the report itself: at most the one email that a face check is asked before her calls", toHost.every((mail) => mail.subject === "A face check before your calls" && !mail.body.includes(`R-${made2.reference}`) && !mail.body.includes(fan.name)) && toHost.length <= 1, String(toHost.length));
       check('a plain "Close" is refused for this reason, also when the server is asked directly: the report stays open', (await refusal(R.closeReport({ reportId: (await reportOf(made2.reference)).id, adminId: admin.id, note: "Looked at." }))) === "This report is closed with one of its two decisions, not with a note." && (await reportOf(made2.reference)).status === "open");
 
       await R.someoneElseTookCall({ reportId: (await reportOf(made2.reference)).id, ...decided });

@@ -535,13 +535,13 @@ export const agreementAcceptances = pgTable(
     /** A name from src/legal/versions.ts, for example "terms-of-service". */
     document: text("document").notNull(),
     version: text("version").notNull(),
-    /** sign_up, new_version, host_application, host_new_version or identity_check. */
+    /** sign_up, new_version, host_application, host_new_version, identity_check or face_check. */
     occasion: text("occasion").notNull(),
     acceptedAt: timestamp("accepted_at", { withTimezone: true }).notNull(),
   },
   (t) => [
     uniqueIndex("agreement_acceptances_one_uq").on(t.userId, t.document, t.version),
-    check("agreement_acceptances_occasion", sql`${t.occasion} in ('sign_up', 'new_version', 'host_application', 'host_new_version', 'identity_check')`),
+    check("agreement_acceptances_occasion", sql`${t.occasion} in ('sign_up', 'new_version', 'host_application', 'host_new_version', 'identity_check', 'face_check')`),
   ],
 );
 
@@ -611,6 +611,12 @@ export const siteSwitches = pgTable("site_switches", {
    * Only the founder turns it on.
    */
   accountDeletion: boolean("account_deletion").notNull().default(false),
+  /**
+   * The face check before a call (plans/62-stand-in-hosts.md, part 4): staff's emergency stop. The check is ON
+   * from the day it is merged (the founder's decision), so this is false unless staff set it. While it is true
+   * no host is asked for a face check, and nobody is kept out of a call because of one.
+   */
+  faceCheckOff: boolean("face_check_off").notNull().default(false),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
@@ -3106,6 +3112,34 @@ export const reportPictures = pgTable("report_pictures", {
   bytes: bytea("bytes").notNull(),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
+
+/**
+ * The face check before a call (plans/62-stand-in-hosts.md, part 4): one line for each check of a host who has
+ * an open report "Someone else took my call". Who, which call, how it came out, and when. Nothing else is kept:
+ * no picture, no measurement of a face, no score, and not Amazon's number for the check.
+ *
+ *   passed   Amazon found a live person whose face matches her ID picture at Stripe: she may enter this call.
+ *   failed   it did not: after a few of these she cannot enter this call.
+ *   by_eye   no check by machine was made for this call: she is based in the EU or the UK and said no. She may
+ *            enter, and staff were asked to compare by eye.
+ *
+ * The id of a line is the number its try was given when it started, so a try is counted once.
+ */
+export const faceChecks = pgTable(
+  "face_checks",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id),
+    callId: uuid("call_id")
+      .notNull()
+      .references(() => calls.id, { onDelete: "cascade" }),
+    outcome: text("outcome").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("face_checks_call_idx").on(t.callId, t.userId), check("face_checks_outcome", sql`${t.outcome} in ('passed', 'failed', 'by_eye')`)],
+);
 export type ReportConversation = typeof reportConversations.$inferSelect;
 export type Conversation = typeof conversations.$inferSelect;
 export type ConversationMessage = typeof conversationMessages.$inferSelect;

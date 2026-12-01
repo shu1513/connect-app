@@ -146,6 +146,19 @@ export async function accountDeletionAction(formData: FormData) {
   back(on ? "\"Delete my account\" is switched on, on the website and in the apps." : "\"Delete my account\" is switched off. Nobody sees the button, and a press is refused.");
 }
 
+/**
+ * The face check before a call (plans/62-stand-in-hosts.md, part 4): on from the day it was merged (the founder's
+ * decision). This is staff's emergency stop: while it is off, no host is asked for a face check and nobody is kept
+ * out of a call because of one.
+ */
+export async function faceCheckSwitchAction(formData: FormData) {
+  const admin = await requireAdmin();
+  const on = formData.get("faceCheck") === "on";
+  await setSwitches({ faceCheckOff: !on });
+  await recordAdminAction({ adminId: admin.id, action: "face check switch set", detail: on ? "on" : "off" });
+  back(on ? "The face check is switched on." : "The face check is switched off. No host is asked for one, and nobody is kept out of a call because of one.");
+}
+
 /** The memberships switch: off, on for the hosts named by their handle, or on for everyone. */
 /**
  * The switches for the phone apps (plans/45-phone-apps/01-the-door.md). The server reads them for

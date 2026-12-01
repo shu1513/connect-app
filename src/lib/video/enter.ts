@@ -10,6 +10,7 @@ import { canJoin, roomState } from "@/lib/calls";
 import { callForParticipant } from "@/lib/payments/access";
 import { paymentBlocksJoin } from "@/lib/payments/rules";
 import { isBlockedEitherWay } from "@/lib/safety/block-check";
+import { faceCheckAtEntry } from "@/lib/safety/face-check";
 import { mayStillAct } from "@/lib/safety/may-act";
 import { switches } from "@/lib/safety/switches";
 import { createEntryPass, removeFromRoom, videoServerUrl } from "./livekit";
@@ -62,10 +63,11 @@ export type EntryPass = {
  * Why no pass was handed out, with the website's status and sentence.
  * `why`: "not_found" (no such call, or not this person's: the same answer), "paused" (the account),
  * "signed_out" (the account was closed a moment ago), "switched_off" (calls are paused across
- * Connect), "not_now" (cancelled, over, not open yet, not paid, a blocked pair), "failed" (the
- * video service could not be reached: nothing is decided).
+ * Connect), "not_now" (cancelled, over, not open yet, not paid, a blocked pair), "face_check" (a host
+ * about whom a report "Someone else took my call" is open has no passed face check for this call:
+ * plans/62-stand-in-hosts.md, part 4), "failed" (the video service could not be reached: nothing is decided).
  */
-export type EntryRefused = { refused: { status: 401 | 403 | 404 | 409 | 503; message: string; why: "not_found" | "paused" | "signed_out" | "switched_off" | "not_now" | "failed" } };
+export type EntryRefused = { refused: { status: 401 | 403 | 404 | 409 | 503; message: string; why: "not_found" | "paused" | "signed_out" | "switched_off" | "not_now" | "face_check" | "failed" } };
 
 const no = (status: 401 | 403 | 404 | 409 | 503, why: EntryRefused["refused"]["why"], message: string): EntryRefused => ({ refused: { status, message, why } });
 
@@ -120,6 +122,15 @@ export async function enterCall(user: { id: string; name: string; paused: boolea
   // moves when time is added, and that extra time has a hold of its own (checked when the host accepted).
   const blocked = paymentBlocksJoin({ payment, callEndsAt: payment?.coversUntil ?? call.endsAt, now });
   if (blocked) return no(409, "not_now", MESSAGES[blocked]);
+
+  // A host about whom a report "Someone else took my call" is open: no entry pass without a face check for this
+  // call (plans/62-stand-in-hosts.md, part 4). Asked here, in the one place that hands out a pass, so a request
+  // made directly to either address is refused like a press on "Join".
+  if (decision.role === "host") {
+    const faceCheck = await faceCheckAtEntry(user.id, call);
+    // ("face_check" only while a check can still be done: the screens show the way to it for that reason alone.)
+    if (faceCheck) return no(403, faceCheck.canCheck ? "face_check" : "not_now", faceCheck.sentence);
+  }
 
   // The name the other person sees on the video: a host's display name, as on their page, not their account name.
   const [hostProfile] = decision.role === "host" ? await db.select({ displayName: schema.hostProfiles.displayName }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, user.id)) : [];

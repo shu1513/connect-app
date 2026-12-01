@@ -1,7 +1,7 @@
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { DisconnectReason } from "livekit-client";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { AppState, Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import type { AppCallLive, AppEnded, AppMoreTimeAnswered, AppMoreTimeAsked, AppPass, AppRoom } from "../../../../src/lib/app-door/types";
 import { ask } from "@/lib/api";
 import { UNREACHABLE } from "@/lib/api-rules";
@@ -10,6 +10,7 @@ import { PLAIN_HTTP_ALLOWED } from "@/lib/config";
 import { useWatch } from "@/lib/here";
 import { useOpening } from "@/lib/opening";
 import { clockLine, isEnded, isLive, isMoreTimeAnswered, isMoreTimeAsked, isPass, isRoom, laterEnd, notTheMoment, readRoomAgainAfterLoss, readRoomAgainAfterRefusal } from "@/lib/room-rules";
+import { isFaceCheckPage, openWebsite } from "@/lib/website";
 import { InCall } from "@/room/in-call";
 // The video kit's parts must be in place before anything of it is used.
 import "@/room/kit";
@@ -19,6 +20,10 @@ import { BackLink, Button, Card, Loading, Notice, Page, Words } from "@/ui/piece
 import { type, useColors } from "@/ui/theme";
 
 const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
+
+/** The two buttons under the server's sentence when a face check is asked before a call (plans/62-stand-in-hosts.md, part 4, decision 35). */
+const FACE_CHECK_BUTTON = "Do the face check";
+const FACE_CHECK_DONE = "I have done it: join the call";
 
 /**
  * The call itself (plans/45-phone-apps/09-the-call.md): the check before entering, the call, and
@@ -66,6 +71,14 @@ function OneRoom({ id }: { id: string }) {
   }, []);
   const [joining, setJoining] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  /**
+   * The server asks for a face check before this call (plans/62-stand-in-hosts.md, part 4, decision 35): the page
+   * of the website where it is done. While it is set, the sentence and a button to that page stand in place of the
+   * camera check, so that the phone's camera is free for the browser.
+   */
+  const [facePage, setFacePage] = useState<string | null>(null);
+  /** The page was opened from here, and entering has not been tried again since. */
+  const faceCheckOpened = useRef(false);
   const [left, setLeft] = useState(false);
   const [takenOver, setTakenOver] = useState(false);
   /** "End call now": the person is out at once, whatever happens next; if it could not be ended for both, that is said, with a way to try again. */
@@ -332,6 +345,7 @@ function OneRoom({ id }: { id: string }) {
     setJoining(true);
     setNotice(null);
     setLeft(false);
+    faceCheckOpened.current = false;
     const askedAt = performance.now();
     const answer = await ask<AppPass>(`${path}/enter`, { body: {} });
     const receivedAt = performance.now();
@@ -348,6 +362,8 @@ function OneRoom({ id }: { id: string }) {
       if (answer.ok && isPass(answer.data, { plain: PLAIN_HTTP_ALLOWED })) followEnd(answer.data.endsAt);
       return;
     }
+    // A face check is asked first: the sentence, and the button to its page, until the server lets this person in.
+    setFacePage(!answer.ok && answer.code === "not_valid" && answer.page && isFaceCheckPage(answer.page) ? answer.page : null);
     if (answer.ok && isPass(answer.data, { plain: PLAIN_HTTP_ALLOWED })) {
       // The pass carries the server's clock and the call's end as they are now (time may have been added since).
       setClock(answer.data.serverNow, receivedAt, askedAt);
@@ -368,6 +384,33 @@ function OneRoom({ id }: { id: string }) {
       setNotice(answer.ok ? UNREACHABLE : answer.message);
     }
   }
+
+  /**
+   * Opens the face check's page in the phone's browser, then tries to enter again: on an iPhone when the browser
+   * sheet is closed, on Android (whose browser does not say when it is closed) when the app is back in front.
+   * The server decides again whether she may enter; this screen only asks.
+   */
+  const joinAgain = useRef(join);
+  useEffect(() => {
+    joinAgain.current = join;
+  });
+  const tryAfterFaceCheck = useCallback(() => {
+    if (!faceCheckOpened.current || !front.current) return;
+    faceCheckOpened.current = false;
+    void joinAgain.current();
+  }, []);
+  async function doFaceCheck() {
+    if (!facePage) return;
+    faceCheckOpened.current = true;
+    await openWebsite(facePage);
+    if (Platform.OS === "ios") tryAfterFaceCheck();
+  }
+  useEffect(() => {
+    const listener = AppState.addEventListener("change", (now) => {
+      if (now === "active") tryAfterFaceCheck();
+    });
+    return () => listener.remove();
+  }, [tryAfterFaceCheck]);
 
   /** After a lost connection: the server is asked where the call stands. Without its answer nothing is offered but to ask again. */
   const askWhereItStands = useCallback(async () => {
@@ -579,7 +622,15 @@ function OneRoom({ id }: { id: string }) {
           {aboutOpen ? <Words>{room.about.text}</Words> : null}
         </Card>
       ) : null}
-      <Lobby words={words} joining={joining} onChoice={noteChoice} onLeft={lobbyLeft} onJoin={() => void join()} />
+      {facePage ? (
+        // In place of the camera check, which would hold the camera the browser needs.
+        <>
+          <Button label={FACE_CHECK_BUTTON} disabled={joining} onPress={() => void doFaceCheck()} />
+          <Button label={FACE_CHECK_DONE} kind="plain" disabled={joining} onPress={() => void join()} />
+        </>
+      ) : (
+        <Lobby words={words} joining={joining} onChoice={noteChoice} onLeft={lobbyLeft} onJoin={() => void join()} />
+      )}
       <Button label={words.backToCall} kind="plain" onPress={toCall} />
     </Page>
   );

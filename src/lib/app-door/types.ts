@@ -26,7 +26,18 @@ export type RefusalCode =
   /** What was sent cannot be used as it is; the sentence says why. */
   | "not_valid";
 
-export type Refusal = { error: { code: RefusalCode; message: string } };
+export type Refusal = {
+  error: {
+    code: RefusalCode;
+    message: string;
+    /**
+     * A page of the website where the person can put this right, which the app opens in the phone's browser. Sent
+     * with one refusal only: no entry to a call before a face check ("/face-check?call=…", plans/62-stand-in-hosts.md,
+     * part 4, decision 35).
+     */
+    page?: string;
+  };
+};
 
 /**
  * Memberships in the apps: everything; or members may spend time already paid for and nothing

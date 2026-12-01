@@ -1,0 +1,322 @@
+/**
+ * The face check before a call (plans/62-stand-in-hosts.md, part 4): is one needed, start one,
+ * finish one.
+ *
+ * Who is asked: only a host about whom a report "Someone else took my call" is open, before every
+ * call she hosts, until staff close the report (decision 29). One pass counts for that one call,
+ * also when her connection drops and she comes back. Nobody else is ever asked.
+ *
+ * What is written: one line for each check (who, which call, how it came out, when), and the
+ * host's agreement to the Face Check Notice, like every other agreement. No picture, no
+ * measurement of a face and no score is kept, here or in a log (decision 30).
+ *
+ * What a line does:
+ *   passed   she may enter this call.
+ *   failed   after a few of these she cannot enter this call; staff get one email, and nothing is
+ *            paused (decision 31). The customer is charged nothing: a call that has not started is
+ *            cancelled at no charge then and there, and one that has started is settled by who was
+ *            in the room, as when a host does not come.
+ *   by_eye   a host based in the EU or the UK said no (the founder's decision): no check by machine
+ *            is made for this call, she may enter, and staff were asked to compare by eye.
+ *
+ * Nothing else lets her in. While the check cannot be made (it is switched on but not set up,
+ * Amazon or Stripe does not answer, or Stripe has no picture of her face), she stays out, no try
+ * is counted, and staff are told. Staff's switch is the way to let hosts in during an outage.
+ */
+import { randomUUID, timingSafeEqual } from "node:crypto";
+import { and, desc, eq, sql } from "drizzle-orm";
+import { db, schema } from "@/db";
+import type { Call } from "@/db/schema";
+import { acceptFaceCheckNotice, AgreementError, holdsFaceCheckNotice } from "@/legal/accept";
+import { markFor } from "@/lib/app-door/mark";
+import { roomState } from "@/lib/calls";
+import { errorSummary, queueEmail } from "@/lib/email";
+import { SUPPORT_EMAIL } from "@/lib/terms";
+import { amazonAndStripe, faceCheckConfigured, passMarks, type FaceServices } from "./face-services";
+import { FACE_TRIES, FACE_WORDS, mayDeclineFaceCheck, type StaffNote } from "./face-words";
+import { STAND_IN } from "./stand-in-words";
+import { switches } from "./switches";
+
+/** Refused, in a sentence the host can read. */
+export class FaceCheckError extends Error {}
+
+type Reader = Pick<typeof db, "select">;
+type Writer = Pick<typeof db, "select" | "insert">;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function appUrl(): string {
+  return (process.env.BETTER_AUTH_URL || "http://localhost:3000").replace(/\/$/, "");
+}
+
+/** The numbers of the open reports "Someone else took my call" about this host. */
+async function openStandIns(hostId: string, reader: Reader): Promise<number[]> {
+  const rows = await reader
+    .select({ reference: schema.reports.reference })
+    .from(schema.reports)
+    .where(and(eq(schema.reports.reportedId, hostId), eq(schema.reports.reason, STAND_IN), eq(schema.reports.context, "call"), eq(schema.reports.status, "open")));
+  return rows.map((row) => row.reference);
+}
+
+export type FaceState =
+  /** No report about her is open, or the face check is switched off. */
+  | { kind: "not_needed" }
+  /** This call has its pass, or its "staff compare by eye". */
+  | { kind: "done" }
+  /** She failed for this call as often as is allowed. */
+  | { kind: "no_tries" }
+  | { kind: "needed"; triesLeft: number };
+
+/** Where this host stands for this call. The caller knows that the call is hers to host. */
+export async function faceCheckState(hostId: string, callId: string, reader: Reader = db): Promise<FaceState> {
+  // (The question nearly everyone is done after: no such report is open.)
+  if ((await openStandIns(hostId, reader)).length === 0) return { kind: "not_needed" };
+  if ((await switches(reader)).faceCheckOff) return { kind: "not_needed" };
+  const lines = await reader.select({ outcome: schema.faceChecks.outcome }).from(schema.faceChecks).where(and(eq(schema.faceChecks.userId, hostId), eq(schema.faceChecks.callId, callId)));
+  if (lines.some((line) => line.outcome === "passed" || line.outcome === "by_eye")) return { kind: "done" };
+  const failed = lines.filter((line) => line.outcome === "failed").length;
+  return failed >= FACE_TRIES ? { kind: "no_tries" } : { kind: "needed", triesLeft: FACE_TRIES - failed };
+}
+
+/**
+ * Asked by the join check for a host, right before an entry pass is made (video/enter.ts): the sentence that
+ * keeps her out of this call, or null when she may enter. Every way into a room goes through the join check,
+ * so a direct request for an entry pass gets the same answer.
+ *
+ * `canCheck`: a check can still be done for this call, so the call's screen shows the way to it. Not after
+ * the last failed try: a button there would lead nowhere.
+ */
+export async function faceCheckAtEntry(hostId: string, call: Call): Promise<{ sentence: string; canCheck: boolean } | null> {
+  const state = await faceCheckState(hostId, call.id);
+  if (state.kind === "no_tries") return { sentence: FACE_WORDS.noTries(SUPPORT_EMAIL), canCheck: false };
+  if (state.kind !== "needed") return null;
+  // Switched on but not set up: she is kept out all the same (a missing setting must never open the door), and
+  // staff are told, once for each call, so that they set it up or switch the check off.
+  if (!faceCheckConfigured()) await tellStaffNotSetUp(hostId, call);
+  return { sentence: FACE_WORDS.needed, canCheck: true };
+}
+
+/** Staff are told that a host is kept out because the check is not set up: once for each call, and never in the way of what the host is answered. */
+const tellStaffNotSetUp = (hostId: string, call: Pick<Call, "id" | "startsAt">) =>
+  tellStaff(db, hostId, call, "not_set_up").catch((error) => console.error(`[face check] staff could not be told that the check is not set up, for call ${call.id} (${errorSummary(error)})`));
+
+/** One email to every admin, once for each call and kind. */
+async function tellStaff(writer: Writer, hostId: string, call: Pick<Call, "id" | "startsAt">, kind: StaffNote): Promise<void> {
+  const [host] = await writer.select({ name: schema.user.name }).from(schema.user).where(eq(schema.user.id, hostId));
+  const [profile] = await writer.select({ displayName: schema.hostProfiles.displayName, handle: schema.hostProfiles.handle }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, hostId));
+  const name = profile ? `${profile.displayName} (@${profile.handle})` : (host?.name ?? "A host");
+  const references = (await openStandIns(hostId, writer)).map((reference) => `R-${reference}`).join(", ") || "now closed";
+  const start = `${call.startsAt.toISOString().slice(0, 16).replace("T", " ")} UTC`;
+  const admins = await writer.select({ email: schema.user.email, id: schema.user.id }).from(schema.admins).innerJoin(schema.user, eq(schema.user.id, schema.admins.userId));
+  for (const admin of admins) {
+    await queueEmail(writer, { to: admin.email, subject: FACE_WORDS.staffSubject(kind, name), text: FACE_WORDS.staffText(kind, name, start, references, `${appUrl()}/admin/reports`), key: `face-check:${kind}:${call.id}:${admin.id}` });
+  }
+}
+
+/**
+ * The one email to a host when a report "Someone else took my call" about her opens (decision 33), written in
+ * the report's own step: from now on she is asked before each call. Not while the face check is switched off.
+ */
+export async function tellHostOfFaceChecks(writer: Writer, hostId: string, reportId: string): Promise<void> {
+  if ((await switches(writer)).faceCheckOff) return;
+  const [host] = await writer.select({ name: schema.user.name, email: schema.user.email }).from(schema.user).where(eq(schema.user.id, hostId));
+  if (host) await queueEmail(writer, { to: host.email, subject: FACE_WORDS.hostSubject, text: FACE_WORDS.hostText(host.name, appUrl(), SUPPORT_EMAIL), key: `face-check:told:${reportId}` });
+}
+
+/** Everything the check's page and its two addresses need to know about one call of this person, or null when it is not a call she hosts. */
+export async function faceCheckFor(userId: string, callId: string, now: Date) {
+  if (!UUID.test(callId)) return null;
+  const [call] = await db.select().from(schema.calls).where(and(eq(schema.calls.id, callId), eq(schema.calls.hostId, userId)));
+  if (!call) return null;
+  const room = roomState(call, now);
+  const over = Boolean(call.cancelledAt || call.safetyEndedAt) || room === "closed";
+  const state = await faceCheckState(userId, call.id);
+  const [profile] = await db.select({ country: schema.hostProfiles.country }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, userId));
+  return {
+    call,
+    // A call that is over needs no check any more. What was decided for it stays said: "done", or "no tries left"
+    // (the call that was cancelled because of them).
+    state: over && state.kind === "needed" ? ({ kind: "not_needed" } as FaceState) : state,
+    /** A check is made only while the room is open, so a pass is never collected long before the call. */
+    roomOpen: room === "open",
+    agreed: await holdsFaceCheckNotice(userId, now),
+    mayDecline: mayDeclineFaceCheck(profile?.country ?? ""),
+  };
+}
+
+/** The sentence for a state in which no check can be started or finished. */
+function whyNot(state: FaceState): string {
+  return state.kind === "no_tries" ? FACE_WORDS.noTries(SUPPORT_EMAIL) : state.kind === "done" ? FACE_WORDS.done : FACE_WORDS.notNeeded;
+}
+
+/**
+ * A mark only this server can make, tying one try to the host and the call it was started for, and to Amazon's
+ * number for it: nothing has to be stored for that. `attempt` is the try's own number, made here; it becomes
+ * the id of the try's line, so a try is counted once however often its result is asked for.
+ */
+const proofOf = (userId: string, callId: string, sessionId: string, attempt: string) => markFor("face-check", userId, callId, sessionId, attempt);
+
+/**
+ * Starts a check: the host's agreement first (no agreement, no check), then a session at Amazon, which her
+ * browser sends the video to. `agreed` and `shown`: the box, and the version of the notice the page showed;
+ * asked only of a host who does not hold the notice in effect.
+ */
+export async function startFaceCheck(input: { userId: string; callId: string; agreed: boolean; shown: string | null; now: Date }, services: FaceServices = amazonAndStripe): Promise<{ sessionId: string; attempt: string; proof: string }> {
+  const found = await faceCheckFor(input.userId, input.callId, input.now);
+  if (!found) throw new FaceCheckError(FACE_WORDS.notNeeded);
+  if (found.state.kind !== "needed") throw new FaceCheckError(whyNot(found.state));
+  if (!found.roomOpen) throw new FaceCheckError(FACE_WORDS.notOpenYet);
+  // Not set up: no check can be made, so no agreement to one is taken either. Trying again does not help, and she
+  // is told so; staff are told here too (she may have come to the page without pressing "Join" first).
+  if (!faceCheckConfigured()) {
+    await tellStaffNotSetUp(input.userId, found.call);
+    throw new FaceCheckError(FACE_WORDS.notSetUp(SUPPORT_EMAIL));
+  }
+  if (!found.agreed) {
+    if (!input.agreed) throw new FaceCheckError(FACE_WORDS.agreeNeeded);
+    await acceptFaceCheckNotice({ userId: input.userId, shown: input.shown, now: input.now }).catch((error) => {
+      throw error instanceof AgreementError ? new FaceCheckError(error.message) : error;
+    });
+  }
+  let sessionId: string;
+  try {
+    sessionId = await services.createSession();
+  } catch (error) {
+    console.error(`[face check] Amazon could not start a check for call ${found.call.id} (${errorSummary(error)})`);
+    throw new FaceCheckError(FACE_WORDS.couldNot);
+  }
+  const attempt = randomUUID();
+  return { sessionId, attempt, proof: proofOf(input.userId, found.call.id, sessionId, attempt) };
+}
+
+export type FaceResult =
+  /** `passed` and `by_eye`: she may enter. `failed`: with `triesLeft`. `not_finished`: the video never came in whole; nothing was counted. */
+  { outcome: "passed" | "by_eye" } | { outcome: "failed"; triesLeft: number } | { outcome: "not_finished" };
+
+/**
+ * Finishes a check: asks Amazon how the session came out, fetches the ID picture from Stripe, has Amazon compare
+ * the two, and writes the one line. The pictures are held in memory for the length of this function only.
+ * Asked a second time for the same try, it answers what was written the first time and counts nothing again.
+ */
+export async function finishFaceCheck(input: { userId: string; callId: string; sessionId: string; attempt: string; proof: string; now: Date }, services: FaceServices = amazonAndStripe): Promise<FaceResult> {
+  const found = await faceCheckFor(input.userId, input.callId, input.now);
+  if (!found) throw new FaceCheckError(FACE_WORDS.notNeeded);
+  // Only a try this server started for this host and this call: a pass made for one call is of no use for another.
+  const expected = Buffer.from(proofOf(input.userId, found.call.id, input.sessionId, input.attempt));
+  const given = Buffer.from(input.proof);
+  if (!UUID.test(input.attempt) || given.length !== expected.length || !timingSafeEqual(given, expected)) throw new FaceCheckError(FACE_WORDS.notFinished);
+  const before = await resultOf(input.attempt, input.userId, found.call.id);
+  if (before) return before;
+  if (found.state.kind === "done") return { outcome: "passed" };
+  if (found.state.kind !== "needed") throw new FaceCheckError(whyNot(found.state));
+  if (!found.roomOpen) throw new FaceCheckError(FACE_WORDS.notOpenYet);
+  if (!found.agreed) throw new FaceCheckError(FACE_WORDS.agreeNeeded);
+  // Asked again here, as at the start: no picture is fetched or compared while the check does not count as set up
+  // (a setting taken away since this try began, or a server that does not have it).
+  if (!faceCheckConfigured()) throw new FaceCheckError(FACE_WORDS.notSetUp(SUPPORT_EMAIL));
+
+  let outcome: "passed" | "failed" | "no_id_picture";
+  try {
+    const marks = passMarks();
+    const live = await services.livenessResult(input.sessionId);
+    if (!live.finished) return { outcome: "not_finished" };
+    if (live.confidence < marks.liveness) outcome = "failed";
+    else {
+      if (!live.picture) throw new Error("Amazon gave no picture to compare.");
+      // Her newest passed identity check: the picture of her face that Stripe keeps for it, fetched now.
+      const [check] = await db
+        .select({ stripeSessionId: schema.identityChecks.stripeSessionId })
+        .from(schema.identityChecks)
+        .where(and(eq(schema.identityChecks.userId, input.userId), eq(schema.identityChecks.status, "verified"), eq(schema.identityChecks.adult, true)))
+        .orderBy(desc(schema.identityChecks.createdAt))
+        .limit(1);
+      const idPicture = check ? await services.idPicture(check.stripeSessionId) : null;
+      const alike = idPicture ? await services.similarity(live.picture, idPicture) : null;
+      outcome = alike === null ? "no_id_picture" : alike >= marks.match ? "passed" : "failed";
+    }
+  } catch (error) {
+    // (Only the kind of error is written: never anything Amazon or Stripe sent.)
+    console.error(`[face check] the check for call ${found.call.id} could not be made (${errorSummary(error)})`);
+    throw new FaceCheckError(FACE_WORDS.couldNot);
+  }
+  // Stripe has no picture of her face, or none Amazon can read: nothing can be compared by machine. That is not
+  // a failed try, and it does not let her in either: staff are told, and she stays out until they have looked.
+  if (outcome === "no_id_picture") {
+    await tellStaff(db, input.userId, found.call, "no_id_picture");
+    throw new FaceCheckError(FACE_WORDS.noIdPicture(SUPPORT_EMAIL));
+  }
+  const { result, lastTryFailed } = await writeLine({ id: input.attempt, userId: input.userId, call: found.call, outcome });
+  // Only the request that wrote the last failed line cancels: a try whose result is asked for again changes nothing.
+  if (lastTryFailed) await cancelIfNotStarted(found.call.id);
+  return result;
+}
+
+/**
+ * "I do not agree: enter without the face check", for a host based where she may say no (the founder's decision:
+ * the EU and the UK). She may enter this call, and staff are asked to compare by eye. Asked again at her next call.
+ */
+export async function enterWithoutFaceCheck(input: { userId: string; callId: string; now: Date }): Promise<void> {
+  const found = await faceCheckFor(input.userId, input.callId, input.now);
+  if (!found) throw new FaceCheckError(FACE_WORDS.notNeeded);
+  if (found.state.kind === "done") return;
+  if (found.state.kind !== "needed") throw new FaceCheckError(whyNot(found.state));
+  if (!found.mayDecline) throw new FaceCheckError(FACE_WORDS.noElsewhere);
+  if (!found.roomOpen) throw new FaceCheckError(FACE_WORDS.notOpenYet);
+  await writeLine({ id: randomUUID(), userId: input.userId, call: found.call, outcome: "by_eye" });
+}
+
+/**
+ * For a try that has its line already: how things stand for this call now, read from the call's lines alone. Null
+ * when the try has no line yet. A try that failed answers "passed" once another line lets her in, and otherwise
+ * "failed" with the tries that are left. Asking never changes anything.
+ */
+async function resultOf(attempt: string, userId: string, callId: string, reader: Reader = db): Promise<FaceResult | null> {
+  const lines = await reader.select({ id: schema.faceChecks.id, outcome: schema.faceChecks.outcome }).from(schema.faceChecks).where(and(eq(schema.faceChecks.userId, userId), eq(schema.faceChecks.callId, callId)));
+  const own = lines.find((line) => line.id === attempt.toLowerCase());
+  if (!own) return null;
+  const letsIn = own.outcome !== "failed" ? own : lines.find((line) => line.outcome !== "failed");
+  if (letsIn) return { outcome: letsIn.outcome === "by_eye" ? "by_eye" : "passed" };
+  return { outcome: "failed", triesLeft: Math.max(0, FACE_TRIES - lines.length) };
+}
+
+/** Writes the one line of a try, one at a time for each host and call, and emails staff where the plan says so: once after the last failed try, and once when a host says no. */
+async function writeLine(input: { id: string; userId: string; call: Call; outcome: "passed" | "failed" | "by_eye" }): Promise<{ result: FaceResult; /** This very write was the last failed try she had. */ lastTryFailed: boolean }> {
+  const { userId, call, outcome } = input;
+  const only = (result: FaceResult) => ({ result, lastTryFailed: false });
+  return db.transaction(async (tx) => {
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`face-check:${userId}:${call.id}`}))`);
+    // Asked again with the place held: the same try may have been written a moment ago (its result asked for
+    // twice), or another check of hers for this call may have finished.
+    const written = await resultOf(input.id, userId, call.id, tx);
+    if (written) return only(written);
+    const state = await faceCheckState(userId, call.id, tx);
+    if (state.kind === "done") return only({ outcome: "passed" });
+    if (state.kind !== "needed") throw new FaceCheckError(whyNot(state));
+    await tx.insert(schema.faceChecks).values({ id: input.id, userId, callId: call.id, outcome });
+    if (outcome === "by_eye") await tellStaff(tx, userId, call, "declined");
+    if (outcome !== "failed") return only({ outcome });
+    const triesLeft = state.triesLeft - 1;
+    if (triesLeft === 0) await tellStaff(tx, userId, call, "failed");
+    return { result: { outcome, triesLeft }, lastTryFailed: triesLeft === 0 };
+  });
+}
+
+/**
+ * After the last failed try: a call that has not started is cancelled by Connect, at no charge, with the step that
+ * cancels a paused host's calls. So its customer cannot be charged for it by any way (cancelling late himself, or
+ * "End call now" before the start), is told at once, and does not wait for a host who cannot come. A call that
+ * has started is left to its record: a host who was never in it is paid nothing, and its customer is charged nothing.
+ * (The money code is loaded here and not at the top: it reads the reports, and those read this file.)
+ */
+async function cancelIfNotStarted(callId: string): Promise<void> {
+  try {
+    const [call] = await db.select().from(schema.calls).where(eq(schema.calls.id, callId));
+    const now = new Date();
+    if (!call || call.cancelledAt || call.safetyEndedAt || call.startsAt <= now) return;
+    const { cancelCall } = await import("@/lib/payments/cancel");
+    const { ownPaymentOf } = await import("@/lib/payments/own");
+    await cancelCall({ call, payment: await ownPaymentOf(call.id), by: "admin", now });
+  } catch (error) {
+    // She cannot enter either way, and staff were told of the failed check in its own step.
+    console.error(`[face check] call ${callId} could not be cancelled after the last failed try (${errorSummary(error)})`);
+  }
+}

@@ -8473,3 +8473,267 @@ bank's own step cannot be clicked by a script: that the money is then held on th
 and a different card after an unfinished approval, are to be looked at by eye. No migration.
 `docs/for-the-lawyer.md` is unchanged: no words a customer agrees to changed, and no card is
 kept anywhere new.
+
+
+## Stand-in hosts, part 4: the automatic face check (plan 62, 30 November 2026)
+
+**What it is.** A host about whom a report "Someone else took my call" is open must pass a face
+check before entering each call she hosts, until staff close the report. Nobody else is ever
+asked. Amazon Rekognition says whether a live person is in front of the camera, and compares
+one picture from that moment with the picture of her face from her identity check, which the
+server fetches from Stripe then. Connect stores no picture and no measurement: one line for
+each check (who, which call, how it came out, when). The plan is part 4 of
+`plans/62-stand-in-hosts.md`; what was chosen while building is in its "Part 4, as built".
+
+**Switched on, and not set up.** The founder decided that the check is on when merged. The
+switch is `faceCheckOff` in `src/lib/safety/switches.ts` (false unless staff set it; the box
+"The face check is on" on `/admin/reports`). There are no Amazon keys yet. While a setting is
+missing (`faceCheckConfigured()` in `src/lib/safety/face-services.ts` says no), a host who is
+asked cannot enter her calls, no agreement is taken, and each admin gets one email for each
+such call; staff's switch lets hosts in meanwhile. (First built the other way round; see
+"After Astra's review" below.)
+
+**Stored.** Migration 0084: the table `face_checks` (id, user, call, outcome, when; the outcome
+is "passed", "failed" or "by_eye"), the occasion "face_check" for an agreement, and the switch.
+
+**The rules** are in `src/lib/safety/face-check.ts`:
+
+- `faceCheckState(host, call)`: not needed (no open report, or switched off); done (this call
+  has a "passed" or a "by_eye" line); no tries (3 "failed" lines for this call); or needed,
+  with the tries left.
+- `faceCheckAtEntry(host, call)`: asked by the join check (`src/lib/video/enter.ts`) for a
+  host, after everything else has said yes and before a pass is made. It gives the sentence
+  that keeps her out, or nothing. The refusal's reason is "face_check" (status 403). The
+  website's address sends that reason along; the app's address answers "not_valid" with the
+  sentence and a new part of a refusal, `page` (`src/lib/app-door/types.ts`), which is
+  `/face-check?call=…`.
+- `startFaceCheck`: only for the call's host, only while one is needed and the call's room is
+  open. Without her agreement to the Face Check Notice in effect nothing is started: the tick
+  is written first (`acceptFaceCheckNotice` in `src/legal/accept.ts`), then Amazon is asked
+  for a session. The answer is Amazon's number for it, the try's own number, and a mark made
+  with the server's secret from the host, the call and those two (`markFor`).
+- `finishFaceCheck`: checks the mark, asks Amazon how the video came out, fetches the ID
+  picture of her newest passed identity check from Stripe, has Amazon compare the two, and
+  writes the line, one at a time for each host and call, under the try's own number. Under 90
+  for "a live person" or for "the same face" is "failed" (both marks are settings). No usable
+  ID picture at Stripe: no line, she stays out, and each admin is emailed once. The third
+  "failed" line emails each admin once, and a call that has not started is then cancelled by
+  Connect at no charge (`cancelCall`, as for a paused host's calls).
+- `enterWithoutFaceCheck`: for a host based where she may say no (`mayDeclineFaceCheck` in
+  `face-words.ts`: the 27 countries of the EU and the United Kingdom). Writes "by_eye" for
+  that call and emails each admin once.
+- `tellHostOfFaceChecks`: the one email to the host, in the report's own step
+  (`createReport` in `reports.ts`), while the check is switched on.
+
+**Amazon and Stripe** are behind `src/lib/safety/face-services.ts` and nowhere else: a liveness
+session made with no storage place and no audit pictures; its result; the picture of the face
+from a Stripe identity check (the check's last report, its `selfie` file, a link that runs out
+after 30 seconds, read at once); and the comparison. The settings are listed at the top of
+that file. The Amazon keys have names of their own (`FACE_CHECK_AWS_…`), so the server never
+uses Amazon keys that are set in its surroundings for something else.
+
+**The pages.** `src/app/face-check/page.tsx` (the notice, the box, "Start the face check", and
+for a host who may say no the second button), with `face-check-steps.tsx` (the browser's side
+of the steps) and `liveness.tsx` (Amazon's ready-made screen, loaded only there and only in the
+browser). Two addresses, `POST /api/face-check/start` and `/finish`. The website's call screen
+(`src/app/calls/[id]/call-room.tsx`) shows the sentence and the link.
+
+**The legal texts.** A new document, the Face Check Notice (`face-check-notice`, a draft, in
+effect 30 November 2026, page `/face-check-notice`, not in the footer). Third drafts of the
+Identity Check Notice and of the Privacy Policy, in effect 1 December 2026. Two sentences that
+said Connect never receives the photos now say that it never keeps them
+(`identity-words.ts`, `book-words.ts`).
+
+**The phone app.** `mobile/src/app/room/[id].tsx`: after such a refusal, the sentence and two
+buttons stand in place of the camera check, "Do the face check" (opens the page in the phone's
+browser, `mobile/src/lib/website.ts`) and "I have done it: join the call"; entering is tried
+again when the browser is closed. `mobile/src/lib/api-rules.ts` keeps a refusal's `page`.
+
+**Packages added.** `@aws-sdk/client-rekognition`, `@aws-amplify/ui-react-liveness`, and
+`aws-amplify`, which the second requires beside it. `npm audit` names nothing in them (its 14
+findings are in the test and build tools that were there before).
+
+**Not built, on purpose.** The lines on staff's page (the emails say what staff need); a button
+to take the consent back (by email, and by hand); tying a pass to one device (see the plan's
+"What this cannot stop"); a pretend mode inside the server (the check script hands pretended
+answers to the functions instead).
+
+**Checked.** Type check, lint and unit tests of the website (1,574) and of the phone app (342),
+and a production build (Amazon's screen bundles for the browser).
+`scripts/face-check-check.ts` (76 lines, all ok), against a test website on a scratch database
+and Stripe's test area, with Amazon's and Stripe's answers about a face pretended: nobody is
+asked without an open report; with one, both ways into a room refuse, also when asked
+directly; no tick, no check, and Amazon is not asked; a pass lets her in for that one call and
+does not close the report; a check started for one call is refused for another; three fails
+keep her out, email staff once and pause nobody; the customer's real $40.00 hold for that call
+is let go by the helper, at Stripe too; a host in Germany may say no and enter, a host in the
+United States may not; no ID picture at Stripe is "by eye"; the switch; the missing keys; the
+closed report; one check writes exactly one line in one table, and neither pretended picture
+is in any column of the database. For that script the test website was started with pretended
+Amazon settings, so that its join check counts the face check as set up; nothing the script
+asks of the website reaches Amazon.
+Run again on a test website with no Amazon settings, as it will be when this is merged:
+`stand-in-check` (162), `app-room-check` (86), `end-now-check` (91), `agreements-check` (76),
+`safety-check` (83), all ok.
+
+**Not done.** Nobody has seen Amazon's screen run, and no real face was compared: there are no
+Amazon keys, and no restricted Stripe key on this Mac. How Stripe hands out the picture of a
+check (a file link that runs out after 30 seconds, and a key tied to a fixed address for a
+picture older than 48 hours) is from memory and from the types that ship with Stripe's
+package, not from Stripe's guide. Which Amazon regions offer Face Liveness was not looked up.
+The phone app's button was not pressed on a phone. The first try with real keys is the
+founder's (the plan's "Open, for the founder").
+
+**After Astra's review (30 November 2026).** Eight points. Four taken, one taken in part, three
+not. The founder's rules were kept as they are: switched on, the "no" only for the EU and the
+UK, no automatic pause.
+
+- *Taken (1): a missing setting, or a picture Stripe does not hand over, let her in.* As first
+  built, a host with an open report entered with only an email to staff when an Amazon
+  setting was missing, and a check ended as "by eye" (she enters) when Stripe gave no
+  picture, also when Stripe merely answered with an error at that moment. Now nothing but a
+  pass, or an EU or UK host's "no", opens the door. Not set up: she is asked and stays out, no
+  agreement is taken, staff are emailed once for each call, and staff's switch is the way to
+  let hosts in. Stripe not answering, or the picture not loading: "try again", no try
+  counted. Stripe clearly has no picture (or Amazon cannot read it): she stays out, no line
+  is written, staff are emailed once for that call, and decide the report or have her do the
+  identity check again. "by_eye" is now written only for a host who said no.
+- *Taken (2): after three fails the customer could still be charged.* A customer who
+  cancelled late himself, or pressed "End call now" before the booked start, in the minutes
+  after the host's third fail, would have paid the late price. Now `finishFaceCheck` cancels a
+  call that has not started, as Connect, at no charge, with `cancelCall` (the step that
+  cancels a paused host's calls): the hold is let go at once and the customer gets the email
+  that Connect cancelled. A call that has already started cannot be cancelled and is left to
+  its record: "End call now" charges a customer the rest only if the host was in the call,
+  and she was not. If the cancelling itself fails, it is written to the log and she is kept
+  out all the same. That staff closing the report makes earlier fails stop counting is meant:
+  the report is what asks for the check.
+- *Taken (5): one try could be counted twice.* Each try now gets a number of its own when it
+  starts (part of the mark the server makes), and that number is the id of its line. The
+  same try's result asked for again answers what was written and asks Amazon nothing. No
+  new column, and Amazon's own number is still not kept.
+- *Taken (6): the "no" reached beyond the EU and the UK.* Iceland, Liechtenstein and Norway
+  were on the list as the builder's addition. They are off it: the 27 member states and the
+  United Kingdom, as the founder said. The Face Check Notice and the Identity Check Notice's
+  third draft say so; whether those three or Switzerland must be added is asked of the lawyer.
+- *Taken in part (7): the notice says the Amazon opt-out is on before it is.* The sentence
+  stays, because it will be true before any real check: the Amazon account does not exist
+  yet, and the opt-out is switched on when it is made. So that this cannot be forgotten, the
+  check counts as set up only when a fifth setting, `FACE_CHECK_AWS_OPT_OUT_ON=yes`, says
+  that it was done; until then no check is made and no agreement is taken (before, a host
+  could tick the box while the check was not set up). The two blanks, how long Amazon keeps a
+  check's data and the privacy address, stay: every legal document here is still a draft
+  with blanks, and they are in the lawyer's file.
+- *Not taken (3): a pass on one device lets every device of the account in.* True, and said
+  in the plan under "What this cannot stop". The check stops a stand-in who acts alone, and
+  makes one who has the ID-checked person's help need her before every call. Tying a pass to
+  the joining device needs a secret kept with each check, a cookie for the website and a
+  hand-over from the phone's browser back to the app. The plan's decisions 29 and 35 say one
+  pass counts for the call, from wherever she enters. It is the founder's to decide, as a
+  plan of its own.
+- *Not taken (4): an entry pass handed out just before the first report still works.* A host
+  who pressed "Join" in the minutes before a customer's report about an earlier call is filed
+  can still connect with that pass. The pass is good for ten minutes and is not used up by
+  one connection: within those ten minutes it can be used again (wording corrected after
+  Astra's second round). Once it has run out she is asked. A host who is already in a call
+  when the report comes is not put out either. A rare case, accepted.
+- *Not taken (8): the check script empties the attempt limits, sets switches and runs the
+  helper for every call that is due.* So do the scripts it is modelled on. It refuses any
+  database whose name does not end in "_check", and was run on a scratch database of this
+  session's own.
+
+**Checked again after these changes.** Type check and lint of the website, its unit tests
+(1,574), and a production build. `face-check-check` (84 lines, all ok) on a test website with
+pretended settings: besides what it showed before, Stripe not answering is "try again" and
+keeps her out; no ID picture, and a picture Amazon cannot read, keep her out with no line and
+one email to staff; the third fail cancels a call that has not started and lets the real $40.00
+hold go at Stripe at once; a call that has started is not cancelled and is settled at nothing
+by the helper; a try asked for twice is counted once; Norway, Iceland and Liechtenstein may
+not say no; without the Amazon key, and without the opt-out setting, she is kept out, no
+agreement is taken and staff are told once. On a test website with no Amazon settings:
+`stand-in-check` (162), `app-room-check` (86), `end-now-check` (91), `agreements-check` (76),
+all ok. `stand-in-check` had one line changed: "the host is told nothing about the report"
+now allows the one email about face checks, which names neither the customer nor the call.
+The phone app was not touched.
+
+**After Astra's second round (30 November 2026).** Four points and one correction. Three points
+taken, one not. The founder decided meanwhile that tying a pass to one device (round 1, point 3)
+is left for now.
+
+- *Not taken (1): the customer can still be charged in the instant after the third fail.* The
+  third failed line is saved first, and the call is cancelled right after it, as a second
+  step. If the customer presses "End call now" before the booked start in the moment between
+  the two, the call counts as ended by him, the cancelling passes it over, and the rule for a
+  press before the start can charge him the booking. Closing this means deciding the third
+  fail and the cancelling in one step with the call held, which the cancelling step
+  (`cancelCall`, shared by every way a call is cancelled) is not built for; or teaching the
+  money rule for "End call now" about face checks. The gap is a few thousandths of a second,
+  and needs a customer who presses that one button in it. Accepted and written down; staff
+  are emailed about every third fail and can give the money back.
+- *Taken (2): a result asked for twice could cancel a call after one fail.* Lena's host fails
+  once, then passes; a second copy of the request for the failed try arrives late. It found
+  the failed line, read "no tries left" from the fact that the call was already done, and
+  cancelled the call. Now only the request that itself writes the third failed line cancels
+  (`writeLine` says so with `lastTryFailed`), and a try asked for again answers how things
+  stand for the call, from its lines alone: "passed" once a line lets her in, otherwise
+  "failed" with the tries left. Asking never changes anything.
+- *Taken (3): the finish did not ask again whether the check is set up.* A try begun while
+  everything was set could be finished after the opt-out setting had gone (or on a server
+  without it): pictures fetched and compared all the same. `finishFaceCheck` now asks
+  `faceCheckConfigured()` before anything is asked of Amazon or Stripe.
+- *Taken (4): an ID picture Amazon finds no face in used up her tries.* Amazon answers such a
+  comparison with an error, which was read as "not the same face": three tries against the
+  same picture, and the call was cancelled. It is now read as "the picture cannot be used",
+  like a picture that is too large: no try is counted, she stays out, and staff are told.
+  (The same error would come if no face were found in the live picture; that picture has
+  just been judged to show a live face, so this is taken to be about the ID picture.) This
+  mapping sits in the real Amazon step, which no test here runs; the check script plays "the
+  picture cannot be used" with its pretended Amazon.
+- *The correction:* taken, in round 1's point 4 above.
+
+**Checked again.** Type check and lint. `face-check-check` (87 lines, all ok) on a test website
+with pretended settings, with three new lines: a failed try asked for again after a pass
+answers "passed", cancels nothing and adds no line; and a try begun before the Amazon key, or
+the opt-out setting, went missing cannot be finished, with nothing asked of Amazon or Stripe.
+`stand-in-check` (162) and `agreements-check` (76) on a test website with no Amazon settings,
+all ok. These last runs were made after midnight UTC, so with the third drafts of the Identity
+Check Notice and the Privacy Policy in effect. Unit tests of the website: 1,574 passed in each
+of four runs; in one run before those, started in the second the test website was being
+stopped, one test failed. Its name was not caught, and it did not fail again.
+
+**After the review of the pull request (1 December 2026).** CodeRabbit had reached its limit,
+so a separate Fable 5.2 run read the diff in its place. Its verdict was "ready", with three
+small points and one thing for the first real try. (Astra's rounds on this part that the
+builder was given are the two above.)
+
+- *Taken (1): the wrong sentence while the check is not set up.* That is the state at merge.
+  Mia ticked the box, pressed "Start the face check" and read "…could not be made just now…
+  Please try again", which never helps. She now reads "The face check is not available right
+  now, so you cannot enter this call yet. Our team has been told. You can also write to
+  (support address)." (`FACE_WORDS.notSetUp`), at the start and at the finish of a try.
+  Staff are emailed at that step too, once for each call, in case she came to the page
+  without pressing "Join" first.
+- *Taken (2): buttons that led nowhere after three fails.* The join check now gives the reason
+  "face_check" only while a check can still be done (`canCheck` from `faceCheckAtEntry`).
+  After the last failed try it gives the sentence with the plain reason "not_now": the
+  website shows no "Do the face check" link, and the app is sent no page, so it shows the
+  sentence above its usual camera check and not the two face-check buttons.
+- *Not taken now (3): Amazon's style sheet has rules for the whole page* (the font on `html`,
+  line spacing on `body`, box sizing on everything). It is loaded only on the check's page,
+  and stays until the next full page load. Nobody has seen Amazon's screen run here, so
+  whether it changes the look of the page, or of the call screen after "Back to your call",
+  cannot be told yet. **To look at in the first try with real keys;** pin the site's own font
+  only if it shows.
+- *Taken, the thing for the first real try: Stripe keeps refusing the picture.* When Stripe
+  answers the download of the picture with a refusal (any "4xx" answer, as the 48-hour rule
+  may give), it is now treated like "no picture": she stays out, no try is counted, and
+  staff are emailed once for that call. Before, she read "try again" for good and only the
+  log knew. A "5xx" answer is still "try again". This sits in the real Stripe step, which no
+  test here runs.
+
+**Checked again.** Main's migrations applied to the scratch database. Type check and lint.
+Unit tests of the website: 1,583 passed. `face-check-check` (87 lines, all ok) on a test
+website with pretended settings; three of its lines now also ask that after the last failed
+try neither the reason that shows the website's link nor the app's page is sent, that a host
+is not told to try again while the check is not set up, and that staff are told at that step.
+No style was touched, so no build was made.

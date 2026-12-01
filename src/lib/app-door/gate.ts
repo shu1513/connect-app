@@ -46,9 +46,9 @@ const STATUS: Record<RefusalCode, number> = {
  */
 const NOT_KEPT = { "cache-control": "private, no-store" };
 
-/** A refusal the app can read: a fixed code, and the sentence to show. */
-export function refuse(code: RefusalCode, message?: string): Response {
-  const body: Refusal = { error: { code, message: message ?? SENTENCES[code] } };
+/** A refusal the app can read: a fixed code, and the sentence to show. `page`: a page of the website where the person can put it right (see `Refusal`). */
+export function refuse(code: RefusalCode, message?: string, page?: string): Response {
+  const body: Refusal = { error: { code, message: message ?? SENTENCES[code], ...(page ? { page } : {}) } };
   return Response.json(body, { status: STATUS[code], headers: NOT_KEPT });
 }
 

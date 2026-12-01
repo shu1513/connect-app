@@ -15,6 +15,8 @@
     "worker": "tsx worker/closer.ts"
   },
   "dependencies": {
+    "@aws-amplify/ui-react-liveness": "^3.7.0",
+    "@aws-sdk/client-rekognition": "^3.1181.0",
     "@js-temporal/polyfill": "^0.5.1",
     "@livekit/components-react": "^2.9.25",
     "@livekit/components-styles": "^1.2.0",
@@ -23,6 +25,7 @@
     "@tensorflow/tfjs": "4.22.0",
     "@tensorflow/tfjs-backend-wasm": "4.22.0",
     "@types/qrcode": "^1.5.6",
+    "aws-amplify": "^6.22.2",
     "better-auth": "^1.7.18",
     "drizzle-orm": "^0.45.4",
     "livekit-client": "^2.23.0",

@@ -42,7 +42,7 @@ export function shownIsCurrent(occasion: Occasion, shown: Shown, now: Date): boo
   return agreementsToAccept(occasion, now).every((due) => shown[due.name] === due.version);
 }
 
-export type AcceptanceOccasion = "sign_up" | "new_version" | "host_application" | "host_new_version" | "identity_check";
+export type AcceptanceOccasion = "sign_up" | "new_version" | "host_application" | "host_new_version" | "identity_check" | "face_check";
 
 /**
  * Writes one line for each document that has none yet for this person and version. Lines that are
@@ -177,6 +177,27 @@ export async function acceptOwedIdentityNoticeIn(tx: Tx, input: { userId: string
   const due = currentVersion("identity-check-notice", input.now).version;
   if (input.shown["identity-check-notice"] !== due) throw new AgreementError(STALE_AGREEMENTS);
   await writeLines(tx, input.userId, [{ name: "identity-check-notice", version: due }], "host_new_version", input.now);
+}
+
+/**
+ * The consent to the face check before a call (plans/62-stand-in-hosts.md, part 4, decision 34): the host ticked the
+ * box beside the Face Check Notice. One line for the notice's version, like every other agreement; asked once for
+ * each version. `shown` is the version the page showed; throws when that is not the one in effect.
+ */
+export async function acceptFaceCheckNotice(input: { userId: string; shown: string | null; now: Date }): Promise<void> {
+  const due = currentVersion("face-check-notice", input.now).version;
+  if (input.shown !== due) throw new AgreementError(STALE_AGREEMENTS);
+  await db.transaction((tx) => writeLines(tx, input.userId, [{ name: "face-check-notice", version: due }], "face_check", input.now));
+}
+
+/** Whether this host has agreed to the Face Check Notice in the version in effect now. */
+export async function holdsFaceCheckNotice(userId: string, now: Date, reader: Pick<typeof db, "select"> = db): Promise<boolean> {
+  const due = currentVersion("face-check-notice", now).version;
+  const [line] = await reader
+    .select({ id: schema.agreementAcceptances.id })
+    .from(schema.agreementAcceptances)
+    .where(and(eq(schema.agreementAcceptances.userId, userId), eq(schema.agreementAcceptances.document, "face-check-notice"), eq(schema.agreementAcceptances.version, due)));
+  return Boolean(line);
 }
 
 /** For a page: the three general documents are the ones in the stamp. */

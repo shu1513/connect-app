@@ -29,7 +29,8 @@ export function identityResultsKeyConfigured(): boolean {
   return Boolean(process.env.STRIPE_IDENTITY_KEY?.startsWith("rk_test_") || (process.env.STRIPE_IDENTITY_KEY?.startsWith("rk_live_") && process.env.ALLOW_LIVE_STRIPE === "yes"));
 }
 let resultsClient: Stripe | null = null;
-function identityResults(): Stripe {
+/** The Stripe client for an identity check's sensitive results: the restricted key when there is one. The face check fetches the ID picture with it (face-services.ts). */
+export function identityResults(): Stripe {
   if (!identityResultsKeyConfigured()) return stripe();
   resultsClient ??= new Stripe(process.env.STRIPE_IDENTITY_KEY!);
   return resultsClient;

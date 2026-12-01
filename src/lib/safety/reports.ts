@@ -23,6 +23,7 @@ import { hasBlocked } from "@/lib/follows/follows";
 import { recordAdminAction } from "./audit";
 import { AUTO_PAUSE, AUTO_PAUSE_WORDS } from "./auto-pause-rules";
 import { block } from "./blocks";
+import { tellHostOfFaceChecks } from "./face-check";
 import { keepMessages, type KeptSummary, keptSummaries, MessageGoneError, reportableMessage } from "./kept-messages";
 import { type ReportBlock, type ReportedBack, REPORT_TEXT_MAX } from "./report-words";
 import { reallyPaidCall } from "./paid-call";
@@ -180,6 +181,8 @@ export async function createReport(input: { reporterId: string; context: string;
       .returning();
     // The money of that call waits: what is on hold is marked for review, with a sentence that names this report.
     if (callId) money = await holdMoneyForStandIn(tx, callId, row.reference);
+    // And the host is told, in general words, that a face check is asked before her calls from now on (part 4, decision 33).
+    if (callId) await tellHostOfFaceChecks(tx, reportedId, row.id);
     // "Someone under 18" about a post: its pictures are kept away from the everyday checkers while the report is open.
     if (marksPictures) await markSuspectedByReport(tx, input.contextId, input.now);
     // A report made from a message: the stretch of the conversation that is kept with it, in this same step. If
