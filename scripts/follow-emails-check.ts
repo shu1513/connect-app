@@ -51,6 +51,8 @@ async function main() {
   // The posts and their emails need projects switched on, and the founder's switch starts off (plans/69, decision 6).
   // Unless it is on for everyone, each host made here is named on it for this run; what was found is put back at the end.
   const switchBefore = await switches();
+  // (Off keeps the founder's old list of named hosts. It is only carried along when the switch already stood at "named": from Off, nobody else's project is opened.)
+  const namedBefore = switchBefore.projects === "named" ? switchBefore.projectsHosts : [];
   const ownHosts: string[] = [];
   const ONLY = { toLike: `femail-${RUN}-%` };
   const emailOf = (name: string) => `femail-${RUN}-${name}@example.test`;
@@ -72,7 +74,7 @@ async function main() {
     const [project] = await db.insert(schema.projects).values({ hostId: p.id, name: `Secret project of ${name}`, description: "A description only the site shows.", startedAt: T0 }).returning();
     projects.push(project.id);
     ownHosts.push(p.id);
-    if (switchBefore.projects !== "everyone") await setSwitches({ projects: "named", projectsHosts: [...switchBefore.projectsHosts, ...ownHosts] });
+    if (switchBefore.projects !== "everyone") await setSwitches({ projects: "named", projectsHosts: [...namedBefore, ...ownHosts] });
     return { ...p, handle, displayName, projectId: project.id };
   }
   /** Someone who follows a host, with the given ticks. */

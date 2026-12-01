@@ -92,6 +92,8 @@ async function main() {
   // "News from your hosts" needs projects switched on, and the founder's switch starts off (plans/69, decision 6).
   // Unless it is on for everyone, the one host with a diary here is named on it for this run; what was found is put back at the end.
   const switchBefore = await switches();
+  // (Off keeps the founder's old list of named hosts. It is only carried along when the switch already stood at "named": from Off, nobody else's project is opened.)
+  const namedBefore = switchBefore.projects === "named" ? switchBefore.projectsHosts : [];
 
   const page = async (path: string, jar?: Jar) => {
     const reply = await send(path, { jar });
@@ -302,7 +304,7 @@ async function main() {
     {
       const [project] = await db.insert(schema.projects).values({ hostId: anna.id, name: `Album ${RUN}`, startedAt: new Date(now.getTime() - 60 * DAY) }).returning();
       projects.push(project.id);
-      if (switchBefore.projects !== "everyone") await setSwitches({ projects: "named", projectsHosts: [...switchBefore.projectsHosts, anna.id] });
+      if (switchBefore.projects !== "everyone") await setSwitches({ projects: "named", projectsHosts: [...namedBefore, anna.id] });
       const post = async (minutesAgo: number, text: string, more: Partial<typeof schema.projectPosts.$inferInsert> = {}) => {
         const at = new Date(now.getTime() - minutesAgo * MINUTE);
         return (await db.insert(schema.projectPosts).values({ projectId: project.id, text, createdAt: at, updatedAt: at, ...more }).returning())[0];

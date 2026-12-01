@@ -92,6 +92,8 @@ async function main() {
   // The founder's projects switch starts off (plans/69, decision 6). Unless it is on for everyone, the one host with a
   // contribution here is named on it for this run; what was found is put back at the end.
   const switchBefore = await switches();
+  // (Off keeps the founder's old list of named hosts. It is only carried along when the switch already stood at "named": from Off, nobody else's project is opened.)
+  const namedBefore = switchBefore.projects === "named" ? switchBefore.projectsHosts : [];
   const C = await import("../src/lib/contributions/charge");
   const pays = schema.contributionPayments;
 
@@ -519,7 +521,7 @@ async function main() {
       // The UK host also has a contribution's share, so that a second kind of share crosses a border once.
       let contributionShare = null as Awaited<ReturnType<typeof takenContribution>> | null;
       if (country === "GB") {
-        if (switchBefore.projects !== "everyone") await setSwitches({ projects: "named", projectsHosts: [...switchBefore.projectsHosts, host.id] });
+        if (switchBefore.projects !== "everyone") await setSwitches({ projects: "named", projectsHosts: [...namedBefore, host.id] });
         const on = await projectsOnFor(host.id);
         check("GB: (the founder's projects switch covers this host, so a contribution can be made)", on, "run this script while projects are switched on");
         if (on) contributionShare = await takenContribution(host, await person("giver"));

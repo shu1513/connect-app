@@ -8915,6 +8915,40 @@ against the code.
 - *Pressing Off on the shared test database.* Left to the founder's own session: this build
   worked on a private database only.
 
+**Astra's second review of the build (1 December 2026): "ready with changes", four points.**
+Each was read against the code again.
+
+*Taken:*
+
+- *Three check scripts could open other hosts' projects for their run.* Off keeps the founder's
+  old list of named hosts, and `abroad-check`, `home-check` and `follow-emails-check` copied
+  that list when they named their own hosts. They now name only their own hosts, and carry the
+  old list along only when the switch already stood at "named".
+- *The phone's host-page check had lost its meaning.* `app-hosts-check.ts` makes a host with a
+  diary and checks that the app is sent nothing of it; with Off as the start that passed
+  whatever the app was sent. It now names that host on the switch for the part (its switches
+  are put back at the end as before) and first checks that her diary opens on the website.
+
+*Not taken, with the reason.* The three are one kind: a general sentence that lists
+contributions among other things. What part 1 hides is every place where a project can be seen,
+reached or paid for; none of these leads to one.
+
+- *The explanations under the statement's table.* They explain the columns for every host and
+  every year, also a year in which a contribution was refunded but none was paid. Plan 69 asks
+  for the one line; the wording is with the lawyer (section 37 of `docs/for-the-lawyer.md`).
+- *"Any membership or monthly contribution between you ends" before a block, after "End call
+  now".* It says in advance what blocking ends, and stays true while projects are off (a monthly
+  contribution that is only paused would end). Dropping two words would mean handing the switch
+  through the one sentence the website and the phone app share.
+- *The email about a bank dispute lists "no contribution".* A rare email, and the list is what
+  the person cannot do, which stays true.
+
+**Checked after the second review** (private database, port 3269): type check and lint.
+`follow-emails-check` 103, `home-check` 124, `app-hosts-check` 79 and `abroad-check` 45 (Stripe's
+test area), started with the switch at Off and an old name left on its list: afterwards the
+switch stood exactly as before. `app-hosts-check` only runs against a database whose name ends
+in "_check"; it was run from a throwaway copy that accepts the private database's name.
+
 **Left for the founder.** Press Off once on `/admin/projects` on the live site, and on the
 shared test database, where a switch is already saved. `docs/for-the-lawyer.md` has one new
 section (37): the agreements still describe projects.
