@@ -7811,3 +7811,53 @@ pointer to the website to pay risks Apple's rules, and the invitation email reac
 **Checked.** Type check, lint and unit tests of the website (1,552) and of the app (339).
 `membership-check` and `app-calls-check` were brought in line and not run; nothing was tried on
 a phone.
+
+## A card typed in again is kept for the call (plan 64, 30 November 2026)
+
+**What it is.** The founder's wish of 30 November 2026, from the iPhone walk: a customer whose
+saved card could not be held pays by hand on the call's page ("Hold $X and confirm the call"),
+and "Add time" was then refused because that card "was not saved". The typed card is now kept
+for the call like a saved card. The plan is `plans/64-a-card-typed-in-again-is-kept.md`.
+
+**Keeping it.** `startHold` in `src/lib/payments/hold.ts` (the website's and the app door's one
+by-hand step) tells Stripe to keep the card that pays the hold (`keepTypedCard`:
+`setup_future_usage: "off_session"` on the PaymentIntent, which already carries the customer),
+before the card form's secret is handed out. Only for a call's own payment, and only for a
+booking whose words say the card is kept until the call is over (`cardKeptForTheCall` in
+`src/lib/booking/rules.ts`). Stripe refuses a background try while that mark is on, so
+`confirmWithSavedCard` takes it off for its try (as `confirmSavedCard` of a membership does),
+and `placeHoldWithSavedCard` puts it back when the try did not hold the money.
+
+**Writing it down.** `applyHeld` writes the kept card on the booking
+(`bookings.stripe_payment_method_id`) through `keepCardForCall`, under the card's lock and with
+a line in `booking_cards` (`bookingCardSeen`), before it judges whether the hold counts: a card
+Stripe keeps is always written down, so it is always removed. A card a membership or a
+contribution has is left theirs.
+
+**Removing it.** `removeSavedCards` in `src/lib/booking/jobs.ts` picks a booking that has a card
+set-up or a card written on it, and removes both cards (the one from the set-up, the typed
+one). When it runs is unchanged: the call over, cancelled, or the request ended. It clears the
+booking only if the card it read is still the one written there.
+
+**"Add time".** `savedCardOf` in `src/lib/extend/extend.ts` is unchanged in what it does: it
+uses the card of the call's own hold when Stripe keeps it for the customer, which the typed
+card now is. A bank that wants approval for the extra amount ends the request with the sentence
+that was there before.
+
+**Words.** One new point at the confirm-and-pay step, `CARD_KEPT_RULE` in
+`src/lib/call-page/words.ts`, shown when `cardKept` (`src/lib/call-page/gather.ts`) is true, on
+the website and in the app (the app draws the server's points). Stripe's card form adds its own
+line about future payments. The ticked box of a request is unchanged, and so is its version.
+`docs/for-the-lawyer.md`, section 36.
+
+**The same step elsewhere.** A membership month paid by hand, "Resume" and a monthly
+contribution already kept the typed card. A one-time contribution and a tip use it once, by
+design. Nothing was changed there.
+
+**Not covered.** A saved-card try that ends with no answer from Stripe and is later found to
+have failed does not put the mark back by itself; a card form opened before that try then does
+not keep the card (one opened after it does).
+
+**Checked.** Type check, lint and unit tests of the website (1,560), and the type check of the
+app. `scripts/extend-check.ts` (journey 9) was rewritten for a call paid by hand that adds time
+and whose card is removed after the call; it was not run. No migration.

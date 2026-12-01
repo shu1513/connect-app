@@ -239,7 +239,11 @@ async function releaseHoldOf(extensionId: string): Promise<void> {
 // Asking (the customer)
 // ---------------------------------------------------------------------------
 
-/** The saved card that holds the money for this call, if it is still saved with Stripe for this customer. */
+/**
+ * The saved card that holds the money for this call, if it is still saved with Stripe for this customer: the card
+ * saved when the call was asked for, or the card the customer typed in by hand to pay for it, which is kept for
+ * the call too (plans/64-a-card-typed-in-again-is-kept.md).
+ */
 async function savedCardOf(own: Payment, customerId: string): Promise<string | null> {
   if (!own.stripePaymentIntentId) return null;
   const [known] = await db.select({ stripeCustomerId: schema.stripeCustomers.stripeCustomerId }).from(schema.stripeCustomers).where(eq(schema.stripeCustomers.userId, customerId));
@@ -247,7 +251,7 @@ async function savedCardOf(own: Payment, customerId: string): Promise<string | n
   const intent = await stripe().paymentIntents.retrieve(own.stripePaymentIntentId, { expand: ["payment_method"] }, { timeout: 10_000, maxNetworkRetries: 0 });
   const method = intent.payment_method && typeof intent.payment_method === "object" ? intent.payment_method : null;
   const owner = method?.customer ? (typeof method.customer === "string" ? method.customer : method.customer.id) : null;
-  // A card typed on the call page was used once and never saved: it has no owner at Stripe and cannot be used again.
+  // A card that is not kept (typed in for a booking made under the earlier wording, or removed already) has no owner at Stripe and cannot be used again.
   return method && owner === known.stripeCustomerId ? method.id : null;
 }
 

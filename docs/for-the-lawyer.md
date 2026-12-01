@@ -1575,3 +1575,36 @@ accepted. It was not changed: a new sentence is a new version of words people ag
 each other, and any requests or future calls between you have ended.", and after an unblock
 "You can have calls with each other again." The old sentences were only true for a host.
 **Do the new ones say anything that a block does not do?**
+
+## 36. A card typed in again to pay for a call is kept until the call is over (new, plan 64, 30 November 2026)
+
+**What changed.** When the card a customer saved for a call cannot be held without them (the
+bank wants their approval), they type a card on the call's page and approve the hold there.
+Until now that card was used once. It is now kept with Stripe for that call, so that more time
+asked for during the call can be held on it, and it is removed once the call is over (or
+cancelled), by the same clean-up as the card saved with the request. It may be a different card
+from the one saved with the request.
+
+**What the customer is told.** The box ticked with the request is unchanged (same words, same
+version): "I allow Connect to save my card for this booking only … If I ask for more time
+during the call, the price of that extra time is held on the same card and charged in the same
+way. The card is removed once the call is over." At the step where the card is typed in, one
+point was added: "The card you enter here is kept for this call only: if you ask for more time
+during the call, the price of that time is held on it. The card is removed once the call is
+over." Nothing is ticked at that step; the customer presses "Hold $X and confirm the call".
+Stripe's card form shows its own line there: "By providing your card information, you allow
+Connect to charge your card for future payments in accordance with their terms."
+
+**The questions.**
+
+- **Is the box ticked with the request enough for a second card typed in later, with the new
+  point beside the form, or does that step need a tick of its own?**
+- **Does the new point belong to the words whose version is recorded, so that it needs a
+  version of its own?** Today it is shown only for bookings whose ticked words say the card is
+  kept until the call is over.
+- **Stripe's line speaks of "future payments in accordance with their terms". Do the Payment
+  Terms say clearly enough that this card is used only for more time the customer asks for
+  during this one call?**
+- **The Privacy Policy draft says that Stripe collects card details and what Connect receives.
+  Does it need a sentence that a card typed in to pay for a call is kept until the call is
+  over?** The draft was not changed.

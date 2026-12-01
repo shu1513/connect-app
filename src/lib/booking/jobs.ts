@@ -322,6 +322,10 @@ async function cancelUnpaidAtCutoff(now: Date): Promise<void> {
  * until the call is over: the same card pays for more time the customer asks for during the call.
  * A booking made under the earlier wording loses its card as soon as the money is held, as its
  * customer was told (so more time cannot be added to that call).
+ *
+ * A booking can have two cards: the one saved when the call was asked for (found through its card
+ * set-up at Stripe), and one the customer typed in by hand to pay for the call, which is written
+ * on the booking in its place (plans/64-a-card-typed-in-again-is-kept.md). Both are removed here.
  */
 async function removeSavedCards(now: Date): Promise<void> {
   const done = await db
@@ -331,7 +335,7 @@ async function removeSavedCards(now: Date): Promise<void> {
     .leftJoin(schema.payments, ownPaymentOn(schema.bookings.callId))
     .where(
       and(
-        isNotNull(schema.bookings.stripeSetupIntentId),
+        or(isNotNull(schema.bookings.stripeSetupIntentId), isNotNull(schema.bookings.stripePaymentMethodId)),
         or(
           inArray(schema.bookings.stage, ["declined", "passed_over", "ran_out", "taken_back", "cancelled"]),
           and(
@@ -352,19 +356,31 @@ async function removeSavedCards(now: Date): Promise<void> {
     .limit(25);
   for (const { booking } of done) {
     try {
-      const setup = await stripe().setupIntents.retrieve(booking.stripeSetupIntentId!);
-      const saved = typeof setup.payment_method === "string" ? setup.payment_method : setup.payment_method?.id;
-      if (setup.status !== "succeeded" && setup.status !== "canceled") await stripe().setupIntents.cancel(setup.id);
-      // Under the card's lock: a card a membership has is never removed here, and a card removed here is remembered as a booking's for good.
-      if (saved && (await db.transaction((tx) => bookingMayRemoveCard(tx, booking.id, saved, now)))) {
+      const cards = new Set<string>();
+      if (booking.stripeSetupIntentId) {
+        const setup = await stripe().setupIntents.retrieve(booking.stripeSetupIntentId);
+        const saved = typeof setup.payment_method === "string" ? setup.payment_method : setup.payment_method?.id;
+        if (setup.status !== "succeeded" && setup.status !== "canceled") await stripe().setupIntents.cancel(setup.id);
+        if (saved) cards.add(saved);
+      }
+      // The card written on the booking: the same one, or a card typed in by hand to pay for the call.
+      if (booking.stripePaymentMethodId) cards.add(booking.stripePaymentMethodId);
+      for (const card of cards) {
+        // Under the card's lock: a card a membership has is never removed here, and a card removed here is remembered as a booking's for good.
+        if (!(await db.transaction((tx) => bookingMayRemoveCard(tx, booking.id, card, now)))) continue;
         await stripe()
-          .paymentMethods.detach(saved)
+          .paymentMethods.detach(card)
           .catch((error: { code?: string }) => {
             // Already removed is fine.
             if (error?.code !== "resource_missing" && error?.code !== "payment_method_unexpected_state") throw error;
           });
       }
-      await db.update(schema.bookings).set({ stripeSetupIntentId: null, stripePaymentMethodId: null }).where(eq(schema.bookings.id, booking.id));
+      // Only if the booking still names the card that was read: a card typed in by hand that was written down
+      // meanwhile (a hold that landed in this very moment) stays on the booking, and is removed at the next pass.
+      await db
+        .update(schema.bookings)
+        .set({ stripeSetupIntentId: null, stripePaymentMethodId: null })
+        .where(and(eq(schema.bookings.id, booking.id), booking.stripePaymentMethodId ? eq(schema.bookings.stripePaymentMethodId, booking.stripePaymentMethodId) : isNull(schema.bookings.stripePaymentMethodId)));
     } catch (error) {
       log(`could not remove the saved card of booking ${booking.id}; will retry`, error);
     }

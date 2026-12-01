@@ -85,6 +85,7 @@ export const CARD_CONSENT_VERSION = "2026-11-d";
  * the money is held) is still treated as its customer was told.
  */
 export const CARD_KEPT_FOR_THE_CALL: readonly string[] = ["2026-11-b", "2026-11-c", "2026-11-d"];
+export const cardKeptForTheCall = (version: string | null | undefined): boolean => version != null && CARD_KEPT_FOR_THE_CALL.includes(version);
 /**
  * The wording versions that say what "End call now" costs a customer (plans/51-end-call-now.md): "If you end
  * the call yourself with End call now, you pay for your whole booked time." Only a booking made under such a
