@@ -61,6 +61,9 @@ export function Search({ onBack }: { onBack?: () => void }) {
     if (pressed) {
       Keyboard.dismiss();
       setFull(true);
+      // Rows found for other words do not become cards under these words: they go while the answer is on its way.
+      // (The server sends back the words exactly as they were asked.)
+      if (found && found.typed !== q) setFound(null);
     }
     const mine = ++newest.current;
     // Each search that starts takes over from the one before it, the button's "busy" too.

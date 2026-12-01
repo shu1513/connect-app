@@ -50,6 +50,13 @@ Only the way the phone shows it changed.
   same pause.
 - Nothing changed on the server, on the website, or in the three folders the phone bundler reads.
 
+## After Astra's review (30 November 2026)
+
+One point, taken, a one-line change. Cory had rows for "mia", changed the text to "noah" and pressed
+"Search" at once: Mia's rows became full cards under "noah" until the answer came, and stayed next
+to the error if it failed. Now rows found for other words are removed when "Search" is pressed, and
+the cards come with the answer. Rows found for the same words still become cards at once.
+
 ## Left open
 
 - To be looked at on a phone at the next walk: how many rows really fit above the keyboard on a
