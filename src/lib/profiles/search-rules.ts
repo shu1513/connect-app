@@ -10,6 +10,8 @@ export const SEARCH = {
   max: 50,
   /** How many results are shown. There is no total and no further page. */
   results: 20,
+  /** How many hosts the list under the search box shows while someone is typing. */
+  suggestions: 5,
 } as const;
 
 export type SearchTerms = {

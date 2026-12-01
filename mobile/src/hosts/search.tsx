@@ -1,5 +1,5 @@
 import { router } from "expo-router";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import type { AppSearch } from "../../../src/lib/app-door/types";
 import { ask } from "@/lib/api";
@@ -9,6 +9,11 @@ import { isSearch } from "@/lib/host-rules";
 import { BackLink, Button, Field, Notice, Page, Title, Words } from "@/ui/pieces";
 import { Photo } from "@/ui/photo";
 import { type, useColors } from "@/ui/theme";
+
+/** How long typing must pause before the search runs by itself. */
+const PAUSE_MS = 300;
+/** Fewer letters than this are not asked about while typing. Pressing "Search" still asks, and the server says what is too short. */
+const ASK_FROM = 2;
 
 /**
  * Finding a host by name, handle or confirmed social media name
@@ -25,11 +30,23 @@ export function Search({ onBack }: { onBack?: () => void }) {
   /** Only the newest search counts. */
   const newest = useRef(0);
 
-  async function search() {
-    const q = typed.trim();
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => clearTimeout(timer.current ?? undefined), []);
+
+  /** While someone types, the same search runs by itself once the typing pauses (plans/67-search-as-you-type.md). */
+  function onType(text: string) {
+    setTyped(text);
+    clearTimeout(timer.current ?? undefined);
+    if (text.trim().length >= ASK_FROM) timer.current = setTimeout(() => void search(text, false), PAUSE_MS);
+  }
+
+  /** `pressed`: "Search" was pressed, which shows the button busy. A search after a pause in typing does not. */
+  async function search(text: string, pressed: boolean) {
+    clearTimeout(timer.current ?? undefined);
+    const q = text.trim();
     if (!q) return;
     const mine = ++newest.current;
-    setBusy(true);
+    if (pressed) setBusy(true);
     setProblem(null);
     const answer = await ask<AppSearch>(`/api/app/search?q=${encodeURIComponent(q.slice(0, 200))}`);
     if (mine !== newest.current) return;
@@ -42,8 +59,8 @@ export function Search({ onBack }: { onBack?: () => void }) {
     <Page>
       {onBack ? <BackLink onBack={onBack} /> : null}
       <Title>Find a host</Title>
-      <Field label="Name, @handle, or Instagram, TikTok, YouTube or X name" value={typed} onChangeText={setTyped} autoCapitalize="none" autoCorrect={false} maxLength={50} returnKeyType="search" onSubmitEditing={() => void search()} />
-      <Button label="Search" busy={busy} disabled={!typed.trim()} onPress={() => void search()} />
+      <Field label="Name, @handle, or Instagram, TikTok, YouTube or X name" value={typed} onChangeText={onType} autoCapitalize="none" autoCorrect={false} maxLength={50} returnKeyType="search" onSubmitEditing={() => void search(typed, true)} />
+      <Button label="Search" busy={busy} disabled={!typed.trim()} onPress={() => void search(typed, true)} />
       {problem ? <Notice>{problem}</Notice> : null}
       {found?.hint ? <Words soft>{found.hint}</Words> : null}
       {found?.hosts.map((host) => (
