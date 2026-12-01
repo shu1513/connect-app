@@ -52,6 +52,8 @@ export const FACE_WORDS = {
   failed: (left: number) => `That did not pass. Please try again, with your face well lit and nothing covering it. ${left === 1 ? "You have 1 try left." : `You have ${left} tries left.`}`,
   notFinished: "The check was not finished. Please start it again.",
   couldNot: "The face check could not be made just now. Nothing was counted. Please try again.",
+  /** The check is switched on and not set up: trying again does not help, so that is not what she is told. */
+  notSetUp: (supportEmail: string) => `The face check is not available right now, so you cannot enter this call yet. Our team has been told. You can also write to ${supportEmail}.`,
   notReached: "Cannot reach Connect. Check your connection and try again.",
   cameraProblem: "The camera could not be used, or the check was stopped. Nothing was counted. Please try again.",
 

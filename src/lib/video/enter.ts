@@ -128,7 +128,8 @@ export async function enterCall(user: { id: string; name: string; paused: boolea
   // made directly to either address is refused like a press on "Join".
   if (decision.role === "host") {
     const faceCheck = await faceCheckAtEntry(user.id, call);
-    if (faceCheck) return no(403, "face_check", faceCheck);
+    // ("face_check" only while a check can still be done: the screens show the way to it for that reason alone.)
+    if (faceCheck) return no(403, faceCheck.canCheck ? "face_check" : "not_now", faceCheck.sentence);
   }
 
   // The name the other person sees on the video: a host's display name, as on their page, not their account name.

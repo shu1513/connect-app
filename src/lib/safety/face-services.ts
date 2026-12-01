@@ -108,7 +108,10 @@ export const amazonAndStripe: FaceServices = {
       const link = await stripe.fileLinks.create({ file, expires_at: Math.floor(Date.now() / 1000) + 30 });
       if (!link.url) throw new Error("Stripe gave no address for the picture.");
       const response = await fetch(link.url);
-      // (The picture is there and could not be loaded just now: tried again, never taken for "there is none".)
+      // Stripe refuses to hand the picture over (a "4xx" answer: this key may not load it, or no longer): as good
+      // as none, and staff are told. Anything else is "could not be loaded just now": tried again, never taken
+      // for "there is none".
+      if (response.status >= 400 && response.status < 500) return null;
       if (!response.ok) throw new Error(`Stripe answered ${response.status} for the picture.`);
       return new Uint8Array(await response.arrayBuffer());
     } catch (error) {

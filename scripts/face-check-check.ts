@@ -468,7 +468,10 @@ async function main() {
       answer({ similarity: 12 });
       for (let i = 0; i < FACE_TRIES; i++) await oneCheck(mia, late.id);
       const web2 = await enterWeb(late.id, mia);
-      check("a call that has started is not cancelled: she is kept out of it, in the sentence that says the customer is not charged", (await callOf(late.id)).cancelledAt === null && web2.status === 403 && (web2.json as { error?: string } | null)?.error === FACE_WORDS.noTries(SUPPORT_EMAIL) && (await asBrowser(faceCheckPage(late.id), { jar: mia.web })).text.includes('data-face-check="no-tries"'), String(web2.status));
+      const app2 = (await enterApp(late.id, mia)).json as Refusal | null;
+      // No button that leads nowhere: the website is not sent the reason that shows its link, nor the app the page to open.
+      const noWayShown = (web2.json as { why?: string } | null)?.why === undefined && app2?.error?.message === FACE_WORDS.noTries(SUPPORT_EMAIL) && app2.error.page === undefined;
+      check("a call that has started is not cancelled: she is kept out of it, in the sentence that says the customer is not charged", (await callOf(late.id)).cancelledAt === null && web2.status === 403 && (web2.json as { error?: string } | null)?.error === FACE_WORDS.noTries(SUPPORT_EMAIL) && noWayShown && (await asBrowser(faceCheckPage(late.id), { jar: mia.web })).text.includes('data-face-check="no-tries"'), String(web2.status));
       check("its customer can enter all the same", gotPass(await enterApp(late.id, payer2)));
       // The call goes by without her: he was in the room alone. It is moved into the past, and the helper runs by the real clock.
       const seconds = Math.floor((Date.now() - DAY - 5 * MIN) / 1000) - Math.floor((await callOf(late.id)).startsAt.getTime() / 1000);
@@ -557,12 +560,12 @@ async function main() {
         const sessionsBefore = asked.sessions;
         const resultsBefore = asked.results;
         const picturesBefore = asked.idPictures.length;
-        check(`a try begun before ${missing} went missing cannot be finished: nothing is asked of Amazon or Stripe, and nothing is counted`, (await refused(F.finishFaceCheck({ userId: mia.id, callId: call.id, ...begun, now: new Date() }, pretended))) === FACE_WORDS.couldNot && asked.results === resultsBefore && asked.idPictures.length === picturesBefore && (await linesOf(mia.id, call.id)).length === 0);
+        check(`a try begun before ${missing} went missing cannot be finished: nothing is asked of Amazon or Stripe, and nothing is counted`, (await refused(F.finishFaceCheck({ userId: mia.id, callId: call.id, ...begun, now: new Date() }, pretended))) === FACE_WORDS.notSetUp(SUPPORT_EMAIL) && asked.results === resultsBefore && asked.idPictures.length === picturesBefore && (await linesOf(mia.id, call.id)).length === 0);
         const atDoor = await F.faceCheckAtEntry(mia.id, call);
         await F.faceCheckAtEntry(mia.id, call);
         const told = (await staffEmails("Face check cannot be made", call.id)).filter((mail) => mail.body.includes("not set up"));
-        check(`without ${missing} the check is not set up: she is kept out all the same, and staff are told once for that call`, !faceCheckConfigured() && (await F.faceCheckState(mia.id, call.id)).kind === "needed" && atDoor === FACE_WORDS.needed && told.length === adminCount, `${atDoor?.slice(0, 30)} ${told.length}`);
-        check("no check can be started then: no agreement is taken, Amazon is not asked, and no line is written", (await refused(F.startFaceCheck({ userId: quiet.id, callId: quietCall.id, agreed: true, shown: noticeNow, now: new Date() }, pretended))) === FACE_WORDS.couldNot && (await consentOf(quiet.id)).length === 0 && asked.sessions === sessionsBefore && (await linesOf(quiet.id, quietCall.id)).length === 0);
+        check(`without ${missing} the check is not set up: she is kept out all the same, and staff are told once for that call`, !faceCheckConfigured() && (await F.faceCheckState(mia.id, call.id)).kind === "needed" && atDoor?.sentence === FACE_WORDS.needed && atDoor.canCheck && told.length === adminCount, `${atDoor?.sentence.slice(0, 30)} ${told.length}`);
+        check("no check can be started then, and she is not told to try again: no agreement is taken, Amazon is not asked, no line is written, and staff are told for that call too", (await refused(F.startFaceCheck({ userId: quiet.id, callId: quietCall.id, agreed: true, shown: noticeNow, now: new Date() }, pretended))) === FACE_WORDS.notSetUp(SUPPORT_EMAIL) && FACE_WORDS.notSetUp(SUPPORT_EMAIL).includes("not available right now") && (await staffEmails("Face check cannot be made", quietCall.id)).length === adminCount && (await consentOf(quiet.id)).length === 0 && asked.sessions === sessionsBefore && (await linesOf(quiet.id, quietCall.id)).length === 0);
         Object.assign(process.env, PRETENDED);
       }
       delete process.env.FACE_CHECK_AWS_ACCESS_KEY_ID;

@@ -8700,3 +8700,40 @@ all ok. These last runs were made after midnight UTC, so with the third drafts o
 Check Notice and the Privacy Policy in effect. Unit tests of the website: 1,574 passed in each
 of four runs; in one run before those, started in the second the test website was being
 stopped, one test failed. Its name was not caught, and it did not fail again.
+
+**After the review of the pull request (1 December 2026).** CodeRabbit had reached its limit,
+so a separate Fable 5.2 run read the diff in its place. Its verdict was "ready", with three
+small points and one thing for the first real try. (Astra's rounds on this part that the
+builder was given are the two above.)
+
+- *Taken (1): the wrong sentence while the check is not set up.* That is the state at merge.
+  Mia ticked the box, pressed "Start the face check" and read "…could not be made just now…
+  Please try again", which never helps. She now reads "The face check is not available right
+  now, so you cannot enter this call yet. Our team has been told. You can also write to
+  (support address)." (`FACE_WORDS.notSetUp`), at the start and at the finish of a try.
+  Staff are emailed at that step too, once for each call, in case she came to the page
+  without pressing "Join" first.
+- *Taken (2): buttons that led nowhere after three fails.* The join check now gives the reason
+  "face_check" only while a check can still be done (`canCheck` from `faceCheckAtEntry`).
+  After the last failed try it gives the sentence with the plain reason "not_now": the
+  website shows no "Do the face check" link, and the app is sent no page, so it shows the
+  sentence above its usual camera check and not the two face-check buttons.
+- *Not taken now (3): Amazon's style sheet has rules for the whole page* (the font on `html`,
+  line spacing on `body`, box sizing on everything). It is loaded only on the check's page,
+  and stays until the next full page load. Nobody has seen Amazon's screen run here, so
+  whether it changes the look of the page, or of the call screen after "Back to your call",
+  cannot be told yet. **To look at in the first try with real keys;** pin the site's own font
+  only if it shows.
+- *Taken, the thing for the first real try: Stripe keeps refusing the picture.* When Stripe
+  answers the download of the picture with a refusal (any "4xx" answer, as the 48-hour rule
+  may give), it is now treated like "no picture": she stays out, no try is counted, and
+  staff are emailed once for that call. Before, she read "try again" for good and only the
+  log knew. A "5xx" answer is still "try again". This sits in the real Stripe step, which no
+  test here runs.
+
+**Checked again.** Main's migrations applied to the scratch database. Type check and lint.
+Unit tests of the website: 1,583 passed. `face-check-check` (87 lines, all ok) on a test
+website with pretended settings; three of its lines now also ask that after the last failed
+try neither the reason that shows the website's link nor the app's page is sent, that a host
+is not told to try again while the check is not set up, and that staff are told at that step.
+No style was touched, so no build was made.

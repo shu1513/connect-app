@@ -81,16 +81,23 @@ export async function faceCheckState(hostId: string, callId: string, reader: Rea
  * Asked by the join check for a host, right before an entry pass is made (video/enter.ts): the sentence that
  * keeps her out of this call, or null when she may enter. Every way into a room goes through the join check,
  * so a direct request for an entry pass gets the same answer.
+ *
+ * `canCheck`: a check can still be done for this call, so the call's screen shows the way to it. Not after
+ * the last failed try: a button there would lead nowhere.
  */
-export async function faceCheckAtEntry(hostId: string, call: Call): Promise<string | null> {
+export async function faceCheckAtEntry(hostId: string, call: Call): Promise<{ sentence: string; canCheck: boolean } | null> {
   const state = await faceCheckState(hostId, call.id);
-  if (state.kind === "no_tries") return FACE_WORDS.noTries(SUPPORT_EMAIL);
+  if (state.kind === "no_tries") return { sentence: FACE_WORDS.noTries(SUPPORT_EMAIL), canCheck: false };
   if (state.kind !== "needed") return null;
   // Switched on but not set up: she is kept out all the same (a missing setting must never open the door), and
   // staff are told, once for each call, so that they set it up or switch the check off.
-  if (!faceCheckConfigured()) await tellStaff(db, hostId, call, "not_set_up").catch((error) => console.error(`[face check] staff could not be told that the check is not set up, for call ${call.id} (${errorSummary(error)})`));
-  return FACE_WORDS.needed;
+  if (!faceCheckConfigured()) await tellStaffNotSetUp(hostId, call);
+  return { sentence: FACE_WORDS.needed, canCheck: true };
 }
+
+/** Staff are told that a host is kept out because the check is not set up: once for each call, and never in the way of what the host is answered. */
+const tellStaffNotSetUp = (hostId: string, call: Pick<Call, "id" | "startsAt">) =>
+  tellStaff(db, hostId, call, "not_set_up").catch((error) => console.error(`[face check] staff could not be told that the check is not set up, for call ${call.id} (${errorSummary(error)})`));
 
 /** One email to every admin, once for each call and kind. */
 async function tellStaff(writer: Writer, hostId: string, call: Pick<Call, "id" | "startsAt">, kind: StaffNote): Promise<void> {
@@ -158,8 +165,12 @@ export async function startFaceCheck(input: { userId: string; callId: string; ag
   if (!found) throw new FaceCheckError(FACE_WORDS.notNeeded);
   if (found.state.kind !== "needed") throw new FaceCheckError(whyNot(found.state));
   if (!found.roomOpen) throw new FaceCheckError(FACE_WORDS.notOpenYet);
-  // Not set up: no check can be made, so no agreement to one is taken either. (Staff were told at the door.)
-  if (!faceCheckConfigured()) throw new FaceCheckError(FACE_WORDS.couldNot);
+  // Not set up: no check can be made, so no agreement to one is taken either. Trying again does not help, and she
+  // is told so; staff are told here too (she may have come to the page without pressing "Join" first).
+  if (!faceCheckConfigured()) {
+    await tellStaffNotSetUp(input.userId, found.call);
+    throw new FaceCheckError(FACE_WORDS.notSetUp(SUPPORT_EMAIL));
+  }
   if (!found.agreed) {
     if (!input.agreed) throw new FaceCheckError(FACE_WORDS.agreeNeeded);
     await acceptFaceCheckNotice({ userId: input.userId, shown: input.shown, now: input.now }).catch((error) => {
@@ -201,7 +212,7 @@ export async function finishFaceCheck(input: { userId: string; callId: string; s
   if (!found.agreed) throw new FaceCheckError(FACE_WORDS.agreeNeeded);
   // Asked again here, as at the start: no picture is fetched or compared while the check does not count as set up
   // (a setting taken away since this try began, or a server that does not have it).
-  if (!faceCheckConfigured()) throw new FaceCheckError(FACE_WORDS.couldNot);
+  if (!faceCheckConfigured()) throw new FaceCheckError(FACE_WORDS.notSetUp(SUPPORT_EMAIL));
 
   let outcome: "passed" | "failed" | "no_id_picture";
   try {
