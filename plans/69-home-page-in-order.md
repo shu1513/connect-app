@@ -1,8 +1,9 @@
 # Plan 69: The home page, in order
 
 **Status:** a plan only, nothing is built. Written 1 December 2026 by the builder alone, from the
-code as it is on `main` after pull request 176, and from what the founder decided that day. Astra
-has not checked it yet. It changes plans 36, 38 and 43 (the home page and its calendar), reuses
+code as it is on `main` after pull request 176, and from what the founder decided that day. The
+founder read it the same day, answered its one open question and added a rule for the phone apps
+(decisions 4 and 8). Astra has not checked it yet. It changes plans 36, 38 and 43 (the home page and its calendar), reuses
 plan 56 (a time for one person), and adds to plan 32 (a host's notes).
 
 ## For the founder: what this is
@@ -57,7 +58,9 @@ Every point here is the founder's and is not reopened.
    different time to each. Her proposals must not overlap each other or her calls. If the
    customer takes the proposed time, the call is booked with no further step by the host. It
    reuses "a time for one person" (plan 56), loosened for someone who has a waiting request to
-   her. A proposed time expires, so it does not block the slot forever.
+   her. A proposed time expires, so it does not block the slot forever. Proposing ends that
+   person's request for the old slot at once (asked as an open question of this plan; the
+   founder: "Yes, end it").
 5. **Rating leaves the home page** and moves to "Past calls", like a ride history: each past
    call shows its rating, or a way to rate it.
 6. **Projects are off for now,** with the existing switch, and nothing of them is visible while
@@ -68,6 +71,11 @@ Every point here is the founder's and is not reopened.
    follow" (with "Available now") and "Suggested hosts" stay; one new line per host for a
    member's unused minutes, with a link to book. Not built now: "new times opened" alerts, a
    popular-people list, sharing on social media, refund issues on the home page.
+8. **Everything on the web is also in the phone apps,** except what the rule for the apps
+   already keeps out (nothing about a project, a contribution, a diary or a tip). So dated notes
+   and "Propose another time" are in the apps too. (The founder, after reading this plan:
+   "Dated notes and proposing a time should be on mobile too right? Basically everything on the
+   web should also be in the mobile.")
 
 ## The builder's choices (the founder can change any of them)
 
@@ -126,11 +134,12 @@ Every point here is the founder's and is not reopened.
 
 - O. "Propose another time" is on every waiting request, not only when two people ask for the
   same slot. With one asker it works the same, and a button that comes and goes would confuse.
-- P. Proposing makes a kept time (plan 56) for that person and, in the same step, ends their
-  request for the old slot as "the host proposed another time". That is not a decline: it does
-  not count against the customer anywhere. The customer gets one message and email: "Maria
-  cannot do Friday 6:30 PM. She has kept Saturday 5 PM for you until Friday 5 PM. Book it."
-  (See the open question.)
+- P. Proposing makes a kept time (plan 56) for that person and ends their request for the old
+  slot (the ending is the founder's, decision 4). The builder's part: both happen in one step,
+  so there is never one without the other; the request ends as "the host proposed another
+  time", which is not a decline and does not count against the customer anywhere; and the
+  customer gets one message and email: "Maria cannot do Friday 6:30 PM. She has kept Saturday
+  5 PM for you until Friday 5 PM. Book it." If he does not want Saturday, he asks again.
 - Q. The length is the one the customer asked for. The price is her usual price, as for any
   kept time.
 - R. It expires 24 hours after she proposes it, or at the last moment it can still be booked by
@@ -163,6 +172,13 @@ Every point here is the founder's and is not reopened.
   minutes left until 14 Dec · Book a time", leading to the host's page. Under the calendar,
   above "Hosts you follow".
 
+**The phone apps (decision 8).**
+
+- Y. The builder reads "everything on the web" as everything a host or a customer can do. The
+  founder's own pages (`/admin`) stay on the website only.
+- Z. The rule says what the apps must have, not when. The website part is built and seen first,
+  and the phone part follows in the same plan, as here.
+
 ## What already exists and needs no building
 
 - The countdown, the server's clock in the browser, and the rule that only the call's own page
@@ -183,6 +199,10 @@ Every point here is the founder's and is not reopened.
   stops new posts, new contributions and monthly charges; what is missing is the hiding.
 - A member's minutes left with a host (`memberBookingView`).
 - Hosts you follow and suggested hosts.
+- In the phone apps: the home screen with its calendar, the Calls place, a host's requests with
+  Accept and Decline, the results screen and "People you have talked to" with the notepad, and
+  a kept time (the host keeps one on her calendar screen, the person books it). Each has its
+  address under `src/app/api/app/` on the very functions the website uses.
 
 ## The parts, in the order they are built
 
@@ -298,35 +318,75 @@ ended, and not as a decline; after 24 hours the proposal cannot be booked, its l
 and the slot is open to others again; an ordinary kept time still has no expiry. The older
 booking check scripts still pass.
 
-### Part 5: the phone apps
+### Part 5: the phone apps, the home screen in order
 
-See the next section. Built last, when the website's page has been seen.
+Needs part 2. No database change, no new address.
+
+- `src/lib/app-door/home.ts` and `types.ts`: whether the next call is urgent (the server's yes
+  or no, never the phone's clock); her own live requests for the calendar; the member-time
+  lines, only where the apps' memberships switch is "on" or "use only"; no calls to rate.
+- `src/lib/app-door/calls.ts`: for a past call, the stars she gave, or that it can be rated.
+- The home screen (`mobile/src/app/(tabs)/index.tsx` and `mobile/src/home/`): the same order;
+  the call card only when urgent; "Waiting for your rating" and the list "Your requests" go.
+- The Calls place (`mobile/src/app/(tabs)/calls.tsx`): each past call shows her stars, or
+  "Rate", which opens the results screen that exists.
+
+**It must prove** (`scripts/app-home-check.ts`, the app's own tests, a walk on both phones):
+the same person gets the same urgent call, requests and calendar on the website and in the app;
+the member line follows the apps' switch; the app's home says nothing about rating, and its
+past calls show her stars and never the other person's.
+
+### Part 6: the phone apps, dated notes and "Propose another time"
+
+Needs parts 3 and 4. No database change. Only new steps on addresses that exist, each on the
+very function the website calls, so a rule can never differ between the two.
+
+- **Dated notes.** Written and removed on the two screens that already have the notepad, the
+  results screen and "People you have talked to", through the two step addresses those screens
+  already save the notepad with (`src/app/api/app/calls/[id]/[step]` and
+  `src/app/api/app/contacts/[key]/[step]` each have `note` today; each gets `dated-note` and
+  `dated-note-remove`), with a small form beside the app's one note box
+  (`mobile/src/requests/note-box.tsx`).
+  The home address sends the notes of the days in view, to their host only; the app's calendar
+  shows "Note: Sam", the text on a tap, and "Remove", as the website does.
+- **Propose another time.** One new step, `propose`, beside `accept` and `decline` in
+  `src/app/api/app/bookings/[id]/[step]`. The button is on the requests the app already lists
+  (`mobile/src/app/requests.tsx` and the home screen), with the day-and-time form the calendar
+  screen already has for a kept time (`mobile/src/app/hosting/calendar.tsx`). The customer
+  needs nothing new: a proposal is a kept time, which the app already announces and books;
+  the sentence about when it expires comes from the server with the others.
+- Her open kept times on the app's calendar (choice H).
+- The phone decides nothing. A day in the past, a note too long, a proposal that touches a
+  call: the server refuses with the website's own sentence and the app shows it. So no rule is
+  copied into the app, and no file the phone bundles has to reach outside its three folders.
+- `plans/45-phone-apps-the-build.md`: one line for the founder's rule (decision 8).
+
+**It must prove** (`scripts/app-home-check.ts` and `scripts/app-booking-check.ts`, extended;
+the app's own tests; `npx expo export`; a walk on both phones): a note written in the app shows
+on the website's calendar and the other way round; nobody but its host is ever sent a note,
+and no notification carries one; a time proposed in the app ends the old request, tells the
+customer, and can be booked in the app with no step by the host; every refusal of parts 3 and
+4 reaches the app as the same sentence; a paused host can do neither; the app still builds.
 
 ## What changes for the phone apps
 
-The apps read the same gathering (`gatherHome`) through `src/lib/app-door/home.ts`, which hands
-over field by field. So nothing new reaches the apps by accident, and parts 1 to 4 do not break
-the apps as they are.
+The founder's rule (decision 8): everything on the web is also in the phone apps, except
+anything about a project, a contribution, a diary or a tip. This plan keeps it with parts 5 and
+6.
 
 - **Projects:** nothing changes. The apps never read or show anything about a project, a diary
-  or a contribution, and that rule stays.
+  or a contribution, and that stays so. The home address still never asks for the diary.
+- **Parts 1 to 4 do not break the apps as they are.** The apps read the same gathering
+  (`gatherHome`) through `src/lib/app-door/home.ts`, which hands over field by field: nothing
+  new reaches a phone until parts 5 and 6 add it, and the fields the apps read today stay.
 - **With no app change** (the server does it): the requests arrive newest first (part 2), and a
-  proposed time is a kept time, so the customer finds it wherever the apps already show one
-  (plan 45, part 15b).
-- **Part 5 changes the apps' home screen** to the same order: the call card only when urgent
-  (the server's yes or no, never the phone's clock); "Waiting for your rating" goes; her own
-  requests and her dated notes on the calendar (notes folded, read only); the member-time line,
-  and only where the apps' memberships switch is "on" or "use only".
-- **The Calls place,** past calls: each shows the stars she gave, or "Rate", which opens the
-  results screen that exists.
-- **Not in the apps now:** writing a dated note and "Propose another time". Both are done on
-  the website.
-
-**Part 5 must prove** (`scripts/app-home-check.ts`, the app's own tests, `npx expo export`, and
-a walk on both phones): the same person gets the same calls, requests, notes and urgent call on
-the website and in the app; a note never reaches anyone but its host; the member line follows
-the apps' switch; what the app is sent holds no word about projects; the app still builds (a
-file the phone bundles from `src/lib/home` must import nothing outside the three folders).
+  proposed time reaches the customer as a kept time (part 4).
+- **Apple and Google:** nothing new to review beyond a new version. A dated note is private
+  text that only its writer sees, and a proposed time is booked and paid like any call.
+- **The phone bundler:** files in `src/lib/home`, `src/lib/app-door` and `src/lib/connection`
+  must import nothing outside those folders. The new plain rules the phone needs (urgent or
+  not) go into `src/lib/home/rules.ts`; everything else stays on the server. `npx expo export`
+  proves it, in parts 5 and 6 and in any earlier part that touches those folders.
 
 ## How it is checked
 
@@ -349,16 +409,11 @@ for the browser try and for you.
   social media, refund issues on the home page.
 - A special price or another length for a proposed time. A reminder on the day of a dated note.
   Editing a dated note.
-- Proposing a time, or writing a dated note, in the phone apps.
 - A customer's kept or proposed times on the customer's own calendar. They are in the message
   and on the host's page, as today.
 - Anything for people who contributed to a project.
 
-## Open question for the founder
+## Open questions for the founder
 
-- **Proposing another time ends that person's request for the old slot (choice P).** Maria
-  proposes Saturday to Ben; Ben's request for Friday is over at once, and if he does not want
-  Saturday he asks again. The other way would keep Ben's Friday request waiting beside the
-  proposal until Maria answers it too. The builder recommends ending it: Maria has already said
-  "not Friday" by proposing, and Ben is never left with two things open for one call. The build
-  goes this way unless you say otherwise.
+None. The one this plan had (does proposing another time end the old request?) was answered on
+1 December 2026: yes (decision 4).
