@@ -11084,6 +11084,12 @@ press copies her page's full address. The scripts that should pass unchanged are
 prove it: `share-link-check`, `journey-check`, `visits-check`, `home-check` and
 `app-home-check`.
 
+**Astra round 1: taken 1.** *1. The check of the copied address accepted any site's name in
+front of her page's path, so a wrong address could have passed.* Taken, in the simplest form:
+the script first presses the button at the top of the same page, whose exact address
+`share-link-check` proves, and the box's button must copy the very same. Only the check script
+changed.
+
 **What cannot be tested automatically.** The look in the phone apps: a customer and a host in
 empty days, in light and dark, and a tap on each button, on the iPhone simulator and the
 Android test phone.
