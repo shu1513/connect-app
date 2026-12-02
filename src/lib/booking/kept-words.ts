@@ -13,6 +13,8 @@ export const KEPT_WORDS = {
     "Keep a time for someone who has been your customer in a call. Nobody else can ask you for that time, and they can book it without waiting for your answer: by keeping it you have already said yes. They pay your usual price. Your weekly hours and your time off do not limit a time you keep.",
   noPeople: "There is nobody you can keep a time for right now. You can keep one for someone who has been your customer in a call, while the two of you can still book with each other.",
   person: "For",
+  /** One person to choose; `lastCall` is the day of their last call, in her calendar's time zone. It tells two people with one name apart. */
+  personLine: (name: string, lastCall: string) => `${name} (last call ${lastCall})`,
   start: (timeZone: string) => `Start (${timeZone.replace(/_/g, " ")})`,
   length: "Length",
   keep: "Keep this time",

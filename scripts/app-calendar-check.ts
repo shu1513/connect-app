@@ -131,7 +131,7 @@ async function main() {
   if (!up || up.status !== 200) throw new Error(`The app is not running at ${BASE}. Start it first.`);
   await db.delete(schema.rateLimit);
   const { CALENDAR_WORDS, CUT_WORDS, cutInvitations, cutMember, cutNeeded, zoneWords } = await import("../src/lib/booking/calendar-words");
-  const { momentIn, inZone } = await import("../src/lib/booking/calendar");
+  const { momentIn, inZone, dayInZone } = await import("../src/lib/booking/calendar");
   const { KEPT_WORDS } = await import("../src/lib/booking/kept-words");
   const { setSwitches, switches } = await import("../src/lib/safety/switches");
   const months = schema.membershipMonths;
@@ -321,7 +321,7 @@ async function main() {
       membersTried = true;
       const membershipOf = async (id: string) => (await db.select().from(schema.memberships).where(eq(schema.memberships.id, id)))[0];
       /** The two have talked: a past call that both joined, written straight into the database as our own record. */
-      async function talked(hostId: string, customer: Person): Promise<void> {
+      async function talked(hostId: string, customer: Person): Promise<Date> {
         const startsAt = new Date(Math.floor((Date.now() - 2 * DAY) / 1000) * 1000);
         const endsAt = new Date(startsAt.getTime() + 15 * MINUTE);
         await db.transaction(async (tx) => {
@@ -335,6 +335,7 @@ async function main() {
             }
           }
         });
+        return startsAt;
       }
       // Maya can be paid (marked so), offers a membership of 2 hours a month, and the founder's switch covers her.
       await db.insert(schema.hostSettings).values({ userId: maya.id, payoutsReady: true }).onConflictDoUpdate({ target: schema.hostSettings.userId, set: { payoutsReady: true } });
@@ -343,8 +344,8 @@ async function main() {
       // Her week: Monday 9 to 10 (4 hours in four weeks), Tuesday 9 to 9:30 (2 hours), and Wednesday 9 to 9:15 (1 hour).
       await db.delete(schema.weeklyHours).where(eq(schema.weeklyHours.hostId, maya.id));
       await db.insert(schema.weeklyHours).values([{ hostId: maya.id, weekday: 1, startMinute: 540, endMinute: 600 }, { hostId: maya.id, weekday: 2, startMinute: 540, endMinute: 570 }, { hostId: maya.id, weekday: 3, startMinute: 540, endMinute: 555 }]);
-      await talked(maya.id, ben);
-      await talked(maya.id, jay);
+      const bensLastCall = await talked(maya.id, ben);
+      const jaysLastCall = await talked(maya.id, jay);
       // Ben is her member, his first month held with a test card. Jay is invited.
       const invitedBen = await J.invite({ hostId: maya.id, customerId: ben.id, now: new Date() });
       const bens = await J.join({ customerId: ben.id, inviteId: invitedBen.inviteId, requestId: randomUUID(), agreed: true, wordingVersion: MEMBERSHIP_WORDING_VERSION, now: new Date() });
@@ -359,8 +360,11 @@ async function main() {
         const dayIn = (days: number) => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Berlin", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(Date.now() + days * DAY));
         const start = `${dayIn(5)}T10:00`;
         const page = (await read(maya)).kept;
-        const bensKey = page.people.find((one) => one.name === ben.name)?.key ?? "";
-        const jaysKey = page.people.find((one) => one.name === jay.name)?.key ?? "";
+        // The day of the last call stands beside each name (plans/75-easier-to-use.md, choice U), so a person is found by how their line begins.
+        const lineOf = (who: Person) => (one: { name: string }) => one.name.startsWith(`${who.name} (last call `);
+        const bensKey = page.people.find(lineOf(ben))?.key ?? "";
+        const jaysKey = page.people.find(lineOf(jay))?.key ?? "";
+        check("beside each name stands the day of their last call, in her calendar's zone (Berlin)", page.people.find(lineOf(ben))?.name === KEPT_WORDS.personLine(ben.name, dayInZone("Europe/Berlin", bensLastCall)) && page.people.find(lineOf(jay))?.name === KEPT_WORDS.personLine(jay.name, dayInZone("Europe/Berlin", jaysLastCall)) && /\(last call [A-Z][a-z]{2} \d{1,2}, \d{4}\)$/.test(page.people[0]?.name ?? ""), page.people.map((one) => one.name).join(" | "));
         check("she is offered the two people who were her customers in a call, each as a choice that is no account id, with the lengths she offers", page.none === null && page.people.length === 2 && bensKey.length > 20 && jaysKey.length > 20 && bensKey !== jaysKey && !bensKey.includes(ben.id) && page.lengths.map((one) => one.value).join(",") === "15,20,25,30,35,40,45,50,55,60" && page.labels.start === KEPT_WORDS.start("Europe/Berlin"));
         const keep = (body: Record<string, unknown>) => post(maya, "kept", body);
         check("a choice she was never sent (a stranger, a made-up one), and a field missing: refused, nothing kept", said(await keep({ person: "not-a-choice", start, length: 30 })) === `refused: ${KEPT_WORDS.notThisPerson}` && said(await keep({ person: bensKey, start })) === `refused: ${CALENDAR_WORDS.needsAll}` && said(await keep({ person: bensKey, start: "soon", length: 30 })) === `refused: ${KEPT_WORDS.noStart}` && (await keptOf()).length === 0);
@@ -370,7 +374,7 @@ async function main() {
         await talked(olga.id, ben);
         const mayasAnswer = await get(maya);
         const olgasAnswer = await get(olga);
-        const olgasKey = (olgasAnswer.json as AppCalendar).kept.people.find((one) => one.name === ben.name)?.key ?? "";
+        const olgasKey = (olgasAnswer.json as AppCalendar).kept.people.find(lineOf(ben))?.key ?? "";
         check("another host is sent her own choice for the same person, and neither host can use the other's", olgasKey.length > 20 && olgasKey !== bensKey && said(await post(olga, "kept", { person: bensKey, start, length: 30 })) === `refused: ${KEPT_WORDS.notThisPerson}` && said(await keep({ person: olgasKey, start, length: 30 })) === `refused: ${KEPT_WORDS.notThisPerson}` && (await keptOf()).length === 0);
         // With her own choice Olga is let past "who": she is then refused for the start she typed. (Maya's own choice is used for real below.)
         check("each can use her own", said(await post(olga, "kept", { person: olgasKey, start: "soon", length: 30 })) === `refused: ${KEPT_WORDS.noStart}`);

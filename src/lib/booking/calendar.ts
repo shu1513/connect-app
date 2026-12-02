@@ -75,7 +75,7 @@ async function applyHoursChange(tx: Tx, userId: string, change: HoursChange): Pr
     const valid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(change.remove);
     const removed = valid ? await tx.delete(schema.weeklyHours).where(and(eq(schema.weeklyHours.id, change.remove), eq(schema.weeklyHours.hostId, userId))).returning({ id: schema.weeklyHours.id }) : [];
     // A stretch that is being changed or moved must still be there: otherwise this would add hours instead of moving them.
-    if (change.add && removed.length === 0) throw new CalendarError("Those hours were changed in the meantime. Please look at your calendar again.");
+    if (change.add && removed.length === 0) throw new CalendarError('Those hours were changed in the meantime. Please look at "Hours and time off" again.');
     if (!valid) return;
   }
   if (change.add) {
@@ -155,7 +155,7 @@ export async function changeWeeklyHours(
     if ((await hostMinutes(tx, userId)) >= before) {
       // Choices for members belong to a cut. If this change no longer makes the week shorter (the stretch was changed or
       // removed meanwhile), nothing is saved, so that nobody is told their choices were kept when they were not looked at.
-      if (choices) throw new CalendarError("These hours were changed in the meantime, so there is nothing to choose for your members any more. Nothing was saved. Please look at your calendar again.");
+      if (choices) throw new CalendarError('These hours were changed in the meantime, so there is nothing to choose for your members any more. Nothing was saved. Please look at "Hours and time off" again.');
       return [];
     }
     const cut = await workOutCut(tx, userId, now);
@@ -313,4 +313,9 @@ export { clockText } from "./calendar-words";
 /** A moment written out in a given time zone, for the host's own lists. */
 export function inZone(timeZone: string, moment: Date): string {
   return new Intl.DateTimeFormat("en-US", { timeZone, weekday: "short", month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" }).format(moment);
+}
+
+/** The day alone, written as `inZone` writes it: "Nov 20, 2026". */
+export function dayInZone(timeZone: string, moment: Date): string {
+  return new Intl.DateTimeFormat("en-US", { timeZone, month: "short", day: "numeric", year: "numeric" }).format(moment);
 }

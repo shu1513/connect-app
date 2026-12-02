@@ -165,6 +165,18 @@ export default async function HostPage(props: PageProps<"/host">) {
     href: step.go ? stepHref[step.key] : undefined,
   }));
   const allDone = steps.every((step) => step.done);
+  const projectsOn = await projectsOnFor(user.id);
+  // The sections of this page that can be jumped to, in the order they stand, each with the name its link has.
+  const jumps = [
+    ["identity", "Who you are"],
+    ["profile", "Profile"],
+    ...(profile ? [["social", "Social accounts"], ["photo", "Photo"]] : []),
+    ["paid", "Getting paid"],
+    ["membership", "Membership"],
+    ...(projectsOn ? [["project", "Project"]] : []),
+    ["cancelling", "Cancelling rule"],
+    ["who-can-ask", "Who can ask"],
+  ];
 
   return (
     <SitePage className="mx-auto w-full max-w-2xl px-4 py-10">
@@ -174,7 +186,7 @@ export default async function HostPage(props: PageProps<"/host">) {
           Requests for calls
         </Link>
         <Link href="/host/calendar" className="ml-4 underline underline-offset-2">
-          Your calendar (hours, time off, call lengths)
+          Hours and time off (and call lengths)
         </Link>
         <Link href="/host/now" className="ml-4 underline underline-offset-2">
           Available now
@@ -183,6 +195,15 @@ export default async function HostPage(props: PageProps<"/host">) {
           Test your connection
         </Link>
       </p>
+      {/* One row of links that jump to this page's sections; only to those that are drawn (plans/75-easier-to-use.md, choice T). */}
+      <nav aria-label="On this page" className="mt-1 flex flex-wrap items-center gap-x-4 text-sm" data-jump-links>
+        <span className="opacity-70">On this page:</span>
+        {jumps.map(([id, words]) => (
+          <Link key={id} href={`#${id}`} className="inline-flex min-h-11 items-center underline underline-offset-2">
+            {words}
+          </Link>
+        ))}
+      </nav>
 
       {notice && (
         <p role="status" className="mt-4 rounded border border-neutral-400 p-3 text-sm">
@@ -228,7 +249,7 @@ export default async function HostPage(props: PageProps<"/host">) {
         </section>
       )}
 
-      <section className="mt-8">
+      <section id="identity" className="mt-8 scroll-mt-4">
         <h2 className="text-lg font-semibold">Confirm who you are</h2>
         {identity.passed ? (
           <p className="mt-2 text-sm text-green-700">Done. Your identity is confirmed.</p>
@@ -664,9 +685,9 @@ export default async function HostPage(props: PageProps<"/host">) {
 
       <MembershipPart hostId={user.id} regularPricePer15Cents={profile?.pricePer15Cents ?? null} payoutsReady={Boolean(settings.payoutsReady) && stripeConfigured()} now={now} />
 
-      <ProjectPart hostId={user.id} />
+      {projectsOn && <ProjectPart hostId={user.id} />}
 
-      <section className="mt-10">
+      <section id="cancelling" className="mt-10 scroll-mt-4">
         <h2 className="text-lg font-semibold">{HOSTING_WORDS.cancelTitle}</h2>
         <p className="mt-2 text-sm opacity-70">{HOSTING_WORDS.cancelIntro}</p>
         <form action={saveCancelRule} className="mt-3 space-y-2">
@@ -682,7 +703,7 @@ export default async function HostPage(props: PageProps<"/host">) {
         </form>
       </section>
 
-      <section className="mt-10">
+      <section id="who-can-ask" className="mt-10 scroll-mt-4">
         <h2 className="text-lg font-semibold">{HOSTING_WORDS.verifiedTitle}</h2>
         <form action={saveVerifiedOnly} className="mt-3 space-y-2">
           <label className="flex items-start gap-2 text-sm">
@@ -704,11 +725,10 @@ export default async function HostPage(props: PageProps<"/host">) {
 
 /**
  * The part "Your project" of Hosting: a short note and the way to the project's own page, where
- * everything about it is done (plans/24, choice 1). Not drawn while projects are not switched on
- * for her (plans/69, choice U).
+ * everything about it is done (plans/24, choice 1). The page draws it, and the link that jumps to
+ * it, only while projects are switched on for her (plans/69, choice U).
  */
 async function ProjectPart({ hostId }: { hostId: string }) {
-  if (!(await projectsOnFor(hostId))) return null;
   const running = await runningProjectOf(hostId);
   const cannotStart = running ? null : await startProblem(hostId);
   return (

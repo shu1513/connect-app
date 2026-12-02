@@ -30,6 +30,7 @@ import {
   saveCalendarChoices,
   type HoursChange,
   momentIn,
+  dayInZone,
   type HoursInput,
   type MemberChoice,
 } from "@/lib/booking/calendar";
@@ -133,7 +134,8 @@ export async function calendarFor(person: Host, position: AppMemberships, now: D
       title: KEPT_WORDS.title,
       words: await keptIntroWords(person.id),
       none: keepFor.length === 0 ? KEPT_WORDS.noPeople : null,
-      people: keepFor.map((one) => ({ key: personKey(person.id, one.userId), name: one.name })),
+      // The name with the day of the last call beside it, as finished words: an app that is already installed shows them as they come.
+      people: keepFor.map((one) => ({ key: personKey(person.id, one.userId), name: KEPT_WORDS.personLine(one.name, dayInZone(zone, one.lastCallAt)) })),
       labels: { person: KEPT_WORDS.person, start: KEPT_WORDS.start(zone), length: KEPT_WORDS.length, keep: KEPT_WORDS.keep, remove: KEPT_WORDS.remove },
       lengths: lengths.map((minutes) => ({ value: minutes, words: lengthWords(minutes) })),
       lengthStart: firstLength(lengths),

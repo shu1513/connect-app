@@ -37,7 +37,7 @@ export default async function CutPage(props: PageProps<"/host/calendar/cut">) {
   const back = (
     <p className="text-sm">
       <Link href="/host/calendar" className="inline-flex min-h-11 items-center underline underline-offset-2">
-        ← Your calendar (nothing is changed)
+        ← Hours and time off (nothing is changed)
       </Link>
     </p>
   );
@@ -57,7 +57,7 @@ export default async function CutPage(props: PageProps<"/host/calendar/cut">) {
   const [removed] = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(change.remove ?? "")
     ? await db.select().from(schema.weeklyHours).where(and(eq(schema.weeklyHours.id, change.remove!), eq(schema.weeklyHours.hostId, user.id)))
     : [];
-  if (!removed) return refused("Those hours are no longer in your calendar. Nothing was changed. Please look at your calendar again.");
+  if (!removed) return refused('Those hours are no longer in your calendar. Nothing was changed. Please look at "Hours and time off" again.');
 
   let cut;
   try {
@@ -67,7 +67,7 @@ export default async function CutPage(props: PageProps<"/host/calendar/cut">) {
     return refused(error.message);
   }
   // Choices for members belong to a cut. A change that does not make the week shorter is saved on the calendar page, with nothing to choose.
-  if (cut.hoursAfter >= (await hostMinutes(db, user.id))) return refused("This change does not make your week shorter, so there is nothing to choose for your members. Nothing was changed. You can make it on your calendar page.");
+  if (cut.hoursAfter >= (await hostMinutes(db, user.id))) return refused('This change does not make your week shorter, so there is nothing to choose for your members. Nothing was changed. You can make it on "Hours and time off".');
 
   // The invitations that would be taken back are named. They are looked up as this host's own, like everything here.
   const invited = cut.invitationsTakenBack.length > 0 ? await db.select({ customerId: schema.memberships.customerId }).from(schema.memberships).where(and(inArray(schema.memberships.id, cut.invitationsTakenBack), eq(schema.memberships.hostId, user.id))) : [];

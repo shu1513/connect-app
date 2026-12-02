@@ -166,7 +166,7 @@ export function gettingStarted(facts: StartFacts): StartStep[] {
     { key: "account", done: facts.proven, text: "Prove one Instagram, TikTok or YouTube account.", ...(has ? { go: "Your social media accounts" } : { note: "You can do this once your profile is sent (step 1)." }) },
     { key: "approval", done: facts.status === "approved", text: "Your page goes live.", note: approvalNote },
     ...(facts.paid ? [{ key: "payouts" as const, done: facts.payoutsReady, text: "Set up payouts, so you can be paid for calls.", go: "Getting paid" }] : []),
-    { key: "calendar", done: facts.hasHours, text: "Set up your calendar: your time zone, the call lengths you offer, and your hours.", go: "Your calendar" },
+    { key: "calendar", done: facts.hasHours, text: "Set up your calendar: your time zone, the call lengths you offer, and your hours.", go: "Hours and time off" },
   ];
 }
 

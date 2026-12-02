@@ -29,6 +29,23 @@ describe("a host's calendar, as the website and the app both say it", () => {
     expect(CALENDAR_WORDS.membersNotYetAdd).toBe("Hours for members only can be added once you can offer a membership. Nothing was added.");
   });
 
+  it('the page of weekly hours is called "Hours and time off", wherever it is named (plans/75-easier-to-use.md, choice S)', () => {
+    expect(CALENDAR_WORDS.title).toBe("Hours and time off");
+    expect(page).toContain('export const metadata: Metadata = { title: "Hours and time off" };');
+    expect(CUT_WORDS.back).toBe("Hours and time off (nothing is changed)");
+    expect(CALENDAR_WORDS.hoursGone).toBe('Those hours could not be changed. Please look at "Hours and time off" again.');
+    expect(CUT_WORDS.notShorter).toBe('This change does not make your week shorter, so there is nothing to choose for your members. Nothing was changed. You can make it on "Hours and time off".');
+    // "Your calendar" as a name is the calendar of calls on the home page, and nothing here.
+    for (const source of [page, cut, ...Object.values(CALENDAR_WORDS), ...Object.values(CUT_WORDS).flat()]) {
+      expect(source).not.toContain("Your calendar (");
+      expect(source).not.toContain("your calendar page");
+      expect(source).not.toContain("look at your calendar again");
+    }
+    // The everyday word stays.
+    expect(CALENDAR_WORDS.choicesSaved).toContain("Your calendar settings were saved.");
+    expect(CALENDAR_WORDS.paused).toContain("your calendar cannot be changed");
+  });
+
   it("hours for several days at once: the days are named, and so is the day that overlaps", () => {
     expect(hoursAddedOn([3], false)).toBe("Those hours were added.");
     expect(hoursAddedOn([3], true)).toBe("Those hours were added, for your members only.");

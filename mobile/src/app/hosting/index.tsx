@@ -129,7 +129,7 @@ export default function HostingScreen() {
           ))}
           {start.steps.some((one) => one.where === "identity") ? <Button label="Confirm who you are" kind="plain" onPress={() => router.push("/identity")} /> : null}
           {start.steps.some((one) => one.where === "payouts") ? <Button label="Getting paid" kind="plain" onPress={() => router.push("/hosting/payouts")} /> : null}
-          {start.steps.some((one) => one.where === "calendar") && profile ? <Button label="Your calendar" kind="plain" onPress={() => router.push("/hosting/calendar")} /> : null}
+          {start.steps.some((one) => one.where === "calendar") && profile ? <Button label="Hours and time off" kind="plain" onPress={() => router.push("/hosting/calendar")} /> : null}
           {start.steps.some((one) => one.where === "accounts") && page.accounts ? <Button label={page.accounts.title} kind="plain" onPress={() => router.push("/hosting/accounts")} /> : null}
         </Card>
       ) : null}
@@ -200,7 +200,7 @@ export default function HostingScreen() {
       ) : null}
 
       {/* The payout account, for every host: also when every step is done (to change the bank details at Stripe). */}
-      {profile ? <Button label="Your calendar: hours and time off" kind="plain" onPress={() => router.push("/hosting/calendar")} /> : null}
+      {profile ? <Button label="Hours and time off" kind="plain" onPress={() => router.push("/hosting/calendar")} /> : null}
       {profile ? <Button label="Getting paid: your payout account" kind="plain" onPress={() => router.push("/hosting/payouts")} /> : null}
       {/* Her earnings, for everyone with a host profile: what is ready, what is not yet, and "Collect earnings". */}
       {profile ? <Button label="Your earnings" kind="plain" onPress={() => router.push("/hosting/earnings")} /> : null}

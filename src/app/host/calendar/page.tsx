@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { TimeZoneSelect } from "@/components/time-zone-select";
-import { calendarOf, clockText, hoursAndTimeOff, inZone, mayKeepMemberHours } from "@/lib/booking/calendar";
+import { calendarOf, clockText, dayInZone, hoursAndTimeOff, inZone, mayKeepMemberHours } from "@/lib/booking/calendar";
 import { hoursLine } from "@/lib/booking/calendar-words";
 import { AFTER_CALL_MINUTES, BREAK_CHOICES_MINUTES, DEFAULT_LENGTHS, firstLength, HORIZON_CHOICES_WEEKS, LENGTH_CHOICES_MINUTES, lengthWords, NOTICE_CHOICES_HOURS, readLengths } from "@/lib/booking/rules";
 import { ownBookingsTakingTime } from "@/lib/booking/bookings";
@@ -13,7 +13,7 @@ import { timeZones } from "@/lib/time-zones";
 import { addHours, addOff, editHours, keepTimeAction, removeHours, removeKeptAction, removeOff, saveChoices } from "./actions";
 import { SitePage } from "@/components/site-page";
 
-export const metadata: Metadata = { title: "Your calendar" };
+export const metadata: Metadata = { title: "Hours and time off" };
 
 const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 
@@ -44,7 +44,7 @@ export default async function HostCalendarPage(props: PageProps<"/host/calendar"
           ← Hosting
         </Link>
       </p>
-      <h1 className="mt-4 text-2xl font-semibold">Your calendar</h1>
+      <h1 className="mt-4 text-2xl font-semibold">Hours and time off</h1>
       <p className="mt-2 text-sm opacity-70">
         People can ask you for a call in the hours you set here. Several people may ask for the same time, and you choose
         who you take.
@@ -223,12 +223,14 @@ export default async function HostCalendarPage(props: PageProps<"/host/calendar"
           <p className="mt-3 text-sm">{KEPT_WORDS.noPeople}</p>
         ) : (
           <form action={keepTimeAction} className="mt-4 flex flex-wrap items-end gap-2 text-sm">
-            <label>
+            {/* Never wider than the screen: a long name with its date would push the list past the edge of a phone. */}
+            <label className="max-w-full">
               {KEPT_WORDS.person}
-              <select name="person" required className={`${field} block`}>
+              <select name="person" required className={`${field} block max-w-full`}>
                 {keepFor.map((person) => (
+                  // The date of the last call stands beside the name, so two people with one name can be told apart (plans/75-easier-to-use.md, choice U). Who is chosen is the value, never the words.
                   <option key={person.userId} value={person.userId}>
-                    {person.name}
+                    {KEPT_WORDS.personLine(person.name, dayInZone(calendar.timeZone, person.lastCallAt))}
                   </option>
                 ))}
               </select>
