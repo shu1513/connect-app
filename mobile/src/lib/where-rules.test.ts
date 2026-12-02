@@ -31,6 +31,8 @@ describe("the '18 and terms' step, and finding a time zone", () => {
     const agreements = [{ name: "terms-of-service", title: "Terms of Service", version: "2026-11-20", href: "/terms?version=2026-11-20" }];
     expect(isWelcome({ done: false, returning: false, agreements, coming: [], timeZone: null, timeZones: accepted })).toBe(true);
     expect(isWelcome({ done: true, returning: true, agreements: [], coming: [], timeZone: "UTC", timeZones: [] })).toBe(true);
+    // The screen no longer reads the time zone or the list of zones, so an answer without them is still a whole answer.
+    expect(isWelcome({ done: false, returning: false, agreements, coming: [] })).toBe(true);
     // A version that is announced and not yet in effect: its fixed sentence and its link, or the step is not shown.
     const coming = { name: "payment-terms", title: "Payment Terms", version: "2026-12-10", from: "2027-01-12", accepted: true, words: "From 12 January 2027 a new version of the Payment Terms applies. You will be asked to accept it then.", link: "Read it", href: "/payment-terms?version=2026-12-10" };
     expect(isWelcome({ done: false, returning: false, agreements, coming: [coming], timeZone: null, timeZones: accepted })).toBe(true);

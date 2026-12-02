@@ -11071,3 +11071,11 @@ an error, the welcome form breaks as it loads and cannot be sent, also for someo
 saved zone and only came to accept new terms.* Taken: the hidden field catches the error and
 sends nothing, as the phone app's helper already does. Rerun after: lint, typecheck and the
 unit tests of the website.
+
+**Review in CodeRabbit's place: taken 2, not taken 0** (CodeRabbit declined pull request 208;
+a fresh Fable review stood in, read the code only, and found nothing wrong). *1. The app still
+refused the server's answer for this step unless it carried the saved time zone and the list
+of zones, which the screen no longer reads. If the server ever stops sending them, the step
+would say "cannot reach Connect".* Taken: the app no longer asks for the two. *2. A comment
+and a test title said "every part the screen reads", which was no longer true.* Taken: true
+again with point 1. Rerun after: the apps' typecheck, lint and tests.

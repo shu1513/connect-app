@@ -27,8 +27,6 @@ export function isWelcome(data: unknown): data is AppWelcome {
   if (data === null || typeof data !== "object" || Array.isArray(data)) return false;
   const step = data as Record<string, unknown>;
   if (typeof step.done !== "boolean" || typeof step.returning !== "boolean") return false;
-  if (step.timeZone !== null && typeof step.timeZone !== "string") return false;
-  if (!Array.isArray(step.timeZones) || !step.timeZones.every((zone) => typeof zone === "string")) return false;
   // The versions that are announced and not yet in effect: each with its sentence and its link, or none at all.
   if (!Array.isArray(step.coming) || !step.coming.every(isComing)) return false;
   // The documents the step accepts, each with the version shown: without them the step could not say what was agreed to.
