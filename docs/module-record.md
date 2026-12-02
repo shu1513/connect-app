@@ -11168,3 +11168,70 @@ wrapper in the front page's class name from removing the font.* Taken. *5. A com
 apps' theme called 16 "the website's own", though most website pages keep 14.* Taken: the
 words are gone. Rerun after: lint and typecheck of the website; typecheck, lint and tests of
 the apps.
+
+## The calendar's hours in a window (plan 75, part 8, 2 December 2026)
+
+A follow-up the founder asked for after looking at the home page's calendar on the website:
+it was so long that they had to scroll the page, and they asked what the red line was. Every
+hour is 60 pixels tall and the calendar grows to hold every call of the week, so one call at
+night made it up to 24 hours tall, about two laptop screens. The founder decided: "Yes build
+it. we can remove the red line for now." (The word "Check" on the blocks is only the test
+customers' first name; nothing changed there.)
+
+- **The hours stand in a window** on the website: 480 pixels tall, which is eight hours. It
+  scrolls inside itself; the day names and the thin row of notes stay above it.
+- **Where it opens.** While today is in view, one hour before now. In other weeks at the first
+  call, or at the earliest thing drawn when there is no call.
+- **A pressed call** that is partly or wholly outside the window is brought into it; then its
+  row under the calendar is brought into view, as in part 4.
+- **The red line for "now" is gone**, on the website and in the apps (plan 43, decision 11,
+  is no longer drawn). No "Now" label replaces it.
+- **A block's words are at the top of the block** on the website, not in its middle.
+- **A call that began the day before says when it began** ("11:30 Ben"), not "… Ben". Website
+  and apps.
+
+The List view, the empty week (plan 76 will change it) and everything else are as they were.
+The apps do not have the window: that waits for a try on a real phone.
+
+**What was decided.** The six points are the founder's. Four smaller ones are the builder's.
+(1) "The first call" of a week is the earliest by the clock, so the calls later in the day
+are in sight under it. (2) The window opens once for the days in view: the page's own reading
+of the server never moves what she scrolled to, and neither does "Today" pressed in this
+week; another week, or coming back from the List view, opens it anew. (3) 4 pixels of room
+inside the window's edges, so the frame around a pressed block is not cut. (4) The website
+has the window at phone width too.
+
+**Where.** `src/components/calls-calendar.tsx` (the window, `HoursWindow`; where it opens;
+`intoWindow` for a pressed block; no line; the words; the start time);
+`mobile/src/home/calendar.tsx` (no line, the start time); `mobile/src/lib/home-rules.ts`
+(`calendarView` no longer returns `nowMinute`, which only the line used) with its test taken
+out of `home-rules.test.ts`; `plans/75-easier-to-use.md` (a "Part 8" section).
+`src/lib/home/calendar.ts` did not change, and nothing else in `src/lib`: nothing the server
+sends the apps changed. No database change, and nothing for the lawyer.
+
+**Different from the plan.** Nothing was left out. The day names and the hours are two boxes
+that keep the same room for a scroll bar (`scrollbar-gutter`), so each name stands over its
+day. A Safari older than 18.2 that always shows scroll bars does not know that rule: there
+the names can stand a few pixels beside their days.
+
+**How it was checked.** `scripts/home-browser-check.ts`, extended (a new section 8, eleven
+checks): the window is 480 pixels tall with taller hours inside; in this week it opens an
+hour before now; it scrolls from the first hour drawn to the last while the day names stay
+where they are, outside it, each exactly over its day (0 pixels off); nothing red is drawn in
+today's week; in a week with calls at 1:00 PM and 10:00 PM the hours are 9 AM to 11 PM and
+the window opens with the 1:00 PM call at its upper edge; that call's words begin at the top
+of its block; the 10:00 PM call is outside the window and, pressed, is brought into it, with
+its row in sight; her own request's words are at the top too; a call from 11:30 PM to
+12:30 AM says "11:30 Ben" in the part after midnight, at 390 pixels and in the week view.
+
+All of it ran on the private database `influencer_app_p75`, with the website on port 3330.
+Passed: `home-browser-check` (45 checks), `home-check`, lint, the type check and the unit
+tests of the website (1746) and of the apps (367), the apps' type check, and
+`npx expo export` for both phones. Not run: `app-home-check` (nothing the server sends
+changed) and `dated-notes-check` (its notes row is pressed in section 7 of
+`home-browser-check`).
+
+**What cannot be tested automatically.** Whether eight hours is the right height and whether
+scrolling inside the calendar feels right, which needs the founder's eyes in a browser; and
+in the apps, on the two phones, that the red line is gone and that a call across midnight
+says when it began.

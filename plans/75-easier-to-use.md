@@ -303,7 +303,8 @@ many is the builder's choice.
 ## The parts, in the order they are built
 
 Seven parts in eight pull requests (Part 5 is two: 5a and 5b). They are built one after
-another, so two parts that touch the same file never clash.
+another, so two parts that touch the same file never clash. Part 8 is a small follow-up the
+founder asked for on 2 December 2026, after looking at the finished calendar.
 
 ### Part 1: a host's page on a phone
 
@@ -720,6 +721,82 @@ Fixes points 3.7 and 5.7, as the founder decided (answer 3). The search bar stay
 - `scripts/app-hosts-check.ts`, extended, and a walk on both phones: the list is there while
   the box is empty; one letter still answers "too little" with no hosts, as that script
   expects today; a typed search answers exactly what it answers today.
+
+### Part 8: the calendar's hours in a window (a follow-up, 2 December 2026)
+
+Not from the walk. The founder looked at the home page's calendar on the website and said
+three things: it is so long that they have to scroll the page; what is the word "Check" on the
+blocks; and what is the red line.
+
+**What was found.** Every hour is drawn 60 pixels tall. The calendar draws 9 AM to 6 PM and
+grows to hold every call of the week. So if Mia has one call at 11 PM on Wednesday, the whole
+week is drawn from 9 AM to midnight, and with one more call early in the morning it is all 24
+hours: about two laptop screens. "Check" is only the first name of the test customers; nothing
+to change. The red line marked "now" in today's column (plan 43, decision 11).
+
+**The founder's decisions (2 December 2026):** "Yes build it. we can remove the red line for
+now."
+
+**What was built**
+
+```
+        Sun 29   Mon 30   Tue 1   Wed 2  ...     (the day names stay here)
+       +------------------------------------+
+ 1 PM  |          1:00 Ben                  |  ^
+ 2 PM  |                                    |  |  about eight hours in sight;
+ 3 PM  |                   3:30 Sam         |  |  the hours scroll inside
+  ...  |                                    |  v  this window
+       +------------------------------------+
+```
+
+1. **Website: the hours stand in a window.** The window is 480 pixels tall, which is eight
+   hours, and scrolls inside itself. The row of day names, and the thin row of notes, stay
+   above it. The page is no longer made longer by a call at night.
+2. **Where the window opens.** While today is in view: one hour before now. In other weeks:
+   at the first call. If the days hold no call, at the earliest thing drawn (a request, a kept
+   time). The window never goes past the first or the last hour drawn.
+3. **A pressed call is still brought into view** (Part 4). If the pressed block is partly or
+   wholly outside the window, the window moves to it first; then the page moves to the row
+   under the calendar, as before.
+4. **The red line is gone**, on the website and in the apps, with everything that only existed
+   to draw it. There is no "Now" label in its place.
+5. **Website: a block's words are at the top of the block**, not in its middle.
+6. **A call that began the day before says when it began.** Mia's call from 11:30 PM to
+   12:30 AM has a part in each day. The part after midnight said "… Ben"; it now says
+   "11:30 Ben", as the first part does. Website and apps.
+
+The List view and everything else are as they were. The apps do not get the window: that waits
+for a try on a real phone. The empty week is not touched: plan 76 will change it.
+
+**The builder's choices (the founder can change any of them)**
+
+- "The first call" of a week is the earliest by the clock: with a call on Monday at 3 PM and
+  one on Wednesday at 8 AM, the window opens at 8 AM, so both are in sight.
+- The window opens once for the days in view. It does not move again when the page reads the
+  server by itself, so what she scrolled to stays; a press on "Today" in this week leaves it
+  too. Moving to another week, or coming back from the List view, opens it anew.
+- There are 4 pixels of room inside the window's edges, so the frame around a pressed block is
+  never cut.
+- The website has the window at phone width too (three days across).
+
+**What changes, and where**
+
+- `src/components/calls-calendar.tsx`: all of the above for the website.
+  `src/lib/home/calendar.ts` did not need a change.
+- `mobile/src/home/calendar.tsx`: no red line; the real start time.
+  `mobile/src/lib/home-rules.ts`: `calendarView` no longer works out where "now" is.
+
+**What the check covers**
+
+- `scripts/home-browser-check.ts`, extended: the window is about eight hours tall and scrolls
+  from the first hour drawn to the last while the day names stay where they are, each exactly
+  over its day; in this week it opens an hour before now; in another week it opens at the
+  first call; a call outside the window, pressed, is brought into it and its row into sight;
+  nothing red is drawn in today's week; a call's words and her own request's words are at the
+  top of their blocks; the part after midnight says "11:30 Ben", at phone width and in the
+  week view.
+- The apps' own tests; and a walk on both phones: no red line, and the start time on a call
+  that crosses midnight.
 
 ## How it is checked
 
