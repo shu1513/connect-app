@@ -1,14 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { OwnTimeZone } from "@/components/own-time-zone";
 import { SignOutButton } from "@/components/sign-out-button";
-import { TimeZoneSelect } from "@/components/time-zone-select";
 import { shownValue } from "@/legal/accept";
 import { comingAtSignUp } from "@/legal/notices";
 import { agreementsToAccept } from "@/legal/versions";
 import { safeNext } from "@/lib/safe-next";
 import { getSignedIn } from "@/lib/session";
-import { timeZones } from "@/lib/time-zones";
 import { finishSignUp } from "./actions";
 import { acceptedBefore, WELCOME_PROBLEMS } from "@/lib/welcome";
 import { SitePage } from "@/components/site-page";
@@ -19,9 +18,12 @@ import { switches } from "@/lib/safety/switches";
 export const metadata: Metadata = { title: "One last step" };
 
 /**
- * The last step of signing up: 18 or older, the time zone, and, by pressing the button, the three
- * general documents (plans/46-agreements-live.md, decision 4). The link in the confirmation email
- * lands here too. A person sees it again when one of those documents has a new version in effect.
+ * The last step of signing up: 18 or older, and, by pressing the button, the three general
+ * documents (plans/46-agreements-live.md, decision 4). The link in the confirmation email lands
+ * here too. A person sees it again when one of those documents has a new version in effect.
+ *
+ * Nobody is asked for a time zone here. The browser's own zone is sent along, unseen, and it can
+ * be changed later under "Your account".
  *
  * The sentence that names the documents sits right beside the button, and each name leads to the
  * exact version the button accepts. That is what makes pressing it an acceptance; it must never
@@ -73,23 +75,15 @@ export default async function WelcomePage(props: PageProps<"/welcome">) {
           {WELCOME_PROBLEMS.changed}
         </p>
       )}
-      {problem === "zone" && (
-        <p role="alert" className="mt-4 text-sm text-red-600">
-          {WELCOME_PROBLEMS.zone}
-        </p>
-      )}
 
       <form action={finishSignUp} className="mt-6 space-y-4">
         <input type="hidden" name="next" value={next} />
         {/* What this page showed. The server refuses the step when these are no longer the versions in effect. */}
         <input type="hidden" name="shown" value={shownValue(agreements)} />
+        <OwnTimeZone />
         <label className="flex items-start gap-2 text-sm">
           <input type="checkbox" name="adult" required className="mt-1" />
           <span>I am 18 or older.</span>
-        </label>
-        <label className="block text-sm">
-          Your time zone (used for the times in your emails)
-          <TimeZoneSelect zones={timeZones()} saved={person.timeZone} />
         </label>
         {coming.map((one) => (
           <p key={`${one.name}@${one.version}`} className="rounded border border-neutral-400 p-3 text-sm" data-agreement-coming={`${one.name}@${one.version}`}>

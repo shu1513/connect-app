@@ -10,8 +10,9 @@ import { finishSigningUp } from "@/lib/welcome";
  * The last step of signing up, and the step a person sees again when the general documents have a
  * new version (plans/46-agreements-live.md, decisions 4 to 6). The tick says "18 or older"; pressing
  * the button accepts the Terms of Service, the Payment Terms and the Community Rules in the
- * versions the page showed, which the form carries. Written by the server only, by the one
- * function the phone app uses too (src/lib/welcome.ts).
+ * versions the page showed, which the form carries. The form also carries the browser's own time
+ * zone, unseen; a missing or unknown one is no reason to refuse. Written by the server only, by
+ * the one function the phone app uses too (src/lib/welcome.ts).
  */
 export async function finishSignUp(formData: FormData) {
   // Where the person was heading before this step (a booking page, usually). Only a path on this site.
@@ -27,6 +28,6 @@ export async function finishSignUp(formData: FormData) {
   });
   if (result === "gone") redirect("/login");
   // "changed": the documents have a new version since the page was opened (or the form named none). The step is shown again, with the versions due now.
-  if (result === "boxes" || result === "zone" || result === "changed") redirect(`/welcome?problem=${result}${carried && `&${carried}`}`);
+  if (result === "boxes" || result === "changed") redirect(`/welcome?problem=${result}${carried && `&${carried}`}`);
   redirect(next);
 }

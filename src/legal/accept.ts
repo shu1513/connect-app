@@ -11,6 +11,7 @@ import { and, eq } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { agreementsToAccept, currentVersion, DOCUMENTS, generalStamp, GENERAL_DOCUMENTS, isDocumentName, versionHref, type AgreementToAccept, type DocumentName, type Occasion } from "./versions";
 import { queueNoticesFor } from "./notices";
+import { zoneAtSignUp } from "@/lib/time-zones";
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
@@ -58,7 +59,9 @@ async function writeLines(tx: Tx, userId: string, documents: { name: DocumentNam
 /**
  * Finishing sign-up, or accepting a new version of the general documents: the tick for "18 or
  * older", the three documents in the versions shown, and the person's time zone, in one database
- * step with one moment. Everything is judged with the person's own line locked:
+ * step with one moment. The time zone is the one the browser or the phone sent as its own; it is
+ * saved only for someone who has none yet, and only if it is one we accept (`zoneAtSignUp`).
+ * Everything is judged with the person's own line locked:
  *
  *   "gone"     the account is closed, or its email address is not confirmed: nothing is written;
  *   "already"  the person holds the versions in effect (another request did the step a moment ago):
@@ -82,7 +85,7 @@ export async function acceptGeneralAgreements(input: { userId: string; shown: Sh
     await tx
       .update(schema.user)
       // The day they first said "18 or older" stays; it is said again with every acceptance, and the first one is the proof.
-      .set({ adultConfirmedAt: person.adultConfirmedAt ?? now, termsAcceptedAt: now, termsVersion: generalStamp(now), timeZone: input.timeZone, updatedAt: now })
+      .set({ adultConfirmedAt: person.adultConfirmedAt ?? now, termsAcceptedAt: now, termsVersion: generalStamp(now), timeZone: zoneAtSignUp(person.timeZone, input.timeZone), updatedAt: now })
       .where(eq(schema.user.id, userId));
     // A version that is coming: this person is written to about it here, in the same step, like everyone who was there before.
     await queueNoticesFor(tx, userId, "everyone", now);

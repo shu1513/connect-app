@@ -123,7 +123,7 @@ export type AppWelcome = {
   coming: AppComingAgreement[];
   /** Her saved time zone, if she has one. */
   timeZone: string | null;
-  /** Every time zone name the server accepts. The app offers the phone's own if it is among them. */
+  /** Every time zone name the server accepts. Only older copies of the app read it: they showed a list to choose from. Today's app sends the phone's own zone and asks nothing. */
   timeZones: string[];
 };
 
