@@ -1235,9 +1235,9 @@ export async function endWaitingRequestsOf(userId: string, roles: { asHost: bool
 }
 
 /** Requests the host did not answer in time end by themselves. */
-export async function endUnanswered(now: Date): Promise<number> {
+export async function endUnanswered(now: Date, /** For the check scripts: only this host's requests. */ onlyHostId?: string): Promise<number> {
   const overdue = sql`${schema.bookings.respondBy} <= ${now.toISOString()}::timestamptz`;
-  const hosts = await db.selectDistinct({ hostId: schema.bookings.hostId }).from(schema.bookings).where(and(eq(schema.bookings.stage, "waiting"), overdue));
+  const hosts = await db.selectDistinct({ hostId: schema.bookings.hostId }).from(schema.bookings).where(and(eq(schema.bookings.stage, "waiting"), overdue, onlyHostId ? eq(schema.bookings.hostId, onlyHostId) : undefined));
   let ended = 0;
   // One host at a time, holding that host's calendar lock, so this never crosses paths with the host accepting.
   for (const { hostId } of hosts) {

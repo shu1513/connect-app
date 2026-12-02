@@ -8993,7 +8993,7 @@ card and the email job both ask it (the job says the same to the database).
 
 **The home page** (`src/app/page.tsx`), from top to bottom: the greeting and the hosting
 shortcuts; the card of the next call, only while that call is urgent ("Your call starts soon",
-and "Your call has started" once its start has passed); "Requests for you"; the calendar; "Your
+and "It is time for your call" once its booked start has passed); "Requests for you"; the calendar; "Your
 member time"; hosts you follow; news (only where projects are on); suggested hosts. Gone: the
 card that was always there, "Waiting for your rating" and the list "Your requests". Someone with
 no call coming, no request either way and nobody followed still gets the welcome line and the
@@ -9118,3 +9118,35 @@ request while kept, and after its removal), `app-home-check` 94 and `app-booking
 (both from throwaway copies that accept the private database's name; the second checks the
 phone's kept-time words, which now come from the shared place). The phone app's lint, type
 check and tests (347), and `npx expo export` for iPhone and Android.
+
+**Astra's second review of the build (1 December 2026): "ready with changes", four points.**
+Each was read against the code again.
+
+*Taken:*
+
+- *"Your call has started" claimed more than the page knows.* The heading changed at the booked
+  start, also when nobody had joined or the call was not paid. The countdown below already
+  takes care to say only "The booked start was 5 minutes ago". The heading now says "It is time
+  for your call", and leaves the room and the payment to the countdown. ("Your call starts
+  soon" before the start is the founder's picture and stays.)
+- *The check's expiry step ended overdue requests of every host in the database.* On the shared
+  test database that could reach into another session's run. `endUnanswered` takes a host's id
+  as a second argument, for check scripts, as `endInstantRequestsOfAbsentHosts` beside it
+  already does; `home-check` hands in its own host.
+- *The browser check would fail on a correct calendar late on a Saturday,* when a request two
+  and a half hours ahead falls into the next week. Each look now opens the week of the very
+  thing it is about, by its day in the browser's time zone, and no check counts on two things
+  being in one week (only on the far request being in another).
+
+*Not taken, with the reason:*
+
+- *Leave a request off the calendar once its 30 minutes at the card step are over, before the
+  clean-up has run.* The helper ends such a request in every round, as its first job, so the
+  gap is a few seconds; inside it the request's own page already refuses the card. One more
+  look at the clock on the home page for those seconds is not worth its lines.
+
+**Checked after the second round** (private database, port 3269): type check, lint, unit tests
+(1,590). `home-browser-check` 12 of 12, `home-check` 172 of 172, and `app-notices-check` 91
+(from a throwaway copy; it runs the expiry step through the helper's round). Not run:
+`now-check`, the one other script that calls the expiry step, which needs the seeded test host
+with Stripe payouts; its call is unchanged (the new argument is left out there).

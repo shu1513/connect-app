@@ -24,6 +24,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { and, desc, eq, inArray, like, or } from "drizzle-orm";
+import { dayOf } from "../src/lib/home/rules";
 import { TERMS_VERSION } from "../src/lib/terms";
 import { requireLocalDatabase } from "./local-only";
 
@@ -33,6 +34,8 @@ const RUN = randomUUID().slice(0, 8);
 const MINUTE = 60_000;
 const DAY = 24 * 60 * MINUTE;
 const PORT = 9300 + Math.floor(Math.random() * 600);
+/** The time zone the hidden Chrome is given. */
+const ZONE = "America/New_York";
 
 let failures = 0;
 function check(label: string, ok: boolean, detail = "") {
@@ -165,15 +168,19 @@ async function main() {
     };
     await chromeDo("Page.enable");
     await chromeDo("Network.enable");
-    await chromeDo("Emulation.setTimezoneOverride", { timezoneId: "America/New_York" });
+    await chromeDo("Emulation.setTimezoneOverride", { timezoneId: ZONE });
     for (const [name, value] of maria.jar) await chromeDo("Network.setCookie", { name, value, url: BASE });
+    // Each look opens the week of the very thing it is about, by its day in the browser's time zone. With "today's
+    // week" a call or a request a few hours ahead falls into the next week late on a Saturday, and a correct calendar
+    // would fail. So no check counts on two things being in one week, except the far request being in another.
+    const weekOf = (row: { startsAt: Date }) => `/?day=${dayOf(row.startsAt, ZONE)}`;
     const own = (id: string) => `[data-calendar-own="${id}"]`;
     const details = (callId: string) => `[data-customer-details="${callId}"]`;
 
     // ----------------------------------------------------------------------
     console.log("\n1. A wide window: her own requests in the calendar");
-    await open(1280);
-    check("the calendar is drawn, seven days wide, with a block for each of her two calls", (await inPage<string>("document.querySelector('[data-calendar-columns]').getAttribute('data-calendar-columns')")) === "7" && (await count(`[data-calendar-call="${urgent.id}"]`)) >= 1 && (await count(`[data-calendar-call="${later.id}"]`)) >= 1);
+    await open(1280, weekOf(ownSoon));
+    check("the calendar is drawn, seven days wide", (await inPage<string>("document.querySelector('[data-calendar-columns]').getAttribute('data-calendar-columns')")) === "7");
     check('her own request is a dashed block that says "Asked: Carla"', plain(await htmlOf(own(ownSoon.id))) === "Asked: Carla" && (await inPage<string>(`getComputedStyle(document.querySelector('${own(ownSoon.id)}')).borderTopStyle`)) === "dashed", plain(await htmlOf(own(ownSoon.id))));
     await tap(own(ownSoon.id));
     const chosen = await htmlOf("[data-calendar-chosen]");
@@ -182,30 +189,33 @@ async function main() {
     check("her request on a day that is not in view is named in a line under the calendar, with its link; the one in view is not in that line", plain(elsewhere).startsWith("Your requests on other days:") && elsewhere.includes(`href="/bookings/${ownFar.id}"`) && !elsewhere.includes(ownSoon.id) && (await count(own(ownFar.id))) === 0, plain(elsewhere).slice(0, 120));
     await tapView("List");
     const list = await htmlOf("[data-calendar-list]");
-    check("the List view holds her request with its link, beside her calls, and the line for other days is still there", list.includes(`data-own-ask="${ownSoon.id}"`) && list.includes(`href="/bookings/${ownSoon.id}"`) && list.includes(`data-call="${later.id}"`) && (await htmlOf("[data-own-asks-elsewhere]")).includes(`href="/bookings/${ownFar.id}"`));
+    check("the List view holds her request with its link, and the line for other days is still there", list.includes(`data-own-ask="${ownSoon.id}"`) && list.includes(`href="/bookings/${ownSoon.id}"`) && (await htmlOf("[data-own-asks-elsewhere]")).includes(`href="/bookings/${ownFar.id}"`));
 
     // ----------------------------------------------------------------------
     console.log("\n2. The urgent call's customer details: once on the page, whichever view is open");
+    await open(1280, weekOf(urgent));
     check("the card of the urgent call is there, with the customer's words", (await count(`[data-next-call="${urgent.id}"] ${details(urgent.id)}`)) === 1 && plain(await htmlOf(`[data-next-call="${urgent.id}"]`)).includes(`Urgent words ${RUN}`));
-    check("in the List view its row is there without them, while the other call's row has its own", (await count(`[data-calendar-list] [data-call="${urgent.id}"]`)) === 1 && (await count(details(urgent.id))) === 1 && (await count(`[data-calendar-list] ${details(later.id)}`)) === 1, `${await count(details(urgent.id))} on the page`);
-    await tapView("Calendar");
     await tap(`[data-calendar-call="${urgent.id}"]`);
-    check("tapped in the calendar, its row appears under it, again without them", (await count(`[data-calendar-chosen] [data-call="${urgent.id}"]`)) === 1 && (await count(details(urgent.id))) === 1, `${await count(details(urgent.id))} on the page`);
+    check("tapped in the calendar, its row appears under it without them", (await count(`[data-calendar-chosen] [data-call="${urgent.id}"]`)) === 1 && (await count(details(urgent.id))) === 1, `${await count(details(urgent.id))} on the page`);
+    await tapView("List");
+    check("in the List view its row is there, again without them", (await count(`[data-calendar-list] [data-call="${urgent.id}"]`)) === 1 && (await count(details(urgent.id))) === 1, `${await count(details(urgent.id))} on the page`);
+    await open(1280, weekOf(later));
     await tap(`[data-calendar-call="${later.id}"]`);
-    check("the other call's row, tapped, has its customer's words", plain(await htmlOf("[data-calendar-chosen]")).includes(`Later words ${RUN}`));
+    check("the other call's row, tapped, has its own customer's words: only the call of the card goes without", (await count(`[data-calendar-chosen] ${details(later.id)}`)) === 1 && plain(await htmlOf("[data-calendar-chosen]")).includes(`Later words ${RUN}`));
 
     // ----------------------------------------------------------------------
     console.log("\n3. Another week, and a phone-sized window");
-    await open(1280, `/?day=${ownFar.startsAt.toISOString().slice(0, 10)}`);
+    await open(1280, weekOf(ownFar));
     check("moved to the far request's week, that one is the block and the near one is named in the line", (await count(own(ownFar.id))) >= 1 && (await count(own(ownSoon.id))) === 0 && (await htmlOf("[data-own-asks-elsewhere]")).includes(`href="/bookings/${ownSoon.id}"`));
-    await open(390);
+    // Three days are the day asked for and the two after it: her request's own day is always the first of them.
+    await open(390, weekOf(ownSoon));
     check("phone-sized: three days, her request's block is there, and nothing is wider than the screen", (await inPage<string>("document.querySelector('[data-calendar-columns]').getAttribute('data-calendar-columns')")) === "3" && (await count(own(ownSoon.id))) >= 1 && (await inPage<boolean>("document.documentElement.scrollWidth <= window.innerWidth + 1")));
 
     // ----------------------------------------------------------------------
     console.log("\n4. With no urgent call there is no card, and the next call's row keeps the details");
     await db.delete(schema.bookings).where(eq(schema.bookings.callId, urgent.id));
     await db.delete(schema.calls).where(eq(schema.calls.id, urgent.id));
-    await open(1280);
+    await open(1280, weekOf(later));
     await tap(`[data-calendar-call="${later.id}"]`);
     check("no card; the next call's row, tapped, has its customer's words", (await count("[data-next-call]")) === 0 && (await count(`[data-calendar-chosen] ${details(later.id)}`)) === 1 && plain(await htmlOf("[data-calendar-chosen]")).includes(`Later words ${RUN}`));
     socket.close();

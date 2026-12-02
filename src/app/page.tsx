@@ -169,7 +169,8 @@ export default async function HomePage(props: PageProps<"/">) {
 
       {card && (
         <section className={`${roomState(card.call, drawn) === "open" ? warm.available : warm.card} mt-6`} data-next-call={card.call.id}>
-          <h2 className="text-sm font-bold text-[#9a3412]">{card.call.startsAt.getTime() > drawn.getTime() ? "Your call starts soon" : "Your call has started"}</h2>
+          {/* From the booked start on, the heading says only that the time has come: who has joined, whether the room is open and whether the call is paid is the countdown's to say. */}
+          <h2 className="text-sm font-bold text-[#9a3412]">{card.call.startsAt.getTime() > drawn.getTime() ? "Your call starts soon" : "It is time for your call"}</h2>
           <div className="mt-3 flex items-center gap-3">
             <HostPhoto photoId={card.listed.photoId} name={card.listed.name} />
             <div className="min-w-0">

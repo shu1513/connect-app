@@ -242,7 +242,7 @@ async function main() {
       check("and does not offer to enter yet", atFifteen.html.includes('data-enter="not-open"') && !atFifteen.words.includes("Enter the room") && atFifteen.words.includes("The room opens 5 minutes before the start."));
       await moveTo(near.id, -5);
       const during = await page("/", cust.jar);
-      check("during the call the card stays, with the way in, and says that the call has started", during.html.includes(`data-next-call="${near.id}"`) && during.words.includes("Your call has started") && during.html.includes('data-countdown="open"') && during.html.includes('data-enter="open"'));
+      check("during the call the card stays, with the way in; its heading says that it is time, not that anyone has joined", during.html.includes(`data-next-call="${near.id}"`) && during.words.includes("It is time for your call") && !during.words.includes("has started") && during.words.includes("The booked start was") && during.html.includes('data-countdown="open"') && during.html.includes('data-enter="open"'));
       await moveTo(near.id, -31);
       check("after its booked end the card is gone", !(await page("/", cust.jar)).html.includes("data-next-call"));
       await remove(near.id);
@@ -971,7 +971,7 @@ async function main() {
         // passed, which runs just before this one in every round (`runBookingJobs`). Nothing is set by hand but the deadline.
         await decline({ bookingId: declined.id, hostId: answers.id, now: new Date() });
         await db.update(schema.bookings).set({ respondBy: new Date(Date.now() - MINUTE) }).where(eq(schema.bookings.id, ranOut.id));
-        await endUnanswered(new Date());
+        await endUnanswered(new Date(), answers.id);
         const stagesNow = (await db.select({ stage: schema.bookings.stage }).from(schema.bookings).where(inArray(schema.bookings.id, [declined.id, ranOut.id])).orderBy(schema.bookings.stage)).map((row) => row.stage).join();
         await tellHostsAboutNewRequests(afterEnd(theirCall), answers.id);
         check("none goes out after the call when the request was answered, or its time to answer ran out, meanwhile", stagesNow === "declined,ran_out" && (await told(answers)) === "0 email, 0 alert", `${stagesNow}: ${await told(answers)}`);
