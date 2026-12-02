@@ -200,6 +200,14 @@ Each part is one pull request that can be merged on its own. None changes the da
 - The times are drawn only in the browser, so no check script reads them off the page. The
   booking scripts (`booking-check`, `member-calls-check`, `journey-check`) are run all the same.
 
+**Astra's check of the code (1 December 2026): three points, all true and all taken.**
+- *1. The day and month names followed the browser's own calendar,* so in Persian the button
+  "11" was named "20 Azar". The names are now the Gregorian calendar's, like the numbers.
+- *2. An arrow switched off while the keyboard stood on it lost the keyboard's place.* The
+  arrows are now said to be off (`aria-disabled`) and do nothing, and stay where Tab is.
+- *3. A grey day's number was too pale to read* (2.5 to 1 on white). It is a darker grey now
+  (4.8 to 1); open days still differ by weight and shape.
+
 ### Part 2: "Copy your link" on the website
 
 - `src/lib/profiles/host-page.ts`: one small function for a host page's full address, by the

@@ -23,7 +23,12 @@ function weekStart(): number {
 
 /** Noon of a calendar day, read as a plain date: its name never slips to a neighbour. */
 const plain = (day: string) => new Date(`${day}T12:00:00Z`);
-const dayName = (day: string) => plain(day).toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric", timeZone: "UTC" });
+/**
+ * The numbers in the calendar are the Gregorian calendar's. So are the names of its days and months, also where the
+ * browser's language would count by another calendar (Persian, for one): the day pressed is the day named.
+ */
+const named = (day: string, parts: Intl.DateTimeFormatOptions) => plain(day).toLocaleDateString(undefined, { ...parts, calendar: "gregory", timeZone: "UTC" });
+const dayName = (day: string) => named(day, { weekday: "long", month: "long", day: "numeric" });
 const timeName = (iso: string) => new Date(iso).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
 /** 15 November 2026 is a Sunday: the short name of a day of the week (0 Sunday … 6 Saturday). */
 const weekdayName = (weekday: number) => plain(`2026-11-${15 + weekday}`).toLocaleDateString(undefined, { weekday: "short", timeZone: "UTC" });
@@ -54,12 +59,14 @@ export function SlotPicker({ starts, hrefBase, marked, markedLabel }: { starts: 
   if (!shown) return null;
 
   const isMarked = new Set(marked ?? []);
-  const monthDay = plain(`${shown.month}-15`);
-  const monthName = monthDay.toLocaleDateString(undefined, { month: "long", year: "numeric", timeZone: "UTC" });
+  const monthName = named(`${shown.month}-15`, { month: "long", year: "numeric" });
   const firstWeekday = weekStart();
   const timesOf = new Map(open.map((one) => [one.day, one.starts]));
   const chosenName = shown.day ? dayName(shown.day) : null;
   const times = shown.day ? (timesOf.get(shown.day) ?? []) : [];
+
+  const earlier = opensEarlier(open, shown.month);
+  const later = opensLater(open, shown.month);
 
   const choose = (day: string) => {
     // The keyboard's place goes to the day's heading once it names this day, so the next Tab is the day's first time.
@@ -75,14 +82,15 @@ export function SlotPicker({ starts, hrefBase, marked, markedLabel }: { starts: 
       <div className="mt-3 grid gap-5 sm:grid-cols-[18rem_minmax(0,1fr)] sm:gap-6">
         <div>
           <div className="flex items-center justify-between gap-2">
-            <button type="button" className={warm.monthArrow} aria-label="Previous month" disabled={!opensEarlier(open, shown.month)} onClick={() => setLast(showMonth(open, monthBefore(shown.month)))}>
+            <button type="button" className={warm.monthArrow} aria-label="Previous month" aria-disabled={!earlier} onClick={() => earlier && setLast(showMonth(open, monthBefore(shown.month)))}>
               <span aria-hidden>‹</span>
             </button>
             <p className="font-semibold" aria-live="polite">
               {monthName}
             </p>
-            {/* Filled while a later month has open days, and off otherwise. */}
-            <button type="button" className={`${warm.monthArrow} ${warm.monthNext}`} aria-label="Next month" disabled={!opensLater(open, shown.month)} onClick={() => setLast(showMonth(open, monthAfter(shown.month)))}>
+            {/* Filled while a later month has open days, and off otherwise. Off is said, not switched off: an arrow
+                that was just pressed keeps the keyboard's place when it reaches the last month. */}
+            <button type="button" className={`${warm.monthArrow} ${warm.monthNext}`} aria-label="Next month" aria-disabled={!later} onClick={() => later && setLast(showMonth(open, monthAfter(shown.month)))}>
               <span aria-hidden>›</span>
             </button>
           </div>
@@ -149,7 +157,7 @@ export function SlotPicker({ starts, hrefBase, marked, markedLabel }: { starts: 
               </div>
             </>
           ) : (
-            <p className="text-sm opacity-70">No open times in {monthDay.toLocaleDateString(undefined, { month: "long", timeZone: "UTC" })}.</p>
+            <p className="text-sm opacity-70">No open times in {named(`${shown.month}-15`, { month: "long" })}.</p>
           )}
         </div>
       </div>

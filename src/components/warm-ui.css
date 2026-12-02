@@ -309,8 +309,9 @@
   outline-offset: 2px;
 }
 
+/* Grey, and still dark enough to read on white. */
 .warm-dayOff {
-  color: #a8a29e;
+  color: #78716c;
 }
 
 /* Today's date has a small mark under its number. */
@@ -358,8 +359,8 @@
   color: white;
 }
 
-/* Off: no month that way. (Not the "please wait" look of the site's other switched-off buttons.) */
-.warm-page .warm-monthArrow:disabled {
+/* Off: no month that way. The arrow stays a button the keyboard can stand on, and says that it is off. */
+.warm-page .warm-monthArrow[aria-disabled="true"] {
   cursor: default;
   border-color: #e7e5e4;
   background: transparent;
