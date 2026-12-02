@@ -121,7 +121,11 @@ export function Calendar({
     setRemoving(false);
     // The sign-in ran out, say: the page, with the open note, is taken off the screen at once, whatever becomes of the next reading.
     if (refused(answer)) return;
-    setNoteSaid(answer.ok && isDatedNoteDone(answer.data) ? answer.data.said : answer.ok ? UNREACHABLE : answer.message);
+    const removed = answer.ok && isDatedNoteDone(answer.data) ? answer.data.said : null;
+    setNoteSaid(removed ?? (answer.ok ? UNREACHABLE : answer.message));
+    // Removed: the open note is closed at once. Until the page has been read again it would still stand there with its
+    // "Remove", and a second press would put "no longer there" over "was removed".
+    if (removed !== null) setChosen(null);
     onChanged();
   }
   /** A note, folded: only whom it is about. A tap shows its text. */

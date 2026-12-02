@@ -102,12 +102,12 @@ export function clockRead(clock: string): string {
   return `${hour % 12 === 0 ? 12 : hour % 12}:${match[2]} ${hour < 12 ? "AM" : "PM"}`;
 }
 
-/** "2026-12-24T09:00" for a person to read: "Thu, Dec 24, 2026, 9:00 AM". */
 /** A plain day ("2026-12-12") in words, "Sat, Dec 12, 2026"; nothing for what is no day. For the field of a note's day. */
 export function dayRead(day: string): string {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return "";
   return new Intl.DateTimeFormat("en-US", { timeZone: "UTC", weekday: "short", month: "short", day: "numeric", year: "numeric" }).format(stampDate(`${day}T12:00`));
 }
+/** "2026-12-24T09:00" for a person to read: "Thu, Dec 24, 2026, 9:00 AM". */
 export function stampWords(stamp: string): string {
   if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(stamp)) return "";
   const day = new Intl.DateTimeFormat("en-US", { timeZone: "UTC", weekday: "short", month: "short", day: "numeric", year: "numeric" }).format(stampDate(stamp));

@@ -9756,7 +9756,8 @@ function the website's form calls.
   screen offers her neither the form nor Accept.
 - *What the screens are sent.* `propose` inside the host's `answer` (the words of the button and
   the form, the field's label with her calendar's time zone, and that time zone to send back);
-  null for a call asked for right now and for a paused host. The list of requests has
+  null for a call asked for right now, and on a request's own screen for a paused host (the list
+  sends it to her as it sends Accept; a press is refused). The list of requests has
   `proposeFirst` for a time several people asked for: "Accepting one ends the others. To offer
   someone a different time, propose it before you accept." (choice O3).
 - *The customer.* Nothing new was needed: a proposal reaches the app as a kept time, which it
@@ -9956,6 +9957,32 @@ All three were taken; each is a few lines.
 phone app's lint, type check and tests (356), and `npx expo export --platform ios --platform
 android`. Not walked on the phones again: the app's one change is what the results screen does
 after a refusal that takes the person to the sign-in.
+
+**The pull request's review (#193, 2 December 2026, commit e68874fd, after merging main): a fresh
+Fable review, standing in for CodeRabbit, which was rate-limited.** It found no real bug and
+three small points. Each was read against the code. All three were taken; each is a line or two.
+
+*Taken:*
+
+- *1. After "Remove" on a note on the calendar, the removed note stayed open until the home page
+  had been read again,* with its button back on: a second press put "That note is no longer
+  there." over "The note was removed." The note is now closed as soon as the server says it was
+  removed (`mobile/src/home/calendar.tsx`).
+- *2. A comment and this record said a paused host is sent no "Propose another time" form.*
+  That holds on a request's own screen only. The list of requests sends it to her as it sends
+  Accept, as the website's list does, and a press is refused in the server's sentence. The
+  comment (`src/lib/app-door/types.ts`) and the sentence above now say so. Nothing in the code
+  changed.
+- *3. A comment stood above the wrong function* in `mobile/src/lib/calendar-rules.ts` (the one
+  for `stampWords` above the new `dayRead`). Moved down.
+
+*Not taken:* nothing.
+
+**Checked after this round:** type check, lint and unit tests of the website (1,635, with the
+tests main brought in); the phone
+app's lint, type check and tests (356), and `npx expo export --platform ios --platform android`.
+No check script was run again: the one change to what the app does is closing a note on the
+phone's screen, which no script reaches, and nothing on the server changed but a comment.
 
 ## A real preview when a host's link is posted (plan 71, 1 December 2026)
 

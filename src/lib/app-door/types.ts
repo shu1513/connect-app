@@ -516,7 +516,8 @@ export type AppAnswer = {
    * "Propose another time" (plans/69-home-page-in-order.md, decision 4): the words of the button and of its small
    * form. `start` is the field's label, which names her calendar's time zone; `zone` is that time zone, and goes
    * back with the day and time she chose (POST /api/app/bookings/[id]/propose { start: "2026-12-05T17:00", zone }).
-   * Null for a call asked for "now", and for a host whose account is paused.
+   * Null for a call asked for "now"; and, on a request's own screen, for a host whose account is paused. (The list of
+   * requests sends it to her as it sends Accept, and as the website's list does: a press is refused in the server's sentence.)
    */
   propose: { label: string; start: string; zone: string; send: string; hint: string } | null;
 };
