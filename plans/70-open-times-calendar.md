@@ -1,6 +1,6 @@
 # Plan 70: Open times as a month calendar, and "Copy your link"
 
-**Status:** Part 1 is built (pull request 181); parts 2 and 3 are not. Written 1 December 2026 by the builder, from the code
+**Status:** Parts 1 and 2 are built (part 1: pull request 181); part 3 is not. Written 1 December 2026 by the builder, from the code
 as it is on `main` after pull request 178, and from what the founder decided that day after the
 builder and Astra were asked. Astra checked it twice the same day, and a fresh review stood in
 for CodeRabbit on the pull request (what was taken and what was not is at the end). It changes how plan 04's open
@@ -238,6 +238,16 @@ that address opens Mia's page for someone who is not signed in; with copying ref
 address is shown beside the button on both pages; the button is on both pages for an approved
 host; it is absent for a host who is hidden, waiting, declined or suspended, and for someone
 who is not a host; the line "Your Connect address: /h/mia_cooks" is unchanged.
+
+**Astra's check of the code (1 December 2026): two points, both true and both taken.**
+- *1. On the settings page the link showed the full public address but led to the short one.*
+  Where the page is open on another address than the public one, the browser's own "copy link
+  address" then gave a different address than the button. The link now leads to the full
+  address too; `journey-check` expects that.
+- *2. A second press while "Copied" still showed did not start the two seconds again,* so the
+  word could vanish right after the press. Every successful copy starts them again now.
+
+**The review of pull request 183 (1 December 2026), in place of CodeRabbit.** One point, not taken: *the button is only about 34 points tall.* Not so: both pages stand inside the site's frame, where every button is at least 44 points tall by the site's own rule (`.warm-page button` in `warm-ui.css`).
 
 ### Part 3: the phone apps
 
