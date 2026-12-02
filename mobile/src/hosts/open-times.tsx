@@ -3,7 +3,7 @@ import { AccessibilityInfo, Platform, Pressable, StyleSheet, Text, View } from "
 import { weekStartFrom } from "../../../src/lib/home/calendar";
 import { type Shown, monthAfter, monthBefore, openDays, opensEarlier, opensLater, showMonth, weeksOf, whatToShow } from "../../../src/lib/home/month";
 import { dayOf } from "../../../src/lib/home/rules";
-import { phoneZone, timeOnly } from "@/lib/home-rules";
+import { timeOnly } from "@/lib/home-rules";
 import { type, useColors } from "@/ui/theme";
 
 /** The first day of the week where the phone's language is spoken (0 Sunday, 1 Monday, …); Sunday when the phone cannot say. The website's rule. */
@@ -35,6 +35,10 @@ const timeName = (iso: string) => new Date(iso).toLocaleTimeString(undefined, { 
  * It opens on the first open day; an arrow chooses its month's first open day. Everything is in the
  * phone's own time zone. The rules are the website's own (`src/lib/home/month.ts`, read as it is).
  *
+ * `zone` and `now` are the screen's: the phone's time zone as it was when the times were last read, and the
+ * screen's clock. They are handed in, not looked up here: what a piece looks up by itself while drawing is kept
+ * for as long as the piece lives, so a phone carried to another zone, or a night passing, would not show.
+ *
  * The screen reads the times again every minute. The chosen day stays while it still has times, and
  * gives way to the first open day only when it has none; the same when another length is chosen.
  *
@@ -42,9 +46,8 @@ const timeName = (iso: string) => new Date(iso).toLocaleTimeString(undefined, { 
  * only). With `onChoose`, a time can be touched and leads on to asking for it; without it the times
  * are shown to read (her own page).
  */
-export function OpenTimes({ starts, marked, markedLabel, onChoose }: { starts: string[]; marked?: string[]; markedLabel?: string; onChoose?: (iso: string) => void }) {
+export function OpenTimes({ starts, zone, now, marked, markedLabel, onChoose }: { starts: string[]; zone: string; now: number; marked?: string[]; markedLabel?: string; onChoose?: (iso: string) => void }) {
   const colors = useColors();
-  const zone = phoneZone();
   const open = useMemo(() => openDays(starts, zone), [starts, zone]);
   const [last, setLast] = useState<Shown | null>(null);
   // Counts the presses on a day: after each, the screen reader is taken to the day's heading, once it names that day.
@@ -63,7 +66,7 @@ export function OpenTimes({ starts, marked, markedLabel, onChoose }: { starts: s
   if (!shown) return null;
 
   const isMarked = new Set(marked ?? []);
-  const today = dayOf(new Date(), zone);
+  const today = dayOf(new Date(now), zone);
   const firstWeekday = weekStart();
   const timesOf = new Map(open.map((one) => [one.day, one.starts]));
   const chosenName = shown.day ? dayName(shown.day) : null;
@@ -119,10 +122,11 @@ export function OpenTimes({ starts, marked, markedLabel, onChoose }: { starts: s
             </Text>
           </Pressable>
         </View>
-        {/* The names of the days of the week are for the eye: every day says its own name in full to a screen reader. */}
+        {/* The names of the days of the week are for the eye: every day says its own name in full to a screen reader.
+            A long name goes on to a second line and is never cut short: in Swahili five of the seven begin with "Juma". */}
         <View style={styles.week} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
           {Array.from({ length: 7 }, (_, index) => (
-            <Text key={index} numberOfLines={1} maxFontSizeMultiplier={1.3} style={[styles.weekday, { color: colors.soft }]}>
+            <Text key={index} maxFontSizeMultiplier={1.3} style={[styles.weekday, { color: colors.soft }]}>
               {weekdayName((firstWeekday + index) % 7)}
             </Text>
           ))}
@@ -138,7 +142,7 @@ export function OpenTimes({ starts, marked, markedLabel, onChoose }: { starts: s
               // differ by weight and shape, not by colour alone. Each is a seventh of the width and 44 points tall.
               if (count === 0) {
                 return (
-                  <View key={day} style={styles.day} accessible accessibilityLabel={`${dayName(day)}, no open times`} accessibilityState={{ disabled: true }}>
+                  <View key={day} style={styles.day} accessible accessibilityLabel={`${dayName(day)}, no open times${isToday ? ", today" : ""}`} accessibilityState={{ disabled: true }}>
                     <Text maxFontSizeMultiplier={1.5} style={[styles.number, { color: colors.soft }]}>
                       {number}
                     </Text>
@@ -169,7 +173,8 @@ export function OpenTimes({ starts, marked, markedLabel, onChoose }: { starts: s
       </View>
       {shown.day && chosenName ? (
         <View style={styles.chosen}>
-          <Text ref={dayHeading} accessibilityRole="header" maxFontSizeMultiplier={1.5} style={[styles.small, styles.bold, { color: colors.text }]}>
+          {/* (On Android, words are a place a screen reader can stand on only when told so.) */}
+          <Text ref={dayHeading} accessible accessibilityRole="header" maxFontSizeMultiplier={1.5} style={[styles.small, styles.bold, { color: colors.text }]}>
             {chosenName}
           </Text>
           <View style={styles.times}>

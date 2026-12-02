@@ -5,7 +5,7 @@ import type { AppFollowDone, AppHostPage } from "../../../../src/lib/app-door/ty
 import { ask } from "@/lib/api";
 import { UNREACHABLE } from "@/lib/api-rules";
 import { rememberHostPage } from "@/lib/after-sign-in";
-import { localTime, ratingWords } from "@/lib/home-rules";
+import { localTime, phoneZone, ratingWords } from "@/lib/home-rules";
 import { isHostPage } from "@/lib/host-rules";
 import { useOpening } from "@/lib/opening";
 import { OpenTimes } from "@/hosts/open-times";
@@ -54,6 +54,8 @@ function OneHostPage({ handle }: { handle: string }) {
   // a page read a while ago knows nothing of now. Past this, the words are taken away until the server says so again.
   const [nowUntil, setNowUntil] = useState(0);
   const [clock, setClock] = useState(() => Date.now());
+  // The phone's time zone, looked at again with every reading of the page: the calendar of open times says by it which day a time falls on.
+  const [zone, setZone] = useState(phoneZone);
   const newest = useRef(0);
   /** The newest reading that got the page: an older reading's "not found" counts unless a newer one got it since. */
   const gotIt = useRef(0);
@@ -75,6 +77,7 @@ function OneHostPage({ handle }: { handle: string }) {
       gotIt.current = mine;
       setNowUntil(answer.data.now ? Date.now() + answer.data.now.freshSeconds * 1000 : 0);
       setClock(Date.now());
+      setZone(phoneZone());
       setPage(answer.data);
       setProblem(null);
       setGone(false);
@@ -317,6 +320,8 @@ function OneHostPage({ handle }: { handle: string }) {
                 ) : (
                   <OpenTimes
                     starts={member.times.map((time) => time.startsAt)}
+                    zone={zone}
+                    now={clock}
                     marked={member.times.filter((time) => time.membersOnly).map((time) => time.startsAt)}
                     markedLabel="A time for members only"
                     onChoose={(start) => (member.chosen ? router.push({ pathname: "/member-book/[handle]", params: { handle, start, length: String(member.chosen) } }) : undefined)}
@@ -350,7 +355,7 @@ function OneHostPage({ handle }: { handle: string }) {
             <>
               {page.ask.words ? <Words>{page.ask.words}</Words> : null}
               <Lengths lengths={page.ask.lengths} chosen={page.ask.chosen} onChoose={setLength} />
-              {page.ask.noTimes ? <Words soft>{page.ask.noTimes}</Words> : <OpenTimes starts={page.ask.starts} onChoose={page.own ? undefined : (start) => choose(start, page.ask.chosen)} />}
+              {page.ask.noTimes ? <Words soft>{page.ask.noTimes}</Words> : <OpenTimes starts={page.ask.starts} zone={zone} now={clock} onChoose={page.own ? undefined : (start) => choose(start, page.ask.chosen)} />}
             </>
           )}
         </Card>

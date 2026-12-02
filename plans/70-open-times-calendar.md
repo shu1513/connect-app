@@ -277,6 +277,18 @@ reads `src/lib/home/month.ts`); a walk on the Android test phone and the iPhone 
 visitor, a customer, a member and a host, once with each phone's screen reader on. In the walk
 a day in the second month is chosen and the screen left open for two minutes: the day stays.
 
+**Astra's check of the code (1 December 2026): four points, all true and all taken.**
+- *1. The time zone and "today" were looked up inside the calendar,* and the app's build keeps
+  what a piece looks up while drawing for as long as the piece lives. A phone carried to another
+  zone could show a time under the wrong day, and today's mark stayed behind after midnight. The
+  screen now reads the zone with every reading of the page and hands it in, with its own clock.
+- *2. On Android the chosen day's heading was not a place a screen reader can stand on,* so
+  TalkBack could stay on the day pressed. The heading is marked as one now.
+- *3. A long name of a weekday was cut short* (in Swahili five of the seven begin with "Juma").
+  The names may now go on to a second line.
+- *4. A grey day that is today had the mark but did not say "today".* It does now. The
+  website's grey day has the same gap and is left for now: part 1 is not reopened here.
+
 ## How it is checked
 
 - Automatic tests for the plain rules (part 1), shared by the website and the apps.
