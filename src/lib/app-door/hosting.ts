@@ -19,6 +19,7 @@ import { FREE_CANCEL_CHOICES_MINUTES } from "@/lib/payments/rules";
 import { stripeConfigured } from "@/lib/payments/stripe";
 import { HOST_COUNTRIES, hostCountryName } from "@/lib/profiles/countries";
 import { headingChoice } from "@/lib/profiles/heading";
+import { hostPageAddress } from "@/lib/profiles/host-page";
 import { HANDLE_MAX, HANDLE_MIN } from "@/lib/profiles/handles";
 import { bioSettings, isAutomatic } from "@/lib/profiles/bio-check";
 import { ACCOUNT_CODE_UNTIL, ACCOUNT_WORDS, accountPutCode, accountWaiting, CANCEL_RULE_LABEL, COMING_AGREEMENT_LINK, comingAgreementWords, gettingStarted, hostBoxWords, HOSTING_WORDS, topPriceWords } from "@/lib/profiles/hosting-words";
@@ -109,6 +110,8 @@ export async function hostingFor(person: { id: string; name: string; paused: boo
           // What a person at Connect typed is never sent: only that there is a reason, and where it can be read.
           reason: (profile.status === "declined" || profile.status === "suspended") && profile.decidedReason ? HOSTING_WORDS.reasonElsewhere : null,
           page: profile.status === "approved" && !profile.hidden ? `/h/${profile.handle}` : null,
+          // For "Share your link": the address the website's "Copy your link" gives, and only for a page anyone can open (plans/70, choices N2 and O).
+          shareUrl: profile.status === "approved" && !profile.hidden ? hostPageAddress(profile.handle) : null,
           handle: profile.handle,
           country: hostCountryName(profile.country),
           displayName: profile.displayName,

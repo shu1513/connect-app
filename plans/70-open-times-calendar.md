@@ -1,6 +1,6 @@
 # Plan 70: Open times as a month calendar, and "Copy your link"
 
-**Status:** Parts 1 and 2 are built (part 1: pull request 181); part 3 is not. Written 1 December 2026 by the builder, from the code
+**Status:** All three parts are built (part 1: pull request 181; part 2: 183); part 3's walk on both phones is still to do. Written 1 December 2026 by the builder, from the code
 as it is on `main` after pull request 178, and from what the founder decided that day after the
 builder and Astra were asked. Astra checked it twice the same day, and a fresh review stood in
 for CodeRabbit on the pull request (what was taken and what was not is at the end). It changes how plan 04's open

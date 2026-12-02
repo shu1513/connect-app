@@ -6,8 +6,9 @@ import { Button } from "@/ui/pieces";
 import { type, useColors } from "@/ui/theme";
 
 /**
- * The open times, day by day in the phone's own time zone
- * (plans/45-phone-apps/05-search-and-a-hosts-page.md, decision 3). The server sends exact moments;
+ * A short list of times, day by day in the phone's own time zone
+ * (plans/45-phone-apps/05-search-and-a-hosts-page.md, decision 3). Used for the few times of a membership
+ * invitation; a host's page shows her open times as a month calendar (open-times.tsx, plans/70). The server sends exact moments;
  * the phone says which day each falls on and writes the times. A host with long hours has a lot of
  * open times: a few days are shown, and more on request.
  *

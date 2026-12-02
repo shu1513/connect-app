@@ -8,14 +8,15 @@ import { rememberHostPage } from "@/lib/after-sign-in";
 import { localTime, ratingWords } from "@/lib/home-rules";
 import { isHostPage } from "@/lib/host-rules";
 import { useOpening } from "@/lib/opening";
-import { Slots } from "@/hosts/slots";
+import { OpenTimes } from "@/hosts/open-times";
 import { BackLink, Button, Card, Heading, Loading, Notice, Page, Problem, TextLink, Words } from "@/ui/pieces";
 import { Photo } from "@/ui/photo";
 import { type, useColors } from "@/ui/theme";
 
 /**
  * A host's page (plans/45-phone-apps/05-search-and-a-hosts-page.md): who she is, what a call
- * costs, when she is free, and, for a member or someone she invited, what their membership gives.
+ * costs, when she is free (a month calendar of her open times, plans/70-open-times-calendar.md),
+ * and, for a member or someone she invited, what their membership gives.
  * Open to anyone, signed in or not, like the website's page. No project box, no diary.
  *
  * The server decides what is on the page for whoever is looking; this shows it. Choosing a time
@@ -314,7 +315,7 @@ function OneHostPage({ handle }: { handle: string }) {
                 {member.times.length === 0 ? (
                   <Words soft>There are no open times for this length before your month ends. Please look again later.</Words>
                 ) : (
-                  <Slots
+                  <OpenTimes
                     starts={member.times.map((time) => time.startsAt)}
                     marked={member.times.filter((time) => time.membersOnly).map((time) => time.startsAt)}
                     markedLabel="A time for members only"
@@ -349,7 +350,7 @@ function OneHostPage({ handle }: { handle: string }) {
             <>
               {page.ask.words ? <Words>{page.ask.words}</Words> : null}
               <Lengths lengths={page.ask.lengths} chosen={page.ask.chosen} onChoose={setLength} />
-              {page.ask.noTimes ? <Words soft>{page.ask.noTimes}</Words> : <Slots starts={page.ask.starts} onChoose={page.own ? undefined : (start) => choose(start, page.ask.chosen)} />}
+              {page.ask.noTimes ? <Words soft>{page.ask.noTimes}</Words> : <OpenTimes starts={page.ask.starts} onChoose={page.own ? undefined : (start) => choose(start, page.ask.chosen)} />}
             </>
           )}
         </Card>

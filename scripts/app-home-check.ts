@@ -277,6 +277,13 @@ async function main() {
       const hosted = body?.calls.find((c) => c.id === coming.id);
       const finished = body?.calls.find((c) => c.id === past.id);
       check("she has hosting to do, and her page is named", body?.hosting?.page === hostC.handle);
+      // "Share your link" (plans/70-open-times-calendar.md, part 3): the site's public address, which need not be the one this script was started with (choice N2).
+      const site = (process.env.PUBLIC_APP_URL || process.env.BETTER_AUTH_URL || "http://localhost:3000").replace(/\/$/, "");
+      check("with her page's full address to share, the one the website's \"Copy your link\" gives", body?.hosting?.shareUrl === `${site}/h/${hostC.handle}` && Object.keys(body.hosting).sort().join(",") === "page,shareUrl", JSON.stringify(body?.hosting));
+      await db.update(schema.hostProfiles).set({ hidden: true }).where(eq(schema.hostProfiles.userId, hostC.id));
+      const whileHidden = (await home(hostC.jar)).body?.hosting;
+      check("while her page is hidden there is no page named and no address to share", whileHidden?.page === null && whileHidden.shareUrl === null, JSON.stringify(whileHidden));
+      await db.update(schema.hostProfiles).set({ hidden: false }).where(eq(schema.hostProfiles.userId, hostC.id));
       check("rule 1: about the customer of a call she hosts that is not over", hosted?.hosting === true && hosted.about?.words === "A question about lighting" && typeof hosted.about.idConfirmed === "boolean" && typeof hosted.about.callsBefore === "number");
       check("rule 1: exactly the six things, no more", Object.keys(hosted?.about ?? {}).sort().join(",") === "callsBefore,idConfirmed,lastCallAt,member,note,words", Object.keys(hosted?.about ?? {}).join(","));
       check("the customer's photo, because she is handed one for a booked call", hosted?.photoId === custPhoto);
