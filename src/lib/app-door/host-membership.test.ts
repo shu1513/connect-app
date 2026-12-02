@@ -256,11 +256,12 @@ describe("what a change would do, for the phone app", () => {
   });
 
   it("a price that was not typed in whole cents is said as what it was taken as, before anything is saved", () => {
-    for (const typed of ["7.505", "7.5049", " 7,50", "7.50 ", "$7.50", "1e1", ""]) {
+    for (const typed of ["7.505", "7.5049", "7,505", "7.50 ", "$7.50", "1e1", ""]) {
       const answer = offerChangeAnswer(ok, typed);
       expect(answer.kind === "ok" && answer.takenAs, `"${typed}"`).toBe(typed.trim() === "7.50" ? null : "The price you typed is taken as $7.50 per 15 minutes.");
     }
-    for (const typed of ["7.50", "7.5", "7", "07.50"]) {
+    // (A comma is the decimal point of a phone that has no dot key.)
+    for (const typed of ["7.50", "7.5", "7", "07.50", " 7,50", "7,5"]) {
       const answer = offerChangeAnswer(ok, typed);
       expect(answer.kind === "ok" && answer.takenAs, typed).toBeNull();
     }

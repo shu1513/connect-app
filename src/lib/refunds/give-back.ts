@@ -18,6 +18,7 @@ import { refundPayment } from "@/lib/payments/actions";
 import { refundAnswer, refundOutcome } from "@/lib/payments/founder-refund";
 import { MoneyError, OutcomeUnknownError } from "@/lib/payments/operations";
 import { MESSAGE_MAX } from "./requests";
+import { commaAsPoint } from "./rules";
 
 export type GaveBack = {
   /**
@@ -56,7 +57,7 @@ export async function giveMoneyBack(input: Input & { onlyAsk: true }): Promise<G
 export async function giveMoneyBack(input: Input): Promise<GaveBack>;
 export async function giveMoneyBack(input: Input & { onlyAsk?: boolean }): Promise<GaveBack | GiveBackQuestion> {
   const { callId, paymentId, requestId } = input;
-  const dollars = Number(input.amount);
+  const dollars = Number(commaAsPoint(input.amount));
   const reason = input.reason.replace(/\s+/g, " ").trim().slice(0, MESSAGE_MAX) || null;
   // The host of this very call, or the founder, and only for a payment that belongs to this call.
   const found = await paymentToRefund({ callId, paymentId, userId: input.userId, adminLogin: input.adminLogin });

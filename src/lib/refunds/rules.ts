@@ -13,11 +13,20 @@ export type Choice = "full" | "less" | "nothing";
 export type GivenAnswer = { paymentId: string; choice: string; maxCents?: number | null };
 
 /**
+ * A phone whose region writes "12,50" has a comma key on its number pad and no dot key. So a comma followed by one
+ * or two digits at the very end is read as the decimal point. Nothing else is touched: "1,000" stays as it is and is
+ * refused as before, never read as one dollar.
+ */
+export function commaAsPoint<T>(typed: T): T | string {
+  return typeof typed === "string" ? typed.trim().replace(/^(\d+),(\d{1,2})$/, "$1.$2") : typed;
+}
+
+/**
  * An amount a person typed into a money field, in US dollars, as whole cents: read the one way for the website's
  * forms and for the phone app. Null for something that is no number at all.
  */
 export function typedCents(typed: unknown): number | null {
-  const dollars = Number(typed);
+  const dollars = Number(commaAsPoint(typed));
   return Number.isFinite(dollars) ? Math.round(dollars * 100) : null;
 }
 

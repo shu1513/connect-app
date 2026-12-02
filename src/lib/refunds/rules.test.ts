@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { checkedAnswer, recordVisibleTo, RequestError, typedCents } from "./rules";
+import { checkedAnswer, commaAsPoint, recordVisibleTo, RequestError, typedCents } from "./rules";
 
 const nobody = { founder: false, requestReason: null, canStillAsk: false };
 
@@ -35,8 +35,19 @@ describe("an amount somebody typed, in dollars", () => {
   it("an empty field, or none, is nothing; something that is no number is not read at all", () => {
     expect(typedCents("")).toBe(0);
     expect(typedCents(null)).toBe(0);
-    expect(typedCents("12,50")).toBeNull();
     expect(typedCents("a lot")).toBeNull();
+  });
+  it("a comma with one or two digits after it at the end is the decimal point of a phone that has no dot key", () => {
+    expect(typedCents("12,50")).toBe(1250);
+    expect(typedCents(" 7,5 ")).toBe(750);
+    expect(commaAsPoint("12,50")).toBe("12.50");
+    // Never a thousand read as one dollar, and nothing else is touched.
+    expect(typedCents("1,000")).toBeNull();
+    expect(typedCents("1,2,5")).toBeNull();
+    expect(typedCents(",50")).toBeNull();
+    expect(commaAsPoint("12.50")).toBe("12.50");
+    expect(commaAsPoint(1250)).toBe(1250);
+    expect(commaAsPoint(null)).toBeNull();
   });
 });
 
