@@ -267,6 +267,15 @@ company yet.
   confirmed). Does it apply?
 - **Search** orders hosts by how well the name matches. If the rule above applies, the terms
   should say that too.
+- **A short list of hosts for visitors (plan 75, part 7; planned, not built).** The founder
+  decided on 1 December 2026 that someone who is not signed in sees up to six hosts under the
+  search box, on the website's front page and on the phone apps' Search screen. This is a
+  third place where hosts stand in an order. The order: hosts who are available right now
+  first, the other places by a draw that is the same all day and made anew the next day.
+  Ratings, followers and price play no part, and nothing about the visitor is used. Only hosts
+  the search can find are in it, who have weekly hours open to everyone and, if they charge,
+  have getting paid set up. If either rule above applies, must the terms describe this order
+  too?
 
 ## 8. Messages between hosts and customers (plan 49, built on 26 November 2026)
 
@@ -1976,3 +1985,55 @@ made-up signals with many browser names can push a host's number up; only the ho
 number and no money hangs on it, so nothing is built against it. And which machine hands on the
 visitor's true address depends on the hosting company, which is not chosen: until that is set
 right, a visit whose address cannot be believed is simply not counted.
+
+## 40. The booking page folds most of its points, and a new phrase about money (new, plan 75, 1 December 2026)
+
+Planned in `plans/75-easier-to-use.md`, not built yet. The founder decided the first point on
+1 December 2026 ("Fold them now").
+
+**What changes on the booking page (plan 75, part 6).** An example. Anna asks Mia for a paid
+call. Today, before the button, the page shows her nine points in a list (ten for someone who is
+a host too, who also reads that nobody can book her at that time): that it is a
+request and not a reservation, by when Mia answers, that the time is kept in her own calendar
+while she waits, that she can take the request back, that nothing is held or charged now and
+when the hold comes, what she is charged after the call (also for time Mia waits for her), what
+"End call now" costs her, the cancelling rule, and what happens when her card cannot be held.
+Under them is the box she must tick, with the consent paragraph that says "…and to charge it
+after the call as described above".
+
+After part 6 the page shows three of those points: "This is a request, not a reservation",
+"Nothing is held or charged now", and the cancelling rule. Under them is one line, "Full
+details". Tapping it opens the other points in the same place, in the same words and the same
+order. Nobody has to open it before pressing the button. The consent paragraph and its tick stay
+in full and in view. No word of any point or of the consent paragraph changes. The phone apps do
+the same.
+
+The page for a time a host keeps for one person (section 29) is folded the same way. That call
+needs no second yes from the host: a paid one is booked the moment the card is saved. Its three
+points in view are "Your call is booked as soon as your card is saved", "Nothing is held or
+charged now" and the cancelling rule; the points about what is charged after the call, "End
+call now" and a card that cannot be held are folded there too. (The page on which a member
+books with membership time is not folded: the first booking of a month takes the month's money
+at that moment.)
+
+1. **Is folding these points behind "Full details" enough for them to count as shown before the
+   customer agrees?** They are one tap away, on the same page, above the tick. Among the folded
+   ones are the points about what is charged after the call, what "End call now" costs and what
+   happens when a card cannot be held. Must any of them stay in view? Must "Full details" be
+   opened before the button works? Is the answer different for a kept time, where the call is
+   booked without the host's further yes? Does the answer differ for the United States, the
+   United Kingdom and the EU (see also "A booked call and the 14-day right to change one's
+   mind" in section 11)?
+2. **From the builder: the version kept with each tick.** Connect records which version of the
+   consent words a customer ticked. Because no word changes, that version stays the same. Should
+   a change in how the points are laid out count as a new version?
+
+**A new phrase on the list of past calls (plan 75, part 3).** The list has one short line about
+each call's money. Where a card payment is marked as charged and nothing of it is left with
+Connect or the host, the line reads "Charged $0.00" today. It will read "Refunded in full" when
+something was really charged and all of it was later given back, and "Not charged" otherwise
+(a call where no amount was ever taken from the card).
+
+3. **Is "Refunded in full" a safe phrase there?** It is meant only as a description of what
+   happened to that call's card payment, whoever gave the money back and for whatever reason.
+   Could it be read as a promise, or as Connect saying that a refund was owed?
