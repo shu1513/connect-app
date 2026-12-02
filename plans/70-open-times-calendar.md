@@ -343,10 +343,10 @@ with. It asks the phone's own system.
 
 **What is built.**
 
-- `mobile/package.json` (and its lock file): `expo-localization`, installed with
-  `npx expo install expo-localization`. That command picks the version made for the app's
-  version of the toolkit (Expo 58 names `~58.0.5`), and it is pinned to the exact number like
-  the other packages. If the installer adds a line for the add-on to `mobile/app.json`, the
+- `mobile/package.json` (and its lock file): `expo-localization`, installed from `mobile/`
+  with `npx expo install expo-localization@58.0.5`. That is the version the app's version of
+  the toolkit names (`~58.0.5` in its own list). Afterwards `package.json` must hold the exact
+  number `58.0.5`, with no sign before it, like the other packages. If the installer adds a line for the add-on to `mobile/app.json`, the
   line stays as it is written; nothing else is set there.
 - `mobile/src/lib/host-rules.ts`: one small plain function with tests. It takes the phone's
   answer and gives the day the calendar starts on. The add-on counts 1 for Sunday to 7 for
@@ -356,8 +356,11 @@ with. It asks the phone's own system.
 - `mobile/src/hosts/open-times.tsx`: the few lines that ask the app's engine today are
   replaced by the add-on's answer (its `useCalendars`, the first calendar's `firstWeekday`).
   It is read through the add-on's own hook, so the calendar is drawn again when the answer
-  changes, and is not looked up once and kept (Astra's point 1 of part 3). Nothing else in
-  the calendar changes.
+  changes, and is not looked up once and kept (Astra's point 1 of part 3). The hook is asked
+  at the top of the piece, above the line that draws nothing for a host with no open times:
+  today's lines stand below that line, and a hook that is asked only sometimes breaks the
+  screen. The one answer goes to both the row of weekday names and the weeks. Nothing else
+  in the calendar changes.
 - `docs/module-record.md`: one line.
 
 The home screen's calendar in the apps shows three days from today and has no first day of
@@ -366,11 +369,15 @@ the week, so it is not touched. `mobile/src/hosts/slots.tsx` neither.
 **The founder's worry: speed, size, and what could go wrong.**
 
 - *Speed.* The add-on does no work in the background, asks nothing over the network, needs no
-  permission and stores nothing. It reads a setting the phone already holds, when the calendar
-  is drawn. Nobody should be able to notice it.
+  permission and keeps nothing about the person. It reads a setting the phone already holds.
+  By Astra's reading of its code, it reads once, keeps the answer, and reads again only when
+  the phone says a setting changed: so the screen's reading of the times every minute asks
+  the phone nothing new. The builder reads the same in the installed code before using it.
+  Nobody should be able to notice it.
 - *Size.* A small piece of the phone's own code and a little script. The builder expects well
   under a tenth of a megabyte on each phone, but has not measured it: the add-on is not
-  installed yet. The size of the two test apps before and after goes into the record.
+  installed yet. The size of the two test apps before and after, built the same way, goes
+  into the record as measured.
 - *A version that does not fit.* The most common trouble with an add-on. Avoided by letting
   `npx expo install` choose, and checked with `npx expo install --check`, which names every
   package that does not fit the app's version of the toolkit.
@@ -380,10 +387,12 @@ the week, so it is not touched. `mobile/src/hosts/slots.tsx` neither.
   are not in the stores yet, so no customer has an app without the add-on, now or later.
 - *The phone bundler's rule.* Files in `src/lib/home` must import nothing outside that folder.
   The add-on is imported only inside `mobile/`; no file of `src/lib/home` changes.
-  `npx expo export` proves it.
-- *What is not sure yet.* The builder knows the add-on's answer from its documentation, not
-  from this code. Whether Android gives Monday for German, and whether each phone follows a
-  person's own first-day setting, is seen in the walk. If the add-on does not give the right
+  That is seen in the list of changed files itself; `npx expo export` shows only that
+  everything the app reads is still found.
+- *What is not sure yet.* The builder knows the add-on's answer from its documentation, and
+  from Astra's reading of its code for both phones. The add-on is not installed here, so the
+  builder has not read that code yet. Whether Android gives Monday for Germany, and whether
+  each phone follows a person's own first-day setting, is seen in the walk. If the add-on does not give the right
   day on one of the phones, the builder stops and reports; nothing further is built to make
   up for it.
 
@@ -395,11 +404,27 @@ the week, so it is not touched. `mobile/src/hosts/slots.tsx` neither.
   they must pass as before); `npx expo install --check`; `npx expo export` for iPhone and
   Android.
 - Both test apps built again, and that each starts.
-- A walk on the Android test phone and the iPhone simulator, each in English (United States)
-  and in German: Sunday first in English, Monday first in German, the right dates under the
-  right names, and a chosen day still kept through the one-minute reading. If it is quick: a
-  person's own first-day setting on each phone (an iPhone has one in its settings; Android
-  only in its newer versions), and what the app does with it is written down either way.
+- A walk on the Android test phone and the iPhone simulator, each set to English with the
+  region United States, and to German with the region Germany (the region decides, not the
+  language alone): Sunday first for the United States, Monday first for Germany, the right
+  dates under the right names, and a chosen day still kept through the one-minute reading.
+  If it is quick, on a phone that offers a first-day setting of its own: only that setting
+  is changed to Saturday, the app is brought back with the calendar open, and the weekday
+  names and the dates must move together. (An iPhone has that setting; Android only in its
+  newer versions.) What the app does with it is written down either way.
+
+**Astra's check of the plan (1 December 2026): five points, all taken.**
+- *1. The hook must be asked above the line that draws nothing.* True: today's lines stand
+  below it (`open-times.tsx`, line 70 after line 66). Taken, in "What is built".
+- *2. Try the phone's own settings, not the language alone.* Taken: the walk names the region
+  with each language and says exactly how a first-day setting is tried. That step stays "if
+  quick", the founder's words. Astra's reading that both phones give the day could not be
+  checked here (the add-on is not installed); it is recorded as Astra's.
+- *3. "Stores nothing" said too much, and the size must be measured.* Taken: the sentence
+  now says what is known and from whom, and the size is measured from like builds.
+- *4. Name the exact version.* True: the toolkit's own list names `~58.0.5`. Taken.
+- *5. `npx expo export` does not prove the bundler's rule.* True: it shows that files are
+  found. Taken: the rule is seen in the list of changed files.
 
 **Not built now.**
 
