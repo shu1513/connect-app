@@ -1,11 +1,11 @@
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useRef, useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import type { AppBookSent, AppBookSummary } from "../../../../src/lib/app-door/types";
 import { ask } from "@/lib/api";
 import { UNREACHABLE } from "@/lib/api-rules";
 import { BookingHeading } from "@/hosts/heading";
-import { chosenKept, chosenTime, isBookSummary, isId, tickedFor } from "@/lib/book-rules";
+import { chosenKept, chosenTime, foldedPoints, isBookSummary, isId, tickedFor } from "@/lib/book-rules";
 import { useWatch } from "@/lib/here";
 import { localTime } from "@/lib/home-rules";
 import { chosenLength } from "@/lib/now-rules";
@@ -55,6 +55,8 @@ function OneSummary({ handle, time, nowLength, kept }: { handle: string; time: {
   const [problem, setProblem] = useState<string | null>(null);
   const [gone, setGone] = useState(false);
   const [note, setNote] = useState("");
+  // The points under "Full details" (plans/75-easier-to-use.md, part 6): folded until the person opens them.
+  const [detailsOpen, setDetailsOpen] = useState(false);
   // What the box about the card was ticked for (book-rules.ts): the tick holds only while exactly that is on the screen.
   const [agreedTo, setAgreedTo] = useState<string | null>(null);
   const terms = tickedFor(summary);
@@ -316,6 +318,8 @@ function OneSummary({ handle, time, nowLength, kept }: { handle: string; time: {
     );
   }
 
+  // Three points are in view and the others are one press away, word for word (a call right now is not folded).
+  const points = foldedPoints(summary);
   return (
     // What a press was answered with is said at the top, and the page goes there: said beside the button it lay
     // below the screen's edge, and the button seemed to do nothing (plans/61-walk-findings.md).
@@ -342,9 +346,18 @@ function OneSummary({ handle, time, nowLength, kept }: { handle: string; time: {
       <Card>
         <Heading>{summary.pointsTitle}</Heading>
         {summary.seller ? <Words soft>{summary.seller}</Words> : null}
-        {summary.points.map((point, index) => (
+        {points.view.map((point, index) => (
           <Sentence key={index} parts={point} lead="• " />
         ))}
+        {points.folded.length > 0 ? (
+          <Pressable accessibilityRole="button" accessibilityState={{ expanded: detailsOpen }} accessibilityLabel="Full details" onPress={() => setDetailsOpen(!detailsOpen)} style={styles.fold}>
+            {/* Underlined, as on the website: it is a thing to press, not a fourth point. */}
+            <Words>
+              {detailsOpen ? "▾" : "▸"} <Text style={styles.link}>Full details</Text>
+            </Words>
+          </Pressable>
+        ) : null}
+        {detailsOpen ? points.folded.map((point, index) => <Sentence key={index} parts={point} lead="• " />) : null}
       </Card>
 
       {summary.kind === "ok" ? <Field label={summary.note.label} value={note} onChangeText={setNote} maxLength={summary.note.max} multiline numberOfLines={3} textAlignVertical="top" /> : null}
@@ -401,4 +414,6 @@ const styles = StyleSheet.create({
   title: { fontSize: type.title, fontWeight: "800", lineHeight: 36, letterSpacing: -0.6 },
   label: { fontSize: type.small, lineHeight: 20 },
   bold: { fontWeight: "700" },
+  fold: { minHeight: 44, justifyContent: "center" },
+  link: { textDecorationLine: "underline" },
 });

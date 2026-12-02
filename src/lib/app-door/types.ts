@@ -565,6 +565,8 @@ export type AppBookSummary =
       /** Whether the host offers calls as a business or as a private person, by her own statement; null when she has not said. */
       seller: string | null;
       points: AppPart[][];
+      /** Which of the points are in view from the start, as places in `points`, in rising order; the others are folded under "Full details". */
+      inView: number[];
       /** The note to the host: its label, and the most it can hold. */
       note: { label: string; max: number };
       /** For a paid call: the words beside the box that must be ticked before anything is sent. Null for a free call. */

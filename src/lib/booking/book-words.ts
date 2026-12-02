@@ -42,6 +42,8 @@ export const BOOK_WORDS = {
   note: (hostName: string) => `What would you like to talk about? (optional, up to ${LIMITS.noteMax} characters; ${hostName} sees it, and Connect only if one of you reports the other)`,
   idLine: (hostName: string) => `${hostName} can see that your ID is confirmed, never your ID or the name on it.`,
   button: (paid: boolean) => (paid ? "Continue to card details" : "Send request"),
+  /** The line that opens the points that are not in view at first (`pointsInView`). */
+  fullDetails: "Full details",
   /** For a time the host kept for this person (plans/56-a-time-for-one-person.md): nothing is asked, the call is booked. */
   keptTitle: (hostName: string) => `Book the time ${hostName} kept for you`,
   keptPointsTitle: "What happens when you book this time",
@@ -91,6 +93,22 @@ export function bookPoints(input: { hostName: string; totalCents: number; freeCa
     );
   } else points.push([CANCEL_RULE[0]]);
   return points;
+}
+
+/**
+ * Which of `bookPoints` are in view from the start; the others are folded under "Full details", one press away
+ * (plans/75-easier-to-use.md, choice V). They are given as places in that list, in the list's own order: three of
+ * them, which is all of them when the list has only three. No sentence is changed or left out by this.
+ */
+export function pointsInView(input: { totalCents: number; hostToo: boolean; kept?: boolean }): number[] {
+  // Where the points about the money begin (for a free call: where the cancelling rule stands): after the opening
+  // points (two for a kept time, three and "You can take the request back" otherwise) and the one for a host.
+  const money = (input.kept ? 2 : 4) + (input.hostToo ? 1 : 0);
+  // Paid: what this is (a request; for a kept time, a call booked once the card is saved), "Nothing is held or
+  // charged now", and the cancelling rule, which is the fourth of the points about the money.
+  if (input.totalCents > 0) return [input.kept ? 1 : 0, money, money + 3];
+  // Free: the first two points and the cancelling rule.
+  return [0, 1, money];
 }
 
 /**
