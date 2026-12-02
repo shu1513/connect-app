@@ -2068,3 +2068,16 @@ these words too.
 3. **Is "Refunded in full" a safe phrase there?** It is meant only as a description of what
    happened to that call's card payment, whoever gave the money back and for whatever reason.
    Could it be read as a promise, or as Connect saying that a refund was owed?
+
+## 41. The time zone is read from the browser or the phone at sign-up (new, 2 December 2026)
+
+Until now a person chose their time zone from a list on the last step of signing up. The
+founder wanted sign-up shorter, so the list is gone. The website now reads the time zone the
+browser reports, and the phone apps the one the phone reports, and Connect saves it with the
+account without showing it at that moment. It is used for the times in emails. The person can
+see and change it on their account page. Nothing else is read: no location, no IP address.
+
+1. **Does the Privacy Policy need a different sentence?** Section 2.1, "What you give us", lists
+   "your time zone". It is now taken from the device and not typed or chosen by the person.
+   Should it move to what Connect collects automatically, or is the present wording enough? No
+   legal text was changed for this.

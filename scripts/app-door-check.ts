@@ -334,10 +334,6 @@ async function main() {
         const tried = await asApp("/api/app/welcome", { body, jar: one.jar });
         check(`the step is refused ${label}, and the app is told to show it again`, tried.status === 400 && refusal(tried) === "not_valid" && (tried.json as Refusal).error.message === "The documents changed while this page was open. Please read them again.", `${tried.status} ${refusal(tried)}`);
       }
-      for (const zone of ["Mars/Olympus", "", "america/new_york "]) {
-        const tried = await asApp("/api/app/welcome", { body: { adult: true, agreements: agreed, timeZone: zone }, jar: one.jar });
-        check(`the step is refused with a time zone that is not one ("${zone}")`, tried.status === 400 && refusal(tried) === "not_valid" && (tried.json as Refusal).error.message === "Please choose your time zone from the list.", `${tried.status} ${refusal(tried)}`);
-      }
       check("and nothing was written by any of those", await untouched());
 
       // Someone signed in whose address is not confirmed (it cannot happen by signing in; made by hand here).
@@ -377,8 +373,23 @@ async function main() {
       await db.update(schema.user).set({ termsVersion: "an-older-version" }).where(eq(schema.user.id, row.id));
       const older = (await asApp("/api/app/welcome", { jar: one.jar })).json as AppWelcome | null;
       check("after the terms change, the step is asked again and says she accepted before", (await start(one.jar)).body?.me?.next === "welcome" && older?.done === false && older.returning === true && older.timeZone === won);
-      const accepted = await asApp("/api/app/welcome", { body: { adult: true, agreements: agreed, timeZone: "America/New_York" }, jar: one.jar });
-      check("accepting again records the terms now in force", accepted.status === 200 && (await userByEmail(one.email)).termsVersion === TERMS_VERSION && (await start(one.jar)).body?.me?.next === null);
+      // She accepts on a phone that says another zone: the zone she has saved stays.
+      const accepted = await asApp("/api/app/welcome", { body: { adult: true, agreements: agreed, timeZone: "Asia/Tokyo" }, jar: one.jar });
+      const acceptedRow = await userByEmail(one.email);
+      check("accepting again records the terms now in force", accepted.status === 200 && acceptedRow.termsVersion === TERMS_VERSION && (await start(one.jar)).body?.me?.next === null);
+      check("and keeps the time zone she had saved, whatever the phone sent this time", acceptedRow.timeZone === won, String(acceptedRow.timeZone));
+
+      // The time zone is never a reason to refuse: nobody is asked for one, the phone sends its own, and one that is
+      // missing or is no zone at all is simply not saved. Tried on her own line, set each time as if she had no zone
+      // and still had the step to do.
+      for (const [label, zone] of [["that is no zone", "Mars/Olympus"], ["that is empty", ""], ["written the wrong way", "america/new_york "], ["sent as nothing", null], ["left out", undefined]] as const) {
+        await db.update(schema.user).set({ termsVersion: "an-older-version", timeZone: null }).where(eq(schema.user.id, row.id));
+        const tried = await asApp("/api/app/welcome", { body: { adult: true, agreements: agreed, ...(zone === undefined ? {} : { timeZone: zone }) }, jar: one.jar });
+        const rowNow = await userByEmail(one.email);
+        check(`with a time zone ${label}, the step is done all the same and no zone is saved`, tried.status === 200 && (tried.json as AppWelcomeDone | null)?.done === true && rowNow.termsVersion === TERMS_VERSION && rowNow.timeZone === null, `${tried.status} ${rowNow.timeZone}`);
+      }
+      // Her own zone back, for the rest of this run.
+      await db.update(schema.user).set({ timeZone: won }).where(eq(schema.user.id, row.id));
 
       // The sign-in is read from the app's own header only. A browser's cookie is never looked at.
       const cookieOnly = await plain("/api/app/start", { headers: { [APP_HEADER]: "android 1.0.0", cookie: asCookie(browser) } });

@@ -11024,3 +11024,44 @@ draws the section only when the list is not empty.
 thin, which needs the founder's eyes; and the cards on the apps' Search screen, on the iPhone
 simulator and the Android test phone: there while the box is empty, gone at the first letter,
 back when it is emptied.
+
+## No time zone question at sign-up (2 December 2026)
+
+**What the founder asked.** "Instead of asking for the time zone during sign up, why not just
+use the autodetect one? and the user can change the time zone later in settings. to make sign
+up process as easy as possible." For the website and the phone apps.
+
+**What was built.** The last step of signing up no longer shows a time zone. On the website the
+list is gone from "One last step"; on the phone the "Your time zone" card is gone, and the
+button waits only for the "18 or older" tick. The browser, or the phone, sends its own time
+zone along without showing it. The tick, the sentence beside the button and its links are
+exactly as they were. The time zone can still be changed on the website's "Your account" page
+and on the apps' Account screen, and a host's calendar keeps its own list.
+
+**The rule on the server** (`zoneAtSignUp` in `src/lib/time-zones.ts`, used where the step is
+written, `src/legal/accept.ts`). A time zone the person has saved already stays. This also
+covers someone who comes back to accept new terms: until now that form wrote their zone again.
+Otherwise the zone that was sent is saved if it is on our list. Otherwise none is saved, and
+emails use New York time, as they already do for anyone without a zone. Sign-up is never
+refused over the time zone, so the sentence "Please choose your time zone from the list." is
+gone from this step (the account page keeps its own).
+
+**Older copies of the app** still show their list and send the chosen zone. They keep working:
+the server still sends them the list, and saves their choice for someone who has no zone yet.
+One difference: someone with an older copy who comes back to accept new terms and picks
+another zone on that screen keeps the zone they had. They can change it under Account.
+
+**Checked automatically.** A unit test of the rule (`src/lib/time-zones.test.ts`): the sent
+zone for someone with none, the saved zone whatever is sent, none when the sent one is empty
+or no zone. The apps' test of the helper that picked the first zone to offer went with the
+helper. Lint, typecheck and all unit tests of the website and the apps, and `npx expo export`,
+pass. Two check scripts were changed to fit and NOT run here (they need the shared test
+database): `scripts/app-door-check.ts` no longer expects a refusal for a bad zone; it expects
+the step to be done with no zone saved, and the saved zone to stay when new terms are accepted
+from a phone in another zone. `scripts/agreements-check.ts` got the same two checks.
+
+**What is not covered by automatic checks.** That a real browser fills in the hidden field
+before the button is pressed (someone who presses within the first instant, or has scripts
+switched off, gets no zone saved and New York time in emails until they choose one). That the
+phone's own name for its zone is one the server accepts, on a real iPhone and a real Android
+phone. And how the two shorter screens look.

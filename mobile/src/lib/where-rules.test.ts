@@ -1,5 +1,5 @@
 import type { AppStart } from "../../../src/lib/app-door/types";
-import { firstTimeZone, frontStart, isWelcome, whereFor, zonesMatching } from "./where-rules";
+import { frontStart, isWelcome, whereFor, zonesMatching } from "./where-rules";
 
 const start: AppStart = { updateNeeded: false, switches: { memberships: "on", tips: false, availableNow: true, messages: true, accountDeletion: false }, deleteAccountLabel: null, me: null, termsVersion: "2026-11-rules", supportEmail: "support@connect.example" };
 const me = { id: "u1", name: "Ada", email: "ada@example.com", timeZone: null, paused: false, next: null, host: null };
@@ -24,19 +24,8 @@ describe("which part of the app a person is in", () => {
   });
 });
 
-describe("the time zone on the '18 and terms' step", () => {
+describe("the '18 and terms' step, and finding a time zone", () => {
   const accepted = ["UTC", "America/New_York", "Europe/London", "Europe/Lisbon"];
-
-  it("offers the saved one first, else the phone's own, when the server accepts it", () => {
-    expect(firstTimeZone("Europe/London", "America/New_York", accepted)).toBe("Europe/London");
-    expect(firstTimeZone(null, "America/New_York", accepted)).toBe("America/New_York");
-    expect(firstTimeZone("Old/Gone", "America/New_York", accepted)).toBe("America/New_York");
-  });
-
-  it("offers none when the phone's is not one the server accepts", () => {
-    expect(firstTimeZone(null, "Asia/Calcutta", accepted)).toBeNull();
-    expect(firstTimeZone(null, null, accepted)).toBeNull();
-  });
 
   it("takes the server's answer for the step only when it has what the screen reads", () => {
     const agreements = [{ name: "terms-of-service", title: "Terms of Service", version: "2026-11-20", href: "/terms?version=2026-11-20" }];

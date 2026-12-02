@@ -48,15 +48,6 @@ function isAgreement(data: unknown): boolean {
   return typeof one.name === "string" && typeof one.title === "string" && typeof one.version === "string" && typeof one.href === "string";
 }
 
-/**
- * The time zone offered first on the "18 and terms" step: the saved one, else the phone's own if
- * the server accepts it, else none (the person then chooses from the list).
- */
-export function firstTimeZone(saved: string | null, phone: string | null, accepted: readonly string[]): string | null {
-  if (saved && accepted.includes(saved)) return saved;
-  return phone && accepted.includes(phone) ? phone : null;
-}
-
 /** The zones that match what was typed, at most `limit`: "lon" finds "Europe/London". */
 export function zonesMatching(typed: string, accepted: readonly string[], limit = 20): string[] {
   const wanted = typed.trim().toLowerCase().replace(/\s+/g, "_");
