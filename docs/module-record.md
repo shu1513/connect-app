@@ -9311,3 +9311,20 @@ while the account is closed, Olga with a cancelled call before and after a note 
 and the three queues. With the two fixes taken out for one run, those checks failed, as they
 should. `home-check` 174, `home-browser-check` 12 and `app-home-check` 94 (the gathering was
 touched; the last from a throwaway copy).
+
+**Astra's second review of the build (1 December 2026, commit 0f2434cf): "ready with changes",
+one point.** It found the first round's fixes to match the plan, and no new fault in the app.
+
+*Taken:*
+
+- *The browser part of the check accepted any answer of a form.* After the refusal of a past day,
+  the results page already carries that sentence; "Remove" on the same page could then be read
+  before its own answer had come, and a working "Remove" would fail the check now and then. The
+  check now waits for the sentence it expects from each of the four forms, and reports what the
+  page says if it never comes. Only the script changed.
+
+*Not taken:* nothing.
+
+**Checked after the second round** (private database, port 3269): type check and lint.
+`dated-notes-check` 56 of 56, twice in a row, from a throwaway copy that accepts the private
+database's name. No file of the app was changed, so no other script was run again.

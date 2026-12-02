@@ -376,13 +376,20 @@ async function main() {
       }
       throw new Error(`"${until}" never appeared on ${path} in the browser.`);
     };
-    /** Waits until the browser is on a page whose address says what an action answered. */
-    const answered = async () => {
+    /**
+     * Waits until the page says this sentence as an action's answer, and hands back what the page says: the sentence,
+     * or, when it never came, whatever stands there. A page can already carry the answer to the step before (the
+     * refusal, then "Remove" on that same page), so "any answer" would be read too early.
+     */
+    const answered = async (expected: string) => {
+      let says = "no answer";
       for (let i = 0; i < 80; i++) {
         await pause(250);
-        if ((await inPage<boolean>("location.search.includes('notice=') && document.readyState === 'complete'")) === true) return (await textOf('[role="status"]')).trim();
+        if ((await inPage<boolean>("location.search.includes('notice=') && document.readyState === 'complete'")) !== true) continue;
+        says = (await textOf('[role="status"]')).trim();
+        if (says === expected) break;
       }
-      return "no answer";
+      return says;
     };
     await chromeDo("Page.enable");
     await chromeDo("Network.enable");
@@ -411,28 +418,31 @@ async function main() {
     check("phone-sized: three days, the note is under its day, and nothing is wider than the screen", (await inPage<string>("document.querySelector('[data-calendar-columns]').getAttribute('data-calendar-columns')")) === "3" && (await count(noteIn(D))) === 1 && (await inPage<boolean>("document.documentElement.scrollWidth <= window.innerWidth + 1")));
 
     console.log("\n8. In a browser: the forms");
+    const SAVED = "The note was saved. It will show on your calendar on that day.";
+    const PAST = "The day of a note must be today or later. Nothing was saved.";
+    const REMOVED = "The note was removed.";
     // A paused host can write a note, as she can write her notepad.
     await db.update(schema.user).set({ pausedAt: new Date() }).where(eq(schema.user.id, maria.id));
     const typed = `Typed in the form ${RUN}`;
     const fill = (day: string, text: string) => inPage(`(() => { const form = document.querySelector('[data-dated-notes="${sam.id}"] input[name="day"]').form; form.querySelector('[name="day"]').value = ${JSON.stringify(day)}; form.querySelector('[name="text"]').value = ${JSON.stringify(text)}; form.requestSubmit(); })()`);
     await open(1280, "/contacts", `[data-dated-notes="${sam.id}"]`);
     await fill(dayIn(5), typed);
-    const saved = await answered();
+    const saved = await answered(SAVED);
     const [fromForm] = await db.select().from(notes).where(and(eq(notes.hostId, maria.id), eq(notes.text, typed)));
-    check('Maria, paused, writes a note in the form on "People you have talked to": it is stored, and the page says so and lists it', saved === "The note was saved. It will show on your calendar on that day." && fromForm?.day === dayIn(5) && fromForm.customerId === sam.id && (await inPage<string>("location.pathname")) === "/contacts" && (await textOf(`[data-dated-note="${fromForm?.id}"]`)).includes(typed), saved);
+    check('Maria, paused, writes a note in the form on "People you have talked to": it is stored, and the page says so and lists it', saved === SAVED && fromForm?.day === dayIn(5) && fromForm.customerId === sam.id && (await inPage<string>("location.pathname")) === "/contacts" && (await textOf(`[data-dated-note="${fromForm?.id}"]`)).includes(typed), saved);
     await db.update(schema.user).set({ pausedAt: null }).where(eq(schema.user.id, maria.id));
     await open(1280, `/calls/${call.id}/results`, `[data-dated-notes="${sam.id}"]`);
     await fill("2020-01-01", "A day long ago");
-    const refused = await answered();
-    check("on the call's results page, a day in the past is refused with a sentence, on that same page, and nothing is written", refused === "The day of a note must be today or later. Nothing was saved." && (await inPage<string>("location.pathname")) === `/calls/${call.id}/results` && (await db.select().from(notes).where(eq(notes.text, "A day long ago"))).length === 0, refused);
+    const refused = await answered(PAST);
+    check("on the call's results page, a day in the past is refused with a sentence, on that same page, and nothing is written", refused === PAST && (await inPage<string>("location.pathname")) === `/calls/${call.id}/results` && (await db.select().from(notes).where(eq(notes.text, "A day long ago"))).length === 0, refused);
     await tap(`[data-dated-note="${fromForm?.id}"] button`);
-    const removedThere = await answered();
-    check('"Remove" beside a note on that page removes it', removedThere === "The note was removed." && (await db.select().from(notes).where(eq(notes.id, fromForm?.id ?? randomUUID()))).length === 0 && (await count(`[data-dated-note="${fromForm?.id}"]`)) === 0, removedThere);
+    const removedThere = await answered(REMOVED);
+    check('"Remove" beside a note on that page removes it', removedThere === REMOVED && (await db.select().from(notes).where(eq(notes.id, fromForm?.id ?? randomUUID()))).length === 0 && (await count(`[data-dated-note="${fromForm?.id}"]`)) === 0, removedThere);
     await open(1280, `/?day=${D}`);
     await tap(noteIn(D));
     await tap(`[data-note-shown="${mine.id}"] button`);
-    const removedHere = await answered();
-    check('"Remove" on the calendar removes the note, and comes back to the same days', removedHere === "The note was removed." && (await db.select().from(notes).where(eq(notes.id, mine.id))).length === 0 && (await inPage<string>("new URLSearchParams(location.search).get('day')")) === D && (await count("[data-calendar-note]")) === 0, removedHere);
+    const removedHere = await answered(REMOVED);
+    check('"Remove" on the calendar removes the note, and comes back to the same days', removedHere === REMOVED && (await db.select().from(notes).where(eq(notes.id, mine.id))).length === 0 && (await inPage<string>("new URLSearchParams(location.search).get('day')")) === D && (await count("[data-calendar-note]")) === 0, removedHere);
     socket.close();
 
     // Everything above wrote, hid, showed and removed notes, by the functions and by the forms.
