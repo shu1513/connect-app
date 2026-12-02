@@ -17,6 +17,8 @@ const BUILT_IN: [app: string | null, name: string][] = [
   ["Facebook", `${ANDROID_WV} [FB_IAB/FB4A;FBAV/489.0.0.60.107;]`],
   ["Messenger", `${IPHONE} Mobile/15E148 [FBAN/MessengerForiOS;FBAV/480.0.0.39.107;FBBV/664279115;FBDV/iPhone15,2;FBMD/iPhone;FBSN/iOS;FBSV/18.1;FBSS/3;FBLC/en_US;FBOP/5]`],
   ["Messenger", `${ANDROID_WV} [FB_IAB/Orca-Android;FBAV/480.0.0.39.107;]`],
+  // Messenger on Android can write its mark in capital letters; it is not to be taken for Facebook.
+  ["Messenger", `${ANDROID_WV} [FB_IAB/MESSENGER;FBAV/480.0.0.39.107;]`],
   ["TikTok", `${IPHONE} Mobile/15E148 musical_ly_37.4.0 JsSdk/2.0 NetType/WIFI Channel/App Store ByteLocale/en Region/US isDarkMode/0 WKWebView/1 BytedanceWebview/d8a21c6`],
   // TikTok on an iPhone can carry "Safari/": the app's mark is asked before anything about Safari.
   ["TikTok", `${IPHONE} Version/18.1 Mobile/15E148 Safari/604.1 musical_ly_37.4.0 JsSdk/2.0 NetType/WIFI Channel/App Store ByteLocale/en Region/US BytedanceWebview/d8a21c6`],

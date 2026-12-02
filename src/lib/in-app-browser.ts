@@ -19,7 +19,7 @@ export type InAppBrowser = { app: string | null };
 const APPS: readonly (readonly [app: string, mark: RegExp])[] = [
   ["Threads", /Barcelona/],
   ["Instagram", /Instagram/],
-  ["Messenger", /\bMessenger|Orca-Android/],
+  ["Messenger", /\bMessenger|Orca-Android|FB_IAB\/MESSENGER/],
   ["Facebook", /FBAN\/|FBAV\/|FB_IAB/],
   ["TikTok", /musical_ly|trill_|BytedanceWebview|TikTok/],
   ["Snapchat", /Snapchat/],

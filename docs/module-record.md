@@ -10228,7 +10228,7 @@ Taken: the note no longer names it. *2. The note was more certain than the check
 an iPhone can carry `Safari/`.* Taken: "may not work", the app's mark comes first, and that
 name is a test.
 
-**How it was checked.** `src/lib/in-app-browser.test.ts`: 18 built-in names and 10 ordinary
+**How it was checked.** `src/lib/in-app-browser.test.ts`: 19 built-in names and 10 ordinary
 ones, the note's words, and that the forms and both pages use them. Two of the names are real
 ones from the project's tests; the rest are written by the builder in the shape the apps send.
 `scripts/google-in-app-check.ts` reads both pages from the running app under four browser

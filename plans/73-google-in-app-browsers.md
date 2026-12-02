@@ -246,3 +246,14 @@ Two points, both true and both taken.
   whole page for one phrase, so a link to the reset page inside the note would have passed.
   Taken: the script cuts the note out of the page and wants no "password" and no "forgot" in
   it, and it wants the sign-in form to keep its own "Forgot password?" link.
+
+## What the stand-in review found, and what was taken (1 December 2026)
+
+CodeRabbit declined pull request 196, so a fresh Fable review read the diff in its place. It
+found nothing that stops the merge, and one small point.
+
+- *1. Messenger on an Android phone can write its mark in capital letters (`FB_IAB/MESSENGER`)
+  and was then named "Facebook".* Taken: it is one more mark in the Messenger rule and one more
+  name in the tests. Only the app's name in the note was wrong; the note itself showed. The
+  mark is from the reviewer's and the builder's memory, not from a real phone, like the rest
+  of the list.
