@@ -21,7 +21,7 @@ import { requireAdmin } from "@/lib/session";
 import { decideProfileAction, closeAccountAction } from "../people/actions";
 import { faceCheckConfigured } from "@/lib/safety/face-services";
 import { FACE_TRIES } from "@/lib/safety/face-words";
-import { accountDeletionAction, appSwitchesAction, closeReportAction, faceCheckSwitchAction, liftPauseAction, membershipsSwitchAction, pauseAction, standInDecisionAction, switchesAction, warnAction } from "./actions";
+import { accountDeletionAction, appSwitchesAction, closeReportAction, faceCheckSwitchAction, liftPauseAction, membershipsSwitchAction, pageVisitsAction, pauseAction, standInDecisionAction, switchesAction, warnAction } from "./actions";
 import { SitePage } from "@/components/site-page";
 import { KeptMessages } from "./kept-messages";
 
@@ -573,6 +573,22 @@ export default async function AdminReportsPage(props: PageProps<"/admin/reports"
       <form action={accountDeletionAction} className="mt-2 space-y-2 text-sm">
         <label className="flex items-center gap-2">
           <input type="checkbox" name="accountDeletion" defaultChecked={current.accountDeletion} /> People can delete their own account
+        </label>
+        <button type="submit" className={button}>
+          Save
+        </button>
+      </form>
+
+      <h2 className="mt-10 text-lg font-semibold">Visits to host pages</h2>
+      <p className="mt-1 text-sm opacity-70">
+        On: a visit to a host&apos;s page is counted (one browser once a day, without a cookie), and each host reads &quot;Last 7 days: 42 visits to your
+        page · 3 call requests&quot; on her home page. Off: nothing is counted, no signal is sent, and no host sees the line; the totals counted so far are
+        kept. Keep this off for real visitors until the lawyer has answered (docs/for-the-lawyer.md, section 38).
+        {current.pageVisitsOnAt && ` On since ${current.pageVisitsOnAt.toISOString().slice(0, 16).replace("T", " ")} UTC.`}
+      </p>
+      <form action={pageVisitsAction} className="mt-2 space-y-2 text-sm">
+        <label className="flex items-center gap-2">
+          <input type="checkbox" name="pageVisits" defaultChecked={current.pageVisitsOnAt !== null} /> Count visits to host pages
         </label>
         <button type="submit" className={button}>
           Save

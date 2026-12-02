@@ -56,6 +56,20 @@ const second = (summary: string): DocumentVersion[] => [...first(), { version: "
  * A document cannot have two versions that take effect on one day, so these take effect the day after the second.
  */
 const third = (before: string, summary: string): DocumentVersion[] => [...second(before), { version: "2026-12-01", effectiveFrom: "2026-12-01", addedOn: "2026-11-30", draft: true, summary }];
+/**
+ * The fourth draft of the Privacy Policy (plans/72-page-visits.md, choice B): it takes back "We do not use advertising
+ * or analytics trackers" and says how visits to host pages are counted, so the privacy page never hides counting
+ * that is on. The third draft took 1 December, and a document cannot have two versions that take effect on one day,
+ * so this one is named for, and takes effect on, the day after. A draft follows a draft: nothing was in force.
+ */
+const VISITS_DRAFT: DocumentVersion = {
+  version: "2026-12-02",
+  effectiveFrom: "2026-12-02",
+  addedOn: "2026-12-02",
+  draft: true,
+  summary:
+    "We count visits to host pages ourselves, without cookies and without any other company's tool, so that a host can see how many visits their page had (sections 2.2, 2.4, 3, 4.1, 7 and 12). A scrambled mark made from your internet address and your browser's name is kept until the next day; after that only a number for each host and each day. The count keeps no record of who opened which page.",
+};
 const ONE_PICTURE = "You may now take one still picture of a call and send it only to Connect with a report.";
 
 export const DOCUMENTS: Record<DocumentName, { title: string; path: string; versions: DocumentVersion[] }> = {
@@ -63,7 +77,7 @@ export const DOCUMENTS: Record<DocumentName, { title: string; path: string; vers
   "payment-terms": { title: "Payment Terms", path: "/payment-terms", versions: first() },
   "community-rules": { title: "Community Rules", path: "/rules", versions: second(`Rule 7: ${ONE_PICTURE}`) },
   "host-agreement": { title: "Host Agreement", path: "/host-agreement", versions: second(`Section 4.8: ${ONE_PICTURE} A customer may send us such a picture of a call with you.`) },
-  "privacy-policy": { title: "Privacy Policy", path: "/privacy", versions: third("A picture you add to a report: what it is, that only our staff see it, and that it is deleted 30 days after the report is closed. And that our staff may look at a host's ID picture at Stripe when a customer reports that someone else took that host's call.", "Section 4.2 and \"Face data\": a host about whom a report that someone else took a call is open is asked for a face check before each call. Amazon Web Services does it for us, with the host's consent, and nothing of it is kept but one line for each check. Section 4.3 names Amazon Web Services.") },
+  "privacy-policy": { title: "Privacy Policy", path: "/privacy", versions: [...third("A picture you add to a report: what it is, that only our staff see it, and that it is deleted 30 days after the report is closed. And that our staff may look at a host's ID picture at Stripe when a customer reports that someone else took that host's call.", "Section 4.2 and \"Face data\": a host about whom a report that someone else took a call is open is asked for a face check before each call. Amazon Web Services does it for us, with the host's consent, and nothing of it is kept but one line for each check. Section 4.3 names Amazon Web Services."), VISITS_DRAFT] },
   "copyright-policy": { title: "Copyright and Content Complaints Policy", path: "/copyright", versions: first() },
   "identity-check-notice": { title: "Identity Check Notice", path: "/identity-notice", versions: third("Section 3: our staff may look at a host's ID pictures at Stripe when a customer reports that someone else took a call of that host. Section 6: before the check you tick a box that you are doing it yourself, with your own ID.", "New section 3a: the face check before a call, for a host about whom a report that someone else took a call is open. Amazon Web Services does it for us; nothing of it is kept but one line for each check. Section 5: our rule for destroying face data.") },
   /** The short notice beside the box that is ticked before a face check (plans/62-stand-in-hosts.md, part 4, decision 34). The consent is a line for this document. */

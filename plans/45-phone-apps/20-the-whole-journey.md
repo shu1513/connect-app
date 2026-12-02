@@ -124,7 +124,8 @@ You asked for every feature. These are the differences that remain:
    real cameras, headphones, a phone call coming in, a weak connection, a locked phone, a
    notification that really arrives.
 6. **The store listings:** name, pictures, description, the privacy forms (they must match
-   the privacy page), the page for deleting an account, a way to reach support, the age
+   the privacy page; whether counting visits to host pages needs an answer there is the
+   lawyer's point 5 in section 38 of `docs/for-the-lawyer.md`), the page for deleting an account, a way to reach support, the age
    rating, and the notes for the reviewers: live, one-to-one, never recorded; what each switch
    can turn on, memberships named as prepaid talk time; a working test account for a customer
    and for an approved host, on a server that is up.

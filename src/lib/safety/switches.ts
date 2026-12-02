@@ -9,7 +9,7 @@
  * Projects are OFF unless the founder turns them on or names hosts (the founder's decision, 1 December
  * 2026: plans/69, decision 6). While they are off for a host, nothing of her project can be seen.
  */
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
 
 export type MembershipsSwitch = "off" | "named" | "everyone";
@@ -51,6 +51,11 @@ export type Switches = {
    * switch has been saved yet. While true, no host is asked for a face check and nobody is kept out by one.
    */
   faceCheckOff: boolean;
+  /**
+   * Counting visits to host pages (plans/72-page-visits.md, choice A): null means off, a moment means on since
+   * then. Born off, and off also where no switch has been saved yet. Set by `setPageVisits`, not by `setSwitches`.
+   */
+  pageVisitsOnAt: Date | null;
 };
 
 /** A saved position, read strictly: anything that is not one of the three words counts as "off", the safe side. */
@@ -89,6 +94,7 @@ export async function switches(reader: Pick<typeof db, "select"> = db): Promise<
     accountDeletion: row?.accountDeletion ?? false,
     // The face check is on unless staff stopped it: no row yet means on, like the column's own default.
     faceCheckOff: row?.faceCheckOff ?? false,
+    pageVisitsOnAt: row?.pageVisitsOnAt ?? null,
   };
 }
 
@@ -97,7 +103,7 @@ export async function switches(reader: Pick<typeof db, "select"> = db): Promise<
  * step of its own passes it as the writer, so that the change and whatever is recorded with it
  * are saved together or not at all.
  */
-export async function setSwitches(values: Partial<Switches>, writer: Pick<typeof db, "insert"> = db): Promise<void> {
+export async function setSwitches(values: Partial<Omit<Switches, "pageVisitsOnAt">>, writer: Pick<typeof db, "insert"> = db): Promise<void> {
   const set = {
     ...(values.requestsOff !== undefined ? { requestsOff: values.requestsOff } : {}),
     ...(values.joiningOff !== undefined ? { joiningOff: values.joiningOff } : {}),
@@ -120,6 +126,20 @@ export async function setSwitches(values: Partial<Switches>, writer: Pick<typeof
     .insert(schema.siteSwitches)
     .values({ id: 1, ...set })
     .onConflictDoUpdate({ target: schema.siteSwitches.id, set });
+}
+
+/**
+ * Switches the counting of visits to host pages on or off (plans/72-page-visits.md, choice A). The moment is
+ * written only when the switch goes from off to on: the founder's page saves on every press, and a press with the
+ * box already ticked must not move it, because the first days' numbers start at that moment. Switching off
+ * empties it; the totals already counted are kept.
+ */
+export async function setPageVisits(on: boolean, now: Date = new Date()): Promise<void> {
+  const table = schema.siteSwitches;
+  await db
+    .insert(table)
+    .values({ id: 1, pageVisitsOnAt: on ? now : null, updatedAt: now })
+    .onConflictDoUpdate({ target: table.id, set: { pageVisitsOnAt: on ? sql`coalesce(${table.pageVisitsOnAt}, ${now.toISOString()}::timestamptz)` : null, updatedAt: now } });
 }
 
 /**

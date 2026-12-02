@@ -17,6 +17,7 @@ import paymentTerms20261120 from "./documents/payment-terms/2026-11-20";
 import privacyPolicy20261120 from "./documents/privacy-policy/2026-11-20";
 import privacyPolicy20261130 from "./documents/privacy-policy/2026-11-30";
 import privacyPolicy20261201 from "./documents/privacy-policy/2026-12-01";
+import privacyPolicy20261202 from "./documents/privacy-policy/2026-12-02";
 import termsOfService20261120 from "./documents/terms-of-service/2026-11-20";
 import termsOfService20261130 from "./documents/terms-of-service/2026-11-30";
 
@@ -30,7 +31,7 @@ export const TEXTS: Record<DocumentName, Record<string, string>> = {
   "payment-terms": { "2026-11-20": paymentTerms20261120 },
   "community-rules": { "2026-11-20": communityRules20261120, "2026-11-30": communityRules20261130 },
   "host-agreement": { "2026-11-20": hostAgreement20261120, "2026-11-30": hostAgreement20261130 },
-  "privacy-policy": { "2026-11-20": privacyPolicy20261120, "2026-11-30": privacyPolicy20261130, "2026-12-01": privacyPolicy20261201 },
+  "privacy-policy": { "2026-11-20": privacyPolicy20261120, "2026-11-30": privacyPolicy20261130, "2026-12-01": privacyPolicy20261201, "2026-12-02": privacyPolicy20261202 },
   "copyright-policy": { "2026-11-20": copyrightPolicy20261120 },
   "identity-check-notice": { "2026-11-20": identityCheckNotice20261120, "2026-11-30": identityCheckNotice20261130, "2026-12-01": identityCheckNotice20261201 },
   "face-check-notice": { "2026-11-30": faceCheckNotice20261130 },

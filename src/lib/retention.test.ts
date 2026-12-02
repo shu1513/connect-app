@@ -36,12 +36,12 @@ describe("the end dates", () => {
 // plans/62-stand-in-hosts.md, part 2, decision 16: the picture added to a report is deleted by the clean-up that exists.
 describe("the hourly round", () => {
   it("also deletes old report pictures, whatever became of the steps before it", async () => {
-    // (There is no database in this test: the four steps before it fail, and each is passed over, as the round promises.)
+    // (There is no database in this test: the five steps before it fail, and each is passed over, as the round promises.)
     const quiet = vi.spyOn(console, "error").mockImplementation(() => {});
     const now = at("2026-12-31T00:00:00.000Z");
     await runRetention(now);
     expect(deleteOldReportPictures).toHaveBeenCalledWith(now);
-    expect(quiet).toHaveBeenCalledTimes(4);
+    expect(quiet).toHaveBeenCalledTimes(5);
     quiet.mockRestore();
   });
 });

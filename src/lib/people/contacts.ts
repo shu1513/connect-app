@@ -171,6 +171,14 @@ export async function openAndUnblocked(personId: string, otherIds: string[], rea
 }
 
 /**
+ * A request that was really sent to its host: not one made by a check script, not one the customer gave up at the
+ * card step (it was never sent), and a member's booking only once a call came of it (its monthly payment may have
+ * failed). Written once: "has this person asked this host" below and the call requests beside a host's page
+ * visits (src/lib/visits/line.ts) can never disagree. For a query over bookings.
+ */
+export const sentToHost = () => and(ne(schema.bookings.source, "admin"), isNotNull(schema.bookings.requestedAt), or(ne(schema.bookings.source, "member"), isNotNull(schema.bookings.callId)));
+
+/**
  * Which of these people have really asked this host for a call, as things stand right now: the
  * person sent them a request (which every call of theirs came from; not one abandoned at the card
  * step, not a test call), neither has blocked the other, and the person's account is not closed.
@@ -195,9 +203,7 @@ export async function haveAskedHost(hostId: string, customerIds: string[], reade
       and(
         eq(schema.bookings.hostId, hostId),
         inArray(schema.bookings.customerId, ids),
-        ne(schema.bookings.source, "admin"),
-        isNotNull(schema.bookings.requestedAt),
-        or(ne(schema.bookings.source, "member"), isNotNull(schema.bookings.callId)),
+        sentToHost(),
       ),
     )
     .groupBy(schema.bookings.customerId);

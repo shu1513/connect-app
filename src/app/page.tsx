@@ -24,6 +24,7 @@ import { readNotice } from "@/lib/notice";
 import { hostPageAddress } from "@/lib/profiles/host-page";
 import { firstLines } from "@/lib/projects/rules";
 import { getSignedIn, requireUser } from "@/lib/session";
+import { visitLinesFor } from "@/lib/visits/line";
 import { RequestList, timesAskedFor } from "./host/requests/request-list";
 
 /** What a visitor sees at the front address: what Connect is, and the ways in. */
@@ -114,6 +115,9 @@ export default async function HomePage(props: PageProps<"/">) {
   // The card of the next call is only on the page while that call is urgent (plans/69, decision 1).
   const card = urgent && next && nextListed ? { call: next, listed: nextListed } : null;
   const requestTimes = timesAskedFor(toAnswer);
+  // The visits to her page (plans/72-page-visits.md): for the same hosts as "Copy your link", and nothing while the founder's switch is off.
+  const ownPageOpen = ownProfile?.status === "approved" && !ownProfile.hidden;
+  const visits = ownPageOpen ? await visitLinesFor(user.id, drawn) : null;
   const firstName = user.name.trim().split(/\s+/)[0] ?? "";
   const sectionTitle = "text-lg font-bold";
   const plainLink = "inline-flex min-h-11 items-center underline underline-offset-2";
@@ -144,7 +148,7 @@ export default async function HomePage(props: PageProps<"/">) {
               Settings
             </Link>
           </p>
-          {ownProfile?.status === "approved" && !ownProfile.hidden && (
+          {ownProfile && ownPageOpen && (
             <p className="text-[#57534e]">
               Your page:{" "}
               <Link href={`/h/${ownProfile.handle}`} className={plainLink}>
@@ -153,6 +157,13 @@ export default async function HomePage(props: PageProps<"/">) {
               {/* The line stays short; the button copies the full address (plans/70, choices L and M). */}
               <CopyLink address={hostPageAddress(ownProfile.handle)} />
             </p>
+          )}
+          {visits && (
+            <div className="text-[#57534e]" data-visit-lines>
+              {visits.map((line) => (
+                <p key={line}>{line}</p>
+              ))}
+            </div>
           )}
         </nav>
       )}

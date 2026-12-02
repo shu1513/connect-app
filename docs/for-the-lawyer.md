@@ -412,7 +412,8 @@ sections above leave out. The places in the code are named so each point can be 
   emptied once sent, and emails about a refund request after a year. Most records have no end date in the code at all.
 - **Cookies.** The app sets only the cookies it needs to log in and to connect an Instagram or
   TikTok account, and Stripe sets its own on payment pages. No tracking or advertising tools were found. Does that mean no cookie banner is needed
-  in the EU and the UK? (Adding any tracking tool later changes the answer.)
+  in the EU and the UK? (Adding any tracking tool later changes the answer.) **Since plan 72 Connect
+  counts visits to host pages itself, without a cookie: see section 38, point 2.**
 - **A data leak.** What must be done, and how fast (72 hours in the EU and the UK; each US state
   has its own rule)? A written plan is needed before launch.
 - **The code is public.** The repository is public on GitHub, with the plans and this file. Is it
@@ -1838,3 +1839,82 @@ and contributions as if they were offered. No version was changed and nobody is 
   amount is $0.00; with money on it the line is there as before, and no sum changed.** The
   explanations of the columns under the table still mention contributions in general words. Is
   that acceptable for a statement that says it is not a tax form?
+
+## 38. Counting visits to a host's page (new, plan 72 part 1, 1 December 2026)
+
+**What was built.** A host can see how often her page was opened: "Last 7 days: 42 visits to
+your page · 3 call requests · 1 new member", the 7 days before, and "Visits are an estimate."
+Only she sees her own numbers, on her home page. Connect counts this itself, in its own
+database. There is no cookie, no Google Analytics and no other company's tool. (Plan 72; the
+code is in `src/lib/visits/`.)
+
+How a visit is counted, with Anna as the visitor of Mia's page:
+
+- Anna's browser sends a small signal once Mia's page is in front of her. Nothing is stored on
+  Anna's phone or computer.
+- One browser counts once a day for one host. To spot a repeat, the server mixes Anna's
+  internet address, the name of her browser, the page she opened (Mia's), the date and a secret
+  only the server knows into a scrambled mark. The address itself is never written down, also
+  not to a log. Nobody can read it back out of the mark. A long address of the newer kind
+  (IPv6) is cut to its network part first.
+- The mark is kept with its date and nothing else, not even the host. The helper deletes every
+  mark from a day before today at its hourly clean-up. So a mark lives at most one day and
+  about an hour while the helper runs. If the helper stands still, the marks stay until it runs
+  again.
+- While a mark exists, the server could make the same scramble again for a host, a day, an
+  address and a browser it already knows, and see whether it is there. Once the mark is
+  deleted, that is over too.
+- What is kept is one number per host and day ("Mia, 30 November, 17 visits"), with no end
+  date. When a host deletes her account, her numbers are deleted with the rest of her host
+  page.
+- Mia's own visits do not count while she is logged in. Well-known robots are skipped.
+- "Call requests" and "new members" are what was asked for and joined in the same days. They
+  are not proof that those exact visitors booked.
+- Nothing else reads the numbers. They do not order hosts in search or in suggestions (the
+  order of hosts is already a point in this file), and there is no page for staff.
+
+**The switch.** The counting has a switch of the founder's, and it is born off. While it is
+off nothing is counted, no signal is sent, and no host sees the line. The builder's proposal:
+on for trying it out now (Connect is not launched, every legal document is a draft, and the
+visitors are the founder, the builder and test accounts), and **not on for real visitors
+before a lawyer has answered points 2 and 3 below.**
+
+**The new draft of the Privacy Policy** (`src/legal/documents/privacy-policy/2026-12-02.ts`, the
+builder's words). It takes back the sentence "We do not use advertising or analytics trackers"
+and describes the counting: the short version at the top, a new point in section 2.2, section
+2.4, a new row in section 3 (on "our legitimate interest in showing hosts how their page is
+doing"), section 4.1, a new row in section 7, and one sentence in section 12. It is shown
+whether the switch is on or off, so the privacy page never hides counting that is on; while the
+switch is off it describes counting that is not on yet.
+
+**The questions.**
+
+1. **The sentence "We do not use advertising or analytics trackers" is reworded in the new
+   draft.** Is the new wording right, and does it say enough?
+2. **With no cookie and nothing stored on the device, is a cookie banner still unnecessary in
+   the EU and the UK?** (The point "Cookies" in section 12 of this file warned that tracking
+   changes the answer.)
+3. **The scrambled mark uses the internet address for a moment.** Is that allowed without
+   consent, which legal ground applies (the draft names legitimate interest), and is one day
+   acceptable for keeping the mark?
+4. **Could a very small number, such as "1 visit", ever point to a known person?** If so, a
+   number below a line could be shown as "fewer than 5". That is not built.
+5. **Do the Apple and Google privacy forms need a new answer for visit counting?** Opening a
+   host's page in the phone apps will count too (part 2 of the plan, not built yet).
+6. **For later, not built: per-link bookings.** Does remembering which link a person came from
+   until they book count as tracking that needs consent?
+7. **Should the Host Agreement say that the numbers are estimates and promise nothing?** It
+   says nothing about them today.
+8. **From the builder: the day's secret.** The founder's decision speaks of "a secret that
+   changes every day". It is built as the server's lasting secret mixed with the date; no new
+   secret is made up and destroyed each night. Monday's and Tuesday's marks of the same browser
+   still have nothing in common. Would a secret that is made up fresh each night and then
+   destroyed be needed?
+9. **From the builder: the totals have no end date.** Is that right for plain numbers per host
+   and day?
+
+Two more things a lawyer should know, both from the plan's open points. Someone who sends
+made-up signals with many browser names can push a host's number up; only the host sees her
+number and no money hangs on it, so nothing is built against it. And which machine hands on the
+visitor's true address depends on the hosting company, which is not chosen: until that is set
+right, a visit whose address cannot be believed is simply not counted.
