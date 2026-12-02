@@ -4,7 +4,7 @@ import { isAdmin } from "@/lib/payments/access";
 import { getUser } from "@/lib/session";
 import { MenuFold } from "./menu-fold";
 import { SignOutButton } from "./sign-out-button";
-import { warm, warmFont } from "./warm-ui";
+import { warm } from "./warm-ui";
 
 /** The legal documents, as both footers of the site link them (this one and the front page's own). The texts are in src/legal. */
 export const LEGAL_LINKS = [
@@ -36,7 +36,7 @@ export const LEGAL_LINKS = [
  */
 export async function SitePage({ bare = false, className, children }: { bare?: boolean; className: string; children: React.ReactNode }) {
   return (
-    <div className={`${warmFont.className} ${warm.root} ${warm.page}`}>
+    <div className={`${warm.root} ${warm.page}`}>
       <SiteHeader bare={bare} />
       <main className={className}>{children}</main>
       <footer className={warm.footer}>

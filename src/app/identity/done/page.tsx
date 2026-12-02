@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { APP_ORIGIN } from "@/lib/auth-rules";
-import { warm, warmFont } from "@/components/warm-ui";
+import { warm } from "@/components/warm-ui";
 
 export const metadata: Metadata = { title: "Back to Connect", robots: { index: false, follow: false } };
 
@@ -17,7 +17,7 @@ export const metadata: Metadata = { title: "Back to Connect", robots: { index: f
  */
 export default function IdentityDonePage() {
   return (
-    <div className={`${warmFont.className} ${warm.root} ${warm.page}`}>
+    <div className={`${warm.root} ${warm.page}`}>
       <main className="mx-auto w-full max-w-xl px-4 py-12">
         <h1 className="text-2xl font-semibold">Thank you</h1>
         <p className="mt-4 text-sm">Return to the Connect app to see where your check stands. You can close this page.</p>

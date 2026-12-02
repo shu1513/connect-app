@@ -11079,3 +11079,92 @@ of zones, which the screen no longer reads. If the server ever stops sending the
 would say "cannot reach Connect".* Taken: the app no longer asks for the two. *2. A comment
 and a test title said "every part the screen reads", which was no longer true.* Taken: true
 again with point 1. Rerun after: the apps' typecheck, lint and tests.
+
+## A calmer, more familiar look (2 December 2026)
+
+**What the founder asked.** "the user interface, I think it can be better in terms of how it
+looks. People are more used to Instagram so maybe we make the text, color, font more like
+Instagram". For the website and the phone apps.
+
+**What Fable and Astra advised.** Borrow Instagram's habits, not its look: the device's own
+font, calmer text sizes, one button that stands out, and the person first on her page. Never
+its brand: no logo, no rainbow, no Instagram blue, no Instagram font. The founder accepted
+this and said "Yes, keep cream": the cream page, the white cards, the near-black words,
+Connect's name and its orange all stay.
+
+**What was built.**
+
+1. *The font.* The website no longer loads a font of its own (Plus Jakarta Sans). Every page
+   is in the device's own font, the one people read all day in their other apps; the list is
+   in `src/app/globals.css`. The phone apps already did this.
+2. *Calmer text.* A page's title, and a host's name on her page, were 30 points and extra
+   bold. They are 26 and plain bold, on the website (`warm-ui.css`) and in the apps (`type`
+   in `mobile/src/ui/theme.ts`, and the screens that draw their own title). On the website's
+   host page and the page where a call is asked for or booked, ordinary sentences are 16
+   (they were 14) and captions stay 14, as the apps already had it.
+3. *One button stands out.* "Follow" and "Sign in to follow" are a quiet outline with nothing
+   inside, as wide as their words, and never turn orange: on the website wherever the Follow
+   button stands (a host's page, and the page after a call), and on the apps' host screen,
+   where it was a filled button as wide as the screen. "See open times" is the one filled
+   orange button at the top of a host's page.
+4. *The host first.* Her photo on her page is 80 across (it was 64), on the website and in
+   the apps. On a phone the website's host page starts 16 higher and the price box sits 8
+   closer under her photo; from 640 pixels wide the page is as it was. In the apps the price
+   card has less room around its lines and the cancelling rule sits right under the price.
+
+**Left as it was, on purpose.** The front page's big sentence "Go from following to talking."
+and the name "Connect" in the top bar stay extra bold. The countdown card keeps its big
+numbers. Other pages of the website keep their 14-point sentences: only the two pages a
+visitor walks through were changed. Links on the website stay near-black and underlined;
+in the apps they are orange, as before. Outlined buttons other than "Follow" still turn
+light orange under a mouse pointer. Dark mode in the apps uses the same colours as before.
+In the apps, "Follow" on the screen after a call stays the ordinary plain button: it stands
+inside a white card beside another plain button, and is not next to the page's main button.
+
+**Checked automatically.** Lint, typecheck and the unit tests of the website and of the apps.
+No check script compares a line that was changed, and none was run in the building step.
+`scripts/phone-size-check.ts` measures exactly these two pages at a phone's width (the price
+box inside the first 667 pixels, links 44 tall, the top bar on one line); it is for the
+coordinator to run before merging. The three folders the phone's bundler reads were not
+touched.
+
+**What automatic checks cannot see.** How any of this looks, which nothing here has looked
+at: the device's font on an iPhone, an Android phone, a Mac and a Windows computer (each has
+its own, and "Connect" in extra bold may come out a little different on each); whether a
+title of 26 and sentences of 16 feel right; whether the outlined "Follow" is still easy to
+find and to press; whether the bigger photo, the price and "See open times" are together on
+the first screen of a small phone, on the website and in both apps, in light and in dark;
+and whether a long host name still breaks well beside the bigger photo.
+
+**Astra round 1: taken 3, not taken 1.** *1. On the website, "Sign in to follow" could be
+less than 44 tall: a link is not a box by itself, so the least height did not hold for it.*
+Taken: the link is now a box, and at least 44 tall. *2. The outline of the website's "Follow"
+was too faint: about 2.5 to 1 against the page, and with nothing inside the button the line
+is all that shows it is a button.* Taken: the line is now the apps' own darker grey
+(#8f8883), a little over 3 to 1 against the cream page, a white card and the grey it turns
+under a pointer. *3. In the apps, a host's name that is a link to her account became less
+tall to press, because the title's line went from 36 to 32.* Taken: the link is now at least
+44 tall, like the links to her other accounts. *4. Someone the host keeps a time for still
+sees filled orange "Book" buttons above "See open times"; make them outlined while the
+calendar button is there.* Not taken: for that one person, booking the time she keeps for
+them is the main thing to do on the page, which is what the orange is for; the founder's
+wish was about "Follow". It would also add a rule of its own for a rare case. Rerun after
+points 2 and 3: lint, typecheck and the unit tests of the website and of the apps. Rerun
+after point 1, which was handed over later: the website's lint and typecheck (no unit test
+reads that button).
+
+**Review in CodeRabbit's place: taken 4, not taken 1** (CodeRabbit did not answer pull
+request 211; a fresh Fable review stood in, read the code only, and found nothing that blocks
+the merge). *1. In the apps, "Follow" on the screen after a call is still the plain button,
+while the website's page after a call got the quiet outline.* Not taken as a change, written
+down instead under "Left as it was": there the button is inside a white card, so it already
+looks like an outline, and it stands beside another plain button that would then look
+different from it; the founder's wish was the host's page. *2. The record said no check
+script compares a changed line, which is true, but `scripts/phone-size-check.ts` measures
+these two pages and nobody had run it.* Taken: the record now says so, and that the
+coordinator runs it before merging. *3. On the booking page the box to tick sat about 2
+pixels too high beside the bigger words.* Taken: it is a little lower. *4. A leftover
+wrapper in the front page's class name from removing the font.* Taken. *5. A comment in the
+apps' theme called 16 "the website's own", though most website pages keep 14.* Taken: the
+words are gone. Rerun after: lint and typecheck of the website; typecheck, lint and tests of
+the apps.

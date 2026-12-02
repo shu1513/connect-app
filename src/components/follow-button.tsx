@@ -2,6 +2,9 @@ import Link from "next/link";
 import { followAction, unfollowAction } from "@/app/following/actions";
 import { warm } from "@/components/warm-ui";
 
+/** A quiet outline wherever it stands: a page's main button ("See open times" on a host's page) is the one that stands out. */
+const quiet = `${warm.secondary} ${warm.quiet}`;
+
 /**
  * The Follow button, the same on every page that has it (plans/30, decision 3). `state` is the
  * viewer's own: "visitor" for someone who is not logged in. Whether to draw it at all (never on
@@ -11,7 +14,8 @@ import { warm } from "@/components/warm-ui";
 export function FollowButton(props: { state: "following" | "ended" | "none" | "visitor"; hostId: string; handle: string; name: string; back: string }) {
   if (props.state === "visitor") {
     return (
-      <Link href={`/login?next=${encodeURIComponent(props.back)}`} className={warm.secondary}>
+      // A link is not a box by itself: as one, the least height of 44 holds for it too.
+      <Link href={`/login?next=${encodeURIComponent(props.back)}`} className={`${quiet} inline-flex items-center`}>
         Sign in to follow
       </Link>
     );
@@ -32,7 +36,7 @@ export function FollowButton(props: { state: "following" | "ended" | "none" | "v
     <form action={followAction}>
       <input type="hidden" name="handle" value={props.handle} />
       <input type="hidden" name="back" value={props.back} />
-      <button type="submit" className={warm.secondary} title={`See on your home page when ${props.name} is available now`}>
+      <button type="submit" className={quiet} title={`See on your home page when ${props.name} is available now`}>
         Follow
       </button>
     </form>

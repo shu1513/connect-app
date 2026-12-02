@@ -17,14 +17,14 @@ export function initialsOf(name: string): string {
  * Each photo id gets a piece of its own: when the id changes, or goes and comes back, nothing of
  * the picture before is left to show.
  */
-export function Photo({ photoId, name, small = false }: { photoId: string | null; name: string; small?: boolean }) {
-  return <OnePhoto key={photoId ?? "none"} photoId={photoId} name={name} small={small} />;
+export function Photo({ photoId, name, small = false, big = false }: { photoId: string | null; name: string; small?: boolean; /** At the top of a host's page. */ big?: boolean }) {
+  return <OnePhoto key={photoId ?? "none"} photoId={photoId} name={name} small={small} big={big} />;
 }
 
 /** How long a photo may stay on the screen past its end while the question is asked again: the time a question may take. */
 const GRACE_MS = 15_000;
 
-function OnePhoto({ photoId, name, small }: { photoId: string | null; name: string; small: boolean }) {
+function OnePhoto({ photoId, name, small, big }: { photoId: string | null; name: string; small: boolean; big: boolean }) {
   const colors = useColors();
   const [picture, setPicture] = useState<string | null>(null);
   useEffect(() => {
@@ -74,12 +74,12 @@ function OnePhoto({ photoId, name, small }: { photoId: string | null; name: stri
       listener.remove();
     };
   }, [photoId]);
-  const size = small ? 44 : 64;
+  const size = small ? 44 : big ? 80 : 64;
   const round = { width: size, height: size, borderRadius: size / 2 };
   if (picture) return <Image source={{ uri: picture }} style={round} accessibilityIgnoresInvertColors accessibilityLabel={`Photo of ${name}`} />;
   return (
     <View style={[round, styles.initials, { backgroundColor: colors.notice, borderColor: colors.noticeLine }]} accessibilityElementsHidden importantForAccessibility="no">
-      <Text allowFontScaling={false} style={[styles.letters, { color: colors.accentDeep, fontSize: small ? 15 : 20 }]}>{initialsOf(name)}</Text>
+      <Text allowFontScaling={false} style={[styles.letters, { color: colors.accentDeep, fontSize: small ? 15 : big ? 26 : 20 }]}>{initialsOf(name)}</Text>
     </View>
   );
 }

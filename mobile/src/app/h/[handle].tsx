@@ -12,7 +12,7 @@ import { OpenTimes } from "@/hosts/open-times";
 import { BackLink, Button, Card, Heading, Loading, Notice, Page, Problem, TextLink, Words } from "@/ui/pieces";
 import { Photo } from "@/ui/photo";
 import { Sentence } from "@/ui/sentence";
-import { type, useColors } from "@/ui/theme";
+import { shape, type, useColors } from "@/ui/theme";
 
 /**
  * A host's page (plans/45-phone-apps/05-search-and-a-hosts-page.md): who she is, what a call
@@ -231,12 +231,12 @@ function OneHostPage({ handle }: { handle: string }) {
       <Page refreshing={pulling} onRefresh={() => void pull()} place={place}>
         <BackLink onBack={back} />
         <View style={styles.head}>
-          <Photo photoId={page.photoId} name={page.name} />
+          <Photo photoId={page.photoId} name={page.name} big />
           <View style={styles.headWords}>
             {/* Her confirmed account is the big line, and leads to that account; the name she typed sits below it. Never the
                 Connect handle as "@handle" (plans/62-stand-in-hosts.md, decision 28). */}
             {headingUrl ? (
-              <Pressable accessibilityRole="link" accessibilityLabel={`${page.heading.main}, account confirmed`} onPress={() => void Linking.openURL(headingUrl).catch(() => {})}>
+              <Pressable accessibilityRole="link" accessibilityLabel={`${page.heading.main}, account confirmed`} onPress={() => void Linking.openURL(headingUrl).catch(() => {})} style={styles.social}>
                 <Text accessibilityRole="header" maxFontSizeMultiplier={1.5} style={[styles.name, { color: colors.text, textDecorationLine: "underline", textDecorationColor: colors.accent }]}>
                   {page.heading.main}
                 </Text>
@@ -275,10 +275,13 @@ function OneHostPage({ handle }: { handle: string }) {
           </Card>
         ) : null}
 
-        {/* The price, and the one button that leads down to the calendar, before anything else about her (plans/75-easier-to-use.md, choice A). */}
-        <Card>
-          <Heading>{page.price}</Heading>
-          <Words soft>{page.callWords}</Words>
+        {/* The price, and the one button that leads down to the calendar, before anything else about her (plans/75-easier-to-use.md, choice A).
+            A tight card, so that her photo, the price and the button are together on the first screen of a small phone. */}
+        <Card tight>
+          <View style={styles.price}>
+            <Heading>{page.price}</Heading>
+            <Words soft>{page.callWords}</Words>
+          </View>
           {page.verifiedOnly ? <Words>{page.name} only takes calls from people who have confirmed their ID.</Words> : null}
           {page.confirmId && signedIn ? <Button label="Confirm who I am" kind="plain" onPress={() => router.push("/identity")} /> : null}
           {/* Leads down to the calendar of open times; left out when the host takes no calls right now. */}
@@ -286,14 +289,14 @@ function OneHostPage({ handle }: { handle: string }) {
         </Card>
 
         {page.follow === "visitor" ? (
-          <Button label="Sign in to follow" kind="plain" onPress={() => router.push("/sign-in")} />
+          <QuietButton label="Sign in to follow" onPress={() => router.push("/sign-in")} />
         ) : page.follow === "following" ? (
           <View style={styles.followLine}>
             <Text style={[styles.small, styles.bold, { color: colors.text }]}>Following</Text>
             <TextLink label="Unfollow" onPress={() => void setFollow("unfollow")} />
           </View>
         ) : page.follow ? (
-          <Button label="Follow" kind="plain" busy={following} onPress={() => void setFollow("follow")} />
+          <QuietButton label="Follow" busy={following} onPress={() => void setFollow("follow")} />
         ) : null}
 
         {page.about ? <Words soft>{page.about}</Words> : null}
@@ -396,6 +399,26 @@ function OneHostPage({ handle }: { handle: string }) {
   );
 }
 
+/**
+ * "Follow": an outline with nothing inside, as wide as its words, as on the website. "See open times" is the one
+ * button that stands out on this page. While it is being sent it fades and cannot be pressed again.
+ */
+function QuietButton({ label, busy = false, onPress }: { label: string; busy?: boolean; onPress: () => void }) {
+  const colors = useColors();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ disabled: busy, busy }}
+      disabled={busy}
+      onPress={onPress}
+      style={({ pressed }) => [styles.quiet, { borderColor: colors.edge, backgroundColor: pressed ? colors.line : "transparent", opacity: busy ? 0.6 : 1 }]}
+    >
+      <Text style={[styles.quietLabel, { color: colors.text }]}>{label}</Text>
+    </Pressable>
+  );
+}
+
 /** The lengths a call can have, to choose one from. The one chosen is marked; choosing another asks the server for its times. */
 function Lengths({ lengths, chosen, onChoose }: { lengths: AppHostPage["ask"]["lengths"]; chosen: number | null; onChoose: (minutes: number) => void }) {
   const colors = useColors();
@@ -427,10 +450,13 @@ function Lengths({ lengths, chosen, onChoose }: { lengths: AppHostPage["ask"]["l
 const styles = StyleSheet.create({
   head: { flexDirection: "row", gap: 16, alignItems: "center" },
   headWords: { flex: 1, gap: 2 },
-  name: { fontSize: type.title, fontWeight: "800", lineHeight: 36, letterSpacing: -0.6 },
+  name: { fontSize: type.title, fontWeight: "700", lineHeight: 32, letterSpacing: -0.3 },
   small: { fontSize: type.small, lineHeight: 20 },
   bold: { fontWeight: "700" },
   followLine: { flexDirection: "row", alignItems: "center", gap: 16 },
+  price: { gap: 2 },
+  quiet: { minHeight: shape.touch, minWidth: shape.touch, alignSelf: "flex-start", borderWidth: 1, borderRadius: shape.pill, paddingVertical: 10, paddingHorizontal: 20, alignItems: "center", justifyContent: "center" },
+  quietLabel: { fontSize: type.body, fontWeight: "600" },
   gap: { gap: 6 },
   social: { minHeight: 44, justifyContent: "center" },
   available: { borderWidth: 1, borderRadius: 24, padding: 20, gap: 8 },

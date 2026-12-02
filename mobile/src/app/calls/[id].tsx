@@ -474,7 +474,7 @@ function Countdown({ page, room, onDue, onEnter }: { page: AppCallPage; room: No
 }
 
 const styles = StyleSheet.create({
-  title: { fontSize: type.title, fontWeight: "800", lineHeight: 36, letterSpacing: -0.6 },
+  title: { fontSize: type.title, fontWeight: "700", lineHeight: 32, letterSpacing: -0.3 },
   small: { fontSize: type.small, lineHeight: 20 },
   bold: { fontWeight: "700" },
   bodyBold: { fontSize: type.body, fontWeight: "700", lineHeight: 22 },

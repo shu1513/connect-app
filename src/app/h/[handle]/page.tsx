@@ -121,10 +121,10 @@ export default async function HostPublicPage(props: PageProps<"/h/[handle]">) {
   const tellVisit = profile.openToAll && (await getSignedIn())?.id !== profile.userId && (await switches()).pageVisitsOnAt !== null;
 
   return (
-    <SitePage className="mx-auto w-full max-w-2xl px-4 py-10 sm:px-6 sm:py-12">
+    <SitePage className="mx-auto w-full max-w-2xl px-4 pt-6 pb-10 sm:px-6 sm:py-12">
       {tellVisit && <VisitSignal key={profile.handle} handle={profile.handle} />}
       <div className="flex items-center gap-4">
-        <HostPhoto photoId={profile.photoId} name={profile.displayName} />
+        <HostPhoto photoId={profile.photoId} name={profile.displayName} big />
         <div className="min-w-0">
           <h1 className={warm.title} data-host-heading>
             {firstAccount ? (
@@ -153,17 +153,17 @@ export default async function HostPublicPage(props: PageProps<"/h/[handle]">) {
       </div>
 
       {notice && (
-        <p role="status" className="mt-4 rounded border border-neutral-400 p-3 text-sm">
+        <p role="status" className="mt-4 rounded border border-neutral-400 p-3">
           {notice}
         </p>
       )}
 
       {/* A time she keeps for the person looking (plans/56): at the top, each with its own link. Booked there, never from the lists below. */}
       {keptForViewer.length > 0 && (
-        <section className={`${warm.card} mt-6`} data-kept-times>
+        <section className={`${warm.card} mt-4 sm:mt-6`} data-kept-times>
           <h2 className="text-lg font-semibold">{KEPT_WORDS.boxTitle(profile.displayName)}</h2>
-          <p className="mt-1 text-sm">{KEPT_WORDS.boxWords(profile.displayName)}</p>
-          <ul className="mt-3 space-y-2 text-sm">
+          <p className="mt-1">{KEPT_WORDS.boxWords(profile.displayName)}</p>
+          <ul className="mt-3 space-y-2">
             {keptForViewer.map((kept) => (
               <li key={kept.id} className="flex flex-wrap items-center gap-x-4 gap-y-1">
                 <span>
@@ -174,7 +174,7 @@ export default async function HostPublicPage(props: PageProps<"/h/[handle]">) {
                 </Link>
                 {/* A time she proposed in place of a request expires (plans/69, decision 4): until when it is kept. */}
                 {kept.expiresAt && (
-                  <span className="w-full opacity-70" data-kept-until>
+                  <span className="w-full text-sm opacity-70" data-kept-until>
                     {KEPT_WORDS.boxUntil}
                     <LocalTime iso={kept.expiresAt.toISOString()} />.
                   </span>
@@ -185,14 +185,15 @@ export default async function HostPublicPage(props: PageProps<"/h/[handle]">) {
         </section>
       )}
 
-      {/* The price, and the one button that leads down to the calendar, before anything else about her (plans/75-easier-to-use.md, choice A). */}
-      <section className={`${warm.card} mt-6`} data-price-box>
+      {/* The price, and the one button that leads down to the calendar, before anything else about her (plans/75-easier-to-use.md, choice A).
+          Close under her photo on a phone, so that both are on the first screen. */}
+      <section className={`${warm.card} mt-4 sm:mt-6`} data-price-box>
         <p className="text-lg font-semibold">
           {priceWords(profile.pricePer15Cents)}
         </p>
         <p className="mt-1 text-sm opacity-70">{callWords(profile.freeCancelMinutes)}</p>
         {offer?.verifiedOnly && (
-          <p className="mt-2 text-sm">
+          <p className="mt-2">
             {profile.displayName} only takes calls from people who have confirmed their ID.
             {offerIdCheck && (
               <>
@@ -244,20 +245,20 @@ export default async function HostPublicPage(props: PageProps<"/h/[handle]">) {
         <section className={`${warm.card} mt-6`} data-project-box>
           <h2 className="text-lg font-semibold">{project.name}</h2>
           <p className="mt-1 text-sm opacity-70">A project {profile.displayName} is working on.</p>
-          <p className="mt-2 text-sm">{firstLines(latestPost ? latestPost.text : project.description, 200)}</p>
+          <p className="mt-2">{firstLines(latestPost ? latestPost.text : project.description, 200)}</p>
           <p className="mt-3">
             <Link href={`/h/${profile.handle}/project`} className={warm.secondary}>
               Read the diary
             </Link>
           </p>
           {mine?.own ? (
-            <p className="mt-3 text-sm" data-own-line={mine.own.is}>
+            <p className="mt-3" data-own-line={mine.own.is}>
               <Link href={`/contributions/${mine.own.contributionId}`} className="inline-flex min-h-11 items-center underline underline-offset-2">
                 {mine.own.is === "monthly" ? (mine.own.paused ? `Your ${formatMoney(mine.own.amountCents)} a month is paused` : `You contribute ${formatMoney(mine.own.amountCents)} a month`) : "Finish contributing"}
               </Link>
             </p>
           ) : mine && mine.offered.length > 0 ? (
-            <p className="mt-3 text-sm" data-own-line="contribute">
+            <p className="mt-3" data-own-line="contribute">
               <Link href={`/h/${profile.handle}/project#contribute`} className="inline-flex min-h-11 items-center underline underline-offset-2">
                 Contribute
               </Link>
@@ -269,7 +270,7 @@ export default async function HostPublicPage(props: PageProps<"/h/[handle]">) {
       {own && invitedUntil && (
         <section className={`${warm.card} mt-6`}>
           <h2 className="text-lg font-semibold">{profile.displayName} invites you to a membership</h2>
-          <p className="mt-1 text-sm">
+          <p className="mt-1">
             A fixed amount each month, as talk time with {profile.displayName} at a lower price. The invitation is open until <LocalTime iso={invitedUntil.toISOString()} />. Nothing is charged unless you join.
           </p>
           <p className="mt-3">
@@ -282,7 +283,7 @@ export default async function HostPublicPage(props: PageProps<"/h/[handle]">) {
       {own && (own.status === "joining" || own.status === "unpaid" || own.status === "paused") && (
         <section className={`${warm.card} mt-6`}>
           <h2 className="text-lg font-semibold">Your membership</h2>
-          <p className="mt-1 text-sm">
+          <p className="mt-1">
             {membershipStateWords(own.status)}
           </p>
           <p className="mt-3">
@@ -296,12 +297,12 @@ export default async function HostPublicPage(props: PageProps<"/h/[handle]">) {
       {memberView && (
         <section id="member" className={`${warm.card} mt-6 scroll-mt-4`}>
           <h2 className="text-lg font-semibold">Your membership</h2>
-          <p className="mt-1 text-sm">
+          <p className="mt-1">
             <strong>{timeWords(memberView.minutesLeft)} left</strong>, until <LocalTime iso={memberView.monthEndsAt.toISOString()} />. Your price is{" "}
             {formatMoney(memberView.month.pricePer15Cents)} per 15 minutes.
           </p>
           {own && (
-            <p className="mt-1 text-sm">
+            <p className="mt-1">
               <Link href={`/memberships/${own.id}`} className="underline underline-offset-2">
                 {membershipLinkWords("active")}
               </Link>
@@ -313,12 +314,12 @@ export default async function HostPublicPage(props: PageProps<"/h/[handle]">) {
             </p>
           )}
           {!memberChosen ? (
-            <p className="mt-2 text-sm">
+            <p className="mt-2">
               The time you have left does not cover a call with {profile.displayName}. You can still ask for one the ordinary way below, at the regular price.
             </p>
           ) : (
             <>
-              <p className="mt-2 text-sm">
+              <p className="mt-2">
                 A call you book with your membership is booked at once: {profile.displayName} does not need to accept it. It must end before your month ends.
               </p>
               <Lengths handle={profile.handle} name="mlength" section="member" lengths={memberView.lengths} chosen={memberChosen} words={lengthWords} />
@@ -345,7 +346,7 @@ export default async function HostPublicPage(props: PageProps<"/h/[handle]">) {
             <span aria-hidden className="mr-2 inline-block h-3 w-3 rounded-full bg-green-600" />
             Available now
           </h2>
-          <p className="mt-1 text-sm">
+          <p className="mt-1">
             {profile.displayName} can take a call right away. Choose a length; they answer within {NOW.answerMinutes} minutes and the call starts a minute after they accept.
             {now.offer.pricePer15Cents > 0 ? " You pay for the time you are both in the call." : ""}
           </p>
@@ -373,7 +374,7 @@ export default async function HostPublicPage(props: PageProps<"/h/[handle]">) {
           <p className="mt-2 text-sm opacity-70">{notTakingWords(profile.displayName, offer, chosen)}</p>
         ) : (
           <>
-            <p className="mt-2 text-sm">
+            <p className="mt-2">
               {ASK_WORDS.notReserved(profile.displayName)}
             </p>
             <Lengths handle={profile.handle} name="length" section="ask" lengths={offer.lengths} chosen={chosen} words={(minutes) => lengthChoice(minutes, offer.pricePer15Cents)} />

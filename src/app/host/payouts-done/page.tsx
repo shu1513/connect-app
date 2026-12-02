@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { APP_ORIGIN } from "@/lib/auth-rules";
 import { PAYOUT_WORDS } from "@/lib/payments/payout-words";
-import { warm, warmFont } from "@/components/warm-ui";
+import { warm } from "@/components/warm-ui";
 
 export const metadata: Metadata = { title: "Back to Connect", robots: { index: false, follow: false } };
 
@@ -19,7 +19,7 @@ export const metadata: Metadata = { title: "Back to Connect", robots: { index: f
  */
 export default function PayoutsDonePage() {
   return (
-    <div className={`${warmFont.className} ${warm.root} ${warm.page}`}>
+    <div className={`${warm.root} ${warm.page}`}>
       <main className="mx-auto w-full max-w-xl px-4 py-12">
         <h1 className="text-2xl font-semibold">{PAYOUT_WORDS.backTitle}</h1>
         <p className="mt-4 text-sm">{PAYOUT_WORDS.back}</p>
