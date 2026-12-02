@@ -15,7 +15,8 @@
  * It needs the app running on the SAME database and with the same PUBLIC_APP_URL and
  * BETTER_AUTH_URL as this script (both read .env.local; a value given on the command line wins,
  * so give it to both). It only runs on a scratch database of your own, named on the command
- * line: it refuses the database of .env.local, which other sessions share. It makes its own
+ * line: it refuses the database of .env.local, which other sessions share, an address without a
+ * database's name, and a run where .env.local's own database cannot be read. It makes its own
  * people (emails starting "linkpreview-") and removes them, also those of an earlier run that was
  * stopped. Give PUBLIC_APP_URL an address that is not the app's own, as below: only then does a
  * card that pointed at the app's own address fail.
@@ -109,8 +110,11 @@ async function main() {
       return "";
     }
   };
-  if (!GIVEN_DATABASE || databaseName(GIVEN_DATABASE) === databaseName(SHARED_DATABASE)) {
-    throw new Error("Name a scratch database of your own on the command line (DATABASE_URL=... before the command). This script does not run on the database of .env.local, which other sessions share.");
+  // Both names must be there to compare: an address without a database's name could lead anywhere, and without
+  // .env.local's own nobody can say which database is the shared one.
+  const [given, shared] = [databaseName(GIVEN_DATABASE), databaseName(SHARED_DATABASE)];
+  if (given.length < 2 || shared.length < 2 || given === shared) {
+    throw new Error("Name a scratch database of your own on the command line (DATABASE_URL=postgres://localhost/<its name> before the command). This script does not run on the database of .env.local, which other sessions share, and not when that file's database cannot be read.");
   }
   requireLocalDatabase();
   const { db, schema } = await import("../src/db");
