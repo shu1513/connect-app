@@ -4,7 +4,7 @@ import { Pressable, Share } from "react-native";
 import { dayOf } from "../../../../src/lib/home/rules";
 import { Calendar } from "@/home/calendar";
 import { NextCall } from "@/home/next-call";
-import { HostsYouFollow, SuggestedHosts, WaitingForYou, YourRequests } from "@/home/sections";
+import { HostsYouFollow, MemberTime, RequestsForYou, SuggestedHosts } from "@/home/sections";
 import { useHome } from "@/home/use-home";
 import { takeHostPage } from "@/lib/after-sign-in";
 import { plainWords } from "@/lib/book-rules";
@@ -15,10 +15,13 @@ import { pausedWords } from "@/lib/opening-rules";
 import { Button, Card, Heading, Loading, Notice, Page, Problem, Words } from "@/ui/pieces";
 
 /**
- * Home (plans/45-phone-apps/04-the-home-page.md): the website's home page on a phone. From top
- * to bottom: the next call with its countdown, what is waiting for this person, their calendar,
- * their own requests, the hosts they follow, and suggested hosts. One page for everyone; a host
- * sees more on it. No diary, no project, no tip.
+ * Home (plans/45-phone-apps/04-the-home-page.md): the website's home page on a phone, in the
+ * website's own order (plans/69-home-page-in-order.md, decision 1). From top to bottom: the card
+ * of the next call with its countdown, only while the server says that call is urgent (it starts
+ * within 15 minutes, or is under way); the requests other people sent to this person as a host;
+ * one calendar with their calls and their own requests; their member time; the hosts they follow;
+ * and suggested hosts. One page for everyone; a host sees more on it. No diary, no project, no
+ * tip. Nothing about rating: that is in the Calls place, beside each past call.
  *
  * It shows what the server says and decides nothing itself. It never opens a room.
  */
@@ -42,7 +45,8 @@ export default function HomePlace() {
   }, []);
 
   if (!home) return problem ? <Problem words={problem} onRetry={() => void reload()} /> : <Loading />;
-  const nextCall = home.next ? (home.calls.find((call) => call.id === home.next!.id) ?? null) : null;
+  // The card of the next call is on the screen only while the server says that call is urgent. Never by the phone's clock.
+  const card = home.next?.urgent ? (home.calls.find((call) => call.id === home.next!.id) ?? null) : null;
   // Other days are on their way only while a question is under way and the days asked for are not the days shown.
   // ("Today" and today's own date are the same days.)
   const today = dayOf(new Date(home.serverNow), phoneZone());
@@ -71,16 +75,15 @@ export default function HomePlace() {
           now" is switched off for the apps, to a paused person, or to someone whose host profile is not approved. */}
       {start?.switches.availableNow && me?.host?.status === "approved" && !me.paused ? <Button label="Available now" kind="plain" onPress={() => router.push("/now")} /> : null}
 
-      {nextCall && home.next ? (
-        <NextCall call={nextCall} next={home.next} serverNow={home.serverNow} onDue={() => void reload()} />
-      ) : (
+      {card && home.next ? <NextCall call={card} next={home.next} serverNow={home.serverNow} onDue={() => void reload()} /> : null}
+      {/* Someone with nothing on the page yet gets the website's welcome line. Search is its own place in the bar below. */}
+      {home.noCall ? (
         <Card>
-          <Heading>Your next call</Heading>
-          <Words soft>{home.noCall ?? "You have no call coming up."}</Words>
+          <Words soft>{home.noCall}</Words>
         </Card>
-      )}
+      ) : null}
 
-      <WaitingForYou toAnswer={home.toAnswer} toRate={home.toRate} serverNow={home.serverNow} />
+      <RequestsForYou toAnswer={home.toAnswer} serverNow={home.serverNow} />
 
       {home.calendar.shown ? (
         <Card>
@@ -88,20 +91,22 @@ export default function HomePlace() {
           <Calendar
             calls={home.calls}
             asks={home.calendar.asks}
+            own={home.calendar.own}
             serverNow={home.serverNow}
             // The days shown are the days this answer is for. Other days asked for appear when their answer is in.
             day={home.calendar.day}
             moving={moving}
             cut={home.calendar.cut}
             most={home.calendar.most}
-            nextId={home.next?.id ?? null}
+            // Told which call is next only while its card is shown: without the card, that call's row keeps the customer's details (choice F4).
+            nextId={card?.id ?? null}
             // Asking for the same days again (after they did not come) asks the server again.
             onDay={(next) => (next === day ? void reload() : setDay(next))}
           />
         </Card>
       ) : null}
 
-      <YourRequests requests={home.requests} />
+      <MemberTime lines={home.memberTime} />
       <HostsYouFollow followed={home.followed} />
       {home.suggested ? <SuggestedHosts suggested={home.suggested} onChanged={() => void reload()} refused={refused} /> : null}
     </Page>

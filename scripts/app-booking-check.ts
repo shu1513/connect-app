@@ -1053,21 +1053,22 @@ async function main() {
       const paidId = (paidSent.json as AppBookSent | null)?.id ?? "";
       const atCard = (await requestPage(paidId, kira.jar)).body;
       check("a paid kept time: the summary leads to the card, and the card step says that the card BOOKS the call", ps.kind === "ok" && ps.button === "Continue to card details" && paidSent.status === 200 && atCard?.stage === "card" && atCard.stageWords === "Almost there: enter your card to book the call." && atCard.card?.words === REQUEST_WORDS.keptCard && atCard.card.button === REQUEST_WORDS.keptCardButton, `${paidSent.status} ${atCard?.stageWords}`);
-      const homeWords = async (id: string, jar: Jar) => ((await asApp("/api/app/home", { jar })).json as { requests: Array<{ id: string; words: string }> }).requests.find((one) => one.id === id)?.words;
-      check("on Home it says that a card books it (not \"to send it\")", (await homeWords(paidId, kira.jar)) === "card details needed to book it");
+      // Home's calendar holds a person's own requests while they are alive (plans/69-home-page-in-order.md, choice F, and part 5).
+      const homeWords = async (id: string, jar: Jar) => ((await asApp("/api/app/home", { jar })).json as { calendar: { own: Array<{ id: string; words: string }> } }).calendar.own.find((one) => one.id === id)?.words;
+      check("on Home's calendar it says that a card books it (not \"to send it\")", (await homeWords(paidId, kira.jar)) === "card details needed to book it");
       // The host removes the kept time while the request stands at its card step.
       await removeKeptTime({ hostId: noor.id, keptTimeId: paid.id, now: new Date() });
       const over = (await requestPage(paidId, kira.jar)).body;
       const sheet = await step(paidId, "card", kira.jar);
       check("once she no longer keeps it: the page says so, offers no card button, and the card sheet is refused with that sentence", over?.stage === "card" && over.stageWords === OVER && over.card === null && sheet.status !== 200 && (sheet.json as Refusal).error.message === OVER, `${over?.stageWords} / ${sheet.text.slice(0, 120)}`);
       const homeAfter = await homeWords(paidId, kira.jar);
-      check("and Home no longer asks for a card: it says that the time can no longer be booked", homeAfter === "the host is no longer keeping this time, so it cannot be booked", `${homeAfter}`);
+      check("and Home no longer asks for a card: the request is off its calendar, as on the website's", homeAfter === undefined, `${homeAfter}`);
       // The request then ends at its card step (pretended: written straight into the database, as the helper would
       // write it). The host had said yes already, so it did not end "without an answer".
       await db.update(schema.bookings).set({ stage: "ran_out", endedReason: "the card was not entered in time.", endedAt: new Date() }).where(eq(schema.bookings.id, paidId));
       const ended = (await requestPage(paidId, kira.jar)).body;
       const homeEnded = await homeWords(paidId, kira.jar);
-      check("ended at its card step, it \"was not booked\" on its page (with the reason under it) and on Home", ended?.stage === "ran_out" && ended.stageWords === "This call was not booked." && ended.reason === "Reason: the card was not entered in time." && ended.card === null && homeEnded === "not booked", `${ended?.stageWords} / ${ended?.reason} / ${homeEnded}`);
+      check("ended at its card step, it \"was not booked\" on its page (with the reason under it); Home's calendar never holds a request that has ended", ended?.stage === "ran_out" && ended.stageWords === "This call was not booked." && ended.reason === "Reason: the card was not entered in time." && ended.card === null && homeEnded === undefined, `${ended?.stageWords} / ${ended?.reason} / ${homeEnded}`);
 
       // And one that is paid for to the end: saving the card fixes the call in that same step.
       const paid2 = await keepFor(noor, lena, paidAt2);

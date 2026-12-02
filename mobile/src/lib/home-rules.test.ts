@@ -1,5 +1,5 @@
-import type { AppAsk, AppCall, AppHome } from "../../../src/lib/app-door/types";
-import { calendarView, clockWords, isHome, placeOf, ratingWords, startLine } from "./home-rules";
+import type { AppAsk, AppCall, AppHome, AppOwnAsk } from "../../../src/lib/app-door/types";
+import { byTimeAsked, calendarView, clockWords, isHome, placeOf, ratingWords, rowsInOrder, starsWords, startLine } from "./home-rules";
 
 const call = (id: string, startsAt: string, minutes: number, more: Partial<AppCall> = {}): AppCall => ({
   id,
@@ -22,10 +22,9 @@ const home: AppHome = {
   calls: [],
   next: null,
   noCall: "You have no call coming up. Find a host to ask for one.",
-  calendar: { shown: false, day: null, asks: [], cut: false, most: 500 },
+  calendar: { shown: false, day: null, asks: [], own: [], cut: false, most: 500 },
   toAnswer: { count: 0, times: 0, shown: [] },
-  toRate: [],
-  requests: [],
+  memberTime: [],
   followed: { total: 0, hosts: [] },
   suggested: null,
   dispute: null,
@@ -36,13 +35,14 @@ const home: AppHome = {
 describe("the server's answer for the home page", () => {
   it("is taken when it has what the screen reads", () => {
     expect(isHome(home)).toBe(true);
-    expect(isHome({ ...home, calls: [call("c1", "2026-11-20T20:00:00.000Z", 30)], next: { id: "c1", opensAt: "2026-11-20T19:50:00.000Z", notPaid: false }, noCall: null })).toBe(true);
+    expect(isHome({ ...home, calls: [call("c1", "2026-11-20T20:00:00.000Z", 30)], next: { id: "c1", opensAt: "2026-11-20T19:50:00.000Z", notPaid: false, urgent: false }, noCall: null })).toBe(true);
     expect(
       isHome({
         ...home,
         hosting: { page: "ada", shareUrl: "https://connect.example/h/ada" },
         calls: [call("c1", "2026-11-20T20:00:00.000Z", 30, { hosting: true, about: { words: "", idConfirmed: true, member: false, callsBefore: 2, lastCallAt: "2026-11-01T20:00:00.000Z", note: null } })],
-        calendar: { shown: true, day: "2026-11-20", asks: [{ startsAt: "2026-11-21T20:00:00.000Z", endsAt: "2026-11-21T20:30:00.000Z", count: 2 }], cut: false, most: 500 },
+        calendar: { shown: true, day: "2026-11-20", asks: [{ startsAt: "2026-11-21T20:00:00.000Z", endsAt: "2026-11-21T20:30:00.000Z", count: 2 }], own: [{ id: "b2", name: "Maya", startsAt: "2026-11-22T20:00:00.000Z", endsAt: "2026-11-22T20:30:00.000Z", words: "waiting for the host's answer" }], cut: false, most: 500 },
+        memberTime: [{ name: "Maya", handle: "maya", left: "45 minutes left", until: "2026-12-14T20:00:00.000Z", book: true }],
         toAnswer: { count: 1, times: 1, shown: [{ id: "b1", startsAt: "2026-11-21T20:00:00.000Z", endsAt: "2026-11-21T20:30:00.000Z", minutes: 30, price: "free", name: "Ben", respondBy: null }] },
         followed: { total: 1, hosts: [{ name: "Maya", handle: null, available: false, photoId: null }] },
         suggested: { day: "2026-11-20", made: true, shownFirst: 3, why: "…", hosts: [{ place: 1, handle: "maya", name: "Maya", heading: { main: "Instagram @mayamakes", below: "Maya" }, price: "Free calls", languages: ["English"], seen: false, rating: { average: 4.8, count: 21 }, photoId: null, availableNow: false, nextOpen: null }] },
@@ -59,6 +59,12 @@ describe("the server's answer for the home page", () => {
       { ...home, calls: [{ id: "c1" }] },
       { ...home, calls: undefined },
       { ...home, next: { id: "c1" } },
+      // Whether the next call is urgent is the server's to say: an answer without it is not taken.
+      { ...home, next: { id: "c1", opensAt: "2026-11-20T19:50:00.000Z", notPaid: false } },
+      { ...home, calendar: { ...home.calendar, own: undefined } },
+      { ...home, calendar: { ...home.calendar, own: [{ id: "b2", name: "Maya", startsAt: "2026-11-22T20:00:00.000Z" }] } },
+      { ...home, memberTime: undefined },
+      { ...home, memberTime: [{ name: "Maya", handle: "maya", left: "45 minutes left", until: "2026-12-14T20:00:00.000Z" }] },
       { ...home, calendar: undefined },
       { ...home, toAnswer: { count: "2", shown: [] } },
       { ...home, followed: { total: 1 } },
@@ -102,16 +108,16 @@ describe("the calendar, laid out in the phone's own time zone", () => {
 
   it("shows three days from today, by the phone's clock, whatever the server's is", () => {
     // 18:00 on the world's clock is still the 20th in Los Angeles, and already the 21st in Tokyo.
-    expect(calendarView({ calls: [], asks: [], day: null, serverNow, zone: "America/Los_Angeles" }).days).toEqual(["2026-11-20", "2026-11-21", "2026-11-22"]);
-    expect(calendarView({ calls: [], asks: [], day: null, serverNow, zone: "Asia/Tokyo" }).days).toEqual(["2026-11-21", "2026-11-22", "2026-11-23"]);
-    expect(calendarView({ calls: [], asks: [], day: "2026-12-01", serverNow, zone: "Asia/Tokyo" }).days).toEqual(["2026-12-01", "2026-12-02", "2026-12-03"]);
+    expect(calendarView({ calls: [], asks: [], own: [], day: null, serverNow, zone: "America/Los_Angeles" }).days).toEqual(["2026-11-20", "2026-11-21", "2026-11-22"]);
+    expect(calendarView({ calls: [], asks: [], own: [], day: null, serverNow, zone: "Asia/Tokyo" }).days).toEqual(["2026-11-21", "2026-11-22", "2026-11-23"]);
+    expect(calendarView({ calls: [], asks: [], own: [], day: "2026-12-01", serverNow, zone: "Asia/Tokyo" }).days).toEqual(["2026-12-01", "2026-12-02", "2026-12-03"]);
   });
 
   it("puts one call under different days for two phones in different zones", () => {
     // 03:00 on the world's clock on the 21st: the evening of the 20th in Los Angeles, noon of the 21st in Tokyo.
     const one = call("c1", "2026-11-21T03:00:00.000Z", 30);
-    const la = calendarView({ calls: [one], asks: [], day: null, serverNow, zone: "America/Los_Angeles" });
-    const tokyo = calendarView({ calls: [one], asks: [], day: null, serverNow, zone: "Asia/Tokyo" });
+    const la = calendarView({ calls: [one], asks: [], own: [], day: null, serverNow, zone: "America/Los_Angeles" });
+    const tokyo = calendarView({ calls: [one], asks: [], own: [], day: null, serverNow, zone: "Asia/Tokyo" });
     expect(la.pieces.map((p) => [p.day, p.from, p.to])).toEqual([["2026-11-20", 19 * 60, 19 * 60 + 30]]);
     expect(tokyo.pieces.map((p) => [p.day, p.from, p.to])).toEqual([["2026-11-21", 12 * 60, 12 * 60 + 30]]);
   });
@@ -119,7 +125,7 @@ describe("the calendar, laid out in the phone's own time zone", () => {
   it("draws a call across midnight in both days, and lists it under the first", () => {
     // 23:45 to 00:45 in Los Angeles.
     const late = call("late", "2026-11-21T07:45:00.000Z", 60);
-    const view = calendarView({ calls: [late], asks: [], day: null, serverNow, zone: "America/Los_Angeles" });
+    const view = calendarView({ calls: [late], asks: [], own: [], day: null, serverNow, zone: "America/Los_Angeles" });
     expect(view.pieces.map((p) => [p.day, p.from, p.to])).toEqual([
       ["2026-11-20", 23 * 60 + 45, 24 * 60],
       ["2026-11-21", 0, 45],
@@ -133,40 +139,76 @@ describe("the calendar, laid out in the phone's own time zone", () => {
   it("stands a call and a time asked for side by side when they would cover each other", () => {
     const one = call("c1", "2026-11-20T21:00:00.000Z", 30, { hosting: true });
     const ask: AppAsk = { startsAt: "2026-11-20T21:00:00.000Z", endsAt: "2026-11-20T21:30:00.000Z", count: 2 };
-    const view = calendarView({ calls: [one], asks: [ask], day: null, serverNow, zone: "America/Los_Angeles" });
+    const view = calendarView({ calls: [one], asks: [ask], own: [], day: null, serverNow, zone: "America/Los_Angeles" });
     expect(view.pieces).toHaveLength(2);
     expect(view.pieces.every((p) => p.lanes === 2)).toBe(true);
     expect(new Set(view.pieces.map((p) => p.lane)).size).toBe(2);
     expect(view.pieces.find((p) => p.ask)?.ask?.count).toBe(2);
   });
 
+  it("her own request is a piece of its own beside a call at the same time, and one on a day not in view is named apart (plans/69, choices F and F3)", () => {
+    const one = call("c1", "2026-11-20T21:00:00.000Z", 30);
+    const here: AppOwnAsk = { id: "b1", name: "Maya Makes", startsAt: "2026-11-20T21:00:00.000Z", endsAt: "2026-11-20T21:30:00.000Z", words: "waiting for the host's answer" };
+    const far: AppOwnAsk = { id: "b2", name: "Ben", startsAt: "2026-12-24T20:00:00.000Z", endsAt: "2026-12-24T20:30:00.000Z", words: "card details needed to send it" };
+    const view = calendarView({ calls: [one], asks: [], own: [here, far], day: null, serverNow, zone: "America/Los_Angeles" });
+    expect(view.pieces).toHaveLength(2);
+    expect(view.pieces.find((p) => p.own)?.own?.id).toBe("b1");
+    expect(view.pieces.every((p) => p.lanes === 2)).toBe(true);
+    expect(view.ownInView.map((ask) => ask.id)).toEqual(["b1"]);
+    expect(view.firstDayOfOwn.get("b1")).toBe("2026-11-20");
+    expect(view.ownElsewhere.map((ask) => ask.id)).toEqual(["b2"]);
+    // Someone with nothing but a request still has a calendar to draw.
+    const alone = calendarView({ calls: [], asks: [], own: [here], day: null, serverNow, zone: "America/Los_Angeles" });
+    expect(alone.pieces.map((p) => [p.day, p.from, p.own?.id])).toEqual([["2026-11-20", 13 * 60, "b1"]]);
+    expect(alone.inView).toEqual([]);
+  });
+
+  it("lists calls and her own requests of a day as one list, by start time", () => {
+    const early: AppOwnAsk = { id: "b1", name: "Maya", startsAt: "2026-11-20T17:00:00.000Z", endsAt: "2026-11-20T17:30:00.000Z", words: "waiting for the host's answer" };
+    const late: AppOwnAsk = { id: "b2", name: "Maya", startsAt: "2026-11-20T23:00:00.000Z", endsAt: "2026-11-20T23:30:00.000Z", words: "waiting for the host's answer" };
+    const rows = rowsInOrder([call("c1", "2026-11-20T21:00:00.000Z", 30)], [late, early]);
+    expect(rows.map((row) => row.call?.id ?? row.ask?.id)).toEqual(["b1", "c1", "b2"]);
+  });
+
   it("leaves out a call that has no part in the days in view", () => {
     const far = call("far", "2026-12-24T20:00:00.000Z", 30);
-    const view = calendarView({ calls: [far], asks: [], day: null, serverNow, zone: "America/Los_Angeles" });
+    const view = calendarView({ calls: [far], asks: [], own: [], day: null, serverNow, zone: "America/Los_Angeles" });
     expect(view.pieces).toEqual([]);
     expect(view.inView).toEqual([]);
   });
 
   it("marks 'now' in today's column only when today and this hour are drawn", () => {
     // 10:00 in Los Angeles: inside the hours always drawn (9 to 18).
-    expect(calendarView({ calls: [], asks: [], day: null, serverNow, zone: "America/Los_Angeles" }).nowMinute).toBe(10 * 60);
+    expect(calendarView({ calls: [], asks: [], own: [], day: null, serverNow, zone: "America/Los_Angeles" }).nowMinute).toBe(10 * 60);
     // Another day in view: no line.
-    expect(calendarView({ calls: [], asks: [], day: "2026-12-01", serverNow, zone: "America/Los_Angeles" }).nowMinute).toBeNull();
+    expect(calendarView({ calls: [], asks: [], own: [], day: "2026-12-01", serverNow, zone: "America/Los_Angeles" }).nowMinute).toBeNull();
     // 03:00 in Tokyo: before the first hour drawn.
-    expect(calendarView({ calls: [], asks: [], day: null, serverNow, zone: "Asia/Tokyo" }).nowMinute).toBeNull();
+    expect(calendarView({ calls: [], asks: [], own: [], day: null, serverNow, zone: "Asia/Tokyo" }).nowMinute).toBeNull();
   });
 
   it("adds up what the calls she hosted in these days earned, and nothing else", () => {
     const earned = call("e1", "2026-11-20T17:00:00.000Z", 30, { hosting: true, finished: true, earned: { text: "$37.74", cents: 3774, soFar: false } });
     const booked = call("b1", "2026-11-20T16:00:00.000Z", 30, { finished: true });
-    const view = calendarView({ calls: [earned, booked], asks: [], day: null, serverNow, zone: "America/Los_Angeles" });
+    const view = calendarView({ calls: [earned, booked], asks: [], own: [], day: null, serverNow, zone: "America/Los_Angeles" });
     expect(view.total).toEqual({ calls: 1, cents: 3774, soFar: false });
-    expect(calendarView({ calls: [booked], asks: [], day: null, serverNow, zone: "America/Los_Angeles" }).total).toBeNull();
+    expect(calendarView({ calls: [booked], asks: [], own: [], day: null, serverNow, zone: "America/Los_Angeles" }).total).toBeNull();
   });
 
   it("places a piece by its minutes, never shorter than the least a call is drawn", () => {
     expect(placeOf({ from: 10 * 60, to: 10 * 60 + 30 }, { from: 9 })).toEqual({ top: 60, height: 29 });
     expect(placeOf({ from: 9 * 60, to: 9 * 60 + 5 }, { from: 9 })).toEqual({ top: 0, height: 14 });
+  });
+});
+
+describe("the requests to answer, under one heading for each time asked for", () => {
+  it("keeps the server's order, and puts the people who asked for one time together", () => {
+    const at = (id: string, startsAt: string) => ({ id, startsAt });
+    const groups = byTimeAsked([at("anna", "2026-11-22T02:00:00.000Z"), at("david", "2026-11-22T02:00:00.000Z"), at("ben", "2026-11-21T05:00:00.000Z")]);
+    expect(groups.map((group) => [group.startsAt, group.requests.map((request) => request.id)])).toEqual([
+      ["2026-11-22T02:00:00.000Z", ["anna", "david"]],
+      ["2026-11-21T05:00:00.000Z", ["ben"]],
+    ]);
+    expect(byTimeAsked([])).toEqual([]);
   });
 });
 
@@ -188,6 +230,11 @@ describe("small words", () => {
     // An answer the server made at or after the start: how long ago.
     expect(startLine(start, start, start + 20 * s)).toBe("The booked start was just now.");
     expect(startLine(start, start + 5 * s, start + 185 * s)).toBe("The booked start was 3 minutes ago.");
+  });
+
+  it("writes the stars a person gave as \"Past calls\" on the website does", () => {
+    expect(starsWords(1)).toBe("1 star");
+    expect(starsWords(5)).toBe("5 stars");
   });
 
   it("writes an average as the website does", () => {

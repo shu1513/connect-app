@@ -1,9 +1,10 @@
+import { router } from "expo-router";
 import { useState } from "react";
 import { Pressable, StyleSheet, Text, View, type DimensionValue } from "react-native";
-import type { AppAsk, AppCall } from "../../../src/lib/app-door/types";
+import type { AppAsk, AppCall, AppOwnAsk } from "../../../src/lib/app-door/types";
 import { CALENDAR, dayToMoveTo } from "../../../src/lib/home/calendar";
 import { dayAfter, dayOf } from "../../../src/lib/home/rules";
-import { calendarView, dayName, dollars, firstNameOf, monthsOf, phoneZone, placeOf } from "@/lib/home-rules";
+import { calendarView, dayName, dollars, firstNameOf, localTime, monthsOf, phoneZone, placeOf, rowsInOrder, timeOnly } from "@/lib/home-rules";
 import { type, useColors } from "@/ui/theme";
 import { CallRow } from "./call-row";
 
@@ -13,6 +14,8 @@ const LOOK = {
   booked: { fill: "#99f6e4", ink: "#134e4a" },
   finished: { fill: "#e7e5e4", ink: "#44403c" },
 } as const;
+/** A request she sent herself: a dashed block in the colour of a call she booked, as on the website. */
+const OWN = { fill: "#ffffff", ink: "#134e4a", line: "#0f766e" } as const;
 /**
  * How far the words inside the grid grow with the phone's text size. The grid's hours and columns have a fixed
  * size, so at the largest text the hours wrapped ("1 A" / "M") and a call's words no longer fitted its block
@@ -28,9 +31,15 @@ const clock = (iso: string) => new Date(iso).toLocaleTimeString(undefined, { hou
  * decision 3): three days across, the hours down, and a block for every call at its time, laid out
  * by the website's own rules in the phone's own time zone. The calls this person hosts, the calls
  * they booked and the calls that are over each have their look, named in words underneath. Tapping
- * a call shows its row. A time people have asked her for is a dashed block with how many asked,
+ * a call shows its row, which leads to the call's own page ("Open"), or to its results once it is over. A time people have asked her for is a dashed block with how many asked,
  * never who. A line says what the calls she hosted in these days earned together; a red line marks
  * "now" in today's column.
+ *
+ * A request this person sent herself and that is still alive (plans/69-home-page-in-order.md,
+ * choices F and F3) is a dashed block too, "Asked: Maria"; tapping it shows how it stands and the
+ * way to its own screen, where "Finish booking" is. Such a request is also in the list view, and
+ * one on a day that is not in view is named in a line under the calendar, so the way to it is
+ * never out of sight.
  *
  * `day` is the day the server's answer is for, and the calendar shows those days and no others:
  * the calls it has are the calls around that day. While other days have been asked for and have
@@ -39,15 +48,18 @@ const clock = (iso: string) => new Date(iso).toLocaleTimeString(undefined, { hou
  *
  * It draws what it is given and decides nothing about who may see what.
  */
-export function Calendar({ calls, asks, serverNow, day, moving, cut, most, nextId, onDay }: { calls: AppCall[]; asks: AppAsk[]; serverNow: string; day: string | null; moving: boolean; cut: boolean; most: number; nextId: string | null; onDay: (day: string | null) => void }) {
+export function Calendar({ calls, asks, own, serverNow, day, moving, cut, most, nextId, onDay }: { calls: AppCall[]; asks: AppAsk[]; own: AppOwnAsk[]; serverNow: string; day: string | null; moving: boolean; cut: boolean; most: number; /** The call whose card is shown above, if one is. */ nextId: string | null; onDay: (day: string | null) => void }) {
   const colors = useColors();
   const [chosen, setChosen] = useState<string | null>(null);
   const [view, setView] = useState<"calendar" | "list">("calendar");
   const zone = phoneZone();
-  const { days, today, hours, pieces, inView, firstDayOf, nowMinute, total } = calendarView({ calls, asks, day, serverNow, zone });
+  const { days, today, hours, pieces, inView, firstDayOf, ownInView, firstDayOfOwn, ownElsewhere, nowMinute, total } = calendarView({ calls, asks, own, day, serverNow, zone });
   const shown = day ?? today;
   const height = (hours.to - hours.from) * CALENDAR.hourPixels;
   const chosenCall = inView.find((call) => call.id === chosen) ?? null;
+  const chosenOwn = ownInView.find((ask) => ask.id === chosen) ?? null;
+  // A call's row leads on, as the website's does: to the call's own page (paying, cancelling, the room), or to the results of one that is over.
+  const open = (call: AppCall) => () => (call.finished ? router.push({ pathname: "/results", params: { call: call.id } }) : router.push({ pathname: "/calls/[id]", params: { id: call.id } }));
   const said = (call: AppCall) =>
     [`${dayName(dayOf(new Date(call.startsAt), zone), true)}, ${clock(call.startsAt)}`, `${call.minutes} minutes`, call.name, call.hosting ? "you host" : "you booked", ...(call.finished ? ["finished"] : []), ...(call.earned ? [`earned ${call.earned.text}${call.earned.soFar ? " so far" : ""}`] : [])].join(", ");
   const round = [styles.round, { borderColor: colors.edge }];
@@ -136,6 +148,25 @@ export function Calendar({ calls, asks, serverNow, day, moving, cut, most, nextI
                         </View>
                       );
                     }
+                    if (piece.own) {
+                      const ask = piece.own;
+                      return (
+                        // A request she sent herself: a dashed block. Tapping it shows how it stands, and the way to it.
+                        <Pressable
+                          key={piece.key}
+                          accessibilityRole="button"
+                          accessibilityLabel={`${dayName(dayOf(new Date(ask.startsAt), zone), true)}, ${clock(ask.startsAt)}, you asked ${ask.name} for a call, ${ask.words}`}
+                          accessibilityState={{ selected: chosen === ask.id }}
+                          onPress={() => setChosen(chosen === ask.id ? null : ask.id)}
+                          hitSlop={6}
+                          style={[styles.block, styles.ask, place, { borderColor: OWN.line, backgroundColor: OWN.fill }, chosen === ask.id ? { borderWidth: 2, borderStyle: "solid", borderColor: colors.text } : null]}
+                        >
+                          <Text numberOfLines={1} allowFontScaling={false} style={[styles.blockWords, { color: OWN.ink }]}>
+                            Asked: {firstNameOf(ask.name)}
+                          </Text>
+                        </Pressable>
+                      );
+                    }
                     const call = piece.call!;
                     const look = lookOf(call);
                     return (
@@ -170,45 +201,89 @@ export function Calendar({ calls, asks, serverNow, day, moving, cut, most, nextI
             <Key fill={LOOK.booked.fill} words="You booked" />
             <Key fill={LOOK.finished.fill} words="Finished" />
             {pieces.some((piece) => piece.ask) ? <Key fill={colors.surface} dashed words="Asked for, not answered" /> : null}
+            {pieces.some((piece) => piece.own) ? <Key fill={OWN.fill} dashed line={OWN.line} words="You asked, not booked yet" /> : null}
           </View>
           <View style={[styles.chosen, { borderTopColor: colors.line }]}>
             {chosenCall ? (
-              // The details of the next call are in the card above, once: its row here goes without them.
-              <CallRow key={chosenCall.id} call={chosenCall} plain={chosenCall.id === nextId} alone />
+              // The details of the next call are in the card above, once: its row here goes without them. (Only while the card is shown: then `nextId` is set.)
+              <CallRow key={chosenCall.id} call={chosenCall} plain={chosenCall.id === nextId} alone onOpen={open(chosenCall)} />
+            ) : chosenOwn ? (
+              <OwnAskRow ask={chosenOwn} alone />
             ) : (
-              <Text style={[styles.small, { color: colors.soft }]}>{inView.length > 0 ? "Tap a call to see it." : "No calls in these days."}</Text>
+              <Text style={[styles.small, { color: colors.soft }]}>{inView.length > 0 ? "Tap a call to see it." : ownInView.length > 0 ? "Tap your request to see it." : "No calls in these days."}</Text>
             )}
           </View>
         </>
       ) : (
         <View>
-          {inView.length === 0 ? <Text style={[styles.small, { color: colors.soft }]}>No calls in these days.</Text> : null}
+          {inView.length === 0 && ownInView.length === 0 ? <Text style={[styles.small, { color: colors.soft }]}>No calls in these days.</Text> : null}
           {days.map((one) => {
             // A call that began the day before the first day in view is listed under that first day, with its own date.
             const starting = inView.filter((call) => firstDayOf.get(call.id) === one);
-            if (starting.length === 0) return null;
+            const asked = ownInView.filter((ask) => firstDayOfOwn.get(ask.id) === one);
+            if (starting.length === 0 && asked.length === 0) return null;
             return (
               <View key={one} style={styles.listDay}>
                 <Text accessibilityRole="header" maxFontSizeMultiplier={1.5} style={[styles.small, styles.bold, { color: colors.accentDeep }]}>
                   {one === today ? "Today" : one === dayAfter(today) ? "Tomorrow" : dayName(one, true)}
                 </Text>
-                {starting.map((call) => (
-                  <CallRow key={call.id} call={call} withTimeOnly={dayOf(new Date(call.startsAt), zone) === one} plain={call.id === nextId} />
-                ))}
+                {/* Calls and her own requests as one list, by start time. */}
+                {rowsInOrder(starting, asked).map((row) =>
+                  row.call ? (
+                    <CallRow key={row.call.id} call={row.call} withTimeOnly={dayOf(new Date(row.call.startsAt), zone) === one} plain={row.call.id === nextId} onOpen={open(row.call)} />
+                  ) : (
+                    <OwnAskRow key={row.ask.id} ask={row.ask} withTimeOnly={dayOf(new Date(row.ask.startsAt), zone) === one} />
+                  ),
+                )}
               </View>
             );
           })}
         </View>
       )}
+      {/* A request of hers on a day that is not in view: named here with the way to it, so it is never out of sight on the home screen. */}
+      {ownElsewhere.length > 0 ? (
+        <View>
+          <Text style={[styles.small, { color: colors.soft }]}>Your requests on other days:</Text>
+          {ownElsewhere.map((ask) => (
+            <Pressable key={ask.id} accessibilityRole="link" accessibilityLabel={`${ask.name}, ${localTime(ask.startsAt)}. Open your request.`} onPress={() => router.push({ pathname: "/bookings/[id]", params: { id: ask.id } })} style={styles.elsewhere} hitSlop={4}>
+              <Text style={[styles.small, { color: colors.accent, textDecorationLine: "underline" }]}>
+                {ask.name}, {localTime(ask.startsAt)}
+              </Text>
+            </Pressable>
+          ))}
+        </View>
+      ) : null}
     </View>
   );
 }
 
-function Key({ fill, words, dashed = false }: { fill: string; words: string; dashed?: boolean }) {
+/** A request this person sent herself, as a row: when, whom she asked, how it stands, and the way to its own screen. */
+function OwnAskRow({ ask, withTimeOnly = false, alone = false }: { ask: AppOwnAsk; withTimeOnly?: boolean; alone?: boolean }) {
+  const colors = useColors();
+  const when = withTimeOnly ? timeOnly(ask.startsAt) : localTime(ask.startsAt);
+  return (
+    <Pressable
+      accessibilityRole="link"
+      accessibilityLabel={`${when}, ${ask.name}. Your request: ${ask.words}. Open your request.`}
+      onPress={() => router.push({ pathname: "/bookings/[id]", params: { id: ask.id } })}
+      style={[styles.ownRow, { borderTopColor: colors.line }, alone ? styles.ownRowAlone : null]}
+    >
+      <View style={styles.ownWords}>
+        <Text style={[styles.ownTitle, { color: colors.text }]}>
+          {when} · {ask.name}
+        </Text>
+        <Text style={[styles.small, { color: colors.soft }]}>Your request: {ask.words}</Text>
+      </View>
+      <Text style={[styles.small, { color: colors.accent, textDecorationLine: "underline" }]}>Open</Text>
+    </Pressable>
+  );
+}
+
+function Key({ fill, words, dashed = false, line }: { fill: string; words: string; dashed?: boolean; line?: string }) {
   const colors = useColors();
   return (
     <View style={styles.key}>
-      <View style={[styles.keyBox, { backgroundColor: fill }, dashed ? { borderWidth: 1, borderStyle: "dashed", borderColor: colors.soft } : null]} />
+      <View style={[styles.keyBox, { backgroundColor: fill }, dashed ? { borderWidth: 1, borderStyle: "dashed", borderColor: line ?? colors.soft } : null]} />
       <Text style={[styles.tiny, { color: colors.soft }]}>{words}</Text>
     </View>
   );
@@ -244,4 +319,9 @@ const styles = StyleSheet.create({
   keyBox: { width: 12, height: 12, borderRadius: 3 },
   chosen: { borderTopWidth: 1, paddingTop: 8 },
   listDay: { marginTop: 12 },
+  ownRow: { flexDirection: "row", gap: 12, paddingVertical: 12, borderTopWidth: 1, alignItems: "center", minHeight: 44 },
+  ownRowAlone: { borderTopWidth: 0, paddingTop: 4 },
+  ownWords: { flex: 1, gap: 2 },
+  ownTitle: { fontSize: type.body, fontWeight: "700", lineHeight: 22 },
+  elsewhere: { minHeight: 44, justifyContent: "center", alignSelf: "flex-start" },
 });

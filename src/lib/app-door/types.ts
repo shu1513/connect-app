@@ -185,8 +185,12 @@ export type AppCalls = {
   kind: "coming" | "past";
   serverNow: string;
   title: string;
-  /** `status`: "Cancelled" or "Ended" for a past call; null for a coming one. */
-  calls: Array<AppCall & { status: string | null }>;
+  /**
+   * `status`: "Cancelled" or "Ended" for a past call; null for a coming one.
+   * `ownRating` (plans/69-home-page-in-order.md, choice T): for a past call, the stars this person gave it (1 to 5), or
+   * "open" while they can still rate it; null otherwise, and for a coming call. Never what the other person gave.
+   */
+  calls: Array<AppCall & { status: string | null; ownRating: number | "open" | null }>;
   page: number;
   /** There is a further page (later calls, or older ones). */
   more: boolean;
@@ -260,6 +264,19 @@ export type AppPayStep = { clientSecret: string; publishableKey: string; merchan
 /** A time people have asked a host for and she has not answered: when, and how many asked. Never who. */
 export type AppAsk = { startsAt: string; endsAt: string; count: number };
 
+/**
+ * A request this person sent themselves that is still alive, for their calendar (plans/69-home-page-in-order.md,
+ * choice F): whom they asked, by the name on her page, when, and how it stands in words. `id` opens its own screen.
+ */
+export type AppOwnAsk = { id: string; name: string; startsAt: string; endsAt: string; words: string };
+
+/**
+ * One line of "Your member time" (plans/69, choice X): a host this person has a month with that still has time in it.
+ * `left`: "45 minutes left". `until`: when the month ends. `book`: the app may offer a booking from it, as the apps'
+ * switch for memberships stands (with "use only", not from a month whose money is only held).
+ */
+export type AppMemberTime = { name: string; handle: string; left: string; until: string; book: boolean };
+
 /** A request waiting for this host's answer, as the home page lists it. What else she may know about the person asking is on the request's own screen. */
 export type AppWaitingRequest = { id: string; startsAt: string; endsAt: string; minutes: number; price: string; name: string; respondBy: string | null };
 
@@ -299,17 +316,22 @@ export type AppHome = {
   hosting: { page: string | null; shareUrl: string | null } | null;
   /** Every call the page speaks of: the soonest few that are not over, and the ones around the day in view. */
   calls: AppCall[];
-  /** The call the countdown is about (one of `calls`), or null. */
-  next: { id: string; opensAt: string; notPaid: boolean } | null;
-  /** What the "next call" card says when no call is coming; null when one is. */
+  /**
+   * The next call (one of `calls`), or null. `urgent`: it starts within 15 minutes or is under way, by the server's own
+   * clock. Only then is its card, with the countdown, on the screen (plans/69-home-page-in-order.md, decision 1).
+   */
+  next: { id: string; opensAt: string; notPaid: boolean; urgent: boolean } | null;
+  /** The line for someone with nothing on the page yet (no call coming, no request alive either way, nobody followed); null for everyone else. */
   noCall: string | null;
-  /** The calendar: whether it is shown at all, the day in view (null: today), the asked-for times, and whether the calls were cut short. */
-  calendar: { shown: boolean; day: string | null; asks: AppAsk[]; cut: boolean; most: number };
+  /**
+   * The calendar: whether it is shown at all, the day in view (null: today), the asked-for times, this person's own
+   * requests that are still alive (all of them, on whatever day), and whether the calls were cut short.
+   */
+  calendar: { shown: boolean; day: string | null; asks: AppAsk[]; own: AppOwnAsk[]; cut: boolean; most: number };
   /** Requests waiting for this person's answer as a host. */
   toAnswer: { count: number; times: number; shown: AppWaitingRequest[] };
-  toRate: Array<{ callId: string; otherName: string; endsAt: string }>;
-  /** This person's own requests. */
-  requests: Array<{ id: string; hostName: string; startsAt: string; words: string }>;
+  /** "Your member time": one line for each host. Empty while memberships are off for the apps. */
+  memberTime: AppMemberTime[];
   followed: { total: number; hosts: Array<{ name: string; handle: string | null; available: boolean; photoId: string | null }> };
   /** Null for a paused person. `made`: whether today's have been made (if not, the app asks for that once the page is up). */
   suggested: { day: string; made: boolean; shownFirst: number; why: string; hosts: AppSuggestedHost[] } | null;

@@ -256,7 +256,7 @@ async function main() {
       check("which the home page does not load", !home.calls.some((c) => c.id === farAhead.call.id));
       const one = body?.calls[0];
       check("a call says who with (the host by the name on her page), and nothing of an account", one?.name === hostName && one.hosting === false && one.status === null && one.finished === false && !reply.text.includes(host.id) && !reply.text.includes(cust.id) && !reply.text.includes("@example.test"));
-      check("each call has exactly the parts the app knows", keys(one) === "endsAt,finished,hosting,id,minutes,name,open,payment,photoId,startsAt,status", keys(one));
+      check("each call has exactly the parts the app knows", keys(one) === "endsAt,finished,hosting,id,minutes,name,open,ownRating,payment,photoId,startsAt,status" && one?.ownRating === null, keys(one));
       check("it has exactly the parts the app knows, and is not kept on the way", keys(body) === "calls,empty,kind,more,page,serverNow,title" && String(reply.headers["cache-control"]).includes("no-store"));
       const hosted = await calls("coming", host.jar);
       check("the host sees the same calls from her side, by the customer's name", hosted.body?.calls.length === 5 && hosted.body.calls[0].name === cust.name && hosted.body.calls[0].hosting === true);

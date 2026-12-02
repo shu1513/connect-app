@@ -17,6 +17,7 @@ import { CALL_WORDS, cancelRuleSentence, cancelWords, paidHowWords, payPoints } 
 import { roomOpensAt, roomState } from "@/lib/calls";
 import { comingCallRows, listCalls, pastCallRows } from "@/lib/home/list-calls";
 import { payOpensAt } from "@/lib/payments/rules";
+import { ownRatingsOf } from "@/lib/ratings/ratings";
 import { mayStillAct } from "@/lib/safety/may-act";
 import { callFor } from "./home";
 import type { AppCallPage, AppCalls } from "./types";
@@ -107,22 +108,29 @@ export async function callPageFor(person: { id: string }, callId: string, now: D
   };
 }
 
-/** A person's calls, a page at a time: the coming ones (the soonest first) or the past ones (the newest first). */
+/** A person's calls, a page at a time: the coming ones (the soonest first) or the past ones (the newest first, each with this person's own rating). */
 export async function callsFor(person: { id: string }, kind: "coming" | "past", page: number, now: Date): Promise<AppCalls> {
   if (kind === "coming") {
     const { calls, later } = await comingCallRows(person.id, page, now);
     const listed = await listCalls(person.id, calls, now);
-    return { kind, serverNow: new Date().toISOString(), title: CALL_WORDS.comingTitle, calls: listed.map((call) => ({ ...callFor(call), status: null })), page, more: later, empty: calls.length === 0 ? (page === 1 ? CALL_WORDS.noComing : CALL_WORDS.noMore) : null };
+    return { kind, serverNow: new Date().toISOString(), title: CALL_WORDS.comingTitle, calls: listed.map((call) => ({ ...callFor(call), status: null, ownRating: null })), page, more: later, empty: calls.length === 0 ? (page === 1 ? CALL_WORDS.noComing : CALL_WORDS.noMore) : null };
   }
   const { calls, older } = await pastCallRows(person.id, page, now);
   const listed = await listCalls(person.id, calls, now);
   const cancelled = new Set(calls.filter((call) => call.cancelledAt).map((call) => call.id));
+  // "Your rating" (plans/69-home-page-in-order.md, choice T), from the function the website's "Past calls" asks: the
+  // stars this person gave, or "open" while they can still rate the call. Never what the other person gave.
+  const ratingOf = await ownRatingsOf(person.id, calls, now);
+  const ownRating = (callId: string) => {
+    const rating = ratingOf.get(callId);
+    return rating === "open" ? ("open" as const) : (rating?.stars ?? null);
+  };
   return {
     kind,
     serverNow: new Date().toISOString(),
     title: CALL_WORDS.pastTitle,
     // A past call is never open and is always over, also one that was cancelled before its time.
-    calls: listed.map((call) => ({ ...callFor(call), open: false, finished: true, status: cancelled.has(call.id) ? CALL_WORDS.statusCancelled : CALL_WORDS.statusEnded })),
+    calls: listed.map((call) => ({ ...callFor(call), open: false, finished: true, status: cancelled.has(call.id) ? CALL_WORDS.statusCancelled : CALL_WORDS.statusEnded, ownRating: ownRating(call.id) })),
     page,
     more: older,
     empty: calls.length === 0 ? (page === 1 ? CALL_WORDS.noPast : CALL_WORDS.noMore) : null,

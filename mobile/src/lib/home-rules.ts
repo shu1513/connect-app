@@ -7,7 +7,7 @@
  * The server does not know the phone's time zone. It sends moments on the world's clock, and
  * everything here turns them into days and hours in the phone's own zone.
  */
-import type { AppAsk, AppCall, AppHome } from "../../../src/lib/app-door/types";
+import type { AppAsk, AppCall, AppHome, AppOwnAsk } from "../../../src/lib/app-door/types";
 import { CALENDAR, daysInView, hostedTotal, hoursToDraw, inLanes, minuteOfDay, parseDay, segmentsOf } from "../../../src/lib/home/calendar";
 import { agoWords, dayOf } from "../../../src/lib/home/rules";
 import { isHeading } from "./host-rules";
@@ -38,7 +38,7 @@ function isCall(value: unknown): value is AppCall {
 export function isHome(data: unknown): data is AppHome {
   if (!isThing(data) || !isMoment(data.serverNow) || !isText(data.firstName) || typeof data.takeCalls !== "boolean" || typeof data.refreshSeconds !== "number") return false;
   if (!Array.isArray(data.calls) || !data.calls.every(isCall)) return false;
-  if (data.next !== null && !(isThing(data.next) && isText(data.next.id) && isMoment(data.next.opensAt) && typeof data.next.notPaid === "boolean")) return false;
+  if (data.next !== null && !(isThing(data.next) && isText(data.next.id) && isMoment(data.next.opensAt) && typeof data.next.notPaid === "boolean" && typeof data.next.urgent === "boolean")) return false;
   if (data.noCall !== null && !isText(data.noCall)) return false;
   // The line about a bank dispute that waits for her choice: its sentence, and the dispute's number to open its screen.
   if (data.dispute !== null && !(isThing(data.dispute) && isDisputeId(data.dispute.id) && isSentence(data.dispute.words))) return false;
@@ -47,11 +47,12 @@ export function isHome(data: unknown): data is AppHome {
   // The day in view is a real calendar day, or none (today): anything else would break the laying out.
   if (calendar.day !== null && (!isText(calendar.day) || parseDay(calendar.day) !== calendar.day)) return false;
   if (!isListOf(calendar.asks, (ask) => isMoment(ask.startsAt) && isMoment(ask.endsAt) && typeof ask.count === "number")) return false;
+  // Her own requests that are still alive (plans/69-home-page-in-order.md, choice F).
+  if (!isListOf(calendar.own, (ask) => isText(ask.id) && isText(ask.name) && isMoment(ask.startsAt) && isMoment(ask.endsAt) && isText(ask.words))) return false;
   const toAnswer = data.toAnswer;
   if (!isThing(toAnswer) || typeof toAnswer.count !== "number" || typeof toAnswer.times !== "number") return false;
   if (!isListOf(toAnswer.shown, (r) => isText(r.id) && isMoment(r.startsAt) && typeof r.minutes === "number" && isText(r.price) && isText(r.name) && (r.respondBy === null || isMoment(r.respondBy)))) return false;
-  if (!isListOf(data.toRate, (c) => isText(c.callId) && isText(c.otherName) && isMoment(c.endsAt))) return false;
-  if (!isListOf(data.requests, (r) => isText(r.id) && isText(r.hostName) && isMoment(r.startsAt) && isText(r.words))) return false;
+  if (!isListOf(data.memberTime, (line) => isText(line.name) && isText(line.handle) && isText(line.left) && isMoment(line.until) && typeof line.book === "boolean")) return false;
   const followed = data.followed;
   if (!isThing(followed) || typeof followed.total !== "number") return false;
   if (!isListOf(followed.hosts, (h) => isText(h.name) && isTextOrNull(h.handle) && typeof h.available === "boolean" && isTextOrNull(h.photoId))) return false;
@@ -66,7 +67,7 @@ export function isHome(data: unknown): data is AppHome {
   return data.hosting === null || (isThing(data.hosting) && isTextOrNull(data.hosting.page) && (data.hosting.shareUrl === undefined || isTextOrNull(data.hosting.shareUrl)));
 }
 
-export type Piece = { key: string; day: string; from: number; to: number; lane: number; lanes: number; call: AppCall | null; ask: AppAsk | null };
+export type Piece = { key: string; day: string; from: number; to: number; lane: number; lanes: number; call: AppCall | null; ask: AppAsk | null; own: AppOwnAsk | null };
 
 export type CalendarView = {
   /** The three days in view, as "2026-11-20". */
@@ -74,11 +75,15 @@ export type CalendarView = {
   today: string;
   /** The hours drawn, on the clock. */
   hours: { from: number; to: number };
-  /** Calls and asked-for times, each with its place in its day; two that would cover each other stand side by side. */
+  /** Calls, asked-for times and her own requests, each with its place in its day; two that would cover each other stand side by side. */
   pieces: Piece[];
   /** The calls with a part in these days, and the first of the days each has a part in (where the list puts it). */
   inView: AppCall[];
   firstDayOf: Map<string, string>;
+  /** Her own requests the same way; and the ones with no part in these days, which are named under the calendar. */
+  ownInView: AppOwnAsk[];
+  firstDayOfOwn: Map<string, string>;
+  ownElsewhere: AppOwnAsk[];
   /** Minutes into today at which "now" is, when today and this hour are in view; else null. */
   nowMinute: number | null;
   /** What the calls she hosted in these days earned together; null when she hosted none that is over. */
@@ -86,7 +91,7 @@ export type CalendarView = {
 };
 
 /** The calendar of three days from `day` (today when null), in the phone's time zone. */
-export function calendarView(input: { calls: AppCall[]; asks: AppAsk[]; day: string | null; serverNow: string; zone: string }): CalendarView {
+export function calendarView(input: { calls: AppCall[]; asks: AppAsk[]; own: AppOwnAsk[]; day: string | null; serverNow: string; zone: string }): CalendarView {
   const now = new Date(input.serverNow);
   const today = dayOf(now, input.zone);
   const days = daysInView(input.day ?? today, 3, 0);
@@ -100,20 +105,66 @@ export function calendarView(input: { calls: AppCall[]; asks: AppAsk[]; day: str
     days,
     input.zone,
   );
-  const loose = [
-    ...callSegments.map((segment) => ({ day: segment.day, from: segment.from, to: segment.to, call: segment.call.call as AppCall | null, ask: null as AppAsk | null })),
-    ...askSegments.map((segment) => ({ day: segment.day, from: segment.from, to: segment.to, call: null as AppCall | null, ask: segment.call.ask as AppAsk | null })),
+  // The requests she sent herself that are still alive: a block each.
+  const ownSegments = segmentsOf(
+    input.own.map((ask) => ({ ask, startsAt: new Date(ask.startsAt), endsAt: new Date(ask.endsAt) })),
+    days,
+    input.zone,
+  );
+  const loose: Omit<Piece, "key" | "lane" | "lanes">[] = [
+    ...callSegments.map((segment) => ({ day: segment.day, from: segment.from, to: segment.to, call: segment.call.call, ask: null, own: null })),
+    ...askSegments.map((segment) => ({ day: segment.day, from: segment.from, to: segment.to, call: null, ask: segment.call.ask, own: null })),
+    ...ownSegments.map((segment) => ({ day: segment.day, from: segment.from, to: segment.to, call: null, ask: null, own: segment.call.ask })),
   ];
   const hours = hoursToDraw(loose);
   const pieces: Piece[] = days.flatMap((day) =>
-    inLanes(loose.filter((piece) => piece.day === day)).map((piece) => ({ ...piece, key: `${piece.call ? piece.call.id : `ask-${piece.ask!.startsAt}`}-${day}` })),
+    inLanes(loose.filter((piece) => piece.day === day)).map((piece) => ({ ...piece, key: `${piece.call ? piece.call.id : piece.own ? `own-${piece.own.id}` : `ask-${piece.ask!.startsAt}`}-${day}` })),
   );
+  const byDay = (a: { day: string }, b: { day: string }) => (a.day < b.day ? -1 : a.day > b.day ? 1 : 0);
   const firstDayOf = new Map<string, string>();
-  for (const segment of [...callSegments].sort((a, b) => (a.day < b.day ? -1 : a.day > b.day ? 1 : 0))) if (!firstDayOf.has(segment.call.call.id)) firstDayOf.set(segment.call.call.id, segment.day);
+  for (const segment of [...callSegments].sort(byDay)) if (!firstDayOf.has(segment.call.call.id)) firstDayOf.set(segment.call.call.id, segment.day);
   const inView = input.calls.filter((call) => firstDayOf.has(call.id));
+  const firstDayOfOwn = new Map<string, string>();
+  for (const segment of [...ownSegments].sort(byDay)) if (!firstDayOfOwn.has(segment.call.ask.id)) firstDayOfOwn.set(segment.call.ask.id, segment.day);
   const minute = minuteOfDay(now, input.zone);
   const nowMinute = days.includes(today) && minute >= hours.from * 60 && minute < hours.to * 60 ? minute : null;
-  return { days, today, hours, pieces, inView, firstDayOf, nowMinute, total: hostedTotal(inView) };
+  return {
+    days,
+    today,
+    hours,
+    pieces,
+    inView,
+    firstDayOf,
+    ownInView: input.own.filter((ask) => firstDayOfOwn.has(ask.id)),
+    firstDayOfOwn,
+    ownElsewhere: input.own.filter((ask) => !firstDayOfOwn.has(ask.id)),
+    nowMinute,
+    total: hostedTotal(inView),
+  };
+}
+
+/**
+ * The requests to answer, as the server sent them (newest first, the requests for one time together), put under one
+ * heading for each time asked for: when several people asked for a time, the heading says how many.
+ */
+export function byTimeAsked<T extends { startsAt: string }>(requests: T[]): { startsAt: string; requests: T[] }[] {
+  const groups: { startsAt: string; requests: T[] }[] = [];
+  for (const request of requests) {
+    const last = groups[groups.length - 1];
+    if (last && last.startsAt === request.startsAt) last.requests.push(request);
+    else groups.push({ startsAt: request.startsAt, requests: [request] });
+  }
+  return groups;
+}
+
+/** Calls and her own requests as one list of rows, by start time, as the website's list has them. (Both carry their start as the server wrote it, so the words compare as the moments do.) */
+export function rowsInOrder(calls: AppCall[], asks: AppOwnAsk[]): ({ at: string; call: AppCall; ask: null } | { at: string; call: null; ask: AppOwnAsk })[] {
+  return [...calls.map((call) => ({ at: call.startsAt, call, ask: null })), ...asks.map((ask) => ({ at: ask.startsAt, call: null, ask }))].sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : 0));
+}
+
+/** The stars a person gave a call, in words, as the website's "Past calls" writes them: "1 star", "5 stars". */
+export function starsWords(stars: number): string {
+  return `${stars} ${stars === 1 ? "star" : "stars"}`;
 }
 
 /** Where a piece sits in its day's column, in points from the top, and how tall it is drawn. */

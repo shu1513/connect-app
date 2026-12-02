@@ -9552,6 +9552,156 @@ A host whose page is approved and not hidden now has a "Copy your link" button o
 
 A host's page in the apps now shows her open times as the same month calendar, with the chosen day's times under it, for ordinary and member times alike (`mobile/src/hosts/open-times.tsx`, on the website's own rules in `src/lib/home/month.ts`; the chosen day stays while it still has times when the screen reads the times again or another length is chosen; `slots.tsx` stays for a membership invitation's short list), and a host whose page is approved and not hidden has a "Share your link" button on the Hosting screen and the home screen that opens the phone's share sheet with her page's full address: the server sends it as `shareUrl` in the two answers (`src/lib/app-door/hosting.ts`, `home.ts`, from `hostPageAddress`), and the app's checks of those answers accept it, also when a server from before sends none; `scripts/app-home-check.ts` and `scripts/app-hosting-check.ts` are extended, and both were run after the build against a scratch database with the server on the same addresses: each ended "All checks passed". Walked on the iPhone simulator in English (the calendar, a chosen day, the day kept through the one-minute reading); still to do: the Android test phone, each phone's screen reader, and a phone set to German, where the week should start on Monday (if the phone cannot say its first weekday, the apps show Sunday first) (`plans/70-open-times-calendar.md`).
 
+## The phone apps, the home screen in order (plan 69, part 5, 1 December 2026)
+
+**What it is.** The founder's decisions 1, 5, 7 and 8 of `plans/69-home-page-in-order.md` for
+the phone apps: the home screen in the website's order, the rating moved to the Calls place, and
+the member-time line. No database change, no new address. The app and its address change
+together: no copy of the app is in anyone's hands yet.
+
+**What the phone is sent** (`src/lib/app-door/home.ts`, `types.ts`), from the same gathering as
+the website's page:
+
+- *Urgent or not.* `next` carries `urgent`, the server's yes or no by its own clock
+  (`urgent(call, now)`, the one rule of part 2). The phone never works it out.
+- *Her own requests* that are still alive, in `calendar.own`: the id, the host's name as on her
+  page, the time, and how it stands in words. Exactly what the website's calendar is handed. The
+  calendar is shown for someone who has nothing but such a request.
+- *Member time,* `memberTime`: one line for each host, by the apps' own rule (choice X). No line
+  while memberships are off for the apps. `book` says whether the app may offer a booking, asked
+  of the one rule the app's host page asks (`mayInApp`): with "use only", not from a month whose
+  money is only held. For that, the gathering's lines now say whether the month is only held.
+- *The welcome line* (`noCall`) is now for the same people as on the website: no call coming, no
+  request alive either way, nobody followed. Everyone else gets none.
+- *Taken out:* the calls to rate (`toRate`) and the old list of requests (`requests`), with the
+  screen that read them. The gathering no longer reads the calls to rate at all.
+
+**Past calls** (`src/lib/app-door/calls.ts`): each past call carries `ownRating`, from the
+function the website's "Past calls" asks (`ownRatingsOf`): the stars this person gave, or "open"
+while they can still rate it, or nothing. Never what the other person gave.
+
+**The screens** (under `mobile/src/`):
+
+- *Home* (`app/(tabs)/index.tsx`, `home/sections.tsx`, `home/next-call.tsx`), from top to
+  bottom: the card of the next call, only while the server says it is urgent ("Your call starts
+  soon", then "It is time for your call"); the welcome line for someone with nothing yet;
+  "Requests for you"; the calendar; "Your member time"; hosts you follow; suggested hosts. Gone:
+  the card that was always there, "Waiting for your rating" and the list "Your requests".
+- *The calendar* (`home/calendar.tsx`, laid out in `lib/home-rules.ts`): her own request is a
+  dashed block, "Asked: Carla"; a tap shows how it stands and "Open", which leads to the
+  request's own screen. It is in the list view too, in one list with the calls by start time,
+  and one on a day not in view is named under the calendar with its link (choice F3). The
+  calendar is told which call is next only while the card is shown, so without the card that
+  call's row keeps the customer's details (choice F4).
+- *Calls* (`app/(tabs)/calls.tsx`): under each past call, "Your rating: 5 stars", or "Rate",
+  which opens the results screen that exists.
+
+**The builder's small choices** (the founder can change any): the words "Your rating: 5 stars"
+under a past call's row; "Rate" stands under the row, not inside it, so a screen reader reads it
+as its own link ("Rate your call with David Kim"); a member line that may not be booked from in
+the app shows the time left and no link, with no sentence about why (her page in the app has
+that sentence); the welcome line is words only, since search is its own place in the bar.
+
+**The phone bundler.** No new file, and no file the phone bundles imports anything new from
+outside its three folders. The phone's own plain rules (`mobile/src/lib/home-rules.ts`) got the
+laying out of her own requests, the rows in order, and the words for stars.
+
+**For the lawyer.** Nothing new in this part: no new information is kept, shown to anyone new,
+or charged. A person's own stars and their member time were already theirs to see on the
+website.
+
+**The check scripts.**
+
+- `scripts/app-home-check.ts`, extended (94 checks before, 129 now). The same person is signed
+  in on the website and in the app, and the two are compared: 16 and 15 minutes before a call,
+  during it and after its end; a sooner call she booked; three requests at two times in the same
+  order; the calendar's calls, times asked for and her own requests, never an ended one; someone
+  with nothing but a request, and after it was declined. The member line in each position of the
+  apps' switch, with a paid month and one only held, across a block, and when no length fits.
+  The home says nothing about rating; past calls show a person's own stars, "open", or nothing,
+  never the other person's, and each matches the website's "Your rating". The check for "nothing
+  of a project" now runs with projects switched on for a followed host who has written a post
+  with words found nowhere else: the website's home page shows them, the app's answer does not
+  hold them. It names only its own hosts on the projects and memberships switches and puts both,
+  and the apps' switch, back.
+- `scripts/app-booking-check.ts`: three checks read a person's request from the home answer's
+  old list. They now read the calendar's, where a request for a kept time that is over, and one
+  that has ended, are no longer found (as on the website).
+- `scripts/app-calls-check.ts`: a call's row has the new part, empty for a coming call.
+- The phone's own tests: the answer's new shape, her own requests in the calendar and in the
+  list's order, the words for stars, a past call's rating (352 tests, 5 new).
+
+**One fix outside this part, one line.** `scripts/dated-notes-check.ts` failed one check
+("Remove" on the calendar) for a reason that is not this part's: "Copy your link" (plan 70,
+part 2) put a status line of its own above the home page's notice, and the script read the first
+status line on the page. It now reads the page's notice. Proven first from a throwaway
+copy.
+
+**Checked** (private database `influencer_app_p69`, the app on port 3269): type check, lint,
+unit tests (1,618). From throwaway copies that accept the private database's name:
+`app-home-check` 129 of 129, `app-booking-check` 206, `app-calls-check` 100, `app-sweep-check` 72
+(every answer of the app handed to the phone's own readers), `app-disputes-check` 92,
+`dated-notes-check` 56. `home-check` 182 (the website's page, unchanged). The phone app's lint,
+type check and tests (352), and `npx expo export --platform ios --platform android`.
+
+**The walk on both phones** (the Android test phone and the iPhone 18 Pro simulator, the app
+loaded from this branch, one test person who is host and customer): requests first with no call
+near; the calendar with her hosted call, a booked call, the times asked for and her own request
+as a dashed block; the row and "Open" on a tap, and the request's own screen; the line for a
+request on another day; the customer's details in the call's row while there is no card; the
+card once the call was 14 minutes away, and that row then without the details in the list view;
+"It is time for your call" with the room open; no card again with the call 40 minutes away; the
+member line with "Book a time", and without it with "use only" and a month only held; in Calls,
+"Your rating: 5 stars" and "Rate", which opened the results, and after 4 stars were given, "Your
+rating: 4 stars". The test person was removed afterwards and the apps' switch put back.
+
+**Not done.** The walk used one test person written into the database, not a real booking from
+a second phone. Whether the screen reads well in this order is for the founder to say.
+
+**Astra's review of the build (1 December 2026): "ready with changes", five points.** Each was
+read against the code.
+
+*Taken:*
+
+- *1. With no card, nothing on the home screen opened a call.* The card used to be the way to
+  the call's own page (paying, cancelling, the room). More than 15 minutes before a call it is
+  gone, and the calendar's rows led nowhere, though the website's rows end with "Open" or
+  "Results". The phone's rows now do too, in the row under the calendar and in the list view
+  (`mobile/src/home/call-row.tsx`, an optional link; the Calls place is unchanged).
+- *2. Two people asking for one time were two rows with the time repeated.* The founder's
+  decision 1 says "grouped by time slot". "Requests for you" now has one heading for each time
+  asked for, with "2 people asked" when it is more than one, and each person's row under it.
+  The phone only puts the server's rows under headings (`byTimeAsked` in
+  `mobile/src/lib/home-rules.ts`, with a test); the order is still the server's.
+- *4. The check for "never the other person's stars" looked only at the one part named for a
+  rating.* It now also compares everything he is sent, his five past calls and the calls on his
+  home, before and after the host rates two of them: both must be the same part for part.
+- *5. `ratings-check` still tested the list of calls to rate "for the home page",* which no
+  screen reads since this part. The three checks are gone, and so is the function itself
+  (`callsToRate` in `src/lib/ratings/ratings.ts`), which nothing else called. Whether a call
+  can be rated is still checked there (`ratingStateOf`), and what the two screens show is
+  checked by `home-check` and `app-home-check`.
+
+*Not taken, with the reason:*
+
+- *3. A member's booking that waits for its month's payment says "open it to finish the
+  booking" on the calendar, also where the app may not finish it ("use only", or off).* True,
+  and rare: such a booking is made on the website, and it stands at that step only while the
+  payment is being taken or waits for the bank's approval. The words are the ones the app's old
+  list had before this part, the request's own screen says plainly that the payment is being
+  taken, and nothing can be paid by mistake. Other words for that one moment would need the
+  gathering to hand over more than words.
+
+**Checked after this round** (private database, port 3269): type check, lint, unit tests
+(1,618). `app-home-check` 130 of 130 (one more, from a throwaway copy) and `ratings-check` 97.
+The phone app's lint, type check and tests (353, one new), and `npx expo export --platform ios
+--platform android`. A look on the iPhone simulator with a test person: "Dec 3, 6:30 PM · 2
+people asked" over the two people's rows, and in the calendar's list "Results" on a finished
+call and "Open" on the coming ones, each leading to its screen. The Android test phone was in
+use by another session and was left alone.
+
+**Left for the founder.** Nothing to press. No migration.
+
 ## The phone's own first day of the week in the apps' month calendar (plan 70, part 4, 1 December 2026)
 
 The month calendar of open times in the phone apps now starts its weeks on the day the phone itself names, and on Sunday when the phone names none: the add-on `expo-localization` 58.0.5 asks the phone (`useCalendars` in `mobile/src/hosts/open-times.tsx`, asked above the line that draws nothing), and one small function turns its count (1 Sunday to 7 Saturday) into the calendar's (`weekStartOf` in `mobile/src/lib/host-rules.ts`, 2 tests). The website does not change, and no file under `src/` changed. The installer added one line to `mobile/app.json`; left alone it would keep the Android app running when the phone's language changes, with names in the old language left on the screen (Astra's check), so it is set not to (`allowDynamicLocaleChangesAndroid: false`): Android restarts the app on a change of language, as before the add-on. The app's script grew by 3.5 kilobytes on each phone. `npx expo install --check` named the same seven packages one small step behind before and after, none of them the add-on; they are not touched here. Type check, lint and tests of the website (1,618) and the app (351), and `npx expo export` for iPhone and Android, all pass. Still to do: the rebuild of both test apps (the add-on has a part in the phone's own code; a test app from before fails on a host's page) and the walk on both phones (`plans/70-open-times-calendar.md`).

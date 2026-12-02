@@ -9,8 +9,9 @@ import { type, useColors } from "@/ui/theme";
 import { AboutLines } from "./call-row";
 
 /**
- * "Your next call" (plans/36, and plans/45-phone-apps/04-the-home-page.md): who, when, for how
- * long, and how long until its room can be entered.
+ * The card of the next call (plans/36, and plans/45-phone-apps/04-the-home-page.md): who, when,
+ * for how long, and how long until its room can be entered. It is on the home screen only while
+ * the server says the call is urgent (plans/69-home-page-in-order.md, decision 1).
  *
  * The countdown follows the server's clock: the server sends its own time with the page, and from
  * there this only counts the time that passes. It never decides by itself that a room is open. At
@@ -53,7 +54,8 @@ export function NextCall({ call, next, serverNow, onDue }: { call: AppCall; next
   const earlyMinutes = Math.round((startsAt - opensAt) / 60_000);
   return (
     <View style={[styles.card, { backgroundColor: call.open ? colors.notice : colors.surface, borderColor: call.open ? colors.noticeLine : colors.line }]}>
-      <Text style={[styles.label, { color: colors.accentDeep }]}>Your next call</Text>
+      {/* From the booked start on, by the server's own time, the heading says only that the time has come: the room and the payment are the lines below to say. */}
+      <Text style={[styles.label, { color: colors.accentDeep }]}>{drawnAt < startsAt ? "Your call starts soon" : "It is time for your call"}</Text>
       <View style={styles.who}>
         <Photo photoId={call.photoId} name={call.name} />
         <View style={styles.whoWords}>

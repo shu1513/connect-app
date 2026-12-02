@@ -386,7 +386,8 @@ async function main() {
       for (let i = 0; i < 80; i++) {
         await pause(250);
         if ((await inPage<boolean>("location.search.includes('notice=') && document.readyState === 'complete'")) !== true) continue;
-        says = (await textOf('[role="status"]')).trim();
+        // The page's own notice, a paragraph: the home page's "Copy your link" has a status line of its own above it (plans/70).
+        says = (await textOf('p[role="status"]')).trim();
         if (says === expected) break;
       }
       return says;
