@@ -351,10 +351,12 @@ with. It asks the phone's own system.
 - `mobile/src/lib/host-rules.ts`: one small plain function with tests. It takes the phone's
   answer and gives the day the calendar starts on. The add-on counts 1 for Sunday to 7 for
   Saturday; the website's rule (`weekStartFrom`) counts 1 for Monday to 7 for Sunday. So this
-  is a function of its own, and anything that is not a whole number from 1 to 7 (no answer at
-  all, too) gives Sunday.
+  is a function of its own. It gives 0 for Sunday to 6 for Saturday, as the calendar counts
+  (the phone's number less one), and anything that is not a whole number from 1 to 7 (no
+  answer at all, too) gives 0, Sunday.
 - `mobile/src/hosts/open-times.tsx`: the few lines that ask the app's engine today are
-  replaced by the add-on's answer (its `useCalendars`, the first calendar's `firstWeekday`).
+  replaced by the add-on's answer (its `useCalendars`, the first calendar's `firstWeekday`),
+  and the import of `weekStartFrom`, then used nowhere in the file, goes.
   It is read through the add-on's own hook, so the calendar is drawn again when the answer
   changes, and is not looked up once and kept (Astra's point 1 of part 3). The hook is asked
   at the top of the piece, above the line that draws nothing for a host with no open times:
@@ -378,8 +380,8 @@ the week, so it is not touched. `mobile/src/hosts/slots.tsx` neither.
   under a tenth of a megabyte on each phone, but has not measured it: the add-on is not
   installed yet. The size of the two test apps before and after, built the same way, goes
   into the record as measured.
-- *A version that does not fit.* The most common trouble with an add-on. Avoided by letting
-  `npx expo install` choose, and checked with `npx expo install --check`, which names every
+- *A version that does not fit.* The most common trouble with an add-on. Avoided by naming
+  the version from the toolkit's own list, and checked with `npx expo install --check`, which names every
   package that does not fit the app's version of the toolkit.
 - *The rebuild.* The add-on has a part in the phone's own code, so both test apps must be
   built again (about 25 minutes on this Mac). A test app from before, given the new script,
@@ -398,8 +400,8 @@ the week, so it is not touched. `mobile/src/hosts/slots.tsx` neither.
 
 **It must prove:**
 
-- Tests of the small function: 1 gives Sunday, 2 Monday, 7 Saturday; nothing, zero, 8, a
-  fraction and a word give Sunday.
+- Tests of the small function: 1 gives 0 (Sunday), 2 gives 1 (Monday), 7 gives 6 (Saturday);
+  nothing, zero, 8, a fraction and a word give 0.
 - The app's type check, lint and tests; the website's too (nothing of the website changes, so
   they must pass as before); `npx expo install --check`; `npx expo export` for iPhone and
   Android.
@@ -426,6 +428,20 @@ the week, so it is not touched. `mobile/src/hosts/slots.tsx` neither.
 - *5. `npx expo export` does not prove the bundler's rule.* True: it shows that files are
   found. Taken: the rule is seen in the list of changed files.
 
+**The review of pull request 186 (1 December 2026), in place of CodeRabbit.** A fresh Fable
+review; four small points, none changes the design, all taken:
+- *1. "Gives Sunday" did not say as which number.* Taken: 0 for Sunday to 6 for Saturday, as
+  the calendar counts, in the function's line and in its tests.
+- *2. "Letting `npx expo install` choose" did not fit a command that names the version.*
+  Taken: the version is named from the toolkit's own list.
+- *3. The import of `weekStartFrom` would be left unused.* True: it is used only in the lines
+  that go. Taken.
+- *4. "How it is checked" named the walk for part 3 only.* Taken: parts 3 and 4.
+
+Not checked by the review: whether today's packages already pass `npx expo install --check`.
+The build runs it before installing, too, so that a fault from before is not taken for the
+add-on's.
+
 **Not built now.**
 
 - The short list of countries in our own code. The add-on takes its place.
@@ -440,7 +456,7 @@ sends it nowhere.
 - Automatic tests for the plain rules (part 1), shared by the website and the apps.
 - A hidden browser by hand for parts 1 and 2, against a scratch database of the builder's own,
   so the shared test database is not touched.
-- A walk on both phones for part 3.
+- A walk on both phones for parts 3 and 4.
 
 **What the automatic checks cannot test:** whether the calendar looks right and is pleasant to
 use. That is for the browser try, the walk, and you.
