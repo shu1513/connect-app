@@ -9515,6 +9515,31 @@ taken out for one run, 4 of them failed, as they should. `booking-check` 153, an
 copies `app-booking-check` 206 and `app-notices-check` 91 (the three that run the helper whose
 clean-up was changed). No file the phone bundles was changed in this round.
 
+**Astra's second review of the build (1 December 2026, commit 33221719): "ready with changes",
+two points.** It found the first round's fixes for the saved card and the expired link in order,
+no new leak, and no change to what the phone's home is sent. Both points were read against the
+code. Both are rare cases, and neither was taken; no file of the app or of a check changed in
+this round, so no check was run again.
+
+*Taken:* nothing.
+
+*Not taken, with the reason:*
+
+- *1. Clear what she typed when her calendar's time zone changes under the open form* (she
+  types 3 PM, changes the time zone in another tab, comes back, the page refreshes, and her 3 PM
+  is still in the field). After that refresh the words beside the field name the new time zone:
+  they and the zone the form sends come from the same reading of her calendar. So what she sees
+  when she presses is what is proposed, and the customer's message names the real time. The
+  first round closed the case where the page still showed the old zone. What is left needs a
+  host who changes her calendar's time zone, which few ever do, in the middle of a proposal she
+  has typed and not sent, and who then does not look at the line beside the field. If she does
+  propose a time she did not mean, she removes it on her calendar page and the customer is told.
+- *2. Refuse a clock time that does not exist* (on the one night a year the clocks go forward,
+  "2:30 AM" is read as 3:30 AM). That is one hour of one night a year, for a call in the middle
+  of the night. Every form of the app that takes a day and time reads it this way (a kept time,
+  time off, the founder's forms), and the customer's message, her list and her calendar all show
+  the real time.
+
 ## Open times as a month calendar on the website (plan 70, part 1, 1 December 2026)
 
 A host's page now shows her open times as a month calendar with the chosen day's times beside it (under it on a phone), in place of the day-by-day list and "Show more days", for ordinary and member times alike: the rules are in `src/lib/home/month.ts` (18 tests; the phone apps will read the same file in part 3), the drawing in `src/components/slot-picker.tsx`, the look in `src/components/warm-ui.css`; nothing in the database and no rule about which times are open changed (`plans/70-open-times-calendar.md`).
