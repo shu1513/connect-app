@@ -142,9 +142,9 @@ export function SlotPicker({ starts, hrefBase, marked, markedLabel }: { starts: 
                   {part.heading && <h4 className="mb-1 text-xs font-semibold text-[#57534e]">{part.heading}</h4>}
                   <div className="grid grid-cols-[repeat(auto-fill,minmax(5.5rem,1fr))] gap-2">
                     {part.starts.map((iso) => {
-                      // (The site's style gives a time wide sides; "px-1!" lets narrower ones win, so three fit in a row on a phone.)
                       const star = isMarked.has(iso) && markedLabel ? markedLabel : null;
                       return (
+                        // (The site's style gives a time wide sides; "px-1!" lets narrower ones win, so three fit in a row on a phone.)
                         <Link
                           key={iso}
                           href={`${hrefBase}&start=${encodeURIComponent(iso)}`}

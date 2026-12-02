@@ -94,6 +94,8 @@ function without(pieces: Array<[number, number]>, holes: Array<[number, number]>
  * (Sundays 2 to 3 AM) has no stop at all, and one week back would take her hours for hours that never stop.
  */
 const LOOK_BACK_DAYS = 14;
+/** The day whose midnight, in the host's time zone, hours that never stop are counted from. */
+const FIXED_DAY = Temporal.PlainDate.from("2024-01-01");
 
 /**
  * The stretches of real time a host's weekly hours cover, up to the end of `days` calendar days
@@ -104,7 +106,9 @@ const LOOK_BACK_DAYS = 14;
  * morning, for hours from Friday morning to Sunday night), found by looking back over the two
  * weeks before today. So the times laid out in it do not move when "today" moves on at midnight
  * (plans/75-easier-to-use.md, choice H). Hours that never stop all week have no beginning: they
- * start at one fixed moment (1 January 1970), the same whenever it is asked.
+ * start at one fixed moment, the same whenever it is asked: midnight on 1 January 2024 in the
+ * host's own time zone, so that hour-long spacing gives 9:00 and 10:00 in Adelaide or India too,
+ * where the clock stands half an hour off.
  */
 export function hoursAsStretches(input: { timeZone: string; weekly: WeeklyRange[]; now: Date; days: number }): Interval[] {
   const today = Temporal.Instant.fromEpochMilliseconds(input.now.getTime()).toZonedDateTimeISO(input.timeZone).toPlainDate();
@@ -120,7 +124,7 @@ export function hoursAsStretches(input: { timeZone: string; weekly: WeeklyRange[
   const lookedBackTo = momentOf(today.subtract({ days: LOOK_BACK_DAYS }), 0, input.timeZone);
   return merged(raw)
     .filter(([, b]) => b > todayStarts) // what was over before today began is not asked for
-    .map(([a, b]) => ({ start: new Date(a <= lookedBackTo ? 0 : a), end: new Date(b) })); // no stop in all the days looked at: open always
+    .map(([a, b]) => ({ start: new Date(a <= lookedBackTo ? momentOf(FIXED_DAY, 0, input.timeZone) : a), end: new Date(b) })); // no stop in all the days looked at: open always
 }
 
 /**

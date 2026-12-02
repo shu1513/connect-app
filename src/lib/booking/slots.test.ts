@@ -101,8 +101,13 @@ describe("hoursAsStretches", () => {
     for (const now of [NOW, at("2026-11-04T04:59:00Z"), at("2026-11-04T05:01:00Z"), at("2027-03-01T12:00:00Z")]) {
       const stretches = hoursAsStretches({ timeZone: NY, weekly: ALWAYS, now, days: 7 });
       expect(stretches).toHaveLength(1);
-      expect(stretches[0].start).toEqual(new Date(0));
+      expect(stretches[0].start).toEqual(at("2024-01-01T05:00:00Z")); // midnight on 1 January 2024 in New York
     }
+    // In a zone half an hour off (Adelaide), hour-long spacing still falls on the hour: 45-minute calls, a 15-minute break.
+    const adelaide = openStarts({ ...base, timeZone: "Australia/Adelaide", weekly: ALWAYS, lengthMinutes: 45, breakMinutes: 15 });
+    expect(adelaide.length).toBeGreaterThan(100);
+    // (Adelaide's clock is 10 and a half hours ahead in November: on the hour there is half past in world time.)
+    expect(adelaide.every((start) => start.getUTCMinutes() === 30)).toBe(true);
   });
 });
 

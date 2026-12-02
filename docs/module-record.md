@@ -10370,7 +10370,8 @@ minutes: Hana, open all day, had Thursday at 5:00, 5:35, 6:10 before midnight an
 6:50 after. Now hours that were already running when today began are counted from where they
 really began (Friday 9:00, for hours from Friday morning to Sunday night); the rule finds that
 by looking back over the fourteen days before today. Hours that never stop all week have no
-beginning, so they are counted from one fixed moment (1 January 1970). Hours that begin and end
+beginning, so they are counted from one fixed moment (midnight on 1 January 2024 in her own time
+zone). Hours that begin and end
 on the same day give exactly the times they gave before.
 
 Time off was the second half of it. A host's time off was forgotten the moment it ended, and
@@ -10445,6 +10446,16 @@ hours for hours that never stop. The rule now looks back two weeks (the plan say
 for both are in `slots.test.ts`; the clock-change one fails on the rule as it was. Rerun after
 the fixes: lint, typecheck, all unit tests, `booking-check`, `member-calls-check`,
 `kept-time-check`, `suggestions-check` and `phone-size-check`.
+
+**Review in CodeRabbit's place: taken 2, not taken 0** (CodeRabbit was rate-limited on pull
+request 200; a fresh Fable review stood in and found no bug, only two optional points). *1.
+Hours that never stop were counted from 1 January 1970 in world time, so in a time zone half an
+hour off (Adelaide, India, Newfoundland) hour-long spacing gave 9:30 and 10:30.* Taken: they
+are counted from midnight on 1 January 2024 in the host's own time zone, one line, with a test
+for Adelaide. *2. A comment in `slot-picker.tsx` stood above the wrong line.* Taken. Rerun
+after: lint, typecheck, all unit tests, `booking-check` and `phone-size-check`. For the phone
+walk: a starred member time ("12:30 PM ★") on a phone 320 pixels wide is the tightest case; the
+check measures unstarred times at 375 pixels.
 
 **What cannot be tested automatically.** How the headings and the buttons look in the apps, on
 the iPhone simulator and the Android test phone, also with the phone's letters set large.
