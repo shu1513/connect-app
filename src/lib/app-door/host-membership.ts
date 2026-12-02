@@ -168,8 +168,8 @@ export function hostMembershipAnswer(page: HostMembershipPage, input: { position
   };
 }
 
-/** A price as a person types it in whole cents: "7", "7.5", "7.50". */
-const WHOLE_CENTS = /^\d+(\.\d{1,2})?$/;
+/** A price as a person types it in whole cents: "7", "7.5", "7.50"; and "7,50" from a phone that has no dot key. */
+const WHOLE_CENTS = /^\d+([.,]\d{1,2})?$/;
 
 /**
  * The app's answer about a change, from the website's reading of it. `typedPrice` is the price as

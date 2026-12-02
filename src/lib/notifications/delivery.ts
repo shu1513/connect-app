@@ -138,7 +138,9 @@ async function claimOne(now: Date, only?: Only): Promise<typeof schema.emailOutb
           only ? like(schema.emailOutbox.to, only.toLike) : undefined,
         ),
       )
-      .orderBy(schema.emailOutbox.nextAttemptAt)
+      // Bulk mail (emails to followers, notices of new legal terms) goes behind everything else, so a sign-in link or
+      // an email about a call never waits in its line. A sign-in email has no key: it counts as ordinary mail.
+      .orderBy(sql`(${schema.emailOutbox.kind} = 'follow' or coalesce(${schema.emailOutbox.dedupeKey}, '') like 'agreement-notice:%')`, schema.emailOutbox.nextAttemptAt)
       .limit(1)
       .for("update", { skipLocked: true });
     if (!due) return undefined;

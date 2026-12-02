@@ -15,6 +15,7 @@ import { eq, inArray } from "drizzle-orm";
 import { db, schema } from "@/db";
 import type { Membership, MembershipMonth, MembershipOffer } from "@/db/schema";
 import { DEFAULT_FEE_TERMS } from "@/lib/payments/pricing";
+import { commaAsPoint } from "@/lib/refunds/rules";
 import { membershipsOnFor } from "@/lib/safety/switches";
 import { membersOfHost } from "./access";
 import type { CannotOffer, ChangeKind, Renewal } from "./host-words";
@@ -187,7 +188,7 @@ export type OfferChangePage =
  * it ("7.50"), and the time in minutes. The price is turned into cents here, for everyone who asks.
  */
 export async function gatherOfferChange(hostId: string, typed: { on: boolean; price: unknown; minutes: unknown }): Promise<OfferChangePage> {
-  const input = { on: typed.on, pricePer15Cents: Math.round(Number(typed.price) * 100), includedMinutes: Number(typed.minutes) };
+  const input = { on: typed.on, pricePer15Cents: Math.round(Number(commaAsPoint(typed.price)) * 100), includedMinutes: Number(typed.minutes) };
   const wellFormed = Number.isInteger(input.pricePer15Cents) && Number.isInteger(input.includedMinutes);
   const [change, current, [profile], members] = await Promise.all([
     wellFormed ? previewOfferChange(hostId, input) : null,
