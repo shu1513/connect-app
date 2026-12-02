@@ -1,12 +1,12 @@
-import { router } from "expo-router";
-import { useEffect, useRef, useState } from "react";
-import { Keyboard, Pressable, StyleSheet, Text, View } from "react-native";
-import type { AppFoundHost, AppSearch } from "../../../src/lib/app-door/types";
+import { router, useFocusEffect } from "expo-router";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { AppState, Keyboard, Pressable, StyleSheet, Text, View } from "react-native";
+import type { AppExploreHost, AppFoundHost, AppSearch } from "../../../src/lib/app-door/types";
 import { ask } from "@/lib/api";
 import { UNREACHABLE } from "@/lib/api-rules";
 import { ratingWords } from "@/lib/home-rules";
 import { isSearch } from "@/lib/host-rules";
-import { BackLink, Button, Field, Notice, Page, Title, Words } from "@/ui/pieces";
+import { BackLink, Button, Field, Heading, Notice, Page, Title, Words } from "@/ui/pieces";
 import { Photo } from "@/ui/photo";
 import { type, useColors } from "@/ui/theme";
 
@@ -23,6 +23,11 @@ const ASK_FROM = 2;
  *
  * While someone types, the hosts found are short rows, so that several fit above the keyboard. After
  * "Search" is pressed the keyboard closes and they are the full cards (plans/68-phone-search-short-rows.md).
+ *
+ * While nothing is typed, up to six "Hosts to explore" stand under the box (plans/75-easier-to-use.md, part 7). Which
+ * hosts, and who is available now, are the server's. They are asked for each time the empty screen comes in front,
+ * also when the app comes back from the background; they go at the first letter typed, and are asked for again when
+ * the box is emptied.
  */
 export function Search({ onBack }: { onBack?: () => void }) {
   const colors = useColors();
@@ -37,6 +42,35 @@ export function Search({ onBack }: { onBack?: () => void }) {
 
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => () => clearTimeout(timer.current ?? undefined), []);
+
+  /**
+   * "Hosts to explore", as just read. It is only kept while it is on the screen: it goes when a letter is typed, when
+   * another screen comes in front and when the app goes to the background, and it is read anew when the empty Search
+   * screen is in front again. So a host who was hidden, paused or blocked in the meantime is never shown from an
+   * old list, and "Available now" is never old. Nothing either when the reading failed.
+   */
+  const [explore, setExplore] = useState<AppSearch["explore"]>(null);
+  const empty = typed === "";
+  useFocusEffect(
+    useCallback(() => {
+      if (!empty) return;
+      let shown = true;
+      const read = () =>
+        void ask<AppSearch>("/api/app/search?q=").then((answer) => {
+          if (shown) setExplore(answer.ok && isSearch(answer.data) ? (answer.data.explore ?? null) : null);
+        });
+      read();
+      const listener = AppState.addEventListener("change", (state) => {
+        if (state === "active") read();
+        else if (state === "background") setExplore(null);
+      });
+      return () => {
+        shown = false;
+        listener.remove();
+        setExplore(null);
+      };
+    }, [empty]),
+  );
 
   /** While someone types, the same search runs by itself once the typing pauses (plans/67-search-as-you-type.md). */
   function onType(text: string) {
@@ -96,16 +130,24 @@ export function Search({ onBack }: { onBack?: () => void }) {
         )
       ) : null}
       {found?.more ? <Words soft>{found.more}</Words> : null}
+      {typed === "" && explore && explore.hosts.length > 0 ? (
+        <>
+          <Heading>{explore.title}</Heading>
+          {explore.hosts.map((host) => (
+            <ShortCard key={host.handle} host={host} available={explore.available} />
+          ))}
+        </>
+      ) : null}
     </Page>
   );
 }
 
-function open(host: AppFoundHost) {
+function open(host: { handle: string }) {
   Keyboard.dismiss();
   router.push({ pathname: "/h/[handle]", params: { handle: host.handle } });
 }
 
-const labelOf = (host: AppFoundHost) => (host.heading.below ? `${host.heading.main}, ${host.heading.below}` : host.heading.main);
+const labelOf = (host: Pick<AppFoundHost, "heading">) => (host.heading.below ? `${host.heading.main}, ${host.heading.below}` : host.heading.main);
 
 /** A host while someone types: her photo and the two lines of her heading, as in the website's list. */
 function Row({ host, first }: { host: AppFoundHost; first: boolean }) {
@@ -160,6 +202,37 @@ function Card({ host }: { host: AppFoundHost }) {
           {host.about}
         </Text>
       ) : null}
+    </Pressable>
+  );
+}
+
+/** A host to explore: the short form of the card, with "Available now" on it when that is so (plans/75, choice Z). */
+function ShortCard({ host, available }: { host: AppExploreHost; available: string }) {
+  const colors = useColors();
+  return (
+    <Pressable
+      accessibilityRole="link"
+      // Read out whole, as it is seen: who she is, whether she is available now, her rating and her price.
+      accessibilityLabel={[labelOf(host), host.availableNow ? available : null, ratingWords(host.rating, "New on Connect"), host.price].filter(Boolean).join(", ")}
+      onPress={() => open(host)}
+      style={({ pressed }) => [styles.card, { backgroundColor: pressed ? colors.notice : colors.surface, borderColor: colors.line }]}
+    >
+      <View style={styles.top}>
+        <Photo photoId={host.photoId} name={host.name} small />
+        <View style={styles.words}>
+          <Text style={[styles.name, { color: colors.text }]}>{host.heading.main}</Text>
+          {host.heading.below ? <Text style={[styles.small, { color: colors.soft }]}>{host.heading.below}</Text> : null}
+        </View>
+      </View>
+      {host.availableNow ? (
+        <Text style={[styles.small, { color: colors.text, fontWeight: "700" }]}>
+          <Text style={{ color: colors.good }}>● </Text>
+          {available}
+        </Text>
+      ) : null}
+      <Text style={[styles.small, { color: colors.text }]}>
+        {ratingWords(host.rating, "New on Connect")} · {host.price}
+      </Text>
     </Pressable>
   );
 }

@@ -35,10 +35,18 @@
  *   - the button is higher on the page than it was with every point in view;
  *   - the page on which a member books with membership time is not folded.
  *
- * It makes one customer (a real sign-up) and six hosts (written straight to the database), three past calls of the
- * customer and one notice from Connect to her, and removes what it
- * made. One host charges: the app must have Stripe's test key set, as it has on this computer, or her page says she
- * takes no calls yet. It needs Google Chrome on this computer (CHROME=/path/to/chrome otherwise).
+ * Part 7, a few hosts to look at:
+ *   - on the visitor's front page the search box is still the first thing, "Hosts to explore" stands under it and
+ *     its hint, with up to six cards, one under the other on a phone and two across on a computer; each card leads
+ *     to its host's page; a 30-letter account name stays inside its card. (Which hosts are in it is checked by
+ *     scripts/look-around-check.ts.)
+ *
+ * It makes one customer (a real sign-up) and seven hosts (written straight to the database), three past calls of the
+ * customer and one notice from Connect to her, and removes what it made. Part 6 uses the first host's page and makes
+ * nothing more; part 7 has one host with a very long account name, who is "available now" while the front page is
+ * looked at, so that her card is among the six whatever other hosts the database holds. One host charges: the app
+ * must have Stripe's test key set, as it has on this computer, or her page says she takes no calls yet. It needs
+ * Google Chrome on this computer (CHROME=/path/to/chrome otherwise).
  *
  * Usage: npx tsx scripts/phone-size-check.ts            (the app on http://localhost:3000)
  *        npx tsx scripts/phone-size-check.ts --app=http://localhost:3210
@@ -168,6 +176,13 @@ async function main() {
     await memberOf(hedda.id, false);
     // Nora is open from 9:00 to 13:00: seven times a day for a call of 30 minutes, twelve for one of 15 minutes.
     const nora = await host("Nora", { hours: [540, 780] });
+    // Wanda (part 7) has a confirmed account with the longest name there is, 30 letters. She is "available now" while the
+    // front page is looked at, which puts her card among the six.
+    const wanda = await host("Wanda", { hours: ALL_DAY });
+    const longName = `w${RUN}`.padEnd(30, "wideaccountname");
+    await db.insert(schema.socialAccounts).values({ userId: wanda.id, network: "instagram", nameTyped: `@${longName}`, nameKey: longName, url: `https://www.instagram.com/${longName}/`, code: "check", codeExpiresAt: new Date(Date.now() + DAY), claimedAt: now, confirmedAt: now });
+    /** She says "available now", as her own screen does, this very moment (it is believed for a few seconds only). */
+    const wandaOnline = () => db.update(schema.hostCalendars).set({ availableUntil: new Date(Date.now() + 60 * MINUTE), availableSeenAt: new Date() }).where(eq(schema.hostCalendars.userId, wanda.id));
 
     // Anna's past calls with Mia (part 3). Each room is marked closed, so nothing waits for it.
     const pastCall = async (hoursAgo: number, more: { cancelled?: boolean; charged?: number; refunded?: number } = {}) => {
@@ -568,6 +583,42 @@ async function main() {
     check('a visitor\'s bar has "Find a host" there, as before', named(wideVisitor) === "Connect | Find a host | Sign in | Create an account" && oneLine(wideVisitor), named(wideVisitor));
     await open("/", '[data-site-header="visitor"]');
     check("and the front page's own bar is one line there too", named(await bar()) === "Connect | Sign in | Create an account" && oneLine(await bar()));
+    // ----------------------------------------------------------------------
+    console.log('\n15. "Hosts to explore" on the visitor\'s front page: on a computer, then on a phone');
+    // The database may hold other hosts too, so the cards are taken as the page draws them.
+    const exploreCards = () =>
+      inPage<Array<{ handle: string; href: string; top: number; bottom: number; left: number; right: number; linkTall: number; words: string; inside: boolean }>>(
+        `[...document.querySelectorAll("[data-hosts-to-explore] [data-explore-host]")].map((card) => { const box = card.getBoundingClientRect(); const link = card.querySelector("a[data-host-heading]"); return { handle: card.dataset.exploreHost, href: link?.getAttribute("href") ?? "", top: box.top + window.scrollY, bottom: box.bottom + window.scrollY, left: box.left, right: box.right, linkTall: link?.getBoundingClientRect().height ?? 0, words: card.innerText, inside: card.scrollWidth <= card.clientWidth + 1 && [...card.querySelectorAll("a, p, span")].every((piece) => piece.getBoundingClientRect().right <= box.right + 1) }; })`,
+      );
+    /** Wanda's card: there, saying "Available now", with her 30-letter account as its heading, and no word of it outside the card. */
+    const wandaFits = (cards: Awaited<ReturnType<typeof exploreCards>>) => {
+      const card = cards.find((one) => one.handle === wanda.handle);
+      return Boolean(card) && card!.words.includes(`Instagram @${longName}`) && card!.words.includes("Available now") && cards.every((one) => one.inside);
+    };
+    // (Nobody is signed in, and the window is 1280 pixels wide.)
+    await wandaOnline();
+    await open("/", '[data-site-header="visitor"]');
+    const wideCards = await exploreCards();
+    check('on a computer "Hosts to explore" is two cards across, equally wide, still under the search box', wideCards.length >= 2 && wideCards.length <= 6 && Math.abs(wideCards[0].top - wideCards[1].top) <= 1 && wideCards[1].left >= wideCards[0].right && Math.abs(wideCards[0].right - wideCards[0].left - (wideCards[1].right - wideCards[1].left)) <= 1 && ((await placeOf('main input[name="q"]'))?.bottom ?? Infinity) <= wideCards[0].top && (await notWider()), `${wideCards.length} cards`);
+    check("a host with a 30-letter account name is in it as available now, and her name stays inside her card", wandaFits(wideCards), wideCards.map((card) => `${card.handle} ${card.inside ? "inside" : "RUNS OUT"}`).join(", "));
+    await chromeDo("Emulation.setDeviceMetricsOverride", { ...PHONE, deviceScaleFactor: 1, mobile: true });
+    await wandaOnline();
+    await open("/", '[data-site-header="visitor"]');
+    const phoneCards = await exploreCards();
+    const searchPlace = await placeOf('main input[name="q"]');
+    const hintPlace = await placeOf("#front-search-hint");
+    const titlePlace = await placeOf("[data-hosts-to-explore] h2");
+    check("the search box is still the first thing on the front page: on the first screen, with nothing to press or type in above it in the page's body", Boolean(searchPlace) && searchPlace!.bottom <= PHONE.height && (await inPage<boolean>(`(() => { const first = document.querySelector("main :is(a, button, input, select, textarea)"); return first === document.querySelector('main input[name="q"]'); })()`)), JSON.stringify(searchPlace));
+    check('"Hosts to explore" stands under the search box and its hint, with one to six cards under it', Boolean(searchPlace && hintPlace && titlePlace) && (await textOf("[data-hosts-to-explore] h2")) === "Hosts to explore" && searchPlace!.bottom <= hintPlace!.top && hintPlace!.bottom <= titlePlace!.top && phoneCards.length >= 1 && phoneCards.length <= 6 && titlePlace!.bottom <= phoneCards[0].top, `${phoneCards.length} cards; ${JSON.stringify({ searchPlace, hintPlace, titlePlace })}`);
+    check("on a phone the cards stand one under the other, none wider than the screen", phoneCards.every((card, at) => (at === 0 || card.top >= phoneCards[at - 1].bottom) && card.left >= 0 && card.right <= PHONE.width) && (await notWider()));
+    check("the 30-letter account name stays inside its card on a phone too, on more than one line if need be", wandaFits(phoneCards), phoneCards.map((card) => `${card.handle} ${card.inside ? "inside" : "RUNS OUT"}`).join(", "));
+    check("each card's heading is a link to its host's page, at least 44 pixels tall, and the card says her rating and her price", phoneCards.every((card) => card.href === `/h/${card.handle}` && card.linkTall >= 44 && /(New on Connect|★)/.test(card.words) && /(Free calls|per 15 minutes)/.test(card.words)), phoneCards.map((card) => `${card.href} ${Math.round(card.linkTall)}`).join(", "));
+    check("a card is short: no languages, no line of social accounts", phoneCards.every((card) => !card.words.includes("Languages:") && !card.words.includes("(confirmed)")));
+    if (phoneCards.length > 0) {
+      await press(`[data-explore-host="${phoneCards[0].handle}"] a[data-host-heading]`);
+      const led = await until(async () => (await pathNow()) === `/h/${phoneCards[0].handle}` && (await count("[data-price-box]")) > 0);
+      check("a press on the first card leads to that host's page", led, await pathNow());
+    }
     socket.close();
   } finally {
     chrome.kill();

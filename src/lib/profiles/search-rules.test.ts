@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { containsPattern, keyUsable, matchRank, orderResults, SEARCH, searchTerms } from "./search-rules";
+import { containsPattern, dailyDraw, drawDay, exploreOrder, keyUsable, matchRank, orderResults, SEARCH, searchTerms } from "./search-rules";
 
 const hana = { displayName: "Hana Host", handle: "hana_host", handleKey: "hanahost", socials: ["hana.live", "hana_h"] };
 
@@ -61,5 +61,31 @@ describe("ordering results", () => {
     const shown = orderResults(many, terms);
     expect(shown.length).toBe(SEARCH.results);
     expect(shown[0].displayName).toBe("Hana 00");
+  });
+});
+
+describe('the daily draw of "Hosts to explore" (plans/75-easier-to-use.md, part 7)', () => {
+  const ids = Array.from({ length: 40 }, (_, at) => `host-${at}`);
+
+  it("gives the same order all day, whatever order the hosts came in", () => {
+    const morning = dailyDraw(ids, drawDay(new Date("2026-12-02T00:00:00Z")));
+    const evening = dailyDraw([...ids].reverse(), drawDay(new Date("2026-12-02T23:59:59Z")));
+    expect(evening).toEqual(morning);
+    expect([...morning].sort()).toEqual([...ids].sort());
+  });
+  it("is drawn anew the next day, and is not simply the hosts by name", () => {
+    const today = dailyDraw(ids, "2026-12-02");
+    // (Two days can give the same order by chance; with forty hosts these two do not.)
+    expect(dailyDraw(ids, "2026-12-03")).not.toEqual(today);
+    expect(today).not.toEqual([...ids].sort());
+  });
+  it("puts the hosts who are available now first, fills the rest by the draw, and never shows more than six", () => {
+    const drawn = dailyDraw(ids, "2026-12-02");
+    const shown = exploreOrder(drawn, [drawn[9], drawn[20]]);
+    expect(shown).toEqual([drawn[9], drawn[20], drawn[0], drawn[1], drawn[2], drawn[3]]);
+    expect(exploreOrder(drawn, [])).toEqual(drawn.slice(0, SEARCH.explore));
+    expect(exploreOrder(drawn, drawn.slice(10, 20))).toEqual(drawn.slice(10, 16));
+    expect(exploreOrder(["a", "b"], ["b"])).toEqual(["b", "a"]);
+    expect(exploreOrder([], [])).toEqual([]);
   });
 });

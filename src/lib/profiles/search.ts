@@ -4,13 +4,20 @@
  * to the number shown: only approved, visible hosts whose account is neither
  * closed nor paused, and never someone blocked either way by the person
  * searching. The cleaning and ordering rules are plain logic in search-rules.ts.
+ *
+ * "Hosts to explore", the short list a visitor sees before typing anything
+ * (plans/75-easier-to-use.md, part 7), is read here too, by the same rule for
+ * who can be found.
  */
-import { and, eq, ilike, inArray, isNotNull, isNull, or, sql, type SQL } from "drizzle-orm";
+import { and, eq, gt, ilike, inArray, isNotNull, isNull, ne, or, sql, type SQL } from "drizzle-orm";
 import { db, schema } from "@/db";
+import { instantOffer } from "@/lib/booking/bookings";
+import { isAvailableNow } from "@/lib/booking/now-rules";
+import { stripeConfigured } from "@/lib/payments/stripe";
 import { averagesFor } from "@/lib/ratings/ratings";
 import { photosOf } from "./photo";
 import type { ShownAverage } from "@/lib/ratings/rules";
-import { containsPattern, keyUsable, orderResults, SEARCH, searchTerms } from "./search-rules";
+import { containsPattern, dailyDraw, drawDay, exploreOrder, keyUsable, orderResults, SEARCH, searchTerms } from "./search-rules";
 import { FIRST_PROVEN } from "./profiles";
 import { isNetwork, NETWORKS, type Network } from "./social";
 
@@ -30,6 +37,61 @@ export type SearchResult = {
 
 const hostId = schema.hostProfiles.userId;
 
+/**
+ * Who can be found at all: an approved page that is not hidden, an account neither closed nor paused, and no block
+ * in either direction with the person looking. One piece, used by the search and by "Hosts to explore", so the two
+ * can never differ. It is for a question that reads host profiles joined with their users.
+ */
+function canBeFound(viewerId: string | null): SQL | undefined {
+  return and(
+    eq(schema.hostProfiles.status, "approved"),
+    eq(schema.hostProfiles.hidden, false),
+    isNull(schema.user.closedAt),
+    isNull(schema.user.pausedAt),
+    viewerId
+      ? sql`not exists (select 1 from ${schema.blocks} b where (b.blocker_id = ${viewerId} and b.blocked_id = ${hostId}) or (b.blocker_id = ${hostId} and b.blocked_id = ${viewerId}))`
+      : undefined,
+  );
+}
+
+/** What a card says about a host, as the database has it. */
+const cardColumns = {
+  userId: hostId,
+  handle: schema.hostProfiles.handle,
+  handleKey: schema.hostProfiles.handleKey,
+  displayName: schema.hostProfiles.displayName,
+  about: schema.hostProfiles.about,
+  pricePer15Cents: schema.hostProfiles.pricePer15Cents,
+  languages: schema.hostProfiles.languages,
+};
+
+/** The confirmed accounts, the averages and the photos of these hosts: one request each for all of them. Never a photo's bytes. */
+async function cardDetails(ids: string[], now: Date) {
+  const [socials, ratings, photos] = await Promise.all([
+    db
+      .select({ userId: schema.socialAccounts.userId, network: schema.socialAccounts.network, nameKey: schema.socialAccounts.nameKey })
+      .from(schema.socialAccounts)
+      .where(and(inArray(schema.socialAccounts.userId, ids), isNotNull(schema.socialAccounts.confirmedAt)))
+      .orderBy(...FIRST_PROVEN),
+    averagesFor(ids, "host", now),
+    photosOf(ids),
+  ]);
+  const socialsOf = (userId: string) => socials.filter((s) => s.userId === userId && isNetwork(s.network));
+  return {
+    names: (userId: string) => socialsOf(userId).map((s) => s.nameKey),
+    card: (host: { userId: string; handle: string; displayName: string; about: string; pricePer15Cents: number; languages: string[] }): SearchResult => ({
+      handle: host.handle,
+      displayName: host.displayName,
+      about: host.about,
+      pricePer15Cents: host.pricePer15Cents,
+      languages: host.languages,
+      socials: socialsOf(host.userId).map((s) => ({ network: s.network as Network, label: NETWORKS[s.network as Network].label, name: s.nameKey })),
+      rating: ratings.get(host.userId) ?? null,
+      photoId: photos.get(host.userId) ?? null,
+    }),
+  };
+}
+
 /** "This host has a confirmed social account whose name fits." `s` is that account inside the condition. */
 function confirmedSocial(fits: SQL): SQL {
   return sql`exists (select 1 from ${schema.socialAccounts} s where s.user_id = ${hostId} and s.confirmed_at is not null and ${fits})`;
@@ -43,15 +105,6 @@ export async function searchHosts(typed: string, viewerId: string | null, now: D
   const key = terms.key;
   const prefix = (term: string) => containsPattern(term).slice(1); // "term%": starts with
 
-  const canBeFound = and(
-    eq(schema.hostProfiles.status, "approved"),
-    eq(schema.hostProfiles.hidden, false),
-    isNull(schema.user.closedAt),
-    isNull(schema.user.pausedAt),
-    viewerId
-      ? sql`not exists (select 1 from ${schema.blocks} b where (b.blocker_id = ${viewerId} and b.blocked_id = ${hostId}) or (b.blocker_id = ${hostId} and b.blocked_id = ${viewerId}))`
-      : undefined,
-  );
   const contains = or(
     ilike(schema.hostProfiles.displayName, containsPattern(text)),
     ilike(schema.hostProfiles.handle, containsPattern(text)),
@@ -76,48 +129,89 @@ export async function searchHosts(typed: string, viewerId: string | null, now: D
 
   // Best matches first, so the cut to the number shown never drops an exact match for a looser one.
   const hosts = await db
-    .select({
-      userId: hostId,
-      handle: schema.hostProfiles.handle,
-      handleKey: schema.hostProfiles.handleKey,
-      displayName: schema.hostProfiles.displayName,
-      about: schema.hostProfiles.about,
-      pricePer15Cents: schema.hostProfiles.pricePer15Cents,
-      languages: schema.hostProfiles.languages,
-    })
+    .select(cardColumns)
     .from(schema.hostProfiles)
     .innerJoin(schema.user, eq(schema.user.id, hostId))
-    .where(and(canBeFound, contains))
+    .where(and(canBeFound(viewerId), contains))
     .orderBy(sql`case when ${exact} then 0 when ${nearlyExact} then 1 when ${startsWith} then 2 else 3 end`, schema.hostProfiles.displayName, schema.hostProfiles.handle)
     .limit(SEARCH.results);
   if (hosts.length === 0) return [];
 
-  const ids = hosts.map((h) => h.userId);
-  const [socials, ratings, photos] = await Promise.all([
-    db
-      .select({ userId: schema.socialAccounts.userId, network: schema.socialAccounts.network, nameKey: schema.socialAccounts.nameKey })
-      .from(schema.socialAccounts)
-      .where(and(inArray(schema.socialAccounts.userId, ids), isNotNull(schema.socialAccounts.confirmedAt)))
-      .orderBy(...FIRST_PROVEN),
-    averagesFor(ids, "host", now),
-    // One request for all of them, after who is found and in which order has been decided. Never the bytes.
-    photosOf(ids),
-  ]);
-  const withSocials = hosts.map((host) => ({
-    ...host,
-    socials: socials.filter((s) => s.userId === host.userId && isNetwork(s.network)).map((s) => s.nameKey),
-    shownSocials: socials
-      .filter((s) => s.userId === host.userId && isNetwork(s.network))
-      .map((s) => ({ network: s.network as Network, label: NETWORKS[s.network as Network].label, name: s.nameKey })),
-  }));
-  return orderResults(withSocials, terms).map((host) => ({
-    handle: host.handle,
-    displayName: host.displayName,
-    about: host.about,
-    pricePer15Cents: host.pricePer15Cents,
-    languages: host.languages,
-    socials: host.shownSocials,
-    rating: ratings.get(host.userId) ?? null,
-    photoId: photos.get(host.userId) ?? null,
-  }));
+  // After who is found and in which order has been decided.
+  const details = await cardDetails(
+    hosts.map((h) => h.userId),
+    now,
+  );
+  return orderResults(
+    hosts.map((host) => ({ ...host, socials: details.names(host.userId) })),
+    terms,
+  ).map(details.card);
+}
+
+export type ExploreHost = SearchResult & { availableNow: boolean };
+
+/**
+ * Every host who could stand in "Hosts to explore" for this person, before anything is ordered or cut (plans/75,
+ * choice Y): she can be found by the search, has weekly hours that are open to everyone (hours for members only do
+ * not count), and charges nothing or has getting paid set up (what `canTakePaid` in booking/bookings.ts goes by:
+ * without it her page says she takes no calls). Never the person's own page.
+ */
+export async function hostsWhoFit(viewerId: string | null): Promise<string[]> {
+  const free = eq(schema.hostProfiles.pricePer15Cents, 0);
+  const rows = await db
+    .select({ userId: hostId })
+    .from(schema.hostProfiles)
+    .innerJoin(schema.user, eq(schema.user.id, hostId))
+    .where(
+      and(
+        canBeFound(viewerId),
+        sql`exists (select 1 from ${schema.weeklyHours} w where w.host_id = ${hostId} and w.members_only = false)`,
+        stripeConfigured() ? or(free, sql`exists (select 1 from ${schema.hostSettings} hs where hs.user_id = ${hostId} and hs.payouts_ready)`) : free,
+        viewerId ? ne(hostId, viewerId) : undefined,
+      ),
+    );
+  return rows.map((row) => row.userId);
+}
+
+/**
+ * "Hosts to explore": up to six hosts for someone who has typed nothing yet (plans/75-easier-to-use.md, part 7).
+ * The hosts who are available right now come first, the other places are filled by the daily draw. Nothing is
+ * stored: it is worked out each time, so a host who is paused at noon is gone from it at noon.
+ *
+ * "Available now" is asked the cheap way the Following page uses (follows/follows.ts): one read of who has it
+ * switched on at this moment, and the full rule of the host's own page (`instantOffer`) only for those few, in the
+ * draw's order and only until six are found. `availableNow: false` (the apps' own switch is off): nobody is marked,
+ * and nobody stands in front for it.
+ */
+export async function hostsToExplore(viewerId: string | null, now: Date, opts: { availableNow: boolean } = { availableNow: true }): Promise<ExploreHost[]> {
+  const drawn = dailyDraw(await hostsWhoFit(viewerId), drawDay(now));
+  if (drawn.length === 0) return [];
+
+  const available: string[] = [];
+  if (opts.availableNow) {
+    const on = await db
+      .select({ userId: schema.hostCalendars.userId, availableUntil: schema.hostCalendars.availableUntil, availableSeenAt: schema.hostCalendars.availableSeenAt })
+      .from(schema.hostCalendars)
+      .where(gt(schema.hostCalendars.availableUntil, now));
+    const saysSo = new Set(on.filter((calendar) => isAvailableNow(calendar, now)).map((calendar) => calendar.userId));
+    const maybe = drawn.filter((id) => saysSo.has(id));
+    for (let i = 0; i < maybe.length && available.length < SEARCH.explore; i += 5) {
+      const some = maybe.slice(i, i + 5);
+      const offers = await Promise.all(some.map((id) => instantOffer(id, now)));
+      some.forEach((id, at) => offers[at] && available.push(id));
+    }
+  }
+
+  const shown = exploreOrder(drawn, available);
+  // Read under the rule for who can be found once more, so nobody is drawn who dropped out a moment ago.
+  const hosts = await db
+    .select(cardColumns)
+    .from(schema.hostProfiles)
+    .innerJoin(schema.user, eq(schema.user.id, hostId))
+    .where(and(inArray(hostId, shown), canBeFound(viewerId)));
+  const details = await cardDetails(shown, now);
+  return shown.flatMap((id) => {
+    const host = hosts.find((one) => one.userId === id);
+    return host ? [{ ...details.card(host), availableNow: available.includes(id) }] : [];
+  });
 }

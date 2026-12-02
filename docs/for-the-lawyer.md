@@ -267,15 +267,17 @@ company yet.
   confirmed). Does it apply?
 - **Search** orders hosts by how well the name matches. If the rule above applies, the terms
   should say that too.
-- **A short list of hosts for visitors (plan 75, part 7; planned, not built).** The founder
-  decided on 1 December 2026 that someone who is not signed in sees up to six hosts under the
-  search box, on the website's front page and on the phone apps' Search screen. This is a
-  third place where hosts stand in an order. The order: hosts who are available right now
-  first, the other places by a draw that is the same all day and made anew the next day.
-  Ratings, followers and price play no part, and nothing about the visitor is used. Only hosts
-  the search can find are in it, who have weekly hours open to everyone and, if they charge,
-  have getting paid set up. If either rule above applies, must the terms describe this order
-  too?
+- **A short list of hosts for visitors (plan 75, part 7; built on 2 December 2026).** The
+  founder decided on 1 December 2026 that someone who is not signed in sees up to six hosts
+  under the search box, on the website's front page and on the phone apps' Search screen. It
+  is under the heading "Hosts to explore". In the apps a signed-in person sees it too, before
+  typing anything; their own page and any host with a block in either direction are left out.
+  This is a third place where hosts stand in an order. The order: hosts who are available
+  right now first, the other places by a draw that is the same all day and made anew the next
+  day (the day changes at midnight on the world clock, UTC). Ratings, followers and price play
+  no part, and nothing about the visitor is used. Only hosts the search can find are in it,
+  who have weekly hours open to everyone and, if they charge, have getting paid set up. If
+  either rule above applies, must the terms describe this order too?
 
 ## 8. Messages between hosts and customers (plan 49, built on 26 November 2026)
 

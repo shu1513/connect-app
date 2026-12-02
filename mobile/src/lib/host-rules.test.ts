@@ -42,6 +42,11 @@ describe("the server's answers for search and a host's page", () => {
   it("are taken when they have what the screens read", () => {
     expect(isSearch(found)).toBe(true);
     expect(isSearch({ ...found, hosts: [], hint: "Nobody found." })).toBe(true);
+    // "Hosts to explore" (plans/75, part 7): there, null, or not sent at all by a server from before it.
+    const explore = { title: "Hosts to explore", available: "Available now", hosts: [{ handle: "maya", name: "Maya", heading: { main: "Instagram @maya", below: "Maya" }, price: "Free calls", rating: null, photoId: null, availableNow: true }] };
+    expect(isSearch({ ...found, hosts: [], explore })).toBe(true);
+    expect(isSearch({ ...found, explore: null })).toBe(true);
+    for (const broken of [{}, "hosts", { ...explore, title: 3 }, { ...explore, available: undefined }, { ...explore, hosts: [{ ...explore.hosts[0], availableNow: "yes" }] }, { ...explore, hosts: [{ ...explore.hosts[0], heading: undefined }] }]) expect(isSearch({ ...found, explore: broken })).toBe(false);
     expect(isHostPage(page)).toBe(true);
     expect(isHostPage({ ...page, membership: ownMembership })).toBe(true);
     expect(isHostPage({ ...page, kept: keptBox })).toBe(true);

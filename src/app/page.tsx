@@ -1,11 +1,13 @@
 import Link from "next/link";
 import { SearchBox } from "@/components/search-box";
-import { SEARCH } from "@/lib/profiles/search-rules";
+import { hostsToExplore } from "@/lib/profiles/search";
+import { EXPLORE_TITLE, SEARCH } from "@/lib/profiles/search-rules";
 import { CallsCalendar } from "@/components/calls-calendar";
 import { ShareLink } from "@/components/copy-link";
 import { Countdown } from "@/components/countdown";
 import { CustomerDetailsLines } from "@/components/customer-details";
 import { DiaryPicture } from "@/components/diary-picture";
+import { HostCard } from "@/components/host-card";
 import { HostPhoto } from "@/components/host-photo";
 import { LocalTime } from "@/components/local-time";
 import { RefreshEvery } from "@/components/refresh-every";
@@ -24,13 +26,20 @@ import { readNotice } from "@/lib/notice";
 import { hostPageAddress } from "@/lib/profiles/host-page";
 import { SHARE_LINK_WORDS } from "@/lib/share-link";
 import { firstLines } from "@/lib/projects/rules";
+import { switches } from "@/lib/safety/switches";
 import { getSignedIn, requireUser } from "@/lib/session";
 import { visitLinesFor } from "@/lib/visits/line";
 import { RequestList, timesAskedFor } from "./host/requests/request-list";
 
-/** What a visitor sees at the front address: what Connect is, and the ways in. */
-function FrontPage() {
+/**
+ * What a visitor sees at the front address: what Connect is, and the ways in. Under the search box stand up to six
+ * hosts to look at (plans/75-easier-to-use.md, part 7): worked out anew each time, and nothing at all, not even the
+ * heading, when no host fits.
+ */
+async function FrontPage() {
   const focus = warm.focus;
+  // While the founder has stopped new requests, nobody is put forward as "Available now": a call asked for would be refused.
+  const explore = await hostsToExplore(null, new Date(), { availableNow: !(await switches()).requestsOff });
   const footerLink = `inline-flex min-h-11 min-w-11 items-center justify-center underline underline-offset-2 hover:text-[#9a3412] ${focus}`;
   return (
     <div className={`${warmFont.className} ${warm.root}`}>
@@ -69,6 +78,19 @@ function FrontPage() {
           describedBy="front-search-hint"
         />
         <p id="front-search-hint" className="mt-3.5 text-sm text-[#78716c]">Type a name or their @handle from Instagram, TikTok or YouTube.</p>
+        {explore.length > 0 && (
+          <section className="mt-10 text-left" aria-labelledby="hosts-to-explore" data-hosts-to-explore>
+            <h2 id="hosts-to-explore" className="text-lg font-bold">
+              {EXPLORE_TITLE}
+            </h2>
+            {/* Two across on a computer, one under the other on a phone (choice Z). */}
+            <ul className="mt-3 grid gap-4 sm:grid-cols-2">
+              {explore.map((host) => (
+                <HostCard key={host.handle} host={host} short available={host.availableNow} />
+              ))}
+            </ul>
+          </section>
+        )}
         <p className="mt-10 flex flex-wrap items-center justify-center gap-2 text-[15px] text-[#57534e]">
           <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#c2410c" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
             <path d="M12 3l7 3v5c0 4.5-3 8.5-7 10-4-1.5-7-5.5-7-10V6z" />

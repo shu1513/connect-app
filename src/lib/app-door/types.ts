@@ -396,6 +396,20 @@ export type AppFoundHost = {
 };
 
 /** The answer of GET /api/app/search?q=…. */
+/**
+ * A host in "Hosts to explore" (plans/75-easier-to-use.md, part 7): the short form of a found host's card,
+ * without her languages, her social accounts and her about text, plus whether she is available right now.
+ */
+export type AppExploreHost = {
+  handle: string;
+  name: string;
+  heading: AppHeading;
+  price: string;
+  rating: { average: number; count: number } | null;
+  photoId: string | null;
+  availableNow: boolean;
+};
+
 export type AppSearch = {
   /** What was searched for, as the server read it. */
   typed: string;
@@ -405,6 +419,11 @@ export type AppSearch = {
   hosts: AppFoundHost[];
   /** Set when there may be more than are shown: the line asking to type more. */
   more: string | null;
+  /**
+   * "Hosts to explore": only in the answer to a search with nothing typed; null there when no host fits. An answer
+   * to a typed search has no such field, and neither has any answer of a server from before plan 75.
+   */
+  explore?: { title: string; /** What a card says of a host who is available right now. */ available: string; hosts: AppExploreHost[] } | null;
 };
 
 /** A length a call can have, with its words for a list to choose from: "30 minutes, $40.00". */
