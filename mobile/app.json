@@ -92,7 +92,12 @@
         }
       ],
       "@react-native-community/datetimepicker",
-      "expo-localization"
+      [
+        "expo-localization",
+        {
+          "allowDynamicLocaleChangesAndroid": false
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,

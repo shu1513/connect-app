@@ -447,11 +447,12 @@ add-on's.
   phone calendar's own first weekday and Android's part its calendar's first day of the week,
   both counted 1 for Sunday to 7 for Saturday. The hook reads once, keeps the answer, and
   reads again only when the phone says its settings changed.
-- *The installer added one line to `mobile/app.json`,* naming the add-on. It stays as written.
-  With nothing set, that line does two things in the Android app when it is built: it says
-  the app can be laid out right to left (the toolkit's own start already says so), and it
-  lets the app keep running when the phone's language is changed, where Android restarted it
-  before. The second is new and is looked at in the walk. Nothing changes for the iPhone app.
+- *The installer added one line to `mobile/app.json`,* naming the add-on. With nothing set,
+  that line does two things in the Android app when it is built: it says the app can be laid
+  out right to left (the toolkit's own start already says so), and it lets the app keep
+  running when the phone's language is changed, where Android restarted it before. The second
+  was switched off after Astra's check (below), so Android restarts the app as before.
+  Nothing changes for the iPhone app.
 - *`npx expo install --check` before installing* already named seven packages one small step
   behind (`expo`, `expo-dev-client`, `expo-image`, `expo-network`, `expo-router`,
   `expo-splash-screen`, `jest-expo`). After installing it names the same seven and not the
@@ -461,6 +462,20 @@ add-on's.
   built app is measured at the rebuild.
 - *The bundler's rule.* The add-on is imported in `mobile/src/hosts/open-times.tsx` only; no
   file under `src/` changed.
+
+**Astra's check of the code (1 December 2026): one point, true, taken another way.**
+- *With the calendar open on Android, a change of the phone's language from German to French
+  left the weekday names German.* True: the installer's line kept the app running through
+  the change, and the app's build keeps a name it has written until what it was written from
+  changes. Astra's fix was to hand the language to the weekday names. Not taken as such: the
+  month's name, the day's name and every date on every other screen would stay behind in the
+  same way. Taken at the cause: the line in `mobile/app.json` now says that the Android app
+  does not keep running through a change of language
+  (`allowDynamicLocaleChangesAndroid: false`). Android restarts it, as it did before the
+  add-on, and everything is written afresh. This departs from "the line stays as it is
+  written" in "What is built", which was planned before the builder knew what the line does.
+  It is in the rebuild that was owed anyway. For the walk: change the Android phone's
+  language with the calendar open, and every name is in the new language.
 
 **Not built now.**
 
