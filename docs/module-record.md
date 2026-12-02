@@ -10652,6 +10652,8 @@ its details out of sight, and someone with no calls got a tall empty grid with a
   hours are not drawn: the month, the arrows, "Today", "Calendar" and "List", and one line, "No
   calls in these days." A week with only a kept time or only a note keeps its hours. The same
   on the website and in the apps. Who gets a calendar at all did not change.
+  *(Replaced on 2 December 2026 by plan 76: empty days now get a short grid with a box in the
+  middle. See the entry "An empty week still looks like a calendar".)*
 - **The key names a kind of call only when one is in view**: "You host", "You booked" and
   "Finished" each appear only while such a call is in the days shown, as the three dashed and
   dotted kinds already did. Website and apps.
@@ -11024,3 +11026,64 @@ draws the section only when the list is not empty.
 thin, which needs the founder's eyes; and the cards on the apps' Search screen, on the iPhone
 simulator and the Android test phone: there while the box is empty, gone at the first letter,
 back when it is emptied.
+
+## An empty week still looks like a calendar (plan 76, 2 December 2026)
+
+Cory, a customer with nothing booked this week, saw only the dates, the arrows, "Calendar |
+List" and the line "No calls in these days." It did not look like a calendar. Now days that
+hold nothing are a short calendar: the day names across, the hours from 9 AM to 5 PM down,
+today's column lightly shaded, and in the middle a small box, "Nothing booked this week", with
+one button. Cory's button is "Find a host". Maya, a host, gets "Share your link" there, the
+same control as at the top of the home page. On the website and in the phone apps (seven days
+in a wide window, three in a narrow one and in the apps). A week that holds anything looks
+exactly as before, and someone who has never had anything on the calendar still gets no
+calendar at all. **This replaces plan 75's choice O** ("when the days in view hold nothing,
+the hour grid is not drawn"); the rest of plan 75, part 4 stays. Nothing changed in the
+database or in what the server sends.
+
+**What was decided.** The founder decided on 2 December 2026: a short grid with daytime hours
+and today's column shaded; the box with the words "Nothing booked this week" and one button;
+"Find a host" for a customer and "Share your link" for a host; three days on a phone-sized
+window and in the apps; nothing changes for days that hold anything; no calendar for someone
+who never had anything on it. Fable's choices (plan 76, A to I): the short grid is 9 AM to 5
+PM in rows of 40 pixels, 320 pixels high (the usual grid is at least 540); no red "now" line
+in it; "empty" means what it meant before (a week with only a note or only a kept time keeps
+the full grid); the same words with three days and for a past or coming week; a host is
+whoever has "Share your link" at the top of the home page (page approved and not hidden), and
+someone who is host and customer gets that one button; "Find a host" opens the search page
+(in the apps the Search place); the List view of empty days keeps the line "No calls in these
+days."; the heading over empty days still names the first and the last day; the box holds
+only the words and the button, and "Link copied. Paste it in your bio." appears in it after a
+copy. One more while building: in the apps the box's words grow with the phone's text size
+only up to one and a half times, so that the box stays inside the short grid.
+
+**How it was built.** The short grid's numbers and the box's words are in
+`src/lib/home/calendar.ts` (`EMPTY_GRID`), which the website and the apps share; nothing new
+is imported there. `src/components/calls-calendar.tsx` draws the short grid with the same
+code as the full one (other hours, lower rows, a tint on today's column, the box laid over
+the hours) and takes one new input, `shareAddress`, which `src/app/page.tsx` hands it for the
+same hosts as the button at the top. `mobile/src/home/calendar.tsx` does the same with
+`shareUrl`, which the home screen hands it from what the server already sends; today's column
+has the theme's `notice` colour, which has a dark form. The app's rule (`calendarView`) and
+its tests did not change: the screen picks the short grid when the rule says "empty", and
+leaves the "now" line out.
+
+**How it was checked.** `src/lib/home/calendar.test.ts`: the short grid's numbers and the
+box's words. `mobile/src/lib/home-rules.test.ts` passes unchanged. Typecheck and lint of the
+website and of the apps, and all unit tests of both, pass. `scripts/home-browser-check.ts`,
+section 8, was rewritten for a hidden Chrome: for someone whose calls are all over, this week
+is one grid with seven day names and the hours 9 to 17 in 320 pixels, today's column shaded
+and no other, no key, no block and no "now" line, the box says "Nothing booked this week" and
+its "Find a host" leads to `/search`, and "No calls in these days." is nowhere; the next week
+is the same with no shaded column and other days in the heading; the List view still says the
+one line, with no grid and no box; "The week before" leads to his call, with the full grid
+(the hours 9 to 18 or more) and no box; phone-sized there are three days and the same words,
+and neither the grid nor the box is wider than the screen; and the script's host, in a week
+far ahead that holds nothing, has "Share your link" in the box and no "Find a host", and a
+press copies her page's full address. The scripts that should pass unchanged are run once to
+prove it: `share-link-check`, `journey-check`, `visits-check`, `home-check` and
+`app-home-check`.
+
+**What cannot be tested automatically.** The look in the phone apps: a customer and a host in
+empty days, in light and dark, and a tap on each button, on the iPhone simulator and the
+Android test phone.

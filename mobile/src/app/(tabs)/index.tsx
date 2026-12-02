@@ -108,6 +108,8 @@ export default function HomePlace() {
             most={home.calendar.most}
             // Told which call is next only while its card is shown: without the card, that call's row keeps the customer's details (choice F4).
             nextId={card?.id ?? null}
+            // Her page's full address, for a host who has a link to share: the button in the box of days that hold nothing (plans/76-empty-week-grid.md).
+            shareUrl={home.hosting?.shareUrl}
             // Asking for the same days again (after they did not come) asks the server again.
             onDay={(next) => (next === day ? void reload() : setDay(next))}
             // "Remove" on a note was answered: what the calendar holds is read again.

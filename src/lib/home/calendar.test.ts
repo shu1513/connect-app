@@ -1,10 +1,25 @@
 import { describe, expect, it } from "vitest";
-import { addDays, daysInView, dayToMoveTo, hoursToDraw, inLanes, minuteOfDay, parseDay, segmentsOf, viewRange, weekdayOf, weekStartFrom } from "./calendar";
+import { CALENDAR, EMPTY_GRID, addDays, daysInView, dayToMoveTo, hoursToDraw, inLanes, minuteOfDay, parseDay, segmentsOf, viewRange, weekdayOf, weekStartFrom } from "./calendar";
 import { dayOf } from "./rules";
 
 const at = (iso: string) => new Date(iso);
 const call = (startsAt: string, endsAt: string) => ({ startsAt: at(startsAt), endsAt: at(endsAt) });
 const LA = "America/Los_Angeles";
+
+describe("the short grid of days that hold nothing (plans/76)", () => {
+  it("has the daytime hours, 9 AM to 5 PM, in rows two thirds as tall as usual: 320 pixels, less than the usual grid", () => {
+    expect(EMPTY_GRID.hours).toEqual({ from: 9, to: 17 });
+    expect(EMPTY_GRID.hourPixels).toBe(40);
+    expect(EMPTY_GRID.hourPixels * 3).toBe(CALENDAR.hourPixels * 2);
+    expect((EMPTY_GRID.hours.to - EMPTY_GRID.hours.from) * EMPTY_GRID.hourPixels).toBe(320);
+    // The usual grid does not change: nothing in view still means 9 to 18 there.
+    expect(hoursToDraw([])).toEqual({ from: 9, to: 18 });
+  });
+  it("says the founder's words in its box, and names the button for someone with no link to share", () => {
+    expect(EMPTY_GRID.words).toBe("Nothing booked this week");
+    expect(EMPTY_GRID.findHost).toBe("Find a host");
+  });
+});
 
 describe("the day in the address", () => {
   it("is read when it is a real day", () => {
