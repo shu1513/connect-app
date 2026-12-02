@@ -207,6 +207,10 @@ Each part is one pull request that can be merged on its own. None changes the da
 - `src/app/page.tsx`: the button beside "Your page: /h/…" under the "Hosting" shortcuts.
 - `scripts/journey-check.ts`: it expects the exact words "Your page is public: /h/<handle>"
   on the settings page today. It now expects the full address, and that it links to her page.
+- `scripts/app-hosts-check.ts` (line 271): it expects the app's share address to begin with
+  the address the script itself was started with (`--app`). Where the public address is a
+  different one, it would fail on the correct link. It now expects the public address, by the
+  rule of choice N2.
 - `docs/module-record.md`: one line.
 
 **It must prove** (hidden browser): after a press the clipboard holds the full address, and
@@ -301,4 +305,8 @@ The builder read the code behind each point before deciding.
 - *From 5: put the day back to the first open one when the length changes in the app.* Keeping
   the day when it still has times is kinder to the customer and is less code. The website
   loads the page again there, so it starts over; that difference is named under "Not built".
+
+**Second round (1 December 2026), one point, taken:** `scripts/app-hosts-check.ts` expects the
+app's share address to be the `--app` address, which part 2 changes to the public one. True;
+the script is changed in part 2, so that pull request can be merged on its own.
 
