@@ -1,6 +1,6 @@
 # Plan 70: Open times as a month calendar, and "Copy your link"
 
-**Status:** All three parts are built (part 1: pull request 181; part 2: 183); part 3's walk on both phones is still to do. Written 1 December 2026 by the builder, from the code
+**Status:** All three parts are built (part 1: pull request 181; part 2: 183); part 3 was walked on the iPhone simulator; the Android phone, the screen readers and a German phone are still to do. Written 1 December 2026 by the builder, from the code
 as it is on `main` after pull request 178, and from what the founder decided that day after the
 builder and Astra were asked. Astra checked it twice the same day, and a fresh review stood in
 for CodeRabbit on the pull request (what was taken and what was not is at the end). It changes how plan 04's open
@@ -83,7 +83,8 @@ Every point here is the founder's and is not reopened.
 - H. The week starts on the day that is usual where the customer's language is spoken (Monday
   in most of Europe, Saturday in some countries), and on Sunday when the browser cannot say.
   That is the home page calendar's own rule (`weekStartFrom`), used as it is. Today's date has
-  a small mark.
+  a small mark. In the apps the same question is put to the phone; a phone that cannot answer
+  it shows Sunday first. Whether the phones can answer is not known yet (see part 3).
 - I. The length choice and "Show times" stay above the calendar as they are. Choosing another
   length loads the page again and the calendar opens on the first open day again.
 
@@ -276,6 +277,7 @@ Needs parts 1 and 2. No new server route; two existing answers gain one field.
 reads `src/lib/home/month.ts`); a walk on the Android test phone and the iPhone simulator, as a
 visitor, a customer, a member and a host, once with each phone's screen reader on. In the walk
 a day in the second month is chosen and the screen left open for two minutes: the day stays.
+One phone is set to German once: the week should start on Monday there.
 
 **Astra's check of the code (1 December 2026): four points, all true and all taken.**
 - *1. The time zone and "today" were looked up inside the calendar,* and the app's build keeps
@@ -288,6 +290,36 @@ a day in the second month is chosen and the screen left open for two minutes: th
   The names may now go on to a second line.
 - *4. A grey day that is today had the mark but did not say "today".* It does now. The
   website's grey day has the same gap and is left for now: part 1 is not reopened here.
+
+**The review of pull request 184 (1 December 2026), in place of CodeRabbit.** A fresh Fable
+review read every changed line and found nothing that must change in the code. Two points:
+- *1. The week may always start on Sunday in the apps.* The phone is asked for the week's first
+  day the way a browser is, and the phones' engine may not know that question; the tests run on
+  a computer, which does. Not confirmed either way: the walk so far was on an English iPhone,
+  where Sunday is right. Taken as a step of the walk (a phone set to German) and a sentence in
+  choice H. Not taken: a new package and a new build of the apps to ask the phone another way.
+  A German customer who sees Sunday first still sees the right dates under the right names. If
+  the German phone shows Sunday, the founder decides whether that is worth a new build.
+- *2. The record said the two check scripts were not run.* True then. Both were run after the
+  build against a scratch database, with the server on the same addresses: `app-hosting-check`
+  and `app-home-check` each ended "All checks passed". The record says so now.
+
+**CodeRabbit's review of pull request 184 (1 December 2026): four points.** It reviewed the
+pull request after all.
+- *1. A time's label followed the phone's zone of the moment, its day the zone of the last
+  reading.* True, for a phone carried to another zone before the next reading. Taken: both
+  kinds of label are written in the zone the days are grouped by.
+- *2 and 3. The two check scripts expect the public address from their own settings,* so a
+  server started with another one fails a correct answer. True. Taken as a sentence in each
+  script: both read `.env.local`, as the server does. Not taken: a new argument for the
+  address; part 2's `app-hosts-check` works the same way.
+- *4. `app-hosting-check` looks for "project", "diary" and "tip" in every answer, and the
+  answers now carry the site's address.* True: a site named with such a word would fail it.
+  Taken: the site's own address is left out of that reading. Edited, not run again.
+
+**Walked so far (1 December 2026):** the iPhone simulator, in English: the calendar, a chosen
+day, and that day kept through the one-minute reading. Still to do: the Android test phone, each
+phone's screen reader, and a phone set to German.
 
 ## How it is checked
 

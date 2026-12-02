@@ -3,7 +3,6 @@ import { AccessibilityInfo, Platform, Pressable, StyleSheet, Text, View } from "
 import { weekStartFrom } from "../../../src/lib/home/calendar";
 import { type Shown, monthAfter, monthBefore, openDays, opensEarlier, opensLater, showMonth, weeksOf, whatToShow } from "../../../src/lib/home/month";
 import { dayOf } from "../../../src/lib/home/rules";
-import { timeOnly } from "@/lib/home-rules";
 import { type, useColors } from "@/ui/theme";
 
 /** The first day of the week where the phone's language is spoken (0 Sunday, 1 Monday, …); Sunday when the phone cannot say. The website's rule. */
@@ -27,7 +26,8 @@ const dayName = (day: string) => named(day, { weekday: "long", month: "long", da
 const monthName = (month: string) => named(`${month}-15`, { month: "long", year: "numeric" });
 /** 15 November 2026 is a Sunday: the short name of a day of the week (0 Sunday … 6 Saturday). */
 const weekdayName = (weekday: number) => named(`2026-11-${15 + weekday}`, { weekday: "short" });
-const timeName = (iso: string) => new Date(iso).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
+/** A time of day in the zone the days are grouped by, so a time and the day it stands under always agree. With `which`, also which clock ("PST"). */
+const timeName = (iso: string, zone: string, which = false) => new Date(iso).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit", timeZone: zone, ...(which ? { timeZoneName: "short" as const } : {}) });
 
 /**
  * The open times as a month calendar (plans/70-open-times-calendar.md, part 3): the days with open
@@ -72,7 +72,7 @@ export function OpenTimes({ starts, zone, now, marked, markedLabel, onChoose }: 
   const chosenName = shown.day ? dayName(shown.day) : null;
   const times = shown.day ? (timesOf.get(shown.day) ?? []) : [];
   // On the night the clocks go back, two different moments have the same time of day: then each says which it is.
-  const plainTimes = times.map(timeName);
+  const plainTimes = times.map((iso) => timeName(iso, zone));
   const twice = new Set(plainTimes).size < plainTimes.length;
   const earlier = opensEarlier(open, shown.month);
   const later = opensLater(open, shown.month);
@@ -179,7 +179,7 @@ export function OpenTimes({ starts, zone, now, marked, markedLabel, onChoose }: 
           </Text>
           <View style={styles.times}>
             {times.map((iso, index) => {
-              const label = twice ? timeOnly(iso) : plainTimes[index];
+              const label = twice ? timeName(iso, zone, true) : plainTimes[index];
               const said = `${chosenName}, ${label}${isMarked.has(iso) && markedLabel ? `, ${markedLabel}` : ""}`;
               const words = (
                 <Text style={[styles.small, { color: colors.text }]}>
