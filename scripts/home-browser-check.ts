@@ -1,0 +1,252 @@
+/**
+ * Testing tool: the home page's calendar as a real browser draws it (plans/69-home-page-in-order.md, part 2).
+ * scripts/home-check.ts reads what the server sends; the calendar's days, blocks, the row under it and its list
+ * view only exist once the page runs in a browser. This tool opens the page in a hidden Chrome, steered over
+ * Chrome's own debugging port, and looks at exactly that:
+ *
+ *   - a request the person sent herself is a dashed block; tapping it shows how it stands and the link to it;
+ *     the link is in the List view too, and a request on a day not in view is named under the calendar with its link;
+ *   - while the card of an urgent call is shown, that call's customer details are on the page once, whichever
+ *     view is open; without the card, the call's row has them.
+ *
+ * It makes one person who is host and customer (a real sign-up; the rest written straight to the database), needs
+ * no Stripe, and removes what it made. It needs Google Chrome on this computer (CHROME=/path/to/chrome otherwise).
+ *
+ * Usage: npx tsx scripts/home-browser-check.ts            (the app on http://localhost:3000)
+ *        npx tsx scripts/home-browser-check.ts --app=http://localhost:3210
+ */
+import { config } from "dotenv";
+config({ path: ".env.local", quiet: true });
+
+import { spawn } from "node:child_process";
+import { randomBytes, randomUUID } from "node:crypto";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { and, desc, eq, inArray, like, or } from "drizzle-orm";
+import { dayOf } from "../src/lib/home/rules";
+import { TERMS_VERSION } from "../src/lib/terms";
+import { requireLocalDatabase } from "./local-only";
+
+const BASE = process.argv.find((arg) => arg.startsWith("--app="))?.slice("--app=".length).replace(/\/$/, "") ?? "http://localhost:3000";
+const CHROME = process.env.CHROME ?? "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
+const RUN = randomUUID().slice(0, 8);
+const MINUTE = 60_000;
+const DAY = 24 * 60 * MINUTE;
+const PORT = 9300 + Math.floor(Math.random() * 600);
+/** The time zone the hidden Chrome is given. */
+const ZONE = "America/New_York";
+
+let failures = 0;
+function check(label: string, ok: boolean, detail = "") {
+  console.log(`${ok ? "  ok  " : " FAIL "} ${label}${detail ? `  (${detail})` : ""}`);
+  if (!ok) failures++;
+}
+const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+const plain = (html: string) => html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+type Jar = Map<string, string>;
+
+/** One request to the app, the way a browser would send it. Cookies are kept in the jar. */
+async function send(path: string, options: { body?: unknown; jar?: Jar } = {}) {
+  const headers: Record<string, string> = { origin: BASE };
+  if (options.body !== undefined) headers["content-type"] = "application/json";
+  if (options.jar?.size) headers.cookie = [...options.jar].map(([k, v]) => `${k}=${v}`).join("; ");
+  const response = await fetch(path.startsWith("http") ? path : `${BASE}${path}`, { method: options.body !== undefined ? "POST" : "GET", headers, body: options.body !== undefined ? JSON.stringify(options.body) : undefined, redirect: "manual" });
+  for (const cookie of response.headers.getSetCookie()) {
+    const [pair] = cookie.split(";");
+    const at = pair.indexOf("=");
+    options.jar?.set(pair.slice(0, at).trim(), pair.slice(at + 1));
+  }
+  return response.status;
+}
+
+async function main() {
+  requireLocalDatabase();
+  const { db, schema } = await import("../src/db");
+  const { removeTestsOf } = await import("../src/lib/connection/tests");
+  if ((await send("/login").catch(() => 0)) !== 200) throw new Error(`The app is not running at ${BASE}. Start it first.`);
+  const now = new Date();
+  const made: string[] = [];
+  const callIds: string[] = [];
+  const profile = mkdtempSync(join(tmpdir(), "home-browser-check-"));
+  // A Chrome of its own, with its own empty profile: no login of anyone's browser is touched.
+  const chrome = spawn(CHROME, ["--headless=new", `--remote-debugging-port=${PORT}`, `--user-data-dir=${profile}`, "--no-first-run", "--lang=en-US", "about:blank"], { stdio: "ignore" });
+
+  try {
+    await db.delete(schema.rateLimit);
+    // Maria signs up the way the form does, and opens the link in the confirmation email.
+    const maria = { name: `Maria Browser ${RUN}`, email: `homebrowser-${RUN}-maria@example.test`, jar: new Map() as Jar, id: "" };
+    await send("/api/auth/sign-up/email", { body: { name: maria.name, email: maria.email, password: randomBytes(12).toString("base64url"), callbackURL: "/welcome" } });
+    let link = "";
+    for (let i = 0; i < 25 && !link; i++) {
+      const found = await db.select().from(schema.emailOutbox).where(and(eq(schema.emailOutbox.to, maria.email), like(schema.emailOutbox.subject, "%Confirm your email%"))).orderBy(desc(schema.emailOutbox.createdAt));
+      link = found[0]?.body.match(/https?:\/\/\S+/)?.[0] ?? "";
+      if (!link) await pause(200);
+    }
+    if (!link) throw new Error(`No confirmation email for ${maria.email}`);
+    await send(link, { jar: maria.jar });
+    maria.id = (await db.select().from(schema.user).where(eq(schema.user.email, maria.email)))[0].id;
+    made.push(maria.id);
+    await db.update(schema.user).set({ adultConfirmedAt: now, termsAcceptedAt: now, termsVersion: TERMS_VERSION, timeZone: "America/New_York" }).where(eq(schema.user.id, maria.id));
+
+    const person = async (name: string) => {
+      const id = `hb-${RUN}-${name}`;
+      await db.insert(schema.user).values({ id, name: `${name} Person`, email: `homebrowser-${RUN}-${name}@example.test`, emailVerified: true, adultConfirmedAt: now, termsAcceptedAt: now, termsVersion: TERMS_VERSION, timeZone: "America/New_York" });
+      made.push(id);
+      return id;
+    };
+    const asHost = (userId: string, name: string, displayName: string) => db.insert(schema.hostProfiles).values({ userId, handle: `hb${RUN}${name}`, handleKey: `hb${RUN}${name}`, displayName, pricePer15Cents: 0, status: "approved", usConfirmedAt: now });
+    await asHost(maria.id, "maria", "Maria Display");
+    const [ben, sam, carla] = await Promise.all(["Ben", "Sam", "Carla"].map(person));
+    await asHost(carla, "carla", "Carla Display");
+
+    const at = (minutes: number) => new Date(Math.floor((Date.now() + minutes * MINUTE) / 1000) * 1000);
+    /** A call of 30 minutes that Maria hosts, with the request it came from. */
+    const call = async (customerId: string, startsInMinutes: number, words: string) => {
+      const startsAt = at(startsInMinutes);
+      const endsAt = new Date(startsAt.getTime() + 30 * MINUTE);
+      const [row] = await db.insert(schema.calls).values({ hostId: maria.id, customerId, startsAt, endsAt, roomName: `homebrowser-${randomUUID()}` }).returning();
+      callIds.push(row.id);
+      await db.insert(schema.bookings).values({ hostId: maria.id, customerId, startsAt, endsAt, lengthMinutes: 30, breakMinutes: 5, pricePer15Cents: 0, totalCents: 0, freeCancelMinutes: 0, note: words, stage: "accepted", requestKey: randomUUID(), requestedAt: now, decidedAt: now, callId: row.id });
+      return row;
+    };
+    /** A request Maria sent to Carla that waits for Carla's answer. */
+    const ownRequest = async (startsInMinutes: number) => {
+      const startsAt = at(startsInMinutes);
+      const [row] = await db.insert(schema.bookings).values({ hostId: carla, customerId: maria.id, startsAt, endsAt: new Date(startsAt.getTime() + 30 * MINUTE), lengthMinutes: 30, breakMinutes: 5, pricePer15Cents: 0, totalCents: 0, freeCancelMinutes: 0, stage: "waiting", requestKey: randomUUID(), requestedAt: now, respondBy: new Date(Date.now() + DAY) }).returning();
+      return row;
+    };
+    const urgent = await call(ben, 12, `Urgent words ${RUN}`);
+    const later = await call(sam, 100, `Later words ${RUN}`);
+    const ownSoon = await ownRequest(150);
+    const ownFar = await ownRequest(20 * 24 * 60);
+
+    // The hidden Chrome, steered over its debugging port.
+    let target: { webSocketDebuggerUrl: string } | null = null;
+    for (let i = 0; i < 50 && !target; i++) {
+      target = await fetch(`http://127.0.0.1:${PORT}/json/new?about:blank`, { method: "PUT" }).then((reply) => reply.json() as Promise<{ webSocketDebuggerUrl: string }>).catch(() => null);
+      if (!target) await pause(200);
+    }
+    if (!target) throw new Error(`Chrome did not start (${CHROME}).`);
+    const socket = new WebSocket(target.webSocketDebuggerUrl);
+    await new Promise((resolve, reject) => {
+      socket.onopen = resolve;
+      socket.onerror = reject;
+    });
+    let sent = 0;
+    const waiting = new Map<number, (value: Record<string, unknown>) => void>();
+    socket.onmessage = (event) => {
+      const message = JSON.parse(String(event.data)) as { id?: number; result?: Record<string, unknown> };
+      if (message.id !== undefined) waiting.get(message.id)?.(message.result ?? {});
+    };
+    const chromeDo = (method: string, params: Record<string, unknown> = {}) =>
+      new Promise<Record<string, unknown>>((resolve, reject) => {
+        const id = ++sent;
+        // A Chrome that has gone answers nothing. Then this gives up, so the tool ends and removes what it made.
+        const givenUp = setTimeout(() => {
+          waiting.delete(id);
+          reject(new Error(`Chrome did not answer "${method}" within 20 seconds.`));
+        }, 20_000);
+        waiting.set(id, (value) => {
+          clearTimeout(givenUp);
+          waiting.delete(id);
+          resolve(value);
+        });
+        socket.send(JSON.stringify({ id, method, params }));
+      });
+    const inPage = async <T>(expression: string) => ((await chromeDo("Runtime.evaluate", { expression, returnByValue: true })).result as { value: T } | undefined)?.value as T;
+    const count = (selector: string) => inPage<number>(`document.querySelectorAll(${JSON.stringify(selector)}).length`);
+    const htmlOf = async (selector: string) => (await inPage<string>(`document.querySelector(${JSON.stringify(selector)})?.innerHTML ?? ""`)) ?? "";
+    const tap = async (selector: string) => {
+      await inPage(`document.querySelector(${JSON.stringify(selector)}).click()`);
+      await pause(250);
+    };
+    const tapView = async (name: "Calendar" | "List") => {
+      await inPage(`[...document.querySelectorAll("button")].find((b) => b.textContent.trim() === "${name}").click()`);
+      await pause(250);
+    };
+    /** Opens the home page so many pixels wide, and waits until the calendar is drawn. */
+    const open = async (width: number, path = "/") => {
+      await chromeDo("Emulation.setDeviceMetricsOverride", { width, height: 2600, deviceScaleFactor: 1, mobile: width < 500 });
+      await chromeDo("Page.navigate", { url: `${BASE}${path}` });
+      for (let i = 0; i < 80; i++) {
+        await pause(250);
+        if ((await count("[data-calendar-days]")) > 0) return;
+      }
+      throw new Error("The calendar was never drawn in the browser.");
+    };
+    await chromeDo("Page.enable");
+    await chromeDo("Network.enable");
+    await chromeDo("Emulation.setTimezoneOverride", { timezoneId: ZONE });
+    for (const [name, value] of maria.jar) await chromeDo("Network.setCookie", { name, value, url: BASE });
+    // Each look opens the week of the very thing it is about, by its day in the browser's time zone. With "today's
+    // week" a call or a request a few hours ahead falls into the next week late on a Saturday, and a correct calendar
+    // would fail. So no check counts on two things being in one week, except the far request being in another.
+    const weekOf = (row: { startsAt: Date }) => `/?day=${dayOf(row.startsAt, ZONE)}`;
+    const own = (id: string) => `[data-calendar-own="${id}"]`;
+    const details = (callId: string) => `[data-customer-details="${callId}"]`;
+
+    // ----------------------------------------------------------------------
+    console.log("\n1. A wide window: her own requests in the calendar");
+    await open(1280, weekOf(ownSoon));
+    check("the calendar is drawn, seven days wide", (await inPage<string>("document.querySelector('[data-calendar-columns]').getAttribute('data-calendar-columns')")) === "7");
+    check('her own request is a dashed block that says "Asked: Carla"', plain(await htmlOf(own(ownSoon.id))) === "Asked: Carla" && (await inPage<string>(`getComputedStyle(document.querySelector('${own(ownSoon.id)}')).borderTopStyle`)) === "dashed", plain(await htmlOf(own(ownSoon.id))));
+    await tap(own(ownSoon.id));
+    const chosen = await htmlOf("[data-calendar-chosen]");
+    check("tapping it shows whom she asked, how it stands, and the link to the request", chosen.includes(`href="/bookings/${ownSoon.id}"`) && plain(chosen).includes("Carla Display") && plain(chosen).includes("Your request: waiting for the host's answer"), plain(chosen).slice(0, 140));
+    const elsewhere = await htmlOf("[data-own-asks-elsewhere]");
+    check("her request on a day that is not in view is named in a line under the calendar, with its link; the one in view is not in that line", plain(elsewhere).startsWith("Your requests on other days:") && elsewhere.includes(`href="/bookings/${ownFar.id}"`) && !elsewhere.includes(ownSoon.id) && (await count(own(ownFar.id))) === 0, plain(elsewhere).slice(0, 120));
+    await tapView("List");
+    const list = await htmlOf("[data-calendar-list]");
+    check("the List view holds her request with its link, and the line for other days is still there", list.includes(`data-own-ask="${ownSoon.id}"`) && list.includes(`href="/bookings/${ownSoon.id}"`) && (await htmlOf("[data-own-asks-elsewhere]")).includes(`href="/bookings/${ownFar.id}"`));
+
+    // ----------------------------------------------------------------------
+    console.log("\n2. The urgent call's customer details: once on the page, whichever view is open");
+    await open(1280, weekOf(urgent));
+    check("the card of the urgent call is there, with the customer's words", (await count(`[data-next-call="${urgent.id}"] ${details(urgent.id)}`)) === 1 && plain(await htmlOf(`[data-next-call="${urgent.id}"]`)).includes(`Urgent words ${RUN}`));
+    await tap(`[data-calendar-call="${urgent.id}"]`);
+    check("tapped in the calendar, its row appears under it without them", (await count(`[data-calendar-chosen] [data-call="${urgent.id}"]`)) === 1 && (await count(details(urgent.id))) === 1, `${await count(details(urgent.id))} on the page`);
+    await tapView("List");
+    check("in the List view its row is there, again without them", (await count(`[data-calendar-list] [data-call="${urgent.id}"]`)) === 1 && (await count(details(urgent.id))) === 1, `${await count(details(urgent.id))} on the page`);
+    await open(1280, weekOf(later));
+    await tap(`[data-calendar-call="${later.id}"]`);
+    check("the other call's row, tapped, has its own customer's words: only the call of the card goes without", (await count(`[data-calendar-chosen] ${details(later.id)}`)) === 1 && plain(await htmlOf("[data-calendar-chosen]")).includes(`Later words ${RUN}`));
+
+    // ----------------------------------------------------------------------
+    console.log("\n3. Another week, and a phone-sized window");
+    await open(1280, weekOf(ownFar));
+    check("moved to the far request's week, that one is the block and the near one is named in the line", (await count(own(ownFar.id))) >= 1 && (await count(own(ownSoon.id))) === 0 && (await htmlOf("[data-own-asks-elsewhere]")).includes(`href="/bookings/${ownSoon.id}"`));
+    // Three days are the day asked for and the two after it: her request's own day is always the first of them.
+    await open(390, weekOf(ownSoon));
+    check("phone-sized: three days, her request's block is there, and nothing is wider than the screen", (await inPage<string>("document.querySelector('[data-calendar-columns]').getAttribute('data-calendar-columns')")) === "3" && (await count(own(ownSoon.id))) >= 1 && (await inPage<boolean>("document.documentElement.scrollWidth <= window.innerWidth + 1")));
+
+    // ----------------------------------------------------------------------
+    console.log("\n4. With no urgent call there is no card, and the next call's row keeps the details");
+    await db.delete(schema.bookings).where(eq(schema.bookings.callId, urgent.id));
+    await db.delete(schema.calls).where(eq(schema.calls.id, urgent.id));
+    await open(1280, weekOf(later));
+    await tap(`[data-calendar-call="${later.id}"]`);
+    check("no card; the next call's row, tapped, has its customer's words", (await count("[data-next-call]")) === 0 && (await count(`[data-calendar-chosen] ${details(later.id)}`)) === 1 && plain(await htmlOf("[data-calendar-chosen]")).includes(`Later words ${RUN}`));
+    socket.close();
+  } finally {
+    chrome.kill();
+    const ids = made.length ? made : ["-"];
+    await db.delete(schema.bookings).where(or(inArray(schema.bookings.hostId, ids), inArray(schema.bookings.customerId, ids)));
+    if (callIds.length) await db.delete(schema.calls).where(inArray(schema.calls.id, callIds));
+    await db.delete(schema.hostProfiles).where(inArray(schema.hostProfiles.userId, ids));
+    await db.delete(schema.emailOutbox).where(like(schema.emailOutbox.to, `homebrowser-${RUN}-%`));
+    await removeTestsOf(ids);
+    await db.delete(schema.user).where(inArray(schema.user.id, ids));
+    await db.delete(schema.rateLimit);
+    await pause(300);
+    rmSync(profile, { recursive: true, force: true });
+  }
+
+  console.log(failures === 0 ? "\nAll checks passed." : `\n${failures} check(s) FAILED.`);
+  process.exit(failures === 0 ? 0 : 1);
+}
+
+main().catch((error) => {
+  console.error(error);
+  process.exit(1);
+});

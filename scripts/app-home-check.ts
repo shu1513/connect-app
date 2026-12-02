@@ -289,6 +289,27 @@ async function main() {
       check("rule 4: a time asked for is a start, an end and a count, and two people asking for one time are one", body?.calendar.asks.length === 1 && body.calendar.asks[0].count === 2 && Object.keys(body.calendar.asks[0]).sort().join(",") === "count,endsAt,startsAt");
       check("the requests to answer: how many, at how many times, each with a name, a length, a price and a time to answer by", body?.toAnswer.count === 2 && body.toAnswer.times === 1 && body.toAnswer.shown.length === 2 && body.toAnswer.shown.every((r) => asks.some((a) => a.id === r.id) && r.minutes === 30 && r.price === "free" && typeof r.respondBy === "string"));
       check("a request in the list carries nothing more about the person who asked (that is the request's own screen)", body?.toAnswer.shown.every((r) => Object.keys(r).sort().join(",") === "endsAt,id,minutes,name,price,respondBy,startsAt") === true);
+      // Newest first (plans/69-home-page-in-order.md, choice E), from the one function that groups them for the website too.
+      // Six times asked for: the one above, four asked for earlier than it, and one asked for a minute ago, the latest by date.
+      {
+        const older = [];
+        // In 3, 4, 5 and 6 days; asked for 4, 3, 2 and 1 minutes ago.
+        for (const [days, minutesAgo] of [[3, 4], [4, 3], [5, 2], [6, 1]] as const) {
+          const row = await waitingRequest(hostC.id, other.id, days * 24 * 60, "");
+          await db.update(schema.bookings).set({ requestedAt: new Date(now.getTime() - minutesAgo * MINUTE) }).where(eq(schema.bookings.id, row.id));
+          older.push(row);
+        }
+        const newest = await waitingRequest(hostC.id, other.id, 9 * 24 * 60, "");
+        await db.update(schema.bookings).set({ requestedAt: new Date(now.getTime() + MINUTE) }).where(eq(schema.bookings.id, newest.id));
+        const six = (await home(hostC.jar)).body?.toAnswer;
+        const shown = six?.shown.map((r) => r.id) ?? [];
+        check(
+          "with six times asked for, the five sent are the newest: the time with the newest request first, though it is the latest by date, and the one asked for longest ago left out, though it is the soonest",
+          six?.count === 7 && six.times === 6 && shown.length === 6 && shown[0] === newest.id && [...shown.slice(1, 3)].sort().join() === [first.id, second.id].sort().join() && shown.slice(3).join() === [older[3].id, older[2].id, older[1].id].join() && !shown.includes(older[0].id),
+          `${six?.count} requests at ${six?.times} times, ${shown.length} sent`,
+        );
+        await db.delete(schema.bookings).where(inArray(schema.bookings.id, [...older.map((row) => row.id), newest.id]));
+      }
       // (plans/45-phone-apps/09a-what-is-built-put-right.md, decision 6.) The home page's own numbers, its calendar's
       // groups and the names on it follow the same rule as the list of requests: a request whose two people may no
       // longer act (an account paused or closed, or a block between them, written straight into the database here, so

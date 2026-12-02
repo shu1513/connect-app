@@ -36,10 +36,16 @@ export type WaitingAbout = {
   photoId: string | null;
 };
 
-/** The requests grouped by the time asked for, in the order given (the soonest call first). */
+/**
+ * The requests grouped by the time asked for, newest first (plans/69-home-page-in-order.md, choice E): the time whose
+ * latest request is the newest comes first, and inside a time the newest request is first. The one place that decides
+ * the order, for the website's two lists and for the phone app. (Requests sent in the same instant: the sooner call first.)
+ */
 export function byTime(waiting: Waiting): Array<[string, Waiting]> {
+  const sent = (row: Waiting[number]) => row.booking.requestedAt?.getTime() ?? 0;
+  const newestFirst = [...waiting].sort((a, b) => sent(b) - sent(a) || a.booking.startsAt.getTime() - b.booking.startsAt.getTime() || (a.booking.id < b.booking.id ? -1 : 1));
   const groups = new Map<string, Waiting>();
-  for (const row of waiting) {
+  for (const row of newestFirst) {
     const key = row.booking.startsAt.toISOString();
     groups.set(key, [...(groups.get(key) ?? []), row]);
   }

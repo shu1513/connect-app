@@ -8979,3 +8979,197 @@ Stripe's test area; the first from a throwaway copy that accepts the private dat
 **Left for the founder.** Press Off once on `/admin/projects` on the live site, and on the
 shared test database, where a switch is already saved. `docs/for-the-lawyer.md` has one new
 section (37): the agreements still describe projects.
+
+## The home page in order, rating on "Past calls", the email that waits (plan 69, part 2, 1 December 2026)
+
+**What it is.** The founder's decisions 1, 2, 5 and 7 of `plans/69-home-page-in-order.md`: one
+order on the home page for everyone, the email about a new request that waits while a call is
+near, the rating moved to "Past calls", and one line for a member's unused time. No database
+change. The website only; the phone apps' screens follow in part 5.
+
+**The one number.** `HOME.urgentMinutes` (15) and `urgent(call, now)` in `src/lib/home/rules.ts`:
+a call is urgent from 15 minutes before its booked start until its booked end. The home page's
+card and the email job both ask it (the job says the same to the database).
+
+**The home page** (`src/app/page.tsx`), from top to bottom: the greeting and the hosting
+shortcuts; the card of the next call, only while that call is urgent ("Your call starts soon",
+and "It is time for your call" once its booked start has passed); "Requests for you"; the calendar; "Your
+member time"; hosts you follow; news (only where projects are on); suggested hosts. Gone: the
+card that was always there, "Waiting for your rating" and the list "Your requests". Someone with
+no call coming, no request alive either way and nobody followed still gets the search box, with
+the welcome line (choice C), or with "You have no call coming up" when they have asked before.
+
+- *Requests, newest first.* `byTime` in `src/lib/booking/waiting-list.ts` is the one place that
+  orders them: the time whose latest request is the newest comes first, and inside a time the
+  newest request. The home page, `/host/requests` and the phone's requests address all go
+  through it; the phone's home (`src/lib/app-door/home.ts`) used to pick its five times by
+  itself, soonest first, and now takes them from there too.
+- *Her own requests on the calendar.* `gatherHome` hands over the requests she sent that are
+  still alive (waiting for the host, for her card, or for a member's month's payment) as
+  `ownAsks`: the id, the host's name as on her page, the time, and how it stands in words.
+  `CallsCalendar` draws each as a dashed block, "Asked: Maria"; a tap shows how it stands and
+  the link to `/bookings/<id>`. They are also in the List view and in the plain list shown
+  before the calendar is drawn, and one on a day that is not in view is named in a line under
+  the calendar with its link. The calendar is drawn for someone who has nothing but such a
+  request.
+- *The next call's details.* The calendar is told which call is next only while the card is
+  shown, so without the card that call's row keeps the customer's details (choice F4).
+- *Member time.* `memberTimeOf` in `src/lib/home/gather.ts`: one line for each host where
+  `memberBookingView` gives a month, there is no block either way, and at least one of her
+  lengths still fits. "Emma: 45 minutes left until Dec 14, 2026 · Book a time", to her page.
+
+**"Past calls"** (`src/app/calls/page.tsx`) has the column "Your rating": the stars this person
+gave, or "Rate" (a link to the call's results) while it can still be rated, or nothing.
+`ownRatingsOf` in `src/lib/ratings/ratings.ts` reads only this person's own ratings, and looks
+at the record only of calls from the last seven days that are not yet rated.
+
+**The email that waits** (`tellHostsAboutNewRequests` in `src/lib/booking/jobs.ts`): a host who
+has a call, as host or as customer, that starts within 15 minutes or is under way is passed over
+on that run. Nothing is stored: her requests stay "not yet told", and the first run after the
+call tells her if one still waits. The alert for her phones is written in the same step, so it
+waits too. The function is now exported, with a host's id as a second argument, for the check.
+
+**What the phone apps get.** Nothing new reaches a phone except the order of requests. The
+gathering still reads the calls to rate and the whole list of requests for the app's home,
+which shows them until part 5. Two plain files the phone bundles were touched (`rules.ts`, and
+a type in `calendar.ts`); neither imports anything.
+
+**The builder's small choices** (the founder can change any): the card's two headings; the
+welcome line is also left out for a host who has requests waiting, so nothing stands above
+"Requests for you"; the words "Your request: …" in a request's row and "Your requests on other
+days:" under the calendar; stars are written as words ("5 stars").
+
+**Left as it is, for part 5:** the phone's own home screen still has its card, "Waiting for
+your rating" and "Your requests". (Its line "And 2 more, for later times" lost the last three
+words in the review round below.)
+
+**For the lawyer.** Nothing new in this part: no new information is kept, shown to anyone new,
+or charged.
+
+**The check scripts.** `scripts/home-check.ts`, extended: the card at 16 and 15 minutes, during
+the call and after its end, for a hosted and a booked call and for someone with both; requests
+newest first on both pages, with Accept and Decline; her own requests (waiting, at the card
+step, a member's that waits for its payment, never an ended one) in what the calendar is handed
+and in the plain list; the details in the row when there is no card; the member-time line and
+each case without one; the rating column; the email in six cases. Changed:
+`scripts/journey-check.ts` (the rating reminder on the home page became "Rate" on "Past calls",
+and a call days away has no card), `scripts/app-requests-check.ts` (expects newest first, with
+request times set so that the order differs from both "soonest" and "latest"), and
+`scripts/app-home-check.ts` (one new check: with six times asked for, the five sent to the
+phone are the newest). New unit tests: `urgent` (`src/lib/home/rules.test.ts`) and the order
+(`src/lib/booking/waiting-list.test.ts`).
+
+**Checked** (private database `influencer_app_p69`, the app on port 3269): type check, lint,
+unit tests (1,590). `home-check` 170 of 170, `journey-check` 52 (its paid part skips itself
+without the seeded test host), `app-home-check` 94, `app-requests-check` 80, and
+`app-notices-check` 91 (it runs the email job); the three phone checks and the journey check
+from throwaway copies (the private database's name, the port). The phone app's own lint, type
+check and tests (347), and `npx expo export` for iPhone and Android. A look in a hidden Chrome
+at one person who is host and customer, wide and phone-sized, 14 points: the order of the page,
+the card counting down, her own request as a dashed block, its row and link on a tap, the line
+for a request on another day, the List view, the member line. Not run: `booking-check`, which
+needs the seeded test host with Stripe payouts, and the private database has none.
+
+**Astra's review of the build (1 December 2026): "ready with changes", five points.** Each was
+read against the code.
+
+*Taken:*
+
+- *A request at the card step for a kept time said "card details needed to send it", also after
+  the host had removed that kept time.* The phone already had the right words. They now come
+  from one place for both, `requestStanding` in `src/lib/home/gather.ts`: "card details needed
+  to book it" while the time is kept, and once it is over the request is not on the calendar at
+  all (it can no longer be booked; the helper ends it soon after). The phone's own list is
+  unchanged.
+- *The urgent call's customer details showed twice once the calendar was drawn:* in the card,
+  and again in that call's row when it was tapped or in the List view. Only the plain list left
+  them out. `CallsCalendar` now leaves them out of that call's row in every view, while the
+  card is shown.
+- *The phone's home said "And 2 more, for later times".* With the five chosen by newest request
+  that is no longer true. It says "And 2 more." (one sentence in
+  `mobile/src/home/sections.tsx`; the screen itself stays for part 5).
+- *The calendar's links were only checked in what the server sends.* New:
+  `scripts/home-browser-check.ts`, which opens the home page in a hidden Chrome and looks at
+  the calendar as it is drawn: her own request as a dashed block, its row and link on a tap,
+  the link in the List view and in the line for other days, another week, a phone-sized
+  window, and the urgent call's details once in every view. With the fix above taken out for a
+  moment, two of its checks failed, as they should.
+- *From the first point: the check ended a request by writing its stage by hand.* It now uses
+  the steps that really do it: the host's Decline, and the helper's own step for requests whose
+  time to answer has passed (only the deadline is moved by hand).
+
+*Not taken, with the reason:*
+
+- *Read the clock again after taking the host's lock, because the helper's round may have begun
+  a while before.* True: the helper takes its clock once per round, before the payment work. So
+  a host whose call was a little more than 15 minutes away when the round began can get the
+  email a little inside the 15 minutes. That needs a slow round at that very moment, and what
+  goes wrong is one email a minute or two early: no money, nothing shown to anyone else. The
+  plan left the same kind of case alone for the email's delivery. The job is judged by the
+  clock it is handed, as every booking job is, which is also what lets the check scripts run it
+  at a time of their choosing.
+- *From the same point: skip requests whose time to answer has passed by that fresh clock.* The
+  step that ends such requests runs just before this one in every round, by the same clock, so
+  the two agree. That was so before this part and is not changed by it.
+
+**Checked after this round** (private database, port 3269): type check, lint, unit tests
+(1,590). `home-browser-check` 12 of 12, `home-check` 172 of 172 (two more: the kept-time
+request while kept, and after its removal), `app-home-check` 94 and `app-booking-check` 206
+(both from throwaway copies that accept the private database's name; the second checks the
+phone's kept-time words, which now come from the shared place). The phone app's lint, type
+check and tests (347), and `npx expo export` for iPhone and Android.
+
+**Astra's second review of the build (1 December 2026): "ready with changes", four points.**
+Each was read against the code again.
+
+*Taken:*
+
+- *"Your call has started" claimed more than the page knows.* The heading changed at the booked
+  start, also when nobody had joined or the call was not paid. The countdown below already
+  takes care to say only "The booked start was 5 minutes ago". The heading now says "It is time
+  for your call", and leaves the room and the payment to the countdown. ("Your call starts
+  soon" before the start is the founder's picture and stays.)
+- *The check's expiry step ended overdue requests of every host in the database.* On the shared
+  test database that could reach into another session's run. `endUnanswered` takes a host's id
+  as a second argument, for check scripts, as `endInstantRequestsOfAbsentHosts` beside it
+  already does; `home-check` hands in its own host.
+- *The browser check would fail on a correct calendar late on a Saturday,* when a request two
+  and a half hours ahead falls into the next week. Each look now opens the week of the very
+  thing it is about, by its day in the browser's time zone, and no check counts on two things
+  being in one week (only on the far request being in another).
+
+*Not taken, with the reason:*
+
+- *Leave a request off the calendar once its 30 minutes at the card step are over, before the
+  clean-up has run.* The helper ends such a request in every round, as its first job, so the
+  gap is a few seconds; inside it the request's own page already refuses the card. One more
+  look at the clock on the home page for those seconds is not worth its lines.
+
+**Checked after the second round** (private database, port 3269): type check, lint, unit tests
+(1,590). `home-browser-check` 12 of 12, `home-check` 172 of 172, and `app-notices-check` 91
+(from a throwaway copy; it runs the expiry step through the helper's round). Not run:
+`now-check`, the one other script that calls the expiry step, which needs the seeded test host
+with Stripe payouts; its call is unchanged (the new argument is left out there).
+
+**The pull request's review (#179, 1 December 2026): CodeRabbit, three points.** Each was read
+against the code. All three were taken; each is a few lines.
+
+- *Someone whose only request had ended got a nearly empty home page.* The welcome box counted
+  ended requests of the last seven days, which are no longer drawn anywhere, so a person whose
+  first request was declined had no calendar and no search box. The box now looks at the
+  requests that are alive. For someone who has asked before it says "You have no call coming
+  up. Find a host to ask for one.", as the old card did, not "Welcome to Connect".
+- *The List view and the plain list put every call above every request of the same day.* A
+  request for 9 am stood under a call at 6 pm. Calls and her own requests are now one list of
+  rows by start time (`rowsInOrder` in `src/components/calls-calendar.tsx`), in both.
+- *The browser check could hang for good if Chrome stopped answering,* and then never removed
+  the person and calls it had made. Each command to Chrome now gives up after 20 seconds, so
+  the tool ends and cleans up.
+
+**Checked after these** (private database, port 3269): type check and lint. `home-check` 174 of
+174 (two more: the order of the plain list, and the page of someone whose only request was
+declined) and `home-browser-check` 12 of 12. Unit tests: 1,590 pass run on their own. One test
+that this part does not touch, `src/lib/projects/copy.test.ts` ("lowers the quality until a very
+detailed picture fits under 1 MB"), runs into its five-second limit when the computer is busy:
+it failed once right after the browser check, and every time when four runs were started at
+once. Left as it is here, and named for the founder.

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { agoWords, callsBeforeWords, countdownWords, dayAfter, dayOf, nextCall, notOver } from "./rules";
+import { agoWords, callsBeforeWords, countdownWords, dayAfter, dayOf, nextCall, notOver, urgent } from "./rules";
 
 const at = (iso: string) => new Date(iso);
 const call = (startsAt: string, endsAt: string, more: { cancelledAt?: Date; safetyEndedAt?: Date } = {}) => ({
@@ -22,6 +22,24 @@ describe("a call that is not over", () => {
   it("is over when it was cancelled or ended with a report, whatever the time", () => {
     expect(notOver({ ...one, cancelledAt: at("2025-12-31T00:00:00Z") }, at("2025-12-31T12:00:00Z"))).toBe(false);
     expect(notOver({ ...one, safetyEndedAt: at("2026-01-01T09:10:00Z") }, at("2026-01-01T09:20:00Z"))).toBe(false);
+  });
+});
+
+describe("an urgent call (plans/69)", () => {
+  const one = call("2026-01-01T09:00:00Z", "2026-01-01T09:30:00Z");
+  it("is not urgent 16 minutes before its start, nor a second before the 15-minute mark", () => {
+    expect(urgent(one, at("2026-01-01T08:44:00Z"))).toBe(false);
+    expect(urgent(one, at("2026-01-01T08:44:59Z"))).toBe(false);
+  });
+  it("is urgent from exactly 15 minutes before, at its start, and during the call to its last second", () => {
+    expect(urgent(one, at("2026-01-01T08:45:00Z"))).toBe(true);
+    expect(urgent(one, at("2026-01-01T09:00:00Z"))).toBe(true);
+    expect(urgent(one, at("2026-01-01T09:29:59Z"))).toBe(true);
+  });
+  it("is no longer urgent at its booked end, nor when it was cancelled or ended with a report", () => {
+    expect(urgent(one, at("2026-01-01T09:30:00Z"))).toBe(false);
+    expect(urgent({ ...one, cancelledAt: at("2026-01-01T08:00:00Z") }, at("2026-01-01T08:50:00Z"))).toBe(false);
+    expect(urgent({ ...one, safetyEndedAt: at("2026-01-01T09:05:00Z") }, at("2026-01-01T09:10:00Z"))).toBe(false);
   });
 });
 

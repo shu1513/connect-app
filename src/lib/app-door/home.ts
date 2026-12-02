@@ -8,14 +8,14 @@
  */
 import "server-only";
 import type { ListedCall } from "@/components/call-row";
-import { keptTimeOver } from "@/lib/booking/kept-times";
+import { byTime } from "@/lib/booking/waiting-list";
 import { roomOpensAt } from "@/lib/calls";
 import { FOLLOW } from "@/lib/follows/rules";
 import { CALENDAR } from "@/lib/home/calendar";
-import { gatherHome } from "@/lib/home/gather";
+import { gatherHome, requestStanding } from "@/lib/home/gather";
 import { notPaidYet } from "@/lib/home/payment-line";
 import { HOME } from "@/lib/home/rules";
-import { noCallWords, requestWords } from "@/lib/home/words";
+import { noCallWords } from "@/lib/home/words";
 import { formatMoney } from "@/lib/payments/access";
 import { hostHeading } from "@/lib/profiles/host-page-words";
 import { languageNames } from "@/lib/profiles/languages";
@@ -45,24 +45,12 @@ export function callFor(call: ListedCall): AppCall {
   };
 }
 
-/**
- * How one of a person's own requests stands, in words. A request for a time the host kept for this person
- * (plans/45-phone-apps/15b-a-time-kept-for-one-person.md, decision 4) has words of its own: she has said yes
- * already, so a card books the call (nothing is sent for an answer); once the kept time is over no card is asked
- * for, as on the request's page; and one that did not go through was not booked (nobody left it unanswered).
- */
-async function requestWordsFor(booking: { source: string; stage: string; endedReason: string | null; keptTimeId: string | null }, now: Date): Promise<string> {
-  if (booking.keptTimeId && booking.stage === "card") return (await keptTimeOver(booking.keptTimeId, now)) ? "the host is no longer keeping this time, so it cannot be booked" : "card details needed to book it";
-  if (booking.keptTimeId && booking.stage === "ran_out") return "not booked";
-  return requestWords(booking);
-}
-
 export async function homeFor(person: { id: string; name: string; paused: boolean }, dayAsked: unknown, switches: AppSwitches): Promise<AppHome> {
   // Never the diary: projects are not in the apps, and nothing of one is read for them.
   const home = await gatherHome(person, dayAsked, { diary: false });
-  // The times asked for, soonest first, each with the people who asked for it; the first few times are listed.
-  const starts = [...new Set(home.toAnswer.map(({ booking }) => booking.startsAt.toISOString()))];
-  const listedStarts = new Set(starts.slice(0, HOME.requestTimesShown));
+  // The times asked for, newest first, each with the people who asked for it; the first few times are listed. The
+  // order is the website's own, from the one function that groups them (plans/69, choice E).
+  const times = byTime(home.toAnswer);
   return {
     serverNow: home.drawn.toISOString(),
     firstName: person.name.trim().split(/\s+/)[0] ?? "",
@@ -79,9 +67,10 @@ export async function homeFor(person: { id: string; name: string; paused: boolea
     },
     toAnswer: {
       count: home.toAnswer.length,
-      times: starts.length,
-      shown: home.toAnswer
-        .filter(({ booking }) => listedStarts.has(booking.startsAt.toISOString()))
+      times: times.length,
+      shown: times
+        .slice(0, HOME.requestTimesShown)
+        .flatMap(([, rows]) => rows)
         .map(({ booking, customerName }) => ({
           id: booking.id,
           startsAt: booking.startsAt.toISOString(),
@@ -93,7 +82,7 @@ export async function homeFor(person: { id: string; name: string; paused: boolea
         })),
     },
     toRate: home.toRate.map((call) => ({ callId: call.callId, otherName: call.otherName, endsAt: call.endsAt.toISOString() })),
-    requests: await Promise.all(home.requests.map(async ({ booking, hostName }) => ({ id: booking.id, hostName, startsAt: booking.startsAt.toISOString(), words: await requestWordsFor(booking, home.drawn) }))),
+    requests: await Promise.all(home.requests.map(async ({ booking, hostName }) => ({ id: booking.id, hostName, startsAt: booking.startsAt.toISOString(), words: (await requestStanding(booking, home.drawn)).words }))),
     followed: {
       total: home.followed.length,
       // Name, page, "available now" and photo, and nothing else of the line: the host's account id, the diary choice and the email hours stay on the server.

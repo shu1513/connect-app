@@ -1,5 +1,5 @@
 /**
- * Everything the home page of someone who is logged in is made of (plans/36, 37, 38, 41, 42, 43),
+ * Everything the home page of someone who is logged in is made of (plans/36, 37, 38, 41, 42, 43, 69),
  * put together in one place for the two that show it: the website's page (src/app/page.tsx) and
  * the phone app's address (src/app/api/app/home/route.ts, plans/45-phone-apps/04-the-home-page.md).
  * So the two can never come to differ about which calls a person sees, what a host is told about
@@ -7,6 +7,9 @@
  *
  * It only reads. It never opens a room, and it never makes suggestions (that is a separate step,
  * asked for after the page is up).
+ *
+ * The calls to rate (`toRate`) and the whole list of the person's requests (`requests`) are still gathered for the
+ * phone app's home, which reads them until its own part (plans/69, part 5); the website no longer draws them.
  *
  * `diary`: the news from followed hosts' diaries, and its pictures. The website's page asks for
  * it; the phone app never does (projects are not in the apps), and then nothing of a diary is
@@ -17,16 +20,55 @@ import { and, asc, eq, gt, inArray, isNull, lt, or, sql } from "drizzle-orm";
 import type { ListedCall } from "@/components/call-row";
 import { db, schema } from "@/db";
 import { requestsOfCustomer, waitingForHost } from "@/lib/booking/bookings";
+import { keptTimeOver } from "@/lib/booking/kept-times";
 import { diaryNews, followedHosts } from "@/lib/follows/follows";
-import { asksByTime, CALENDAR, parseDay, viewRange } from "@/lib/home/calendar";
+import { asksByTime, CALENDAR, type OwnAsk, parseDay, viewRange } from "@/lib/home/calendar";
 import { customerDetailsFor } from "@/lib/home/customer-details";
 import { listedCall } from "@/lib/home/list-calls";
 import { paymentsByCall } from "@/lib/home/payment-line";
-import { HOME, nextCall, notOver } from "@/lib/home/rules";
+import { HOME, nextCall, notOver, urgent } from "@/lib/home/rules";
+import { requestWords } from "@/lib/home/words";
+import { membershipsOf } from "@/lib/membership/access";
+import { memberBookingView } from "@/lib/membership/book";
 import { openPhotosOf } from "@/lib/profiles/photo";
 import { picturesOf } from "@/lib/projects/pictures";
 import { callsToRate } from "@/lib/ratings/ratings";
+import { isBlockedEitherWay } from "@/lib/safety/block-check";
 import { todaysSuggestions } from "@/lib/suggestions/suggestions";
+
+/**
+ * How one of a person's own requests stands, in words, for the website's calendar and the phone app alike. A request
+ * for a time the host kept for this person (plans/45-phone-apps/15b-a-time-kept-for-one-person.md, decision 4) has
+ * words of its own: she has said yes already, so a card books the call (nothing is sent for an answer); once the kept
+ * time is over no card is asked for, as on the request's page (`over`); and one that did not go through was not
+ * booked (nobody left it unanswered).
+ */
+export async function requestStanding(booking: { source: string; stage: string; endedReason: string | null; keptTimeId: string | null }, now: Date): Promise<{ words: string; over: boolean }> {
+  if (booking.keptTimeId && booking.stage === "card") {
+    const over = await keptTimeOver(booking.keptTimeId, now);
+    return { words: over ? "the host is no longer keeping this time, so it cannot be booked" : "card details needed to book it", over };
+  }
+  if (booking.keptTimeId && booking.stage === "ran_out") return { words: "not booked", over: false };
+  return { words: requestWords(booking), over: false };
+}
+
+/**
+ * "Your member time" (plans/69-home-page-in-order.md, choice X): one line for each host this person has a month
+ * with that they can book from, with minutes left. "Can book from" is `memberBookingView`, with the two things the
+ * host's page adds to it: no block either way between the two, and at least one of her lengths still fits in what
+ * is left. Without both, no line. By the host's name.
+ */
+async function memberTimeOf(userId: string, now: Date) {
+  const lines: Array<{ name: string; handle: string; minutesLeft: number; monthEndsAt: Date }> = [];
+  for (const membership of await membershipsOf(userId)) {
+    if (membership.status !== "active" || (await isBlockedEitherWay(userId, membership.hostId))) continue;
+    const view = await memberBookingView(userId, membership.hostId, now);
+    if (!view || view.lengths.length === 0) continue;
+    const [host] = await db.select({ name: schema.hostProfiles.displayName, handle: schema.hostProfiles.handle }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, membership.hostId));
+    if (host) lines.push({ ...host, minutesLeft: view.minutesLeft, monthEndsAt: view.monthEndsAt });
+  }
+  return lines.sort((a, b) => a.name.localeCompare(b.name));
+}
 
 export async function gatherHome(user: { id: string; name: string; paused: boolean }, dayAsked: unknown, options: { diary: boolean }) {
   const now = new Date();
@@ -66,7 +108,7 @@ export async function gatherHome(user: { id: string; name: string; paused: boole
   // A customer knows their host by the display name on the host's page, never by the host's account name.
   const myHostIds = [...new Set(every.filter((c) => c.customerId === user.id).map((c) => c.hostId))];
   const callIds = every.map((c) => c.id);
-  const [people, hostProfiles, payments, requests, toAnswer, toRate, followed, aboutOf, ownProfiles] = await Promise.all([
+  const [people, hostProfiles, payments, requests, toAnswer, toRate, followed, aboutOf, ownProfiles, memberTime] = await Promise.all([
     otherIds.length > 0 ? db.select({ id: schema.user.id, name: schema.user.name }).from(schema.user).where(inArray(schema.user.id, otherIds)) : [],
     myHostIds.length > 0 ? db.select({ userId: schema.hostProfiles.userId, displayName: schema.hostProfiles.displayName }).from(schema.hostProfiles).where(inArray(schema.hostProfiles.userId, myHostIds)) : [],
     callIds.length > 0 ? db.select().from(schema.payments).where(inArray(schema.payments.callId, callIds)) : [],
@@ -83,7 +125,16 @@ export async function gatherHome(user: { id: string; name: string; paused: boole
     ),
     // This person's own host profile, for the shortcuts: only whether there is one, where it is, and how it stands.
     db.select({ handle: schema.hostProfiles.handle, status: schema.hostProfiles.status, hidden: schema.hostProfiles.hidden }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, user.id)),
+    memberTimeOf(user.id, now),
   ]);
+  // The requests this person sent that are still alive, for the calendar (plans/69, choice F). One that has ended is not
+  // among them, nor one at the card step for a kept time the host no longer keeps: that one can no longer be booked.
+  const ownAsks: OwnAsk[] = [];
+  for (const { booking, hostName } of requests) {
+    if (booking.stage !== "card" && booking.stage !== "waiting" && booking.stage !== "paying") continue;
+    const standing = await requestStanding(booking, now);
+    if (!standing.over) ownAsks.push({ id: booking.id, name: hostName, startsAt: booking.startsAt.toISOString(), endsAt: booking.endsAt.toISOString(), words: standing.words });
+  }
   const ownProfile = ownProfiles[0] ?? null;
   // Who has hosting to do. Not only an approved profile: a host whose page is not live (her last confirmed account
   // was taken off, say), or was declined or suspended, can still have calls booked.
@@ -133,8 +184,12 @@ export async function gatherHome(user: { id: string; name: string; paused: boole
     soonest,
     next,
     nextListed,
+    /** The next call is urgent: it starts within 15 minutes or is under way. Only then is its card on the page (plans/69, decision 1). */
+    urgent: next ? urgent(next, drawn) : false,
     listed,
     asks,
+    ownAsks,
+    memberTime,
     paymentsOf,
     requests,
     toAnswer,

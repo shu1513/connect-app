@@ -291,7 +291,8 @@ async function main() {
       freeCallId = callId;
       check("the customer got the \"accepted\" email, with a link to the request", ((await emailTo(customer.email, "accepted your request", 5))?.body ?? "").includes(`/bookings/${booking.id}`));
       const customerHome = await page("/", customer.jar);
-      check("the call is on the customer's home page, under the host's display name", customerHome.words.includes(`Jo Journey ${RUN}`) && customerHome.words.includes("You can enter"));
+      // A call days away is in the calendar's list. The card with the countdown only comes in the last 15 minutes (plans/69-home-page-in-order.md, decision 1).
+      check("the call is on the customer's home page, in the calendar's list, under the host's display name", customerHome.words.includes(`Jo Journey ${RUN}`) && customerHome.text.includes(`data-call="${callId}"`) && !customerHome.text.includes("data-next-call"));
 
       await happenedAlready(callId, booking.id, 15);
       const results = await page(`/calls/${callId}/results`, customer.jar);
@@ -300,11 +301,14 @@ async function main() {
       check("the raw record from the video service is not shown to the two people", !results.words.includes("Messages received from the video service") && !results.words.includes("Room confirmed closed") && !results.text.includes("PA_"));
       const hostResults = await page(`/calls/${callId}/results`, host.jar);
       check("the host's results page offers to rate, and has no \"book again\"", hostResults.words.includes(`How was your call with ${customer.name}?`) && !hostResults.words.includes("Book another call"));
-      check("the home page reminds the customer to rate", (await page("/", customer.jar)).words.includes("Waiting for your rating"));
+      // Rating has left the home page for "Past calls" (plans/69-home-page-in-order.md, decision 5).
+      const pastRow = async () => (await page("/calls", customer.jar)).text.match(new RegExp(`<tr[^>]*data-call="${callId}"[\\s\\S]*?</tr>`))?.[0] ?? "";
+      check("the home page says nothing about rating", !(await page("/", customer.jar)).words.includes("Waiting for your rating"));
+      check('"Past calls" offers to rate the call, with the way to its results', (await pastRow()).includes('data-own-rating="open"') && (await pastRow()).includes(`href="/calls/${callId}/results"`));
 
       await rateCall({ callId, raterId: customer.id, stars: 5, now: new Date() });
       await rateCall({ callId, raterId: host.id, stars: 4, now: new Date() });
-      check("once rated, the results page says what was given and the reminder is gone", (await page(`/calls/${callId}/results`, customer.jar)).words.includes(`You gave Jo Journey ${RUN} 5 stars.`) && !(await page("/", customer.jar)).words.includes("Waiting for your rating"));
+      check('once rated, the results page says what was given, and "Past calls" shows his 5 stars (never the host\'s 4)', (await page(`/calls/${callId}/results`, customer.jar)).words.includes(`You gave Jo Journey ${RUN} 5 stars.`) && (await pastRow()).includes('data-own-rating="5"') && !(await pastRow()).includes('data-own-rating="open"'));
       const { block, unblock } = await import("../src/lib/safety/blocks");
       await block({ blockerId: host.id, blockedId: customer.id, now: new Date() });
       check("if the host blocks the customer, the customer is no longer invited to book again", !(await page(`/calls/${callId}/results`, customer.jar)).words.includes("Book another call"));
