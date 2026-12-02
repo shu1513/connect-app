@@ -67,7 +67,11 @@ export function isHome(data: unknown): data is AppHome {
     if (!isListOf(suggested.hosts, isHost)) return false;
   }
   // (`shareUrl` came with "Share your link", plans/70: a server from before it sends none, and its answer is still taken. The screen then draws no button.)
-  return data.hosting === null || (isThing(data.hosting) && isTextOrNull(data.hosting.page) && (data.hosting.shareUrl === undefined || isTextOrNull(data.hosting.shareUrl)));
+  // (`visits`, the lines about visits to her page, came with plans/72: the same. The screen then draws no lines.)
+  const hosting = data.hosting;
+  if (hosting === null) return true;
+  if (!isThing(hosting) || !isTextOrNull(hosting.page) || !(hosting.shareUrl === undefined || isTextOrNull(hosting.shareUrl))) return false;
+  return hosting.visits === undefined || hosting.visits === null || (Array.isArray(hosting.visits) && hosting.visits.every(isText));
 }
 
 export type Piece = { key: string; day: string; from: number; to: number; lane: number; lanes: number; call: AppCall | null; ask: AppAsk | null; own: AppOwnAsk | null; kept: AppKeptBlock | null };

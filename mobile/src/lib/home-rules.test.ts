@@ -39,7 +39,7 @@ describe("the server's answer for the home page", () => {
     expect(
       isHome({
         ...home,
-        hosting: { page: "ada", shareUrl: "https://connect.example/h/ada" },
+        hosting: { page: "ada", shareUrl: "https://connect.example/h/ada", visits: ["Last 7 days: 42 visits to your page · 3 call requests", "Visits are an estimate."] },
         calls: [call("c1", "2026-11-20T20:00:00.000Z", 30, { hosting: true, about: { words: "", idConfirmed: true, member: false, callsBefore: 2, lastCallAt: "2026-11-01T20:00:00.000Z", note: null } })],
         calendar: { shown: true, day: "2026-11-20", asks: [{ startsAt: "2026-11-21T20:00:00.000Z", endsAt: "2026-11-21T20:30:00.000Z", count: 2 }], own: [{ id: "b2", name: "Maya", startsAt: "2026-11-22T20:00:00.000Z", endsAt: "2026-11-22T20:30:00.000Z", words: "waiting for the host's answer" }], notes: [{ id: "n1", day: "2026-11-21", name: "Sam Lee", text: "Exam today.", key: "mark-of-sam" }], kept: [{ id: "k1", name: "Ben", startsAt: "2026-11-22T18:00:00.000Z", endsAt: "2026-11-22T18:30:00.000Z" }], cut: false, most: 500 },
         memberTime: [{ name: "Maya", handle: "maya", left: "45 minutes left", until: "2026-12-14T20:00:00.000Z", book: true }],
@@ -87,6 +87,8 @@ describe("the server's answer for the home page", () => {
       { ...home, suggested: { day: "2026-11-20", made: true, shownFirst: 3, why: "…", hosts: [{ place: 1, handle: "maya", name: "Maya", heading: { main: "Instagram @mayamakes", below: "Maya" }, price: "Free calls", seen: false, rating: null, photoId: null, availableNow: false, nextOpen: null }] } },
       { ...home, hosting: { page: 7 } },
       { ...home, hosting: { page: "ada", shareUrl: 7 } },
+      { ...home, hosting: { page: "ada", shareUrl: null, visits: "42 visits" } },
+      { ...home, hosting: { page: "ada", shareUrl: null, visits: [42] } },
       // The line about a bank dispute: whole, or not there at all.
       { ...home, dispute: undefined },
       { ...home, dispute: "du_1TomsDispute" },
@@ -102,6 +104,11 @@ describe("the server's answer for the home page", () => {
   it("a host's link to share: the full address, or none for a page that is hidden or not live; a server from before it is still taken", () => {
     expect(isHome({ ...home, hosting: { page: null, shareUrl: null } })).toBe(true);
     expect(isHome({ ...home, hosting: { page: "ada" } })).toBe(true);
+  });
+
+  it("the lines about visits to a host's page: the server's lines, or none while counting is off; a server from before them is still taken", () => {
+    expect(isHome({ ...home, hosting: { page: "ada", shareUrl: "https://connect.example/h/ada", visits: null } })).toBe(true);
+    expect(isHome({ ...home, hosting: { page: "ada", shareUrl: "https://connect.example/h/ada" } })).toBe(true);
   });
 
   it("a host with a bank dispute that waits for her choice: the line with its moment, and the dispute's number", () => {

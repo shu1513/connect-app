@@ -1883,7 +1883,7 @@ now her photo was only ever handed out by Connect itself.
   travel as a picture into other networks' apps. **Does that change anything about using their
   names (see section 13, "Things other people own")?**
 
-## 39. Counting visits to a host's page (new, plan 72 part 1, 1 December 2026)
+## 39. Counting visits to a host's page (new, plan 72 parts 1 and 2, 1 December 2026)
 
 **What was built.** A host can see how often her page was opened: "Last 7 days: 42 visits to
 your page · 3 call requests · 1 new member", the 7 days before, and "Visits are an estimate."
@@ -1911,6 +1911,15 @@ How a visit is counted, with Anna as the visitor of Mia's page:
   date. When a host deletes her account, her numbers are deleted with the rest of her host
   page.
 - Mia's own visits do not count while she is logged in. Well-known robots are skipped.
+- **In the phone apps (part 2, built).** Opening Mia's page in the iPhone or Android app counts
+  too, by the same rule and in the same numbers. The app sends one small signal to Connect's
+  own server each time the page is opened; nothing is stored on the phone for it and no other
+  company's tool is used. An app has no browser's name, so the scramble takes the internet
+  address and what the app says about itself: the kind of phone (iPhone or Android) and the
+  app's version. Many phones share that, so two people on the same Wi-Fi or mobile network who
+  open Mia's page in the app on the same day can count as one. Who is signed in is read only
+  to leave out Mia's own visit, and is not kept. Mia reads the same three lines on the app's
+  home screen, under "Share your link".
 - "Call requests" and "new members" are what was asked for and joined in the same days. They
   are not proof that those exact visitors booked.
 - Nothing else reads the numbers. They do not order hosts in search or in suggestions (the
@@ -1933,7 +1942,10 @@ switch is off it describes counting that is not on yet.
 **The questions.**
 
 1. **The sentence "We do not use advertising or analytics trackers" is reworded in the new
-   draft.** Is the new wording right, and does it say enough?
+   draft.** Is the new wording right, and does it say enough? One thing it does not say:
+   section 2.2 speaks of "your browser's name", and in the phone apps the scramble takes the
+   kind of phone and the app's version instead (see "In the phone apps" above). Must the
+   sentence say so?
 2. **With no cookie and nothing stored on the device, is a cookie banner still unnecessary in
    the EU and the UK?** (The point "Cookies" in section 12 of this file warned that tracking
    changes the answer.)
@@ -1943,7 +1955,10 @@ switch is off it describes counting that is not on yet.
 4. **Could a very small number, such as "1 visit", ever point to a known person?** If so, a
    number below a line could be shown as "fewer than 5". That is not built.
 5. **Do the Apple and Google privacy forms need a new answer for visit counting?** Opening a
-   host's page in the phone apps will count too (part 2 of the plan, not built yet).
+   host's page in the phone apps counts too (part 2 of the plan, built; see "In the phone apps"
+   above). The app sends Connect's own server a signal for it; the internet address and the
+   kind of phone with the app's version go into the scramble and are not kept. Is that
+   "collecting" data in the sense of the two forms, and does it count as "tracking" there?
 6. **For later, not built: per-link bookings.** Does remembering which link a person came from
    until they book count as tracking that needs consent?
 7. **Should the Host Agreement say that the numbers are estimates and promise nothing?** It

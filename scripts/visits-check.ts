@@ -1,6 +1,6 @@
 /**
- * Testing tool: counting visits to a host's page (plans/72-page-visits.md, part 1), against a database made for
- * checking, the app running on that same database, and a hidden Chrome.
+ * Testing tool: counting visits to a host's page (plans/72-page-visits.md, parts 1 and 2), against a database made
+ * for checking, the app running on that same database, and a hidden Chrome.
  *
  * What it proves. With the founder's switch off: a signal writes nothing, the page sends none, and the home page
  * has no line. With it on: one browser counts once, and still once after a second signal; another address counts;
@@ -15,7 +15,12 @@
  * moment, loading it again does not, fetching it without running its scripts does not, a tab in the background
  * counts only when it is brought to the front, and a browser that calls itself "headless" is refused.
  *
- * It turns the founder's switch on and off, empties the attempt limits and runs the clean-up of marks, so it only
+ * And the phone apps (part 2): the home answer carries the very lines of the website's home page, and names no
+ * members while the apps' own memberships switch is off; a host's page tells the app to send its signal only while
+ * the switch is on and the page is not her own; the app's signal counts once, her own page does not, a hidden page
+ * and a handle nobody has do not, and every signal through the apps' gate is answered the same, with an empty answer.
+ *
+ * It turns the founder's switch on and off, moves the apps' memberships switch, empties the attempt limits and runs the clean-up of marks, so it only
  * runs against a database made for checking (its name must end in "_check"), never the shared test database. It
  * makes its own people, removes what it made, and puts the switch back as it was. No Stripe. It needs Google
  * Chrome on this computer (CHROME=/path/to/chrome otherwise).
@@ -31,9 +36,12 @@ config({ path: ".env.local", quiet: true });
 import { spawn } from "node:child_process";
 import { randomBytes, randomUUID } from "node:crypto";
 import { mkdtempSync, rmSync } from "node:fs";
+import http from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { and, desc, eq, inArray, like, lt, notInArray, or, sql } from "drizzle-orm";
+import { APP_HEADER, SIGN_IN_HEADER } from "../src/lib/app-door/rules";
+import type { AppHome, AppHostPage } from "../src/lib/app-door/types";
 import { requireLocalDatabase } from "./local-only";
 
 const BASE = process.argv.find((arg) => arg.startsWith("--app="))?.slice("--app=".length).replace(/\/$/, "") ?? "http://localhost:3000";
@@ -98,6 +106,46 @@ async function signal(handle: string, options: { address?: string; browser?: str
   return `${reply.status}|${reply.headers.get("content-type") ?? ""}|${await reply.text()}`;
 }
 
+/**
+ * One request the way the phone app sends it: its own header, its sign-in in the app's own header, and nothing a
+ * browser adds. (This tool's usual `fetch` adds a browser-like mark of its own, which the apps' gate rightly refuses.)
+ * With `asBrowser` the app's header is left out, to see the gate turn it away.
+ */
+function asApp(path: string, options: { body?: unknown; jar?: Jar; address?: string; phone?: string; asBrowser?: boolean } = {}): Promise<{ status: number; text: string; json: unknown }> {
+  const payload = options.body !== undefined ? JSON.stringify(options.body) : undefined;
+  const headers: Record<string, string> = { "x-forwarded-for": options.address ?? ADDRESS };
+  if (!options.asBrowser) headers[APP_HEADER] = options.phone ?? "android 1.0.0";
+  if (options.jar?.size) headers[SIGN_IN_HEADER] = cookieOf(options.jar);
+  if (payload !== undefined) {
+    headers["content-type"] = "application/json";
+    headers["content-length"] = String(Buffer.byteLength(payload));
+  }
+  return new Promise((resolve, reject) => {
+    const request = http.request(new URL(`${BASE}${path}`), { method: payload !== undefined ? "POST" : "GET", headers }, (response) => {
+      const chunks: Buffer[] = [];
+      response.on("data", (chunk: Buffer) => chunks.push(chunk));
+      response.on("end", () => {
+        const text = Buffer.concat(chunks).toString("utf8");
+        let json: unknown = null;
+        try {
+          json = JSON.parse(text);
+        } catch {
+          // not JSON
+        }
+        resolve({ status: response.statusCode ?? 0, text, json });
+      });
+    });
+    request.on("error", reject);
+    if (payload !== undefined) request.write(payload);
+    request.end();
+  });
+}
+/** The app's small signal that a host's page was opened. Gives back the whole answer, to compare one with another. */
+async function appSignal(handle: string, options: { jar?: Jar; address?: string; phone?: string; asBrowser?: boolean } = {}): Promise<string> {
+  const reply = await asApp(`/api/app/hosts/${handle}/visit`, { body: {}, ...options });
+  return `${reply.status}|${reply.text}`;
+}
+
 /** The lines under "Copy your link" as the home page's HTML holds them, or null when they are not there. */
 function linesOn(html: string): string[] | null {
   const block = html.match(/<div[^>]*data-visit-lines[^>]*>([\s\S]*?)<\/div>/);
@@ -131,6 +179,7 @@ async function main() {
   const switchBefore = (await db.select().from(schema.siteSwitches).where(eq(schema.siteSwitches.id, 1)))[0]?.pageVisitsOnAt ?? null;
   const marksBefore = (await db.select({ mark: marks.mark }).from(marks)).map((row) => row.mark);
   const membershipsBefore = (await switches()).memberships;
+  const appMembershipsBefore = (await switches()).appMemberships;
   const profile = mkdtempSync(join(tmpdir(), "visits-check-"));
   // A Chrome of its own, with its own empty profile: no login of anyone's browser is touched. Its own name is left
   // as it is ("HeadlessChrome"); each tab that is to be a person is given an ordinary browser's name below.
@@ -185,7 +234,7 @@ async function main() {
     const miaLogin = await signUp("Mia");
     const mia = await asHost(miaLogin.id, "Mia");
     const anna = await signUp("Anna");
-    const [ben, hana, ida, jo, kim, lee] = [await host("Ben"), await host("Hana"), await host("Ida"), await host("Jo"), await host("Kim"), await host("Lee")];
+    const [ben, hana, ida, jo, kim, lee, nia] = [await host("Ben"), await host("Hana"), await host("Ida"), await host("Jo"), await host("Kim"), await host("Lee"), await host("Nia")];
     const hiddenHost = await host("Hid", { hidden: true });
     const waitingHost = await host("Wait", { status: "pending" });
     const declinedHost = await host("Decl", { status: "declined" });
@@ -193,6 +242,17 @@ async function main() {
     const homeOf = async () => {
       const reply = await send("/", { jar: miaLogin.jar });
       return { status: reply.status, html: await reply.text() };
+    };
+    /** The lines about visits in the app's home answer for Mia: null when there are none, "no answer" when the home answer did not come. */
+    const appLines = async (): Promise<string[] | null | "no answer"> => {
+      const reply = await asApp("/api/app/home", { jar: miaLogin.jar });
+      const hosting = (reply.json as AppHome | null)?.hosting;
+      return reply.status === 200 && hosting ? (hosting.visits ?? null) : "no answer";
+    };
+    /** A host's page as the app is answered it. */
+    const appPage = async (handle: string, jar?: Jar) => {
+      const reply = await asApp(`/api/app/hosts/${handle}`, { jar });
+      return { status: reply.status, page: reply.status === 200 ? (reply.json as AppHostPage) : null };
     };
 
     // ------------------------------------------------------------------------------------------------------------
@@ -205,6 +265,13 @@ async function main() {
       check("a signal writes nothing", (await rowsIn("page_visit_days")) === daysBefore && (await rowsIn("page_visit_marks")) === marksCount && (await visitsOf(ben.id)) === 0);
       const home = await homeOf();
       check('her home page has "Copy your link" and no line about visits', home.status === 200 && home.html.includes("Copy your link") && home.html.includes(`/h/${mia.handle}`) && linesOn(home.html) === null, `status ${home.status}`);
+      // The phone apps (part 2).
+      const appAnswer = await appSignal(nia.handle);
+      check("the app's signal writes nothing either, and is answered with an empty answer", (await rowsIn("page_visit_days")) === daysBefore && (await rowsIn("page_visit_marks")) === marksCount && appAnswer === "200|{}", appAnswer);
+      const shown = await appPage(nia.handle, anna.jar);
+      check("a host's page does not tell the app to send the signal", shown.status === 200 && shown.page?.tellVisit === false, `status ${shown.status}, tellVisit ${String(shown.page?.tellVisit)}`);
+      const lines = await appLines();
+      check("the app's home answer for Mia has no lines about visits", lines === null, JSON.stringify(lines));
     }
 
     // ------------------------------------------------------------------------------------------------------------
@@ -305,7 +372,15 @@ async function main() {
         const startsAt = new Date(Date.now() + 3 * DAY);
         await db.insert(schema.bookings).values({ hostId: mia.id, customerId, startsAt, endsAt: new Date(startsAt.getTime() + 30 * MINUTE), lengthMinutes: 30, breakMinutes: 5, pricePer15Cents: 0, totalCents: 0, freeCancelMinutes: 0, stage: "declined", requestKey: randomUUID(), requestedAt, decidedAt: requestedAt, endedAt: requestedAt ?? now, endedReason: "visits check", ...over });
       };
-      const linesNow = async () => linesOn((await homeOf()).html);
+      // Each time the website's lines are read, the app's home answer is read too: it must carry the very same lines
+      // (part 2). The apps' own memberships switch is on for this, so that the members part is the website's.
+      await setSwitches({ appMemberships: "on" });
+      const appDiffered: string[] = [];
+      const linesNow = async () => {
+        const [web, app] = [linesOn((await homeOf()).html), await appLines()];
+        if (JSON.stringify(web) !== JSON.stringify(app)) appDiffered.push(`website ${JSON.stringify(web)}, app ${JSON.stringify(app)}`);
+        return web;
+      };
       const same = (lines: string[] | null, expected: string[]) => JSON.stringify(lines) === JSON.stringify(expected);
 
       // The first days. Switched on a few minutes ago (and never before today began, so "today" is the day of switching on).
@@ -366,6 +441,14 @@ async function main() {
       ]);
       lines = await linesNow();
       check("one membership whose first month began in the last 7 days is \"1 new member\"; one from long ago, and an invitation, are not new", same(lines, ["Last 7 days: 28 visits to your page · 4 call requests · 1 new member", "The 7 days before: 77 visits · 2 call requests · 0 new members", "Visits are an estimate."]), JSON.stringify(lines));
+      // The apps' own memberships switch off: the app's lines name no members, though the website's do (choice K).
+      await setSwitches({ appMemberships: "off" });
+      const [webWith, appWithout] = [linesOn((await homeOf()).html), await appLines()];
+      check("with memberships switched off for the apps, the app's lines name no members, and the website's still do", same(appWithout === "no answer" ? null : appWithout, ["Last 7 days: 28 visits to your page · 4 call requests", "The 7 days before: 77 visits · 2 call requests", "Visits are an estimate."]) && webWith?.[0].endsWith("· 1 new member") === true, JSON.stringify(appWithout));
+      await setSwitches({ appMemberships: "use_only" });
+      const appUseOnly = await appLines();
+      check("with \"use only\" for the apps, the members part is there as on the website", JSON.stringify(appUseOnly) === JSON.stringify(webWith), JSON.stringify(appUseOnly));
+      await setSwitches({ appMemberships: "on" });
       await db.update(schema.membershipOffers).set({ on: false }).where(eq(schema.membershipOffers.hostId, mia.id));
       lines = await linesNow();
       check("she stops offering: the members part stays while one of the numbers is above zero", lines?.[0].endsWith("· 1 new member") === true && lines?.[1].endsWith("· 0 new members") === true, JSON.stringify(lines));
@@ -383,6 +466,9 @@ async function main() {
       await db.update(schema.hostProfiles).set({ hidden: true }).where(eq(schema.hostProfiles.userId, mia.id));
       const hidden = await homeOf();
       check("with her page hidden there is no \"Copy your link\" and no line", hidden.status === 200 && !hidden.html.includes("Copy your link") && linesOn(hidden.html) === null);
+      const hiddenInApp = await appLines();
+      check("nor in the app's home answer", hiddenInApp === null, JSON.stringify(hiddenInApp));
+      check("every time, the app's home answer carried the very lines of the website's home page", appDiffered.length === 0, appDiffered[0] ?? "");
       await db.update(schema.hostProfiles).set({ hidden: false }).where(eq(schema.hostProfiles.userId, mia.id));
       await db.delete(days).where(eq(days.hostId, mia.id));
     }
@@ -504,11 +590,66 @@ async function main() {
       front.close();
       own.close();
     }
+
+    // ------------------------------------------------------------------------------------------------------------
+    console.log("\n8. The phone apps: the signal through the apps' gate");
+    {
+      const told = await appPage(nia.handle, anna.jar);
+      const toldNobody = await appPage(nia.handle);
+      check("Nia's page tells the app to send the signal: to Anna, signed in, and to someone who is not", told.page?.tellVisit === true && toldNobody.page?.tellVisit === true, `${String(told.page?.tellVisit)}, ${String(toldNobody.page?.tellVisit)}`);
+      const own = await appPage(mia.handle, miaLogin.jar);
+      check("Mia's own page does not", own.status === 200 && own.page?.own === true && own.page.tellVisit === false, `status ${own.status}, tellVisit ${String(own.page?.tellVisit)}`);
+      // New terms she has not accepted yet: she looks at pages as a guest, and is still the host of her own.
+      await db.update(schema.user).set({ termsVersion: "an-older-version" }).where(eq(schema.user.id, mia.id));
+      const ownAsGuest = await appPage(mia.handle, miaLogin.jar);
+      await db.update(schema.user).set({ termsVersion: generalStamp(new Date()) }).where(eq(schema.user.id, mia.id));
+      check("nor while she has new terms still to accept: the page reads as to a guest, and still does not tell the app to send the signal", ownAsGuest.status === 200 && ownAsGuest.page?.own === false && ownAsGuest.page.tellVisit === false, `status ${ownAsGuest.status}, own ${String(ownAsGuest.page?.own)}, tellVisit ${String(ownAsGuest.page?.tellVisit)}`);
+      check("reading a host's page counts nothing: only the signal does", (await visitsOf(nia.id)) === 0, `${await visitsOf(nia.id)}`);
+
+      const appAnswers: string[] = [];
+      appAnswers.push(await appSignal(nia.handle, { address: "203.0.113.120", jar: anna.jar }));
+      check("the app's signal counts once", (await visitsOf(nia.id)) === 1, `${await visitsOf(nia.id)}`);
+      appAnswers.push(await appSignal(nia.handle, { address: "203.0.113.120", jar: anna.jar }));
+      await Promise.all([appSignal(nia.handle, { address: "203.0.113.120" }), appSignal(nia.handle, { address: "203.0.113.120" })]);
+      check("and still once after more signals from the same phone, signed in or not", (await visitsOf(nia.id)) === 1, `${await visitsOf(nia.id)}`);
+      await appSignal(nia.handle, { address: "203.0.113.121" });
+      check("another address counts", (await visitsOf(nia.id)) === 2, `${await visitsOf(nia.id)}`);
+      await appSignal(nia.handle, { address: "203.0.113.121", phone: "ios 1.0.0" });
+      check("the other kind of phone on the same address counts", (await visitsOf(nia.id)) === 3, `${await visitsOf(nia.id)}`);
+
+      const [daysBefore, marksCount] = [await rowsIn("page_visit_days"), await rowsIn("page_visit_marks")];
+      const nothingNew = async () => (await rowsIn("page_visit_days")) === daysBefore && (await rowsIn("page_visit_marks")) === marksCount;
+      appAnswers.push(await appSignal(mia.handle, { address: "203.0.113.122", jar: miaLogin.jar }));
+      check("Mia's own page, signed in, does not count", (await nothingNew()) && (await visitsOf(mia.id)) === 0);
+      appAnswers.push(await appSignal(hiddenHost.handle, { address: "203.0.113.123" }));
+      appAnswers.push(await appSignal(waitingHost.handle, { address: "203.0.113.123" }));
+      appAnswers.push(await appSignal(handleOf("nobody"), { address: "203.0.113.123" }));
+      check("a hidden page, a waiting page and a handle nobody has count nothing", await nothingNew());
+      appAnswers.push(await appSignal(nia.handle, { address: "198.51.100.1, 203.0.113.124" }));
+      check("a signal with no address that can be believed counts nothing", await nothingNew());
+      await setPageVisits(false);
+      appAnswers.push(await appSignal(nia.handle, { address: "203.0.113.125" }));
+      check("with the switch off, the app's signal counts nothing", await nothingNew());
+      await setPageVisits(true);
+      check("every signal of the app was answered the same way, with an empty answer: counted or not, switch on or off", new Set(appAnswers).size === 1 && appAnswers[0] === "200|{}", [...new Set(appAnswers)].join(" / "));
+      const notTheApp = await appSignal(nia.handle, { address: "203.0.113.126", asBrowser: true });
+      check("a request that does not come in the app's way is turned away at the gate and counts nothing", notTheApp.startsWith("403|") && (await nothingNew()), notTheApp.slice(0, 60));
+
+      // What one visit from the app by a signed-in person writes.
+      const before = await rowCounts();
+      const hanaBefore = await visitsOf(hana.id);
+      await appSignal(hana.handle, { address: "203.0.113.130", jar: anna.jar });
+      const after = await rowCounts();
+      // (Hana has a number for today already, so her row is changed, not added: the number itself is looked at.)
+      check("one visit from the app by a signed-in person raises the host's number by one, and changes the two new tables and no other", (await visitsOf(hana.id)) === hanaBefore + 1 && (changed(before, after) === "page_visit_marks +1" || changed(before, after) === "page_visit_days +1, page_visit_marks +1"), `${hanaBefore} to ${await visitsOf(hana.id)}; ${changed(before, after)}`);
+      const kept = JSON.stringify([await db.select().from(marks), await db.select().from(days)]);
+      check("and neither holds her account, her address or the app's name for itself", ![anna.id, "203.0.113.130", "Connect app", "android"].some((part) => kept.includes(part)));
+    }
   } finally {
     chrome.kill();
     const ids = made.length ? made : ["-"];
     // The switches as they were, and no mark of this run left behind.
-    await setSwitches({ memberships: membershipsBefore });
+    await setSwitches({ memberships: membershipsBefore, appMemberships: appMembershipsBefore });
     await db.update(schema.siteSwitches).set({ pageVisitsOnAt: switchBefore }).where(eq(schema.siteSwitches.id, 1));
     await db.delete(marks).where(marksBefore.length ? notInArray(marks.mark, marksBefore) : undefined);
     await db.delete(days).where(inArray(days.hostId, ids));

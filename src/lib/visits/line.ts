@@ -25,8 +25,12 @@ async function numbersOf(hostId: string, period: Period): Promise<VisitNumbers> 
   return { visits: visits.sum, requests: requests.count, members: members.count };
 }
 
-/** The lines for one host at this moment, or null while the founder's switch is off. Whoever shows them asks first whether her page is open to all. */
-export async function visitLinesFor(hostId: string, now: Date): Promise<string[] | null> {
+/**
+ * The lines for one host at this moment, or null while the founder's switch is off. Whoever shows them asks first
+ * whether her page is open to all. The phone apps hand in `membersNamed: false` while their own memberships switch
+ * is off: their line then names no members (choice K).
+ */
+export async function visitLinesFor(hostId: string, now: Date, options: { membersNamed?: boolean } = {}): Promise<string[] | null> {
   const onAt = (await switches()).pageVisitsOnAt;
   if (!onAt) return null;
   const { last, before, since } = periodsAt(now, onAt);
@@ -37,5 +41,5 @@ export async function visitLinesFor(hostId: string, now: Date): Promise<string[]
     membershipsOnFor(hostId),
   ]);
   // She offers a membership only while the founder's switch covers her too: with it off nobody can join, whatever her own offer says.
-  return visitLines({ last: lastNumbers, before: beforeNumbers, offersMembership: offer?.on === true && membershipsOn, since });
+  return visitLines({ last: lastNumbers, before: beforeNumbers, offersMembership: offer?.on === true && membershipsOn, since, membersNamed: options.membersNamed });
 }

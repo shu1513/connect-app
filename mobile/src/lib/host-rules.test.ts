@@ -21,6 +21,7 @@ const page: AppHostPage = {
   own: false,
   report: "Report this page",
   shareUrl: "https://connect.example/h/maya",
+  tellVisit: true,
   follow: "none",
   price: "$25.00 per 15 minutes",
   seller: null,
@@ -105,6 +106,12 @@ describe("open times, by the phone's own days", () => {
 });
 
 describe("a host's heading (plans/62-stand-in-hosts.md, decision 28)", () => {
+  it("whether to send the signal for a visit: yes or no; a server from before it sends none and its page is still taken", () => {
+    expect(isHostPage({ ...page, tellVisit: false })).toBe(true);
+    expect(isHostPage({ ...page, tellVisit: undefined })).toBe(true);
+    expect(isHostPage({ ...page, tellVisit: "yes" })).toBe(false);
+  });
+
   it("is the confirmed account with the typed name below it, or the typed name alone", () => {
     expect(isHeading({ main: "YouTube @miacooks", below: "Mia" })).toBe(true);
     // A page hidden from the public, opened by a member: none of her accounts is shown.

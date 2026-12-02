@@ -36,6 +36,8 @@ export function isHostPage(data: unknown): data is AppHostPage {
   if (!Array.isArray(data.languages) || !data.languages.every(isText) || !isListOf(data.socials, (social) => isText(social.label) && isText(social.name) && isText(social.url))) return false;
   if (typeof data.own !== "boolean" || !isTextOrNull(data.report) || !isTextOrNull(data.shareUrl) || !isText(data.price) || !isTextOrNull(data.seller) || !isText(data.callWords) || typeof data.verifiedOnly !== "boolean" || typeof data.confirmId !== "boolean") return false;
   if (data.follow !== null && data.follow !== "following" && data.follow !== "ended" && data.follow !== "none" && data.follow !== "visitor") return false;
+  // (`tellVisit` came with counting visits, plans/72: a server from before it sends none, and its answer is still taken. The screen then sends no signal.)
+  if (data.tellVisit !== undefined && typeof data.tellVisit !== "boolean") return false;
   if (data.now !== null && !(isThing(data.now) && isLengths(data.now.lengths) && typeof data.now.answerMinutes === "number" && typeof data.now.paid === "boolean" && typeof data.now.freshSeconds === "number")) return false;
   const ask = data.ask;
   if (!isThing(ask) || !isText(ask.title) || !isText(ask.titleNotNow) || !isTextOrNull(ask.closed) || !isTextOrNull(ask.words) || !isLengths(ask.lengths) || !isNumberOrNull(ask.chosen) || !isTextOrNull(ask.noTimes)) return false;

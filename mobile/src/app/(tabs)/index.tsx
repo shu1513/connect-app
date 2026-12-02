@@ -72,6 +72,8 @@ export default function HomePlace() {
       {home.hosting?.page ? <Words soft>You are a host. Your page: /h/{home.hosting.page}</Words> : null}
       {/* Her page's full address, into the phone's own share sheet (plans/70-open-times-calendar.md, choice R). */}
       {home.hosting?.shareUrl ? <Button label="Share your link" kind="plain" onPress={() => void Share.share({ message: home.hosting!.shareUrl! }).catch(() => {})} /> : null}
+      {/* The visits to her page (plans/72-page-visits.md, part 2): the server's own lines, shown as they are. */}
+      {home.hosting?.visits?.length ? <Words soft>{home.hosting.visits.join("\n")}</Words> : null}
       {/* The host's switch for calls right away (plans/45-phone-apps/11-available-now.md). Not shown while "available
           now" is switched off for the apps, to a paused person, or to someone whose host profile is not approved. */}
       {start?.switches.availableNow && me?.host?.status === "approved" && !me.paused ? <Button label="Available now" kind="plain" onPress={() => router.push("/now")} /> : null}

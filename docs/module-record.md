@@ -10092,3 +10092,107 @@ lawyer has answered points 2 and 3 of section 39; turning it on for trying thing
 founder's call. Before real visitors, at the hosting company: which header carries the
 visitor's true address, and name the company's machines in the login tool's settings. The
 helper must be running, because its clean-up is what deletes the marks the next day.
+
+## Visits to a host's page: the phone apps (plan 72, part 2, 1 December 2026)
+
+Opening a host's page in the iPhone or Android app now counts as a visit too, and a host reads
+the same three lines on the app's home screen, under "Share your link". The founder's switch of
+part 1 rules both: while it is off the app sends no signal, nothing is counted, and the home
+screen shows no lines. No add-on and no rebuild of the test apps: only the app's script
+changed. No migration.
+
+**What it does**
+
+- **The app's signal.** A new address of the apps' door, `POST /api/app/hosts/[handle]/visit`
+  (`src/app/api/app/hosts/[handle]/visit/route.ts`), for anyone, signed in or not. It hands on
+  to the one counting of part 1 (`countVisit`, told that the signal came from an app, so the
+  robot names are not asked). The "browser's name" is what the app says about itself: the kind
+  of phone and the app's version. The internet address is read by the same rule as on the
+  website. It always answers the same, an empty answer in the door's usual form
+  (`answer({})`), counted or not. The address is on the list of the door's addresses
+  (`src/lib/app-door/addresses.ts`, played by `visits-check`).
+- **When the app sends it.** A host's page tells the app whether to (`tellVisit` in
+  `src/lib/app-door/host-page.ts`): only while the switch is on, the page is open to all, and
+  it is not her own page. The screen (`mobile/src/app/h/[handle].tsx`) sends the signal once,
+  with the first reading that brings the page in front of the person, and not again by the
+  reading every minute or on coming back to the app. A page that arrives after the person went
+  back, or while the app is not in front, sends nothing. It is not tried again and nothing
+  waits on it. Leaving the page and opening it again sends it again; the server's mark stops
+  the repeat.
+- **The lines.** The home answer carries them for a host whose page is open to all
+  (`hosting.visits` in `src/lib/app-door/home.ts`), written by the same function as the
+  website's (`visitLinesFor`); the app works nothing out and shows them as they are
+  (`mobile/src/app/(tabs)/index.tsx`). While memberships are switched off for the apps, the
+  app's lines name no members, whatever the numbers (`membersNamed` in `visitLines`; choice K).
+  With "on" and "use only" the members part is the website's.
+- **An older server.** The app's own checks of the two answers accept the new fields and still
+  take an answer that has none (`isHome` in `mobile/src/lib/home-rules.ts`, `isHostPage` in
+  `mobile/src/lib/host-rules.ts`): then no signal is sent and no lines are drawn.
+
+The lines say nothing about a project, a contribution, a diary or a tip, so the apps' rule
+holds.
+
+**Checked:** the website's type check, lint and unit tests (1,660; one new for the lines
+without members); the app's type check, lint and tests (357; three new); `npx expo export` for
+iPhone and Android. Two existing check scripts hold an answer's exact list of fields and were
+given the new field each (`scripts/app-home-check.ts`: `visits`; `scripts/app-hosts-check.ts`:
+`tellVisit`), or they would fail. **Run by the coordinator, not by the builder** (they need a
+database made for checking and the app running on it; the results are under "Checked by the
+coordinator" below): `scripts/visits-check.ts`, extended for the apps (the
+app's home answer carries the very lines of the website's home page at every step, and no
+member words while the apps' memberships switch is off; the page tells the app to send the
+signal only while the switch is on and it is not her own; the app's signal counts once; her
+own page, a hidden page, a waiting page, a handle nobody has and a signal with no address that
+can be believed count nothing; every signal is answered the same; a request that does not come
+in the app's way is turned away), `scripts/app-home-check.ts` and `scripts/app-hosts-check.ts`.
+The walk on the two phones is under "The walk" below.
+
+Lawyer points: section 39 of `docs/for-the-lawyer.md` now says how the apps count, and its
+question 5 (the Apple and Google privacy forms) says that this is built.
+
+**Astra's review, and what was taken.** Four points. *1. The phone could count a page the
+visitor never saw: someone who went back, or left the app, while the page was still loading.*
+True. Taken: the signal is sent only when the page arrives while its screen is in front and the
+app is active; if the person comes back to it, the next reading sends it. *2. A host with new
+terms still to accept was told to send the signal on her own page.* True (her number stayed
+right: the signal's address hands the login itself to the counting, which drops a host's own
+visit; that is read from the code, and the check script holds it only for a host whose terms
+are in order). Taken: the page now compares the host with the
+login itself, as the counting does, and the check script has the case. *3. Nothing proves that
+the screen sends once per opening, since the server's mark hides a repeat.* True. Not taken as
+asked: a test that draws the screen. The app has no such tests and no tool for them, and
+building that for one line is more than this part needs. Instead the walk looks at the server's
+own list of requests while Cory stays on Mia's page for two minutes: exactly one
+`POST /api/app/hosts/<handle>/visit` must be there. *4. The check of what one visit from the
+app writes could pass without the host's number going up.* True. Taken: it now looks at the
+number itself.
+
+**Checked by the coordinator** on the private database `influencer_app_p72_check` (app on port
+3272): `visits-check`, `app-home-check` and `app-hosts-check` all passed before Astra's fixes,
+and all three passed again after them. Astra's second round: ready to merge.
+
+**The walk** (by the coordinator, counting switched on in the private database only).
+
+- *The Android test phone, as the host* (a test host with the page `/h/walkhost`): her home
+  screen showed the three lines under "Share your link", with 39 visits, and 40 after the
+  customer's visit. She opened her own page and no signal was sent.
+- *The iPhone simulator, as the customer:* he opened `/h/walkhost`. Over 75 seconds the server's
+  list of requests showed one `POST` of the visit and two readings of the page: the page
+  refreshed itself and sent no second signal. The day's number went from 0 to 1.
+- *Shorter than the plan asked.* Each phone played one part only: the Android phone was not
+  walked as the customer, and the iPhone not as the host. The customer stayed 75 seconds, not
+  two minutes; that still took in one of the page's own readings every minute. Leaving the
+  page and opening it again was not walked: the app then sends a new signal, and that a repeat
+  from the same phone on the same day counts nothing is held by `visits-check`.
+
+**The stand-in review** (in place of CodeRabbit, on pull request 194) found no problem in the
+code and four small points. *1. This record was out of date about the check scripts and the
+walk, and the walk was shorter than the plan's.* True. Taken: the three places are rewritten
+with what was really run and what was left out. *2. The Privacy Policy says "your browser's
+name", and the app uses the kind of phone and the app's version instead.* True. Taken as a
+question for the lawyer (section 39, question 1); the policy's text is left alone. *3. Nothing
+checks that a signal from a host with new terms still to accept counts nothing.* True, and not
+taken: it is one more line in a script for a rare case, on code that the same script already
+plays for a host whose terms are in order. The sentence about it above now says that it is
+read from the code. *4. One check on the pull request had no result yet.* The coordinator's to
+look at before merging.
