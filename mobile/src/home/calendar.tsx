@@ -5,7 +5,7 @@ import type { AppAsk, AppCall, AppDatedNoteDone, AppDayNote, AppKeptBlock, AppOw
 import { CALENDAR, dayToMoveTo } from "../../../src/lib/home/calendar";
 import { dayAfter, dayOf } from "../../../src/lib/home/rules";
 import { ask } from "@/lib/api";
-import { UNREACHABLE } from "@/lib/api-rules";
+import { UNREACHABLE, type Answer } from "@/lib/api-rules";
 import { isDatedNoteDone } from "@/lib/book-rules";
 import { calendarView, dayName, dollars, firstNameOf, localTime, monthsOf, phoneZone, placeOf, rowsInOrder, timeOnly } from "@/lib/home-rules";
 import { Button } from "@/ui/pieces";
@@ -77,6 +77,7 @@ export function Calendar({
   nextId,
   onDay,
   onChanged,
+  refused,
 }: {
   calls: AppCall[];
   asks: AppAsk[];
@@ -93,6 +94,8 @@ export function Calendar({
   onDay: (day: string | null) => void;
   /** A note was removed, or could not be: the home screen reads the server again. */
   onChanged: () => void;
+  /** The home page's own handler for a refusal that says "this person may not be here" (use-home.ts): it empties the page at once. True when the answer was one. */
+  refused: (answer: Answer<unknown>) => boolean;
 }) {
   const colors = useColors();
   const [chosen, setChosen] = useState<string | null>(null);
@@ -115,8 +118,10 @@ export function Calendar({
     setRemoving(true);
     setNoteSaid(null);
     const answer = await ask<AppDatedNoteDone>(`/api/app/contacts/${note.key}/dated-note-remove`, { body: { id: note.id } });
-    setNoteSaid(answer.ok && isDatedNoteDone(answer.data) ? answer.data.said : answer.ok ? UNREACHABLE : answer.message);
     setRemoving(false);
+    // The sign-in ran out, say: the page, with the open note, is taken off the screen at once, whatever becomes of the next reading.
+    if (refused(answer)) return;
+    setNoteSaid(answer.ok && isDatedNoteDone(answer.data) ? answer.data.said : answer.ok ? UNREACHABLE : answer.message);
     onChanged();
   }
   /** A note, folded: only whom it is about. A tap shows its text. */

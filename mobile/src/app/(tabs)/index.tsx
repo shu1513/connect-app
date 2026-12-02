@@ -107,6 +107,7 @@ export default function HomePlace() {
             onDay={(next) => (next === day ? void reload() : setDay(next))}
             // "Remove" on a note was answered: what the calendar holds is read again.
             onChanged={() => void reload()}
+            refused={refused}
           />
         </Card>
       ) : null}

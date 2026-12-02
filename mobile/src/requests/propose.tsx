@@ -10,6 +10,11 @@ import { WhenField } from "@/ui/when";
  * sets them, in her calendar's time zone, which the field's label names: nothing is converted on
  * the phone, and the time zone the label named goes back with the press.
  *
+ * Each screen draws this with her calendar's time zone as its `key`: if that time zone changes
+ * while the form is open (the screens read the server again by themselves), the form starts
+ * again, empty and folded. A time she chose under the old zone's name is never sent under the new
+ * one: a proposal ends the person's request, and that cannot be undone.
+ *
  * The app decides nothing: a time that touches a call of hers, one that is too soon, the very
  * time that was asked for, are all refused by the server, in its own sentence.
  */

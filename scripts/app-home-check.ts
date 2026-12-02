@@ -857,7 +857,7 @@ async function main() {
       const first = await results(withSam.id, nora.jar);
       check(
         "the call's results in the app have the small form beside the notepad, in the website's words, and no note yet",
-        first.body?.note !== null && JSON.stringify(first.body?.datedNotes) === JSON.stringify({ title: DATED_NOTE_WORDS.title, hint: DATED_NOTE_WORDS.hint, day: DATED_NOTE_WORDS.day, text: DATED_NOTE_WORDS.text(sam.name), add: DATED_NOTE_WORDS.add, remove: DATED_NOTE_WORDS.remove, max: 300, list: [] }),
+        first.body?.note !== null && JSON.stringify(first.body?.datedNotes) === JSON.stringify({ title: DATED_NOTE_WORDS.title, hint: DATED_NOTE_WORDS.hint, day: DATED_NOTE_WORDS.day, text: DATED_NOTE_WORDS.text(sam.name), add: DATED_NOTE_WORDS.add, remove: DATED_NOTE_WORDS.remove, list: [] }),
         JSON.stringify(first.body?.datedNotes),
       );
       const wrote = await asApp(`${viaCall}/dated-note`, { body: { day: D, text: words.app }, jar: nora.jar });
@@ -953,16 +953,18 @@ async function main() {
       // Across a block she may keep no note about him: nothing is written, nothing is shown, nothing can be removed; and all is back afterwards.
       await db.insert(schema.blocks).values({ blockerId: sam.id, blockedId: nora.id });
       const blockedSays = await websiteSays(D, "across a block");
-      const [blockedWrite, blockedRemove, blockedHome, blockedResults] = await Promise.all([
+      const [blockedWrite, blockedOnList, blockedRemove, blockedHome, blockedResults] = await Promise.all([
         asApp(`${viaCall}/dated-note`, { body: { day: D, text: "across a block" }, jar: nora.jar }),
+        // From "People you have talked to", left open: he is no longer on her list, so that address answers as it does for her notepad about him.
+        asApp(`/api/app/contacts/${samThere?.key}/dated-note`, { body: { day: D, text: "across a block" }, jar: nora.jar }),
         asApp(`/api/app/contacts/${samThere?.key}/dated-note-remove`, { body: { id: noteId }, jar: nora.jar }),
         home(nora.jar, D),
         results(withSam.id, nora.jar),
       ]);
       check(
-        'across a block: writing is refused in the website\'s sentence, the notes are not sent, and "Remove" from a screen left open says the note is no longer there; nothing was deleted',
-        blockedSays.endsWith(" Nothing was saved.") && sentence(blockedWrite) === blockedSays && sentence(blockedRemove) === "That note is no longer there." && blockedHome.body?.calendar.notes.length === 0 && blockedResults.body?.datedNotes === null && all.every((one) => !blockedHome.reply.text.includes(one)) && (await stored(nora.id)).length === 2,
-        `${sentence(blockedWrite)} / ${sentence(blockedRemove)} / ${blockedHome.body?.calendar.notes.length}`,
+        'across a block: writing from the call\'s screen is refused in the website\'s sentence, and from the list of people, where he no longer is, with "not found" (as her notepad there); the notes are not sent, and "Remove" from a screen left open says the note is no longer there; nothing was written or deleted',
+        blockedSays.endsWith(" Nothing was saved.") && sentence(blockedWrite) === blockedSays && refusal(blockedOnList) === "not_found" && sentence(blockedRemove) === "That note is no longer there." && blockedHome.body?.calendar.notes.length === 0 && blockedResults.body?.datedNotes === null && all.every((one) => !blockedHome.reply.text.includes(one)) && (await stored(nora.id)).length === 2,
+        `${sentence(blockedWrite)} / ${refusal(blockedOnList)} / ${sentence(blockedRemove)} / ${blockedHome.body?.calendar.notes.length}`,
       );
       await db.delete(schema.blocks).where(and(eq(schema.blocks.blockerId, sam.id), eq(schema.blocks.blockedId, nora.id)));
       check("with the block gone they are back", (await home(nora.jar, D)).body?.calendar.notes.length === 2);

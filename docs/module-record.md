@@ -9727,7 +9727,7 @@ function the website's form calls.
   (`src/lib/people/note-rules.ts`), read by the website and by the app's door, so the two cannot
   come to say it differently. No word changed.
 - *What the two screens are sent.* `datedNotes` beside `note` in the answer of a call's results
-  and of each person on the list: the form's words, the longest a note may be, and her notes
+  and of each person on the list: the form's words, and her notes
   about that person that are not yet past (each with its day written out by the server). Null
   wherever the notepad is null, so never for a customer.
 - *The calendar.* The home answer's calendar has `notes`: her notes of the days around the day
@@ -9872,3 +9872,57 @@ plan 45's (the calendar screen uses it too), so it is left for a fix of its own.
 run. The requests in the walk were written into the database, not sent from a second phone.
 
 **Left for the founder.** Nothing to press. No migration.
+
+**Astra's review of the build (1 December 2026, commit 04aa59ae): "ready with changes", five
+points.** Each was read against the code.
+
+*Taken:*
+
+- *1. A proposal could go out under another time zone than the one she chose her time under.*
+  The list of requests reads the server again every 15 seconds, and a request's own screen does
+  too. Had she changed her calendar's time zone elsewhere while a form was open with a time
+  chosen, the form would have kept the time and quietly named the new zone, and the server would
+  have taken it. The website's form was left as it is for this case in part 4, because there the
+  page only changes when she reloads it. On the phone it changes by itself, and a proposal cannot
+  be undone. Each screen now draws the form with the time zone as its `key`: when the zone
+  changes, the form starts again, empty and folded (one word on each screen).
+- *3. "Remove" on a note, answered with "you are not signed in", left the open note on the
+  screen* until the next reading of the home page, and for longer if that reading did not get
+  through. The home page has its own handler for such a refusal, "whichever request of the page
+  met it" (`use-home.ts`); the suggestions' steps already hand their answers to it. The
+  calendar's "Remove" now does too, so the page is emptied at once.
+- *5. A long text pasted into the note form was cut to 300 characters without a word,* because
+  the field had a limit. The plan says the server refuses a note that is too long and the app
+  shows its sentence. The limit is gone from the field: the whole text is sent, the server
+  refuses it ("A note with a date can be at most 300 characters. Nothing was saved."), and the
+  text stays in the form to be shortened. Nothing read `max` any more, so it is out of the
+  answer too.
+- *From 4: the check tried the block only through the call's screen.* It now also writes from
+  the list's address and expects what that address answers.
+
+*Not taken, with the reason:*
+
+- *2. Run the customer's name on the calendar's notes and kept times through the rule that
+  hides a name that is an email address.* The home answer has sent a customer's name as they
+  typed it since part 04: on a call's block and row, and on a request. A note or a kept time
+  names the same person on the same calendar, and the website's calendar shows the same name.
+  Hiding it in these two parts only would have one calendar call one person "Cory" in one place
+  and "A customer" in another, and would hide nothing the host does not read a line away. If
+  such a name should never be shown on the home page, that is one rule for the whole home
+  answer, website included, and a change of its own.
+- *4. Across a block, the list's address answers "not found" where the website's form gives the
+  rule's sentence, and the sentence should stay on the screen after the person has left the
+  list.* True, and it is how that address answers for the notepad beside it, on purpose: every
+  step there is only for someone who is on her list at that moment, so a refusal tells her
+  nothing about anyone else. It needs a block that arrives while she is typing a note about that
+  very person. She then sees "not found", and the person is gone from the list at the next
+  reading, which is what happened. Keeping a sentence on the screen for a card that is no longer
+  there would be new state on that screen for this one moment.
+
+**Checked after this round** (private database, port 3269): type check, lint, unit tests (1,618).
+From throwaway copies that accept the private database's name: `app-home-check` 160 of 160 (one
+check has a new clause), `app-results-check` 83, `app-people-check` 87, `app-sweep-check` 72 and
+`dated-notes-check` 57 (the answers of those screens lost `max`). The phone app's lint, type
+check and tests (356), and `npx expo export --platform ios --platform android`. Not walked on
+the phones again: the three fixes are a `key`, one call to the page's own handler, and a limit
+taken off a field.

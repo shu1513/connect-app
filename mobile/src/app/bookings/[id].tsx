@@ -398,7 +398,7 @@ function OneRequest({ id }: { id: string }) {
               {answer.accept !== null ? <Button label={answer.accept} busy={busy === "accept"} disabled={busy !== null} onPress={() => askBeforeAccepting(answer, watch(), () => void act("accept"))} /> : null}
               <Button label={answer.decline} kind="plain" busy={busy === "decline"} disabled={busy !== null} onPress={() => void act("decline")} />
               {/* Another time for this person: their request ends at once, and the new time is kept for them (plans/69-home-page-in-order.md, decision 4). */}
-              {answer.propose ? <Propose propose={answer.propose} busy={busy === "propose"} disabled={busy !== null} onSend={(sent) => void act("propose", sent)} /> : null}
+              {answer.propose ? <Propose key={answer.propose.zone} propose={answer.propose} busy={busy === "propose"} disabled={busy !== null} onSend={(sent) => void act("propose", sent)} /> : null}
             </>
           ) : answer?.elsewhere ? (
             <>

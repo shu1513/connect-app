@@ -110,7 +110,7 @@ export function isNoteSaved(data: unknown): data is AppNoteSaved {
  */
 export function isDatedNotes(value: unknown): value is AppDatedNotes {
   if (!isThing(value) || ![value.title, value.hint, value.day, value.text, value.add, value.remove].every((words) => isText(words) && words !== "")) return false;
-  if (typeof value.max !== "number" || !(value.max > 0) || !Array.isArray(value.list)) return false;
+  if (!Array.isArray(value.list)) return false;
   return value.list.every((note) => isThing(note) && isId(note.id) && isText(note.day) && isText(note.dayWords) && note.dayWords !== "" && isText(note.text));
 }
 

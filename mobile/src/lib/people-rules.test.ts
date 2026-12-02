@@ -2,7 +2,7 @@ import type { AppContact, AppContacts, AppFollowedHost, AppFollowing } from "../
 import { choicesBody, hourWords, isContacts, isFollowing, seeAllWords } from "./people-rules";
 
 const note = { title: "About Ben", hint: "Your private notes. Only you can see them.", text: "Likes mornings.", max: 5000, save: "Save", notSaved: "Nothing was saved. What you typed is still in the box." };
-const datedNotes = { title: "Notes with a date", hint: "A note shows on your calendar on its day. Only you can see it.", day: "Day", text: "Note about Ben for that day", add: "Add note", remove: "Remove", max: 300, list: [{ id: "0b9c5a52-5a0e-4c0e-9d5e-3f1d2c4b6a71", day: "2026-12-12", dayWords: "Sat, Dec 12, 2026", text: "Exam today." }] };
+const datedNotes = { title: "Notes with a date", hint: "A note shows on your calendar on its day. Only you can see it.", day: "Day", text: "Note about Ben for that day", add: "Add note", remove: "Remove", list: [{ id: "0b9c5a52-5a0e-4c0e-9d5e-3f1d2c4b6a71", day: "2026-12-12", dayWords: "Sat, Dec 12, 2026", text: "Exam today." }] };
 const person = (over: Partial<AppContact> = {}): AppContact => ({
   key: "mark-of-maya-and-ben",
   name: "Ben",

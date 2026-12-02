@@ -58,7 +58,8 @@ export function DatedNotes({ path, notes, onSettled }: { path: string; notes: Ap
         </View>
       ))}
       <WhenField label={notes.day} kind="day" value={day} onChange={setDay} disabled={busy !== null} />
-      <Field label={notes.text} value={text} onChangeText={setText} editable={busy === null} maxLength={notes.max} />
+      {/* No limit is set on the field: a note that is too long is refused by the server, whole, and stays here to be shortened. */}
+      <Field label={notes.text} value={text} onChangeText={setText} editable={busy === null} />
       {said ? said.good ? <Words soft>{said.words}</Words> : <Notice>{said.words}</Notice> : null}
       <Button label={notes.add} kind="plain" busy={busy === "add"} disabled={busy !== null} onPress={() => void step("add", "dated-note", { day, text })} />
     </Card>

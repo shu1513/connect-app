@@ -7,11 +7,14 @@
 import "server-only";
 import { NoteError } from "@/lib/people/contacts";
 import { removeDatedNote, writeDatedNote } from "@/lib/people/dated-notes";
-import { DATED_NOTE, DATED_NOTE_WORDS, dayWords } from "@/lib/people/note-rules";
+import { DATED_NOTE_WORDS, dayWords } from "@/lib/people/note-rules";
 import { answer, refuse } from "./gate";
 import type { AppDatedNoteDone, AppDatedNotes } from "./types";
 
-/** The small form beside the notepad about one person: its words, and her notes about them that are not yet past. */
+/**
+ * The small form beside the notepad about one person: its words, and her notes about them that are not yet past.
+ * (How long a note may be is not sent: the app sets no limit of its own, and a note that is too long is refused here.)
+ */
 export function datedNotesPart(name: string, notes: Array<{ id: string; day: string; text: string }>): AppDatedNotes {
   return {
     title: DATED_NOTE_WORDS.title,
@@ -20,7 +23,6 @@ export function datedNotesPart(name: string, notes: Array<{ id: string; day: str
     text: DATED_NOTE_WORDS.text(name),
     add: DATED_NOTE_WORDS.add,
     remove: DATED_NOTE_WORDS.remove,
-    max: DATED_NOTE.max,
     list: notes.map((note) => ({ id: note.id, day: note.day, dayWords: dayWords(note.day), text: note.text })),
   };
 }

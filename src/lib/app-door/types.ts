@@ -317,7 +317,7 @@ export type AppKeptBlock = { id: string; name: string; startsAt: string; endsAt:
 
 /**
  * A host's notes with a date about one customer, beside her notepad about them (plans/69-home-page-in-order.md,
- * decision 3): the words of the small form, the longest a note may be, and her notes about this person that are not
+ * decision 3): the words of the small form, and her notes about this person that are not
  * yet past, the earliest day first. `dayWords` is the day written out ("Sat, Dec 12, 2026"). A note is written with
  * POST …/dated-note { day: "2026-12-12", text } and removed with POST …/dated-note-remove { id }, at the address the
  * notepad beside it is saved at. Whether a day or a text is taken is the server's to say.
@@ -329,7 +329,6 @@ export type AppDatedNotes = {
   text: string;
   add: string;
   remove: string;
-  max: number;
   list: Array<{ id: string; day: string; dayWords: string; text: string }>;
 };
 

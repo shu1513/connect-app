@@ -166,7 +166,8 @@ export default function RequestsScreen() {
                       <Button label={request.answer.decline} kind="plain" busy={answering === `${request.id} decline`} disabled={answering !== null} onPress={() => void answer(request, "decline")} />
                     </View>
                   </View>
-                  {request.answer.propose ? <Propose propose={request.answer.propose} busy={answering === `${request.id} propose`} disabled={answering !== null} onSend={(sent) => void answer(request, "propose", sent)} /> : null}
+                  {/* (A form whose time zone has changed since she chose a time starts again, empty and folded: `key`.) */}
+                  {request.answer.propose ? <Propose key={request.answer.propose.zone} propose={request.answer.propose} busy={answering === `${request.id} propose`} disabled={answering !== null} onSend={(sent) => void answer(request, "propose", sent)} /> : null}
                   {atForm && saidAt === request.id ? <Notice>{said}</Notice> : null}
                 </>
               ) : request.answer.elsewhere ? (

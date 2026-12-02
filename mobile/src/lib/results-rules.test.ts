@@ -55,7 +55,7 @@ const open = {
 };
 const follow = { handle: "maya", box: "following", words: "You follow Maya.", standing: "Following", button: "Unfollow", online: { label: "Email me when Maya is available now", small: "At most one in 20 hours." } };
 const note = { title: "About Cory", hint: "Your private notes. Only you can see them.", text: null, max: 4000, save: "Save", notSaved: "Nothing was saved." };
-const datedNotes = { title: "Notes with a date", hint: "A note shows on your calendar on its day. Only you can see it.", day: "Day", text: "Note about Cory for that day", add: "Add note", remove: "Remove", max: 300, list: [] };
+const datedNotes = { title: "Notes with a date", hint: "A note shows on your calendar on its day. Only you can see it.", day: "Day", text: "Note about Cory for that day", add: "Add note", remove: "Remove", list: [] };
 const cancelled = { ...results, afterEnd: null, report: { label: "Report Maya" }, block: { label: "Block Maya", sure: "Maya can no longer ask you for calls.", yes: "Block", no: "Not now" }, cancelled: ["This call was cancelled by the host on ", { time: "2026-11-20T16:00:00.000Z" }, "."] };
 
 describe("the results of a call", () => {
