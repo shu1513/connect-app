@@ -7,8 +7,9 @@ the plans and the test database. The founder answered its three open decisions t
 the answers stand first and the plan is brought up to date with them. No database change. It
 changes small things in plan 04 (one fault in how open times are laid out), plans 43 and 69 (the
 home page's calendar), plan 70 (the open-times calendar) and plan 45 (the same screens in the
-phone apps). It adds two points to `docs/for-the-lawyer.md` (section 40). Astra checked it once
-the same day; what was taken and what was not is at the end.
+phone apps). It adds three questions to `docs/for-the-lawyer.md` (section 40) and one point to
+its section 7. Astra checked it twice the same day, and a fresh review stood in for CodeRabbit
+on pull request 197; what was taken and what was not is at the end.
 
 ## For the founder: what this is
 
@@ -182,9 +183,10 @@ Search screen before anything is typed. Which hosts and how many was left to the
   computer the top bar does not change.
 - K. On a phone, a visitor's top bar is one line: "Connect", "Sign in", "Create an account".
   "Find a host" is left out there, because "Connect" leads to the front page, which is the
-  search.
-- L. "Charged $0.00" becomes "Not charged". "Refunded in full" is said only when the card was
-  really charged something and all of it was given back. Everything else the line says (time
+  search. The front page draws a top bar of its own (it has no "Find a host" today); it must
+  fit one line too, now that "Sign up" becomes the longer "Create an account".
+- L. "Charged $0.00" becomes "Refunded in full" when the card was really charged something and
+  all of it was given back, and "Not charged" otherwise. Everything else the line says (time
   paid from a membership, money that is only held) stays as it is. (The phrase is a question in
   the lawyer's file, section 40.)
 - M. The support address becomes a link that opens the email app on "Your account", in the two
@@ -210,9 +212,14 @@ Search screen before anything is typed. Which hosts and how many was left to the
   time, because a change can take time away from members and goes through its own careful step.
 - R. Adding for several days is all or nothing: if Wednesday overlaps hours Mia already has,
   nothing is saved and the sentence names Wednesday.
-- S. The link and the page for weekly hours are called "Hours and time off" everywhere. "Your
-  calendar" then means one thing only: the calendar of calls on the home page. The shortcut
-  "Settings" on the home page becomes "Hosting settings".
+- S. The link and the page for weekly hours are called "Hours and time off": the page's title,
+  every link and button that leads to it, and the two sentences that send a host to it by name
+  ("You can make it on your calendar page." and "Please look at your calendar again."). As a
+  name, "Your calendar" then means one thing only: the calendar of calls on the home page.
+  Sentences that only use the everyday word stay ("Set up your calendar: your time zone…" in
+  the checklist, "your calendar's time zone", "Your calendar settings were saved."); only the
+  checklist's link word changes. The shortcut "Settings" on the home page becomes "Hosting
+  settings".
 - T. The Hosting page gets one row of links at its top that jump to its sections. It is not
   split into several pages.
 - U. The date of the last call is written beside every name in "Keep a time for one person", in
@@ -223,8 +230,10 @@ the builder's.
 
 - V. The three points in view. For an ordinary paid request: "This is a request, not a
   reservation", "Nothing is held or charged now", and the cancelling rule ("You can cancel for
-  free until…"). For a free call there is no point about money, so "You will have an answer
-  by…" takes the third place. For a paid time the host keeps for the person: "Your call is
+  free until…"). For a free call there is no point about money, so the three are "This is a
+  request, not a reservation", "You will have an answer by…" and "You can cancel for free any
+  time before the call starts". The points in view always stand in the order the full list
+  has. For a paid time the host keeps for the person: "Your call is
   booked as soon as your card is saved", "Nothing is held or charged now", and the cancelling
   rule. A free kept time has only three points to begin with (it is kept for you, it is booked
   when you press the button, you can cancel for free): all three are shown. A customer who is
@@ -235,19 +244,21 @@ the builder's.
   the website they are on the page from the start and only folded. Nobody is made to open them
   before pressing the button. The consent paragraph with its tick stays in full and in view. No
   word changes, so the version number kept with each tick does not change either.
-- X. The page on which a member books with their membership time is not folded. That call is
-  booked at once, and the first booking of a month takes the month's money at that moment, so
-  its points stay in view.
+- X. The page on which a member books with their membership time is not folded. The first
+  booking of a month takes the month's money at the moment the button is pressed, so its points
+  stay in view. (A kept time is booked at once too, but nothing is taken from the card at that
+  moment; it is folded.)
 
 **A few hosts to look at (Part 7).** That hosts are shown is the founder's; which ones and how
 many is the builder's choice.
 
-- Y. **Up to six hosts.** Six is two rows of three on a computer and a short scroll on a phone:
+- Y. **Up to six hosts.** Six is three rows of two on a computer and a short scroll on a phone:
   enough to show that real people are here, few enough that a small number of hosts does not
   look like an empty shop. **Which six:** only a host the search can find today. That is the
   search's own rule, used as it is: the page is approved and not hidden, and the account is
   neither paused nor closed. On top of it, the host has weekly hours that are open to
-  everyone (hours for members only do not count). That keeps out hosts who have set nothing
+  everyone (hours for members only do not count), and a host who charges has getting paid set
+  up (without it her page says she takes no calls). That keeps out hosts who have set nothing
   up. It is not a promise that every host shown has a free time this week: she may be away or
   fully booked, and her page then says so. Hosts who are available right now come first,
   because that is the one moment a visitor can talk at once; "available now" is asked of the
@@ -258,8 +269,10 @@ many is the builder's choice.
   nothing is shown, not even the heading.
 - Z. **Where and how.** Under the search box and its hint on the visitor's front page, and on
   the app's Search screen while nothing is typed, under the heading "Hosts to explore". Each
-  host is the same card the search already shows (photo, proven account, name, rating, price),
-  with "Available now" on it when that is so. Nothing about the visitor is used to pick them.
+  host is a short form of the card the search shows: photo, proven account, name, rating and
+  price, with "Available now" on it when that is so. The search's card also has her languages,
+  the line of her social accounts and her whole about text; the short card leaves those three
+  out, so six of them stay a short scroll. Nothing about the visitor is used to pick them.
   In the app a signed-in person can open Search too: a host with a block in either direction is
   left out, as in the search, and so is the person's own page (that part is new; the search
   itself does find one's own page, and is not changed). In the app the cards go away at the
@@ -437,7 +450,9 @@ Fixes points 2.1, 2.3, 2.4, 2.5, 2.6, 3.4 and 3.8.
   signed-in home page in `src/app/page.tsx`, which sets its own: the hint is "Name or @handle".
   The longer label a screen reader hears stays. The visitor's front page keeps "Who would you
   like to talk to?", which fits.
-- `src/app/page.tsx` (the visitor's front page only): "Sign up" becomes "Create an account".
+- `src/app/page.tsx` (the visitor's front page only): "Sign up" becomes "Create an account",
+  and that page's own top bar is made to fit one line on a phone with the longer words
+  (choice K).
 - `src/app/following/page.tsx`: "Find a host" gets the least height.
 - `src/app/account/page.tsx` with `src/lib/account/account-words.ts`: the support address is a
   link (choice M), written the way `src/app/paused/page.tsx` already writes it.
@@ -445,6 +460,7 @@ Fixes points 2.1, 2.3, 2.4, 2.5, 2.6, 3.4 and 3.8.
 **What the check covers**
 
 - `scripts/phone-size-check.ts`, extended, at 375 pixels: the top bar is one line for a visitor
+  (on the front page, which draws its own bar, and on a host's page, which has the shared one)
   and for a signed-in person; "Menu" opens and every link in it works; "Past calls" is no wider
   than the screen and each card has its "Details" link; "Details", "Rate" and "Find a host" are
   at least 44 pixels tall; the search hint is not cut; on a host's page the price and "See open
@@ -548,7 +564,9 @@ Fixes points 4.1, 4.2 and 4.4.
   `src/app/host/page.tsx`, `src/app/host/calendar/page.tsx`,
   `src/app/host/calendar/cut/page.tsx`, the one shortcut line in
   `src/app/page.tsx`, `mobile/src/app/hosting/index.tsx` and
-  `mobile/src/app/hosting/calendar.tsx`: the names of choice S.
+  `mobile/src/app/hosting/calendar.tsx`: the names of choice S. In `calendar-words.ts` that is
+  the title, the "back" link of the step for a cut, and the two sentences that name the page;
+  in `hosting-words.ts` only the checklist's link word, not its sentence.
 - `src/app/host/page.tsx`: the row of jump links (choice T), and a name each section can be
   jumped to where it has none yet. Website only: in the apps, Hosting is already a short screen
   of buttons that each open a screen of their own, so there is nothing to jump over.
@@ -659,8 +677,9 @@ Fixes points 3.7 and 5.7, as the founder decided (answer 3). The search bar stay
 
 - `src/lib/profiles/search.ts`: one new reader, "the hosts to explore", next to the search. The
   search's rule for who can be found is taken out into one piece that both use, so the two can
-  never differ. The new reader adds "has weekly hours open to everyone" and "not the person's
-  own page", all before anything is ordered or cut to six. It then puts the hosts who are
+  never differ. The new reader adds "has weekly hours open to everyone", "charges nothing, or
+  has getting paid set up" (the rule `canTakePaid` in `src/lib/booking/bookings.ts` goes by)
+  and "not the person's own page", all before anything is ordered or cut to six. It then puts the hosts who are
   available now first and fills the rest by the daily draw (choice Y). "Available now" is
   asked the cheap way the Following page already uses (`followedHosts` in
   `src/lib/follows/follows.ts`): one read of who has "Available now" switched on at this
@@ -669,9 +688,12 @@ Fixes points 3.7 and 5.7, as the founder decided (answer 3). The search bar stay
   the search returns about a host, plus whether she is available now. The number six stands
   beside the search's other numbers in `src/lib/profiles/search-rules.ts`.
 - `src/components/host-card.tsx` (new): the card `src/app/search/page.tsx` draws today, moved
-  out so the search page and the front page draw the same one.
-- `src/app/page.tsx` (the visitor's front page): the heading and the cards under the search
-  box and its hint (choice Z).
+  out so the search page and the front page draw the same one. It has one switch, "short",
+  which leaves out the languages, the line of social accounts and the about text (choice Z).
+  The search page draws the full card, exactly as today.
+- `src/app/page.tsx` (the visitor's front page): the heading and the short cards under the
+  search box and its hint, two across on a computer and one under the other on a phone
+  (choice Z).
 - `src/lib/app-door/host-page.ts` (`searchFor`), `src/app/api/app/search/route.ts` and
   `src/lib/app-door/types.ts`: when nothing is typed, the answer carries the short list, as a
   new part of its own. What a typed search answers, and the card of a found host, stay exactly
@@ -687,7 +709,7 @@ Fixes points 3.7 and 5.7, as the founder decided (answer 3). The search bar stay
 
 - `scripts/look-around-check.ts` (new, small): a host whose page is hidden, waiting, declined
   or suspended, or whose account is paused or closed, or who has no weekly hours, or only
-  hours for members, is never in the list; a host who is paused drops out of it at once; a
+  hours for members, or who charges and has not set up getting paid, is never in the list; a host who is paused drops out of it at once; a
   host who is available now stands before one who is not; never more than six; with no host
   that fits, the front page has no heading and no empty box; a signed-in person in the app is
   not shown their own page or a host with a block either way.
@@ -804,7 +826,8 @@ phone opened from a real link. And only a lawyer can say whether folded points c
 4. **The order of the hosts a visitor sees, and the lawyer.** Section 7 of the lawyer's file
    asks how the terms must describe the order of search results and suggestions. The list of
    Part 7 is a third place where hosts stand in an order ("available now first, the rest by a
-   daily draw"). Part 7's pull request adds that one line to section 7.
+   daily draw"). The question is in section 7 of that file now, marked as planned and not
+   built. Part 7 is built as planned unless the lawyer says otherwise.
 
 ## Astra's review, round 1 (1 December 2026)
 
@@ -882,3 +905,33 @@ each is a correction of a few lines, and none adds a new thing to build except p
    already asks it: one read for everyone, the full rule only for the few who are switched on.
 7. **Taken.** Part 2 no longer says the app's build proves the shared folder's imports; it
    points to the look by eye that "How it is checked" already asks for.
+
+## Review in CodeRabbit's place (pull request 197)
+
+CodeRabbit was rate-limited on pull request 197, so a fresh review by Fable 5.2 stood in for
+it. It read the plan and the lawyer's file against the code and ran nothing. It made nine
+points, all small. All nine were taken.
+
+1. **Taken.** Section 40 of the lawyer's file now says that the page for a kept time is folded
+   too, with its three points in view, and asks whether the answer differs there. Choice X
+   rests on the month's money being taken at that moment, since a kept time is booked at once
+   as well.
+2. **Taken.** Choice L says it in one sentence: "Charged $0.00" becomes "Refunded in full"
+   when something was charged and all of it given back, and "Not charged" otherwise. The
+   lawyer's file says "reads today" and no longer "as today".
+3. **Taken.** The question about the order of the hosts a visitor sees is in section 7 of the
+   lawyer's file now, marked as planned and not built, and no longer waits for Part 7's pull
+   request. That is the project's own rule for such points.
+4. **Taken.** Choice V names the three points of a free call, and says the points in view keep
+   the list's order.
+5. **Taken.** The cards of "Hosts to explore" are a short form of the search's card, without
+   the languages, the social line and the about text; two across on a computer. Six full cards
+   would not have been a short scroll.
+6. **Taken.** A host who charges and has not set up getting paid is left out of the list: her
+   page would say she takes no calls. It is one more condition in the same question.
+7. **Taken.** The front page draws its own top bar, and "Create an account" is longer than
+   "Sign up". Choice K, Part 3 and its check now name that bar too.
+8. **Taken.** Choice S says which words change: the title, the links, and the two sentences
+   that send a host to the page by name. The checklist's sentence and the everyday uses of
+   "your calendar" stay.
+9. **Taken.** The Status paragraph says "twice" and "three questions", and names this review.
