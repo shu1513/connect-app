@@ -11003,6 +11003,17 @@ its section 13, "Hosts to explore" its section 15. Rerun after: lint, typecheck 
 tests of the website, the apps' typecheck, lint, tests and `npx expo export`,
 `scripts/look-around-check.ts`, `scripts/phone-size-check.ts` and `scripts/app-hosts-check.ts`.
 
+**Review in CodeRabbit's place: taken 2, not taken 1** (CodeRabbit was rate-limited on pull
+request 206; a fresh Fable review stood in, read the code only, and found that no hidden,
+paused, unapproved, closed or blocked host can appear). *1. In `app-door/types.ts` the
+comment of `AppSearch` had ended up above the new `AppExploreHost`.* Taken: it stands over
+`AppSearch` again. *2. A comment in `look-around-check.ts` said the list ends at the line
+"Every host's ID is checked…", while the code cuts at the end of the section.* Taken: the
+comment says what the code does. *3. Optional: if reading the list fails, a visitor gets the
+error page and not the search box.* Not taken, as the review itself advised: the search needs
+the same database, and hiding the error would hide a real fault. Only comments changed. Rerun
+after: lint and typecheck of the website, and the apps' typecheck.
+
 **One check that could not be run.** "With no host that fits, the front page has no heading
 and no empty box" needs a database in which no host fits. The private test database already
 held 58 such hosts, and a check script only touches hosts it made. `look-around-check.ts` runs

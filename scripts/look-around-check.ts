@@ -42,7 +42,7 @@ async function frontPage() {
   const reply = await fetch(`${BASE}/`, { redirect: "manual" });
   const html = await reply.text();
   const from = html.indexOf("data-hosts-to-explore");
-  // The list ends where the line under it begins ("Every host's ID is checked…", which stands after the list).
+  // The list ends where its section ends.
   const list = from === -1 ? "" : html.slice(from, html.indexOf("</section>", from));
   return { status: reply.status, html, list, handles: [...list.matchAll(/data-explore-host="([^"]+)"/g)].map((found) => found[1]) };
 }

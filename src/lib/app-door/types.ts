@@ -395,7 +395,6 @@ export type AppFoundHost = {
   photoId: string | null;
 };
 
-/** The answer of GET /api/app/search?q=…. */
 /**
  * A host in "Hosts to explore" (plans/75-easier-to-use.md, part 7): the short form of a found host's card,
  * without her languages, her social accounts and her about text, plus whether she is available right now.
@@ -410,6 +409,7 @@ export type AppExploreHost = {
   availableNow: boolean;
 };
 
+/** The answer of GET /api/app/search?q=…. */
 export type AppSearch = {
   /** What was searched for, as the server read it. */
   typed: string;
