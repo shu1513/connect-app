@@ -2,7 +2,8 @@
 
 **Status:** a plan only, nothing is built. Written 1 December 2026 by the builder, from the code
 as it is on `main` after pull request 178, and from what the founder decided that day after the
-builder and Astra were asked. Astra has not checked this plan yet. It changes how plan 04's open
+builder and Astra were asked. Astra checked it once the same day (six points; what was taken
+and what was not is at the end). It changes how plan 04's open
 times are drawn on a host's page and adds to plan 45 part 05 (a host's page in the phone apps).
 No rule about which times are open changes, and nothing in the database.
 
@@ -79,8 +80,10 @@ Every point here is the founder's and is not reopened.
   month has open days. That is one rule with D: the arrow is either filled or off.
 - F. Going to another month chooses that month's first open day, so times are always in view.
 - G. The chosen day shows all its times, wrapped in rows as today. "Show more days" goes.
-- H. The week starts on Sunday or Monday by the customer's language, as the home page's calendar
-  does. Today's date has a small mark.
+- H. The week starts on the day that is usual where the customer's language is spoken (Monday
+  in most of Europe, Saturday in some countries), and on Sunday when the browser cannot say.
+  That is the home page calendar's own rule (`weekStartFrom`), used as it is. Today's date has
+  a small mark.
 - I. The length choice and "Show times" stay above the calendar as they are. Choosing another
   length loads the page again and the calendar opens on the first open day again.
 
@@ -97,14 +100,19 @@ Every point here is the founder's and is not reopened.
 
 **"Copy your link".**
 
-- L. It belongs in two places: on the hosting settings page, where her address is shown today,
-  and on the home page at the end of the "Hosting" line (Available now · Your calendar ·
-  Earnings · Settings · Copy your link), because that is the page she sees every day.
+- L. It belongs in two places, both where her address is shown today: on the hosting settings
+  page, and on the home page in the line "Your page: /h/mia_cooks" under the "Hosting"
+  shortcuts, because that is the page she sees every day.
 - M. On the settings page the address is written out in full
   ("https://…/h/mia_cooks", still a link to her page), with the button beside it. What she sees
-  is exactly what is copied.
+  is exactly what is copied. The home page's line stays short, with the button beside it.
 - N. The button says "Copy your link". After a press it says "Copied" for two seconds. If the
-  browser refuses to copy, it says "Could not copy. Select the address above and copy it."
+  browser refuses to copy, the button itself shows the full address beside it, to select and
+  copy by hand: "Could not copy. Your link: https://…/h/mia_cooks". So it works the same in
+  both places.
+- N2. The address is the site's public one: the setting `PUBLIC_APP_URL` first, and the sign-in
+  address (`BETTER_AUTH_URL`) only when that is not set. The app's "Share this page" reads only
+  the sign-in address today; it gets the same rule.
 - O. Only a host whose page is approved and not hidden gets the button. A link to a page that
   is hidden, waiting or declined would lead her followers to "Not found".
 
@@ -159,7 +167,8 @@ Each part is one pull request that can be merged on its own. None changes the da
 
 - `src/lib/home/month.ts` (new, with tests): the plain rules. Times grouped by day in a time
   zone; the first open day; the weeks of a month; the month before and after; whether a later
-  month has open days. It lies in a folder the phone app can read and imports nothing from
+  month has open days; and which day is chosen when the times change (the chosen day while it
+  still has times, otherwise the first open day). It lies in a folder the phone app can read and imports nothing from
   outside it, so part 3 uses the very same rules.
 - `src/components/slot-picker.tsx`: the calendar and the chosen day's times, in place of the
   list. What the page hands it stays the same (the times, the link, the starred times and the
@@ -170,14 +179,17 @@ Each part is one pull request that can be merged on its own. None changes the da
 
 **It must prove:**
 - Tests of the rules: a time late on Monday in Los Angeles is on Tuesday in New York; the
-  first open day and its month; eight weeks that reach into a third month; a month that begins
-  on a Sunday and one on a Monday; "next" is off on the last month; a month with no open day
-  between two that have some.
+  first open day and its month; eight weeks that reach into a third month; weeks that start on
+  Sunday, on Monday and on Saturday; "next" is off on the last month; a month with no open day
+  between two that have some; the chosen day stays while it has times and gives way to the
+  first open day when it has none.
 - A hidden browser against a scratch database, phone-sized and wide: the calendar opens on the
   first open day with its times; a grey day does nothing; the arrows move and stop where they
   should; the filled arrow is there only when a later month has times; a time leads to the
   booking page with the right start and length; a member sees the star on member-only times
-  only; hosts with 2, 4 and 8 weeks; a host with no times shows the sentence and no calendar;
+  only; a member on the page of a host who has hidden it taps a starred time and reaches the
+  member's booking page (`as=member`, the chosen length, the exact start), not an ordinary
+  paid request; hosts with 2, 4 and 8 weeks; a host with no times shows the sentence and no calendar;
   the browser set to another time zone moves the days.
 - The same walk with the keyboard alone, and once listened to with the Mac's screen reader.
 - The times are drawn only in the browser, so no check script reads them off the page. The
@@ -185,18 +197,23 @@ Each part is one pull request that can be merged on its own. None changes the da
 
 ### Part 2: "Copy your link" on the website
 
-- `src/lib/profiles/host-page.ts`: one small function for a host page's full address. The app's
-  "Share this page" (`src/lib/app-door/host-page.ts`) takes its address from it too, so the
-  website and the apps can never hand out two different addresses.
-- `src/components/copy-link.tsx` (new): the button with "Copied".
+- `src/lib/profiles/host-page.ts`: one small function for a host page's full address, by the
+  rule of choice N2, with a test (public and sign-in address set to two different sites: the
+  public one is used). The app's "Share this page" (`src/lib/app-door/host-page.ts`) takes its
+  address from it too, so the website and the apps can never hand out two different addresses.
+- `src/components/copy-link.tsx` (new): the button with "Copied", and the full address shown
+  when copying fails.
 - `src/app/host/page.tsx` (near line 328): the full address and the button.
-- `src/app/page.tsx`: the button at the end of the "Hosting" line.
+- `src/app/page.tsx`: the button beside "Your page: /h/…" under the "Hosting" shortcuts.
+- `scripts/journey-check.ts`: it expects the exact words "Your page is public: /h/<handle>"
+  on the settings page today. It now expects the full address, and that it links to her page.
 - `docs/module-record.md`: one line.
 
 **It must prove** (hidden browser): after a press the clipboard holds the full address, and
-that address opens Mia's page for someone who is not signed in; the button is on both pages for
-an approved host; it is absent for a host who is hidden, waiting, declined or suspended, and for
-someone who is not a host; the line "Your Connect address: /h/mia_cooks" is unchanged.
+that address opens Mia's page for someone who is not signed in; with copying refused, the full
+address is shown beside the button on both pages; the button is on both pages for an approved
+host; it is absent for a host who is hidden, waiting, declined or suspended, and for someone
+who is not a host; the line "Your Connect address: /h/mia_cooks" is unchanged.
 
 ### Part 3: the phone apps
 
@@ -204,7 +221,11 @@ Needs parts 1 and 2. No new address on the server.
 
 - `mobile/src/hosts/open-times.tsx` (new): the calendar with the chosen day's times, on the
   rules of part 1. Used in both places of `mobile/src/app/h/[handle].tsx` (ordinary times and
-  member times). On her own page the times are shown to read, as today.
+  member times). On her own page the times are shown to read, as today. This screen reads the
+  times again every minute and whenever the app comes back to the front. The chosen day and
+  month must not jump then: the chosen day stays while it still has times, and gives way to
+  the first open day only when it has none (the rule of part 1). The same holds when Cory
+  chooses another length.
 - `mobile/src/hosts/slots.tsx` stays for the invitation's short list
   (`mobile/src/app/memberships/[id].tsx`).
 - "Share your link": the server adds the full address to what the Hosting screen and the home
@@ -217,7 +238,8 @@ Needs parts 1 and 2. No new address on the server.
 **It must prove:** the app's type check, lint and tests; `scripts/app-hosts-check.ts` and
 `scripts/app-hosting-check.ts`, extended for the new address; `npx expo export` (the app now
 reads `src/lib/home/month.ts`); a walk on the Android test phone and the iPhone simulator, as a
-visitor, a customer, a member and a host, once with each phone's screen reader on.
+visitor, a customer, a member and a host, once with each phone's screen reader on. In the walk
+a day in the second month is chosen and the screen left open for two minutes: the day stays.
 
 ## How it is checked
 
@@ -231,7 +253,8 @@ use. That is for the browser try, the walk, and you.
 
 ## Not built now
 
-- Remembering the chosen day when the length is changed.
+- On the website, remembering the chosen day when the length is changed (the page loads again
+  there; the apps keep the day, part 3).
 - Arrow keys inside the calendar; a "today" button; a week view.
 - A star or a count of times on a day in the calendar.
 - "Tell me when a time opens" for a host with no times (left out in plan 30 already).
@@ -247,3 +270,35 @@ Nothing here is for the lawyer: no new information is kept and no rule changes.
 None that stop the build. Two choices the founder may want to look at first: the button on the
 home page as well as in settings (choice L), and "Share your link" in the apps in place of
 "Copy your link" (choice R).
+
+## Astra's check of the plan (1 December 2026): six points
+
+The builder read the code behind each point before deciding.
+
+**Taken:**
+
+- *1. A member's starred time must still lead to the member's booking.* A hidden page opens
+  for its members, and the old check would pass with the star drawn on a link to an ordinary
+  paid request. One clause in part 1's walk.
+- *2. The copied address could be one followers cannot open.* True: the app's share address
+  reads only the sign-in setting and falls back to "localhost". The public setting comes first
+  now, with one test (choice N2, part 2).
+- *3. `journey-check` expects "Your page is public: /h/<handle>".* True, and part 2 changes
+  that line. The script is changed in the same pull request.
+- *4. "Select the address above" does not work on the home page,* which shows only the short
+  "/h/<handle>". The button now shows the full address itself when copying fails. Reading
+  this, the builder also found that the home page already has a "Your page:" line; the button
+  goes beside it, not at the end of the shortcuts (choices L to N).
+- *5. The phone screen reads the times again every minute.* A calendar that chose its day anew
+  each time would jump back. The chosen day stays while it has times (parts 1 and 3).
+- *6. The week can also start on Saturday.* Choice H said "Sunday or Monday", which is not the
+  existing rule. Reworded; the rule is used as it is.
+
+**Not taken, with the reason:**
+
+- *From 1: also prove that a signed-out visitor gets "not found" on the hidden page.* This plan
+  does not touch who may open a page, and the membership checks prove it already.
+- *From 5: put the day back to the first open one when the length changes in the app.* Keeping
+  the day when it still has times is kinder to the customer and is less code. The website
+  loads the page again there, so it starts over; that difference is named under "Not built".
+
