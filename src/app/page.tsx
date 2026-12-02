@@ -125,7 +125,8 @@ export default async function HomePage(props: PageProps<"/">) {
   const plainLink = "inline-flex min-h-11 items-center underline underline-offset-2";
 
   return (
-    <SitePage className="mx-auto w-full max-w-2xl px-4 py-10 sm:px-6 sm:py-12">
+    // Up to 896 pixels wide on a computer (plans/75-easier-to-use.md, choice N): seven days of the calendar side by side need the room.
+    <SitePage className="mx-auto w-full max-w-4xl px-4 py-10 sm:px-6 sm:py-12">
       {/*
         Who is available, which room is open, a call that has become urgent and a follow that comes by itself after
         a call all appear without a reload: the page asks the server again every minute while it is in front.

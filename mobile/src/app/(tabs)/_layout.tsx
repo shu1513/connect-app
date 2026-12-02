@@ -26,9 +26,10 @@ import { useColors } from "@/ui/theme";
  * and "Delete my account" then show without the app being closed first. When "Messages" is taken
  * away while the app is open, the home screen says so once.
  *
- * At the phone's largest text sizes an Android phone shows the icons without the names under them,
- * which would be cut ("Mess…"); a screen reader still says each name. (An iPhone does not enlarge
- * these names.)
+ * An Android phone shows the names under all the icons, not only under the one that is open
+ * (plans/75-easier-to-use.md, part 4), as an iPhone always does. At the phone's largest text sizes
+ * it shows the icons without the names, which would be cut ("Mess…"); a screen reader still says
+ * each name. (An iPhone does not enlarge these names.)
  */
 /** Said on the home screen when the "Messages" place is taken away while the app is open. */
 const MESSAGES_OFF = "Messages are not available in the app right now.";
@@ -78,7 +79,7 @@ export default function Places() {
   }, [on]);
 
   return (
-    <NativeTabs labelVisibilityMode={fontScale > LARGE_TEXT ? "unlabeled" : undefined} backgroundColor={colors.surface} indicatorColor={colors.notice} iconColor={{ default: colors.soft, selected: colors.accent }} labelStyle={{ default: { color: colors.soft }, selected: { color: colors.accent } }}>
+    <NativeTabs labelVisibilityMode={fontScale > LARGE_TEXT ? "unlabeled" : "labeled"} backgroundColor={colors.surface} indicatorColor={colors.notice} iconColor={{ default: colors.soft, selected: colors.accent }} labelStyle={{ default: { color: colors.soft }, selected: { color: colors.accent } }}>
       <NativeTabs.Trigger name="index">
         <NativeTabs.Trigger.Label>Home</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon src={<NativeTabs.Trigger.VectorIcon family={Ionicons} name="home-outline" />} />

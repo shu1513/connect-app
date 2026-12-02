@@ -1,5 +1,5 @@
 import { router } from "expo-router";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Pressable, StyleSheet, Text, View, type DimensionValue } from "react-native";
 import type { AppAsk, AppCall, AppDatedNoteDone, AppDayNote, AppKeptBlock, AppOwnAsk } from "../../../src/lib/app-door/types";
 import { CALENDAR, dayToMoveTo } from "../../../src/lib/home/calendar";
@@ -38,8 +38,9 @@ const clock = (iso: string) => new Date(iso).toLocaleTimeString(undefined, { hou
  * "Your calendar" on the home page (plans/43, and plans/45-phone-apps/04-the-home-page.md,
  * decision 3): three days across, the hours down, and a block for every call at its time, laid out
  * by the website's own rules in the phone's own time zone. The calls this person hosts, the calls
- * they booked and the calls that are over each have their look, named in words underneath. Tapping
- * a call shows its row, which leads to the call's own page ("Open"), or to its results once it is over. A time people have asked her for is a dashed block with how many asked,
+ * they booked and the calls that are over each have their look, named in words underneath, each only
+ * while a call of that kind is in view. Tapping
+ * a call shows its row and brings it into view (`onShow`); the row leads to the call's own page ("Open"), or to its results once it is over. A time people have asked her for is a dashed block with how many asked,
  * never who. A line says what the calls she hosted in these days earned together; a red line marks
  * "now" in today's column.
  *
@@ -54,6 +55,10 @@ const clock = (iso: string) => new Date(iso).toLocaleTimeString(undefined, { hou
  * and "Remove", appear right under that row when she taps one. The list view has them under the day's heading. A time
  * she is keeping for one person, a proposed one included (choice H), is a dotted block, "Kept:
  * Ben", which leads to her calendar screen, where she can remove it.
+ *
+ * When the days in view hold nothing of all this (no call, no request either way, no kept time, no
+ * note), the hours are not drawn: the arrows, "Today" and one line, "No calls in these days."
+ * (plans/75-easier-to-use.md, choice O).
  *
  * `day` is the day the server's answer is for, and the calendar shows those days and no others:
  * the calls it has are the calls around that day. While other days have been asked for and have
@@ -77,6 +82,7 @@ export function Calendar({
   nextId,
   onDay,
   onChanged,
+  onShow,
   refused,
 }: {
   calls: AppCall[];
@@ -94,6 +100,8 @@ export function Calendar({
   onDay: (day: string | null) => void;
   /** A note was removed, or could not be: the home screen reads the server again. */
   onChanged: () => void;
+  /** A tap opened a row under the hours: how far down it begins, counted from the top of what holds the calendar (the card). The home screen brings the page there. */
+  onShow: (y: number) => void;
   /** The home page's own handler for a refusal that says "this person may not be here" (use-home.ts): it empties the page at once. True when the answer was one. */
   refused: (answer: Answer<unknown>) => boolean;
 }) {
@@ -104,12 +112,21 @@ export function Calendar({
   const [removing, setRemoving] = useState(false);
   const [noteSaid, setNoteSaid] = useState<string | null>(null);
   const zone = phoneZone();
-  const { days, today, hours, pieces, notesInView, inView, firstDayOf, ownInView, firstDayOfOwn, ownElsewhere, nowMinute, total } = calendarView({ calls, asks, own, notes, kept, day, serverNow, zone });
+  const { days, today, hours, pieces, notesInView, empty, inView, firstDayOf, ownInView, firstDayOfOwn, ownElsewhere, nowMinute, total } = calendarView({ calls, asks, own, notes, kept, day, serverNow, zone });
   const shown = day ?? today;
   const height = (hours.to - hours.from) * CALENDAR.hourPixels;
   const chosenCall = inView.find((call) => call.id === chosen) ?? null;
   const chosenOwn = ownInView.find((ask) => ask.id === chosen) ?? null;
   const chosenNote = notesInView.find((note) => note.id === chosen) ?? null;
+  // Where the calendar begins in its card, and where the row under the hours begins in the calendar: known from the last drawing.
+  const startsAt = useRef(0);
+  const rowAt = useRef<number | null>(null);
+  /** A tap on a call or on her own request: its row is shown under the hours and brought into view; a second tap puts it away. */
+  const choose = (id: string) => {
+    const next = chosen === id ? null : id;
+    setChosen(next);
+    if (next && rowAt.current !== null) onShow(startsAt.current + rowAt.current);
+  };
 
   /** She removes one of her notes: named by its id, through the mark of the person it is about. The server says what happened. */
   async function removeNote(note: AppDayNote) {
@@ -160,7 +177,7 @@ export function Calendar({
   const tab = (on: boolean) => [styles.tab, on ? { backgroundColor: colors.text, borderColor: colors.text } : { borderColor: colors.edge }];
 
   return (
-    <View style={styles.all}>
+    <View style={styles.all} onLayout={(event) => (startsAt.current = event.nativeEvent.layout.y)}>
       <View style={styles.top}>
         <Text accessibilityLiveRegion="polite" style={[styles.months, { color: colors.text }]}>
           {monthsOf(days)}
@@ -202,7 +219,9 @@ export function Calendar({
         </Text>
       ) : null}
 
-      {view === "calendar" ? (
+      {view === "list" ? null : empty ? (
+        <Text style={[styles.small, { color: colors.soft }]}>No calls in these days.</Text>
+      ) : (
         <>
           <View style={styles.heads}>
             <View style={styles.gutter} />
@@ -288,7 +307,7 @@ export function Calendar({
                           accessibilityRole="button"
                           accessibilityLabel={`${dayName(dayOf(new Date(ask.startsAt), zone), true)}, ${clock(ask.startsAt)}, you asked ${ask.name} for a call, ${ask.words}`}
                           accessibilityState={{ selected: chosen === ask.id }}
-                          onPress={() => setChosen(chosen === ask.id ? null : ask.id)}
+                          onPress={() => choose(ask.id)}
                           hitSlop={6}
                           style={[styles.block, styles.ask, place, { borderColor: OWN.line, backgroundColor: OWN.fill }, chosen === ask.id ? { borderWidth: 2, borderStyle: "solid", borderColor: colors.text } : null]}
                         >
@@ -306,7 +325,7 @@ export function Calendar({
                         accessibilityRole="button"
                         accessibilityLabel={said(call)}
                         accessibilityState={{ selected: chosen === call.id }}
-                        onPress={() => setChosen(chosen === call.id ? null : call.id)}
+                        onPress={() => choose(call.id)}
                         hitSlop={6}
                         style={[styles.block, place, { backgroundColor: look.fill }, chosen === call.id ? { borderWidth: 2, borderColor: colors.text } : null]}
                       >
@@ -328,14 +347,15 @@ export function Calendar({
             ))}
           </View>
           <View style={styles.keys}>
-            <Key fill={LOOK.hosting.fill} words="You host" />
-            <Key fill={LOOK.booked.fill} words="You booked" />
-            <Key fill={LOOK.finished.fill} words="Finished" />
+            {/* A kind of call is named only when one is in view. */}
+            {inView.some((call) => lookOf(call) === LOOK.hosting) ? <Key fill={LOOK.hosting.fill} words="You host" /> : null}
+            {inView.some((call) => lookOf(call) === LOOK.booked) ? <Key fill={LOOK.booked.fill} words="You booked" /> : null}
+            {inView.some((call) => lookOf(call) === LOOK.finished) ? <Key fill={LOOK.finished.fill} words="Finished" /> : null}
             {pieces.some((piece) => piece.ask) ? <Key fill={colors.surface} dashed words="Asked for, not answered" /> : null}
             {pieces.some((piece) => piece.own) ? <Key fill={OWN.fill} dashed line={OWN.line} words="You asked, not booked yet" /> : null}
             {pieces.some((piece) => piece.kept) ? <Key fill={KEPT.fill} dashed dotted line={KEPT.line} words="Kept for one person" /> : null}
           </View>
-          <View style={[styles.chosen, { borderTopColor: colors.line }]}>
+          <View style={[styles.chosen, { borderTopColor: colors.line }]} onLayout={(event) => (rowAt.current = event.nativeEvent.layout.y)}>
             {chosenCall ? (
               // The details of the next call are in the card above, once: its row here goes without them. (Only while the card is shown: then `nextId` is set.)
               <CallRow key={chosenCall.id} call={chosenCall} plain={chosenCall.id === nextId} alone onOpen={open(chosenCall)} />
@@ -346,7 +366,8 @@ export function Calendar({
             )}
           </View>
         </>
-      ) : (
+      )}
+      {view === "list" ? (
         <View>
           {inView.length === 0 && ownInView.length === 0 && notesInView.length === 0 ? <Text style={[styles.small, { color: colors.soft }]}>No calls in these days.</Text> : null}
           {days.map((one) => {
@@ -375,7 +396,7 @@ export function Calendar({
             );
           })}
         </View>
-      )}
+      ) : null}
       {/* A request of hers on a day that is not in view: named here with the way to it, so it is never out of sight on the home screen. */}
       {ownElsewhere.length > 0 ? (
         <View>
