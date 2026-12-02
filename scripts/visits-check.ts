@@ -106,10 +106,15 @@ function linesOn(html: string): string[] | null {
 
 async function main() {
   requireLocalDatabase();
-  const database = new URL(process.env.DATABASE_URL ?? "").pathname.slice(1);
-  if (!database.endsWith("_check")) throw new Error(`This script turns the founder's switch for visits on and off, empties the attempt limits and runs the clean-up of marks, so it only runs against a database made for checking (a name ending in "_check"), not "${database}".`);
+  const setting = new URL(process.env.DATABASE_URL ?? "");
+  for (const override of ["database", "dbname", "host", "hostaddr", "port", "service"]) {
+    if (setting.searchParams.has(override)) throw new Error(`DATABASE_URL must name its database in the address itself, not with "?${override}=".`);
+  }
   const { db, schema } = await import("../src/db");
-  const { setPageVisits, switches } = await import("../src/lib/safety/switches");
+  // Asked of the database itself, before anything is written.
+  const [{ name: database }] = (await db.execute(sql`select current_database() as name`)) as unknown as { name: string }[];
+  if (!database.endsWith("_check")) throw new Error(`This script turns the founder's switch for visits on and off, empties the attempt limits and runs the clean-up of marks, so it only runs against a database made for checking (a name ending in "_check"), not "${database}".`);
+  const { setPageVisits, setSwitches, switches } = await import("../src/lib/safety/switches");
   const { countVisit } = await import("../src/lib/visits/count");
   const { deleteOldVisitMarks } = await import("../src/lib/retention");
   const { generalStamp } = await import("../src/legal/versions");
@@ -125,6 +130,7 @@ async function main() {
   const marks = schema.pageVisitMarks;
   const switchBefore = (await db.select().from(schema.siteSwitches).where(eq(schema.siteSwitches.id, 1)))[0]?.pageVisitsOnAt ?? null;
   const marksBefore = (await db.select({ mark: marks.mark }).from(marks)).map((row) => row.mark);
+  const membershipsBefore = (await switches()).memberships;
   const profile = mkdtempSync(join(tmpdir(), "visits-check-"));
   // A Chrome of its own, with its own empty profile: no login of anyone's browser is touched. Its own name is left
   // as it is ("HeadlessChrome"); each tab that is to be a person is given an ordinary browser's name below.
@@ -345,9 +351,14 @@ async function main() {
       check("a member's booking whose payment failed is not among the requests, the one that became a call is, and two requests by the same customer count as two", lines?.[0].includes("· 4 call requests") === true);
 
       // She offers a membership: the members part is there. One new member in the last 7 days; one who joined long ago.
+      await setSwitches({ memberships: "everyone" });
       await db.insert(schema.membershipOffers).values({ hostId: mia.id, on: true, pricePer15Cents: 750, includedMinutes: 120 });
       lines = await linesNow();
       check("she offers a membership and has no new member: \"0 new members\" on both lines", same(lines, ["Last 7 days: 28 visits to your page · 4 call requests · 0 new members", "The 7 days before: 77 visits · 2 call requests · 0 new members", "Visits are an estimate."]), JSON.stringify(lines));
+      await setSwitches({ memberships: "off" });
+      lines = await linesNow();
+      check("the founder switched memberships off: nobody can join, so there is no members part while both numbers are zero", same(lines, ["Last 7 days: 28 visits to your page · 4 call requests", "The 7 days before: 77 visits · 2 call requests", "Visits are an estimate."]), JSON.stringify(lines));
+      await setSwitches({ memberships: "everyone" });
       await db.insert(schema.memberships).values([
         { hostId: mia.id, customerId: cory, status: "active", since: noon(2) },
         { hostId: mia.id, customerId: dana, status: "paused", since: new Date(Date.now() - 40 * DAY), pausedAt: noon(1) },
@@ -496,7 +507,8 @@ async function main() {
   } finally {
     chrome.kill();
     const ids = made.length ? made : ["-"];
-    // The switch as it was, and no mark of this run left behind.
+    // The switches as they were, and no mark of this run left behind.
+    await setSwitches({ memberships: membershipsBefore });
     await db.update(schema.siteSwitches).set({ pageVisitsOnAt: switchBefore }).where(eq(schema.siteSwitches.id, 1));
     await db.delete(marks).where(marksBefore.length ? notInArray(marks.mark, marksBefore) : undefined);
     await db.delete(days).where(inArray(days.hostId, ids));

@@ -19,7 +19,7 @@ import { gatherHostPage, hostProfileFor } from "@/lib/profiles/host-page";
 import { ASK_WORDS, askTitle, callWords, headingInOneLine, hostHeading, lengthChoice, membershipLinkWords, membershipStateWords, notTakingWords, priceWords } from "@/lib/profiles/host-page-words";
 import { sellerLine } from "@/lib/profiles/profiles";
 import { firstLines } from "@/lib/projects/rules";
-import { getUser } from "@/lib/session";
+import { getSignedIn, getUser } from "@/lib/session";
 import { SitePage } from "@/components/site-page";
 import { VisitSignal } from "@/components/visit-signal";
 import { switches } from "@/lib/safety/switches";
@@ -65,7 +65,8 @@ export default async function HostPublicPage(props: PageProps<"/h/[handle]">) {
   const heading = hostHeading(profile.displayName, firstAccount);
   // Counting visits (plans/72-page-visits.md): only while the founder's switch is on, the page is open to all, and
   // the person looking is not the host. Drawing the page still only reads; the signal is the browser's own request.
-  const tellVisit = profile.openToAll && viewer?.id !== profile.userId && (await switches()).pageVisitsOnAt !== null;
+  // (The login itself is asked, as the counting does: a host who must accept new terms first is still the host.)
+  const tellVisit = profile.openToAll && (await getSignedIn())?.id !== profile.userId && (await switches()).pageVisitsOnAt !== null;
 
   return (
     <SitePage className="mx-auto w-full max-w-2xl px-4 py-10 sm:px-6 sm:py-12">

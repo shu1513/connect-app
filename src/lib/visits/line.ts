@@ -8,7 +8,7 @@
 import { and, count, eq, gte, lt, lte, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { sentToHost } from "@/lib/people/contacts";
-import { switches } from "@/lib/safety/switches";
+import { membershipsOnFor, switches } from "@/lib/safety/switches";
 import { periodsAt, visitLines, type Period, type VisitNumbers } from "./rules";
 
 async function numbersOf(hostId: string, period: Period): Promise<VisitNumbers> {
@@ -30,10 +30,12 @@ export async function visitLinesFor(hostId: string, now: Date): Promise<string[]
   const onAt = (await switches()).pageVisitsOnAt;
   if (!onAt) return null;
   const { last, before, since } = periodsAt(now, onAt);
-  const [lastNumbers, beforeNumbers, [offer]] = await Promise.all([
+  const [lastNumbers, beforeNumbers, [offer], membershipsOn] = await Promise.all([
     numbersOf(hostId, last),
     before ? numbersOf(hostId, before) : null,
     db.select({ on: schema.membershipOffers.on }).from(schema.membershipOffers).where(eq(schema.membershipOffers.hostId, hostId)),
+    membershipsOnFor(hostId),
   ]);
-  return visitLines({ last: lastNumbers, before: beforeNumbers, offersMembership: offer?.on === true, since });
+  // She offers a membership only while the founder's switch covers her too: with it off nobody can join, whatever her own offer says.
+  return visitLines({ last: lastNumbers, before: beforeNumbers, offersMembership: offer?.on === true && membershipsOn, since });
 }

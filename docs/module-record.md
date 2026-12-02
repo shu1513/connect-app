@@ -1119,7 +1119,7 @@ Also fixed: one check in the notifications script depended on how fast the compu
 - **In Stripe (module 11):** confirm the real card fee and that the name on card statements says Connect. (An email to the customer when a hold is placed on their card: the founder decided on 15 November 2026 not to send one.)
 - **Hosts' money that nobody collects (module 12):** the founder decided on 15 November 2026 not to send it automatically. Still to ask: the lawyer, about holding hosts' money for a long time, and Stripe, about how long money earned by hosts may stay in Connect's balance.
 - **Putting module 12 live:** stop the always-on helper first, then update it together with the app, so the old weekly payday and the new button never run side by side.
-- **Visits (plan 72):** the lawyer has answered (`docs/for-the-lawyer.md`, section 38, points 2 and 3), then switch on. Before that, at the hosting company: check which header carries the visitor's true address and name the company's own machines in the login tool's settings (`advanced.ipAddress` in `src/lib/auth.ts`); until then a visit whose address cannot be believed is not counted. And the helper must be running, because its hourly clean-up is what deletes the marks "the next day".
+- **Visits (plan 72):** the lawyer has answered (`docs/for-the-lawyer.md`, section 39, points 2 and 3), then switch on. Before that, at the hosting company: check which header carries the visitor's true address and name the company's own machines in the login tool's settings (`advanced.ipAddress` in `src/lib/auth.ts`); until then a visit whose address cannot be believed is not counted. And the helper must be running, because its hourly clean-up is what deletes the marks "the next day".
 
 ## Memberships, part one, 1a: the money of a membership that exists (pull request 34, 18 November 2026)
 
@@ -9744,8 +9744,8 @@ apps are part 2 and are not built.
   are every request really sent to her in those days, whatever became of it, by the same
   conditions as "has this person asked this host" (now written once, `sentToHost` in
   `src/lib/people/contacts.ts`); new members are memberships whose first month began in those
-  days. The members part shows only while she offers a membership or one of the two member
-  numbers is above zero. In the first 14 days after switching on there is one period only, all
+  days. The members part shows only while she offers a membership (her own offer is on, and
+  the founder's memberships switch covers her) or one of the two member numbers is above zero. In the first 14 days after switching on there is one period only, all
   three numbers start at the moment of switching on, and the small line adds "Counted since
   December 10."
 - **The switch** is a tick box "Count visits to host pages" on the founder's page, under
@@ -9760,7 +9760,7 @@ apps are part 2 and are not built.
   (`src/legal/documents/privacy-policy/2026-12-02.ts`) takes back "We do not use advertising or
   analytics trackers" and says how visits are counted. The third draft took 1 December, so this
   one is named for, and in effect from, 2 December 2026. `docs/for-the-lawyer.md` has the new
-  section 38 with the nine questions, and a pointer at "Cookies" in section 12.
+  section 39 with the nine questions, and a pointer at "Cookies" in section 12.
 
 **The database:** migration `0088_page_visits`: `page_visit_days` (host, day, number),
 `page_visit_marks` (the mark and its day, nothing else), and `site_switches.page_visits_on_at`
@@ -9774,7 +9774,7 @@ for checking, the app on it, and Chrome) and `scripts/app-delete-check.ts` (two 
 wiped host has no totals left). Both are for whoever has a database of their own.
 
 **Left for the founder.** Run the migration. The switch stays off for real visitors until the
-lawyer has answered points 2 and 3 of section 38; turning it on for trying things out is the
+lawyer has answered points 2 and 3 of section 39; turning it on for trying things out is the
 founder's call. Before real visitors, at the hosting company: which header carries the
 visitor's true address, and name the company's machines in the login tool's settings. The
 helper must be running, because its clean-up is what deletes the marks the next day.

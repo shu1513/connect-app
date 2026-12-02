@@ -413,7 +413,7 @@ sections above leave out. The places in the code are named so each point can be 
 - **Cookies.** The app sets only the cookies it needs to log in and to connect an Instagram or
   TikTok account, and Stripe sets its own on payment pages. No tracking or advertising tools were found. Does that mean no cookie banner is needed
   in the EU and the UK? (Adding any tracking tool later changes the answer.) **Since plan 72 Connect
-  counts visits to host pages itself, without a cookie: see section 38, point 2.**
+  counts visits to host pages itself, without a cookie: see section 39, point 2.**
 - **A data leak.** What must be done, and how fast (72 hours in the EU and the UK; each US state
   has its own rule)? A written plan is needed before launch.
 - **The code is public.** The repository is public on GitHub, with the plans and this file. Is it
@@ -1840,7 +1840,7 @@ and contributions as if they were offered. No version was changed and nobody is 
   explanations of the columns under the table still mention contributions in general words. Is
   that acceptable for a statement that says it is not a tax form?
 
-## 38. Counting visits to a host's page (new, plan 72 part 1, 1 December 2026)
+## 39. Counting visits to a host's page (new, plan 72 part 1, 1 December 2026)
 
 **What was built.** A host can see how often her page was opened: "Last 7 days: 42 visits to
 your page · 3 call requests · 1 new member", the 7 days before, and "Visits are an estimate."
