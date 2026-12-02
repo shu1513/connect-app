@@ -8,7 +8,7 @@ import "server-only";
 import { eq } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { isTimeZone } from "@/lib/time-zones";
-import { ACCOUNT_LIMITS } from "./account-words";
+import { tidiedName } from "./account-words";
 
 /**
  * Saves a person's name and time zone. The name is tidied first (runs of spaces become one, none
@@ -17,8 +17,8 @@ import { ACCOUNT_LIMITS } from "./account-words";
  * Nothing is saved unless both are right.
  */
 export async function saveDetails(userId: string, sent: { name: string; timeZone: string }): Promise<"saved" | "name" | "zone"> {
-  const name = sent.name.replace(/\s+/g, " ").trim();
-  if (name.length < ACCOUNT_LIMITS.nameMin || name.length > ACCOUNT_LIMITS.nameMax) return "name";
+  const name = tidiedName(sent.name);
+  if (!name) return "name";
   if (!isTimeZone(sent.timeZone)) return "zone";
   await db.update(schema.user).set({ name, timeZone: sent.timeZone, updatedAt: new Date() }).where(eq(schema.user.id, userId));
   return "saved";

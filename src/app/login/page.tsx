@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { LoginForm } from "@/components/auth-forms";
 import { googleSignInConfigured } from "@/lib/auth";
+import { inAppBrowser } from "@/lib/in-app-browser";
 import { safeNext } from "@/lib/safe-next";
 import { getSignedIn } from "@/lib/session";
 import { SitePage } from "@/components/site-page";
@@ -45,7 +47,8 @@ export default async function LoginPage(props: PageProps<"/login">) {
           {message}
         </p>
       )}
-      <LoginForm google={googleSignInConfigured} next={next} />
+      {/* Inside Instagram's or TikTok's own browser a note stands in the Google button's place (plans/73-google-in-app-browsers.md). */}
+      <LoginForm google={googleSignInConfigured} inApp={inAppBrowser((await headers()).get("user-agent"))} next={next} />
     </SitePage>
   );
 }

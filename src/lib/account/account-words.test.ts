@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { ACCOUNT_LIMITS, ACCOUNT_WORDS, emailWords } from "./account-words";
+import { ACCOUNT_LIMITS, ACCOUNT_WORDS, emailWords, tidiedName } from "./account-words";
 
 const source = (path: string) => readFileSync(path, "utf8");
 
@@ -25,6 +25,14 @@ describe("the account page, as the website and the app both say it", () => {
     expect([ACCOUNT_WORDS.blockedTitle, ACCOUNT_WORDS.blockedNone, ACCOUNT_WORDS.unblock, ACCOUNT_WORDS.unblocked]).toEqual(["People you have blocked", "Nobody. You can block someone from a request or a call's page.", "Unblock", "Unblocked. You can have calls with each other again."]);
     expect(ACCOUNT_WORDS.close("support@connect.example")).toBe("To close your account, write to support@connect.example.");
     expect(ACCOUNT_LIMITS).toEqual({ nameMin: 2, nameMax: 50, passwordMin: 12, passwordMax: 128 });
+  });
+
+  it("a name is tidied the same way at sign-up and at a later change, and must then be 2 to 50 characters long", () => {
+    expect(tidiedName("  Hana   Sato \n")).toBe("Hana Sato");
+    expect(tidiedName("Connect Security:\nyour payouts are on hold")).toBe("Connect Security: your payouts are on hold");
+    expect(tidiedName("Al")).toBe("Al");
+    expect(tidiedName("a".repeat(50))).toBe("a".repeat(50));
+    for (const refused of ["", "A", " A  ", "a".repeat(51), " \n ", "Hana\0Sato"]) expect(tidiedName(refused), JSON.stringify(refused)).toBeNull();
   });
 
   it("the two sentences only the app says: the same switch rules the reminders on a person's phones; and a new password with no clear answer", () => {

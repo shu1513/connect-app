@@ -3,8 +3,10 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { CopyLink } from "@/components/copy-link";
 import { ACCOUNT_LIMITS, ACCOUNT_WORDS } from "@/lib/account/account-words";
 import { authClient } from "@/lib/auth-client";
+import { GOOGLE_NOTE_WORDS, googleNote, type InAppBrowser } from "@/lib/in-app-browser";
 
 const input = "mt-1 w-full rounded border border-neutral-400 bg-transparent px-3 py-2";
 const primary = "w-full rounded bg-blue-600 px-4 py-2 font-medium text-white disabled:opacity-50";
@@ -25,6 +27,8 @@ function passwordProblem(error: AuthError): string {
       return error.message ?? "This password has appeared in a data leak. Please choose a different one.";
     case "INVALID_EMAIL":
       return "That email address does not look right.";
+    case "NAME_NOT_VALID":
+      return ACCOUNT_WORDS.nameWrong;
     default:
       return GENERIC;
   }
@@ -44,7 +48,8 @@ const afterWelcome = (next: string) => (next === "/" ? "/welcome" : `/welcome?ne
 /** A sign-up page's own address, carrying the page the person was heading for. */
 const carrying = (path: string, next: string) => (next === "/" ? path : `${path}?next=${encodeURIComponent(next)}`);
 
-function GoogleButton({ next, errorTo }: { next: string; errorTo: string }) {
+/** `quiet` is the small "Try Google anyway" of the note below: the same sign-in, said as a link. */
+function GoogleButton({ next, errorTo, quiet = false }: { next: string; errorTo: string; quiet?: boolean }) {
   const [busy, setBusy] = useState(false);
   return (
     <button
@@ -55,9 +60,9 @@ function GoogleButton({ next, errorTo }: { next: string; errorTo: string }) {
         await authClient.signIn.social({ provider: "google", callbackURL: next, errorCallbackURL: errorTo });
         setBusy(false);
       }}
-      className="w-full rounded border border-neutral-500 px-4 py-2 font-medium disabled:opacity-50"
+      className={quiet ? "inline-flex min-h-11 items-center underline underline-offset-2 disabled:opacity-50" : "w-full rounded border border-neutral-500 px-4 py-2 font-medium disabled:opacity-50"}
     >
-      Continue with Google
+      {quiet ? GOOGLE_NOTE_WORDS.anyway : "Continue with Google"}
     </button>
   );
 }
@@ -66,7 +71,37 @@ function OrDivider() {
   return <p className="my-4 text-center text-sm opacity-60">or</p>;
 }
 
-export function LoginForm({ google, next }: { google: boolean; next: string }) {
+/**
+ * What stands in the Google button's place inside another app's built-in browser, where Google refuses a sign-in
+ * (plans/73-google-in-app-browsers.md). The email form under it is untouched, and "Try Google anyway" keeps the
+ * way open should the page have taken an ordinary browser for a built-in one.
+ */
+function GoogleNote({ found, page, next, errorTo }: { found: InAppBrowser; page: "login" | "signup"; next: string; errorTo: string }) {
+  const words = googleNote(found, page);
+  return (
+    <div className="mb-4 rounded border border-neutral-400 p-3 text-sm" data-google-note>
+      <p className="font-medium">{words.lead}</p>
+      <p className="mt-2">{words.how}</p>
+      <p className="mt-3">
+        <CopyLink label={GOOGLE_NOTE_WORDS.copy} notCopied={GOOGLE_NOTE_WORDS.notCopied} />
+      </p>
+      <GoogleButton quiet next={next} errorTo={errorTo} />
+    </div>
+  );
+}
+
+/** The Google button with its "or", or the note in its place. `inApp` comes from the page, which read the browser's name. */
+function GoogleWay({ inApp, page, next, errorTo }: { inApp: InAppBrowser | null; page: "login" | "signup"; next: string; errorTo: string }) {
+  if (inApp) return <GoogleNote found={inApp} page={page} next={next} errorTo={errorTo} />;
+  return (
+    <>
+      <GoogleButton next={next} errorTo={errorTo} />
+      <OrDivider />
+    </>
+  );
+}
+
+export function LoginForm({ google, inApp, next }: { google: boolean; inApp: InAppBrowser | null; next: string }) {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -138,12 +173,7 @@ export function LoginForm({ google, next }: { google: boolean; next: string }) {
 
   return (
     <div className="mt-6">
-      {google && (
-        <>
-          <GoogleButton next={next} errorTo={carrying("/login", next)} />
-          <OrDivider />
-        </>
-      )}
+      {google && <GoogleWay inApp={inApp} page="login" next={next} errorTo={carrying("/login", next)} />}
       <form method="post" onSubmit={onSubmit} className="space-y-4">
         <label className="block text-sm">
           Email
@@ -174,7 +204,7 @@ export function LoginForm({ google, next }: { google: boolean; next: string }) {
 }
 
 /** `next` is the page the person was on their way to (a booking, usually). It travels through the confirmation email and the welcome step. */
-export function SignUpForm({ google, next }: { google: boolean; next: string }) {
+export function SignUpForm({ google, inApp, next }: { google: boolean; inApp: InAppBrowser | null; next: string }) {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -201,12 +231,7 @@ export function SignUpForm({ google, next }: { google: boolean; next: string }) 
 
   return (
     <div className="mt-6">
-      {google && (
-        <>
-          <GoogleButton next={afterWelcome(next)} errorTo={carrying("/login", next)} />
-          <OrDivider />
-        </>
-      )}
+      {google && <GoogleWay inApp={inApp} page="signup" next={afterWelcome(next)} errorTo={carrying("/login", next)} />}
       <form method="post" onSubmit={onSubmit} className="space-y-4">
         <label className="block text-sm">
           Your name

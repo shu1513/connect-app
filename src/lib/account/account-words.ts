@@ -74,6 +74,17 @@ export const ACCOUNT_WORDS = {
 /** The two limits of a name, and of a new password, as the website's forms have them. */
 export const ACCOUNT_LIMITS = { nameMin: 2, nameMax: 50, passwordMin: 12, passwordMax: 128 } as const;
 
+/**
+ * A name as it is kept: runs of spaces (line breaks too) become one space, none at either end. Null when it is
+ * then not 2 to 50 characters long, or when it holds the empty character (code 0), which the database cannot
+ * keep. The one rule for a name given at sign-up and for a later change of name.
+ */
+export function tidiedName(sent: string): string | null {
+  if (sent.includes("\0")) return null;
+  const name = sent.replace(/\s+/g, " ").trim();
+  return name.length < ACCOUNT_LIMITS.nameMin || name.length > ACCOUNT_LIMITS.nameMax ? null : name;
+}
+
 /** The line under "Your details": the person's own email address, and how it is changed. */
 export function emailWords(email: string, supportEmail: string): string {
   return `${ACCOUNT_WORDS.emailLead} ${email}. ${ACCOUNT_WORDS.emailChange(supportEmail)}`;

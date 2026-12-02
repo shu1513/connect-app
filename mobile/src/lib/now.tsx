@@ -26,7 +26,7 @@ import { ask, tell } from "./api";
 import { UNREACHABLE, type Answer } from "./api-rules";
 import { hasLapsed, isNow, isNowAnswered, isPlace, keptAfter, makePlace, newRequests } from "./now-rules";
 import { useOpening } from "./opening";
-import { askForNotices, clearUrgent, soundOnce } from "./phone-notices";
+import { askForNotices, clearUrgent, phoneIsAsking, soundOnce } from "./phone-notices";
 import { blockSent } from "./requests-fresh";
 
 /** Where the name this phone made up for itself is kept, so that it is the same phone after the app was closed and opened again. */
@@ -282,7 +282,9 @@ export function NowProvider({ hosting, children }: { hosting: boolean; children:
       if (state === "background") {
         // An answer still on its way was for the app at the front.
         newest.current++;
-        if (kept.current) void tell("/api/app/now/off", { place, period: kept.current });
+        // Not while the phone's own notification question is open: on Android that question alone reports
+        // "background", right after switching on, and the host has not left.
+        if (kept.current && !phoneIsAsking()) void tell("/api/app/now/off", { place, period: kept.current });
         setRead(null);
       } else if (state === "active" && (hosting || onScreen.current)) {
         // Back at the front: the reading that is asked for now gets its own time to answer. (One that was on its
