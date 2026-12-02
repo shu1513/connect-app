@@ -2,8 +2,9 @@
 
 **Status:** A plan only. Nothing is built. Written 1 December 2026 by the builder, from the code
 as it is on `main` after pull request 188, and from what the founder decided that day after the
-builder and Astra were asked for ideas. Astra checked this plan once the same day (what was
-taken and what was not is at the end). It adds to plan 69
+builder and Astra were asked for ideas. Astra checked this plan twice the same day, and a fresh
+review stood in for CodeRabbit on pull request 190 (what was taken and what was not is at the
+end). It adds to plan 69
 (the home page) and plan 70 ("Copy your link"), and to plan 45 parts 04 and 05 (the home screen
 and a host's page in the phone apps). It needs one database change. It does not depend on plan
 71 (the link preview), which is written in another branch.
@@ -34,8 +35,8 @@ How a visit is counted, with Anna as the visitor:
   is 1 more.
 - Nothing is stored on Anna's phone or computer. No cookie.
 - To know that Monday's second opening is the same browser, the server mixes Anna's internet
-  address, the name of her browser, the date and a secret only the server knows into a scrambled
-  mark. Nobody can read the address back out of the mark. The mark is temporary: the helper
+  address, the name of her browser, the page she opened (Mia's), the date and a secret only the
+  server knows into a scrambled mark. Nobody can read the address back out of the mark. The mark is temporary: the helper
   deletes it at its first clean-up after the day is over.
 - What is kept is one number: "Mia, Monday 30 November, 17 visits". There is no readable record
   that Anna looked at Mia. To be exact about the mark: while it exists, the server could make
@@ -87,8 +88,9 @@ chose, and is not reopened.
   that moment as it is. Switching it off stops everything again and keeps the totals already
   counted.
 - B. The same pull request adds a new draft of the Privacy Policy that takes back "We do not use
-  advertising or analytics trackers" and says how visits are counted. So the privacy page and
-  the code never disagree, whichever way the switch stands.
+  advertising or analytics trackers" and says how visits are counted. So the privacy page
+  never hides counting that is on. While the switch is off it describes counting that is not
+  on yet, which is the harmless way round.
 
 **What counts.**
 
@@ -165,7 +167,8 @@ chose, and is not reopened.
   there is no page for staff. That is said in the lawyer file, because the order of hosts is
   already a point there.
 - T. The totals have no end date for now. They are numbers per host and day, and the later
-  steps (3 months, a chart) need them.
+  steps (3 months, a chart) need them. One exception: when a host deletes her account, her
+  totals are deleted with the rest of her host page. Nobody is left who may read them.
 
 ## The switch, and the lawyer
 
@@ -203,8 +206,8 @@ the next free number (38 today; another session may take it first):
 
 - Section 2.2, a new point: "**Visits to a host's page.** When you open a host's page, we count
   the visit, so that the host can see how many visits their page had. To count one browser only
-  once a day, our server mixes your internet address and your browser's name with a secret and
-  the date into a scrambled mark, and keeps the mark, never the address, until the next day.
+  once a day, our server mixes your internet address, your browser's name and the page you
+  opened with a secret and the date into a scrambled mark, and keeps the mark, never the address, until the next day.
   Nothing is stored on your device for this. After that we keep only a number for each host and
   each day. This count keeps no record of who opened which page." The promise is about this
   count only: the point "Suggestions" in the same section already says that opening a host's
@@ -244,7 +247,7 @@ the next free number (38 today; another session may take it first):
 ## The parts, in the order they are built
 
 Two pull requests. Each can be merged on its own. With the switch off, neither changes anything
-a visitor or a host can see.
+a visitor or a host can see, apart from the new draft of the Privacy Policy.
 
 ### Part 1: counting on the website, the switch, the line, and the texts
 
@@ -264,7 +267,10 @@ with "Counted since …" in the first 14 days (choice L).
 **Counting** (`src/lib/visits/count.ts`, new). One function for the website and the apps. In
 this order: is the switch on; is there a page with this handle that anyone can open; is the
 visitor not the host herself; is it not a robot's name; then the mark is made from the day, the
-host, the internet address and the browser's name. In one database step the mark is written,
+host, the internet address and the browser's name. Whoever calls the function says whether the
+signal came from the website or from an app. The robot's name is asked only for the website:
+an app's signal has already come through the apps' gate, and its name for itself is no
+browser's name. In one database step the mark is written,
 and only if it was not there yet, the host's number for today goes up by one. Two openings at
 the same moment still count once: the database refuses the second mark.
 
@@ -290,7 +296,9 @@ The address is used for the scramble and is never written anywhere, also not to 
 **The signal on the website.**
 
 - `src/components/visit-signal.tsx` (new): a piece that draws nothing. Once the page is in
-  front (choice F) it sends one small request with the handle. It is not sent twice for one
+  front (choice F) it sends one small POST request with the handle. It must be a POST: an
+  older iPhone's browser, Instagram's built-in one there too, says where a request comes from
+  only with a POST, and `fromThisSite` would turn away anything else from it. It is not sent twice for one
   opening, not tried again when it fails, and it never holds up the page.
 - `src/app/api/visits/route.ts` (new): takes the signal. Only from one of our own pages
   (`fromThisSite`). It reads who is logged in, hands on to the counting, and always answers
@@ -314,7 +322,8 @@ on; the page saves on every press, and a press with the box already ticked must 
 (`src/lib/app-door/start.test.ts`) gains the new one, or the type check fails.
 
 **The clean-up.** `src/lib/retention.ts`: marks from a day before today are deleted, in the
-hourly round (choice N).
+hourly round (choice N). `src/lib/profiles/wiping.ts`: one line that deletes the totals of a
+host who deleted her account, with the other rows of her host page (choice T).
 
 **The texts.**
 
@@ -358,6 +367,8 @@ hourly round (choice N).
   front. The hidden browser is given an ordinary browser's name for this: left alone it calls
   itself "headless", which the robot list refuses. One more opening with that own name left
   in place must count nothing, which shows the robot list at work.
+- `scripts/app-delete-check.ts`, with one line more: a host whose account was wiped has no
+  totals left.
 - The website's type check, lint and tests, and the tests that watch the legal documents.
 
 ### Part 2: the phone apps
@@ -511,3 +522,22 @@ sound, and said the founder's wording for hosts can stand.
 3. *The privacy draft's file and version name would clash with the one of 1 December.* True.
    Taken: the next free day is used for the file's name, the version's name and the day it
    takes effect, as the third draft did (the texts in part 1).
+
+## What the stand-in review found, and what was taken
+
+CodeRabbit was at its limit, so a fresh Fable review stood in for it on pull request 190
+(1 December 2026). It found nothing that blocks the plan and six small points. All six are
+true and all are taken.
+
+1. *The signal's way of asking was not said.* Taken: it is a POST, because an older iPhone's
+   browser names where a request comes from only then, and those visitors would otherwise
+   never count (the signal in part 1).
+2. *The privacy words left the host's page out of the mark.* Taken: "the page you opened" is
+   in the draft for section 2.2 and in the explanation for the founder.
+3. *Two sentences said that nothing shows while the switch is off.* Taken: the new privacy
+   draft does show, and choice B now says which way round the page and the code can differ.
+4. *Nothing said what happens to a host's totals when she deletes her account.* Taken: one
+   line in the wipe deletes them, and one line in its check script (choice T, part 1).
+5. *The robot check was described in two ways.* Taken: the one counting function is told
+   whether the website or an app is asking, and asks the robot's name only for the website.
+6. *"Astra checked once" where there were two rounds.* Taken: the status line says twice.
