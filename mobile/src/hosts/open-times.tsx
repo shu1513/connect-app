@@ -1,0 +1,229 @@
+import { useEffect, useMemo, useRef, useState, type ComponentRef } from "react";
+import { AccessibilityInfo, Platform, Pressable, StyleSheet, Text, View } from "react-native";
+import { weekStartFrom } from "../../../src/lib/home/calendar";
+import { type Shown, monthAfter, monthBefore, openDays, opensEarlier, opensLater, showMonth, weeksOf, whatToShow } from "../../../src/lib/home/month";
+import { dayOf } from "../../../src/lib/home/rules";
+import { type, useColors } from "@/ui/theme";
+
+/** The first day of the week where the phone's language is spoken (0 Sunday, 1 Monday, …); Sunday when the phone cannot say. The website's rule. */
+function weekStart(): number {
+  try {
+    const locale = new Intl.Locale(Intl.DateTimeFormat().resolvedOptions().locale) as Intl.Locale & { getWeekInfo?: () => { firstDay?: number }; weekInfo?: { firstDay?: number } };
+    return weekStartFrom(locale.getWeekInfo?.().firstDay ?? locale.weekInfo?.firstDay);
+  } catch {
+    return 0;
+  }
+}
+
+/** Noon of a calendar day, read as a plain date: its name never slips to a neighbour. */
+const plain = (day: string) => new Date(`${day}T12:00:00Z`);
+/**
+ * The numbers in the calendar are the Gregorian calendar's. So are the names of its days and months, also where the
+ * phone's language would count by another calendar (Persian, for one): the day pressed is the day named.
+ */
+const named = (day: string, parts: Intl.DateTimeFormatOptions) => plain(day).toLocaleDateString(undefined, { ...parts, calendar: "gregory", timeZone: "UTC" });
+const dayName = (day: string) => named(day, { weekday: "long", month: "long", day: "numeric" });
+const monthName = (month: string) => named(`${month}-15`, { month: "long", year: "numeric" });
+/** 15 November 2026 is a Sunday: the short name of a day of the week (0 Sunday … 6 Saturday). */
+const weekdayName = (weekday: number) => named(`2026-11-${15 + weekday}`, { weekday: "short" });
+/** A time of day in the zone the days are grouped by, so a time and the day it stands under always agree. With `which`, also which clock ("PST"). */
+const timeName = (iso: string, zone: string, which = false) => new Date(iso).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit", timeZone: zone, ...(which ? { timeZoneName: "short" as const } : {}) });
+
+/**
+ * The open times as a month calendar (plans/70-open-times-calendar.md, part 3): the days with open
+ * times can be touched, the others are grey, and the chosen day's times stand under the calendar.
+ * It opens on the first open day; an arrow chooses its month's first open day. Everything is in the
+ * phone's own time zone. The rules are the website's own (`src/lib/home/month.ts`, read as it is).
+ *
+ * `zone` and `now` are the screen's: the phone's time zone as it was when the times were last read, and the
+ * screen's clock. They are handed in, not looked up here: what a piece looks up by itself while drawing is kept
+ * for as long as the piece lives, so a phone carried to another zone, or a night passing, would not show.
+ *
+ * The screen reads the times again every minute. The chosen day stays while it still has times, and
+ * gives way to the first open day only when it has none; the same when another length is chosen.
+ *
+ * `marked` times carry a star, with the words that say what the star means (a time for members
+ * only). With `onChoose`, a time can be touched and leads on to asking for it; without it the times
+ * are shown to read (her own page).
+ */
+export function OpenTimes({ starts, zone, now, marked, markedLabel, onChoose }: { starts: string[]; zone: string; now: number; marked?: string[]; markedLabel?: string; onChoose?: (iso: string) => void }) {
+  const colors = useColors();
+  const open = useMemo(() => openDays(starts, zone), [starts, zone]);
+  const [last, setLast] = useState<Shown | null>(null);
+  // Counts the presses on a day: after each, the screen reader is taken to the day's heading, once it names that day.
+  const [pressed, setPressed] = useState(0);
+  const dayHeading = useRef<ComponentRef<typeof Text>>(null);
+  useEffect(() => {
+    // So the next swipe is the day's first time, and nobody has to go through the rest of the month.
+    if (pressed > 0 && dayHeading.current) AccessibilityInfo.sendAccessibilityEvent(dayHeading.current, "focus");
+  }, [pressed]);
+
+  const shown = whatToShow(open, last);
+  // What is shown is kept, also a day nobody touched (the first open day counts as chosen): so times read again
+  // later, with an earlier day open or a day's times back, never move the calendar away from a day that still has times.
+  if (shown && (shown.month !== last?.month || shown.day !== last?.day)) setLast(shown);
+  // The page writes its own sentence for a host with no open times, and never draws an empty calendar.
+  if (!shown) return null;
+
+  const isMarked = new Set(marked ?? []);
+  const today = dayOf(new Date(now), zone);
+  const firstWeekday = weekStart();
+  const timesOf = new Map(open.map((one) => [one.day, one.starts]));
+  const chosenName = shown.day ? dayName(shown.day) : null;
+  const times = shown.day ? (timesOf.get(shown.day) ?? []) : [];
+  // On the night the clocks go back, two different moments have the same time of day: then each says which it is.
+  const plainTimes = times.map((iso) => timeName(iso, zone));
+  const twice = new Set(plainTimes).size < plainTimes.length;
+  const earlier = opensEarlier(open, shown.month);
+  const later = opensLater(open, shown.month);
+
+  const move = (month: string) => {
+    setLast(showMonth(open, month));
+    // An iPhone's screen reader does not say a line that changes by itself; Android's does (the month's name is marked for it).
+    if (Platform.OS === "ios") AccessibilityInfo.announceForAccessibility(monthName(month));
+  };
+  const choose = (day: string) => {
+    setLast({ month: shown.month, day });
+    setPressed((count) => count + 1);
+  };
+
+  return (
+    <View style={styles.all}>
+      <Text style={[styles.small, { color: colors.soft }]}>
+        Times are shown in your time zone ({zone.replace(/_/g, " ")}).{isMarked.size > 0 && markedLabel ? ` ★ ${markedLabel}` : ""}
+      </Text>
+      <View>
+        <View style={styles.head}>
+          {/* Off is said, and the arrow does nothing; it stays where the screen reader stands, so it can be pressed again later. */}
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Previous month"
+            accessibilityState={{ disabled: !earlier }}
+            onPress={() => (earlier ? move(monthBefore(shown.month)) : undefined)}
+            style={({ pressed: down }) => [styles.arrow, earlier ? { borderColor: colors.edge, backgroundColor: down ? colors.notice : colors.surface } : { borderColor: colors.line }]}
+          >
+            <Text allowFontScaling={false} style={[styles.arrowMark, { color: earlier ? colors.text : colors.edge }]}>
+              ‹
+            </Text>
+          </Pressable>
+          <Text accessibilityRole="header" accessibilityLiveRegion="polite" maxFontSizeMultiplier={1.5} style={[styles.month, { color: colors.text }]}>
+            {monthName(shown.month)}
+          </Text>
+          {/* Filled while a later month has open days, and off otherwise. */}
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Next month"
+            accessibilityState={{ disabled: !later }}
+            onPress={() => (later ? move(monthAfter(shown.month)) : undefined)}
+            style={({ pressed: down }) => [styles.arrow, later ? { borderColor: down ? colors.accentDeep : colors.accent, backgroundColor: down ? colors.accentDeep : colors.accent } : { borderColor: colors.line }]}
+          >
+            <Text allowFontScaling={false} style={[styles.arrowMark, { color: later ? colors.onAccent : colors.edge }]}>
+              ›
+            </Text>
+          </Pressable>
+        </View>
+        {/* The names of the days of the week are for the eye: every day says its own name in full to a screen reader.
+            A long name goes on to a second line and is never cut short: in Swahili five of the seven begin with "Juma". */}
+        <View style={styles.week} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+          {Array.from({ length: 7 }, (_, index) => (
+            <Text key={index} maxFontSizeMultiplier={1.3} style={[styles.weekday, { color: colors.soft }]}>
+              {weekdayName((firstWeekday + index) % 7)}
+            </Text>
+          ))}
+        </View>
+        {weeksOf(shown.month, firstWeekday).map((week, row) => (
+          <View key={row} style={styles.week}>
+            {week.map((day, place) => {
+              if (!day) return <View key={place} style={styles.place} />;
+              const count = timesOf.get(day)?.length ?? 0;
+              const number = Number(day.slice(8));
+              const isToday = day === today;
+              // An open day is a bold number on a filled shape, and a day with no times a plain grey number: they
+              // differ by weight and shape, not by colour alone. Each is a seventh of the width and 44 points tall.
+              if (count === 0) {
+                return (
+                  <View key={day} style={styles.day} accessible accessibilityLabel={`${dayName(day)}, no open times${isToday ? ", today" : ""}`} accessibilityState={{ disabled: true }}>
+                    <Text maxFontSizeMultiplier={1.5} style={[styles.number, { color: colors.soft }]}>
+                      {number}
+                    </Text>
+                    {isToday ? <View style={[styles.today, { backgroundColor: colors.soft }]} /> : null}
+                  </View>
+                );
+              }
+              const chosen = day === shown.day;
+              const ink = chosen ? colors.onAccent : colors.accentDeep;
+              return (
+                <Pressable
+                  key={day}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${dayName(day)}, ${count === 1 ? "1 open time" : `${count} open times`}${isToday ? ", today" : ""}`}
+                  accessibilityState={{ selected: chosen }}
+                  onPress={() => choose(day)}
+                  style={({ pressed: down }) => [styles.day, styles.openDay, chosen ? { backgroundColor: colors.accent, borderColor: colors.accent } : { backgroundColor: down ? colors.noticeLine : colors.notice, borderColor: colors.noticeLine }]}
+                >
+                  <Text maxFontSizeMultiplier={1.5} style={[styles.number, styles.bold, { color: ink }]}>
+                    {number}
+                  </Text>
+                  {isToday ? <View style={[styles.today, { backgroundColor: ink }]} /> : null}
+                </Pressable>
+              );
+            })}
+          </View>
+        ))}
+      </View>
+      {shown.day && chosenName ? (
+        <View style={styles.chosen}>
+          {/* (On Android, words are a place a screen reader can stand on only when told so.) */}
+          <Text ref={dayHeading} accessible accessibilityRole="header" maxFontSizeMultiplier={1.5} style={[styles.small, styles.bold, { color: colors.text }]}>
+            {chosenName}
+          </Text>
+          <View style={styles.times}>
+            {times.map((iso, index) => {
+              const label = twice ? timeName(iso, zone, true) : plainTimes[index];
+              const said = `${chosenName}, ${label}${isMarked.has(iso) && markedLabel ? `, ${markedLabel}` : ""}`;
+              const words = (
+                <Text style={[styles.small, { color: colors.text }]}>
+                  {label}
+                  {isMarked.has(iso) ? " ★" : ""}
+                </Text>
+              );
+              return onChoose ? (
+                <Pressable key={iso} accessibilityRole="button" accessibilityLabel={said} onPress={() => onChoose(iso)} style={({ pressed: down }) => [styles.time, styles.touch, { borderColor: colors.edge, backgroundColor: down ? colors.notice : colors.surface }]}>
+                  {words}
+                </Pressable>
+              ) : (
+                <View key={iso} style={[styles.time, { borderColor: colors.edge }]} accessible accessibilityLabel={said}>
+                  {words}
+                </View>
+              );
+            })}
+          </View>
+        </View>
+      ) : (
+        // One rare case: a month with no open day between two that have some. The filled arrow leads on.
+        <Text style={[styles.small, { color: colors.soft }]}>No open times in {named(`${shown.month}-15`, { month: "long" })}.</Text>
+      )}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  all: { gap: 12 },
+  head: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8, marginBottom: 8 },
+  month: { flex: 1, textAlign: "center", fontSize: type.body, fontWeight: "700", lineHeight: 24 },
+  arrow: { width: 44, height: 44, borderWidth: 1, borderRadius: 22, alignItems: "center", justifyContent: "center" },
+  arrowMark: { fontSize: 22, fontWeight: "700", lineHeight: 26 },
+  week: { flexDirection: "row", gap: 2, marginTop: 2 },
+  weekday: { flex: 1, textAlign: "center", fontSize: 12, lineHeight: 18 },
+  place: { flex: 1 },
+  day: { flex: 1, minHeight: 44, borderRadius: 22, alignItems: "center", justifyContent: "center" },
+  openDay: { borderWidth: 1 },
+  number: { fontSize: type.body, lineHeight: 22 },
+  today: { position: "absolute", bottom: 5, width: 4, height: 4, borderRadius: 2 },
+  chosen: { gap: 8 },
+  times: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  time: { borderWidth: 1, borderRadius: 8, paddingHorizontal: 12, paddingVertical: 6 },
+  touch: { minHeight: 44, minWidth: 44, alignItems: "center", justifyContent: "center" },
+  small: { fontSize: type.small, lineHeight: 20 },
+  bold: { fontWeight: "700" },
+});

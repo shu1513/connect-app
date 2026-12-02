@@ -40,7 +40,7 @@ describe("the server's answer for the home page", () => {
     expect(
       isHome({
         ...home,
-        hosting: { page: "ada" },
+        hosting: { page: "ada", shareUrl: "https://connect.example/h/ada" },
         calls: [call("c1", "2026-11-20T20:00:00.000Z", 30, { hosting: true, about: { words: "", idConfirmed: true, member: false, callsBefore: 2, lastCallAt: "2026-11-01T20:00:00.000Z", note: null } })],
         calendar: { shown: true, day: "2026-11-20", asks: [{ startsAt: "2026-11-21T20:00:00.000Z", endsAt: "2026-11-21T20:30:00.000Z", count: 2 }], cut: false, most: 500 },
         toAnswer: { count: 1, times: 1, shown: [{ id: "b1", startsAt: "2026-11-21T20:00:00.000Z", endsAt: "2026-11-21T20:30:00.000Z", minutes: 30, price: "free", name: "Ben", respondBy: null }] },
@@ -74,6 +74,7 @@ describe("the server's answer for the home page", () => {
       { ...home, followed: { total: 1, hosts: [{ name: "Maya" }] } },
       { ...home, suggested: { day: "2026-11-20", made: true, shownFirst: 3, why: "…", hosts: [{ place: 1, handle: "maya", name: "Maya", heading: { main: "Instagram @mayamakes", below: "Maya" }, price: "Free calls", seen: false, rating: null, photoId: null, availableNow: false, nextOpen: null }] } },
       { ...home, hosting: { page: 7 } },
+      { ...home, hosting: { page: "ada", shareUrl: 7 } },
       // The line about a bank dispute: whole, or not there at all.
       { ...home, dispute: undefined },
       { ...home, dispute: "du_1TomsDispute" },
@@ -84,6 +85,11 @@ describe("the server's answer for the home page", () => {
     ]) {
       expect(isHome(bad)).toBe(false);
     }
+  });
+
+  it("a host's link to share: the full address, or none for a page that is hidden or not live; a server from before it is still taken", () => {
+    expect(isHome({ ...home, hosting: { page: null, shareUrl: null } })).toBe(true);
+    expect(isHome({ ...home, hosting: { page: "ada" } })).toBe(true);
   });
 
   it("a host with a bank dispute that waits for her choice: the line with its moment, and the dispute's number", () => {

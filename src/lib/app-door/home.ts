@@ -17,6 +17,7 @@ import { notPaidYet } from "@/lib/home/payment-line";
 import { HOME } from "@/lib/home/rules";
 import { noCallWords } from "@/lib/home/words";
 import { formatMoney } from "@/lib/payments/access";
+import { hostPageAddress } from "@/lib/profiles/host-page";
 import { hostHeading } from "@/lib/profiles/host-page-words";
 import { languageNames } from "@/lib/profiles/languages";
 import { SUGGEST, SUGGEST_WHY } from "@/lib/suggestions/rules";
@@ -51,10 +52,13 @@ export async function homeFor(person: { id: string; name: string; paused: boolea
   // The times asked for, newest first, each with the people who asked for it; the first few times are listed. The
   // order is the website's own, from the one function that groups them (plans/69, choice E).
   const times = byTime(home.toAnswer);
+  // Her page's handle, while the page is approved and not hidden: only then is there a link to share (plans/70, choice O).
+  const ownPage = home.ownProfile?.status === "approved" && !home.ownProfile.hidden ? home.ownProfile.handle : null;
   return {
     serverNow: home.drawn.toISOString(),
     firstName: person.name.trim().split(/\s+/)[0] ?? "",
-    hosting: home.hosts ? { page: home.ownProfile?.status === "approved" && !home.ownProfile.hidden ? home.ownProfile.handle : null } : null,
+    // The full address is the one the website's "Copy your link" gives (choice N2).
+    hosting: home.hosts ? { page: ownPage, shareUrl: ownPage ? hostPageAddress(ownPage) : null } : null,
     calls: home.listed.map(callFor),
     next: home.next ? { id: home.next.id, opensAt: roomOpensAt(home.next).toISOString(), notPaid: notPaidYet(home.paymentsOf.get(home.next.id) ?? []) } : null,
     noCall: home.next ? null : noCallWords(home.followed.length === 0 && home.requests.length === 0, person.paused),
