@@ -10459,3 +10459,85 @@ check measures unstarred times at 375 pixels.
 
 **What cannot be tested automatically.** How the headings and the buttons look in the apps, on
 the iPhone simulator and the Android test phone, also with the phone's letters set large.
+
+## The website on a phone, and small words (plan 75, part 3, 2 December 2026)
+
+On a phone the website's top bar took three lines for a signed-in person, "Past calls" was a
+table wider than the screen, and several small links were hard to hit with a finger. Now:
+
+- **The top bar is one line on a phone** (under 640 pixels wide). A signed-in person sees
+  "Connect" and one button, "Menu" ("Menu (2)" with two unread messages). Pressing it shows the
+  links one under the other ("Admin" too, for the founder), then the person's name and "Sign
+  out". A visitor sees "Connect", "Sign in", "Create an account"; "Find a host" is left out
+  there, because "Connect" leads to the search. The front page's own bar says "Create an
+  account" in place of "Sign up" and fits one line too. On a computer nothing changed.
+- **"Past calls" is a card per call on a phone**: when; who, and "you were the customer"; how
+  it ended and its money; "Your rating: 5 stars" and the link. On a wider screen it is the
+  table as before. The link "Results" is called "Details", there, on the home page and in the
+  apps' home screen. "Rate", "Details" and the Following page's "Find a host" are 44 pixels
+  tall.
+- **"Charged $0.00" is gone.** A call's money line says "Refunded in full" when the card was
+  really charged something and all of it was given back, and "Not charged" otherwise. It goes
+  by every card payment of the call together: a call whose own payment was given back while
+  time added during it was charged still says "Charged $13.33". The apps get the line from the
+  server, so they changed with it.
+- **Small words.** The search hint is "Name or @handle" on the search page and in the home
+  page's welcome box (the visitor's front page keeps "Who would you like to talk to?"). On
+  "Your account" the support address is a link that opens the email app, in the two sentences
+  that name it.
+
+**What was decided.** Every choice is the builder's (plan 75, choices J to M); the founder saw
+them in the plan. Three more were made while building. (1) "Menu" is the browser's own fold
+(`<details>`) with nothing inside it: the links stand after it in the bar, once, and the styles
+show them in a row on a computer and, on a phone, only while the fold is open. So it opens with
+scripts switched off, and no link is on the page twice. (2) A press on a link closes the menu;
+without that, "Home" pressed on the home page left it open. (3) On a member's call, where a
+card pays only for added time, the line ends "Card charge refunded in full" or "Not charged by
+card" (it read "Charged $0.00 by card"); the plan named only the ordinary call. That wording is
+in the lawyer's file, section 40.
+
+**Where.** `src/components/site-page.tsx` (the bar), `src/components/menu-fold.tsx` (new: the
+fold, and closing it on a press), `src/components/warm-ui.css` and `warm-ui.ts` (everything for
+a phone is one block at the end of the stylesheet: the bar, the menu, and the cards of "Past
+calls", `warm-calls`); `src/app/calls/page.tsx` (each cell says what it is, `data-cell`; the
+words a card adds, "· you were the", "Your rating:", are written by the styles, so the page's
+own words are those of the table); `src/components/call-row.tsx` and
+`mobile/src/home/call-row.tsx` ("Details"); `src/lib/home/payment-line.ts` with a new
+`payment-line.test.ts` (it now takes its money words from `./money` in its own folder, which
+is what let it be tested without a database); `src/components/search-box.tsx` and
+`src/app/page.tsx` (the hints, and the front page's bar); `src/app/following/page.tsx`;
+`src/app/account/page.tsx` (`WithSupportLink`).
+
+**Different from the plan.** `src/lib/account/account-words.ts` was not changed: the page puts
+the link into the sentence it already reads from there, so the apps' words stay the same. A
+card's third line says "Finished", the word the table always used, where the plan's drawing
+says "Ended". The member's wording above is new.
+
+**How it was checked.** `scripts/phone-size-check.ts`, extended (sections 9 to 13, after part 2's section 8): at 375
+pixels the bar is one line for a visitor (on the front page and on a host's page) and for a
+signed-in person; "Menu (1)" counts an unread notice, opens, shows the six links one under the
+other with the name and "Sign out", closes on a second press, every link leads to its page with
+the menu closed there, and it opens with scripts switched off too; "Past calls" is no wider
+than the screen and has each call once, as a card of four lines with "Details" and "Rate" 44
+pixels tall and the money lines "Charged $26.03", "Refunded in full" and "Not charged"; the
+search hints are not cut; on a host's page the price and "See open times" end inside the first
+667 pixels (at 433), for a visitor and signed in; at 1280 pixels the bar is one row with no
+"Menu", and "Past calls" is a table whose cells say only their own words. Unit tests for the
+money line. `scripts/journey-check.ts` and `scripts/accounts-check.ts` now look for "Create an
+account" on the front page; `scripts/app-delete-check.ts` reads the account page's sentence
+with the link in it. `home-check`, `app-home-check` and `app-calls-check` needed no change:
+none of them looked for "Results" or "Charged $0.00".
+
+All of it ran on the private database `influencer_app_p75`, with the website on port 3330.
+Passed: `phone-size-check`, `home-check`, `journey-check`, `accounts-check`, `app-calls-check`,
+`app-account-check`, `app-delete-check`. `app-home-check`: 151 passed and 2 failed, both about
+suggested hosts ("a host with an open time is among them", and her heading): approved hosts
+left in that database by earlier check runs filled the six places, so the script's own host was
+not among them. This part does not touch suggestions. The four phone-app checks ask for a
+database whose name ends in "_check"; they were run from throwaway copies that also accepted
+this one database, and `journey-check` and `accounts-check` from copies with the port swapped.
+Every copy was deleted.
+
+**What cannot be tested automatically.** Whether "Menu" is found by someone new, and how the
+cards read on a real phone: the founder's eyes. In the apps only one word changed ("Details" on
+the home screen); the walk on the two phones shows it.

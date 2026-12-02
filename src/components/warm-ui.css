@@ -19,7 +19,7 @@
 }
 
 .warm-focus:focus-visible,
-.warm-page :is(a, button, input, select):focus-visible {
+.warm-page :is(a, button, input, select, summary):focus-visible {
   outline: 2px solid #c2410c;
   outline-offset: 4px;
 }
@@ -103,11 +103,22 @@
   background: #1c1917;
   color: white;
   font-weight: 600;
+  white-space: nowrap;
 }
 
 .warm-page .warm-signup:hover {
   background: #44403c;
   color: white;
+}
+
+/* A signed-in person's name and "Sign out", at the right end of the bar. */
+.warm-who {
+  margin-left: auto;
+}
+
+/* "Menu" is only for a phone (see the end of this file). */
+.warm-menu {
+  display: none;
 }
 
 .warm-footer {
@@ -398,11 +409,159 @@
   opacity: 1;
 }
 
-/* On a phone the links go under the site's name, so a logged-in person's name sits beside it. */
+/*
+ * On a phone (plans/75-easier-to-use.md, part 3).
+ *
+ * The top bar is one line. A visitor: "Connect", "Sign in", "Create an account" ("Find a host" is left out:
+ * "Connect" leads to the search). A signed-in person: "Connect" and "Menu". "Menu" is the browser's own fold with
+ * nothing inside it; the links, the person's name and "Sign out" stand after it in the bar, and are shown one under
+ * the other while it is open. So the menu opens without scripts, and each link is on the page once.
+ */
 @media (max-width: 639px) {
-  .warm-headerInner > nav {
+  .warm-headerInner {
+    gap: 0 12px;
+    padding: 12px 16px;
+  }
+
+  .warm-nav {
+    gap: 4px 12px;
+  }
+
+  .warm-page .warm-signup {
+    padding: 10px 14px;
+  }
+
+  .warm-page .warm-header .warm-onlyWide {
+    display: none;
+  }
+
+  .warm-menu {
+    display: block;
+    margin-left: auto;
+  }
+
+  .warm-menu > summary {
+    display: flex;
+    min-height: 44px;
+    align-items: center;
+    border: 1px solid #d6d3d1;
+    border-radius: 9999px;
+    padding: 0 18px;
+    font-weight: 600;
+    cursor: pointer;
+    list-style: none;
+  }
+
+  .warm-menu > summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .warm-menu[open] > summary {
+    background: #f5f5f4;
+  }
+
+  .warm-menu:not([open]) ~ :is(.warm-nav, .warm-who) {
+    display: none;
+  }
+
+  .warm-menu ~ .warm-nav {
     order: 1;
     width: 100%;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+    margin-top: 8px;
+  }
+
+  .warm-menu ~ .warm-nav a {
+    border-top: 1px solid #e7e5e4;
+  }
+
+  .warm-menu ~ .warm-who {
+    order: 2;
+    width: 100%;
+    margin-left: 0;
+    border-top: 1px solid #e7e5e4;
+  }
+
+  /*
+   * "Past calls": the same table, each row drawn as a small card. Each call stays on the page once. A row becomes a
+   * box whose cells run along its lines; the two empty pieces are breaks as wide as the card, so a card always
+   * has four lines: when / who, and what this person was / how it ended, and its money / the rating, and "Details".
+   */
+  .warm-calls,
+  .warm-calls tbody {
+    display: block;
+  }
+
+  .warm-calls thead {
+    display: none;
+  }
+
+  .warm-calls tr {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: 0.35em;
+    padding: 12px 0 4px;
+    overflow-wrap: anywhere;
+  }
+
+  .warm-calls tr::before,
+  .warm-calls tr::after {
+    content: "";
+    width: 100%;
+  }
+
+  .warm-calls tr::before {
+    order: 2;
+  }
+
+  .warm-calls tr::after {
+    order: 4;
+  }
+
+  .warm-calls td {
+    max-width: 100%;
+    padding: 0;
+    white-space: normal;
+  }
+
+  .warm-calls [data-cell="when"] {
+    width: 100%;
+    font-weight: 700;
+  }
+
+  .warm-calls :is([data-cell="with"], [data-cell="role"]) {
+    order: 1;
+  }
+
+  .warm-calls [data-cell="role"] {
+    text-transform: lowercase;
+  }
+
+  .warm-calls [data-cell="role"]::before {
+    content: "· you were the ";
+  }
+
+  .warm-calls :is([data-cell="status"], [data-cell="payment"]) {
+    order: 3;
+  }
+
+  .warm-calls [data-cell="payment"]::before {
+    content: "· ";
+  }
+
+  .warm-calls :is([data-cell="rating"], [data-cell="link"]) {
+    order: 5;
+  }
+
+  .warm-calls [data-cell="rating"] {
+    flex: 1;
+  }
+
+  .warm-calls [data-cell="rating"]:not(:empty)::before {
+    content: "Your rating: ";
   }
 }
 

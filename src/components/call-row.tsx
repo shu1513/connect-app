@@ -41,7 +41,7 @@ export type ListedCall = {
 
 /**
  * A call's row: in the list by day, and under the calendar for the call that was tapped. A call
- * that is over says so, says what it earned, and leads to its results instead of its room.
+ * that is over says so, says what it earned, and leads to its results instead of its room ("Details").
  */
 export function CallRow({ call, timeOnly }: { call: ListedCall; timeOnly: boolean }) {
   return (
@@ -86,7 +86,7 @@ export function CallRow({ call, timeOnly }: { call: ListedCall; timeOnly: boolea
         {call.about && <CustomerDetailsLines callId={call.id} name={call.name} about={call.about} short />}
       </div>
       <Link href={call.finished ? `/calls/${call.id}/results` : `/calls/${call.id}`} className="inline-flex min-h-11 shrink-0 items-center underline underline-offset-2">
-        {call.finished ? "Results" : "Open"}
+        {call.finished ? "Details" : "Open"}
       </Link>
     </li>
   );

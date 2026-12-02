@@ -50,7 +50,8 @@ export default async function PastCallsPage(props: PageProps<"/calls">) {
         <p className="mt-6 text-sm opacity-70">{page === 1 ? CALL_WORDS.noPast : CALL_WORDS.noMore}</p>
       ) : (
         <div className="mt-6 overflow-x-auto" data-calls="earlier">
-          <table className="w-full text-left text-sm">
+          {/* Under 640 pixels wide the styles draw each row as a small card (warm-ui.css); each call is on the page once (plans/75, part 3). */}
+          <table className={`${warm.calls} w-full text-left text-sm`}>
             <thead className="border-b border-neutral-400">
               <tr>
                 <th className="py-2 pr-4 font-medium">Started</th>
@@ -67,25 +68,25 @@ export default async function PastCallsPage(props: PageProps<"/calls">) {
                 const rating = ratingOf.get(call.id);
                 return (
                 <tr key={call.id} className="border-b border-neutral-300/40" data-call={call.id}>
-                  <td className="py-2 pr-4">
+                  <td className="py-2 pr-4" data-cell="when">
                     <LocalTime iso={call.startsAt.toISOString()} year />
                   </td>
-                  <td className="py-2 pr-4">{rowOf.get(call.id)?.name ?? "Unknown"}</td>
-                  <td className="py-2 pr-4">{call.hostId === user.id ? "Host" : "Customer"}</td>
-                  <td className="py-2 pr-4">{call.cancelledAt ? CALL_WORDS.statusCancelled : CALL_WORDS.statusEnded}</td>
-                  <td className="py-2 pr-4">{rowOf.get(call.id)?.payment}</td>
-                  <td className="py-2 pr-4 whitespace-nowrap" data-own-rating={rating === "open" ? "open" : (rating?.stars ?? "")}>
+                  <td className="py-2 pr-4" data-cell="with">{rowOf.get(call.id)?.name ?? "Unknown"}</td>
+                  <td className="py-2 pr-4" data-cell="role">{call.hostId === user.id ? "Host" : "Customer"}</td>
+                  <td className="py-2 pr-4" data-cell="status">{call.cancelledAt ? CALL_WORDS.statusCancelled : CALL_WORDS.statusEnded}</td>
+                  <td className="py-2 pr-4" data-cell="payment">{rowOf.get(call.id)?.payment}</td>
+                  <td className="pr-4 whitespace-nowrap" data-cell="rating" data-own-rating={rating === "open" ? "open" : (rating?.stars ?? "")}>
                     {rating === "open" ? (
-                      <Link href={`/calls/${call.id}/results`} className="underline underline-offset-2">
+                      <Link href={`/calls/${call.id}/results`} className={plainLink}>
                         Rate
                       </Link>
                     ) : rating ? (
                       `${rating.stars} ${rating.stars === 1 ? "star" : "stars"}`
                     ) : null}
                   </td>
-                  <td className="py-2 whitespace-nowrap">
-                    <Link href={`/calls/${call.id}/results`} className="underline underline-offset-2">
-                      Results
+                  <td className="whitespace-nowrap" data-cell="link">
+                    <Link href={`/calls/${call.id}/results`} className={plainLink}>
+                      Details
                     </Link>
                   </td>
                 </tr>

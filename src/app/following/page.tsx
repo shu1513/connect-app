@@ -62,7 +62,7 @@ export default async function FollowingPage(props: PageProps<"/following">) {
       {hosts.length === 0 ? (
         <p className="mt-6 text-sm">
           {FOLLOWING_WORDS.none}{" "}
-          <Link href="/search" className="underline underline-offset-2">
+          <Link href="/search" className="inline-flex min-h-11 items-center underline underline-offset-2">
             {FOLLOWING_WORDS.findHost}
           </Link>
         </p>
