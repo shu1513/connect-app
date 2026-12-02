@@ -10614,6 +10614,15 @@ ticked was tried once by hand through the running site (five days added; one ove
 refused with its name; no day ticked; two days for members only). Lint, typecheck, all unit
 tests of the website and the apps, and `npx expo export` pass.
 
+**Astra round 1: taken 2, not taken 0.** *1. In the app, a day could still be ticked while
+"Add hours" was on its way, and was lost when the saved form was emptied.* Taken: the day ticks
+and "Members only" in the add form do not answer while a step is on its way, like the time
+fields beside them. *2. The check for an overlapping day never proved that an earlier day is
+undone: of the days it sent, the overlapping one was looked at first.* Taken: it now sends
+Monday (free) and Tuesday (overlaps), 9:30 PM to 10:30 PM; the refusal names Tuesday and
+Monday is not saved. Rerun after: the apps' typecheck, lint, tests and `npx expo export`, and
+`scripts/app-calendar-check.ts`.
+
 **What cannot be tested automatically.** How the seven ticks look in the apps, on the iPhone
 simulator and the Android test phone: five days added in one go, and the form standing above
 the list.
