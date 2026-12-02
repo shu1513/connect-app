@@ -1119,6 +1119,7 @@ Also fixed: one check in the notifications script depended on how fast the compu
 - **In Stripe (module 11):** confirm the real card fee and that the name on card statements says Connect. (An email to the customer when a hold is placed on their card: the founder decided on 15 November 2026 not to send one.)
 - **Hosts' money that nobody collects (module 12):** the founder decided on 15 November 2026 not to send it automatically. Still to ask: the lawyer, about holding hosts' money for a long time, and Stripe, about how long money earned by hosts may stay in Connect's balance.
 - **Putting module 12 live:** stop the always-on helper first, then update it together with the app, so the old weekly payday and the new button never run side by side.
+- **Visits (plan 72):** the lawyer has answered (`docs/for-the-lawyer.md`, section 39, points 2 and 3), then switch on. Before that, at the hosting company: check which header carries the visitor's true address and name the company's own machines in the login tool's settings (`advanced.ipAddress` in `src/lib/auth.ts`); until then a visit whose address cannot be believed is not counted. One case is worse than "not counted": Next itself writes that header when it is missing, with the address of whichever machine connected to it. So if the company's machine in front of the app sends no such header, every visitor arrives with that machine's address, all visitors with the same browser name count as one a day, and a host sees a number that is far too low. The test: open a host's page from two different networks and see that it counts two. And the helper must be running, because its hourly clean-up is what deletes the marks "the next day".
 
 ## Memberships, part one, 1a: the money of a membership that exists (pull request 34, 18 November 2026)
 
@@ -9711,3 +9712,105 @@ The month calendar of open times in the phone apps now starts its weeks on the d
 A host's public page (`/h/<handle>`) now carries the tags a chat app makes a card from (title "YouTube @mayacooks (Maya)", description "Book a video call with Maya. $20.00 per 15 minutes.", site name, kind, and a picture with its size), only for a page that is open to everyone; every other case returns what it returned before (`generateMetadata` in `src/app/h/[handle]/page.tsx`). The picture is its own address, `/h/<handle>/preview?v=<code>` (`src/app/h/[handle]/preview/route.ts`): always made as a stranger would see the page, the same plain "Not found." for every page that cannot be shown, the photo only from `photoFor` asked with no viewer, a JPEG of 1200 by 630 sent with `private, max-age=300`, drawn afresh each time. The words, the rule for what the picture can draw and the code in the address are plain rules in `src/lib/profiles/preview-words.ts` (15 tests); the drawing is `src/lib/profiles/preview-picture.tsx` (2 tests, one of which draws every letter of the list with the network blocked, so a newer framework with another built-in font cannot pass unseen). The list was settled against the built-in font (Geist Regular): English, the accented letters of western and central Europe, Vietnamese and Cyrillic; a name outside it is left out of the picture and stays in the text under it. `priceWords` now takes its money text from `src/lib/format.ts`. No migration, no new package. One step away from the plan's list of files: the drawing sits in a file of its own and the route is `route.ts`, so that the drawing can be called without a database. Lint, type check and unit tests pass. `scripts/link-preview-check.ts` was not run by the builder (it needs the app and a database); the coordinator ran it on a private scratch database (app on port 3271): all checks passed. The four pictures for the founder were drawn with the real drawing and a made-up photo. Lawyer points: section 38 of `docs/for-the-lawyer.md`.
 
 **Astra's review, and what was taken.** Astra found no way for a hidden, unknown or closed host to show through the tags or the picture. Three points about the checking. *1. The check script could run on the shared database.* Taken: it now runs only on a database named on the command line, and refuses the one of `.env.local`. (Second round: it also refuses an address without a database's name, and a run where the database of `.env.local` cannot be read.) *2. The checks of pages that cannot be shown would pass with an empty title, or with a description that named the host.* Taken: each such page must have a title, the site's general description, and nothing of the host (name, account, a price) anywhere in it; the member's hidden page must have the general description too. Not taken as written: one fixed "not found" title. For a page that is not found the framework chooses the title itself, so the check asks for what matters (a title that is there, the same for all six, and names nobody). *3. The checks over the wire had not been run.* The coordinator runs them on the scratch database. Taken from it: the script's usage now gives `PUBLIC_APP_URL` an address that is not the app's own, and the script says so when the two are the same. **Checked after the review** (by the coordinator, on the private database `influencer_app_p71`, app on port 3271, `PUBLIC_APP_URL=https://connect.example`): `link-preview-check` passed after every change, the guard for an unnamed database included, which also refused the shared database as it should; `journey-check`, `accounts-check`, `photo-check` and `home-check` passed. The founder was shown the sample picture with a photo. Still to do: only the real try through a public address, which waits for the founder's yes.
+
+## Visits to a host's page: counting on the website, the switch, the line and the texts (plan 72, part 1, 1 December 2026)
+
+A host can now read, under "Copy your link" on her home page, how often her page was opened:
+"Last 7 days: 42 visits to your page · 3 call requests · 1 new member", the 7 days before, and
+"Visits are an estimate." The counting has a switch of the founder's and it is **off**: until
+it is turned on nothing is counted, no signal is sent, and no host sees the line. The phone
+apps are part 2 and are not built.
+
+**What it does**
+
+- **One visit is one browser opening one host's page on one day** (a day by the world clock).
+  Nothing is stored on the visitor's device. The server makes a scrambled mark from the day,
+  the host, the visitor's internet address and the browser's name with its own secret
+  (`visitMark` in `src/lib/visits/rules.ts`), and counts only when the mark is new: in one
+  database step the mark is written and, only if it was not there, the host's number for today
+  goes up by one (`countVisit` in `src/lib/visits/count.ts`). Two openings at the same moment
+  count once.
+- **Only a signal from a real browser counts.** The host's page draws a piece that shows
+  nothing and sends one small POST once the page is in front of the visitor
+  (`src/components/visit-signal.tsx`, to `src/app/api/visits/route.ts`). A page loaded ahead of
+  time or sitting in a background tab sends nothing until it is shown. The address takes the
+  signal only from one of our own pages and always answers with nothing, whether it counted or
+  not.
+- **What does not count:** the host herself while she is logged in; a robot's name (names with
+  "bot", "crawler", "spider", "headless", and the named preview fetchers; an empty name too),
+  while Instagram's and TikTok's built-in browsers count as people; a page that is hidden,
+  waiting or declined; and a visit whose internet address cannot be believed.
+- **The internet address** is read by the login tool's own rule (`getIPFromHeader` from
+  `@better-auth/core/utils/ip`, the package the login tool itself is built on), never by taking
+  the first entry of `x-forwarded-for`. A header with exactly one valid address is believed;
+  one with several only once the hosting company's machines are named in the login tool's
+  settings. A long (IPv6) address is cut to its network part. The address goes into the
+  scramble and is written nowhere, also not to a log.
+- **The line** (`src/lib/visits/line.ts`): visits are a sum over at most 14 rows; call requests
+  are every request really sent to her in those days, whatever became of it, by the same
+  conditions as "has this person asked this host" (now written once, `sentToHost` in
+  `src/lib/people/contacts.ts`); new members are memberships whose first month began in those
+  days. The members part shows only while she offers a membership (her own offer is on, and
+  the founder's memberships switch covers her) or one of the two member numbers is above zero. In the first 14 days after switching on there is one period only, all
+  three numbers start at the moment of switching on, and the small line adds "Counted since
+  December 10."
+- **The switch** is a tick box "Count visits to host pages" on the founder's page, under
+  "Deleting an account", and is written into the record of the founder's actions. The moment
+  of switching on is written only when it goes from off to on (`setPageVisits` in
+  `src/lib/safety/switches.ts`); saving again keeps it.
+- **The clean-up:** the helper's hourly round deletes every mark from a day before today
+  (`deleteOldVisitMarks` in `src/lib/retention.ts`). The totals stay, with no end date. When a
+  host deletes her account, her totals go with the rest of her host page (one line in
+  `src/lib/profiles/wiping.ts`).
+- **The texts:** a fourth draft of the Privacy Policy
+  (`src/legal/documents/privacy-policy/2026-12-02.ts`) takes back "We do not use advertising or
+  analytics trackers" and says how visits are counted. The third draft took 1 December, so this
+  one is named for, and in effect from, 2 December 2026. `docs/for-the-lawyer.md` has the new
+  section 39 with the nine questions, and a pointer at "Cookies" in section 12.
+
+**The database:** migration `0088_page_visits`: `page_visit_days` (host, day, number),
+`page_visit_marks` (the mark and its day, nothing else), and `site_switches.page_visits_on_at`
+(empty means off). It was applied to a private database made for checking
+(`influencer_app_p72_check`), and to no other: not to the shared test database.
+
+**Checked:** type check, lint and unit tests (1,642, of them 24 new in
+`src/lib/visits/rules.test.ts`: the mark, the day, the two periods, robots and people, the
+address, every form of the lines). The tests that watch the legal documents pass with the new
+draft. On the private database, with the app running on it (port 3272), both check scripts
+printed "All checks passed": `scripts/visits-check.ts` (new; it needs a database made for
+checking, the app on it, and Chrome), with its part in a real hidden browser, and
+`scripts/app-delete-check.ts` (two lines more: a wiped host has no totals left). The check
+scripts were run by the coordinator after Astra's points were taken, not by the builder.
+
+**Astra's review, and what was taken.** Astra found five points. Three were taken. *The check
+script's guard:* it now refuses a database address with overrides in its query string and asks
+the database itself for its name before anything is written, as `app-delete-check` does. *"0
+new members" when nobody can join:* the members part needs her own offer to be on and the
+founder's memberships switch to cover her; real joins still show it. *A host who must accept
+new terms first:* her own page asks the login itself whether she is the host, as the counting
+does, so it no longer sends a signal that the server would throw away. Astra's second round
+said "Ready to merge".
+
+*Not taken, with the reason:*
+
+- *A lock, so that no visit is counted in the milliseconds after the founder switches the
+  counting off.* The visit was made while counting was on, and counting it harms nobody.
+  Over-engineering for a rare press by the founder.
+- *Keeping the periods apart when the switch goes off and on again within one day.* True: the
+  visits from earlier that day stay in today's number. Putting it right needs one more stored
+  value and another migration, for something that only happens when the founder flips the
+  switch twice in a day. The plan accepts it (open point 7), and the line says "Visits are an
+  estimate."
+
+**The stand-in review** (in place of CodeRabbit, pull request 192) found no bug and three
+points about wording and records, all taken: this record said the checks had not been run; a
+comment and the go-live line said a visit without a believable address is simply not counted,
+which is not the whole truth on the real site (see the go-live line: Next writes the header
+itself when it is missing); and the top of the clean-up file did not name the visit marks.
+
+**Left for the founder.** Run the migration on the shared test database and, at go-live, on the
+real one. The switch stays off for real visitors until the
+lawyer has answered points 2 and 3 of section 39; turning it on for trying things out is the
+founder's call. Before real visitors, at the hosting company: which header carries the
+visitor's true address, and name the company's machines in the login tool's settings. The
+helper must be running, because its clean-up is what deletes the marks the next day.

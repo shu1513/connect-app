@@ -20,8 +20,10 @@ import { ASK_WORDS, askTitle, callWords, hostHeading, lengthChoice, membershipLi
 import { PREVIEW_SIZE, previewCode, previewDescription, previewTitle } from "@/lib/profiles/preview-words";
 import { sellerLine } from "@/lib/profiles/profiles";
 import { firstLines } from "@/lib/projects/rules";
-import { getUser } from "@/lib/session";
+import { getSignedIn, getUser } from "@/lib/session";
 import { SitePage } from "@/components/site-page";
+import { VisitSignal } from "@/components/visit-signal";
+import { switches } from "@/lib/safety/switches";
 import { warm } from "@/components/warm-ui";
 
 // Always built fresh, so hiding or suspending a profile takes effect at once.
@@ -75,9 +77,14 @@ export default async function HostPublicPage(props: PageProps<"/h/[handle]">) {
   // A page hidden from the public shows none of her accounts, so there the typed name stands alone.
   const firstAccount = profile.socials[0];
   const heading = hostHeading(profile.displayName, firstAccount);
+  // Counting visits (plans/72-page-visits.md): only while the founder's switch is on, the page is open to all, and
+  // the person looking is not the host. Drawing the page still only reads; the signal is the browser's own request.
+  // (The login itself is asked, as the counting does: a host who must accept new terms first is still the host.)
+  const tellVisit = profile.openToAll && (await getSignedIn())?.id !== profile.userId && (await switches()).pageVisitsOnAt !== null;
 
   return (
     <SitePage className="mx-auto w-full max-w-2xl px-4 py-10 sm:px-6 sm:py-12">
+      {tellVisit && <VisitSignal key={profile.handle} handle={profile.handle} />}
       <div className="flex items-center gap-4">
         <HostPhoto photoId={profile.photoId} name={profile.displayName} />
         <div className="min-w-0">

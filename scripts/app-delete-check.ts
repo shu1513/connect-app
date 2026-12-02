@@ -1435,6 +1435,8 @@ async function main() {
       await db.insert(schema.weeklyHours).values({ hostId: rex.id, weekday: 1, startMinute: 540, endMinute: 1020 });
       await db.insert(schema.timeOff).values({ hostId: rex.id, startsAt: later, endsAt: new Date(later.getTime() + DAY) });
       await db.insert(schema.membershipOffers).values({ hostId: rex.id, on: false, pricePer15Cents: 750, includedMinutes: 120 });
+      // The totals of visits to his page (plans/72-page-visits.md, choice T).
+      await db.insert(schema.pageVisitDays).values([{ hostId: rex.id, day: "2026-11-29", visits: 12 }, { hostId: rex.id, day: "2026-11-30", visits: 7 }]);
       await db.insert(schema.hostNotes).values([{ hostId: rex.id, customerId: zoe.id, text: `A note he wrote, ${TYPED}` }, { hostId: zoe.id, customerId: rex.id, text: `A note about ${rex.name}` }]);
       await db.insert(schema.follows).values([{ followerId: rex.id, hostId: zoe.id, how: "self" }, { followerId: zoe.id, hostId: rex.id, how: "self" }]);
       await db.insert(schema.blocks).values([{ blockerId: rex.id, blockedId: payer.id }, { blockerId: payer.id, blockedId: rex.id }]);
@@ -1535,6 +1537,7 @@ async function main() {
         ["time off", await rowsOf(schema.timeOff, eq(schema.timeOff.hostId, rex.id))],
         ["the calendar", await rowsOf(schema.hostCalendars, eq(schema.hostCalendars.userId, rex.id))],
         ["the membership offer", await rowsOf(schema.membershipOffers, eq(schema.membershipOffers.hostId, rex.id))],
+        ["the totals of visits to his page", await rowsOf(schema.pageVisitDays, eq(schema.pageVisitDays.hostId, rex.id))],
         ["notes, both ways", await rowsOf(schema.hostNotes, or(eq(schema.hostNotes.hostId, rex.id), eq(schema.hostNotes.customerId, rex.id)))],
         ["follows, both ways", await rowsOf(schema.follows, or(eq(schema.follows.followerId, rex.id), eq(schema.follows.hostId, rex.id)))],
         ["hidden suggestions", await rowsOf(schema.suggestionHides, eq(schema.suggestionHides.viewerId, rex.id))],

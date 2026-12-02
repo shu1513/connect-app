@@ -1,7 +1,8 @@
 /**
  * End dates for three kinds of record (plans/46-agreements-live.md, decision 15, part 4). The
- * helper runs them about once an hour. (Two more were added since: messages between a host and a
- * customer, here below, and the picture added to a report, in src/lib/safety/report-picture.ts.)
+ * helper runs them about once an hour. (Three more were added since: messages between a host and a
+ * customer, here below; the picture added to a report, in src/lib/safety/report-picture.ts; and the
+ * scrambled marks of visits to host pages, here below, which go the day after they were made.)
  *
  *   - An email, two years after it was sent: only the fact that an email of that kind was sent, and
  *     when, is kept. Its text, its subject and the address it went to are removed, and with them
@@ -29,6 +30,7 @@
 import { and, inArray, isNotNull, like, lt, ne, or, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { deleteOldReportPictures } from "@/lib/safety/report-picture";
+import { dayOf } from "@/lib/visits/rules";
 
 export const EMAIL_KEPT_YEARS = 2;
 /** A message between a host and a customer is deleted this long after it was sent (plans/49-messaging.md, decision 26). */
@@ -141,13 +143,24 @@ export async function deleteOldConversationMessages(now: Date, only?: { conversa
   return gone.length;
 }
 
-/** All five, for the helper. One failing does not stop the others. */
+/**
+ * Deletes the scrambled marks of visits to host pages from a day before today (plans/72-page-visits.md, choice N).
+ * So a mark lives at most one day and about an hour while the helper runs; there is no other end date. The totals
+ * (host, day, number) stay.
+ */
+export async function deleteOldVisitMarks(now: Date): Promise<void> {
+  await db.delete(schema.pageVisitMarks).where(lt(schema.pageVisitMarks.day, dayOf(now)));
+}
+
+/** All six, for the helper. One failing does not stop the others. */
 export async function runRetention(now: Date): Promise<void> {
   await emptyOldEmails(now).catch((error) => console.error("[retention] emptying old emails failed; will retry", error));
   await deleteOldLogins(now).catch((error) => console.error("[retention] deleting old login records failed; will retry", error));
   await deleteOldAttemptCounters(now).catch((error) => console.error("[retention] deleting old attempt counters failed; will retry", error));
   // Never the error itself here: a database error can carry the statement's values.
   await deleteOldConversationMessages(now).catch((error) => console.error(`[retention] deleting old messages between hosts and customers failed; will retry (${error instanceof Error ? error.name : "unknown error"})`));
+  // The privacy text says a visit's mark is "deleted the next day": this round must be kept running for that.
+  await deleteOldVisitMarks(now).catch((error) => console.error(`[retention] deleting old marks of page visits failed; will retry (${error instanceof Error ? error.name : "unknown error"})`));
   // The picture a reporter added to a report, 30 days after the report was closed (plans/62-stand-in-hosts.md, decision 16).
   await deleteOldReportPictures(now).catch((error) => console.error(`[retention] deleting old report pictures failed; will retry (${error instanceof Error ? error.name : "unknown error"})`));
 }

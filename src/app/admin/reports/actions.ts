@@ -13,7 +13,7 @@ import { MoneyError, OutcomeUnknownError } from "@/lib/payments/operations";
 import { closeReport, hostTookCall, liftPause, pauseAccount, ReportError, someoneElseTookCall, warn } from "@/lib/safety/reports";
 import { stopSwitchesFrom } from "@/lib/safety/switch-form";
 import { turnAppMemberships } from "@/lib/membership/app-switch";
-import { setSwitches } from "@/lib/safety/switches";
+import { setPageVisits, setSwitches } from "@/lib/safety/switches";
 import { requireAdmin } from "@/lib/session";
 
 function back(text: string): never {
@@ -144,6 +144,18 @@ export async function accountDeletionAction(formData: FormData) {
   await setSwitches({ accountDeletion: on });
   await recordAdminAction({ adminId: admin.id, action: "account deletion switch set", detail: on ? "on" : "off" });
   back(on ? "\"Delete my account\" is switched on, on the website and in the apps." : "\"Delete my account\" is switched off. Nobody sees the button, and a press is refused.");
+}
+
+/**
+ * Counting visits to host pages (plans/72-page-visits.md, choice A): born off. While it is off nothing is counted,
+ * no signal is sent, and no host sees the line. Saving again while it is on keeps the moment it was switched on.
+ */
+export async function pageVisitsAction(formData: FormData) {
+  const admin = await requireAdmin();
+  const on = formData.get("pageVisits") === "on";
+  await setPageVisits(on);
+  await recordAdminAction({ adminId: admin.id, action: "page visits switch set", detail: on ? "on" : "off" });
+  back(on ? "Visits to host pages are counted, and each host sees her numbers on her home page." : "Visits to host pages are not counted, and no host sees the line. The totals counted so far are kept.");
 }
 
 /**

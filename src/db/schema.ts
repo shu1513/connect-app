@@ -617,8 +617,51 @@ export const siteSwitches = pgTable("site_switches", {
    * no host is asked for a face check, and nobody is kept out of a call because of one.
    */
   faceCheckOff: boolean("face_check_off").notNull().default(false),
+  /**
+   * Counting visits to host pages (plans/72-page-visits.md, choice A). Born off: empty means off, and nothing is
+   * counted, no signal is sent and no host sees the line. A moment means on since then. It is written only when
+   * the switch goes from off to on (`setPageVisits` in safety/switches.ts): the first days' numbers start there.
+   */
+  pageVisitsOnAt: timestamp("page_visits_on_at", { withTimezone: true }),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
+
+// ---------------------------------------------------------------------------
+// Visits to a host's page (plans/72-page-visits.md).
+// ---------------------------------------------------------------------------
+
+/**
+ * How many visits a host's page had on one day: host, day, number. One row per host and day, and the only
+ * thing that is kept about a visit. It never says who looked. Only the host herself is shown her numbers.
+ */
+export const pageVisitDays = pgTable(
+  "page_visit_days",
+  {
+    hostId: text("host_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    /** The calendar day in UTC, as "2026-12-01". */
+    day: text("day").notNull(),
+    visits: integer("visits").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.hostId, t.day] }), check("page_visit_days_day", sql`${t.day} ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'`)],
+);
+
+/**
+ * The scrambled marks that spot a repeat: one browser opening one host's page counts once a day. A mark is made
+ * from the day, the host, the internet address and the browser's name with the server's secret (`visitMark` in
+ * visits/rules.ts), and nothing can be read back out of it. The row is a mark and its day, nothing else, not even
+ * the host. The hourly clean-up deletes every mark from a day before today (`deleteOldVisitMarks` in retention.ts).
+ */
+export const pageVisitMarks = pgTable(
+  "page_visit_marks",
+  {
+    mark: text("mark").primaryKey(),
+    /** The calendar day in UTC, as "2026-12-01". */
+    day: text("day").notNull(),
+  },
+  (t) => [index("page_visit_marks_day_idx").on(t.day)],
+);
 
 // ---------------------------------------------------------------------------
 // Calendar and booking.
