@@ -144,6 +144,11 @@
   background: #9a3412;
 }
 
+/* A link that looks like the main button keeps its white words under the pointer: the links' own hover colour is the button's hover background. */
+.warm-page a.warm-button:hover {
+  color: white;
+}
+
 .warm-secondary,
 .warm-auth form button[type="button"],
 .warm-auth > div > button[type="button"],
@@ -165,6 +170,31 @@
   border-color: #c2410c;
   background: #fff7ed;
   color: #9a3412;
+}
+
+/* The lengths a call can have on a host's page, one pill each; the one chosen is filled, as in the apps. */
+.warm-length {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  border: 1px solid #a8a29e;
+  border-radius: 9999px;
+  background: white;
+  padding: 8px 16px;
+  color: #1c1917;
+}
+
+.warm-length:hover {
+  border-color: #c2410c;
+  background: #fff7ed;
+}
+
+.warm-length[aria-current="true"],
+.warm-length[aria-current="true"]:hover {
+  border-color: #1c1917;
+  background: #1c1917;
+  font-weight: 700;
+  color: white;
 }
 
 .warm-input,

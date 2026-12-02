@@ -1,5 +1,5 @@
 import type { AppHostPage, AppSearch } from "../../../src/lib/app-door/types";
-import { byDay, isHeading, isHostPage, isSearch, weekStartOf } from "./host-rules";
+import { byDay, isHeading, isHostPage, isSearch, timesPlace, weekStartOf } from "./host-rules";
 
 const found: AppSearch = {
   typed: "maya",
@@ -136,5 +136,27 @@ describe("the day the month calendar's weeks start on, from what the phone says 
   });
   it("is Sunday when the phone gives no answer, or one that is no day", () => {
     for (const none of [undefined, null, 0, 8, 1.5, "2"]) expect(weekStartOf(none)).toBe(0);
+  });
+});
+
+describe('where "See open times" leads (plans/75-easier-to-use.md, choice A)', () => {
+  const memberOf = (lengths: { minutes: number; words: string }[], times: { startsAt: string; membersOnly: boolean }[]) => ({ ...ownMembership, member: { left: "1 hour left", until: "2026-12-01T00:00:00.000Z", price: "$15.00 per 15 minutes", held: null, tooLittle: lengths.length === 0, canBook: true, lengths, chosen: lengths[0]?.minutes ?? null, times } });
+  const closed = { ...page.ask, closed: "Maya Makes is not taking calls at the moment.", words: null, lengths: [], chosen: null, starts: [] };
+
+  it('to "Ask for a call" for someone who is not a member, also when the length shown has no time left', () => {
+    expect(timesPlace(page)).toBe("ask");
+    expect(timesPlace({ ...page, membership: ownMembership })).toBe("ask");
+    expect(timesPlace({ ...page, ask: { ...page.ask, starts: [], noTimes: "There are no open times for this length right now." } })).toBe("ask");
+  });
+  it("to the member's calendar when their membership offers a length to choose, also when the length shown has no time left", () => {
+    expect(timesPlace({ ...page, membership: memberOf([{ minutes: 15, words: "15 minutes" }, { minutes: 30, words: "30 minutes" }], [{ startsAt: "2026-11-21T20:00:00.000Z", membersOnly: false }]) })).toBe("member");
+    expect(timesPlace({ ...page, membership: memberOf([{ minutes: 15, words: "15 minutes" }, { minutes: 30, words: "30 minutes" }], []) })).toBe("member");
+  });
+  it("to the ordinary way for a member whose time left covers no call, or who cannot book from the app", () => {
+    expect(timesPlace({ ...page, membership: memberOf([], []) })).toBe("ask");
+  });
+  it("nowhere when the host takes no calls right now", () => {
+    expect(timesPlace({ ...page, ask: closed })).toBeNull();
+    expect(timesPlace({ ...page, ask: closed, membership: memberOf([], []) })).toBeNull();
   });
 });

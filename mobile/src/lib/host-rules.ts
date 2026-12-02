@@ -57,6 +57,17 @@ export function isHostPage(data: unknown): data is AppHostPage {
 }
 
 /**
+ * Where "See open times" on a host's page leads (plans/75-easier-to-use.md, choice A): to the member's calendar when
+ * their membership offers a length to choose, else to the ordinary "Ask for a call" when that offers one, and nowhere
+ * (no button) when the host takes no calls right now. By "is there a length to choose", not by "are there times": the
+ * page holds the times of one length only, and another length may still have some.
+ */
+export function timesPlace(page: Pick<AppHostPage, "ask" | "membership">): "member" | "ask" | null {
+  if ((page.membership?.member?.lengths.length ?? 0) > 0) return "member";
+  return page.ask.lengths.length > 0 ? "ask" : null;
+}
+
+/**
  * Open times, day by day in a time zone, in order: each day as "2026-11-21" with its moments. The
  * phone names the days and writes the times itself.
  */
