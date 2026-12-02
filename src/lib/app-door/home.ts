@@ -1,6 +1,7 @@
 /**
- * The home page for the phone app (plans/45-phone-apps/04-the-home-page.md): what the website's
- * page shows, minus projects, from the very same gathering (src/lib/home/gather.ts).
+ * The home page for the phone app (plans/45-phone-apps/04-the-home-page.md, and
+ * plans/69-home-page-in-order.md, part 5): what the website's page shows, minus projects, from the
+ * very same gathering (src/lib/home/gather.ts). Nothing about rating: that is on "Past calls".
  *
  * The answer is built field by field, never by handing over whole records. So nothing the app
  * must not have can travel inside something it may: not a customer's email, not the diary choice
@@ -12,16 +13,18 @@ import { byTime } from "@/lib/booking/waiting-list";
 import { roomOpensAt } from "@/lib/calls";
 import { FOLLOW } from "@/lib/follows/rules";
 import { CALENDAR } from "@/lib/home/calendar";
-import { gatherHome, requestStanding } from "@/lib/home/gather";
+import { gatherHome } from "@/lib/home/gather";
 import { notPaidYet } from "@/lib/home/payment-line";
 import { HOME } from "@/lib/home/rules";
 import { noCallWords } from "@/lib/home/words";
+import { timeWords } from "@/lib/membership/rules";
 import { formatMoney } from "@/lib/payments/access";
 import { hostPageAddress } from "@/lib/profiles/host-page";
 import { hostHeading } from "@/lib/profiles/host-page-words";
 import { languageNames } from "@/lib/profiles/languages";
 import { SUGGEST, SUGGEST_WHY } from "@/lib/suggestions/rules";
 import { waitingDisputeFor } from "./disputes";
+import { mayInApp } from "./rules";
 import type { AppCall, AppHome, AppSwitches } from "./types";
 
 /** One call, field by field. `about` is only ever there when the gathering attached it: for a call this person hosts that is not over. */
@@ -60,12 +63,17 @@ export async function homeFor(person: { id: string; name: string; paused: boolea
     // The full address is the one the website's "Copy your link" gives (choice N2).
     hosting: home.hosts ? { page: ownPage, shareUrl: ownPage ? hostPageAddress(ownPage) : null } : null,
     calls: home.listed.map(callFor),
-    next: home.next ? { id: home.next.id, opensAt: roomOpensAt(home.next).toISOString(), notPaid: notPaidYet(home.paymentsOf.get(home.next.id) ?? []) } : null,
-    noCall: home.next ? null : noCallWords(home.followed.length === 0 && home.requests.length === 0, person.paused),
+    // Whether the next call is urgent is the server's yes or no, by its own clock: the card is on the screen only then (plans/69, decision 1).
+    next: home.next ? { id: home.next.id, opensAt: roomOpensAt(home.next).toISOString(), notPaid: notPaidYet(home.paymentsOf.get(home.next.id) ?? []), urgent: home.urgent } : null,
+    // The website's welcome line, for the same people: no call coming, no request alive either way, nobody followed (choice C).
+    noCall: !home.next && home.followed.length === 0 && home.ownAsks.length === 0 && home.toAnswer.length === 0 ? noCallWords(home.requests.length === 0, person.paused) : null,
     calendar: {
-      shown: home.hasCalls || home.toAnswer.length > 0,
+      // Also for someone who has only sent a request (choice F2). (What else the website's calendar is drawn for comes to the apps in part 6, with the things themselves.)
+      shown: home.hasCalls || home.toAnswer.length > 0 || home.ownAsks.length > 0,
       day: home.day,
       asks: home.asks.map((ask) => ({ startsAt: ask.startsAt, endsAt: ask.endsAt, count: ask.count })),
+      // Her own requests that are still alive, as the website's calendar is handed them (choice F).
+      own: home.ownAsks.map((ask) => ({ id: ask.id, name: ask.name, startsAt: ask.startsAt, endsAt: ask.endsAt, words: ask.words })),
       cut: home.cut,
       most: CALENDAR.most,
     },
@@ -85,8 +93,19 @@ export async function homeFor(person: { id: string; name: string; paused: boolea
           respondBy: booking.respondBy ? booking.respondBy.toISOString() : null,
         })),
     },
-    toRate: home.toRate.map((call) => ({ callId: call.callId, otherName: call.otherName, endsAt: call.endsAt.toISOString() })),
-    requests: await Promise.all(home.requests.map(async ({ booking, hostName }) => ({ id: booking.id, hostName, startsAt: booking.startsAt.toISOString(), words: (await requestStanding(booking, home.drawn)).words }))),
+    // "Your member time" by the apps' own rule (choice X): no line while memberships are off for the apps, and a booking
+    // is offered only where the app's own host page offers one (rules.ts, mayInApp): with "use only", not from a month
+    // whose money is only held, because the first booking from it takes the payment.
+    memberTime:
+      switches.memberships === "off"
+        ? []
+        : home.memberTime.map((line) => ({
+            name: line.name,
+            handle: line.handle,
+            left: `${timeWords(line.minutesLeft)} left`,
+            until: line.monthEndsAt.toISOString(),
+            book: mayInApp(switches.memberships, line.held ? "book_held" : "book_paid"),
+          })),
     followed: {
       total: home.followed.length,
       // Name, page, "available now" and photo, and nothing else of the line: the host's account id, the diary choice and the email hours stay on the server.

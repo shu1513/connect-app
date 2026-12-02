@@ -61,11 +61,13 @@ describe("a call's page", () => {
 });
 
 describe("a page of calls", () => {
-  const call = { id: ID, startsAt: "2026-11-21T17:00:00.000Z", endsAt: "2026-11-21T17:30:00.000Z", minutes: 30, name: "Maya", photoId: null, hosting: false, open: false, finished: false, payment: "Free", status: null };
+  const call = { id: ID, startsAt: "2026-11-21T17:00:00.000Z", endsAt: "2026-11-21T17:30:00.000Z", minutes: 30, name: "Maya", photoId: null, hosting: false, open: false, finished: false, payment: "Free", status: null, ownRating: null };
   const calls = { kind: "coming", serverNow: "2026-11-20T17:00:00.000Z", title: "Coming calls", calls: [call], page: 1, more: false, empty: null };
   it("takes coming and past calls", () => {
     expect(isCalls(calls)).toBe(true);
     expect(isCalls({ ...calls, kind: "past", calls: [{ ...call, finished: true, status: "Cancelled" }] })).toBe(true);
+    // A past call with this person's own rating: the stars they gave, or "open" while they can still rate it.
+    expect(isCalls({ ...calls, kind: "past", calls: [{ ...call, finished: true, status: "Ended", ownRating: 5 }, { ...call, finished: true, status: "Ended", ownRating: "open" }] })).toBe(true);
     expect(isCalls({ ...calls, calls: [], empty: "You have no call coming up." })).toBe(true);
   });
   it("refuses a page with a part missing or of the wrong kind", () => {
@@ -73,6 +75,7 @@ describe("a page of calls", () => {
     expect(isCalls({ ...calls, page: 0 })).toBe(false);
     expect(isCalls({ ...calls, calls: [{ ...call, id: "x" }] })).toBe(false);
     expect(isCalls({ ...calls, calls: [{ ...call, status: 5 }] })).toBe(false);
+    for (const ownRating of [undefined, 0, 6, 4.5, "5", "closed"]) expect(isCalls({ ...calls, calls: [{ ...call, ownRating }] })).toBe(false);
   });
 });
 

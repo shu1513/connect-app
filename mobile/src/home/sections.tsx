@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import type { AppHome, AppSuggestedHost } from "../../../src/lib/app-door/types";
 import { ask } from "@/lib/api";
 import type { Answer } from "@/lib/api-rules";
-import { localTime, ratingWords } from "@/lib/home-rules";
+import { dateOnly, localTime, ratingWords } from "@/lib/home-rules";
 import { seeAllWords } from "@/lib/people-rules";
 import { Button, Card, Heading, TextLink, usePageView, Words } from "@/ui/pieces";
 import { Photo } from "@/ui/photo";
@@ -22,75 +22,61 @@ function leftWords(untilMs: number): string {
 }
 
 /**
- * "Waiting for you" (plans/38): the requests a host must answer, each with the time left to
- * answer it, and the calls still to rate. The rows lead to the request's own screen, and Accept
- * and Decline appear, when part 07 has built them; rating a call is part 10's.
+ * "Requests for you" (plans/38, and plans/69-home-page-in-order.md, decision 1): the requests other
+ * people sent to this person as a host, newest first as the server sends them, each with the time
+ * left to answer it. The rows lead to the request's own screen, where Accept and Decline are.
  */
-export function WaitingForYou({ toAnswer, toRate, serverNow }: { toAnswer: AppHome["toAnswer"]; toRate: AppHome["toRate"]; serverNow: string }) {
+export function RequestsForYou({ toAnswer, serverNow }: { toAnswer: AppHome["toAnswer"]; serverNow: string }) {
   const colors = useColors();
-  if (toAnswer.count === 0 && toRate.length === 0) return null;
+  if (toAnswer.count === 0) return null;
   const now = Date.parse(serverNow);
   return (
     <View style={[styles.waiting, { backgroundColor: colors.notice, borderColor: colors.noticeLine }]}>
-      <Heading>Waiting for you</Heading>
-      {toAnswer.count > 0 ? (
-        <View style={styles.gap}>
-          <Text style={[styles.small, { color: colors.text }]}>
-            You have {toAnswer.count} {toAnswer.count === 1 ? "request" : "requests"} for a call waiting for your answer.
-          </Text>
-          {toAnswer.shown.map((request) => (
-            <Pressable key={request.id} accessibilityRole="link" accessibilityLabel={`${request.name}, ${localTime(request.startsAt)}. Open this request.`} onPress={() => router.push({ pathname: "/bookings/[id]", params: { id: request.id } })} style={[styles.line, { borderTopColor: colors.noticeLine }]}>
-              <Text style={[styles.rowTitle, { color: colors.text }]}>
-                {localTime(request.startsAt)} · {request.name}
+      <Heading>Requests for you</Heading>
+      <View style={styles.gap}>
+        <Text style={[styles.small, { color: colors.text }]}>
+          You have {toAnswer.count} {toAnswer.count === 1 ? "request" : "requests"} for a call waiting for your answer.
+        </Text>
+        {toAnswer.shown.map((request) => (
+          <Pressable key={request.id} accessibilityRole="link" accessibilityLabel={`${request.name}, ${localTime(request.startsAt)}. Open this request.`} onPress={() => router.push({ pathname: "/bookings/[id]", params: { id: request.id } })} style={[styles.line, { borderTopColor: colors.noticeLine }]}>
+            <Text style={[styles.rowTitle, { color: colors.text }]}>
+              {localTime(request.startsAt)} · {request.name}
+            </Text>
+            <Text style={[styles.small, { color: colors.soft }]}>
+              {request.minutes} minutes · {request.price}
+            </Text>
+            {request.respondBy ? (
+              <Text style={[styles.small, { color: colors.accentDeep }]}>
+                {Date.parse(request.respondBy) > now ? `Answer within ${leftWords(Date.parse(request.respondBy) - now)} (by ${localTime(request.respondBy)})` : `Answer by ${localTime(request.respondBy)}`}
               </Text>
-              <Text style={[styles.small, { color: colors.soft }]}>
-                {request.minutes} minutes · {request.price}
-              </Text>
-              {request.respondBy ? (
-                <Text style={[styles.small, { color: colors.accentDeep }]}>
-                  {Date.parse(request.respondBy) > now ? `Answer within ${leftWords(Date.parse(request.respondBy) - now)} (by ${localTime(request.respondBy)})` : `Answer by ${localTime(request.respondBy)}`}
-                </Text>
-              ) : null}
-            </Pressable>
-          ))}
-          {toAnswer.shown.length < toAnswer.count ? <Text style={[styles.small, { color: colors.soft }]}>And {toAnswer.count - toAnswer.shown.length} more.</Text> : null}
-          <Button label="Answer requests" kind="plain" onPress={() => router.push("/requests")} />
-        </View>
-      ) : null}
-      {toRate.length > 0 ? (
-        <View style={styles.gap}>
-          <Text style={[styles.small, styles.bold, { color: colors.text }]}>Waiting for your rating</Text>
-          {toRate.map((call) => (
-            // To the call's results, where the rating is (plans/45-phone-apps/10-after-a-call.md).
-            <Pressable key={call.callId} accessibilityRole="link" onPress={() => router.push({ pathname: "/results", params: { call: call.callId } })}>
-              <Text style={[styles.small, { color: colors.text }]}>
-                <Text style={[styles.link, { color: colors.accent }]}>Your call with {call.otherName}</Text> <Text style={{ color: colors.soft }}>({localTime(call.endsAt)})</Text>
-              </Text>
-            </Pressable>
-          ))}
-        </View>
-      ) : null}
+            ) : null}
+          </Pressable>
+        ))}
+        {toAnswer.shown.length < toAnswer.count ? <Text style={[styles.small, { color: colors.soft }]}>And {toAnswer.count - toAnswer.shown.length} more.</Text> : null}
+        <Button label="Answer requests" kind="plain" onPress={() => router.push("/requests")} />
+      </View>
     </View>
   );
 }
 
-/** "Your requests": what this person has asked hosts for, and how each stands. */
-export function YourRequests({ requests }: { requests: AppHome["requests"] }) {
+/**
+ * "Your member time" (plans/69, choice X): one line for each host this person has a month with that
+ * still has time in it. "Book a time" leads to her page, and is there only where the server says the
+ * app may book from that month.
+ */
+export function MemberTime({ lines }: { lines: AppHome["memberTime"] }) {
   const colors = useColors();
-  if (requests.length === 0) return null;
+  if (lines.length === 0) return null;
   return (
     <Card>
-      <Heading>Your requests</Heading>
-      {requests.map((request) => (
-        <Pressable key={request.id} accessibilityRole="link" accessibilityLabel={`${request.hostName}, ${localTime(request.startsAt)}: ${request.words}`} onPress={() => router.push({ pathname: "/bookings/[id]", params: { id: request.id } })} style={styles.requestRow}>
+      <Heading>Your member time</Heading>
+      {lines.map((line) => (
+        <View key={line.handle}>
           <Text style={[styles.small, { color: colors.text }]}>
-            <Text style={styles.bold}>
-              {request.hostName}, {localTime(request.startsAt)}
-            </Text>
-            : {request.words}
+            <Text style={styles.bold}>{line.name}</Text>: {line.left} until {dateOnly(line.until)}
           </Text>
-          <Text style={[styles.small, { color: colors.accent }]}>›</Text>
-        </Pressable>
+          {line.book ? <TextLink label="Book a time" onPress={() => router.push({ pathname: "/h/[handle]", params: { handle: line.handle } })} /> : null}
+        </View>
       ))}
     </Card>
   );
@@ -279,12 +265,10 @@ export function SuggestedHosts({ suggested, onChanged, refused }: { suggested: N
 }
 
 const styles = StyleSheet.create({
-  requestRow: { minHeight: 44, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 },
   waiting: { borderWidth: 1, borderRadius: 24, padding: 20, gap: 12 },
   gap: { gap: 6 },
   line: { borderTopWidth: 1, paddingTop: 8, gap: 2 },
   small: { fontSize: type.small, lineHeight: 20 },
-  link: { fontWeight: "700", textDecorationLine: "underline" },
   bold: { fontWeight: "700" },
   rowTitle: { fontSize: type.body, fontWeight: "700", lineHeight: 22 },
   person: { flexDirection: "row", gap: 12, paddingTop: 12, borderTopWidth: 1, alignItems: "flex-start" },

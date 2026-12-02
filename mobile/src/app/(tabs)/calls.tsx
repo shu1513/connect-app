@@ -6,6 +6,7 @@ import { CallRow } from "@/home/call-row";
 import { ask } from "@/lib/api";
 import { UNREACHABLE } from "@/lib/api-rules";
 import { isCalls } from "@/lib/call-rules";
+import { starsWords } from "@/lib/home-rules";
 import { useOpening } from "@/lib/opening";
 import { Button, Card, Heading, Loading, Notice, Page, Problem, Words } from "@/ui/pieces";
 import { type, useColors } from "@/ui/theme";
@@ -16,7 +17,9 @@ const REFRESH_SECONDS = 30;
 /**
  * Calls (plans/45-phone-apps/08-the-calls-page.md, decision 6): a person's coming calls, the
  * soonest first, and below them the past ones, the newest first. Every coming call is here, also
- * one far ahead, which the home page does not load. Each leads to its own page.
+ * one far ahead, which the home page does not load. Each leads to its own page. A past call shows
+ * the stars this person gave it, or "Rate" while it can still be rated, which opens its results
+ * (plans/69-home-page-in-order.md, decision 5). Never what the other person gave.
  *
  * It shows what the server says, a page at a time, and decides nothing itself.
  */
@@ -90,12 +93,22 @@ function Calls({ list, earlier, further, onPage }: { list: AppCalls; earlier: st
       <Heading>{list.title}</Heading>
       {list.empty ? <Words soft>{list.empty}</Words> : null}
       {list.calls.map((call, index) => (
-        <Pressable key={call.id} accessibilityRole="link" accessibilityLabel={`Call with ${call.name}. Open this call.`} onPress={() => router.push({ pathname: "/calls/[id]", params: { id: call.id } })} style={styles.row}>
-          <View style={styles.rowMain}>
-            <CallRow call={call} plain alone={index === 0} status={call.status} />
-          </View>
-          <Text style={[styles.small, { color: colors.accent }]}>›</Text>
-        </Pressable>
+        <View key={call.id}>
+          <Pressable accessibilityRole="link" accessibilityLabel={`Call with ${call.name}. Open this call.`} onPress={() => router.push({ pathname: "/calls/[id]", params: { id: call.id } })} style={styles.row}>
+            <View style={styles.rowMain}>
+              <CallRow call={call} plain alone={index === 0} status={call.status} />
+            </View>
+            <Text style={[styles.small, { color: colors.accent }]}>›</Text>
+          </Pressable>
+          {/* Her own rating, under the row and outside its link: "Rate" leads to the call's results, where the stars are. */}
+          {call.ownRating === "open" ? (
+            <Pressable accessibilityRole="link" accessibilityLabel={`Rate your call with ${call.name}`} onPress={() => router.push({ pathname: "/results", params: { call: call.id } })} style={styles.rate} hitSlop={4}>
+              <Text style={[styles.small, styles.rateWords, { color: colors.accent }]}>Rate</Text>
+            </Pressable>
+          ) : call.ownRating ? (
+            <Text style={[styles.small, { color: colors.soft }]}>Your rating: {starsWords(call.ownRating)}</Text>
+          ) : null}
+        </View>
       ))}
       {list.page > 1 ? <Button label={earlier} kind="plain" onPress={() => onPage(list.page - 1)} /> : null}
       {list.more ? <Button label={further} kind="plain" onPress={() => onPage(list.page + 1)} /> : null}
@@ -107,4 +120,6 @@ const styles = StyleSheet.create({
   row: { flexDirection: "row", alignItems: "center", gap: 8 },
   rowMain: { flex: 1 },
   small: { fontSize: type.small, lineHeight: 20 },
+  rate: { minHeight: 44, justifyContent: "center", alignSelf: "flex-start" },
+  rateWords: { fontWeight: "700", textDecorationLine: "underline" },
 });

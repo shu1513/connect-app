@@ -5,6 +5,12 @@
  * version, each by name; that nothing of a diary or a project is in the answer; the four steps of
  * "Suggested hosts"; and photos, for those who may see them and those who may not.
  *
+ * And the home page in order (plans/69-home-page-in-order.md, part 5): the same person gets the same
+ * urgent call, requests and calendar on the website and in the app; the member-time line follows the
+ * apps' switch; the app's home says nothing about rating, and its past calls show a person's own
+ * stars. For these it switches projects and memberships on for its own hosts only, moves the apps'
+ * switch for memberships, and puts all three back.
+ *
  * It empties the table of attempt limits as it goes, so it only runs against a database made for
  * checking (its name must end in "_check"), never the one other work shares. It removes what it
  * made.
@@ -101,6 +107,29 @@ function asBrowser(path: string, options: { body?: unknown; jar?: Jar } = {}): P
 }
 const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 const refusal = (reply: Reply) => (reply.json as Refusal | null)?.error?.code ?? `no code, status ${reply.status}`;
+const unescape = (text: string) => text.replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#x27;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">");
+/** A page of the website without its scripts (the data the browser part is given is in there a second time), and what a person reads on it. */
+const markup = (html: string) => html.replace(/<script[\s\S]*?<\/script>/g, " ");
+const words = (html: string) => unescape(markup(html).replace(/<!--[\s\S]*?-->/g, "").replace(/<[^>]+>/g, " ")).replace(/\s+/g, " ");
+/** What the website's home page hands its calendar: the calls, the times asked for, and the person's own requests (as scripts/home-check.ts reads it). */
+type Handed = { calls: Array<{ id: string }>; asks: unknown[]; own: unknown[] };
+function handedTo(raw: string): Handed | null {
+  const data = [...raw.matchAll(/self\.__next_f\.push\(\[1,("(?:[^"\\]|\\.)*")\]\)/g)].map((piece) => JSON.parse(piece[1]) as string).join("");
+  const from = data.indexOf('{"calls":[');
+  if (from < 0) return null;
+  let depth = 0;
+  let inWords = false;
+  for (let at = from; at < data.length; at++) {
+    const letter = data[at];
+    if (inWords) {
+      if (letter === "\\") at++;
+      else if (letter === '"') inWords = false;
+    } else if (letter === '"') inWords = true;
+    else if (letter === "{" || letter === "[") depth++;
+    else if ((letter === "}" || letter === "]") && --depth === 0) return JSON.parse(data.slice(from, at + 1)) as Handed;
+  }
+  return null;
+}
 /** Every name of a part anywhere in an answer, however deep. */
 function namesIn(value: unknown, found = new Set<string>()): Set<string> {
   if (Array.isArray(value)) for (const item of value) namesIn(item, found);
@@ -122,6 +151,7 @@ async function main() {
     if (setting.searchParams.has(override)) throw new Error(`DATABASE_URL must name its database in the address itself, not with "?${override}=".`);
   }
   const { db, schema } = await import("../src/db");
+  const { setSwitches, switches } = await import("../src/lib/safety/switches");
   const [{ name: database }] = (await db.execute(sql`select current_database() as name`)) as unknown as { name: string }[];
   if (!database.endsWith("_check")) throw new Error(`This script empties the attempt limits, so it only runs against a database made for checking (a name ending in "_check"), not "${database}".`);
   const up = await asBrowser("/login").catch(() => null);
@@ -131,10 +161,33 @@ async function main() {
   const now = new Date();
   const made: string[] = [];
   const calls: string[] = [];
+  const projects: string[] = [];
+  // The switches this script moves (projects and memberships for its own hosts, the apps' switch for memberships), as
+  // it found them: put back at the end. Off keeps the founder's old lists of named hosts; they are only carried along
+  // where a switch already stood at "named", so from Off nobody else's project or membership is opened.
+  const switchBefore = await switches();
   const home = async (jar: Jar, day?: string) => {
     const reply = await asApp(`/api/app/home${day ? `?day=${day}` : ""}`, { jar });
     return { reply, body: reply.status === 200 ? (reply.json as AppHome) : null };
   };
+  /** The same person in a browser on the website: signed in the website's way, with a cookie of its own. */
+  async function inBrowser(who: { email: string; password: string }) {
+    const jar: Jar = new Map();
+    // (The website allows only a few sign-ins in a short while; this script makes many.)
+    await db.delete(schema.rateLimit);
+    const signIn = await asBrowser("/api/auth/sign-in/email", { body: { email: who.email, password: who.password }, jar });
+    if (signIn.status !== 200) throw new Error(`Could not sign in ${who.email} the website's way: ${signIn.status}`);
+    return async (path: string) => {
+      const reply = await asBrowser(path, { jar });
+      return { status: reply.status, text: reply.text, html: markup(reply.text), words: words(reply.text), handed: handedTo(reply.text) };
+    };
+  }
+  /** Moves a call, with its 30 minutes, to start so many minutes from now. */
+  async function moveTo(callId: string, startsInMinutes: number) {
+    const startsAt = new Date(Math.floor((Date.now() + startsInMinutes * MINUTE) / 1000) * 1000);
+    const endsAt = new Date(startsAt.getTime() + 30 * MINUTE);
+    await db.update(schema.calls).set({ startsAt, endsAt, closedAt: endsAt.getTime() < Date.now() ? new Date(endsAt.getTime() + 1000) : null }).where(eq(schema.calls.id, callId));
+  }
 
   /** Signs up the app's way, confirms the email in a browser, finishes "18 and terms" (pretended), and signs in the app's way. */
   async function newPerson(name: string) {
@@ -210,12 +263,12 @@ async function main() {
       const { reply, body } = await home(cust.jar);
       check("a new person gets a home page with their first name", reply.status === 200 && body?.firstName === "Home", `${reply.status}`);
       check("it may not be kept by anything on the way", String(reply.headers["cache-control"]).includes("no-store"));
-      check("no call: the card has its sentence, and no countdown", body?.next === null && body.noCall === "Welcome to Connect. Find someone you follow, and ask them for a call.");
-      check("nothing of what they do not have", body?.calls.length === 0 && body.calendar.shown === false && body.hosting === null && body.toAnswer.count === 0 && body.toRate.length === 0 && body.requests.length === 0 && body.followed.total === 0);
+      check("nothing yet: the welcome line, and no call", body?.next === null && body.noCall === "Welcome to Connect. Find someone you follow, and ask them for a call.");
+      check("nothing of what they do not have", body?.calls.length === 0 && body.calendar.shown === false && body.calendar.own.length === 0 && body.hosting === null && body.toAnswer.count === 0 && body.memberTime.length === 0 && body.followed.total === 0);
       check("the last line offers to take calls", body?.takeCalls === true);
       check(
         "the answer has exactly the parts the app knows",
-        Object.keys(body ?? {}).sort().join(",") === "calendar,calls,dispute,firstName,followed,hosting,next,noCall,refreshSeconds,requests,serverNow,suggested,takeCalls,toAnswer,toRate" && body?.dispute === null,
+        Object.keys(body ?? {}).sort().join(",") === "calendar,calls,dispute,firstName,followed,hosting,memberTime,next,noCall,refreshSeconds,serverNow,suggested,takeCalls,toAnswer" && Object.keys(body?.calendar ?? {}).sort().join(",") === "asks,cut,day,most,own,shown" && body?.dispute === null,
         Object.keys(body ?? {}).sort().join(","),
       );
       // Someone who has not done "18 and terms" is sent to that step.
@@ -239,12 +292,12 @@ async function main() {
       const one = body?.calls.find((c) => c.id === booked.id);
       check("the call is there, by the host's name on her page, as a call they booked", one?.name === hostA.displayName && one.hosting === false && one.finished === false && one.minutes === 30);
       check("with the host's photo, by its id", one?.photoId === hostAPhoto);
-      check("it is the next call, with when its room opens", body?.next?.id === booked.id && typeof body.next.opensAt === "string" && body.noCall === null);
+      check("it is the next call, with when its room opens; half an hour away it is not urgent, so the app shows no card; and no welcome line", body?.next?.id === booked.id && typeof body.next.opensAt === "string" && body.next.urgent === false && Object.keys(body.next).sort().join(",") === "id,notPaid,opensAt,urgent" && body.noCall === null, JSON.stringify(body?.next));
       check("rule 1: nothing about a customer on a call they booked", one !== undefined && !("about" in one));
       check("rule 3: a call they booked says what they pay, never what a host earned", one?.payment === "$40.00, not paid yet" && !("earned" in one) && !("moneyOpen" in one), one?.payment);
       check("the calendar is shown, for today", body?.calendar.shown === true && body.calendar.day === null && body.calendar.cut === false);
-      const mine = body?.requests.find((r) => r.id === asked.id);
-      check("their own request, with the host's name and how it stands", mine?.hostName === hostB.displayName && mine.words === "waiting for the host's answer", mine?.words);
+      const mine = body?.calendar.own.find((r) => r.id === asked.id);
+      check("their own request is in the calendar: the host's name as on her page, the time, how it stands, and nothing else", mine?.name === hostB.displayName && mine.words === "waiting for the host's answer" && mine.startsAt === asked.startsAt.toISOString() && mine.endsAt === asked.endsAt.toISOString() && Object.keys(mine).sort().join(",") === "endsAt,id,name,startsAt,words", JSON.stringify(mine ?? null));
       check("the hosts they follow, the one who is available first", body?.followed.total === 2 && body.followed.hosts[0]?.name === hostB.displayName && body.followed.hosts[0].available === true && body.followed.hosts[1]?.available === false);
       check("a followed host is a name, a page, 'available' and a photo, and nothing else", body?.followed.hosts.every((h) => Object.keys(h).sort().join(",") === "available,handle,name,photoId") === true);
       check("they are not a host: no hosting line, nothing to answer", body?.hosting === null && body.toAnswer.count === 0 && body.takeCalls === false);
@@ -380,9 +433,23 @@ async function main() {
     }
 
     // ----------------------------------------------------------------------
-    console.log("\n6. Nothing of a diary or a project");
+    console.log("\n6. Nothing of a diary or a project, though a host they follow has written a post");
     {
+      // With projects off, or with no post, this would pass whatever the app was sent (plans/69, part 5). So projects are
+      // switched on for the one host with a diary here, she writes a post with words found nowhere else, and the
+      // website's home page must show those words to the follower before the app's answer is searched for them.
+      const [project] = await db.insert(schema.projects).values({ hostId: hostA.id, name: `Quillwork ${RUN}`, startedAt: new Date(now.getTime() - 60 * DAY) }).returning();
+      projects.push(project.id);
+      const secret = `Zebrafinch ${RUN} marmalade`;
+      const writtenAt = new Date(now.getTime() - 5 * MINUTE);
+      await db.insert(schema.projectPosts).values({ projectId: project.id, text: secret, createdAt: writtenAt, updatedAt: writtenAt });
+      if (switchBefore.projects !== "everyone") await setSwitches({ projects: "named", projectsHosts: [...(switchBefore.projects === "named" ? switchBefore.projectsHosts : []), hostA.id] });
+      const site = await (await inBrowser(cust))("/");
+      const news = site.html.match(/<section[^>]*data-diary-news[\s\S]*?<\/section>/)?.[0] ?? "";
+      check("on the website's home page the follower reads the post, under the project's name", words(news).includes(secret) && words(news).includes(`Quillwork ${RUN}`), words(news).slice(0, 120) || "no news on the website's home page");
       const { reply, body } = await home(cust.jar);
+      check("the app is sent none of it: not the post's words, not the project's name, not its id", reply.status === 200 && !reply.text.includes("Zebrafinch") && !reply.text.includes("marmalade") && !reply.text.includes("Quillwork") && !reply.text.includes(project.id));
+      await setSwitches({ projects: switchBefore.projects, projectsHosts: switchBefore.projectsHosts });
       const names = [...namesIn(body)];
       check("no part of the answer is named for a diary, a project, a post, news, a contribution or a tip", !names.some((name) => /diary|project|post|news|contribut|tip|tell/i.test(name)), names.filter((name) => /diary|project|post|news|contribut|tip|tell/i.test(name)).join(","));
       check("and none of those words is anywhere in it", !/diary|project|contribut/i.test(reply.text));
@@ -541,9 +608,203 @@ async function main() {
         await db.delete(schema.identityChecks).where(eq(schema.identityChecks.id, idCheck.id));
       }
     }
+
+    // ----------------------------------------------------------------------
+    console.log("\n9. The home page in order (plans/69, part 5): the same on the website and in the app");
+    {
+      const both = await asHost(await newPerson("both"), "both", `Both ${RUN}`);
+      const web = await inBrowser(both);
+      const cardOn = (html: string) => html.match(/data-next-call="([^"]+)"/)?.[1] ?? null;
+      const look = async () => {
+        const [app, site] = await Promise.all([home(both.jar), web("/")]);
+        return { app: app.body, text: app.reply.text, site };
+      };
+
+      // The urgent call: the server's yes or no, the same one that puts the card on the website's page.
+      const hosted = await call({ hostId: both.id, customerId: other.id, startsInMinutes: 16, words: `Words for the urgent call ${RUN}` });
+      let seen = await look();
+      check("16 minutes before a call she hosts: the app is told it is next and not urgent, and the website has no card", seen.app?.next?.id === hosted.id && seen.app.next.urgent === false && cardOn(seen.site.html) === null, `${JSON.stringify(seen.app?.next)} / ${cardOn(seen.site.html)}`);
+      check("with no card, the call still carries its customer's details, for its row in the calendar (choice F4)", seen.app?.calls.find((c) => c.id === hosted.id)?.about?.words === `Words for the urgent call ${RUN}`);
+      await moveTo(hosted.id, 15);
+      seen = await look();
+      check("15 minutes before it: urgent in the app, and the website's card is about the same call", seen.app?.next?.id === hosted.id && seen.app.next.urgent === true && cardOn(seen.site.html) === hosted.id, `${JSON.stringify(seen.app?.next)} / ${cardOn(seen.site.html)}`);
+      const sooner = await call({ hostId: hostA.id, customerId: both.id, startsInMinutes: 12 });
+      seen = await look();
+      check("with a call she booked that is sooner, both name the sooner one, and only one", seen.app?.next?.id === sooner.id && seen.app.next.urgent === true && cardOn(seen.site.html) === sooner.id && seen.site.html.split("data-next-call=").length === 2, `${seen.app?.next?.id === sooner.id} / ${cardOn(seen.site.html) === sooner.id}`);
+      await moveTo(sooner.id, -3 * 60);
+      await moveTo(hosted.id, -5);
+      seen = await look();
+      check("during the call it stays urgent, and the website's card stays", seen.app?.next?.id === hosted.id && seen.app.next.urgent === true && cardOn(seen.site.html) === hosted.id && seen.site.words.includes("It is time for your call"));
+      await moveTo(hosted.id, -40);
+      seen = await look();
+      const welcome = words(seen.site.html.match(/<section[^>]*data-welcome[\s\S]*?<\/section>/)?.[0] ?? "");
+      check("after its booked end no call is next in the app and the website has no card; both say the same line", seen.app?.next === null && cardOn(seen.site.html) === null && typeof seen.app.noCall === "string" && welcome.includes(seen.app.noCall), `${seen.app?.noCall} / ${welcome.slice(0, 80)}`);
+
+      // The requests to her: newest first, grouped by time, in the same order on both.
+      const r1 = await waitingRequest(both.id, other.id, 2 * 24 * 60, "");
+      const r2 = await waitingRequest(both.id, cust.id, 2 * 24 * 60, "");
+      await db.update(schema.bookings).set({ startsAt: r1.startsAt, endsAt: r1.endsAt }).where(eq(schema.bookings.id, r2.id));
+      const r3 = await waitingRequest(both.id, other.id, 5 * 24 * 60, "");
+      for (const [row, minutesAgo] of [[r1, 3], [r2, 1], [r3, 2]] as const) await db.update(schema.bookings).set({ requestedAt: new Date(now.getTime() - minutesAgo * MINUTE) }).where(eq(schema.bookings.id, row.id));
+      seen = await look();
+      const listAt = seen.site.html.indexOf('data-request-list="home"');
+      const onSite = listAt < 0 ? [] : [...seen.site.html.slice(listAt).matchAll(/data-request="([^"]+)"/g)].map((m) => m[1]);
+      const inApp = seen.app?.toAnswer.shown.map((r) => r.id) ?? [];
+      check("three requests at two times: the app lists them in the website's order, the time with the newest request first", inApp.join() === [r2.id, r1.id, r3.id].join() && onSite.join() === inApp.join() && seen.app?.toAnswer.count === 3 && seen.site.words.includes("You have 3 requests"), `app ${inApp.length}, website ${onSite.length}`);
+      check("no welcome line once she has requests to answer, on either", seen.app?.noCall === null && !seen.site.html.includes("data-welcome"));
+
+      // The calendar: the calls, the times asked for, and her own requests that are alive.
+      const mineSoon = await waitingRequest(hostB.id, both.id, 3 * 24 * 60, "");
+      const mineFar = await waitingRequest(hostB.id, both.id, 20 * 24 * 60, "");
+      const mineEnded = await waitingRequest(hostB.id, both.id, 4 * 24 * 60, "");
+      await db.update(schema.bookings).set({ stage: "declined", endedAt: new Date(), endedReason: "declined by host" }).where(eq(schema.bookings.id, mineEnded.id));
+      seen = await look();
+      const handed = seen.site.handed;
+      const asLines = (list: unknown[] | undefined, parts: string[]) => (list ?? []).map((one) => parts.map((part) => String((one as Record<string, unknown>)[part])).join("|")).join("\n");
+      check("the calendar holds the same calls on the website and in the app", handed !== null && seen.app !== null && seen.app.calls.length === 2 && seen.app.calls.map((c) => c.id).sort().join() === handed.calls.map((c) => c.id).sort().join(), `${seen.app?.calls.length} / ${handed?.calls.length}`);
+      check("the same times asked for, each with how many asked", seen.app?.calendar.asks.length === 2 && asLines(seen.app.calendar.asks, ["startsAt", "endsAt", "count"]) === asLines(handed?.asks, ["startsAt", "endsAt", "count"]), asLines(handed?.asks, ["startsAt", "count"]));
+      const ownParts = ["id", "name", "startsAt", "endsAt", "words"];
+      check(
+        "and the same requests of her own: the one in three days and the one far ahead, each with the host's name and how it stands; never the one that has ended",
+        seen.app?.calendar.own.length === 2 && seen.app.calendar.own.map((ask) => ask.id).sort().join() === [mineSoon.id, mineFar.id].sort().join() && asLines(seen.app.calendar.own, ownParts) === asLines(handed?.own, ownParts) && seen.app.calendar.own.every((ask) => ask.name === hostB.displayName && ask.words === "waiting for the host's answer") && !seen.text.includes(mineEnded.id),
+        asLines(seen.app?.calendar.own, ["id", "words"]),
+      );
+      check("the old list of a person's requests is gone from the app's answer", seen.app !== null && !("requests" in seen.app));
+
+      // Someone who has nothing but a request of their own (choice F2).
+      const asker = await newPerson("asker");
+      const askerWeb = await inBrowser(asker);
+      const only = await waitingRequest(hostB.id, asker.id, 2 * 24 * 60, "");
+      const alone = { app: (await home(asker.jar)).body, site: await askerWeb("/") };
+      check("someone with nothing but a request of their own has the calendar in the app, as on the website, and no welcome line", alone.app?.calendar.shown === true && alone.app.calls.length === 0 && alone.app.calendar.own.length === 1 && alone.app.calendar.own[0].id === only.id && alone.app.noCall === null && alone.site.html.includes("data-calendar") && !alone.site.html.includes("data-welcome"));
+      await db.update(schema.bookings).set({ stage: "declined", endedAt: new Date(), endedReason: "declined by host" }).where(eq(schema.bookings.id, only.id));
+      const after = { app: (await home(asker.jar)).body, site: await askerWeb("/") };
+      const afterWelcome = words(after.site.html.match(/<section[^>]*data-welcome[\s\S]*?<\/section>/)?.[0] ?? "");
+      check("once it was declined: no calendar, and the line for someone who has asked before, on both", after.app?.calendar.shown === false && after.app.calendar.own.length === 0 && after.app.noCall === "You have no call coming up. Find a host to ask for one." && !after.site.html.includes("data-calendar") && afterWelcome.includes(after.app.noCall), `${after.app?.noCall} / ${afterWelcome.slice(0, 80)}`);
+    }
+
+    // ----------------------------------------------------------------------
+    console.log("\n10. Your member time, by the apps' own rule (plans/69, choice X)");
+    {
+      const club = await asHost(await person("club"), "club", `Club ${RUN}`);
+      await goOnline(club.id);
+      const fan = await newPerson("fan");
+      const fanWeb = await inBrowser(fan);
+      const monthEnds = new Date(Math.floor((Date.now() + 25 * DAY) / 1000) * 1000);
+      const [membership] = await db.insert(schema.memberships).values({ hostId: club.id, customerId: fan.id, status: "active", period: 1, since: new Date(Date.now() - 5 * DAY) }).returning({ id: schema.memberships.id });
+      const [agreement] = await db.insert(schema.membershipAgreements).values({ membershipId: membership.id, requestId: randomUUID(), kind: "joined", offerVersion: 1, pricePer15Cents: 750, minutes: 120, firstMonthNumber: 1, at: new Date(Date.now() - 5 * DAY) }).returning({ id: schema.membershipAgreements.id });
+      // A running month of $60.00 at $7.50 per 15 minutes, with $22.50 still free: 45 minutes.
+      const [month] = await db
+        .insert(schema.membershipMonths)
+        .values({ membershipId: membership.id, period: 1, number: 1, agreementId: agreement.id, originKey: `apphome-${RUN}-month`, pricePer15Cents: 750, includedMinutes: 120, totalCents: 6000, feePercentBps: 0, feeFixedCents: 0, feeForeignCardBps: 0, status: "running", freeCents: 2250, usedCents: 3750, startsAt: new Date(Date.now() - 5 * DAY), endsAt: monthEnds } as typeof schema.membershipMonths.$inferInsert)
+        .returning({ id: schema.membershipMonths.id });
+      await db.update(schema.memberships).set({ currentMonthId: month.id, agreementId: agreement.id }).where(eq(schema.memberships.id, membership.id));
+      // Memberships are on for this one host (unless they are on for everyone); the apps' switch is moved below. Both are put back.
+      if (switchBefore.memberships !== "everyone") await setSwitches({ memberships: "named", membershipsHosts: [...(switchBefore.memberships === "named" ? switchBefore.membershipsHosts : []), club.id] });
+      const setMonth = (values: Partial<typeof schema.membershipMonths.$inferInsert>) => db.update(schema.membershipMonths).set(values).where(eq(schema.membershipMonths.id, month.id));
+      const paidFor = { status: "running", freeCents: 2250, usedCents: 3750 };
+      // The table's own rule: a month that is only held has nothing in any place yet.
+      const onlyHeld = { status: "held", freeCents: 0, usedCents: 0 };
+      const stand = async (position: "on" | "use_only" | "off", values: Partial<typeof schema.membershipMonths.$inferInsert>) => {
+        await setSwitches({ appMemberships: position });
+        await setMonth(values);
+        const site = await fanWeb("/");
+        const section = site.html.match(/<section[^>]*data-member-time[\s\S]*?<\/section>/)?.[0] ?? "";
+        return { lines: (await home(fan.jar)).body?.memberTime ?? null, section, said: words(section) };
+      };
+      const onPaid = await stand("on", paidFor);
+      const line = onPaid.lines?.[0];
+      check(
+        "a member with 45 minutes left has one line in the app: the host by the name on her page, her page, the time left, the day the month ends, and a booking is offered",
+        onPaid.lines?.length === 1 && line !== undefined && Object.keys(line).sort().join(",") === "book,handle,left,name,until" && line.name === club.displayName && line.handle === club.handle && line.left === "45 minutes left" && line.until === monthEnds.toISOString() && line.book === true,
+        JSON.stringify(onPaid.lines),
+      );
+      check("the website's line says the same", onPaid.section.includes(`data-member-line="${club.handle}"`) && onPaid.said.includes("45 minutes left until") && onPaid.said.includes(club.displayName) && onPaid.said.includes("Book a time"), onPaid.said.slice(0, 120));
+      const useOnlyPaid = await stand("use_only", paidFor);
+      check("with \"use only\", a month that is paid for still offers a booking", useOnlyPaid.lines?.length === 1 && useOnlyPaid.lines[0].book === true);
+      const onHeld = await stand("on", onlyHeld);
+      check("a month whose money is only held shows all of its time, and offers a booking where the app may take the payment (\"on\")", onHeld.lines?.length === 1 && onHeld.lines[0].left === "2 hours left" && onHeld.lines[0].book === true && onHeld.said.includes("2 hours left until"), JSON.stringify(onHeld.lines));
+      const useOnlyHeld = await stand("use_only", onlyHeld);
+      check("...and with \"use only\" the line stays without a booking: booking from that month would take the payment (the website still offers it)", useOnlyHeld.lines?.length === 1 && useOnlyHeld.lines[0].left === "2 hours left" && useOnlyHeld.lines[0].book === false && useOnlyHeld.said.includes("Book a time"), JSON.stringify(useOnlyHeld.lines));
+      const offPaid = await stand("off", paidFor);
+      check("with memberships off for the apps there is no line in the app; the website keeps its own", offPaid.lines?.length === 0 && offPaid.section.includes(`data-member-line="${club.handle}"`), JSON.stringify(offPaid.lines));
+      // Where the website has no line, the app has none either: both read the one gathering.
+      await db.insert(schema.blocks).values({ blockerId: fan.id, blockedId: club.id });
+      const blocked = await stand("on", paidFor);
+      await db.delete(schema.blocks).where(and(eq(schema.blocks.blockerId, fan.id), eq(schema.blocks.blockedId, club.id)));
+      check("across a block there is no line, in the app or on the website", blocked.lines?.length === 0 && blocked.section === "");
+      const tooLittle = await stand("on", { status: "running", freeCents: 700, usedCents: 5300 });
+      check("nor when none of her lengths fits into what is left", tooLittle.lines?.length === 0 && tooLittle.section === "");
+      const back = await stand("on", paidFor);
+      check("with all of that put back the line is there again, and nobody else has one", back.lines?.length === 1 && back.lines[0].book === true && (await home(cust.jar)).body?.memberTime.length === 0);
+      await setSwitches({ appMemberships: switchBefore.appMemberships, memberships: switchBefore.memberships, membershipsHosts: switchBefore.membershipsHosts });
+    }
+
+    // ----------------------------------------------------------------------
+    console.log("\n11. Nothing about rating on the app's home; a person's own stars beside their past calls (plans/69, decision 5)");
+    {
+      const { rateCall } = await import("../src/lib/ratings/ratings");
+      const rated = await asHost(await newPerson("rated"), "rated", `Rated ${RUN}`);
+      const rater = await newPerson("rater");
+      /** A call of theirs that happened: both were in it from its start to its end, and the room is closed. */
+      const happened = async (startsInMinutes: number, more: { cancelled?: boolean } = {}) => {
+        const row = await call({ hostId: rated.id, customerId: rater.id, startsInMinutes });
+        if (more.cancelled) await db.update(schema.calls).set({ cancelledAt: new Date(row.startsAt.getTime() - 60 * MINUTE) }).where(eq(schema.calls.id, row.id));
+        for (const identity of [rated.id, rater.id]) {
+          const event = (type: string, providerTime: Date) => ({ provider: "livekit", providerEventId: `EV_${randomUUID()}`, callId: row.id, type, roomSessionId: `RM_apphome_${RUN}`, participantIdentity: identity, participantSessionId: `PA_${row.id.slice(0, 8)}_${identity.slice(-6)}`, providerTime, payload: "{}" });
+          await db.insert(schema.attendanceEvents).values([event("participant_joined", row.startsAt), event("participant_left", row.endsAt)]);
+        }
+        return row;
+      };
+      const bothRated = await happened(-2 * 60);
+      const onlyHost = await happened(-4 * 60);
+      const open = await happened(-6 * 60);
+      const cancelled = await happened(-8 * 60, { cancelled: true });
+      const tooLate = await happened(-8 * 24 * 60);
+      await rateCall({ callId: bothRated.id, raterId: rater.id, stars: 5, now: new Date() });
+      await rateCall({ callId: bothRated.id, raterId: rated.id, stars: 2, now: new Date() });
+      await rateCall({ callId: onlyHost.id, raterId: rated.id, stars: 3, now: new Date() });
+
+      const { reply, body } = await home(rater.jar);
+      check(
+        "the app's home says nothing about rating, though he has two calls he can still rate: no list of calls to rate, and no star or \"Rate\" beside any call",
+        body !== null && !("toRate" in body) && body.calls.some((c) => c.id === open.id) && !body.calls.some((c) => "ownRating" in c || "rating" in c || "stars" in c) && !/\brate\b|your rating/i.test(reply.text),
+      );
+      const past = async (jar: Jar) => {
+        const answer = await asApp("/api/app/calls?kind=past&page=1", { jar });
+        const list = answer.status === 200 ? (answer.json as AppCalls).calls : [];
+        return { list, of: (id: string) => list.find((c) => c.id === id)?.ownRating };
+      };
+      const his = await past(rater.jar);
+      check("a past call he rated shows the 5 stars he gave, never the 2 the host gave him", his.of(bothRated.id) === 5);
+      check("a call he can still rate is marked so, also the one only the host has rated; her 3 stars are nowhere", his.of(open.id) === "open" && his.of(onlyHost.id) === "open" && !his.list.some((c) => c.ownRating === 3 || c.ownRating === 2));
+      check("a cancelled call, and one whose 7 days are over, carry no rating", his.of(cancelled.id) === null && his.of(tooLate.id) === null);
+      const hers = await past(rated.jar);
+      check("the host sees her own stars on the same calls, never his 5", hers.of(bothRated.id) === 2 && hers.of(onlyHost.id) === 3 && hers.of(open.id) === "open" && !hers.list.some((c) => c.ownRating === 5));
+      const site = await (await inBrowser(rater))("/calls");
+      const markOf = (id: string) => (site.html.match(new RegExp(`<tr[^>]*data-call="${id}"[\\s\\S]*?</tr>`))?.[0] ?? "").match(/data-own-rating="([^"]*)"/)?.[1];
+      check('each of the five is what the website\'s "Past calls" shows in "Your rating"', [bothRated, onlyHost, open, cancelled, tooLate].every((row) => markOf(row.id) === String(his.of(row.id) ?? "")), [bothRated, onlyHost, open, cancelled, tooLate].map((row) => `${markOf(row.id)}=${his.of(row.id)}`).join(" "));
+      await rateCall({ callId: open.id, raterId: rater.id, stars: 1, now: new Date() });
+      check('once he has rated it, "open" gives way to the star he gave', (await past(rater.jar)).of(open.id) === 1);
+      const coming = await asApp("/api/app/calls?kind=coming&page=1", { jar: hostC.jar });
+      check("a coming call never carries a rating", coming.status === 200 && (coming.json as AppCalls).calls.length > 0 && (coming.json as AppCalls).calls.every((c) => c.ownRating === null));
+    }
   } finally {
+    await setSwitches({ projects: switchBefore.projects, projectsHosts: switchBefore.projectsHosts, memberships: switchBefore.memberships, membershipsHosts: switchBefore.membershipsHosts, appMemberships: switchBefore.appMemberships }).catch((error) => check("afterwards: the switches could be put back", false, String(error)));
     const ids = made.length ? made : ["-"];
     const callIds = calls.length ? calls : [randomUUID()];
+    await db.delete(schema.attendanceEvents).where(inArray(schema.attendanceEvents.callId, callIds));
+    await db.delete(schema.ratings).where(inArray(schema.ratings.callId, callIds));
+    const membershipIds = (await db.select({ id: schema.memberships.id }).from(schema.memberships).where(or(inArray(schema.memberships.hostId, ids), inArray(schema.memberships.customerId, ids)))).map((m) => m.id);
+    if (membershipIds.length) {
+      await db.delete(schema.membershipMonths).where(inArray(schema.membershipMonths.membershipId, membershipIds));
+      await db.delete(schema.membershipAgreements).where(inArray(schema.membershipAgreements.membershipId, membershipIds));
+    }
+    await db.delete(schema.memberships).where(or(inArray(schema.memberships.hostId, ids), inArray(schema.memberships.customerId, ids)));
+    const projectIds = projects.length ? projects : [randomUUID()];
+    await db.delete(schema.projectPosts).where(inArray(schema.projectPosts.projectId, projectIds));
+    await db.delete(schema.projects).where(inArray(schema.projects.id, projectIds));
+    await db.delete(schema.blocks).where(or(inArray(schema.blocks.blockerId, ids), inArray(schema.blocks.blockedId, ids)));
     await db.delete(schema.admins).where(inArray(schema.admins.userId, ids));
     await db.delete(schema.suggestionShows).where(or(inArray(schema.suggestionShows.viewerId, ids), inArray(schema.suggestionShows.hostId, ids)));
     await db.delete(schema.suggestionDays).where(inArray(schema.suggestionDays.viewerId, ids));

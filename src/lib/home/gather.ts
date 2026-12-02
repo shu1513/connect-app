@@ -11,9 +11,6 @@
  * A host's dated notes (`datedNotes`, plans/69 part 3) and her open kept times (`keptTimes`, part 4) are for the
  * website's calendar; the phone app is handed neither until its own part (part 6).
  *
- * The calls to rate (`toRate`) and the whole list of the person's requests (`requests`) are still gathered for the
- * phone app's home, which reads them until its own part (plans/69, part 5); the website no longer draws them.
- *
  * `diary`: the news from followed hosts' diaries, and its pictures. The website's page asks for
  * it; the phone app never does (projects are not in the apps), and then nothing of a diary is
  * read at all.
@@ -36,7 +33,6 @@ import { datedNotesInDays, hasDatedNotes } from "@/lib/people/dated-notes";
 import { memberBookingView } from "@/lib/membership/book";
 import { openPhotosOf } from "@/lib/profiles/photo";
 import { picturesOf } from "@/lib/projects/pictures";
-import { callsToRate } from "@/lib/ratings/ratings";
 import { isBlockedEitherWay } from "@/lib/safety/block-check";
 import { todaysSuggestions } from "@/lib/suggestions/suggestions";
 
@@ -60,16 +56,17 @@ export async function requestStanding(booking: { source: string; stage: string; 
  * "Your member time" (plans/69-home-page-in-order.md, choice X): one line for each host this person has a month
  * with that they can book from, with minutes left. "Can book from" is `memberBookingView`, with the two things the
  * host's page adds to it: no block either way between the two, and at least one of her lengths still fits in what
- * is left. Without both, no line. By the host's name.
+ * is left. Without both, no line. By the host's name. `held`: the month's money is only held so far, which the phone
+ * apps ask about before they offer a booking (src/lib/app-door/home.ts).
  */
 async function memberTimeOf(userId: string, now: Date) {
-  const lines: Array<{ name: string; handle: string; minutesLeft: number; monthEndsAt: Date }> = [];
+  const lines: Array<{ name: string; handle: string; minutesLeft: number; monthEndsAt: Date; held: boolean }> = [];
   for (const membership of await membershipsOf(userId)) {
     if (membership.status !== "active" || (await isBlockedEitherWay(userId, membership.hostId))) continue;
     const view = await memberBookingView(userId, membership.hostId, now);
     if (!view || view.lengths.length === 0) continue;
     const [host] = await db.select({ name: schema.hostProfiles.displayName, handle: schema.hostProfiles.handle }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, membership.hostId));
-    if (host) lines.push({ ...host, minutesLeft: view.minutesLeft, monthEndsAt: view.monthEndsAt });
+    if (host) lines.push({ ...host, minutesLeft: view.minutesLeft, monthEndsAt: view.monthEndsAt, held: view.month.status === "held" });
   }
   return lines.sort((a, b) => a.name.localeCompare(b.name));
 }
@@ -112,13 +109,12 @@ export async function gatherHome(user: { id: string; name: string; paused: boole
   // A customer knows their host by the display name on the host's page, never by the host's account name.
   const myHostIds = [...new Set(every.filter((c) => c.customerId === user.id).map((c) => c.hostId))];
   const callIds = every.map((c) => c.id);
-  const [people, hostProfiles, payments, requests, toAnswer, toRate, followed, aboutOf, ownProfiles, memberTime, datedNotes, openKept] = await Promise.all([
+  const [people, hostProfiles, payments, requests, toAnswer, followed, aboutOf, ownProfiles, memberTime, datedNotes, openKept] = await Promise.all([
     otherIds.length > 0 ? db.select({ id: schema.user.id, name: schema.user.name }).from(schema.user).where(inArray(schema.user.id, otherIds)) : [],
     myHostIds.length > 0 ? db.select({ userId: schema.hostProfiles.userId, displayName: schema.hostProfiles.displayName }).from(schema.hostProfiles).where(inArray(schema.hostProfiles.userId, myHostIds)) : [],
     callIds.length > 0 ? db.select().from(schema.payments).where(inArray(schema.payments.callId, callIds)) : [],
     requestsOfCustomer(user.id, now),
     waitingForHost(user.id),
-    callsToRate(user.id, now),
     followedHosts(user.id, now),
     // About the customers of the calls this person hosts, and of no other call (plans/38). Nothing is asked for someone who
     // hosts none. Only for calls that are not over: beside a finished call, "calls before" would count that call itself.
@@ -212,7 +208,6 @@ export async function gatherHome(user: { id: string; name: string; paused: boole
     paymentsOf,
     requests,
     toAnswer,
-    toRate,
     followed,
     shownHosts,
     news,

@@ -44,7 +44,7 @@ export function isCalls(data: unknown): data is AppCalls {
   if (typeof data.page !== "number" || !Number.isInteger(data.page) || data.page < 1 || typeof data.more !== "boolean" || !Array.isArray(data.calls)) return false;
   return data.calls.every(
     (call) =>
-      isThing(call) && isId(call.id) && isMoment(call.startsAt) && isMoment(call.endsAt) && typeof call.minutes === "number" && isText(call.name) && isTextOrNull(call.photoId) && typeof call.hosting === "boolean" && typeof call.open === "boolean" && typeof call.finished === "boolean" && isText(call.payment) && isTextOrNull(call.status),
+      isThing(call) && isId(call.id) && isMoment(call.startsAt) && isMoment(call.endsAt) && typeof call.minutes === "number" && isText(call.name) && isTextOrNull(call.photoId) && typeof call.hosting === "boolean" && typeof call.open === "boolean" && typeof call.finished === "boolean" && isText(call.payment) && isTextOrNull(call.status) && (call.ownRating === null || call.ownRating === "open" || (typeof call.ownRating === "number" && Number.isInteger(call.ownRating) && call.ownRating >= 1 && call.ownRating <= 5)),
   );
 }
 
