@@ -11079,3 +11079,54 @@ of zones, which the screen no longer reads. If the server ever stops sending the
 would say "cannot reach Connect".* Taken: the app no longer asks for the two. *2. A comment
 and a test title said "every part the screen reads", which was no longer true.* Taken: true
 again with point 1. Rerun after: the apps' typecheck, lint and tests.
+
+## A calmer, more familiar look (2 December 2026)
+
+**What the founder asked.** "the user interface, I think it can be better in terms of how it
+looks. People are more used to Instagram so maybe we make the text, color, font more like
+Instagram". For the website and the phone apps.
+
+**What Fable and Astra advised.** Borrow Instagram's habits, not its look: the device's own
+font, calmer text sizes, one button that stands out, and the person first on her page. Never
+its brand: no logo, no rainbow, no Instagram blue, no Instagram font. The founder accepted
+this and said "Yes, keep cream": the cream page, the white cards, the near-black words,
+Connect's name and its orange all stay.
+
+**What was built.**
+
+1. *The font.* The website no longer loads a font of its own (Plus Jakarta Sans). Every page
+   is in the device's own font, the one people read all day in their other apps; the list is
+   in `src/app/globals.css`. The phone apps already did this.
+2. *Calmer text.* A page's title, and a host's name on her page, were 30 points and extra
+   bold. They are 26 and plain bold, on the website (`warm-ui.css`) and in the apps (`type`
+   in `mobile/src/ui/theme.ts`, and the screens that draw their own title). On the website's
+   host page and the page where a call is asked for or booked, ordinary sentences are 16
+   (they were 14) and captions stay 14, as the apps already had it.
+3. *One button stands out.* "Follow" and "Sign in to follow" are a quiet outline with nothing
+   inside, as wide as their words, and never turn orange: on the website wherever the Follow
+   button stands (a host's page, and the page after a call), and on the apps' host screen,
+   where it was a filled button as wide as the screen. "See open times" is the one filled
+   orange button at the top of a host's page.
+4. *The host first.* Her photo on her page is 80 across (it was 64), on the website and in
+   the apps. On a phone the website's host page starts 16 higher and the price box sits 8
+   closer under her photo; from 640 pixels wide the page is as it was. In the apps the price
+   card has less room around its lines and the cancelling rule sits right under the price.
+
+**Left as it was, on purpose.** The front page's big sentence "Go from following to talking."
+and the name "Connect" in the top bar stay extra bold. The countdown card keeps its big
+numbers. Other pages of the website keep their 14-point sentences: only the two pages a
+visitor walks through were changed. Links on the website stay near-black and underlined;
+in the apps they are orange, as before. Outlined buttons other than "Follow" still turn
+light orange under a mouse pointer. Dark mode in the apps uses the same colours as before.
+
+**Checked automatically.** Lint, typecheck and the unit tests of the website and of the apps.
+No check script compares a line that was changed, and none was run here. The three folders
+the phone's bundler reads were not touched.
+
+**What automatic checks cannot see.** How any of this looks, which nothing here has looked
+at: the device's font on an iPhone, an Android phone, a Mac and a Windows computer (each has
+its own, and "Connect" in extra bold may come out a little different on each); whether a
+title of 26 and sentences of 16 feel right; whether the outlined "Follow" is still easy to
+find and to press; whether the bigger photo, the price and "See open times" are together on
+the first screen of a small phone, on the website and in both apps, in light and in dark;
+and whether a long host name still breaks well beside the bigger photo.

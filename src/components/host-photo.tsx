@@ -11,10 +11,10 @@ import { useState } from "react";
  * If the photo cannot be fetched (it was removed or replaced after the page was drawn), the letter
  * is shown in its place.
  */
-export function HostPhoto({ photoId, name, small = false }: { photoId: string | null; name: string; small?: boolean }) {
+export function HostPhoto({ photoId, name, small = false, big = false }: { photoId: string | null; name: string; small?: boolean; /** At the top of the host's own public page. */ big?: boolean }) {
   // Which photo failed, not just "one failed": a newer photo on the same page gets its own try.
   const [failed, setFailed] = useState<string | null>(null);
-  const size = small ? "size-11 text-lg" : "size-16 text-2xl";
+  const size = small ? "size-11 text-lg" : big ? "size-20 text-3xl" : "size-16 text-2xl";
   if (!photoId || failed === photoId) {
     return (
       <div aria-hidden data-host-letter className={`flex ${size} shrink-0 items-center justify-center rounded-full bg-[#ffedd5] font-bold text-[#9a3412]`}>
@@ -22,7 +22,7 @@ export function HostPhoto({ photoId, name, small = false }: { photoId: string | 
       </div>
     );
   }
-  const side = small ? 44 : 64;
+  const side = small ? 44 : big ? 80 : 64;
   return (
     // eslint-disable-next-line @next/next/no-img-element -- the framework's picture component would make and keep copies of its own
     <img

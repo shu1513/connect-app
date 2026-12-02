@@ -74,7 +74,7 @@ export default async function BookPage(props: PageProps<"/h/[handle]/book">) {
     return (
       <SitePage className="mx-auto w-full max-w-xl px-4 py-12">
         <h1 className="text-2xl font-semibold">{BOOK_WORDS.gone}</h1>
-        <p className="mt-4 text-sm">
+        <p className="mt-4">
           <Link href={`/h/${profile.handle}?length=${page.minutes || ""}`} className="inline-flex min-h-11 items-center underline underline-offset-2">
             {BOOK_WORDS.chooseAnother}
           </Link>
@@ -86,7 +86,7 @@ export default async function BookPage(props: PageProps<"/h/[handle]/book">) {
     return (
       <SitePage className="mx-auto w-full max-w-xl px-4 py-12">
         <h1 className="text-2xl font-semibold">{BOOK_WORDS.ownTitle}</h1>
-        <p className="mt-4 text-sm">{BOOK_WORDS.own}</p>
+        <p className="mt-4">{BOOK_WORDS.own}</p>
       </SitePage>
     );
   }
@@ -111,28 +111,28 @@ export default async function BookPage(props: PageProps<"/h/[handle]/book">) {
       <h1 className="mt-4 text-2xl font-semibold">{forKept ? BOOK_WORDS.keptTitle(profile.displayName) : BOOK_WORDS.title(profile.displayName)}</h1>
 
       {problem && (
-        <p role="alert" className="mt-4 rounded border border-red-600 p-3 text-sm">
+        <p role="alert" className="mt-4 rounded border border-red-600 p-3">
           {problem}
         </p>
       )}
 
-      <dl className="mt-6 space-y-2 text-sm">
+      <dl className="mt-6 space-y-2">
         <div>
-          <dt className="opacity-70">When</dt>
+          <dt className="text-sm opacity-70">When</dt>
           <dd className="font-medium">
             <LocalTime iso={startsAt.toISOString()} /> ({minutes} minutes)
           </dd>
-          <dd className="opacity-70">{BOOK_WORDS.hostTime(profile.displayName, page.hostZoneTime)}</dd>
+          <dd className="text-sm opacity-70">{BOOK_WORDS.hostTime(profile.displayName, page.hostZoneTime)}</dd>
         </div>
         <div>
-          <dt className="opacity-70">Price</dt>
+          <dt className="text-sm opacity-70">Price</dt>
           <dd className="font-medium">{BOOK_WORDS.price(total, offer.pricePer15Cents)}</dd>
         </div>
       </dl>
 
       {/* A kept time the person cannot book right now, because they are taken then themselves: said plainly, with no promise and no button. */}
       {page.ownTaken && (
-        <section className="mt-6 rounded border border-neutral-400 p-4 text-sm" data-own-taken>
+        <section className="mt-6 rounded border border-neutral-400 p-4" data-own-taken>
           <p>{BOOK_WORDS.keptOwnTaken}</p>
           <p className="mt-2">
             <Link href="/" className="inline-flex min-h-11 items-center underline underline-offset-2">
@@ -144,7 +144,7 @@ export default async function BookPage(props: PageProps<"/h/[handle]/book">) {
 
       {!page.ownTaken && (
         <>
-          <section className="mt-6 rounded border border-neutral-400 p-4 text-sm">
+          <section className="mt-6 rounded border border-neutral-400 p-4">
             <h2 className="font-semibold">{forKept ? BOOK_WORDS.keptPointsTitle : BOOK_WORDS.pointsTitle(profile.displayName)}</h2>
             <SellerLine hostId={profile.userId} name={profile.displayName} />
             <ul className="mt-2 list-disc space-y-1 pl-5" data-points="view">
@@ -171,7 +171,7 @@ export default async function BookPage(props: PageProps<"/h/[handle]/book">) {
             )}
           </section>
 
-          <form action={sendRequest} className="mt-6 space-y-4 text-sm">
+          <form action={sendRequest} className="mt-6 space-y-4">
             <input type="hidden" name="handle" value={profile.handle} />
             <input type="hidden" name="start" value={startsAt.toISOString()} />
             <input type="hidden" name="length" value={minutes} />
@@ -193,7 +193,7 @@ export default async function BookPage(props: PageProps<"/h/[handle]/book">) {
                 <span>{cardTermsWords(total)}</span>
               </label>
             )}
-            {page.idConfirmed && <p className="opacity-70">{BOOK_WORDS.idLine(profile.displayName)}</p>}
+            {page.idConfirmed && <p className="text-sm opacity-70">{BOOK_WORDS.idLine(profile.displayName)}</p>}
             <button type="submit" className="w-full rounded bg-blue-600 px-4 py-2 font-medium text-white">
               {forKept ? BOOK_WORDS.keptButton(paid) : BOOK_WORDS.button(paid)}
             </button>
@@ -214,11 +214,11 @@ async function MemberBook(props: { profile: { userId: string; handle: string; di
       <SitePage className="mx-auto w-full max-w-xl px-4 py-12">
         <h1 className="text-2xl font-semibold">{BOOK_WORDS.gone}</h1>
         {problem && (
-          <p role="alert" className="mt-4 rounded border border-red-600 p-3 text-sm">
+          <p role="alert" className="mt-4 rounded border border-red-600 p-3">
             {problem}
           </p>
         )}
-        <p className="mt-4 text-sm">
+        <p className="mt-4">
           <Link href={`/h/${profile.handle}`} className="inline-flex min-h-11 items-center underline underline-offset-2">
             {BOOK_WORDS.chooseAnother}
           </Link>
@@ -241,26 +241,26 @@ async function MemberBook(props: { profile: { userId: string; handle: string; di
       <h1 className="mt-4 text-2xl font-semibold">{MEMBER_BOOK_WORDS.title(profile.displayName)}</h1>
 
       {problem && (
-        <p role="alert" className="mt-4 rounded border border-red-600 p-3 text-sm">
+        <p role="alert" className="mt-4 rounded border border-red-600 p-3">
           {problem}
         </p>
       )}
 
-      <dl className="mt-6 space-y-2 text-sm">
+      <dl className="mt-6 space-y-2">
         <div>
-          <dt className="opacity-70">When</dt>
+          <dt className="text-sm opacity-70">When</dt>
           <dd className="font-medium">
             <LocalTime iso={startsAt.toISOString()} /> ({minutes} minutes){page.membersOnly ? ` · ${MEMBER_BOOK_WORDS.membersOnly}` : ""}
           </dd>
-          <dd className="opacity-70">{BOOK_WORDS.hostTime(profile.displayName, whenFor({ timeZone: offer.timeZone }, startsAt))}</dd>
+          <dd className="text-sm opacity-70">{BOOK_WORDS.hostTime(profile.displayName, whenFor({ timeZone: offer.timeZone }, startsAt))}</dd>
         </div>
         <div>
-          <dt className="opacity-70">{MEMBER_BOOK_WORDS.paidLabel}</dt>
+          <dt className="text-sm opacity-70">{MEMBER_BOOK_WORDS.paidLabel}</dt>
           <dd className="font-medium">{MEMBER_BOOK_WORDS.paid(minutes, cents, view.freeCents)}</dd>
         </div>
       </dl>
 
-      <section className="mt-6 rounded border border-neutral-400 p-4 text-sm">
+      <section className="mt-6 rounded border border-neutral-400 p-4">
         <h2 className="font-semibold">{MEMBER_BOOK_WORDS.pointsTitle}</h2>
         <SellerLine hostId={profile.userId} name={profile.displayName} />
         <ul className="mt-2 list-disc space-y-1 pl-5">
@@ -272,7 +272,7 @@ async function MemberBook(props: { profile: { userId: string; handle: string; di
         </ul>
       </section>
 
-      <form action={bookMember} className="mt-6 space-y-4 text-sm">
+      <form action={bookMember} className="mt-6 space-y-4">
         <input type="hidden" name="handle" value={profile.handle} />
         <input type="hidden" name="start" value={startsAt.toISOString()} />
         <input type="hidden" name="length" value={minutes} />

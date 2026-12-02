@@ -350,7 +350,7 @@ function Line({ label, children }: { label: string; children: ReactNode }) {
 }
 
 const styles = StyleSheet.create({
-  title: { fontSize: type.title, fontWeight: "800", lineHeight: 36, letterSpacing: -0.6 },
+  title: { fontSize: type.title, fontWeight: "700", lineHeight: 32, letterSpacing: -0.3 },
   small: { fontSize: type.small, lineHeight: 20 },
   bold: { fontWeight: "700" },
   row: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 44 },

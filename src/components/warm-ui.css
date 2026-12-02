@@ -183,6 +183,18 @@
   color: #9a3412;
 }
 
+/* "Follow": an outline with nothing inside, and never orange, so that the one filled button near it stands out. Used together with warm-secondary. */
+.warm-page .warm-quiet,
+.warm-page .warm-quiet:hover {
+  border-color: #a8a29e;
+  background: transparent;
+  color: #1c1917;
+}
+
+.warm-page .warm-quiet:hover {
+  background: #f5f5f4;
+}
+
 /* The lengths a call can have on a host's page, one pill each; the one chosen is filled, as in the apps. */
 .warm-length {
   display: inline-flex;
@@ -234,11 +246,12 @@
   box-shadow: 0 2px 8px rgb(28 25 23 / 3%);
 }
 
+/* A page's title, and a host's name on her page: plain bold, not much bigger than the words under it. */
 .warm-title {
-  font-size: 30px;
-  line-height: 1.2;
-  font-weight: 800;
-  letter-spacing: -0.02em;
+  font-size: 26px;
+  line-height: 1.25;
+  font-weight: 700;
+  letter-spacing: -0.01em;
 }
 
 .warm-auth,
@@ -584,10 +597,10 @@
  * the warm shapes and colours here, so those pages did not have to be rewritten.
  */
 .warm-page h1 {
-  font-size: 30px;
-  line-height: 1.2;
-  font-weight: 800;
-  letter-spacing: -0.02em;
+  font-size: 26px;
+  line-height: 1.25;
+  font-weight: 700;
+  letter-spacing: -0.01em;
 }
 
 .warm-page :is(button, a)[class~="rounded"] {

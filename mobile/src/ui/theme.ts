@@ -72,4 +72,5 @@ export function useColors(): Colors {
 
 /** Shapes and sizes, the website's own: cards rounded at 24, fields at 12, buttons as pills, nothing to touch smaller than 44. */
 export const shape = { card: 24, field: 12, pill: 999, touch: 44, gap: 16, pad: 24 } as const;
-export const type = { title: 30, heading: 20, body: 16, small: 14 } as const;
+/** Calm sizes, the website's own: a title is plain bold (weight 700) and not much bigger than the words; ordinary words are 16, captions 14. */
+export const type = { title: 26, heading: 20, body: 16, small: 14 } as const;
