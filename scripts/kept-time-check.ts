@@ -39,7 +39,7 @@ async function main() {
   const B = await import("../src/lib/booking/bookings");
   const K = await import("../src/lib/booking/kept-times");
   const { KEPT_WORDS } = await import("../src/lib/booking/kept-words");
-  const { CalendarError } = await import("../src/lib/booking/calendar");
+  const { CalendarError, dayInZone } = await import("../src/lib/booking/calendar");
   const { whenFor } = await import("../src/lib/booking/emails");
   const { CARD_CONSENT_VERSION, KEPT, keptBookableUntil, PASSED_OVER, payCutoff } = await import("../src/lib/booking/rules");
   const { stageWords } = await import("../src/lib/booking/request-words");
@@ -98,14 +98,15 @@ async function main() {
     }
     return p;
   }
-  /** The two have had a call that happened, two days ago, with `as` as the host: so she has someone she "has talked to". */
-  async function talked(as: Person, customer: Person) {
-    const startsAt = new Date(Date.now() - 2 * DAY);
+  /** The two have had a call that happened, two days ago unless told otherwise, with `as` as the host: so she has someone she "has talked to". It answers when that call started. */
+  async function talked(as: Person, customer: Person, daysAgo = 2): Promise<Date> {
+    const startsAt = new Date(Math.floor((Date.now() - daysAgo * DAY) / 1000) * 1000);
     const [call] = await db.insert(schema.calls).values({ hostId: as.id, customerId: customer.id, startsAt, endsAt: new Date(startsAt.getTime() + 30 * MIN), roomName: `keptcheck-${randomUUID()}`, pricePer15Cents: 0, closedAt: new Date(startsAt.getTime() + 31 * MIN) }).returning();
     await db.insert(schema.bookings).values({ hostId: as.id, customerId: customer.id, startsAt, endsAt: call.endsAt, lengthMinutes: 30, breakMinutes: 5, pricePer15Cents: 0, totalCents: 0, freeCancelMinutes: 0, stage: "accepted", requestKey: randomUUID(), callId: call.id });
     for (const who of [as.id, customer.id]) {
       await db.insert(schema.attendanceEvents).values({ provider: "livekit", providerEventId: `EV_${randomUUID()}`, callId: call.id, type: "participant_joined", roomSessionId: "RM_keptcheck", participantIdentity: who, participantSessionId: `PA_${randomUUID().slice(0, 8)}`, providerTime: startsAt, payload: "{}" });
     }
+    return startsAt;
   }
   /** Someone who was this host's customer in a call that happened. */
   async function customerOf(as: Person, kind: string, opts: { identity?: boolean } = {}): Promise<Person> {
@@ -205,6 +206,23 @@ async function main() {
     const holiday = await keep(maria, bob, at(6, 10));
     check("her time off does not limit a kept time either: she chose it herself", holiday.endedAt === null && !(await isOpen(maria.id, at(6, 10))));
     check("a kept time whose start has passed is no longer open: it holds nothing and is not on her list", (await B.takenAsHost(db, maria.id, plus(outside, 1))).length === 1 && (await K.keptTimesOfHost(maria.id, plus(outside, 1))).map((k) => k.id).join() === holiday.id);
+  });
+
+  journey("Two people with one name are told apart by the day of their last call (plans/75-easier-to-use.md, choice U)", async () => {
+    const maria = await host();
+    const older = await person("sam");
+    const newer = await person("sam");
+    await db.update(schema.user).set({ name: "Sam Lee" }).where(inArray(schema.user.id, [older.id, newer.id]));
+    const olderCall = await talked(maria, older, 9);
+    const newerCall = await talked(maria, newer, 2);
+    const people = await K.peopleToKeepFor(maria.id, now);
+    const lines = people.map((one) => KEPT_WORDS.personLine(one.name, dayInZone(ZONE, one.lastCallAt)));
+    check("both are listed under the one name, the latest call first, each with the start of their own last call", people.length === 2 && people.every((one) => one.name === "Sam Lee") && people[0].userId === newer.id && people[0].lastCallAt.getTime() === newerCall.getTime() && people[1].userId === older.id && people[1].lastCallAt.getTime() === olderCall.getTime(), people);
+    check("their lines read differently: the name, and the day of the last call in her calendar's time zone", lines[0] === `Sam Lee (last call ${dayInZone(ZONE, newerCall)})` && lines[1] === `Sam Lee (last call ${dayInZone(ZONE, olderCall)})` && lines[0] !== lines[1] && /^Sam Lee \(last call [A-Z][a-z]{2} \d{1,2}, \d{4}\)$/.test(lines[0]), lines.join(" | "));
+    const kept = await keep(maria, older, at(5, 20));
+    const told = await message(`kept-time:${kept.id}:kept`);
+    check("a time kept for the one whose call is older reaches that one: the row, the message and the box on her page are theirs", kept.customerId === older.id && told?.userId === older.id && (await shownTo(older, maria.id)).join() === kept.id);
+    check("and the other Sam Lee is told nothing and offered nothing", (await db.select().from(schema.messages).where(eq(schema.messages.userId, newer.id))).length === 0 && (await shownTo(newer, maria.id)).length === 0 && !(await bookable(kept.id, newer, maria.id)));
   });
 
   journey("What other people, the person, a member and a call \"now\" can ask for", async () => {

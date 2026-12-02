@@ -1928,8 +1928,8 @@ export type AppCalendar = {
   off: { title: string; words: string; list: Array<{ id: string; words: string }>; labels: { from: string; to: string; add: string; remove: string } };
   /**
    * A time kept for one person (plans/45-phone-apps/15b-a-time-kept-for-one-person.md): the people she can keep
-   * one for, each as a choice the server made (`key` goes back as it came; it is no account id), the lengths she
-   * offers, and the times she is keeping.
+   * one for, each as a choice the server made (`key` goes back as it came; it is no account id; `name` is the name
+   * with the day of the last call beside it, as finished words), the lengths she offers, and the times she is keeping.
    */
   kept: {
     title: string;

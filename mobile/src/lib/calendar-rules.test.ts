@@ -4,7 +4,7 @@ import { addHoursBody, choicesOf, clockDate, clockOf, clockRead, cutBody, dayRea
 const choice = (value: number, words: string) => ({ value, words });
 const calendar: AppCalendar = {
   paused: null,
-  title: "Your calendar",
+  title: "Hours and time off",
   intro: "People can ask you for a call in the hours you set here.",
   hours: {
     title: "Your weekly hours",
@@ -22,7 +22,7 @@ const calendar: AppCalendar = {
     title: "A time for one person",
     words: "Keep a time for someone who has been your customer in a call.",
     none: null,
-    people: [{ key: "k1", name: "Ben" }],
+    people: [{ key: "k1", name: "Ben (last call Nov 20, 2026)" }],
     labels: { person: "For", start: "Start (Europe/Berlin)", length: "Length", keep: "Keep this time", remove: "Remove" },
     lengths: [choice(15, "15 minutes"), choice(60, "1 hour")],
     lengthStart: 15,

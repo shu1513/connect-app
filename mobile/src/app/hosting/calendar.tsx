@@ -155,7 +155,7 @@ export default function HostCalendarScreen() {
     return (
       <Page>
         <BackLink onBack={back} />
-        <Title>Your calendar</Title>
+        <Title>Hours and time off</Title>
         {said ? <Notice>{said}</Notice> : null}
         {problem ? <Problem words={problem} onRetry={() => void read()} /> : <Loading />}
       </Page>

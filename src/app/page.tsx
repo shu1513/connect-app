@@ -142,13 +142,13 @@ export default async function HomePage(props: PageProps<"/">) {
               Available now
             </Link>
             <Link href="/host/calendar" className={plainLink}>
-              Your calendar
+              Hours and time off
             </Link>
             <Link href="/host#paid" className={plainLink}>
               Earnings
             </Link>
             <Link href="/host" className={plainLink}>
-              Settings
+              Hosting settings
             </Link>
           </p>
           {ownProfile && ownPageOpen && (

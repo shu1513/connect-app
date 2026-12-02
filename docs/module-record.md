@@ -10749,3 +10749,64 @@ point 2), and everything in the apps but the rule for "empty": the empty home sc
 the page going to a tapped call's row, and the names under all five icons on Android (also
 with the phone's text size at 1.3, the largest at which they are shown: is "Messages" cut?). Those
 are the walk on the two phones.
+
+## Clearer names, jump links, telling people apart (plan 75, part 5b, 2 December 2026)
+
+Three small things for hosts, from points 4.1, 4.2 and 4.4 of the walk. "Your calendar" meant
+two different things: the calendar of calls on the home page, and the page where a host sets
+her weekly hours. The Hosting page is long, and a host had to scroll to find a section. And
+two customers with the same name looked the same in the list of "A time for one person".
+
+**The rules.** The page of weekly hours is now called "Hours and time off" (choice S): its
+title, every link and button that leads to it, and the sentences that send a host to it by
+name ('Please look at "Hours and time off" again.', 'You can make it on "Hours and time
+off".'). As a name, "Your calendar" now means only the calendar of calls on the home page.
+Sentences that use the everyday word stay ("Set up your calendar: your time zone…", "your
+calendar's time zone", "Your calendar settings were saved."). The home page's shortcut
+"Settings" is "Hosting settings". The Hosting page has one row of links at its top, "On this
+page:", that jump to its sections (choice T); it is not split into several pages. Beside every
+name in "A time for one person" stands the day of the last call, in the host's calendar time
+zone (choice U): "Sam Lee (last call Nov 30, 2026)".
+
+**What was built.** The names: `src/lib/booking/calendar-words.ts` (the title, the "back" link
+of the step for a cut, the two sentences), `src/lib/profiles/hosting-words.ts` (only the
+checklist's link word), `src/app/host/page.tsx`, `src/app/host/calendar/page.tsx`,
+`src/app/host/calendar/cut/page.tsx`, the shortcut line in `src/app/page.tsx`, and in the
+apps `mobile/src/app/hosting/index.tsx` and `mobile/src/app/hosting/calendar.tsx`. The jump
+links are in `src/app/host/page.tsx`, website only: a link for each section that is drawn (no
+"Social accounts" and "Photo" before there is a profile, no "Project" while projects are off),
+and three sections got a name to jump to ("Confirm who you are", "Your cancelling rule", "Who
+can ask you for a call"). The date: `peopleToKeepFor` in `src/lib/booking/kept-times.ts` hands
+on the start of the last call, which it had and dropped; `KEPT_WORDS.personLine` writes the
+line, `dayInZone` in `src/lib/booking/calendar.ts` the day. The website's page writes it in the
+drop-down; `src/lib/app-door/calendar.ts` sends the apps the finished words in the field that
+held the bare name, so an app that is already installed shows them at once. Which person is
+chosen is still the hidden key each line carries, never the words. No change to the database.
+
+**Small things that differ from the plan.** The sentence "Please look at your calendar again."
+is also written in three places the plan does not list (two refusals in
+`src/lib/booking/calendar.ts`, one on the step for a cut); they were changed too, so the same
+sentence does not read two ways. The Hosting page's link keeps a short hint, "Hours and time
+off (and call lengths)": it was the only pointer to where call lengths are set. In the apps the
+button is "Hours and time off" (it was "Your calendar: hours and time off"). Left as it is: the
+apps' home calendar reads a kept time out to a screen reader as "…Open your calendar." and
+leads to this page; that file belongs to Part 4, which is in its own pull request.
+
+**How it was checked.** Unit tests: the new names word for word, and that the old ones are
+gone from the two pages (`calendar-words.test.ts`); the checklist's link word
+(`hosting-words.test.ts`); the line with the date (`kept-words.test.ts`).
+`scripts/kept-time-check.ts`, extended: two customers named "Sam Lee" are listed with
+different last-call days, and a time kept for the one whose call is older reaches that one,
+while the other is told and offered nothing. `scripts/app-calendar-check.ts` finds a person by
+how their line begins, and checks the day beside the name in the host's zone.
+`scripts/journey-check.ts` looks for the checklist's new link word.
+`scripts/app-hosting-check.ts` and `scripts/home-check.ts` still pass. New:
+`scripts/hosting-browser-check.ts`, a hidden Chrome: on a computer and on a phone there is one
+jump link for each section drawn, in order, each high enough for a finger, and a press on each
+lands on its section; the names on the Hosting page, the home page and the page itself; and
+the two "Sam Lee" in the drop-down, each with their own day and their own key (the browser is
+set to Tokyo, the host's calendar to New York, and the day follows the calendar). Lint,
+typecheck, all unit tests of the website and the apps, and `npx expo export` pass.
+
+**What cannot be tested automatically.** The new names in the apps, and the date beside a name
+there, on the iPhone simulator and the Android test phone.

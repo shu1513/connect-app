@@ -33,7 +33,8 @@ export function typedClockWords(typed: string, end = false): string {
 }
 
 export const CALENDAR_WORDS = {
-  title: "Your calendar",
+  /** The page of weekly hours. "Your calendar" names one thing only: the calendar of calls on the home page (plans/75-easier-to-use.md, choice S). */
+  title: "Hours and time off",
   intro: "People can ask you for a call in the hours you set here. Several people may ask for the same time, and you choose who you take.",
   hoursTitle: "Your weekly hours",
   noHours: "You have no hours yet, so nobody can book you.",
@@ -74,7 +75,7 @@ export const CALENDAR_WORDS = {
   hoursAddedMembers: "Those hours were added, for your members only.",
   hoursRemoved: "Those hours were removed. Calls already booked in them still happen.",
   hoursChanged: "Those hours were changed. Calls already booked in the old hours still happen.",
-  hoursGone: "Those hours could not be changed. Please look at your calendar again.",
+  hoursGone: 'Those hours could not be changed. Please look at "Hours and time off" again.',
   membersNotYetAdd: "Hours for members only can be added once you can offer a membership. Nothing was added.",
   membersNotYetKeep: "Hours for members only can be kept once you can offer a membership. Nothing was changed.",
   offAdded: "Your time off was added. Calls already booked in it still happen; cancel them yourself if you need to.",
@@ -117,7 +118,7 @@ const people = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
 /** The step for a cut in hours: what happens to her members. */
 export const CUT_WORDS = {
   title: "Fewer hours: what happens to your members",
-  back: "Your calendar (nothing is changed)",
+  back: "Hours and time off (nothing is changed)",
   heading: "Choose for each member",
   allFit: "Everyone still fits. You can keep them all.",
   notAllFit:
@@ -136,7 +137,7 @@ export const CUT_WORDS = {
   ],
   save: "Save the new hours and these choices",
   cancel: "Do not change anything",
-  notShorter: "This change does not make your week shorter, so there is nothing to choose for your members. Nothing was changed. You can make it on your calendar page.",
+  notShorter: 'This change does not make your week shorter, so there is nothing to choose for your members. Nothing was changed. You can make it on "Hours and time off".',
 } as const;
 
 export const cutChange = (removed: { weekday: number; startMinute: number; endMinute: number }, add: { weekday: number; from: string; to: string; membersOnly?: boolean } | undefined) =>

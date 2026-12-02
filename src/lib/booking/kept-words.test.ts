@@ -11,6 +11,13 @@ const text = (points: Part[][]) =>
   points.map((point) => point.map((part) => (typeof part === "string" ? part : "bold" in part ? part.bold : "[a moment]")).join("")).join("\n");
 const input = { hostName: "Maria", freeCancelMinutes: 1440, answerBy: new Date("2026-12-02T12:00:00Z"), payBy: new Date("2026-12-03T12:00:00Z"), hostToo: false };
 
+describe("the people a host can keep a time for", () => {
+  it("the day of the last call stands beside each name, so two people with one name read differently (plans/75, choice U)", () => {
+    expect(KEPT_WORDS.personLine("Sam Lee", "Nov 20, 2026")).toBe("Sam Lee (last call Nov 20, 2026)");
+    expect(KEPT_WORDS.personLine("Sam Lee", "Nov 20, 2026")).not.toBe(KEPT_WORDS.personLine("Sam Lee", "Nov 27, 2026"));
+  });
+});
+
 describe("the booking page's sentences for a time the host kept (plans/56, decision 7)", () => {
   it("an ordinary request is told what it always was: a request, an answer later, a free taking back", () => {
     const words = text(bookPoints({ ...input, totalCents: 4000 }));

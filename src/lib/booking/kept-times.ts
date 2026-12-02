@@ -27,15 +27,17 @@ const DAY = 24 * 3_600_000;
 /**
  * The people a host can keep a time for (decision 2): those who were her customer in a call that
  * happened, as her "People you have talked to" page has them (never a closed account or a
- * blocked person), and only while the two may act with each other. Most recent call first.
+ * blocked person), and only while the two may act with each other. Most recent call first, each
+ * with the start of the last call the two had: it is written beside the name, so that two people
+ * with one name can be told apart (plans/75-easier-to-use.md, choice U).
  */
-export async function peopleToKeepFor(hostId: string, now: Date): Promise<Array<{ userId: string; name: string }>> {
+export async function peopleToKeepFor(hostId: string, now: Date): Promise<Array<{ userId: string; name: string; lastCallAt: Date }>> {
   const customers = (await contactsOf(hostId, now)).filter((contact) => contact.wasMyCustomer && contact.userId !== hostId);
   const may = await mayActWith(
     hostId,
     customers.map((contact) => contact.userId),
   );
-  return customers.filter((contact) => may.has(contact.userId)).map(({ userId, name }) => ({ userId, name }));
+  return customers.filter((contact) => may.has(contact.userId)).map(({ userId, name, lastCallAt }) => ({ userId, name, lastCallAt }));
 }
 
 /**
