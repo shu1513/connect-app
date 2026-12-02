@@ -351,7 +351,10 @@ function OneSummary({ handle, time, nowLength, kept }: { handle: string; time: {
         ))}
         {points.folded.length > 0 ? (
           <Pressable accessibilityRole="button" accessibilityState={{ expanded: detailsOpen }} accessibilityLabel="Full details" onPress={() => setDetailsOpen(!detailsOpen)} style={styles.fold}>
-            <Words>{detailsOpen ? "▾" : "▸"} Full details</Words>
+            {/* Underlined, as on the website: it is a thing to press, not a fourth point. */}
+            <Words>
+              {detailsOpen ? "▾" : "▸"} <Text style={styles.link}>Full details</Text>
+            </Words>
           </Pressable>
         ) : null}
         {detailsOpen ? points.folded.map((point, index) => <Sentence key={index} parts={point} lead="• " />) : null}
@@ -412,4 +415,5 @@ const styles = StyleSheet.create({
   label: { fontSize: type.small, lineHeight: 20 },
   bold: { fontWeight: "700" },
   fold: { minHeight: 44, justifyContent: "center" },
+  link: { textDecorationLine: "underline" },
 });

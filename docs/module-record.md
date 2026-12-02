@@ -10902,6 +10902,14 @@ that does not send `inView` could not open the booking summary.* Taken, the smal
 it is missing, the app shows every point unfolded; one that is there and wrong is still
 refused. Rerun after: the apps' typecheck, lint, tests and `npx expo export`.
 
+**Review in CodeRabbit's place: taken 2, not taken 0.** CodeRabbit was rate-limited on pull
+request 205, so a fresh review by Fable 5.2 stood in. It read the code, ran nothing, and
+worked all eight cases through by hand. *1. Section 40 read as if all five points of a free
+call were folded.* Taken: it now says three of the five are in view and two are under "Full
+details". *2. In the apps "Full details" looked like a fourth point.* Taken: the words are
+underlined, as on the website. Rerun after: the apps' typecheck, lint, tests and `npx expo
+export`.
+
 **What cannot be tested automatically.** In the apps, on the iPhone simulator and the Android
 test phone: that "Full details" opens and closes, and that the button is reached with less
 scrolling.

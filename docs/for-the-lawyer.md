@@ -2017,9 +2017,10 @@ fold and goes on showing every point. While a request is on its way from the app
 app cannot tell whether it arrived, the app shows what was sent with every point in view, as
 before.
 
-For a free call there is no point about money. Its five points are folded too: "This is a
-request, not a reservation", by when the answer comes, and "You can cancel for free any time
-before the call starts" are in view. A customer who is a host too has one point more in every
+For a free call there is no point about money. It is folded the same way: of its five points,
+"This is a request, not a reservation", by when the answer comes, and "You can cancel for free
+any time before the call starts" are in view, and the other two are under "Full details". A
+customer who is a host too has one point more in every
 case (that nobody can book them at that time); it is among the folded ones.
 
 The fold applies only to a call asked for at a time, and to a time a host keeps for one person.
