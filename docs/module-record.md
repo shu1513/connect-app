@@ -9658,4 +9658,46 @@ rating: 4 stars". The test person was removed afterwards and the apps' switch pu
 **Not done.** The walk used one test person written into the database, not a real booking from
 a second phone. Whether the screen reads well in this order is for the founder to say.
 
+**Astra's review of the build (1 December 2026): "ready with changes", five points.** Each was
+read against the code.
+
+*Taken:*
+
+- *1. With no card, nothing on the home screen opened a call.* The card used to be the way to
+  the call's own page (paying, cancelling, the room). More than 15 minutes before a call it is
+  gone, and the calendar's rows led nowhere, though the website's rows end with "Open" or
+  "Results". The phone's rows now do too, in the row under the calendar and in the list view
+  (`mobile/src/home/call-row.tsx`, an optional link; the Calls place is unchanged).
+- *2. Two people asking for one time were two rows with the time repeated.* The founder's
+  decision 1 says "grouped by time slot". "Requests for you" now has one heading for each time
+  asked for, with "2 people asked" when it is more than one, and each person's row under it.
+  The phone only puts the server's rows under headings (`byTimeAsked` in
+  `mobile/src/lib/home-rules.ts`, with a test); the order is still the server's.
+- *4. The check for "never the other person's stars" looked only at the one part named for a
+  rating.* It now also compares everything he is sent, his five past calls and the calls on his
+  home, before and after the host rates two of them: both must be the same part for part.
+- *5. `ratings-check` still tested the list of calls to rate "for the home page",* which no
+  screen reads since this part. The three checks are gone, and so is the function itself
+  (`callsToRate` in `src/lib/ratings/ratings.ts`), which nothing else called. Whether a call
+  can be rated is still checked there (`ratingStateOf`), and what the two screens show is
+  checked by `home-check` and `app-home-check`.
+
+*Not taken, with the reason:*
+
+- *3. A member's booking that waits for its month's payment says "open it to finish the
+  booking" on the calendar, also where the app may not finish it ("use only", or off).* True,
+  and rare: such a booking is made on the website, and it stands at that step only while the
+  payment is being taken or waits for the bank's approval. The words are the ones the app's old
+  list had before this part, the request's own screen says plainly that the payment is being
+  taken, and nothing can be paid by mistake. Other words for that one moment would need the
+  gathering to hand over more than words.
+
+**Checked after this round** (private database, port 3269): type check, lint, unit tests
+(1,618). `app-home-check` 130 of 130 (one more, from a throwaway copy) and `ratings-check` 97.
+The phone app's lint, type check and tests (353, one new), and `npx expo export --platform ios
+--platform android`. A look on the iPhone simulator with a test person: "Dec 3, 6:30 PM · 2
+people asked" over the two people's rows, and in the calendar's list "Results" on a finished
+call and "Open" on the coming ones, each leading to its screen. The Android test phone was in
+use by another session and was left alone.
+
 **Left for the founder.** Nothing to press. No migration.

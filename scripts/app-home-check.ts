@@ -761,7 +761,14 @@ async function main() {
       const open = await happened(-6 * 60);
       const cancelled = await happened(-8 * 60, { cancelled: true });
       const tooLate = await happened(-8 * 24 * 60);
+      const past = async (jar: Jar) => {
+        const answer = await asApp("/api/app/calls?kind=past&page=1", { jar });
+        const list = answer.status === 200 ? (answer.json as AppCalls).calls : [];
+        return { list, of: (id: string) => list.find((c) => c.id === id)?.ownRating };
+      };
       await rateCall({ callId: bothRated.id, raterId: rater.id, stars: 5, now: new Date() });
+      // What he is sent before the host rates anything: every part of his past calls, and of the calls on his home.
+      const sentBefore = { past: JSON.stringify((await past(rater.jar)).list), home: JSON.stringify((await home(rater.jar)).body?.calls) };
       await rateCall({ callId: bothRated.id, raterId: rated.id, stars: 2, now: new Date() });
       await rateCall({ callId: onlyHost.id, raterId: rated.id, stars: 3, now: new Date() });
 
@@ -770,12 +777,13 @@ async function main() {
         "the app's home says nothing about rating, though he has two calls he can still rate: no list of calls to rate, and no star or \"Rate\" beside any call",
         body !== null && !("toRate" in body) && body.calls.some((c) => c.id === open.id) && !body.calls.some((c) => "ownRating" in c || "rating" in c || "stars" in c) && !/\brate\b|your rating/i.test(reply.text),
       );
-      const past = async (jar: Jar) => {
-        const answer = await asApp("/api/app/calls?kind=past&page=1", { jar });
-        const list = answer.status === 200 ? (answer.json as AppCalls).calls : [];
-        return { list, of: (id: string) => list.find((c) => c.id === id)?.ownRating };
-      };
       const his = await past(rater.jar);
+      // Not only the one part named for a rating: if the host's stars travelled in any part of a row, the row would have changed.
+      check(
+        "the host's two ratings changed nothing in what he is sent: his five past calls, and the calls on his home, are the same part for part",
+        his.list.length === 5 && JSON.stringify(his.list) === sentBefore.past && JSON.stringify(body?.calls) === sentBefore.home,
+        `${his.list.length} past calls`,
+      );
       check("a past call he rated shows the 5 stars he gave, never the 2 the host gave him", his.of(bothRated.id) === 5);
       check("a call he can still rate is marked so, also the one only the host has rated; her 3 stars are nowhere", his.of(open.id) === "open" && his.of(onlyHost.id) === "open" && !his.list.some((c) => c.ownRating === 3 || c.ownRating === 2));
       check("a cancelled call, and one whose 7 days are over, carry no rating", his.of(cancelled.id) === null && his.of(tooLate.id) === null);

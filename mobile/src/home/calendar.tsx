@@ -31,7 +31,7 @@ const clock = (iso: string) => new Date(iso).toLocaleTimeString(undefined, { hou
  * decision 3): three days across, the hours down, and a block for every call at its time, laid out
  * by the website's own rules in the phone's own time zone. The calls this person hosts, the calls
  * they booked and the calls that are over each have their look, named in words underneath. Tapping
- * a call shows its row. A time people have asked her for is a dashed block with how many asked,
+ * a call shows its row, which leads to the call's own page ("Open"), or to its results once it is over. A time people have asked her for is a dashed block with how many asked,
  * never who. A line says what the calls she hosted in these days earned together; a red line marks
  * "now" in today's column.
  *
@@ -58,6 +58,8 @@ export function Calendar({ calls, asks, own, serverNow, day, moving, cut, most, 
   const height = (hours.to - hours.from) * CALENDAR.hourPixels;
   const chosenCall = inView.find((call) => call.id === chosen) ?? null;
   const chosenOwn = ownInView.find((ask) => ask.id === chosen) ?? null;
+  // A call's row leads on, as the website's does: to the call's own page (paying, cancelling, the room), or to the results of one that is over.
+  const open = (call: AppCall) => () => (call.finished ? router.push({ pathname: "/results", params: { call: call.id } }) : router.push({ pathname: "/calls/[id]", params: { id: call.id } }));
   const said = (call: AppCall) =>
     [`${dayName(dayOf(new Date(call.startsAt), zone), true)}, ${clock(call.startsAt)}`, `${call.minutes} minutes`, call.name, call.hosting ? "you host" : "you booked", ...(call.finished ? ["finished"] : []), ...(call.earned ? [`earned ${call.earned.text}${call.earned.soFar ? " so far" : ""}`] : [])].join(", ");
   const round = [styles.round, { borderColor: colors.edge }];
@@ -204,7 +206,7 @@ export function Calendar({ calls, asks, own, serverNow, day, moving, cut, most, 
           <View style={[styles.chosen, { borderTopColor: colors.line }]}>
             {chosenCall ? (
               // The details of the next call are in the card above, once: its row here goes without them. (Only while the card is shown: then `nextId` is set.)
-              <CallRow key={chosenCall.id} call={chosenCall} plain={chosenCall.id === nextId} alone />
+              <CallRow key={chosenCall.id} call={chosenCall} plain={chosenCall.id === nextId} alone onOpen={open(chosenCall)} />
             ) : chosenOwn ? (
               <OwnAskRow ask={chosenOwn} alone />
             ) : (
@@ -228,7 +230,7 @@ export function Calendar({ calls, asks, own, serverNow, day, moving, cut, most, 
                 {/* Calls and her own requests as one list, by start time. */}
                 {rowsInOrder(starting, asked).map((row) =>
                   row.call ? (
-                    <CallRow key={row.call.id} call={row.call} withTimeOnly={dayOf(new Date(row.call.startsAt), zone) === one} plain={row.call.id === nextId} />
+                    <CallRow key={row.call.id} call={row.call} withTimeOnly={dayOf(new Date(row.call.startsAt), zone) === one} plain={row.call.id === nextId} onOpen={open(row.call)} />
                   ) : (
                     <OwnAskRow key={row.ask.id} ask={row.ask} withTimeOnly={dayOf(new Date(row.ask.startsAt), zone) === one} />
                   ),

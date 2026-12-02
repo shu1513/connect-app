@@ -6,8 +6,7 @@
  * Nobody is ever shown the rating one particular person gave them, or whether
  * the other person has rated yet.
  */
-import { and, desc, eq, gt, inArray, isNotNull, isNull, lte, or, sql } from "drizzle-orm";
-import { alias } from "drizzle-orm/pg-core";
+import { and, eq, inArray, lte, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
 import type { Call } from "@/db/schema";
 import { loadAttendance } from "@/lib/attendance/load";
@@ -133,52 +132,3 @@ export async function averageFor(id: string, as: "host" | "customer", now: Date)
   return (await averagesFor([id], as, now)).get(id) ?? null;
 }
 
-/**
- * This person's calls that are waiting for their rating, newest first, for
- * the home page. Only calls from the last 7 days can qualify, and each one's
- * record is looked at properly, newest first, until enough are found. The
- * number shown is cut after that look, so recent calls that cannot be rated
- * (a no-show, say) never hide an older one that can.
- */
-export async function callsToRate(userId: string, now: Date, limit = 5): Promise<Array<{ callId: string; otherName: string; endsAt: Date }>> {
-  const mine = alias(schema.ratings, "mine");
-  const candidates = await db
-    .select({ call: schema.calls })
-    .from(schema.calls)
-    .innerJoin(schema.bookings, eq(schema.bookings.callId, schema.calls.id))
-    .leftJoin(mine, and(eq(mine.callId, schema.calls.id), eq(mine.raterId, userId)))
-    .where(
-      and(
-        or(eq(schema.calls.hostId, userId), eq(schema.calls.customerId, userId)),
-        inArray(schema.bookings.source, ["customer", "now", "member"]),
-        isNull(schema.calls.cancelledAt),
-        // Not one ended with the earlier button, "End call and report". One ended with "End call now" can be rated.
-        or(isNull(schema.calls.safetyEndedAt), isNotNull(schema.calls.endedNowBy)),
-        isNotNull(schema.calls.closedAt),
-        lte(schema.calls.endsAt, now),
-        // Still inside the time to rate.
-        gt(schema.calls.endsAt, countedUpTo(now)),
-        isNull(mine.id),
-      ),
-    )
-    .orderBy(desc(schema.calls.endsAt));
-  const open: Call[] = [];
-  for (const { call } of candidates) {
-    if (open.length >= limit) break;
-    if ((await ratingStateOf(call, now)) === "open") open.push(call);
-  }
-  if (open.length === 0) return [];
-  const otherIds = [...new Set(open.map((c) => (c.hostId === userId ? c.customerId : c.hostId)))];
-  const people = await db
-    .select({ id: schema.user.id, name: schema.user.name, displayName: schema.hostProfiles.displayName })
-    .from(schema.user)
-    .leftJoin(schema.hostProfiles, eq(schema.hostProfiles.userId, schema.user.id))
-    .where(inArray(schema.user.id, otherIds));
-  const byId = new Map(people.map((p) => [p.id, p]));
-  return open.map((call) => {
-    const iAmHost = call.hostId === userId;
-    const other = byId.get(iAmHost ? call.customerId : call.hostId);
-    // A host is known by the name on her page, and by nothing else (never by her account name); a customer by their own name.
-    return { callId: call.id, otherName: (iAmHost ? other?.name : other?.displayName) ?? "the other person", endsAt: call.endsAt };
-  });
-}

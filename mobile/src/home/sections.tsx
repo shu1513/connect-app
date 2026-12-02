@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import type { AppHome, AppSuggestedHost } from "../../../src/lib/app-door/types";
 import { ask } from "@/lib/api";
 import type { Answer } from "@/lib/api-rules";
-import { dateOnly, localTime, ratingWords } from "@/lib/home-rules";
+import { byTimeAsked, dateOnly, localTime, ratingWords } from "@/lib/home-rules";
 import { seeAllWords } from "@/lib/people-rules";
 import { Button, Card, Heading, TextLink, usePageView, Words } from "@/ui/pieces";
 import { Photo } from "@/ui/photo";
@@ -23,8 +23,9 @@ function leftWords(untilMs: number): string {
 
 /**
  * "Requests for you" (plans/38, and plans/69-home-page-in-order.md, decision 1): the requests other
- * people sent to this person as a host, newest first as the server sends them, each with the time
- * left to answer it. The rows lead to the request's own screen, where Accept and Decline are.
+ * people sent to this person as a host, newest first as the server sends them, under one heading for
+ * each time asked for (with how many asked, when it is more than one), each with the time left to
+ * answer it. The rows lead to the request's own screen, where Accept and Decline are.
  */
 export function RequestsForYou({ toAnswer, serverNow }: { toAnswer: AppHome["toAnswer"]; serverNow: string }) {
   const colors = useColors();
@@ -37,20 +38,25 @@ export function RequestsForYou({ toAnswer, serverNow }: { toAnswer: AppHome["toA
         <Text style={[styles.small, { color: colors.text }]}>
           You have {toAnswer.count} {toAnswer.count === 1 ? "request" : "requests"} for a call waiting for your answer.
         </Text>
-        {toAnswer.shown.map((request) => (
-          <Pressable key={request.id} accessibilityRole="link" accessibilityLabel={`${request.name}, ${localTime(request.startsAt)}. Open this request.`} onPress={() => router.push({ pathname: "/bookings/[id]", params: { id: request.id } })} style={[styles.line, { borderTopColor: colors.noticeLine }]}>
-            <Text style={[styles.rowTitle, { color: colors.text }]}>
-              {localTime(request.startsAt)} · {request.name}
+        {byTimeAsked(toAnswer.shown).map((time) => (
+          <View key={time.startsAt} style={[styles.line, { borderTopColor: colors.noticeLine }]}>
+            <Text accessibilityRole="header" style={[styles.rowTitle, { color: colors.text }]}>
+              {localTime(time.startsAt)}
+              {time.requests.length > 1 ? ` · ${time.requests.length} people asked` : ""}
             </Text>
-            <Text style={[styles.small, { color: colors.soft }]}>
-              {request.minutes} minutes · {request.price}
-            </Text>
-            {request.respondBy ? (
-              <Text style={[styles.small, { color: colors.accentDeep }]}>
-                {Date.parse(request.respondBy) > now ? `Answer within ${leftWords(Date.parse(request.respondBy) - now)} (by ${localTime(request.respondBy)})` : `Answer by ${localTime(request.respondBy)}`}
-              </Text>
-            ) : null}
-          </Pressable>
+            {time.requests.map((request) => (
+              <Pressable key={request.id} accessibilityRole="link" accessibilityLabel={`${request.name}, ${localTime(request.startsAt)}. Open this request.`} onPress={() => router.push({ pathname: "/bookings/[id]", params: { id: request.id } })} style={styles.asker}>
+                <Text style={[styles.small, { color: colors.text }]}>
+                  <Text style={styles.bold}>{request.name}</Text> · {request.minutes} minutes · {request.price}
+                </Text>
+                {request.respondBy ? (
+                  <Text style={[styles.small, { color: colors.accentDeep }]}>
+                    {Date.parse(request.respondBy) > now ? `Answer within ${leftWords(Date.parse(request.respondBy) - now)} (by ${localTime(request.respondBy)})` : `Answer by ${localTime(request.respondBy)}`}
+                  </Text>
+                ) : null}
+              </Pressable>
+            ))}
+          </View>
         ))}
         {toAnswer.shown.length < toAnswer.count ? <Text style={[styles.small, { color: colors.soft }]}>And {toAnswer.count - toAnswer.shown.length} more.</Text> : null}
         <Button label="Answer requests" kind="plain" onPress={() => router.push("/requests")} />
@@ -268,6 +274,7 @@ const styles = StyleSheet.create({
   waiting: { borderWidth: 1, borderRadius: 24, padding: 20, gap: 12 },
   gap: { gap: 6 },
   line: { borderTopWidth: 1, paddingTop: 8, gap: 2 },
+  asker: { minHeight: 44, justifyContent: "center" },
   small: { fontSize: type.small, lineHeight: 20 },
   bold: { fontWeight: "700" },
   rowTitle: { fontSize: type.body, fontWeight: "700", lineHeight: 22 },

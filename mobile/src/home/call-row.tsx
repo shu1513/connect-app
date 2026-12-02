@@ -48,8 +48,10 @@ export function AboutLines({ name, about, short = false }: { name: string; about
  * One call as a list shows it. `withTimeOnly`: under a day's heading only the time is written.
  * `plain`: without what a host is told about the customer (on the card of the next call that is
  * shown once, above). `alone`: not in a list, so without the line that parts it from the row before.
+ * `onOpen`: the row ends with the website's own link, "Open" for a call that is not over (its own
+ * page: paying, cancelling, the room) and "Results" for one that is.
  */
-export function CallRow({ call, withTimeOnly = false, plain = false, alone = false, status = null }: { call: AppCall; withTimeOnly?: boolean; plain?: boolean; alone?: boolean; /** The list's own word for how a past call stands ("Finished", "Cancelled"): said in the place of "Finished", so a row has one state word. */ status?: string | null }) {
+export function CallRow({ call, withTimeOnly = false, plain = false, alone = false, status = null, onOpen }: { call: AppCall; withTimeOnly?: boolean; plain?: boolean; alone?: boolean; /** The list's own word for how a past call stands ("Finished", "Cancelled"): said in the place of "Finished", so a row has one state word. */ status?: string | null; onOpen?: () => void }) {
   const colors = useColors();
   const facts = [`${call.minutes} minutes`, call.payment, call.hosting ? "You host this call" : null, call.open && !call.finished ? "Open now" : null, status ?? (call.finished ? "Finished" : null)].filter(Boolean).join(" · ");
   return (
@@ -68,6 +70,11 @@ export function CallRow({ call, withTimeOnly = false, plain = false, alone = fal
         ) : null}
         {call.about && !plain ? <AboutLines key={call.id} name={call.name} about={call.about} short /> : null}
       </View>
+      {onOpen ? (
+        <Pressable accessibilityRole="link" accessibilityLabel={call.finished ? `Results of your call with ${call.name}` : `Open your call with ${call.name}`} onPress={onOpen} style={styles.open} hitSlop={4}>
+          <Text style={[styles.small, { color: colors.accent, textDecorationLine: "underline" }]}>{call.finished ? "Results" : "Open"}</Text>
+        </Pressable>
+      ) : null}
     </View>
   );
 }
@@ -76,6 +83,7 @@ const styles = StyleSheet.create({
   row: { flexDirection: "row", gap: 12, paddingVertical: 12, borderTopWidth: 1, alignItems: "flex-start" },
   alone: { borderTopWidth: 0, paddingTop: 4 },
   rowWords: { flex: 1, gap: 2 },
+  open: { minHeight: 44, justifyContent: "center" },
   rowTitle: { fontSize: type.body, fontWeight: "700", lineHeight: 22 },
   small: { fontSize: type.small, lineHeight: 20 },
   bold: { fontWeight: "700" },

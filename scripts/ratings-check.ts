@@ -156,7 +156,6 @@ async function main() {
         check("ended after 90 seconds, though both stayed connected for 10 minutes: never (time after the press is not time together)", (await state({ ...both, endedNow: "customer", pressedAt: 90 })) === "never");
         check("ended with End call now, record not final yet: not yet", (await state({ ...both, endedNow: "host", host: [0, 300], customer: [0, 300], endedMinutesAgo: 1 })) === "not_yet");
         check("ended early and its room closed at the press, the booked end still 10 minutes away: not yet (the record is final after the booked end)", (await state({ ...both, endedNow: "host", host: [0, 300], customer: [0, 300], closedAtPress: true, endedMinutesAgo: -10 })) === "not_yet");
-        check("it is on the list of calls waiting for his rating", (await R.callsToRate(pat.id, now, 50)).some((c) => c.callId === endedByHost.id));
         await R.rateCall({ callId: endedByHost.id, raterId: pat.id, stars: 5, now });
         await R.rateCall({ callId: endedByHost.id, raterId: eve.id, stars: 2, now });
         check("both of its people rated it", (await db.select().from(schema.ratings).where(eq(schema.ratings.callId, endedByHost.id))).length === 2);
@@ -254,15 +253,6 @@ async function main() {
       // Nine people's ratings of Kai now count (five of 5 stars, three of 1 star, and the regular's 5, whose call ended last): eight are shown.
       const many = await R.averagesFor([kai.id, one.id, hana.id], "host", nextWeek);
       check("several people's averages come from one question to the database, each right", averageText(many.get(kai.id) ?? null) === "3.5 from 8 ratings" && many.get(one.id) === null && many.get(hana.id) === null);
-      const waiting = await call({ hostId: kai.id, customerId: fans[3].id, endedMinutesAgo: 8 });
-      const toRate = await R.callsToRate(fans[3].id, now);
-      check("the home page lists a call waiting for this person's rating, and not ones already rated", toRate.length === 1 && toRate[0].callId === waiting.id && toRate[0].otherName === "Kai Average", String(toRate.length));
-      // An older call that can be rated, then eleven newer ones the customer never joined.
-      const busy = await person("busy");
-      const older = await call({ hostId: kai.id, customerId: busy.id, endedMinutesAgo: 600 });
-      for (let i = 0; i < 11; i++) await call({ hostId: kai.id, customerId: busy.id, endedMinutesAgo: 20 + i, customer: null });
-      const stillListed = await R.callsToRate(busy.id, now);
-      check("newer calls that cannot be rated never hide an older one that can", stillListed.length === 1 && stillListed[0].callId === older.id, String(stillListed.length));
     }
 
     // ----------------------------------------------------------------------

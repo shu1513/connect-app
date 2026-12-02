@@ -143,6 +143,20 @@ export function calendarView(input: { calls: AppCall[]; asks: AppAsk[]; own: App
   };
 }
 
+/**
+ * The requests to answer, as the server sent them (newest first, the requests for one time together), put under one
+ * heading for each time asked for: when several people asked for a time, the heading says how many.
+ */
+export function byTimeAsked<T extends { startsAt: string }>(requests: T[]): { startsAt: string; requests: T[] }[] {
+  const groups: { startsAt: string; requests: T[] }[] = [];
+  for (const request of requests) {
+    const last = groups[groups.length - 1];
+    if (last && last.startsAt === request.startsAt) last.requests.push(request);
+    else groups.push({ startsAt: request.startsAt, requests: [request] });
+  }
+  return groups;
+}
+
 /** Calls and her own requests as one list of rows, by start time, as the website's list has them. (Both carry their start as the server wrote it, so the words compare as the moments do.) */
 export function rowsInOrder(calls: AppCall[], asks: AppOwnAsk[]): ({ at: string; call: AppCall; ask: null } | { at: string; call: null; ask: AppOwnAsk })[] {
   return [...calls.map((call) => ({ at: call.startsAt, call, ask: null })), ...asks.map((ask) => ({ at: ask.startsAt, call: null, ask }))].sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : 0));

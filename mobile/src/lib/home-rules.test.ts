@@ -1,5 +1,5 @@
 import type { AppAsk, AppCall, AppHome, AppOwnAsk } from "../../../src/lib/app-door/types";
-import { calendarView, clockWords, isHome, placeOf, ratingWords, rowsInOrder, starsWords, startLine } from "./home-rules";
+import { byTimeAsked, calendarView, clockWords, isHome, placeOf, ratingWords, rowsInOrder, starsWords, startLine } from "./home-rules";
 
 const call = (id: string, startsAt: string, minutes: number, more: Partial<AppCall> = {}): AppCall => ({
   id,
@@ -197,6 +197,18 @@ describe("the calendar, laid out in the phone's own time zone", () => {
   it("places a piece by its minutes, never shorter than the least a call is drawn", () => {
     expect(placeOf({ from: 10 * 60, to: 10 * 60 + 30 }, { from: 9 })).toEqual({ top: 60, height: 29 });
     expect(placeOf({ from: 9 * 60, to: 9 * 60 + 5 }, { from: 9 })).toEqual({ top: 0, height: 14 });
+  });
+});
+
+describe("the requests to answer, under one heading for each time asked for", () => {
+  it("keeps the server's order, and puts the people who asked for one time together", () => {
+    const at = (id: string, startsAt: string) => ({ id, startsAt });
+    const groups = byTimeAsked([at("anna", "2026-11-22T02:00:00.000Z"), at("david", "2026-11-22T02:00:00.000Z"), at("ben", "2026-11-21T05:00:00.000Z")]);
+    expect(groups.map((group) => [group.startsAt, group.requests.map((request) => request.id)])).toEqual([
+      ["2026-11-22T02:00:00.000Z", ["anna", "david"]],
+      ["2026-11-21T05:00:00.000Z", ["ben"]],
+    ]);
+    expect(byTimeAsked([])).toEqual([]);
   });
 });
 
