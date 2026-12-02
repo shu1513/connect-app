@@ -326,9 +326,9 @@ export default async function HostPage(props: PageProps<"/host">) {
               {profile.status === "approved" && profile.hidden && HOSTING_WORDS.approvedHidden}
               {profile.status === "approved" && !profile.hidden && (
                 <>
-                  {/* The address in full, so what she reads is exactly what the button copies (plans/70, choice M). */}
+                  {/* The address in full, and the link leads to that very address: what she reads, what the browser's own "copy link" gives and what the button copies are one (plans/70, choice M). */}
                   {HOSTING_WORDS.approvedPublic}{" "}
-                  <Link href={`/h/${profile.handle}`} className="underline underline-offset-2">
+                  <Link href={hostPageAddress(profile.handle)} className="underline underline-offset-2">
                     {hostPageAddress(profile.handle)}
                   </Link>{" "}
                   <CopyLink address={hostPageAddress(profile.handle)} />

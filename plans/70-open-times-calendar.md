@@ -239,6 +239,14 @@ address is shown beside the button on both pages; the button is on both pages fo
 host; it is absent for a host who is hidden, waiting, declined or suspended, and for someone
 who is not a host; the line "Your Connect address: /h/mia_cooks" is unchanged.
 
+**Astra's check of the code (1 December 2026): two points, both true and both taken.**
+- *1. On the settings page the link showed the full public address but led to the short one.*
+  Where the page is open on another address than the public one, the browser's own "copy link
+  address" then gave a different address than the button. The link now leads to the full
+  address too; `journey-check` expects that.
+- *2. A second press while "Copied" still showed did not start the two seconds again,* so the
+  word could vanish right after the press. Every successful copy starts them again now.
+
 ### Part 3: the phone apps
 
 Needs parts 1 and 2. No new server route; two existing answers gain one field.

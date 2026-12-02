@@ -12,11 +12,12 @@ const COPIED_MS = 2000;
  * the same wherever it stands, also where the page itself shows only the short "/h/handle".
  */
 export function CopyLink({ address }: { address: string }) {
-  const [state, setState] = useState<"ready" | "copied" | "refused">("ready");
+  // A new object with every press: a second press while "Copied" still shows starts the two seconds again.
+  const [state, setState] = useState<{ said: "ready" | "copied" | "refused" }>({ said: "ready" });
 
   useEffect(() => {
-    if (state !== "copied") return;
-    const timer = setTimeout(() => setState("ready"), COPIED_MS);
+    if (state.said !== "copied") return;
+    const timer = setTimeout(() => setState({ said: "ready" }), COPIED_MS);
     return () => clearTimeout(timer);
   }, [state]);
 
@@ -24,21 +25,21 @@ export function CopyLink({ address }: { address: string }) {
     try {
       // Not there at all on a page that was not loaded safely (plain http): that is a refusal too.
       await navigator.clipboard.writeText(address);
-      setState("copied");
+      setState({ said: "copied" });
     } catch {
-      setState("refused");
+      setState({ said: "refused" });
     }
   }
 
   return (
     <>
       <button type="button" onClick={copy} className="rounded border border-neutral-500 px-3 py-1.5 text-sm" data-copy-link>
-        {state === "copied" ? "Copied" : "Copy your link"}
+        {state.said === "copied" ? "Copied" : "Copy your link"}
       </button>{" "}
       {/* Always there, so a screen reader says what appears in it. */}
       <span role="status" data-copy-link-said>
-        {state === "copied" && <span className="sr-only">Copied</span>}
-        {state === "refused" && (
+        {state.said === "copied" && <span className="sr-only">Copied</span>}
+        {state.said === "refused" && (
           <>
             Could not copy. Your link: <span className="select-all">{address}</span>
           </>
