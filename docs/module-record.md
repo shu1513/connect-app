@@ -10554,6 +10554,14 @@ app on port 3331: all 160 checks passed. `app-delete-check` passed there too (21
 database was dropped afterwards. (Next runs one dev server per folder, so the second app ran
 from a copy of the code in a scratch folder, which was deleted.)
 
+**CodeRabbit: taken 0, not taken 2** (pull request 201; two minor points, both about a
+support address with an unusual sign in it). *1. `app-delete-check` should decode the page's
+HTML before comparing the address (an address with "&").* Not taken. *2. The email link on
+"Your account" should encode the address (an address with "?").* Not taken. The address is the
+company's own, set once by the founder (`SUPPORT_EMAIL`), and an ordinary one has neither sign.
+The link is written exactly as on the four other pages that have it (paused, a debt, a bank
+dispute twice), which the plan asked for; changing one of five would only make them differ.
+
 **What cannot be tested automatically.** Whether "Menu" is found by someone new, and how the
 cards read on a real phone: the founder's eyes. In the apps only one word changed ("Details" on
 the home screen); the walk on the two phones shows it.
