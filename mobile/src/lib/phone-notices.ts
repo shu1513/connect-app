@@ -100,7 +100,10 @@ export async function askForNotices(who: keyof typeof WHY, me: string): Promise<
     if (!mayAsk({ granted: now.granted, canAskAgain: now.canAskAgain, askedBefore: await noticesAskedBefore() })) return;
     await new Promise<void>((resolve) => Alert.alert("Notifications", WHY[who], [{ text: "Continue", onPress: () => resolve() }], { cancelable: false }));
     await noteNoticesAsked();
-    const got = await Notifications.requestPermissionsAsync({ ios: { allowAlert: true, allowSound: true, allowBadge: false } });
+    phoneAsking = true;
+    const got = await Notifications.requestPermissionsAsync({ ios: { allowAlert: true, allowSound: true, allowBadge: false } }).finally(() => {
+      phoneAsking = false;
+    });
     if (got.granted) void syncPhone(me);
   } catch {
     // The phone could not be asked: nothing was refused, and nothing is registered.
@@ -109,6 +112,14 @@ export async function askForNotices(who: keyof typeof WHY, me: string): Promise<
   }
 }
 let asking = false;
+/**
+ * True only while the phone's own permission question is open. On Android that question puts the app in the
+ * "background" although the person has not left it: lib/now.tsx must not take that for leaving.
+ */
+let phoneAsking = false;
+export function phoneIsAsking(): boolean {
+  return phoneAsking;
+}
 
 // ---------------------------------------------------------------------------
 // This phone's registration

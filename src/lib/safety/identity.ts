@@ -11,7 +11,7 @@ import Stripe from "stripe";
 import { db, schema } from "@/db";
 import { stripe } from "@/lib/payments/stripe";
 import { recordAdminAction } from "./audit";
-import { IDENTITY_TRIES } from "./identity-rules";
+import { adultAt, IDENTITY_TRIES } from "./identity-rules";
 
 /**
  * The status of a passed check that staff set aside because someone else did it (plans/62-stand-in-hosts.md,
@@ -55,7 +55,9 @@ export async function identityState(userId: string, reader: Reader = db): Promis
     adult: passed?.adult ?? null,
     verifiedName: passed?.verifiedName ?? null,
     triesLeft: Math.max(0, IDENTITY_TRIES - used),
-    pending: checks.some((c) => c.status === "started" || c.status === "processing"),
+    // A check that passed at Stripe with the age still open (around the 18th birthday, `adultAt`) is not over
+    // either: it is read again by itself, so the person is not told that it failed.
+    pending: checks.some((c) => c.status === "started" || c.status === "processing" || (c.status === "verified" && c.adult === null)),
   };
 }
 
@@ -124,8 +126,9 @@ export async function refreshIdentity(userId: string): Promise<IdentityState> {
       const outputs = session.verified_outputs;
       const dob = outputs?.dob;
       if (dob?.year && dob.month && dob.day) {
-        const eighteenth = new Date(Date.UTC(dob.year + 18, dob.month - 1, dob.day));
-        adult = eighteenth.getTime() <= Date.now();
+        // Around the 18th birthday itself the answer is left open (`adultAt`): nobody passes and nobody is paused
+        // on it, and the helper reads the check again (refreshPendingIdentityChecks) until the day has begun everywhere.
+        adult = adultAt({ year: dob.year, month: dob.month, day: dob.day }, Date.now());
       } else if (!identityResultsKeyConfigured()) {
         console.error("[identity] a check passed at Stripe, but STRIPE_IDENTITY_KEY is not set, so the age could not be read. Nobody passes until it is.");
       }
