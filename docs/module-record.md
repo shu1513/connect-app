@@ -11065,3 +11065,9 @@ before the button is pressed (someone who presses within the first instant, or h
 switched off, gets no zone saved and New York time in emails until they choose one). That the
 phone's own name for its zone is one the server accepts, on a real iPhone and a real Android
 phone. And how the two shorter screens look.
+
+**Astra round 1: taken 1, not taken 0.** *1. If the browser's own time zone lookup fails with
+an error, the welcome form breaks as it loads and cannot be sent, also for someone who has a
+saved zone and only came to accept new terms.* Taken: the hidden field catches the error and
+sends nothing, as the phone app's helper already does. Rerun after: lint, typecheck and the
+unit tests of the website.
