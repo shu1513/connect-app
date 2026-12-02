@@ -1,19 +1,10 @@
+import { useCalendars } from "expo-localization";
 import { useEffect, useMemo, useRef, useState, type ComponentRef } from "react";
 import { AccessibilityInfo, Platform, Pressable, StyleSheet, Text, View } from "react-native";
-import { weekStartFrom } from "../../../src/lib/home/calendar";
 import { type Shown, monthAfter, monthBefore, openDays, opensEarlier, opensLater, showMonth, weeksOf, whatToShow } from "../../../src/lib/home/month";
 import { dayOf } from "../../../src/lib/home/rules";
+import { weekStartOf } from "@/lib/host-rules";
 import { type, useColors } from "@/ui/theme";
-
-/** The first day of the week where the phone's language is spoken (0 Sunday, 1 Monday, …); Sunday when the phone cannot say. The website's rule. */
-function weekStart(): number {
-  try {
-    const locale = new Intl.Locale(Intl.DateTimeFormat().resolvedOptions().locale) as Intl.Locale & { getWeekInfo?: () => { firstDay?: number }; weekInfo?: { firstDay?: number } };
-    return weekStartFrom(locale.getWeekInfo?.().firstDay ?? locale.weekInfo?.firstDay);
-  } catch {
-    return 0;
-  }
-}
 
 /** Noon of a calendar day, read as a plain date: its name never slips to a neighbour. */
 const plain = (day: string) => new Date(`${day}T12:00:00Z`);
@@ -48,6 +39,9 @@ const timeName = (iso: string, zone: string, which = false) => new Date(iso).toL
  */
 export function OpenTimes({ starts, zone, now, marked, markedLabel, onChoose }: { starts: string[]; zone: string; now: number; marked?: string[]; markedLabel?: string; onChoose?: (iso: string) => void }) {
   const colors = useColors();
+  // The day the phone's own weeks start on (plans/70-open-times-calendar.md, part 4): asked of the phone itself, and
+  // again when its settings change. Sunday when it gives none. Asked here, above the line that draws nothing.
+  const firstWeekday = weekStartOf(useCalendars()[0]?.firstWeekday);
   const open = useMemo(() => openDays(starts, zone), [starts, zone]);
   const [last, setLast] = useState<Shown | null>(null);
   // Counts the presses on a day: after each, the screen reader is taken to the day's heading, once it names that day.
@@ -67,7 +61,6 @@ export function OpenTimes({ starts, zone, now, marked, markedLabel, onChoose }: 
 
   const isMarked = new Set(marked ?? []);
   const today = dayOf(new Date(now), zone);
-  const firstWeekday = weekStart();
   const timesOf = new Map(open.map((one) => [one.day, one.starts]));
   const chosenName = shown.day ? dayName(shown.day) : null;
   const times = shown.day ? (timesOf.get(shown.day) ?? []) : [];
