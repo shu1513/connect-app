@@ -9328,3 +9328,7 @@ one point.** It found the first round's fixes to match the plan, and no new faul
 **Checked after the second round** (private database, port 3269): type check and lint.
 `dated-notes-check` 56 of 56, twice in a row, from a throwaway copy that accepts the private
 database's name. No file of the app was changed, so no other script was run again.
+
+## Open times as a month calendar on the website (plan 70, part 1, 1 December 2026)
+
+A host's page now shows her open times as a month calendar with the chosen day's times beside it (under it on a phone), in place of the day-by-day list and "Show more days", for ordinary and member times alike: the rules are in `src/lib/home/month.ts` (18 tests; the phone apps will read the same file in part 3), the drawing in `src/components/slot-picker.tsx`, the look in `src/components/warm-ui.css`; nothing in the database and no rule about which times are open changed (`plans/70-open-times-calendar.md`).
