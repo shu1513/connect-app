@@ -76,6 +76,12 @@ export type AddressSettings = { ipAddressHeaders?: string[] | null; trustedProxi
  * A wrong address is worse than a missing one (it could fold many visitors into one), so a header that cannot be
  * believed gives null. The local address stands in only where there is no header at all, and never on the real site.
  *
+ * Under Next the header is in fact never missing: Next writes it itself, with the address of whichever machine
+ * connected to it (base-server.js). On the builder's computer that is the local address. On the real site it is
+ * the hosting company's machine in front of the app, unless that machine sends the header. This function cannot
+ * tell the two apart, so it is checked before the switch goes on for real visitors: a host's page opened from two
+ * different networks must count two (the go-live line in docs/module-record.md).
+ *
  * The address is used for the scramble only. It is never written anywhere, also not to a log.
  */
 export function visitorAddress(headers: { get(name: string): string | null }, settings: AddressSettings = {}, production = process.env.NODE_ENV === "production"): string | null {

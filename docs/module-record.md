@@ -1119,7 +1119,7 @@ Also fixed: one check in the notifications script depended on how fast the compu
 - **In Stripe (module 11):** confirm the real card fee and that the name on card statements says Connect. (An email to the customer when a hold is placed on their card: the founder decided on 15 November 2026 not to send one.)
 - **Hosts' money that nobody collects (module 12):** the founder decided on 15 November 2026 not to send it automatically. Still to ask: the lawyer, about holding hosts' money for a long time, and Stripe, about how long money earned by hosts may stay in Connect's balance.
 - **Putting module 12 live:** stop the always-on helper first, then update it together with the app, so the old weekly payday and the new button never run side by side.
-- **Visits (plan 72):** the lawyer has answered (`docs/for-the-lawyer.md`, section 39, points 2 and 3), then switch on. Before that, at the hosting company: check which header carries the visitor's true address and name the company's own machines in the login tool's settings (`advanced.ipAddress` in `src/lib/auth.ts`); until then a visit whose address cannot be believed is not counted. And the helper must be running, because its hourly clean-up is what deletes the marks "the next day".
+- **Visits (plan 72):** the lawyer has answered (`docs/for-the-lawyer.md`, section 39, points 2 and 3), then switch on. Before that, at the hosting company: check which header carries the visitor's true address and name the company's own machines in the login tool's settings (`advanced.ipAddress` in `src/lib/auth.ts`); until then a visit whose address cannot be believed is not counted. One case is worse than "not counted": Next itself writes that header when it is missing, with the address of whichever machine connected to it. So if the company's machine in front of the app sends no such header, every visitor arrives with that machine's address, all visitors with the same browser name count as one a day, and a host sees a number that is far too low. The test: open a host's page from two different networks and see that it counts two. And the helper must be running, because its hourly clean-up is what deletes the marks "the next day".
 
 ## Memberships, part one, 1a: the money of a membership that exists (pull request 34, 18 November 2026)
 
@@ -9770,16 +9770,46 @@ apps are part 2 and are not built.
 
 **The database:** migration `0088_page_visits`: `page_visit_days` (host, day, number),
 `page_visit_marks` (the mark and its day, nothing else), and `site_switches.page_visits_on_at`
-(empty means off). It was written, not run on any database.
+(empty means off). It was applied to a private database made for checking
+(`influencer_app_p72_check`), and to no other: not to the shared test database.
 
 **Checked:** type check, lint and unit tests (1,642, of them 24 new in
 `src/lib/visits/rules.test.ts`: the mark, the day, the two periods, robots and people, the
 address, every form of the lines). The tests that watch the legal documents pass with the new
-draft. **Not run by the builder:** `scripts/visits-check.ts` (new: it needs a database made
-for checking, the app on it, and Chrome) and `scripts/app-delete-check.ts` (two lines more: a
-wiped host has no totals left). Both are for whoever has a database of their own.
+draft. On the private database, with the app running on it (port 3272), both check scripts
+printed "All checks passed": `scripts/visits-check.ts` (new; it needs a database made for
+checking, the app on it, and Chrome), with its part in a real hidden browser, and
+`scripts/app-delete-check.ts` (two lines more: a wiped host has no totals left). The check
+scripts were run by the coordinator after Astra's points were taken, not by the builder.
 
-**Left for the founder.** Run the migration. The switch stays off for real visitors until the
+**Astra's review, and what was taken.** Astra found five points. Three were taken. *The check
+script's guard:* it now refuses a database address with overrides in its query string and asks
+the database itself for its name before anything is written, as `app-delete-check` does. *"0
+new members" when nobody can join:* the members part needs her own offer to be on and the
+founder's memberships switch to cover her; real joins still show it. *A host who must accept
+new terms first:* her own page asks the login itself whether she is the host, as the counting
+does, so it no longer sends a signal that the server would throw away. Astra's second round
+said "Ready to merge".
+
+*Not taken, with the reason:*
+
+- *A lock, so that no visit is counted in the milliseconds after the founder switches the
+  counting off.* The visit was made while counting was on, and counting it harms nobody.
+  Over-engineering for a rare press by the founder.
+- *Keeping the periods apart when the switch goes off and on again within one day.* True: the
+  visits from earlier that day stay in today's number. Putting it right needs one more stored
+  value and another migration, for something that only happens when the founder flips the
+  switch twice in a day. The plan accepts it (open point 7), and the line says "Visits are an
+  estimate."
+
+**The stand-in review** (in place of CodeRabbit, pull request 192) found no bug and three
+points about wording and records, all taken: this record said the checks had not been run; a
+comment and the go-live line said a visit without a believable address is simply not counted,
+which is not the whole truth on the real site (see the go-live line: Next writes the header
+itself when it is missing); and the top of the clean-up file did not name the visit marks.
+
+**Left for the founder.** Run the migration on the shared test database and, at go-live, on the
+real one. The switch stays off for real visitors until the
 lawyer has answered points 2 and 3 of section 39; turning it on for trying things out is the
 founder's call. Before real visitors, at the hosting company: which header carries the
 visitor's true address, and name the company's machines in the login tool's settings. The

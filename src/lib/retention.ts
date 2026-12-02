@@ -1,7 +1,8 @@
 /**
  * End dates for three kinds of record (plans/46-agreements-live.md, decision 15, part 4). The
- * helper runs them about once an hour. (Two more were added since: messages between a host and a
- * customer, here below, and the picture added to a report, in src/lib/safety/report-picture.ts.)
+ * helper runs them about once an hour. (Three more were added since: messages between a host and a
+ * customer, here below; the picture added to a report, in src/lib/safety/report-picture.ts; and the
+ * scrambled marks of visits to host pages, here below, which go the day after they were made.)
  *
  *   - An email, two years after it was sent: only the fact that an email of that kind was sent, and
  *     when, is kept. Its text, its subject and the address it went to are removed, and with them
