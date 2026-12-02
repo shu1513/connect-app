@@ -9858,17 +9858,16 @@ holds.
 without members); the app's type check, lint and tests (357; three new); `npx expo export` for
 iPhone and Android. Two existing check scripts hold an answer's exact list of fields and were
 given the new field each (`scripts/app-home-check.ts`: `visits`; `scripts/app-hosts-check.ts`:
-`tellVisit`), or they would fail. **Not run by the builder** (they need a database made for
-checking and the app running on it): `scripts/visits-check.ts`, extended for the apps (the
+`tellVisit`), or they would fail. **Run by the coordinator, not by the builder** (they need a
+database made for checking and the app running on it; the results are under "Checked by the
+coordinator" below): `scripts/visits-check.ts`, extended for the apps (the
 app's home answer carries the very lines of the website's home page at every step, and no
 member words while the apps' memberships switch is off; the page tells the app to send the
 signal only while the switch is on and it is not her own; the app's signal counts once; her
 own page, a hidden page, a waiting page, a handle nobody has and a signal with no address that
 can be believed count nothing; every signal is answered the same; a request that does not come
 in the app's way is turned away), `scripts/app-home-check.ts` and `scripts/app-hosts-check.ts`.
-**Still to do:** the walk on the Android test phone and the iPhone simulator (Cory opens Mia's
-page and her number goes up by one; two minutes on the page, leaving and coming back, and
-Mia's own visit change nothing; Mia's home screen shows the three lines).
+The walk on the two phones is under "The walk" below.
 
 Lawyer points: section 39 of `docs/for-the-lawyer.md` now says how the apps count, and its
 question 5 (the Apple and Google privacy forms) says that this is built.
@@ -9878,7 +9877,9 @@ visitor never saw: someone who went back, or left the app, while the page was st
 True. Taken: the signal is sent only when the page arrives while its screen is in front and the
 app is active; if the person comes back to it, the next reading sends it. *2. A host with new
 terms still to accept was told to send the signal on her own page.* True (her number stayed
-right, because the server drops her own signal). Taken: the page now compares the host with the
+right: the signal's address hands the login itself to the counting, which drops a host's own
+visit; that is read from the code, and the check script holds it only for a host whose terms
+are in order). Taken: the page now compares the host with the
 login itself, as the counting does, and the check script has the case. *3. Nothing proves that
 the screen sends once per opening, since the server's mark hides a repeat.* True. Not taken as
 asked: a test that draws the screen. The app has no such tests and no tool for them, and
@@ -9889,5 +9890,31 @@ app writes could pass without the host's number going up.* True. Taken: it now l
 number itself.
 
 **Checked by the coordinator** on the private database `influencer_app_p72_check` (app on port
-3272), before Astra's fixes: `visits-check`, `app-home-check` and `app-hosts-check` all passed.
-They are run again after the fixes, before this is merged.
+3272): `visits-check`, `app-home-check` and `app-hosts-check` all passed before Astra's fixes,
+and all three passed again after them. Astra's second round: ready to merge.
+
+**The walk** (by the coordinator, counting switched on in the private database only).
+
+- *The Android test phone, as the host* (a test host with the page `/h/walkhost`): her home
+  screen showed the three lines under "Share your link", with 39 visits, and 40 after the
+  customer's visit. She opened her own page and no signal was sent.
+- *The iPhone simulator, as the customer:* he opened `/h/walkhost`. Over 75 seconds the server's
+  list of requests showed one `POST` of the visit and two readings of the page: the page
+  refreshed itself and sent no second signal. The day's number went from 0 to 1.
+- *Shorter than the plan asked.* Each phone played one part only: the Android phone was not
+  walked as the customer, and the iPhone not as the host. The customer stayed 75 seconds, not
+  two minutes; that still took in one of the page's own readings every minute. Leaving the
+  page and opening it again was not walked: the app then sends a new signal, and that a repeat
+  from the same phone on the same day counts nothing is held by `visits-check`.
+
+**The stand-in review** (in place of CodeRabbit, on pull request 194) found no problem in the
+code and four small points. *1. This record was out of date about the check scripts and the
+walk, and the walk was shorter than the plan's.* True. Taken: the three places are rewritten
+with what was really run and what was left out. *2. The Privacy Policy says "your browser's
+name", and the app uses the kind of phone and the app's version instead.* True. Taken as a
+question for the lawyer (section 39, question 1); the policy's text is left alone. *3. Nothing
+checks that a signal from a host with new terms still to accept counts nothing.* True, and not
+taken: it is one more line in a script for a rare case, on code that the same script already
+plays for a host whose terms are in order. The sentence about it above now says that it is
+read from the code. *4. One check on the pull request had no result yet.* The coordinator's to
+look at before merging.

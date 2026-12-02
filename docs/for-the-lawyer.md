@@ -1933,7 +1933,10 @@ switch is off it describes counting that is not on yet.
 **The questions.**
 
 1. **The sentence "We do not use advertising or analytics trackers" is reworded in the new
-   draft.** Is the new wording right, and does it say enough?
+   draft.** Is the new wording right, and does it say enough? One thing it does not say:
+   section 2.2 speaks of "your browser's name", and in the phone apps the scramble takes the
+   kind of phone and the app's version instead (see "In the phone apps" above). Must the
+   sentence say so?
 2. **With no cookie and nothing stored on the device, is a cookie banner still unnecessary in
    the EU and the UK?** (The point "Cookies" in section 12 of this file warned that tracking
    changes the answer.)
