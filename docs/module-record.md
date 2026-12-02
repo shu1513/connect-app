@@ -10709,6 +10709,23 @@ them" and her heading). That database holds 58 old approved, visible hosts with 
 so the script's own host is not always among the six drawn; part 3 met the same and passed on
 a fresh database. This part changed nothing the server sends.
 
+**Astra round 1: taken 3, not taken 1.** *1. In the apps, with a note open over the hours, a
+tap on a call brought the page to where the row was before the note closed, so the row could
+end above the screen.* Taken: with a note open, the page waits until the row has its new place
+and goes there. *2. On the website the keyboard's place stays on the pressed call, so "Tab"
+goes to the next call and not to the row's link.* Not taken: it was so before this part, and
+moving the keyboard's place away would take someone who goes from call to call out of the
+hours at every press; the List view has every row with its link in order. *3. With no hours
+drawn there are no day names, so a press on an arrow inside one month changed nothing a person
+could see.* Taken: over days that hold nothing the heading names the first and the last day
+("Nov 29 – Dec 5, 2026"), on the website and in the apps; with hours it is the month as
+before. `home-browser-check` asks for it (now 34 checks, all passed), and the apps' tests have
+it (364 passed). *4. `app-home-check` had no passing run.* Taken: the unchanged script was run
+on a fresh database, `influencer_app_p75_check`, with a second app on port 3331 started from a
+copy of the code in a scratch folder: all 160 checks passed. The app was stopped, and the copy
+and the database were removed. After the fixes lint, both type checks and the website's unit
+tests (1709) passed again.
+
 **What cannot be tested automatically.** Whether the wider page looks stretched (plan 75, open
 point 2), and everything in the apps but the rule for "empty": the empty home screen, the key,
 the page going to a tapped call's row, and the names under all five icons on Android. Those

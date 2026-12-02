@@ -218,8 +218,9 @@ export function CallsCalendar({ calls: given, asks, own, notes, kept, serverNow,
   return (
     <div data-calendar-days={days.join(",")} data-calendar-columns={columns}>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="font-semibold" aria-live="polite">
-          {months}
+        <p className="font-semibold" aria-live="polite" data-calendar-heading>
+          {/* With no hours drawn there are no day names either: the heading says which days these are, so a press on an arrow shows. */}
+          {empty ? `${plain(days[0]).toLocaleDateString(undefined, { month: "short", day: "numeric", timeZone: "UTC" })} – ${plain(days[days.length - 1]).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" })}` : months}
         </p>
         <div className="flex items-center gap-2">
           <Link href={`/?day=${dayToMoveTo(shown, columns, -1)}`} scroll={false} className={arrow} aria-label={columns === 7 ? "The week before" : "The three days before"}>

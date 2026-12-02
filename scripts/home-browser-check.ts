@@ -346,19 +346,30 @@ async function main() {
     const emptyWeek = async () => (await count("[data-calendar-grid]")) === 0 && (await count("[data-calendar-key]")) === 0 && (await textOf("[data-calendar-empty]")) === "No calls in these days." && (await calendarWords()).split("No calls in these days.").length === 2;
     await open(1280);
     check('this week: no hours and no key, the one line "No calls in these days.", and "You host" nowhere on the page', (await emptyWeek()) && !(await said("You host")) && !(await said("You booked")), (await calendarWords()).slice(0, 160));
+    const daysShown = () => inPage<string>(`document.querySelector("[data-calendar-days]").getAttribute("data-calendar-days")`);
+    /** The heading of days that hold nothing: their first and last day, as a browser in American English writes them. */
+    const datesHeading = (days: string) => {
+      const [first, last] = [days.split(",")[0], days.split(",").at(-1)!].map((day) => new Date(`${day}T12:00:00Z`));
+      return `${first.toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" })} – ${last.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" })}`;
+    };
+    const thisWeek = await textOf("[data-calendar-heading]");
+    await tap('[data-calendar] a[aria-label="The week after"]');
+    await until(async () => (await textOf("[data-calendar-heading]")) !== thisWeek);
+    const nextWeek = await textOf("[data-calendar-heading]");
+    check("with no hours the heading names the first and the last day, and the next week, empty too, names other days", thisWeek !== nextWeek && nextWeek === datesHeading(await daysShown()) && (await emptyWeek()), `${thisWeek} / ${nextWeek}`);
+    await open(1280);
     check('the arrows, "Today", "Calendar" and "List" are still there', (await count('[data-calendar] a[aria-label="The week before"]')) === 1 && (await count('[data-calendar] a[aria-label="The week after"]')) === 1 && (await calendarWords()).includes("Today") && (await calendarWords()).includes("Calendar List"));
     await tapView("List");
     check("the List view says the same one line", (await calendarWords()).split("No calls in these days.").length === 2 && (await count("[data-calendar-empty]")) === 0);
     await tapView("Calendar");
     // The call was ten days ago: one or two weeks back, by the weekday today is.
     const pastBlock = `[data-calendar-call="${past.id}"]`;
-    const daysShown = () => inPage<string>(`document.querySelector("[data-calendar-days]").getAttribute("data-calendar-days")`);
     for (let presses = 0; presses < 3 && (await count(pastBlock)) === 0; presses++) {
       const was = await daysShown();
       await tap('[data-calendar] a[aria-label="The week before"]');
       await until(async () => (await daysShown()) !== was);
     }
-    check('the arrow "The week before" leads to the week of his call: the hours are back, with the call, and the key names only "Finished"', (await count("[data-calendar-grid]")) === 1 && (await count("[data-calendar-empty]")) === 0 && (await count(pastBlock)) >= 1 && (await textOf("[data-calendar-key]")) === "Finished", `${await daysShown()} / ${await textOf("[data-calendar-key]")}`);
+    check('the arrow "The week before" leads to the week of his call: the hours are back, with the call, and the key names only "Finished"', (await count("[data-calendar-grid]")) === 1 && (await count("[data-calendar-empty]")) === 0 && (await count(pastBlock)) >= 1 && (await textOf("[data-calendar-key]")) === "Finished" && /^[A-Z][a-z]+ \d{4}( – [A-Z][a-z]+ \d{4})?$/.test(await textOf("[data-calendar-heading]")), `${await daysShown()} / ${await textOf("[data-calendar-key]")} / ${await textOf("[data-calendar-heading]")}`);
     await open(390);
     check("phone-sized: three days, no hours, the one line, and nothing is wider than the screen", (await inPage<string>("document.querySelector('[data-calendar-columns]').getAttribute('data-calendar-columns')")) === "3" && (await emptyWeek()) && (await inPage<boolean>("document.documentElement.scrollWidth <= window.innerWidth + 1")));
     socket.close();

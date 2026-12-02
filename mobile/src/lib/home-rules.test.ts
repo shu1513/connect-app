@@ -1,5 +1,5 @@
 import type { AppAsk, AppCall, AppDayNote, AppHome, AppKeptBlock, AppOwnAsk } from "../../../src/lib/app-door/types";
-import { byTimeAsked, calendarView, clockWords, isHome, placeOf, ratingWords, rowsInOrder, starsWords, startLine } from "./home-rules";
+import { byTimeAsked, calendarView, clockWords, datesOf, isHome, placeOf, ratingWords, rowsInOrder, starsWords, startLine } from "./home-rules";
 
 const call = (id: string, startsAt: string, minutes: number, more: Partial<AppCall> = {}): AppCall => ({
   id,
@@ -211,6 +211,12 @@ describe("the calendar, laid out in the phone's own time zone", () => {
     const elsewhere = { ...none, calls: [call("c2", far.startsAt, 30)], kept: [{ ...far, id: "k2", name: "Ben Ortiz" }], notes: [{ id: "n2", day: "2026-12-24", name: "Sam Lee", text: "Later.", key: "mark-of-sam" }] };
     expect(calendarView(elsewhere).empty).toBe(true);
     expect(calendarView({ ...elsewhere, day: "2026-12-24" }).empty).toBe(false);
+    // Empty days have no day names, so their heading names the first and the last day: each press on an arrow changes it.
+    const heading = datesOf(calendarView(none).days);
+    expect(heading).toContain("20");
+    expect(heading).toContain("22");
+    expect(heading).toContain("2026");
+    expect(datesOf(calendarView({ ...none, day: "2026-11-23" }).days)).not.toBe(heading);
   });
 
   it("lists calls and her own requests of a day as one list, by start time", () => {

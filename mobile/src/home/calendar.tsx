@@ -7,7 +7,7 @@ import { dayAfter, dayOf } from "../../../src/lib/home/rules";
 import { ask } from "@/lib/api";
 import { UNREACHABLE, type Answer } from "@/lib/api-rules";
 import { isDatedNoteDone } from "@/lib/book-rules";
-import { calendarView, dayName, dollars, firstNameOf, localTime, monthsOf, phoneZone, placeOf, rowsInOrder, timeOnly } from "@/lib/home-rules";
+import { calendarView, datesOf, dayName, dollars, firstNameOf, localTime, monthsOf, phoneZone, placeOf, rowsInOrder, timeOnly } from "@/lib/home-rules";
 import { Button } from "@/ui/pieces";
 import { type, useColors } from "@/ui/theme";
 import { CallRow } from "./call-row";
@@ -121,11 +121,22 @@ export function Calendar({
   // Where the calendar begins in its card, and where the row under the hours begins in the calendar: known from the last drawing.
   const startsAt = useRef(0);
   const rowAt = useRef<number | null>(null);
+  // A note was open over the hours when a call was tapped: the note closes, the row moves up, and the page is brought to where it then is.
+  const owed = useRef(false);
   /** A tap on a call or on her own request: its row is shown under the hours and brought into view; a second tap puts it away. */
   const choose = (id: string) => {
     const next = chosen === id ? null : id;
     setChosen(next);
-    if (next && rowAt.current !== null) onShow(startsAt.current + rowAt.current);
+    if (!next) return;
+    if (chosenNote) owed.current = true;
+    else if (rowAt.current !== null) onShow(startsAt.current + rowAt.current);
+  };
+  /** The row under the hours has its place, or a new one. */
+  const rowPlaced = (y: number) => {
+    rowAt.current = y;
+    if (!owed.current) return;
+    owed.current = false;
+    onShow(startsAt.current + y);
   };
 
   /** She removes one of her notes: named by its id, through the mark of the person it is about. The server says what happened. */
@@ -180,7 +191,8 @@ export function Calendar({
     <View style={styles.all} onLayout={(event) => (startsAt.current = event.nativeEvent.layout.y)}>
       <View style={styles.top}>
         <Text accessibilityLiveRegion="polite" style={[styles.months, { color: colors.text }]}>
-          {monthsOf(days)}
+          {/* With no hours drawn there are no day names either: the heading says which days these are, so a press on an arrow shows. */}
+          {empty ? datesOf(days) : monthsOf(days)}
         </Text>
         <View style={styles.moves}>
           <Pressable accessibilityRole="button" accessibilityLabel="The three days before" style={round} onPress={() => onDay(dayToMoveTo(shown, 3, -1))}>
@@ -355,7 +367,7 @@ export function Calendar({
             {pieces.some((piece) => piece.own) ? <Key fill={OWN.fill} dashed line={OWN.line} words="You asked, not booked yet" /> : null}
             {pieces.some((piece) => piece.kept) ? <Key fill={KEPT.fill} dashed dotted line={KEPT.line} words="Kept for one person" /> : null}
           </View>
-          <View style={[styles.chosen, { borderTopColor: colors.line }]} onLayout={(event) => (rowAt.current = event.nativeEvent.layout.y)}>
+          <View style={[styles.chosen, { borderTopColor: colors.line }]} onLayout={(event) => rowPlaced(event.nativeEvent.layout.y)}>
             {chosenCall ? (
               // The details of the next call are in the card above, once: its row here goes without them. (Only while the card is shown: then `nextId` is set.)
               <CallRow key={chosenCall.id} call={chosenCall} plain={chosenCall.id === nextId} alone onOpen={open(chosenCall)} />

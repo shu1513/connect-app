@@ -229,6 +229,11 @@ export function dayName(day: string, long = false): string {
   return plainDay(day).toLocaleDateString(undefined, { weekday: long ? "long" : "short", day: "numeric", ...(long ? { month: "long" } : {}), timeZone: "UTC" });
 }
 /** The month, or the two months, the days in view lie in: "November 2026". */
+/** The first and the last of the days in view, "Nov 29 – Dec 5, 2026": the heading over days that hold nothing, which have no day names of their own (plans/75-easier-to-use.md, part 4). */
+export function datesOf(days: string[]): string {
+  const last = days[days.length - 1];
+  return `${plainDay(days[0]).toLocaleDateString(undefined, { month: "short", day: "numeric", timeZone: "UTC" })} – ${plainDay(last).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" })}`;
+}
 export function monthsOf(days: string[]): string {
   return [...new Set([days[0], days[days.length - 1]].map((one) => plainDay(one).toLocaleDateString(undefined, { month: "long", year: "numeric", timeZone: "UTC" })))].join(" – ");
 }
