@@ -7,8 +7,8 @@ the plans and the test database. The founder answered its three open decisions t
 the answers stand first and the plan is brought up to date with them. No database change. It
 changes small things in plan 04 (one fault in how open times are laid out), plans 43 and 69 (the
 home page's calendar), plan 70 (the open-times calendar) and plan 45 (the same screens in the
-phone apps). It adds two points to `docs/for-the-lawyer.md` (section 40). Astra has not checked
-it yet.
+phone apps). It adds two points to `docs/for-the-lawyer.md` (section 40). Astra checked it once
+the same day; what was taken and what was not is at the end.
 
 ## For the founder: what this is
 
@@ -134,14 +134,23 @@ Search screen before anything is typed. Which hosts and how many was left to the
 **A host's page (Part 1).**
 
 - A. The price box moves up, right under the heading, with one button "See open times" that
-  jumps down to "Ask for a call". When the host is available now, the green "Available now" box
-  stays where it is; the button still leads to the calendar.
-- B. "Report this page" moves to the very bottom of the page. It stays one tap, for the same
-  people as today.
-- C. A host who offers six lengths or fewer gets a button per length ("15 min, $20.00"), as the
-  apps have. Pressing one shows its times at once. A host with more lengths keeps the drop-down
-  (plan 15: a host may offer up to 72 lengths), and the times now change as soon as a length is
-  picked. "Show times" stays only for a browser with scripts switched off.
+  jumps down to the calendar. When the host is available now, the green "Available now" box
+  stays where it is; the button still leads to the calendar. Where it leads: for a member who
+  has member times to choose from, to the member's calendar ("Your membership"); for everyone
+  else, to "Ask for a call". When neither has times to choose (the host takes no calls right
+  now), there is no button.
+- B. "Report this page" moves to the very bottom of the page. It stays one tap. One small
+  repair on the way: on the website a member who opens a page that is hidden from the public
+  sees the link today, and the report it leads to is refused ("Profile not found"), because
+  only a public page can be reported from its address. The website's link gets the rule the apps already have: it is
+  shown only on a page that is open to everyone.
+- C. On the website, a host who offers six lengths or fewer gets a button per length ("15 min,
+  $20.00"), as the apps have. Each is a plain link, and pressing one shows its times at once. A
+  host with more lengths keeps the drop-down (plan 15: a host may offer up to 72 lengths), and
+  the times now change as soon as a length is picked; the "Show times" button goes. (The
+  calendar of open times has always needed scripts in the browser, to know the visitor's time
+  zone. So nothing is lost for a browser without them.) The apps are not changed here: they
+  show a button for every length today, and stay so.
 - D. The page still opens on the length closest to 30 minutes (plan 15). That is not changed.
 - E. No button that stays on the screen while scrolling.
 
@@ -152,22 +161,27 @@ Search screen before anything is typed. Which hosts and how many was left to the
   headings. Nothing is folded: every time is in view, as plan 70 (choice G) decided.
 - G. All time buttons have one width, on the website and in the apps.
 - H. The midnight jump is fixed in the smallest way: only hours that run through midnight are
-  touched. Their pattern of times is counted from one fixed moment in place of from the start
-  of "today". Hours that start in the morning give exactly the times they give now.
-- I. On the day this goes live, the times of a host whose hours run through midnight move once,
-  by a few minutes, and then stay put. No other host sees any change.
+  touched. Their pattern of times is counted from where those hours really began (Friday
+  morning, for a host who is open from Friday morning to Sunday night), not from the start of
+  "today". Hours that never stop all week have no beginning; only those are counted from one
+  fixed moment. Hours that start in the morning give exactly the times they give now.
+- I. On the day this goes live, the times of a host whose hours never stop move once, by a few
+  minutes, and then stay put. No other host sees any change.
 
 **The website on a phone (Part 3).**
 
 - J. On a phone, a signed-in person's six links fold behind one button, "Menu". With unread
-  messages it reads "Menu (2)". Opening it shows the links one under the other, then the
-  person's name and "Sign out". It works with scripts switched off. On a computer the top bar
-  does not change.
+  messages it reads "Menu (2)". Opening it shows the links one under the other ("Admin" too,
+  for the founder, as today), then the person's name and "Sign out". The button opens and the
+  links work with scripts switched off; "Sign out" needs scripts, as it does today. On a
+  computer the top bar does not change.
 - K. On a phone, a visitor's top bar is one line: "Connect", "Sign in", "Create an account".
   "Find a host" is left out there, because "Connect" leads to the front page, which is the
   search.
-- L. "Charged $0.00" becomes "Not charged"; a call that was charged and then given back in full
-  reads "Refunded in full". (That phrase is a question in the lawyer's file, section 40.)
+- L. "Charged $0.00" becomes "Not charged". "Refunded in full" is said only when the card was
+  really charged something and all of it was given back. Everything else the line says (time
+  paid from a membership, money that is only held) stays as it is. (The phrase is a question in
+  the lawyer's file, section 40.)
 - M. The support address becomes a link that opens the email app on "Your account", in the two
   sentences that name it. The page a paused person sees already has such a link. The other
   places are left as plain text.
@@ -176,9 +190,12 @@ Search screen before anything is typed. Which hosts and how many was left to the
 
 - N. On a computer the home page is up to 896 pixels wide (today 672). Every section gets wider
   with it, not only the calendar.
-- O. When the days in view hold nothing, the hour grid is not drawn. The arrows, "Today" and the
-  line "No calls in these days." stay, so past weeks can still be reached. The key names a kind
-  of call only when one is in view.
+- O. When the days in view hold nothing, the hour grid is not drawn. "Nothing" means nothing of
+  anything the calendar shows: no call, no request to her, no request of her own, no time she
+  keeps for someone and no dated note. A week with only a note or only a kept time keeps its
+  grid. The arrows, "Today" and the line "No calls in these days." stay, so past weeks can
+  still be reached. The key names a kind of call only when one is in view. Who gets a calendar
+  at all does not change: someone who has never had anything on it still gets none.
 - P. The hint reads "Choose a call to see it." on the website. The apps keep "Tap a call to see
   it."
 
@@ -202,8 +219,12 @@ the builder's.
 - V. The three points in view. For an ordinary paid request: "This is a request, not a
   reservation", "Nothing is held or charged now", and the cancelling rule ("You can cancel for
   free until…"). For a free call there is no point about money, so "You will have an answer
-  by…" takes the third place. For a time the host keeps for the person: "Your call is booked as
-  soon as your card is saved", "Nothing is held or charged now", and the cancelling rule.
+  by…" takes the third place. For a paid time the host keeps for the person: "Your call is
+  booked as soon as your card is saved", "Nothing is held or charged now", and the cancelling
+  rule. A free kept time has only three points to begin with (it is kept for you, it is booked
+  when you press the button, you can cancel for free): all three are shown. Whenever nothing is
+  left to fold, there is no "Full details". Only a call asked for at a time is folded; the
+  "Call now" summary, which the apps draw on the same screen, is left as it is.
 - W. "Full details" opens the other points in place, in the same order and the same words. On
   the website they are on the page from the start and only folded. Nobody is made to open them
   before pressing the button. The consent paragraph with its tick stays in full and in view. No
@@ -217,19 +238,27 @@ many is the builder's choice.
 
 - Y. **Up to six hosts.** Six is two rows of three on a computer and a short scroll on a phone:
   enough to show that real people are here, few enough that a small number of hosts does not
-  look like an empty shop. **Which six:** only a host whose page anyone can open (live, not
-  hidden, account neither paused nor closed) and who has weekly hours set, so a visitor never
-  lands on a page with nothing to ask for. Hosts who are available right now come first,
-  because that is the one moment a visitor can talk at once. The other places are filled by a
-  draw that changes once a day, so every host gets a turn and nobody is put ahead on purpose.
-  Ratings, followers and price play no part in the order. When no host fits, nothing is shown,
-  not even the heading.
+  look like an empty shop. **Which six:** only a host the search can find today. That is the
+  search's own rule, used as it is: the page is approved and not hidden, and the account is
+  neither paused nor closed. On top of it, the host has weekly hours that are open to
+  everyone (hours for members only do not count). That keeps out hosts who have set nothing
+  up. It is not a promise that every host shown has a free time this week: she may be away or
+  fully booked, and her page then says so. Hosts who are available right now come first,
+  because that is the one moment a visitor can talk at once; "available now" is asked of the
+  one rule the host's own page uses (`instantOffer`). The other places are filled by a draw
+  that is the same all day and made anew the next day, so nobody is put ahead on purpose.
+  Ratings, followers and price play no part in the order. The list is worked out each time it
+  is shown, so a host who is paused at noon is gone from it at noon. When no host fits,
+  nothing is shown, not even the heading.
 - Z. **Where and how.** Under the search box and its hint on the visitor's front page, and on
-  the app's Search screen until the first letter is typed, under the heading "Hosts you can
-  talk to". Each host is the same card the search already shows (photo, proven account, name,
-  rating, price), with "Available now" on it when that is so. Nothing about the visitor is used
-  to pick them. In the app a signed-in person can open Search too: they are not shown their own
-  page, nor a host where there is a block in either direction, as in the search.
+  the app's Search screen while nothing is typed, under the heading "Hosts to explore". Each
+  host is the same card the search already shows (photo, proven account, name, rating, price),
+  with "Available now" on it when that is so. Nothing about the visitor is used to pick them.
+  In the app a signed-in person can open Search too: a host with a block in either direction is
+  left out, as in the search, and so is the person's own page (that part is new; the search
+  itself does find one's own page, and is not changed). In the app the cards go away at the
+  first letter typed; the search's rows appear from the second letter, as today; the cards come
+  back when the box is emptied.
 
 ## What already exists and needs no building
 
@@ -254,8 +283,8 @@ many is the builder's choice.
 
 ## The parts, in the order they are built
 
-Seven parts, each one pull request. They are built one after another, so two parts that touch
-the same file never clash.
+Seven parts in eight pull requests (Part 5 is two: 5a and 5b). They are built one after
+another, so two parts that touch the same file never clash.
 
 ### Part 1: a host's page on a phone
 
@@ -266,25 +295,33 @@ Fixes points 2.2, 5.4 and 1.3 of the walk.
 - `src/app/h/[handle]/page.tsx`: the new order (choices A and B): heading, a time kept for the
   person looking, the price box with "See open times", "Follow", the about text, the "business
   or private" line, the social accounts, the project box (while projects are on), the
-  membership boxes, "Available now", "Ask for a call", and "Report this page" last. The length choice becomes buttons or a drop-down that
-  acts at once (choice C), for the ordinary times and for a member's times. The "Call now" form
-  keeps its drop-down and its button: there the button is the action itself.
+  membership boxes, "Available now", "Ask for a call", and "Report this page" last, shown only
+  on a page that is open to everyone (choice B). The length choice becomes buttons or a
+  drop-down that acts at once (choice C), for the ordinary times and for a member's times. The
+  "Call now" form keeps its drop-down and its button: there the button is the action itself.
+  The links to her social accounts ("@miacooks") get the site's least height for a finger (44
+  pixels); the walk named them among the links that are too small (point 2.5).
 - `src/components/length-choice.tsx` (new, small): the drop-down that sends itself when a
   length is picked.
 - `src/lib/profiles/host-page-words.ts`: the words "See open times".
 - `mobile/src/app/h/[handle].tsx`: the same order. The box for a kept time moves to the top, as
-  on the website; the price box follows with "See open times", which scrolls to "Ask for a
-  call"; "Report" goes last.
+  on the website; the price box follows with "See open times", which scrolls to the calendar
+  choice A names (the member's, or "Ask for a call") and is left out when there is none;
+  "Report" goes last. The length buttons stay as they are.
 - `mobile/src/ui/pieces.tsx`: `Page` can already scroll to its top. It gets one small addition
   so a screen can ask it to scroll to a given place.
 
 **What the check covers**
 
 - `scripts/phone-size-check.ts` (new; a hidden Chrome 375 pixels wide, built like
-  `scripts/home-browser-check.ts`): on a host's page the price and "See open times" are inside
-  the first 667 pixels; the button leads to "Ask for a call"; pressing a length button shows
-  that length's times with no second press; a host with more than six lengths gets the
-  drop-down, and picking from it changes the times; "Report this page" is still on the page.
+  `scripts/home-browser-check.ts`): on a host's page the price and "See open times" come
+  before the about text and the social accounts; the button leads to "Ask for a call"; for a
+  member with member times it leads to the member's calendar; a host who takes no calls has no
+  button; pressing a length button shows that length's times with no second press; a host with
+  more than six lengths gets the drop-down, and picking from it changes the times; "Report this
+  page" is at the bottom for a signed-in visitor on a public page, and is not there for a
+  member on a hidden page. (That the price is inside the first screen is measured in Part 3,
+  once the top bar is one line.)
 - `scripts/app-hosts-check.ts` still passes (what the server sends the apps does not change).
 - A walk on the iPhone simulator and the Android test phone: the order, and that "See open
   times" lands on the calendar.
@@ -303,14 +340,19 @@ away as the clock moves is right: a paid call needs its lead time.)
 
 **What changes, and where**
 
-- `src/lib/booking/slots.ts` (`openStarts`), with `src/lib/booking/slots.test.ts`: the spacing
-  stays (call length plus break). Only a stretch of hours that was already running when the
-  host's "today" began is counted from one fixed moment in place of from today (choice H), so
-  its times stay where they are from one day to the next. Everything else in the rule is as it
-  is: the times right after a call and one break before the next call, the break, the notice.
+- `src/lib/booking/slots.ts` (`openStarts` and `hoursAsStretches`), with
+  `src/lib/booking/slots.test.ts`: the spacing stays (call length plus break). A stretch of
+  hours that was already running when the host's "today" began is counted from where it really
+  began, which the rule finds by looking back over the days before today (choice H). Only when
+  it finds no beginning within a week (hours that never stop) does it count from one fixed
+  moment. So the times stay where they are from one day to the next. Everything else in the
+  rule is as it is: the pattern starts again after time off, the times right after a call and
+  one break before the next call are offered, and so are the break and the notice.
 - `src/lib/home/month.ts`, with `month.test.ts`: one new rule that sorts a day's times into
-  morning, afternoon and evening in a given time zone (choice F). This folder is read by the
-  phone apps' bundler, so the file keeps importing only from its own folder.
+  morning, afternoon and evening in a given time zone (choice F). It uses `minuteOfDay`, which
+  is already in the same folder (`calendar.ts`). The phone apps' bundler reads this folder of
+  the website as it is (`src/lib/home`; see `mobile/metro.config.js`), so the file keeps
+  importing only from its own folder.
 - `src/components/slot-picker.tsx`: the three headings, and buttons of one width (choice G).
 - `mobile/src/hosts/open-times.tsx`: the same headings and one width.
 
@@ -319,10 +361,12 @@ when a request is sent all go through the same rule.
 
 **What the check covers**
 
-- Unit tests (`slots.test.ts`): for hours that run through midnight, the same hours asked about
-  just before and just after the host's midnight give the same times for the same day; for
-  hours that start in the morning, every time is exactly the one offered before this change;
-  no time is offered whose call or break touches another call.
+- Unit tests (`slots.test.ts`), with 30-minute calls and a 5-minute break: asked just before
+  and just after the host's midnight, the same day gives the same times, for hours that never
+  stop and for hours that run from Friday morning to Sunday night; a shift from Monday 10 PM
+  to Tuesday 2 AM keeps its times from one week to the next; for hours that start in the
+  morning, every time is exactly the one offered before this change; no time is offered whose
+  call or break touches another call.
 - Unit tests (`month.test.ts`): 11:45 AM is morning, noon is afternoon, 5 PM is evening, each
   in the visitor's zone and not the host's.
 - `scripts/booking-check.ts` and `scripts/member-calls-check.ts` still pass: a time taken from
@@ -356,7 +400,9 @@ Fixes points 2.1, 2.3, 2.4, 2.5, 2.6, 3.4 and 3.8.
   ```
 
 - `src/app/calls/page.tsx`: under 640 pixels wide, each call is a card; the table stays on
-  wider screens.
+  wider screens. Each call is on the page once: the same row is drawn as a table row on a wide
+  screen and as a card on a narrow one, by its styles. (Two copies, one of them hidden, would
+  make the checks that count the calls on a page count double.)
 
   ```
    Sat, Nov 28, 2:15 PM
@@ -368,9 +414,11 @@ Fixes points 2.1, 2.3, 2.4, 2.5, 2.6, 3.4 and 3.8.
   "Results" becomes "Details" (in the table too), and "Rate" and "Details" get the site's least
   height for a finger (44 pixels).
 - `src/components/call-row.tsx` and `mobile/src/home/call-row.tsx`: "Results" becomes "Details"
-  there too, so the website and the apps use one word.
-- `src/lib/home/payment-line.ts`: choice L. The apps get this line from the server, so they
-  change with it.
+  there too (the row of a finished call on the home page and the home screen), so the website
+  and the apps use one word. The apps' own "Past calls" screen has no such link: there the
+  whole card opens the call, and that stays.
+- `src/lib/home/payment-line.ts`: choice L, for the part of the line about the card only. The
+  apps get this line from the server, so they change with it.
 - `src/components/search-box.tsx` (the hint the search page uses) and the welcome box of the
   signed-in home page in `src/app/page.tsx`, which sets its own: the hint is "Name or @handle".
   The longer label a screen reader hears stays. The visitor's front page keeps "Who would you
@@ -385,12 +433,16 @@ Fixes points 2.1, 2.3, 2.4, 2.5, 2.6, 3.4 and 3.8.
 - `scripts/phone-size-check.ts`, extended, at 375 pixels: the top bar is one line for a visitor
   and for a signed-in person; "Menu" opens and every link in it works; "Past calls" is no wider
   than the screen and each card has its "Details" link; "Details", "Rate" and "Find a host" are
-  at least 44 pixels tall; the search hint is not cut. At 1280 pixels: the top bar and the
-  table are as before.
-- A unit test for `payment-line.ts`: nothing charged, charged and given back in full, charged
-  in part.
+  at least 44 pixels tall; the search hint is not cut; on a host's page the price and "See open
+  times" (Part 1) are inside the first 667 pixels, for a visitor and for a signed-in person. At
+  1280 pixels: the top bar and the table are as before.
+- A unit test for `payment-line.ts`: nothing charged; charged and given back in full; charged
+  in part; a call whose own payment was given back while time added during it was charged
+  (that is not "Refunded in full"); a member's call.
 - `scripts/home-check.ts`, `scripts/app-home-check.ts` and `scripts/app-calls-check.ts` still
   pass; where one expects "Results" or "Charged $0.00", it is brought up to date.
+  `scripts/journey-check.ts` and `scripts/accounts-check.ts` look for the words "Sign up" on
+  the front page; they are brought up to date with "Create an account".
 
 ### Part 4: the home page's calendar
 
@@ -400,8 +452,10 @@ Fixes points 1.4, 1.6, 1.8 and 5.9.
 
 - `src/app/page.tsx` (the signed-in home page): the wider page on a computer (choice N).
 - `src/components/calls-calendar.tsx`: no grid when the days in view are empty (choice O); a
-  key entry only for a kind of call that is in view; when a call, a request or a note is
-  chosen, its row is brought into view; the hint's words (choice P).
+  key entry only for a kind of call that is in view; when a press opens a row under the
+  calendar (a call, her own request, a note), that row is brought into view; a press that
+  leads to another page (a request to her, a kept time) is left alone; the hint's words
+  (choice P).
 
   ```
    YOUR CALENDAR                 ‹  Today  ›
@@ -418,16 +472,19 @@ Fixes points 1.4, 1.6, 1.8 and 5.9.
 **What the check covers**
 
 - `scripts/home-browser-check.ts`, extended: a person whose calls are all over sees no grid and
-  the one line, and the arrows still lead to a week with a call, where the grid is back; "You
-  host" is not in the key of someone who hosts nothing in view; at 1280 pixels a day's column
+  the one line, and the arrows still lead to a week with a call, where the grid is back; a
+  week that holds only a kept time, or only a dated note, keeps its grid; "You host" is not in
+  the key of someone who hosts nothing in view; at 1280 pixels a day's column
   is at least 100 pixels wide; after a click on a call its row is inside the window.
 - `scripts/home-check.ts` and `scripts/app-home-check.ts` still pass.
 - The apps' own tests, and a walk on both phones: the empty home screen, and the names under
   all five icons on Android.
 
-### Part 5: hosts (hours for several days, clearer names, telling people apart)
+### Part 5: hosts, in two pull requests
 
-Fixes points 1.9, 5.11, 4.1, 4.2 and 4.4.
+### Part 5a: hours for several days at once
+
+Fixes points 1.9 and 5.11.
 
 **What changes, and where**
 
@@ -449,30 +506,53 @@ Fixes points 1.9, 5.11, 4.1, 4.2 and 4.4.
   ```
 
 - `src/lib/app-door/calendar.ts` and `src/lib/app-door/types.ts`: the apps' step accepts a list
-  of days. One day sent the old way still works, so an app that is already installed keeps
-  working.
-- `mobile/src/app/hosting/calendar.tsx`: the same form, above the list, with a tick per day.
-- `src/lib/booking/calendar-words.ts`, `src/lib/profiles/hosting-words.ts`,
-  `src/app/host/page.tsx`, `src/app/host/calendar/cut/page.tsx`, the one shortcut line in
-  `src/app/page.tsx`, `mobile/src/app/hosting/index.tsx` and
-  `mobile/src/app/hosting/calendar.tsx`: the names of choice S.
-- `src/app/host/page.tsx`: the row of jump links (choice T), and a name each section can be
-  jumped to where it has none yet.
-- `src/lib/booking/kept-times.ts` (`peopleToKeepFor`): hands on the date of the last call,
-  which it already has and drops today. `src/app/host/calendar/page.tsx` and
-  `src/lib/app-door/calendar.ts` write it beside the name (choice U). The apps get the finished
-  words from the server, so an installed app shows them at once.
+  of days. One day sent the old way still works, on the website's form and from the apps, so an
+  app that is already installed keeps working.
+- `mobile/src/app/hosting/calendar.tsx` and `mobile/src/lib/calendar-rules.ts` (which builds
+  what the app sends): the same form, above the list, with a tick per day.
+- `src/lib/booking/calendar-words.ts`: the sentences for hours added on several days, and the
+  one that names the day that overlaps.
 
 **What the check covers**
 
 - `scripts/app-calendar-check.ts`, extended, and unit tests where the rule is plain: hours
   added for five days are five stretches; if one day overlaps, nothing is saved and that day is
   named; "Members only" ticked for several days is refused for a host who may not keep such
-  hours, as for one day; one day sent the old way still works.
+  hours, as for one day; one day sent the old way still works. That script compares the
+  sentence about overlapping hours word for word today; it is brought up to date.
+- `scripts/booking-check.ts` still passes (it sets a host's hours the website's way).
+- The apps' own tests, and a walk on both phones: five days added in one go.
+
+### Part 5b: clearer names, jump links, telling people apart
+
+Fixes points 4.1, 4.2 and 4.4.
+
+**What changes, and where**
+
+- `src/lib/booking/calendar-words.ts`, `src/lib/profiles/hosting-words.ts`,
+  `src/app/host/page.tsx`, `src/app/host/calendar/page.tsx`,
+  `src/app/host/calendar/cut/page.tsx`, the one shortcut line in
+  `src/app/page.tsx`, `mobile/src/app/hosting/index.tsx` and
+  `mobile/src/app/hosting/calendar.tsx`: the names of choice S.
+- `src/app/host/page.tsx`: the row of jump links (choice T), and a name each section can be
+  jumped to where it has none yet. Website only: in the apps, Hosting is already a short screen
+  of buttons that each open a screen of their own, so there is nothing to jump over.
+- `src/lib/booking/kept-times.ts` (`peopleToKeepFor`): hands on the date of the last call,
+  which it already has and drops today. `src/app/host/calendar/page.tsx` and
+  `src/lib/app-door/calendar.ts` write it beside the name (choice U). The apps get the finished
+  words from the server, so an installed app shows them at once. Which person is chosen is
+  still told by the hidden key each line carries, never by the words.
+
+**What the check covers**
+
 - `scripts/kept-time-check.ts`, extended: two customers with the same name are listed with
   different last-call dates, and a time kept for one of them reaches that one.
+- `scripts/app-calendar-check.ts` finds a person in the list by their bare name today; with
+  the date beside the name it is brought up to date. `scripts/journey-check.ts` looks for the
+  checklist line that ends in "Your calendar"; it is brought up to date with the new name.
 - `scripts/app-hosting-check.ts` and `scripts/home-check.ts` still pass with the new names.
-- A look in the browser and on both phones: the jump links land on their sections.
+- A look in the browser: the jump links land on their sections. On both phones: the new names,
+  and the date beside a name.
 
 ### Part 6: the booking page, folded
 
@@ -502,9 +582,10 @@ Anna asks Mia for 30 minutes. Today, before the button, she reads nine points. A
 
 **What changes, and where**
 
-- `src/lib/booking/book-words.ts`: a small rule beside `bookPoints` that says which three
-  points stand first (choice V). `bookPoints` itself, every sentence in it, the consent
-  paragraph (`cardTermsWords`) and its version are not touched.
+- `src/lib/booking/book-words.ts`: a small rule beside `bookPoints` that says which points
+  stand first (choice V): three, or all of them when there are only three. `bookPoints`
+  itself, every sentence in it, the consent paragraph (`cardTermsWords`) and its version are
+  not touched.
 - `src/app/h/[handle]/book/page.tsx`: the three points, then "Full details" with the rest
   (choice W), for an ordinary request and for a kept time. The member's booking page in the
   same file is left as it is (choice X).
@@ -512,8 +593,9 @@ Anna asks Mia for 30 minutes. Today, before the button, she reads nine points. A
   list as today, and with it which points stand first. An app that is already installed does
   not know the new part and goes on showing every point, as today.
 - `mobile/src/app/book/[handle].tsx`: the same three points and "Full details", which opens the
-  rest in place. The paragraph at the top of the app's screen stays: it says what is being sold
-  in the words the app stores look for (plan 45, part 06).
+  rest in place. Only for a call asked for at a time: the same screen also draws the "Call now"
+  summary, which stays as it is. The paragraph at the top of the app's screen stays: it says
+  what is being sold in the words the app stores look for (plan 45, part 06).
 - `docs/for-the-lawyer.md`, section 40: the question is already there, added with this plan.
 
 **What the check covers**
@@ -522,10 +604,15 @@ Anna asks Mia for 30 minutes. Today, before the button, she reads nine points. A
   are in view; every one of today's points is on the page, word for word, once "Full details"
   is opened; the consent paragraph and its tick are in view without opening anything; the
   button is higher on the page than before.
-- A unit test for the new rule: which three stand first for a paid request, a free one and a
-  kept time, and that first and folded together are exactly `bookPoints`, in its order.
+- A unit test for the new rule: which points stand first for a paid request, a free one, a paid
+  kept time and a free kept time, each also for a customer who is a host too (one more point);
+  that every point of `bookPoints` is there exactly once, in view or folded; that the folded
+  ones keep the order they have today (the cancelling rule moves up, so the whole list is not
+  in today's order); and that a free kept time has no "Full details".
 - `scripts/booking-check.ts`, `scripts/kept-time-check.ts` and `scripts/app-booking-check.ts`
   still pass: a request is sent, and the tick is recorded with the same version as before.
+  `scripts/app-booking-check.ts` checks the exact list of things the apps are sent for this
+  screen; it is brought up to date with the one new thing.
 - The apps' own tests, and a walk on both phones: the fold opens and closes, and the button is
   reached with less scrolling.
 
@@ -539,7 +626,7 @@ Fixes points 3.7 and 5.7, as the founder decided (answer 3). The search bar stay
  [ Who would you like to talk to?            ] [ Search ]
  Type a name or their @handle from Instagram, TikTok or YouTube.
 
- Hosts you can talk to
+ Hosts to explore
  +------------------------+  +------------------------+
  | (photo) YouTube        |  | (photo) Instagram      |
  |         @miacooks      |  |         @benruns       |
@@ -553,40 +640,52 @@ Fixes points 3.7 and 5.7, as the founder decided (answer 3). The search bar stay
 
 **What changes, and where**
 
-- `src/lib/profiles/search.ts`: one new reader, "the hosts to look at", next to the search. It
-  uses the search's own rule for who can be found, adds "has weekly hours", puts the hosts who
-  are available now first and fills the rest by the daily draw (choice Y). It returns the same
-  card the search returns, so nothing new is shown about a host. The number six stands beside
-  the search's other numbers in `src/lib/profiles/search-rules.ts`.
+- `src/lib/profiles/search.ts`: one new reader, "the hosts to explore", next to the search. The
+  search's rule for who can be found is taken out into one piece that both use, so the two can
+  never differ. The new reader adds "has weekly hours open to everyone" and "not the person's
+  own page", all before anything is ordered or cut to six. It then puts the hosts who are
+  available now first (`instantOffer` in `src/lib/booking/bookings.ts`) and fills the rest by
+  the daily draw (choice Y). Nothing is stored: it is worked out each time. It returns what
+  the search returns about a host, plus whether she is available now. The number six stands
+  beside the search's other numbers in `src/lib/profiles/search-rules.ts`.
 - `src/components/host-card.tsx` (new): the card `src/app/search/page.tsx` draws today, moved
   out so the search page and the front page draw the same one.
 - `src/app/page.tsx` (the visitor's front page): the heading and the cards under the search
   box and its hint (choice Z).
-- `src/lib/app-door/host-page.ts` (`searchFor`) and `src/lib/app-door/types.ts`: when nothing
-  is typed, the answer carries the short list. "Available now" on a card follows the apps' own
+- `src/lib/app-door/host-page.ts` (`searchFor`), `src/app/api/app/search/route.ts` and
+  `src/lib/app-door/types.ts`: when nothing is typed, the answer carries the short list, as a
+  new part of its own. What a typed search answers, and the card of a found host, stay exactly
+  as they are. "Available now" on a card, and its place at the front, follow the apps' own
   switch for that, as everywhere in the apps.
-- `mobile/src/hosts/search.tsx`: asks once when the screen opens and shows the list until the
-  first letter is typed. An app that is already installed never asks without typed text and
-  stays as it is.
+- `mobile/src/hosts/search.tsx`: asks when the Search screen comes in front, so "Available now"
+  is never old for long. The cards are shown while the box is empty, go away at the first
+  letter, and come back when the box is emptied; the search's rows appear from the second
+  letter, as today. An app that is already installed never asks without typed text and stays
+  as it is.
 
 **What the check covers**
 
 - `scripts/look-around-check.ts` (new, small): a host whose page is hidden, waiting, declined
-  or suspended, or whose account is paused or closed, or who has no weekly hours, is never in
-  the list; a host who is available now stands before one who is not; never more than six;
-  with no host that fits, the front page has no heading and no empty box; a signed-in person in
-  the app is not shown their own page or a host with a block either way.
-- A unit test for the daily draw: the same day gives the same order, another day another.
+  or suspended, or whose account is paused or closed, or who has no weekly hours, or only
+  hours for members, is never in the list; a host who is paused drops out of it at once; a
+  host who is available now stands before one who is not; never more than six; with no host
+  that fits, the front page has no heading and no empty box; a signed-in person in the app is
+  not shown their own page or a host with a block either way.
+- A unit test for the daily draw: the same day always gives the same order. (Two days can give
+  the same order by chance; nothing promises otherwise.)
 - `scripts/phone-size-check.ts`, extended: the search box is still the first thing on the front
   page, the cards stand under it, and each leads to its host's page.
-- `scripts/app-hosts-check.ts`, extended, and a walk on both phones: the list is there before
-  typing and gives way to the search's rows at the first letter.
+- `scripts/app-hosts-check.ts`, extended, and a walk on both phones: the list is there while
+  the box is empty; one letter still answers "too little" with no hosts, as that script
+  expects today; a typed search answers exactly what it answers today.
 
 ## How it is checked
 
 Each part: the unit tests, lint and the type check; the check scripts named in the part, run
 against a database of the builder's own (never the shared one); for the apps, `npx expo export`
-and the apps' own tests; then a look in a real browser at phone size and at computer size, and
+and the apps' own tests, and a look by eye at what each changed file in `src/lib/home` and
+`src/lib/app-door` imports (the app's build can pass with an import that does not belong
+there); then a look in a real browser at phone size and at computer size, and
 for the parts that touch the apps a walk on the iPhone simulator and the Android test phone.
 Astra checks each part before its pull request; CodeRabbit reads the pull request.
 
@@ -631,6 +730,10 @@ phone opened from a real link. And only a lawyer can say whether folded points c
 
 - *1.11, the long list of time zones.* It starts on the zone the device is in; almost nobody
   has to search it.
+- *3.5, second half: each notice from Connect is shown in full, and its link only says "Open".*
+  True as the walk says (`src/app/messages/page.tsx`). Put off, not refused: a real person gets
+  such a notice rarely, each one is also emailed, and Cory's eight came from test disputes.
+  Showing only the first lines, with a link that says where it leads, is a small job for later.
 - *3.3, a customer with an open bank dispute sees the whole booking form before the refusal.*
   Rare, and that person was already told by email and by a message (plan 47, decision 9).
 - *3.10, long explanations on the account page.* The text before the photo upload says who will
@@ -682,3 +785,55 @@ phone opened from a real link. And only a lawyer can say whether folded points c
    asks how the terms must describe the order of search results and suggestions. The list of
    Part 7 is a third place where hosts stand in an order ("available now first, the rest by a
    daily draw"). Part 7's pull request adds that one line to section 7.
+
+## Astra's review, round 1 (1 December 2026)
+
+Astra read the plan at commit 0af3a168, against the code and the check scripts, and made 15
+points. It ran nothing. The founder's three answers were not touched. Most points were taken in
+their smallest form.
+
+1. **Taken.** Part 7 uses the search's own rule for who can be found, shared in one piece;
+   leaving out one's own page is said to be new; nothing is stored, so a paused host drops out
+   at once.
+2. **Taken.** Weekly hours must be open to everyone; the promise "never a page with nothing to
+   ask for" is gone; the heading is "Hosts to explore"; "available now" comes from the one
+   existing rule and follows the apps' switch. Not taken: a timer that takes the mark off a
+   card while the screen stays open. The app asks again when Search comes in front, and the
+   host's page says the truth.
+3. **Taken.** In the app the cards go at the first letter and the search starts at the second,
+   as today; "every host gets a turn" and "another day, another order" are no longer promised;
+   a typed search answers exactly what it does today.
+4. **Taken.** Hours that run through midnight are counted from where they really began; a
+   fixed moment is used only for hours that never stop. One fixed moment for all of them would
+   still have moved the times of a host open from Friday morning to Sunday night.
+5. **Taken.** A free kept time shows its three points and has no "Full details"; the test no
+   longer asks for today's order (the cancelling rule moves up); the fold is only for a call
+   asked for at a time, not "Call now"; the app check's exact list is brought up to date.
+6. **Taken.** The website's "Report this page" is shown only on a page open to everyone, as in
+   the apps. Today a member on a hidden page gets a link whose report is refused.
+7. **Taken.** "See open times" leads to the member's calendar when that is the one to book
+   from, and is left out when there is nothing to choose. The six-length rule is for the
+   website only; the apps keep their buttons.
+8. **Taken.** The plan no longer promises more than is true with scripts off: the calendar
+   needs them today, and so does "Sign out". "Show times" goes. "Admin" stays in the menu.
+9. **Taken.** "Refunded in full" only when the card was charged something and all of it was
+   given back; the other parts of the line stay; a call with added time is in the test.
+10. **Taken.** The apps' "Past calls" has no "Results" link and is left alone; the website
+    draws each call once, as a row or a card by its styles; the "@name" links on a host's page
+    get the least height (in Part 1, which owns that file).
+11. **Taken.** "Empty" means nothing of anything the calendar shows; who gets a calendar at all
+    does not change; only a press that opens a row under the calendar scrolls to it.
+12. **Taken.** The checks that look for exact words or names are named in their parts;
+    `mobile/src/lib/calendar-rules.ts` is in Part 5a; one day sent the old way keeps working.
+13. **Taken, the small part.** The folders the app reads are named as they are (`src/lib/home`
+    and `src/lib/app-door` of the website), and changed imports there are looked at by eye.
+    Not taken: any new tool for it.
+14. **Taken.** Part 5 is two pull requests, 5a (hours for several days) and 5b (names, jump
+    links, dates). They keep the number 5, so "part 6" and "part 3" in the lawyer's file still
+    point to the right parts. The jump links are for the website only. Whether the price is on
+    the first screen is measured in Part 3, when the one-line top bar exists.
+15. **Taken.** The second half of point 3.5 (long notices, a link that only says "Open") is
+    listed under "Not worth the work now" as true and put off.
+
+Nothing in `docs/for-the-lawyer.md` changed in this round: no legal wording changed, and what
+section 40 says about "Refunded in full" already matches point 9.
