@@ -21,8 +21,10 @@
  * real phone is a look by hand.
  *
  * It makes one host (a real sign-up; the profile written straight to the database), needs no Stripe, and removes
- * what it made. It needs Google Chrome on this computer (CHROME=/path/to/chrome otherwise). The last check needs
- * the app to run with Google's keys (any made-up values); without them the tool says so and leaves it out.
+ * what it made and nothing else: the counters that slow down repeated sign-ups are left alone, so more than ten
+ * sign-ups from this computer within an hour make it stop before it starts. It needs Google Chrome on this
+ * computer (CHROME=/path/to/chrome otherwise). The last check needs the app to run with Google's keys (any made-up
+ * values): the tool looks at the ordinary sign-up page to see whether it does, and leaves the check out if not.
  *
  * Usage: npx tsx scripts/share-link-check.ts                              (the app on http://localhost:3000)
  *        npx tsx scripts/share-link-check.ts --app=http://localhost:3274
@@ -108,10 +110,10 @@ async function main() {
   const chrome = spawn(CHROME, ["--headless=new", `--remote-debugging-port=${PORT}`, `--user-data-dir=${profile}`, "--no-first-run", "--lang=en-US", "about:blank"], { stdio: "ignore" });
 
   try {
-    await db.delete(schema.rateLimit);
     // Maya signs up the way the form does, and opens the link in the confirmation email.
     const maya = { name: `Maya Share ${RUN}`, email: `sharelink-${RUN}-maya@example.test`, handle: `sl${RUN}maya`, jar: new Map() as Jar, id: "" };
-    await send("/api/auth/sign-up/email", { body: { name: maya.name, email: maya.email, password: randomBytes(12).toString("base64url"), callbackURL: "/welcome" } });
+    const signedUp = await send("/api/auth/sign-up/email", { body: { name: maya.name, email: maya.email, password: randomBytes(12).toString("base64url"), callbackURL: "/welcome" } });
+    if (signedUp === 429) throw new Error("The sign-up was refused: more than ten sign-ups came from this computer within an hour. This tool does not clear that counter. Try again later.");
     let link = "";
     for (let i = 0; i < 25 && !link; i++) {
       const found = await db.select().from(schema.emailOutbox).where(and(eq(schema.emailOutbox.to, maya.email), like(schema.emailOutbox.subject, "%Confirm your email%"))).orderBy(desc(schema.emailOutbox.createdAt));
@@ -252,30 +254,43 @@ async function main() {
 
     // ----------------------------------------------------------------------
     console.log('\n5. The Google note\'s "Copy link" only copies (plans/73)');
-    // Signed out, and named as Instagram's built-in browser: the sign-up page then shows the note, if the app has Google's keys.
+    // Signed out. First as an ordinary browser: "Continue with Google" there says that the app has Google's keys.
+    // Only its absence leaves the check out; a note without its button is a failure, not a reason to skip.
     await chromeDo("Network.clearBrowserCookies");
-    await chromeDo("Network.setUserAgentOverride", { userAgent: INSTAGRAM });
     await open("/signup", "h1", 390);
-    if ((await count("[data-google-note] [data-copy-link]")) === 0) {
-      console.log("  --   left out: this app runs without Google's keys, so there is no note. Start it with GOOGLE_CLIENT_ID=made-up GOOGLE_CLIENT_SECRET=made-up to run this check.");
+    const google = await inPage<boolean>(`[...document.querySelectorAll("button")].some((b) => b.textContent.trim() === "Continue with Google")`);
+    if (!google) {
+      console.log("  --   left out: this app runs without Google's keys (the ordinary sign-up page has no \"Continue with Google\"), so there is no note. Start it with GOOGLE_CLIENT_ID=made-up GOOGLE_CLIENT_SECRET=made-up to run this check.");
     } else {
-      await open("/signup", "[data-copy-link]", 390);
-      await inPage(standIns("takes", "takes"));
-      await inPage(`document.querySelector("[data-copy-link]").click()`);
-      await pause(600);
-      const note = JSON.parse(await inPage<string>(`JSON.stringify({ shared: window.__shared, copied: window.__copied, here: location.href, button: document.querySelector("[data-copy-link]").textContent.trim() })`)) as { shared: unknown[]; copied: string[]; here: string; button: string };
-      check('a press copies the address of the page and says "Copied"; the share menu, although there, is not opened', note.shared.length === 0 && note.copied.length === 1 && note.copied[0] === note.here && note.button === "Copied", note);
+      // Named as Instagram's built-in browser, the same page must show the note with its button.
+      await chromeDo("Network.setUserAgentOverride", { userAgent: INSTAGRAM });
+      await open("/signup", "h1", 390);
+      const there = (await count("[data-google-note] [data-copy-link]")) === 1;
+      check('named as Instagram, the sign-up page shows the note with "Copy link" in it', there && (await inPage<string>(`document.querySelector("[data-copy-link]")?.textContent.trim() ?? ""`)) === "Copy link");
+      // Without the button there is nothing to press: the line above has already failed.
+      if (there) {
+        await open("/signup", "[data-copy-link]", 390);
+        await inPage(standIns("takes", "takes"));
+        await inPage(`document.querySelector("[data-copy-link]").click()`);
+        await pause(600);
+        const note = JSON.parse(await inPage<string>(`JSON.stringify({ shared: window.__shared, copied: window.__copied, here: location.href, button: document.querySelector("[data-copy-link]").textContent.trim() })`)) as { shared: unknown[]; copied: string[]; here: string; button: string };
+        check('a press copies the address of the page and says "Copied"; the share menu, although there, is not opened', note.shared.length === 0 && note.copied.length === 1 && note.copied[0] === note.here && note.button === "Copied", note);
+      }
     }
     socket.close();
   } finally {
     chrome.kill();
-    // Only what this tool made: the one person, her profile and her emails.
+    // Only what this tool made: the one person, her profile and her emails, and what the pages wrote for her when
+    // she opened them. The settings page makes her line of host settings, and the home page her day of suggested
+    // hosts. Her logins go with her account.
     const ids = made.length ? made : ["-"];
+    await db.delete(schema.suggestionShows).where(inArray(schema.suggestionShows.viewerId, ids));
+    await db.delete(schema.suggestionDays).where(inArray(schema.suggestionDays.viewerId, ids));
+    await db.delete(schema.hostSettings).where(inArray(schema.hostSettings.userId, ids));
     await db.delete(schema.hostProfiles).where(inArray(schema.hostProfiles.userId, ids));
     await db.delete(schema.emailOutbox).where(like(schema.emailOutbox.to, `sharelink-${RUN}-%`));
     await removeTestsOf(ids);
     await db.delete(schema.user).where(inArray(schema.user.id, ids));
-    await db.delete(schema.rateLimit);
     await pause(300);
     rmSync(profile, { recursive: true, force: true });
   }

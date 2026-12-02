@@ -10282,8 +10282,18 @@ menu, copy refused, no clipboard at all, and that both pages use the button with
 the Google note keeps its own. `npm run typecheck`, `npm run lint` and `npm test` pass.
 `scripts/share-link-check.ts` (a hidden Chrome with stand-ins for the share menu and the
 clipboard, on both pages, wide and phone-sized; a hidden page has no button; the Google note's
-button only copies) is written and **not yet run**; `journey-check` and `visits-check` were
-edited and not run either.
+button only copies) was run against the app with Google's made-up keys on: 23 checks, "All
+checks passed", and nothing left in the database. `journey-check` and `visits-check` were
+edited and **not run**.
+
+**Astra's check of the code, and what was taken.** *1. The Google check passed even with "Copy
+link" gone,* because a missing button was read as "no Google keys". Taken: the script asks the
+ordinary sign-up page for "Continue with Google" first, and then requires the note's button.
+*2. The script emptied the whole table of sign-in and sign-up counters.* Taken: it no longer
+touches them, and stops with a plain sentence when sign-up is refused (ten an hour from one
+computer). Also fixed: its clean-up left the test host behind, because the settings page
+writes a line of host settings for her (`host_settings`) that has to go before her account.
+The two hosts left by the first two runs were removed by hand.
 
 **What cannot be tested automatically.** A real share menu: on a real iPhone, on the Android
 test phone, inside Instagram's and TikTok's own browsers, and on a computer whose browser

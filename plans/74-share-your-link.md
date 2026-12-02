@@ -200,3 +200,24 @@ Two points, both true and both taken.
   cannot tell which. Taken as Astra said: quiet on "AbortError", copy on every other error
   (choice C), and both are tests of the rule and checks of the script. Not built, because
   nobody asked for it: any guess at which of the two cases it was.
+
+## Astra's check of the code (1 December 2026)
+
+Two points, both true and both taken. A third fault showed in the founder's own runs.
+
+- *1. The check of the Google note could pass with "Copy link" gone.* The script took a missing
+  button for "this app has no Google keys". Taken as Astra said: it first opens the ordinary
+  sign-up page. Only when "Continue with Google" is missing there is the check left out. When
+  it is there, the page named as Instagram must show the note with "Copy link" in it, and a
+  press must copy the page's address.
+- *2. The script emptied the whole table of sign-in and sign-up counters, before and after.*
+  True, and they were not its own records. Taken: both are removed. The counters are kept per
+  computer, not per person, so there is nothing of its own to remove. Sign-up allows ten an
+  hour from one computer; past that the script stops with a sentence that says so. Not done:
+  the same change in the project's other check scripts, which nobody asked for.
+- *The script's clean-up failed, and two test hosts stayed in the shared test database.* The
+  settings page writes a line of host settings for the host who opens it, and the script did
+  not remove that line before removing her. Fixed: it removes that line, and her day of
+  suggested hosts from the home page. The two leftover hosts and the rows that pointed at them
+  were removed by hand, and nothing else. Run again against the same database: every check
+  passed and nothing was left.
