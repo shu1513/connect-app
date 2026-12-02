@@ -10196,3 +10196,51 @@ taken: it is one more line in a script for a rare case, on code that the same sc
 plays for a host whose terms are in order. The sentence about it above now says that it is
 read from the code. *4. One check on the pull request had no result yet.* The coordinator's to
 look at before merging.
+
+## "Continue with Google" inside Instagram and TikTok (plan 73, 1 December 2026)
+
+A link in an Instagram or TikTok bio opens in a browser built into that app, and Google refuses
+a sign-in that comes from there ("Error 403: disallowed_useragent"). The sign-in page and the
+sign-up page now read the browser's name on the server and, inside such a browser, show a note
+where the Google button stood: "Google sign-in may not work inside Instagram.", then "use your
+email below, or open this page in Safari or Chrome", a "Copy link" button (the address of the
+page the person is on, with the page they were heading for) and a small "Try Google anyway".
+The email form is untouched, and an ordinary browser sees no change.
+
+**What was decided.** The founder asked for the fix "the best way" and nothing more. Every
+choice is the builder's: the check runs on the server only; a list of nine apps by name
+(Instagram, Threads, Messenger, Facebook, TikTok, Snapchat, LinkedIn, Pinterest, X) plus two
+general marks (Android's `; wv)`, and an iPhone or iPad name without `Safari/`), the app's own
+mark asked first; the note replaces the button; "Try Google anyway" so that a wrong answer
+locks nobody out; no button that tries to open Safari or Chrome (not possible on an iPhone,
+blocked by some apps on Android). Nothing for the lawyer: the browser's name is read for that
+one page and not kept.
+
+**Where.** `src/lib/in-app-browser.ts` (the rules and the note's words, with tests);
+`src/app/login/page.tsx` and `src/app/signup/page.tsx` read the name and tell the form;
+`GoogleNote` in `src/components/auth-forms.tsx`; `src/components/copy-link.tsx` takes other
+words and, with no address given, copies the page's own. The Google button exists nowhere
+else, and the phone apps have no Google sign-in.
+
+**Astra's check of the plan, and what was taken.** *1. The hint "use Forgot password?" would
+lose the booking,* because that path comes back without the page the person was heading for.
+Taken: the note no longer names it. *2. The note was more certain than the check, and TikTok on
+an iPhone can carry `Safari/`.* Taken: "may not work", the app's mark comes first, and that
+name is a test.
+
+**How it was checked.** `src/lib/in-app-browser.test.ts`: 19 built-in names and 10 ordinary
+ones, the note's words, and that the forms and both pages use them. Two of the names are real
+ones from the project's tests; the rest are written by the builder in the shape the apps send.
+`scripts/google-in-app-check.ts` reads both pages from the running app under four browser
+names, with Google's keys set and without; it writes nothing.
+
+**Astra's check of the code, and what was taken.** *1. WeChat writes "MicroMessenger" and was
+taken for Messenger.* Taken: "Messenger" must begin a word, so WeChat gets "inside this app".
+*2. The check script's "no Forgot password?" line read the whole page and only for one
+phrase.* Taken: it now reads the note alone, and the sign-in form must keep its own link.
+
+**What cannot be tested automatically.** Real Instagram, TikTok, Facebook and Snapchat on a
+real iPhone and a real Android phone: whether each still writes the mark the list expects,
+whether "Copy link" is allowed inside it, what its menu item is really called, and whether
+Google still refuses there. That needs the site on a public address (the tunnel try of plan
+71, which waits for the founder).
