@@ -1,5 +1,5 @@
 import type { AppAsk, AppCall, AppDayNote, AppHome, AppKeptBlock, AppOwnAsk } from "../../../src/lib/app-door/types";
-import { byTimeAsked, calendarView, clockWords, isHome, placeOf, ratingWords, rowsInOrder, starsWords, startLine } from "./home-rules";
+import { byTimeAsked, calendarView, clockWords, datesOf, isHome, placeOf, ratingWords, rowsInOrder, starsWords, startLine } from "./home-rules";
 
 const call = (id: string, startsAt: string, minutes: number, more: Partial<AppCall> = {}): AppCall => ({
   id,
@@ -193,6 +193,31 @@ describe("the calendar, laid out in the phone's own time zone", () => {
     // A kept time is no call: it is not in the list of calls, and adds nothing to what was earned.
     expect(view.inView.map((one) => one.id)).toEqual(["c1"]);
     expect(isHome({ ...home, calendar: { ...home.calendar, shown: true, kept: [kept] } })).toBe(true);
+  });
+
+  it("the days in view are empty only when nothing the calendar shows is in them (plans/75, choice O)", () => {
+    const zone = "America/Los_Angeles";
+    const none = { calls: [], asks: [], own: [], notes: [], kept: [], day: null, serverNow, zone };
+    expect(calendarView(none).empty).toBe(true);
+    // A call, a request to her, a request of her own, a time she keeps, a dated note: each alone keeps the hours drawn.
+    const time = { startsAt: "2026-11-20T21:00:00.000Z", endsAt: "2026-11-20T21:30:00.000Z" };
+    expect(calendarView({ ...none, calls: [call("c1", time.startsAt, 30)] }).empty).toBe(false);
+    expect(calendarView({ ...none, asks: [{ ...time, count: 1 }] }).empty).toBe(false);
+    expect(calendarView({ ...none, own: [{ ...time, id: "b1", name: "Maya", words: "waiting for the host's answer" }] }).empty).toBe(false);
+    expect(calendarView({ ...none, kept: [{ ...time, id: "k1", name: "Ben Ortiz" }] }).empty).toBe(false);
+    expect(calendarView({ ...none, notes: [{ id: "n1", day: "2026-11-21", name: "Sam Lee", text: "Exam today.", key: "mark-of-sam" }] }).empty).toBe(false);
+    // All of it on other days: these days are empty, and the arrows lead to the others.
+    const far = { startsAt: "2026-12-24T21:00:00.000Z", endsAt: "2026-12-24T21:30:00.000Z" };
+    const elsewhere = { ...none, calls: [call("c2", far.startsAt, 30)], kept: [{ ...far, id: "k2", name: "Ben Ortiz" }], notes: [{ id: "n2", day: "2026-12-24", name: "Sam Lee", text: "Later.", key: "mark-of-sam" }] };
+    expect(calendarView(elsewhere).empty).toBe(true);
+    expect(calendarView({ ...elsewhere, day: "2026-12-24" }).empty).toBe(false);
+    // Empty days have no day names, so their heading names the first and the last day: each press on an arrow changes it.
+    const heading = datesOf(calendarView(none).days);
+    // (The year has a "20" of its own: the first day is looked for beside it.)
+    expect(heading.replace("2026", "")).toContain("20");
+    expect(heading).toContain("22");
+    expect(heading).toContain("2026");
+    expect(datesOf(calendarView({ ...none, day: "2026-11-23" }).days)).not.toBe(heading);
   });
 
   it("lists calls and her own requests of a day as one list, by start time", () => {

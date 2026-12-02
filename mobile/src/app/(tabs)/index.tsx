@@ -1,5 +1,5 @@
 import { router, useFocusEffect } from "expo-router";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Pressable, Share } from "react-native";
 import { dayOf } from "../../../../src/lib/home/rules";
 import { Calendar } from "@/home/calendar";
@@ -32,6 +32,9 @@ export default function HomePlace() {
   // The day the calendar shows; null is today. It is part of the question to the server.
   const [day, setDay] = useState<string | null>(null);
   const { home, problem, pulling, pull, reload, asking, refused } = useHome(day);
+  // A call tapped in the calendar shows its row under the hours: the page is brought there (plans/75-easier-to-use.md, part 4).
+  const [place, setPlace] = useState<{ y: number } | null>(null);
+  const calendarAt = useRef(0);
   // Pulling the page down also asks the opening question again: a pause, its lifting and the switches then show
   // without the app being closed first (plans/61-walk-findings.md).
   const { refresh: askOpening } = useOpening();
@@ -53,7 +56,7 @@ export default function HomePlace() {
   const today = dayOf(new Date(home.serverNow), phoneZone());
   const moving = asking && (day ?? today) !== (home.calendar.day ?? today);
   return (
-    <Page title={home.firstName ? `Hello, ${home.firstName}` : "Hello"} refreshing={pulling} onRefresh={() => (void askOpening(), void pull())}>
+    <Page title={home.firstName ? `Hello, ${home.firstName}` : "Hello"} refreshing={pulling} onRefresh={() => (void askOpening(), void pull())} place={place}>
       {/* What is on the screen is the last answer that came. If a newer one did not come, that is said. */}
       {problem ? <Notice>{problem}</Notice> : null}
       {sentHere ? <Notice>{sentHere}</Notice> : null}
@@ -89,7 +92,7 @@ export default function HomePlace() {
       <RequestsForYou toAnswer={home.toAnswer} serverNow={home.serverNow} />
 
       {home.calendar.shown ? (
-        <Card>
+        <Card onLayout={(event) => (calendarAt.current = event.nativeEvent.layout.y)}>
           <Heading>Your calendar</Heading>
           <Calendar
             calls={home.calls}
@@ -109,6 +112,7 @@ export default function HomePlace() {
             onDay={(next) => (next === day ? void reload() : setDay(next))}
             // "Remove" on a note was answered: what the calendar holds is read again.
             onChanged={() => void reload()}
+            onShow={(y) => setPlace({ y: calendarAt.current + y })}
             refused={refused}
           />
         </Card>

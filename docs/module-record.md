@@ -10638,3 +10638,114 @@ website, the apps' typecheck, lint, tests and `npx expo export`, and
 **What cannot be tested automatically.** How the seven ticks look in the apps, on the iPhone
 simulator and the Android test phone: five days added in one go, and the form standing above
 the list.
+
+## The home page's calendar (plan 75, part 4, 2 December 2026)
+
+On a computer the home page's week was squeezed into a narrow column, a pressed call showed
+its details out of sight, and someone with no calls got a tall empty grid with a key that said
+"You host". Now:
+
+- **The home page is wider on a computer**: up to 896 pixels (it was 672). Every section grows
+  with it. At 1280 pixels a day's column is 108 pixels wide. On a phone nothing changed.
+- **No hours for empty days.** When the days in view hold nothing the calendar shows (no call,
+  no request to her, no request of her own, no time she keeps for someone, no dated note), the
+  hours are not drawn: the month, the arrows, "Today", "Calendar" and "List", and one line, "No
+  calls in these days." A week with only a kept time or only a note keeps its hours. The same
+  on the website and in the apps. Who gets a calendar at all did not change.
+- **The key names a kind of call only when one is in view**: "You host", "You booked" and
+  "Finished" each appear only while such a call is in the days shown, as the three dashed and
+  dotted kinds already did. Website and apps.
+- **A pressed call's row is brought into view.** On the website a click on a call, on her own
+  request or on a note scrolls the page just far enough for the row under the calendar to be
+  in the window (gently; at once for someone who has asked their computer for less motion). A
+  press that leads to another page (a request to her, a kept time) is left alone. In the apps
+  a tap on a call or on her own request brings the page to its row.
+- **The hint says "Choose a call to see it."** on the website. The apps keep "Tap a call to
+  see it."
+- **On Android the names under all five icons are shown**, not only under the open one. At the
+  phone's largest text sizes they stay hidden as before, because they would be cut.
+
+**What was decided.** Every choice is the builder's (plan 75, choices N to P); the founder saw
+them in the plan. Two more were made while building. (1) The website's second hint, for
+someone who has only a request of their own in view, says "Choose your request to see it."
+(it read "Tap your request to see it."); the plan named only the first. (2) In the apps the
+row is brought to the top of the screen, which is what the page's "go to this place" of part 1
+does; the hours above it leave the screen. On the website the page moves only as far as
+needed.
+
+**Where.** `src/app/page.tsx` (the width); `src/components/calls-calendar.tsx` (the empty
+state, the key, the scroll, the hints); `mobile/src/lib/home-rules.ts` (`calendarView` now
+says whether the days in view are `empty`) with `home-rules.test.ts`;
+`mobile/src/home/calendar.tsx` (the empty state, the key, and `onShow`, which tells the home
+screen where the row is); `mobile/src/app/(tabs)/index.tsx` (hands that place to `Page`);
+`mobile/src/app/(tabs)/_layout.tsx` (the names under the icons). Nothing in `src/lib` changed,
+so nothing the server sends the apps changed. No database change, and nothing for the lawyer.
+
+**Different from the plan.** Nothing was left out. The two choices above are the only
+additions.
+
+**How it was checked.** `scripts/home-browser-check.ts`, extended (sections 7 and 8, with a
+second person signed up): at 1280 pixels each of the seven days is at least 100 pixels wide
+(108); the hint says "Choose a call to see it." and the key names "You host" for a call she
+hosts; in a window 700 pixels tall the row under the calendar starts below the window, and
+after a click on a call it is inside it; a week that holds only a kept time keeps its hours
+and its key says only "Kept for one person"; a week that holds only a dated note keeps its
+hours, its key names no kind of call, and a click on the note brings its text into the
+window; someone whose one call was ten days ago sees no hours and no key, the one line once,
+"You host" nowhere on the page, the arrows and "Today" still there, the same line in the List
+view, and "The week before" leads to the week of the call, where the hours are back and the
+key says only "Finished"; at 390 pixels the same empty state, three days, nothing wider than
+the screen. A unit test in the apps for `empty`: each of the five kinds alone keeps the hours,
+and all of them on other days do not.
+
+All of it ran on the private database `influencer_app_p75`, with the website on port 3330.
+Passed: `home-browser-check` (33 checks), `home-check`, lint, the type check and the unit tests
+of the website (1708) and of the apps (363), and `npx expo export` for both phones.
+`app-home-check` (from a throwaway copy that also accepted this one database, deleted
+afterwards): 151 passed and 2 failed, in two runs, and the two were different each time, all
+four about suggested hosts (first run: "the second person has a line for that host" and "a
+stranger's steps leave it exactly as it was"; second run: "a host with an open time is among
+them" and her heading). That database holds 58 old approved, visible hosts with weekly hours,
+so the script's own host is not always among the six drawn; part 3 met the same and passed on
+a fresh database. This part changed nothing the server sends.
+
+**Astra round 1: taken 3, not taken 1.** *1. In the apps, with a note open over the hours, a
+tap on a call brought the page to where the row was before the note closed, so the row could
+end above the screen.* Taken: with a note open, the page waits until the row has its new place
+and goes there. *2. On the website the keyboard's place stays on the pressed call, so "Tab"
+goes to the next call and not to the row's link.* Not taken: it was so before this part, and
+moving the keyboard's place away would take someone who goes from call to call out of the
+hours at every press; the List view has every row with its link in order. *3. With no hours
+drawn there are no day names, so a press on an arrow inside one month changed nothing a person
+could see.* Taken: over days that hold nothing the heading names the first and the last day
+("Nov 29 – Dec 5, 2026"), on the website and in the apps; with hours it is the month as
+before. `home-browser-check` asks for it (now 34 checks, all passed), and the apps' tests have
+it (364 passed). *4. `app-home-check` had no passing run.* Taken: the unchanged script was run
+on a fresh database, `influencer_app_p75_check`, with a second app on port 3331 started from a
+copy of the code in a scratch folder: all 160 checks passed. The app was stopped, and the copy
+and the database were removed. After the fixes lint, both type checks and the website's unit
+tests (1709) passed again.
+
+**Review in CodeRabbit's place: taken 5, not taken 0** (pull request 203; CodeRabbit was
+rate-limited, so a fresh review by Fable 5.2 stood in; it found nothing that blocks the merge
+and made five small points). *1. In the apps' rules the new `datesOf` stood between `monthsOf`
+and its comment.* Taken: it stands below `monthsOf` now, each with its own comment. *2. A test
+line looked for "20" in a heading whose year, 2026, always has it.* Taken: the year is taken
+out before the first day is looked for. *3. `scripts/dated-notes-check.ts` drives the same
+calendar and was not run.* Taken: run on the private database from a throwaway copy that also
+accepted this one database (deleted afterwards): 56 passed, among them every line about the
+calendar, and 1 failed, "the founder opens the call's results and the admin pages, and none
+contains a word of a note", because the test admin's second login step is not set up for that
+database. Setting it up writes the admin's secret into the shared accounts file, so it was
+left; this part touches no admin page. *4. With all five names under the icons on Android,
+"Messages" may be cut just under the text size from which the names are hidden (1.3).* Taken
+as a point for the walk, below; the number is lowered only if a name is cut. *5. The heading's
+dates were written out inside the website's markup.* Taken: they have a name, `dates`, beside
+`months`. Afterwards lint, both type checks, the apps' tests (364), `npx expo export` and
+`home-browser-check` (34) passed again.
+
+**What cannot be tested automatically.** Whether the wider page looks stretched (plan 75, open
+point 2), and everything in the apps but the rule for "empty": the empty home screen, the key,
+the page going to a tapped call's row, and the names under all five icons on Android (also
+with the phone's text size at 1.3, the largest at which they are shown: is "Messages" cut?). Those
+are the walk on the two phones.

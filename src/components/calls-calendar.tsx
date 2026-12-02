@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Fragment, useState, useSyncExternalStore } from "react";
+import { Fragment, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { CallRow, type ListedCall } from "@/components/call-row";
 import { LocalTime } from "@/components/local-time";
 import { type Ask, CALENDAR, type KeptBlock, type OwnAsk, daysInView, dayToMoveTo, dollars, hostedTotal, hoursToDraw, inLanes, minuteOfDay, segmentsOf, weekStartFrom } from "@/lib/home/calendar";
@@ -31,12 +31,15 @@ function weekStart(): number {
 /** Noon of a calendar day, read as a plain date: its name never slips to a neighbour. */
 const plain = (day: string) => new Date(`${day}T12:00:00Z`);
 const firstName = (name: string) => name.trim().split(/\s+/)[0] ?? name;
+/** The three looks a call can have, each named in the key under the calendar. */
+const lookOf = (call: ListedCall) => (call.finished ? "finished" : call.hosting ? "hosting" : "booked");
 
 /**
  * "Your calendar" on the home page (plans/43-calendar-on-the-home-page.md): the days across, the
  * hours down, and a block for every call at its time. The calls this person hosts, the calls they
  * booked, and the calls that are over (with what a hosted one earned) each have their look, named
- * in words under the calendar. Tapping a call shows its row underneath. A time people have asked
+ * in words under the calendar, each only while a call of that kind is in view. Tapping a call shows
+ * its row underneath, and brings that row into view. A time people have asked
  * her for and she has not answered is a dashed block that leads to the requests; a line says what
  * the calls she hosted in these days earned together; a red line marks "now" in today's column.
  *
@@ -53,6 +56,9 @@ const firstName = (name: string) => name.trim().split(/\s+/)[0] ?? name;
  * A time she is keeping for one person, a time she proposed in place of a request included (plans/69, choice H), is
  * a dotted block, "Kept: Ben", so a slot she is holding never looks free. It leads to her calendar page, where she
  * can remove it.
+ *
+ * When the days in view hold nothing of all this (no call, no request either way, no kept time, no note), the hours
+ * are not drawn: the arrows, "Today" and one line, "No calls in these days." (plans/75-easier-to-use.md, choice O).
  *
  * Seven days in a wide window, three in a narrow one (the calendar's own width follows the window's). The arrows are links: the day is in the
  * page's address, so the back button works and the page's own refresh stays where it is.
@@ -79,6 +85,12 @@ export function CallsCalendar({ calls: given, asks, own, notes, kept, serverNow,
   );
   const [chosen, setChosen] = useState<string | null>(null);
   const [view, setView] = useState<"calendar" | "list">("calendar");
+  // A press opened a row under the calendar (a call, her own request, a note): that row is brought into view. Under a
+  // week of hours it was out of sight, and the press seemed to do nothing (plans/75-easier-to-use.md, part 4).
+  const rowShown = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (chosen) rowShown.current?.scrollIntoView({ block: "nearest", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  }, [chosen]);
   // The details of the next call are in the card above, once: its row here goes without them, in the plain list, under
   // the calendar when it is tapped, and in the list view alike. (Only while the card is shown: then `nextId` is set.)
   const calls = nextId ? given.map((call) => (call.id === nextId ? { ...call, about: undefined } : call)) : given;
@@ -152,6 +164,10 @@ export function CallsCalendar({ calls: given, asks, own, notes, kept, serverNow,
   // Her dated notes of the days in view. A note's day is a plain day: it is matched as it is, never through a time zone.
   const notesInView = notes.filter((note) => days.includes(note.day));
   const chosenNote = notesInView.find((note) => note.id === chosen) ?? null;
+  // Nothing of anything the calendar shows is in these days: then the hours are not drawn (plans/75, choice O).
+  const empty = pieces.length === 0 && notesInView.length === 0;
+  // The key names a kind of call only when one is in view.
+  const looks = new Set(inView.map(lookOf));
   // "Remove" comes back to the days that are in view now.
   const here = day ? `/?day=${day}` : "/";
   // What the calls she hosted in these days earned together; nothing to say when she hosted none that is over.
@@ -167,6 +183,8 @@ export function CallsCalendar({ calls: given, asks, own, notes, kept, serverNow,
       .join("")
       .trim();
   const months = [...new Set([days[0], days[days.length - 1]].map((one) => plain(one).toLocaleDateString(undefined, { month: "long", year: "numeric", timeZone: "UTC" })))].join(" – ");
+  // The first and the last of the days in view, "Nov 29 – Dec 5, 2026": the heading over days that hold nothing.
+  const dates = `${plain(days[0]).toLocaleDateString(undefined, { month: "short", day: "numeric", timeZone: "UTC" })} – ${plain(days[days.length - 1]).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" })}`;
   const look = (call: ListedCall) => (call.finished ? "bg-[#e7e5e4] text-[#44403c]" : call.hosting ? "bg-[#fed7aa] text-[#7c2d12]" : "bg-[#99f6e4] text-[#134e4a]");
   const said = (call: ListedCall) =>
     [
@@ -202,8 +220,9 @@ export function CallsCalendar({ calls: given, asks, own, notes, kept, serverNow,
   return (
     <div data-calendar-days={days.join(",")} data-calendar-columns={columns}>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="font-semibold" aria-live="polite">
-          {months}
+        <p className="font-semibold" aria-live="polite" data-calendar-heading>
+          {/* With no hours drawn there are no day names either: the heading says which days these are, so a press on an arrow shows. */}
+          {empty ? dates : months}
         </p>
         <div className="flex items-center gap-2">
           <Link href={`/?day=${dayToMoveTo(shown, columns, -1)}`} scroll={false} className={arrow} aria-label={columns === 7 ? "The week before" : "The three days before"}>
@@ -235,7 +254,11 @@ export function CallsCalendar({ calls: given, asks, own, notes, kept, serverNow,
       </div>
       {cut && <p className="mt-2 text-sm text-[#9a3412]">There are more calls around these days than can be shown at once. The {CALENDAR.most} nearest to them are here.</p>}
 
-      {view === "calendar" ? (
+      {view === "list" ? null : empty ? (
+        <p className="mt-3 text-sm text-[#57534e]" data-calendar-empty>
+          No calls in these days.
+        </p>
+      ) : (
         <>
           <div className="mt-3 grid text-xs" style={{ gridTemplateColumns: `2.75rem repeat(${columns}, minmax(0, 1fr))` }} data-calendar-grid>
             <div />
@@ -334,7 +357,7 @@ export function CallsCalendar({ calls: given, asks, own, notes, kept, serverNow,
                       aria-pressed={chosen === call.id}
                       onClick={() => setChosen(chosen === call.id ? null : call.id)}
                       data-calendar-call={call.id}
-                      data-calendar-look={call.finished ? "finished" : call.hosting ? "hosting" : "booked"}
+                      data-calendar-look={lookOf(call)}
                       className={`absolute overflow-hidden rounded-md px-1 text-left text-[11px] leading-[14px] whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#1c1917] ${look(call)} ${chosen === call.id ? "ring-2 ring-[#1c1917]" : ""}`}
                       // A block is as tall as its call is long and as wide as its share of the day, so the site's least
                       // size for a button is set aside (in `place`): the list beside the calendar has the full-size rows.
@@ -359,15 +382,15 @@ export function CallsCalendar({ calls: given, asks, own, notes, kept, serverNow,
               </div>
             ))}
           </div>
-          <p className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-[#57534e]">
-            <Key look="bg-[#fed7aa]" words="You host" />
-            <Key look="bg-[#99f6e4]" words="You booked" />
-            <Key look="bg-[#e7e5e4]" words="Finished" />
+          <p className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-[#57534e]" data-calendar-key>
+            {looks.has("hosting") && <Key look="bg-[#fed7aa]" words="You host" />}
+            {looks.has("booked") && <Key look="bg-[#99f6e4]" words="You booked" />}
+            {looks.has("finished") && <Key look="bg-[#e7e5e4]" words="Finished" />}
             {askSegments.length > 0 && <Key look="border border-dashed border-[#57534e] bg-white" words="Asked for, not answered" />}
             {ownSegments.length > 0 && <Key look="border border-dashed border-[#0f766e] bg-white" words="You asked, not booked yet" />}
             {keptSegments.length > 0 && <Key look="border border-dotted border-[#9a3412] bg-[#fff7ed]" words="Kept for one person" />}
           </p>
-          <div className="mt-3 border-t border-[#e7e5e4]" data-calendar-chosen={chosenCall?.id ?? chosenOwn?.id ?? chosenNote?.id ?? ""}>
+          <div ref={rowShown} className="mt-3 scroll-mb-4 border-t border-[#e7e5e4]" data-calendar-chosen={chosenCall?.id ?? chosenOwn?.id ?? chosenNote?.id ?? ""}>
             {chosenNote ? (
               <NoteShown note={chosenNote} dayWords={dayName(chosenNote.day, true)} back={here} />
             ) : chosenCall ? (
@@ -379,11 +402,12 @@ export function CallsCalendar({ calls: given, asks, own, notes, kept, serverNow,
                 <OwnAskRow ask={chosenOwn} timeOnly={false} />
               </ul>
             ) : (
-              <p className="pt-3 text-sm text-[#57534e]">{inView.length > 0 ? "Tap a call to see it." : ownInView.length > 0 ? "Tap your request to see it." : "No calls in these days."}</p>
+              <p className="pt-3 text-sm text-[#57534e]">{inView.length > 0 ? "Choose a call to see it." : ownInView.length > 0 ? "Choose your request to see it." : "No calls in these days."}</p>
             )}
           </div>
         </>
-      ) : (
+      )}
+      {view === "list" && (
         <div className="mt-3" data-calendar-list>
           {inView.length === 0 && ownInView.length === 0 && notesInView.length === 0 && <p className="text-sm text-[#57534e]">No calls in these days.</p>}
           {days.map((one) => {

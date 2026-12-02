@@ -7,9 +7,13 @@
  *   - a request the person sent herself is a dashed block; tapping it shows how it stands and the link to it;
  *     the link is in the List view too, and a request on a day not in view is named under the calendar with its link;
  *   - while the card of an urgent call is shown, that call's customer details are on the page once, whichever
- *     view is open; without the card, the call's row has them.
+ *     view is open; without the card, the call's row has them;
+ *   - plans/75-easier-to-use.md, part 4: on a computer a day's column is at least 100 pixels wide; a call that is
+ *     pressed has its row brought into the window; a week with only a kept time or only a dated note keeps its hours;
+ *     someone whose calls are all over sees no hours, only "No calls in these days.", and the arrows still lead to the
+ *     week of a call; the key names a kind of call only when one is in view.
  *
- * It makes one person who is host and customer (a real sign-up; the rest written straight to the database), needs
+ * It makes one person who is host and customer, and one who only had a call (two real sign-ups; the rest written straight to the database), needs
  * no Stripe, and removes what it made. It needs Google Chrome on this computer (CHROME=/path/to/chrome otherwise).
  *
  * Usage: npx tsx scripts/home-browser-check.ts            (the app on http://localhost:3000)
@@ -74,20 +78,24 @@ async function main() {
 
   try {
     await db.delete(schema.rateLimit);
-    // Maria signs up the way the form does, and opens the link in the confirmation email.
-    const maria = { name: `Maria Browser ${RUN}`, email: `homebrowser-${RUN}-maria@example.test`, jar: new Map() as Jar, id: "" };
-    await send("/api/auth/sign-up/email", { body: { name: maria.name, email: maria.email, password: randomBytes(12).toString("base64url"), callbackURL: "/welcome" } });
-    let link = "";
-    for (let i = 0; i < 25 && !link; i++) {
-      const found = await db.select().from(schema.emailOutbox).where(and(eq(schema.emailOutbox.to, maria.email), like(schema.emailOutbox.subject, "%Confirm your email%"))).orderBy(desc(schema.emailOutbox.createdAt));
-      link = found[0]?.body.match(/https?:\/\/\S+/)?.[0] ?? "";
-      if (!link) await pause(200);
-    }
-    if (!link) throw new Error(`No confirmation email for ${maria.email}`);
-    await send(link, { jar: maria.jar });
-    maria.id = (await db.select().from(schema.user).where(eq(schema.user.email, maria.email)))[0].id;
-    made.push(maria.id);
-    await db.update(schema.user).set({ adultConfirmedAt: now, termsAcceptedAt: now, termsVersion: TERMS_VERSION, timeZone: "America/New_York" }).where(eq(schema.user.id, maria.id));
+    /** Someone signs up the way the form does, and opens the link in the confirmation email. */
+    const signUp = async (first: string) => {
+      const who = { name: `${first} Browser ${RUN}`, email: `homebrowser-${RUN}-${first.toLowerCase()}@example.test`, jar: new Map() as Jar, id: "" };
+      await send("/api/auth/sign-up/email", { body: { name: who.name, email: who.email, password: randomBytes(12).toString("base64url"), callbackURL: "/welcome" } });
+      let link = "";
+      for (let i = 0; i < 25 && !link; i++) {
+        const found = await db.select().from(schema.emailOutbox).where(and(eq(schema.emailOutbox.to, who.email), like(schema.emailOutbox.subject, "%Confirm your email%"))).orderBy(desc(schema.emailOutbox.createdAt));
+        link = found[0]?.body.match(/https?:\/\/\S+/)?.[0] ?? "";
+        if (!link) await pause(200);
+      }
+      if (!link) throw new Error(`No confirmation email for ${who.email}`);
+      await send(link, { jar: who.jar });
+      who.id = (await db.select().from(schema.user).where(eq(schema.user.email, who.email)))[0].id;
+      made.push(who.id);
+      await db.update(schema.user).set({ adultConfirmedAt: now, termsAcceptedAt: now, termsVersion: TERMS_VERSION, timeZone: "America/New_York" }).where(eq(schema.user.id, who.id));
+      return who;
+    };
+    const maria = await signUp("Maria");
 
     const person = async (name: string) => {
       const id = `hb-${RUN}-${name}`;
@@ -167,9 +175,9 @@ async function main() {
       await inPage(`[...document.querySelectorAll("button")].find((b) => b.textContent.trim() === "${name}").click()`);
       await pause(250);
     };
-    /** Opens the home page so many pixels wide, and waits until the calendar is drawn. */
-    const open = async (width: number, path = "/") => {
-      await chromeDo("Emulation.setDeviceMetricsOverride", { width, height: 2600, deviceScaleFactor: 1, mobile: width < 500 });
+    /** Opens the home page so many pixels wide, and waits until the calendar is drawn. (A window 2600 pixels tall holds the whole page; a shorter one is asked for where it matters what is in sight.) */
+    const open = async (width: number, path = "/", height = 2600) => {
+      await chromeDo("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: width < 500 });
       await chromeDo("Page.navigate", { url: `${BASE}${path}` });
       for (let i = 0; i < 80; i++) {
         await pause(250);
@@ -299,11 +307,77 @@ async function main() {
     check("then she accepts the third: that call is booked, both proposals are still open, and neither of the two was told \"another request was accepted\"", accepted && booked.stage === "accepted" && booked.callId !== null && (await keptFor(ann.customerId))[0]?.endedAt === null && (await keptFor(bob.customerId))[0]?.endedAt === null && passedOver.length === 0, booked.stage);
     await open(1280, `/?day=${day}`);
     check("both proposed times are on her calendar", (await count(`[data-calendar-kept="${forAnn?.id}"]`)) >= 1 && (await count(`[data-calendar-kept="${forBob?.id}"]`)) >= 1);
+
+    // ----------------------------------------------------------------------
+    console.log("\n7. On a computer: wide days, a pressed call's row in sight, and the hours kept for a kept time or a note alone (plans/75, part 4)");
+    const textOf = async (selector: string) => plain(await htmlOf(selector));
+    /** Where the row under the calendar is in the window: inside it, or under its lower edge. */
+    const rowPlace = () => inPage<{ inside: boolean; under: boolean }>(`(() => { const box = document.querySelector("[data-calendar-chosen]").getBoundingClientRect(); return { inside: box.top >= 0 && box.bottom <= window.innerHeight, under: box.top >= window.innerHeight }; })()`);
+    // A window as tall as a laptop's: the row under the calendar starts out of sight.
+    await open(1280, weekOf(later), 700);
+    const narrowest = await inPage<number>(`Math.min(...[...document.querySelectorAll("[data-calendar-day]")].map((day) => day.getBoundingClientRect().width))`);
+    check("at 1280 pixels each of the seven days is at least 100 pixels wide", (await count("[data-calendar-day]")) === 7 && narrowest >= 100, `${Math.round(narrowest)} pixels`);
+    check('the hint says "Choose a call to see it.", and the key names "You host" for the call she hosts', (await textOf("[data-calendar-chosen]")) === "Choose a call to see it." && (await textOf("[data-calendar-key]")).includes("You host"), `${await textOf("[data-calendar-chosen]")} / ${await textOf("[data-calendar-key]")}`);
+    const before = await rowPlace();
+    await tap(`[data-calendar-call="${later.id}"]`);
+    const rowInSight = await until(async () => (await rowPlace()).inside);
+    check("the row under the calendar starts below the window; after a click on a call its row is inside the window", before.under && rowInSight && (await count(`[data-calendar-chosen] [data-call="${later.id}"]`)) === 1, `before: ${JSON.stringify(before)}, after: ${JSON.stringify(await rowPlace())}`);
+    // A time she keeps for Sam, alone in its week; and a dated note about Sam, alone in its week.
+    const [keptAlone] = await db.insert(schema.keptTimes).values({ hostId: maria.id, customerId: sam, startsAt: at(40 * 24 * 60), lengthMinutes: 30 }).returning();
+    const noteDay = dayOf(new Date(Date.now() + 60 * DAY), ZONE);
+    const [noteAlone] = await db.insert(schema.hostDatedNotes).values({ hostId: maria.id, customerId: sam, day: noteDay, text: `Note words ${RUN}` }).returning();
+    await open(1280, weekOf(keptAlone));
+    check('a week that holds only a kept time keeps its hours, and its key names only "Kept for one person"', (await count("[data-calendar-grid]")) === 1 && (await count("[data-calendar-empty]")) === 0 && (await count(`[data-calendar-kept="${keptAlone.id}"]`)) >= 1 && (await count("[data-calendar-call]")) === 0 && (await textOf("[data-calendar-key]")) === "Kept for one person", await textOf("[data-calendar-key]"));
+    await open(1280, `/?day=${noteDay}`, 700);
+    const noteMark = `[data-calendar-note="${noteAlone.id}"]`;
+    check("a week that holds only a dated note keeps its hours, and its key names no kind of call", (await count("[data-calendar-grid]")) === 1 && (await count("[data-calendar-empty]")) === 0 && (await count(noteMark)) === 1 && (await count("[data-calendar-call]")) === 0 && (await textOf("[data-calendar-key]")) === "", await textOf("[data-calendar-key]"));
+    await tap(noteMark);
+    check("a click on the note brings its text into the window", (await until(async () => (await rowPlace()).inside)) && (await textOf("[data-calendar-chosen]")).includes(`Note words ${RUN}`));
+
+    // ----------------------------------------------------------------------
+    console.log("\n8. Someone whose calls are all over: no hours, one line, and the arrows still lead to the call (plans/75, choice O)");
+    const cory = await signUp("Cory");
+    const pastStart = at(-10 * 24 * 60);
+    const [past] = await db.insert(schema.calls).values({ hostId: carla, customerId: cory.id, startsAt: pastStart, endsAt: new Date(pastStart.getTime() + 30 * MINUTE), roomName: `homebrowser-${randomUUID()}` }).returning();
+    callIds.push(past.id);
+    await db.insert(schema.bookings).values({ hostId: carla, customerId: cory.id, startsAt: past.startsAt, endsAt: past.endsAt, lengthMinutes: 30, breakMinutes: 5, pricePer15Cents: 0, totalCents: 0, freeCancelMinutes: 0, stage: "accepted", requestKey: randomUUID(), requestedAt: pastStart, decidedAt: pastStart, callId: past.id });
+    for (const [name, value] of cory.jar) await chromeDo("Network.setCookie", { name, value, url: BASE });
+    const calendarWords = async () => plain(await htmlOf("[data-calendar]"));
+    const emptyWeek = async () => (await count("[data-calendar-grid]")) === 0 && (await count("[data-calendar-key]")) === 0 && (await textOf("[data-calendar-empty]")) === "No calls in these days." && (await calendarWords()).split("No calls in these days.").length === 2;
+    await open(1280);
+    check('this week: no hours and no key, the one line "No calls in these days.", and "You host" nowhere on the page', (await emptyWeek()) && !(await said("You host")) && !(await said("You booked")), (await calendarWords()).slice(0, 160));
+    const daysShown = () => inPage<string>(`document.querySelector("[data-calendar-days]").getAttribute("data-calendar-days")`);
+    /** The heading of days that hold nothing: their first and last day, as a browser in American English writes them. */
+    const datesHeading = (days: string) => {
+      const [first, last] = [days.split(",")[0], days.split(",").at(-1)!].map((day) => new Date(`${day}T12:00:00Z`));
+      return `${first.toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" })} – ${last.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" })}`;
+    };
+    const thisWeek = await textOf("[data-calendar-heading]");
+    await tap('[data-calendar] a[aria-label="The week after"]');
+    await until(async () => (await textOf("[data-calendar-heading]")) !== thisWeek);
+    const nextWeek = await textOf("[data-calendar-heading]");
+    check("with no hours the heading names the first and the last day, and the next week, empty too, names other days", thisWeek !== nextWeek && nextWeek === datesHeading(await daysShown()) && (await emptyWeek()), `${thisWeek} / ${nextWeek}`);
+    await open(1280);
+    check('the arrows, "Today", "Calendar" and "List" are still there', (await count('[data-calendar] a[aria-label="The week before"]')) === 1 && (await count('[data-calendar] a[aria-label="The week after"]')) === 1 && (await calendarWords()).includes("Today") && (await calendarWords()).includes("Calendar List"));
+    await tapView("List");
+    check("the List view says the same one line", (await calendarWords()).split("No calls in these days.").length === 2 && (await count("[data-calendar-empty]")) === 0);
+    await tapView("Calendar");
+    // The call was ten days ago: one or two weeks back, by the weekday today is.
+    const pastBlock = `[data-calendar-call="${past.id}"]`;
+    for (let presses = 0; presses < 3 && (await count(pastBlock)) === 0; presses++) {
+      const was = await daysShown();
+      await tap('[data-calendar] a[aria-label="The week before"]');
+      await until(async () => (await daysShown()) !== was);
+    }
+    check('the arrow "The week before" leads to the week of his call: the hours are back, with the call, and the key names only "Finished"', (await count("[data-calendar-grid]")) === 1 && (await count("[data-calendar-empty]")) === 0 && (await count(pastBlock)) >= 1 && (await textOf("[data-calendar-key]")) === "Finished" && /^[A-Z][a-z]+ \d{4}( – [A-Z][a-z]+ \d{4})?$/.test(await textOf("[data-calendar-heading]")), `${await daysShown()} / ${await textOf("[data-calendar-key]")} / ${await textOf("[data-calendar-heading]")}`);
+    await open(390);
+    check("phone-sized: three days, no hours, the one line, and nothing is wider than the screen", (await inPage<string>("document.querySelector('[data-calendar-columns]').getAttribute('data-calendar-columns')")) === "3" && (await emptyWeek()) && (await inPage<boolean>("document.documentElement.scrollWidth <= window.innerWidth + 1")));
     socket.close();
   } finally {
     chrome.kill();
     const ids = made.length ? made : ["-"];
     await db.delete(schema.keptTimes).where(inArray(schema.keptTimes.hostId, ids));
+    await db.delete(schema.hostDatedNotes).where(inArray(schema.hostDatedNotes.hostId, ids));
     // (Accept wrote down that Maria is taken for the call; the proposals wrote a message to each of the two.)
     await db.delete(schema.busyEntries).where(inArray(schema.busyEntries.userId, ids));
     await db.delete(schema.messages).where(inArray(schema.messages.userId, ids));

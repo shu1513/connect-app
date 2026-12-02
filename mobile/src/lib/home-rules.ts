@@ -86,6 +86,8 @@ export type CalendarView = {
   pieces: Piece[];
   /** Her dated notes of the days in view. A note's day is a plain day: it is matched as it is, never through a time zone. */
   notesInView: AppDayNote[];
+  /** Nothing of anything the calendar shows is in these days (no call, no request either way, no kept time, no note): then the hours are not drawn (plans/75-easier-to-use.md, choice O). */
+  empty: boolean;
   /** The calls with a part in these days, and the first of the days each has a part in (where the list puts it). */
   inView: AppCall[];
   firstDayOf: Map<string, string>;
@@ -144,12 +146,14 @@ export function calendarView(input: { calls: AppCall[]; asks: AppAsk[]; own: App
   for (const segment of [...ownSegments].sort(byDay)) if (!firstDayOfOwn.has(segment.call.ask.id)) firstDayOfOwn.set(segment.call.ask.id, segment.day);
   const minute = minuteOfDay(now, input.zone);
   const nowMinute = days.includes(today) && minute >= hours.from * 60 && minute < hours.to * 60 ? minute : null;
+  const notesInView = (input.notes ?? []).filter((note) => days.includes(note.day));
   return {
     days,
     today,
     hours,
     pieces,
-    notesInView: (input.notes ?? []).filter((note) => days.includes(note.day)),
+    notesInView,
+    empty: pieces.length === 0 && notesInView.length === 0,
     inView,
     firstDayOf,
     ownInView: input.own.filter((ask) => firstDayOfOwn.has(ask.id)),
@@ -227,6 +231,11 @@ export function dayName(day: string, long = false): string {
 /** The month, or the two months, the days in view lie in: "November 2026". */
 export function monthsOf(days: string[]): string {
   return [...new Set([days[0], days[days.length - 1]].map((one) => plainDay(one).toLocaleDateString(undefined, { month: "long", year: "numeric", timeZone: "UTC" })))].join(" – ");
+}
+/** The first and the last of the days in view, "Nov 29 – Dec 5, 2026": the heading over days that hold nothing, which have no day names of their own (plans/75-easier-to-use.md, part 4). */
+export function datesOf(days: string[]): string {
+  const last = days[days.length - 1];
+  return `${plainDay(days[0]).toLocaleDateString(undefined, { month: "short", day: "numeric", timeZone: "UTC" })} – ${plainDay(last).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" })}`;
 }
 export const firstNameOf = (name: string) => name.trim().split(/\s+/)[0] ?? name;
 /** A person's average, written out as the website writes it: "★ 4.8 from 21 ratings". */
