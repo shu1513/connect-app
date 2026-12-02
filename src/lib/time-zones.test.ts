@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { isTimeZone, timeZones } from "./time-zones";
 
 describe("the time zones we accept", () => {
@@ -6,6 +6,16 @@ describe("the time zones we accept", () => {
     for (const zone of ["Asia/Kolkata", "Asia/Ho_Chi_Minh", "America/Indiana/Indianapolis", "America/Argentina/Buenos_Aires"]) {
       expect(timeZones(), zone).toContain(zone);
       expect(isTimeZone(zone), zone).toBe(true);
+    }
+  });
+
+  it("adds today's name when the runtime lists only the older one", () => {
+    const listed = vi.spyOn(Intl, "supportedValuesOf").mockReturnValue(["Asia/Calcutta", "UTC"]);
+    try {
+      expect(timeZones()).toEqual(expect.arrayContaining(["Asia/Calcutta", "Asia/Kolkata"]));
+      expect(isTimeZone("Asia/Kolkata")).toBe(true);
+    } finally {
+      listed.mockRestore();
     }
   });
 
