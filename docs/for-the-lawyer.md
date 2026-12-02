@@ -2028,11 +2028,18 @@ at that moment.)
    consent words a customer ticked. Because no word changes, that version stays the same. Should
    a change in how the points are laid out count as a new version?
 
-**A new phrase on the list of past calls (plan 75, part 3).** The list has one short line about
-each call's money. Where a card payment is marked as charged and nothing of it is left with
-Connect or the host, the line reads "Charged $0.00" today. It will read "Refunded in full" when
-something was really charged and all of it was later given back, and "Not charged" otherwise
-(a call where no amount was ever taken from the card).
+**A new phrase on the list of past calls (plan 75, part 3; built 2 December 2026).** The list
+has one short line about each call's money. Where a card payment is marked as charged and
+nothing of it is left with Connect or the host, the line read "Charged $0.00". It now reads
+"Refunded in full" when something was really charged and all of it was later given back, and
+"Not charged" otherwise (a call where no amount was ever taken from the card). The same line is
+on the home page and in the phone apps.
+
+One case more, added while building. A member's call is paid from the membership's month, and
+a card pays only for time added during the call. There the line read "Paid from the membership:
+$20.00, Charged $0.00 by card". It now ends "Card charge refunded in full" or "Not charged by
+card", so that nobody reads it as the membership's money being given back. Question 3 is about
+these words too.
 
 3. **Is "Refunded in full" a safe phrase there?** It is meant only as a description of what
    happened to that call's card payment, whoever gave the money back and for whatever reason.

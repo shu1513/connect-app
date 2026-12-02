@@ -1,27 +1,40 @@
 import type { Payment } from "@/db/schema";
-import { formatMoney } from "@/lib/payments/access";
+import { moneyText } from "./money";
 
 /**
  * What a list of calls says about a call's money. Whether the call is free or still unpaid is read
  * from its own payment; what is held and what was charged are added up over every payment of the
  * call, each on its own (the call's own payment can end uncharged while added time was charged).
+ *
+ * When nothing of what the card was charged is left (plans/75-easier-to-use.md, choice L), the line does not say
+ * "Charged $0.00": it says "Refunded in full" when the card was really charged something and all of it was given
+ * back, and "Not charged" otherwise. That goes by every card payment of the call together: a call whose own
+ * payment was given back while time added during it was charged still says what was charged.
  */
 export function paymentLine(all: Payment[]): string {
   const own = all.find((p) => p.extensionId === null);
   if (!own) return "Free";
-  if (own.status === "awaiting_payment") return `${formatMoney(own.bookedCents)}, not paid yet`;
+  if (own.status === "awaiting_payment") return `${moneyText(own.bookedCents)}, not paid yet`;
   const charged = all.filter((p) => p.status === "charged");
   const held = all.filter((p) => p.status === "held");
   const parts: string[] = [];
   // A call booked with a membership is paid from the member's month: nothing is held or charged on a card for it.
   const fromMembership = own.kind === "member_call";
   // Each kind on its own: time added to a member's call can be paid by card, and that part is a card charge like any other.
-  const paid = (some: Payment[]) => formatMoney(some.reduce((sum, p) => sum + (p.chargedCents ?? 0) - p.refundedCents, 0));
-  const booked = (some: Payment[]) => formatMoney(some.reduce((sum, p) => sum + p.bookedCents, 0));
+  const paid = (some: Payment[]) => moneyText(some.reduce((sum, p) => sum + (p.chargedCents ?? 0) - p.refundedCents, 0));
+  const booked = (some: Payment[]) => moneyText(some.reduce((sum, p) => sum + p.bookedCents, 0));
   const fromMonth = (p: Payment) => p.kind === "member_call";
   const byCard = (p: Payment) => p.kind !== "member_call";
   if (charged.some(fromMonth)) parts.push(`Paid from the membership: ${paid(charged.filter(fromMonth))}`);
-  if (charged.some(byCard)) parts.push(`Charged ${paid(charged.filter(byCard))}${fromMembership ? " by card" : ""}`);
+  if (charged.some(byCard)) {
+    const cards = charged.filter(byCard);
+    const left = cards.reduce((sum, p) => sum + (p.chargedCents ?? 0) - p.refundedCents, 0);
+    const taken = cards.some((p) => (p.chargedCents ?? 0) > 0);
+    // On a member's call the card paid only for time added to it: the words say that it is the card they speak of.
+    if (left !== 0) parts.push(`Charged ${paid(cards)}${fromMembership ? " by card" : ""}`);
+    else if (taken) parts.push(fromMembership ? "Card charge refunded in full" : "Refunded in full");
+    else parts.push(fromMembership ? "Not charged by card" : "Not charged");
+  }
   if (held.some(fromMonth)) parts.push(`${booked(held.filter(fromMonth))} of membership time set aside`);
   if (held.some(byCard)) parts.push(`${booked(held.filter(byCard))} held${fromMembership ? " on the card" : ""}`);
   if (held.some((p) => p.needsReview)) parts.push("needs review");

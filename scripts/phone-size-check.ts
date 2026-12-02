@@ -18,7 +18,18 @@
  *     one, and a heading only where there are times; a day with eight or fewer has no headings;
  *   - all time buttons are equally wide, three in a row on a phone, each on one line.
  *
- * It makes one customer (a real sign-up) and six hosts (written straight to the database), and removes what it
+ * Part 3, the website on a phone:
+ *   - the top bar is one line for a visitor (on the front page, which draws its own bar, and on a host's page, which
+ *     has the shared one) and for a signed-in person; "Menu" opens, also with scripts switched off, and every link
+ *     in it works;
+ *   - "Past calls" is no wider than the screen, each call is a card with its "Details" link; "Details", "Rate" and
+ *     "Find a host" are at least 44 pixels tall; the search hint is not cut;
+ *   - on a host's page the price and "See open times" are inside the first 667 pixels, for a visitor and for a
+ *     signed-in person;
+ *   - at 1280 pixels the top bar and the table are as before.
+ *
+ * It makes one customer (a real sign-up) and six hosts (written straight to the database), three past calls of the
+ * customer and one notice from Connect to her, and removes what it
  * made. One host charges: the app must have Stripe's test key set, as it has on this computer, or her page says she
  * takes no calls yet. It needs Google Chrome on this computer (CHROME=/path/to/chrome otherwise).
  *
@@ -47,6 +58,8 @@ const PORT = 9300 + Math.floor(Math.random() * 600);
 const ZONE = "America/New_York";
 /** A phone's screen: an iPhone SE, the narrowest the site is made for. */
 const PHONE = { width: 375, height: 667 };
+/** A computer's screen. */
+const COMPUTER = { width: 1280, height: 800 };
 
 let failures = 0;
 function check(label: string, ok: boolean, detail = "") {
@@ -77,6 +90,7 @@ async function main() {
   if ((await send("/login").catch(() => 0)) !== 200) throw new Error(`The app is not running at ${BASE}. Start it first.`);
   const now = new Date();
   const made: string[] = [];
+  const callIds: string[] = [];
   const profile = mkdtempSync(join(tmpdir(), "phone-size-check-"));
   // A Chrome of its own, with its own empty profile: no login of anyone's browser is touched.
   const chrome = spawn(CHROME, ["--headless=new", `--remote-debugging-port=${PORT}`, `--user-data-dir=${profile}`, "--no-first-run", "--lang=en-US", "about:blank"], { stdio: "ignore" });
@@ -146,6 +160,32 @@ async function main() {
     await memberOf(hedda.id, false);
     // Nora is open from 9:00 to 13:00: seven times a day for a call of 30 minutes, twelve for one of 15 minutes.
     const nora = await host("Nora", { hours: [540, 780] });
+
+    // Anna's past calls with Mia (part 3). Each room is marked closed, so nothing waits for it.
+    const pastCall = async (hoursAgo: number, more: { cancelled?: boolean; charged?: number; refunded?: number } = {}) => {
+      const startsAt = new Date(Math.floor((Date.now() - hoursAgo * 60 * MINUTE) / 1000) * 1000);
+      const endsAt = new Date(startsAt.getTime() + 30 * MINUTE);
+      const [row] = await db.insert(schema.calls).values({ hostId: mia.id, customerId: anna.id, startsAt, endsAt, roomName: `phonesize-${randomUUID()}`, closedAt: endsAt, cancelledAt: more.cancelled ? startsAt : null }).returning();
+      callIds.push(row.id);
+      await db.insert(schema.bookings).values({ hostId: mia.id, customerId: anna.id, startsAt, endsAt, lengthMinutes: 30, breakMinutes: 5, pricePer15Cents: 2000, totalCents: 4000, freeCancelMinutes: 1440, stage: "accepted", requestKey: randomUUID(), requestedAt: startsAt, decidedAt: startsAt, callId: row.id });
+      const money = { callId: row.id, coversFrom: startsAt, coversUntil: endsAt, pricePer15Cents: 2000, bookedCents: 4000, feePercentBps: 490, feeFixedCents: 30, feeForeignCardBps: 150 };
+      if (more.charged === undefined) await db.insert(schema.payments).values({ ...money, status: "closed_uncharged" });
+      else await db.insert(schema.payments).values({ ...money, status: "charged", chargedCents: more.charged, chargedAt: endsAt, originalFeeCents: 0, originalHostShareCents: more.charged, refundedCents: more.refunded ?? 0 });
+      return row;
+    };
+    // One she can still rate: both were in it from its start to its end. $26.03 of it was charged.
+    const toRate = await pastCall(6, { charged: 2603 });
+    for (const identity of [mia.id, anna.id]) {
+      const event = (type: string, providerTime: Date) => ({ provider: "livekit", providerEventId: `EV_${randomUUID()}`, callId: toRate.id, type, roomSessionId: `RM_phonesize_${RUN}`, participantIdentity: identity, participantSessionId: `PA_${toRate.id.slice(0, 8)}_${identity.slice(-6)}`, providerTime, payload: "{}" });
+      await db.insert(schema.attendanceEvents).values([event("participant_joined", toRate.startsAt), event("participant_left", toRate.endsAt)]);
+    }
+    // One she gave 5 stars, whose $40.00 were all given back.
+    const rated = await pastCall(50, { charged: 4000, refunded: 4000 });
+    await db.insert(schema.ratings).values({ callId: rated.id, raterId: anna.id, ratedId: mia.id, ratedAs: "host", stars: 5 });
+    // One that was cancelled, with nothing charged.
+    const cancelled = await pastCall(75, { cancelled: true });
+    // A notice from Connect she has not been shown yet: the top bar counts it.
+    await db.insert(schema.messages).values({ userId: anna.id, subject: `Phone size ${RUN}`, body: "A notice for the count in the top bar.", key: `phonesize-${RUN}` });
 
     // The hidden Chrome, steered over its debugging port.
     let target: { webSocketDebuggerUrl: string } | null = null;
@@ -333,6 +373,144 @@ async function main() {
     const manySizes = await sizes();
     check("all time buttons are equally wide, under every heading and on a day without headings, three in a row, each on one line 44 pixels tall", manySizes.widths.length === 1 && fewSizes.widths.length === 1 && manySizes.widths[0] === fewSizes.widths[0] && manySizes.inRow === 3 && fewSizes.inRow === 3 && manySizes.heights.join() === "44" && fewSizes.heights.join() === "44", JSON.stringify({ manySizes, fewSizes }));
     check("no time's words are cut or run out of its button, and nothing on the page is wider than the screen", (await inPage<boolean>(`[...document.querySelectorAll(${JSON.stringify(times("ask"))})].every((a) => a.scrollWidth <= a.clientWidth + 1)`)) && (await notWider()));
+
+    // ======================================================================
+    // Part 3: the website on a phone.
+    type Piece = { words: string; top: number; bottom: number; left: number; right: number };
+    /** What is drawn of the top bar, or of a list in it: each link and button that takes up room, in the order of the page. */
+    const drawnIn = (selector: string) =>
+      inPage<Piece[]>(`[...document.querySelectorAll(${JSON.stringify(selector)})].filter((piece) => piece.getClientRects().length > 0).map((piece) => { const box = piece.getBoundingClientRect(); return { words: piece.innerText.trim(), top: box.top, bottom: box.bottom, left: box.left, right: box.right }; })`);
+    const bar = () => drawnIn("[data-site-header] :is(a, summary, button)");
+    const named = (pieces: Piece[]) => pieces.map((piece) => piece.words).join(" | ");
+    /** One line: every piece has its middle at the same height. */
+    const oneLine = (pieces: Piece[]) => pieces.length > 0 && pieces.every((piece) => Math.abs((piece.top + piece.bottom) / 2 - (pieces[0].top + pieces[0].bottom) / 2) <= 3);
+    const barHeight = () => inPage<number>(`document.querySelector("[data-site-header]").getBoundingClientRect().height`);
+    /** How wide the hint of a search box is written, and how much room the box has for it. */
+    const hint = (within = "body") =>
+      inPage<{ words: string; wide: number; room: number } | null>(
+        `(() => { const box = document.querySelector(${JSON.stringify(`${within} input[name="q"]`)}); if (!box) return null; const look = getComputedStyle(box); const pen = document.createElement("canvas").getContext("2d"); pen.font = look.fontWeight + " " + look.fontSize + " " + look.fontFamily; return { words: box.placeholder, wide: Math.ceil(pen.measureText(box.placeholder).width), room: Math.floor(box.clientWidth - parseFloat(look.paddingLeft) - parseFloat(look.paddingRight)) }; })()`,
+      );
+    const fits = (found: { wide: number; room: number } | null) => Boolean(found) && found!.wide > 0 && found!.wide <= found!.room;
+    /** How far down the screen a thing ends when the page is at its top. */
+    const endOf = async (selector: string) => (await placeOf(selector))?.bottom ?? Infinity;
+    const menuOpen = () => inPage<boolean>(`document.querySelector("[data-site-menu]").open`);
+    const pathNow = () => inPage<string>("location.pathname");
+
+    // ----------------------------------------------------------------------
+    console.log("\n9. A visitor on a phone: the top bar is one line, and the price is on the first screen");
+    await chromeDo("Network.clearBrowserCookies");
+    await open("/", '[data-site-header="visitor"]');
+    const frontBar = await bar();
+    check('the front page\'s own bar is one line: "Connect", "Sign in", "Create an account" (no "Sign up")', named(frontBar) === "Connect | Sign in | Create an account" && oneLine(frontBar) && !(await said("Sign up")) && (await notWider()), `${named(frontBar)}; ${Math.round(await barHeight())} pixels tall`);
+    check('"Create an account" leads to the sign-up page, and every piece of the bar is at least 44 pixels tall', (await inPage<string>(`[...document.querySelectorAll("[data-site-header] a")].at(-1).getAttribute("href")`)) === "/signup" && frontBar.every((piece) => piece.bottom - piece.top >= 44));
+    const frontHint = await hint();
+    check('the front page keeps its hint, "Who would you like to talk to?", and it is not cut', frontHint?.words === "Who would you like to talk to?" && fits(frontHint), JSON.stringify(frontHint));
+    await open(page(mia.handle), times("ask"));
+    const visitorBar = await bar();
+    check('the shared bar on a host\'s page is one line with the same three; "Find a host" is left out', named(visitorBar) === "Connect | Sign in | Create an account" && oneLine(visitorBar) && (await notWider()), `${named(visitorBar)}; ${Math.round(await barHeight())} pixels tall`);
+    check('the price and "See open times" are inside the first 667 pixels', (await endOf("[data-price-box]")) <= PHONE.height && (await endOf("[data-see-times]")) <= PHONE.height, `the price box ends at ${Math.round(await endOf("[data-price-box]"))}`);
+    await open("/search", 'input[name="q"]');
+    const searchHint = await hint();
+    check('the search page\'s hint is "Name or @handle", and it is not cut', searchHint?.words === "Name or @handle" && fits(searchHint), JSON.stringify(searchHint));
+
+    // ----------------------------------------------------------------------
+    console.log('\n10. Signed in on a phone: one line, with the links behind "Menu"');
+    for (const [name, value] of anna.jar) await chromeDo("Network.setCookie", { name, value, url: BASE });
+    const LINKS = [
+      { href: "/", words: "Home" },
+      { href: "/search", words: "Find a host" },
+      { href: "/following", words: "Following" },
+      { href: "/host", words: "Hosting" },
+      { href: "/messages", words: "Messages (1)" },
+      { href: "/account", words: "Your account" },
+    ];
+    await open("/calls", "[data-site-menu]");
+    const closedBar = await bar();
+    check('the bar is one line: "Connect" and "Menu (1)", which counts her unread notice', named(closedBar) === "Connect | Menu (1)" && oneLine(closedBar) && closedBar.every((piece) => piece.bottom - piece.top >= 44) && (await notWider()), `${named(closedBar)}; ${Math.round(await barHeight())} pixels tall`);
+    await press("[data-site-menu] summary");
+    const openBar = await bar();
+    const inMenu = openBar.slice(2);
+    check('"Menu" opens: the six links, then her name and "Sign out"', (await menuOpen()) && named(inMenu) === [...LINKS.map((link) => link.words), "Sign out"].join(" | ") && (await textOf("[data-site-header] nav + p")).replace(/\s+/g, " ") === `${anna.name} · Sign out`, named(inMenu));
+    check("they stand one under the other, each at least 44 pixels tall and as wide as the bar, and nothing is wider than the screen", inMenu.every((piece, at) => piece.bottom - piece.top >= 44 && (at === 0 || piece.top >= inMenu[at - 1].bottom - 1)) && inMenu.slice(0, LINKS.length).every((piece) => piece.right - piece.left >= PHONE.width - 40) && (await notWider()));
+    await press("[data-site-menu] summary");
+    check('a second press on "Menu" folds them away again', !(await menuOpen()) && named(await bar()) === "Connect | Menu (1)");
+    // Every link is pressed from "Past calls". ("Messages" comes last but one: its page shows the notice, and the count is gone.)
+    const led: string[] = [];
+    for (const link of LINKS) {
+      await open("/calls", "[data-site-menu]");
+      await press("[data-site-menu] summary");
+      await press(`[data-site-header] nav a[href="${link.href}"]`);
+      const there = await until(async () => (link.href === "/" ? (await pathNow()) === "/" : (await pathNow()).startsWith(link.href)) && (await textOf("main h1")) !== "" && (await textOf("main h1")) !== "Past calls");
+      if (!there || (await menuOpen())) led.push(`${link.words}: at ${await pathNow()}, "${await textOf("main h1")}", menu ${(await menuOpen()) ? "still open" : "closed"}`);
+    }
+    check("every link in the menu leads to its page, and the menu is closed there", led.length === 0, led.join("; "));
+    await open("/", "[data-site-menu]");
+    await press("[data-site-menu] summary");
+    await press('[data-site-header] nav a[href="/"]');
+    check('"Home" pressed on the home page closes the menu too', (await until(async () => !(await menuOpen()))) && (await pathNow()) === "/");
+    const homeHint = await hint("[data-welcome]");
+    check('the home page\'s search box has the hint "Name or @handle", and it is not cut', homeHint?.words === "Name or @handle" && fits(homeHint), JSON.stringify(homeHint));
+    // With scripts switched off the fold is the browser's own, and the links are plain links.
+    await chromeDo("Emulation.setScriptExecutionDisabled", { value: true });
+    await open("/calls", "[data-site-menu]");
+    await press("[data-site-menu] summary");
+    const plain = (await bar()).slice(2);
+    await inPage("window.__before = true");
+    await press('[data-site-header] nav a[href="/following"]');
+    const plainLed = await until(async () => (await inPage<boolean>(`window.__before !== true && document.readyState === "complete"`)) && (await pathNow()) === "/following");
+    await chromeDo("Emulation.setScriptExecutionDisabled", { value: false });
+    check('with scripts switched off "Menu" still opens, and a link in it still leads to its page', named(plain).startsWith("Home | Find a host | Following") && plainLed, `${named(plain)}; at ${await pathNow()}`);
+
+    // ----------------------------------------------------------------------
+    console.log('\n11. "Past calls" on a phone: a card for each call');
+    await open("/calls", "[data-call]");
+    /** Where a cell of a call's row is drawn, with its words and the words the styles write before them. */
+    const cell = (callId: string, name: string) =>
+      inPage<{ words: string; before: string; top: number; bottom: number; left: number; right: number; shown: string } | null>(
+        `(() => { const piece = document.querySelector('[data-call="${callId}"] [data-cell="${name}"]'); if (!piece) return null; const box = piece.getBoundingClientRect(); const before = getComputedStyle(piece, "::before").content; return { words: piece.innerText.trim(), before: before === "none" || before === "normal" ? "" : before.slice(1, -1), top: box.top, bottom: box.bottom, left: box.left, right: box.right, shown: getComputedStyle(piece).display }; })()`,
+      );
+    const cardOf = async (callId: string) => Object.fromEntries(await Promise.all(["when", "with", "role", "status", "payment", "rating", "link"].map(async (name) => [name, await cell(callId, name)] as const)));
+    const first = await cardOf(toRate.id);
+    check("each call is on the page once, the newest first, and nothing is wider than the screen", (await inPage<string>(`[...document.querySelectorAll("[data-call]")].map((row) => row.dataset.call).join(",")`)) === [toRate.id, rated.id, cancelled.id].join(",") && (await notWider()) && (await inPage<boolean>(`(() => { const box = document.querySelector("[data-calls]"); return box.scrollWidth <= box.clientWidth + 1; })()`)));
+    check("the table's heading row is not drawn", (await drawnIn("[data-calls] th")).length === 0);
+    const lines = [first.when, first.with, first.status, first.link];
+    check("a card has four lines: when; who and what she was; how it ended and its money; her rating and \"Details\"", lines.every(Boolean) && lines.every((line, at) => at === 0 || line!.top >= lines[at - 1]!.bottom - 1) && Math.abs(first.role!.top - first.with!.top) <= 3 && Math.abs(first.payment!.top - first.status!.top) <= 3 && first.rating!.bottom > first.status!.bottom && first.link!.left > first.rating!.left, JSON.stringify(lines.map((line) => line && Math.round(line.top))));
+    check('it reads "… · you were the customer", "Finished · Charged $26.03", and "Your rating: Rate"', first.with!.words === mia.name && `${first.role!.before}${first.role!.words}` === "· you were the customer" && first.status!.words === "Finished" && `${first.payment!.before}${first.payment!.words}` === "· Charged $26.03" && `${first.rating!.before}${first.rating!.words}` === "Your rating: Rate", `${first.role!.before}${first.role!.words} / ${first.payment!.before}${first.payment!.words} / ${first.rating!.before}${first.rating!.words}`);
+    const second = await cardOf(rated.id);
+    const third = await cardOf(cancelled.id);
+    check('a call whose money was all given back says "Refunded in full", with her 5 stars; a cancelled one says "Cancelled · Not charged" and has no rating line', second.payment!.words === "Refunded in full" && `${second.rating!.before}${second.rating!.words}` === "Your rating: 5 stars" && third.status!.words === "Cancelled" && third.payment!.words === "Not charged" && `${third.rating!.before}${third.rating!.words}` === "" && !(await said("Charged $0.00")), `${second.payment!.words} / ${second.rating!.words} / ${third.status!.words} ${third.payment!.words}`);
+    const detailLinks = await inPage<{ words: string; href: string; tall: number }[]>(`[...document.querySelectorAll('[data-call] [data-cell="link"] a')].map((a) => ({ words: a.innerText.trim(), href: a.getAttribute("href"), tall: a.getBoundingClientRect().height }))`);
+    check('each card has its "Details" link, at least 44 pixels tall, and there is no "Results"', detailLinks.length === 3 && detailLinks.every((link, at) => link.words === "Details" && link.href === `/calls/${[toRate.id, rated.id, cancelled.id][at]}/results` && link.tall >= 44) && !(await said("Results")), detailLinks.map((link) => `${link.words} ${Math.round(link.tall)}`).join(", "));
+    check('"Rate" is at least 44 pixels tall and leads to the call', (await inPage<boolean>(`(() => { const a = document.querySelector('[data-call="${toRate.id}"] [data-cell="rating"] a'); return Boolean(a) && a.innerText.trim() === "Rate" && a.getAttribute("href") === "/calls/${toRate.id}/results" && a.getBoundingClientRect().height >= 44; })()`)));
+
+    // ----------------------------------------------------------------------
+    console.log("\n12. Signed in on a phone: the small links, and the price on the first screen");
+    await open("/following", 'main a[href="/search"]');
+    check('"Find a host" on the Following page is at least 44 pixels tall', (await inPage<boolean>(`(() => { const a = document.querySelector('main a[href="/search"]'); return a.innerText.trim() === "Find a host" && a.getBoundingClientRect().height >= 44; })()`)) && (await notWider()));
+    await open("/account", 'main a[href^="mailto:"]');
+    const support = await inPage<{ line: string; address: string; href: string }>(`(() => { const a = document.querySelector('main a[href^="mailto:"]'); return { line: a.parentElement.innerText.replace(/\\s+/g, " ").trim(), address: a.innerText, href: a.getAttribute("href") }; })()`);
+    check("on \"Your account\" the support address is a link that opens the email app, and the sentence reads as before", support.href === `mailto:${support.address}` && support.line === `Email: ${anna.email}. To change your email address, write to ${support.address}.`, support.line);
+    await open(page(mia.handle), times("ask"));
+    const memberBar = await bar();
+    check('on a host\'s page her bar is one line, and the price and "See open times" are inside the first 667 pixels', oneLine(memberBar) && memberBar.length === 2 && (await endOf("[data-price-box]")) <= PHONE.height && (await endOf("[data-see-times]")) <= PHONE.height, `the price box ends at ${Math.round(await endOf("[data-price-box]"))}`);
+
+    // ----------------------------------------------------------------------
+    console.log("\n13. On a computer, 1280 pixels wide: the top bar and the table are as before");
+    await chromeDo("Emulation.setDeviceMetricsOverride", { ...COMPUTER, deviceScaleFactor: 1, mobile: false });
+    await open("/calls", "[data-call]");
+    const wideBar = await bar();
+    // (The notice was shown on her Messages page above, so nothing is counted now.)
+    check('the bar is one row of every link, then "Sign out"; there is no "Menu"', named(wideBar) === ["Connect", ...LINKS.map((link) => link.words.replace(" (1)", "")), "Sign out"].join(" | ") && oneLine(wideBar) && wideBar.every((piece, at) => at === 0 || piece.left >= wideBar[at - 1].right), named(wideBar));
+    const wide = await cardOf(toRate.id);
+    const cells = Object.values(wide);
+    check("\"Past calls\" is a table: its heading row is drawn, and a call's cells stand side by side in one row", named(await drawnIn("[data-calls] th")).startsWith("Started | With | You were | Status | Payment | Your rating") && cells.every((one) => one?.shown === "table-cell") && cells.every((one, at) => at === 0 || one!.left >= cells[at - 1]!.right - 1) && (await inPage<string>(`getComputedStyle(document.querySelector("[data-call]")).display`)) === "table-row");
+    check('its cells say only their own words ("Customer", "Charged $26.03", "Rate"), and the link says "Details"', wide.role!.words === "Customer" && wide.role!.before === "" && wide.payment!.words === "Charged $26.03" && wide.payment!.before === "" && wide.rating!.words === "Rate" && wide.rating!.before === "" && wide.link!.words === "Details", `${wide.role!.before}${wide.role!.words} / ${wide.payment!.before}${wide.payment!.words} / ${wide.rating!.before}${wide.rating!.words} / ${wide.link!.words}`);
+    await chromeDo("Network.clearBrowserCookies");
+    await open(page(mia.handle), times("ask"));
+    const wideVisitor = await bar();
+    check('a visitor\'s bar has "Find a host" there, as before', named(wideVisitor) === "Connect | Find a host | Sign in | Create an account" && oneLine(wideVisitor), named(wideVisitor));
+    await open("/", '[data-site-header="visitor"]');
+    check("and the front page's own bar is one line there too", named(await bar()) === "Connect | Sign in | Create an account" && oneLine(await bar()));
     socket.close();
   } finally {
     chrome.kill();
@@ -343,6 +521,13 @@ async function main() {
       await db.delete(schema.membershipMonths).where(inArray(schema.membershipMonths.membershipId, memberships));
       await db.delete(schema.membershipAgreements).where(inArray(schema.membershipAgreements.membershipId, memberships));
       await db.delete(schema.memberships).where(inArray(schema.memberships.id, memberships));
+    }
+    if (callIds.length) {
+      await db.delete(schema.ratings).where(inArray(schema.ratings.callId, callIds));
+      await db.delete(schema.attendanceEvents).where(inArray(schema.attendanceEvents.callId, callIds));
+      await db.delete(schema.payments).where(inArray(schema.payments.callId, callIds));
+      await db.delete(schema.bookings).where(inArray(schema.bookings.callId, callIds));
+      await db.delete(schema.calls).where(inArray(schema.calls.id, callIds));
     }
     await db.delete(schema.socialAccounts).where(inArray(schema.socialAccounts.userId, ids));
     await db.delete(schema.weeklyHours).where(inArray(schema.weeklyHours.hostId, ids));

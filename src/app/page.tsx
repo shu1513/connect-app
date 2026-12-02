@@ -34,16 +34,17 @@ function FrontPage() {
   const footerLink = `inline-flex min-h-11 min-w-11 items-center justify-center underline underline-offset-2 hover:text-[#9a3412] ${focus}`;
   return (
     <div className={`${warmFont.className} ${warm.root}`}>
-      <header data-site-header="visitor" className="mx-auto flex max-w-[1040px] flex-wrap items-center justify-between gap-4 p-6">
+      {/* One line on a phone too, with the longer "Create an account" (plans/75-easier-to-use.md, choice K): closer together under 640 pixels. */}
+      <header data-site-header="visitor" className="mx-auto flex max-w-[1040px] flex-wrap items-center justify-between gap-x-3 gap-y-0 px-4 py-3 sm:gap-4 sm:p-6">
         <Link href="/" className={`inline-flex min-h-11 items-center text-[22px] font-extrabold ${focus}`}>
           Connect
         </Link>
-        <nav aria-label="Main" className="flex flex-wrap items-center gap-5 text-[15px]">
+        <nav aria-label="Main" className="flex flex-wrap items-center gap-3 text-[15px] sm:gap-5">
           <Link href="/login" className={`inline-flex min-h-11 min-w-11 items-center text-[#44403c] hover:underline ${focus}`}>
             Sign in
           </Link>
-          <Link href="/signup" className={`inline-flex min-h-11 items-center rounded-full bg-[#1c1917] px-[18px] py-2.5 font-semibold text-white hover:bg-[#44403c] ${focus}`}>
-            Sign up
+          <Link href="/signup" className={`inline-flex min-h-11 items-center rounded-full bg-[#1c1917] px-3.5 py-2.5 font-semibold whitespace-nowrap text-white hover:bg-[#44403c] sm:px-[18px] ${focus}`}>
+            Create an account
           </Link>
         </nav>
       </header>
@@ -233,7 +234,7 @@ export default async function HomePage(props: PageProps<"/">) {
             min={SEARCH.min}
             max={SEARCH.max}
             label="Find a host by name, handle or social media name"
-            placeholder="Name, @handle or social media name"
+            placeholder="Name or @handle"
             className="mt-4"
           />
         </section>

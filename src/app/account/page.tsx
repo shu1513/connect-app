@@ -49,6 +49,26 @@ const MEMBERSHIP_STATE: Record<string, string> = {
   ended: "Ended",
 };
 
+/**
+ * A sentence that names the support address, with the address as a link that opens the email app
+ * (plans/75-easier-to-use.md, choice M), the way the page of a paused person writes it. The words stay
+ * those of account-words.ts, which the phone apps read too.
+ */
+function WithSupportLink({ words }: { words: string }) {
+  // The last place it stands: a person's own address comes first in the sentence about their email.
+  const at = words.lastIndexOf(SUPPORT_EMAIL);
+  if (at < 0) return words;
+  return (
+    <>
+      {words.slice(0, at)}
+      <a href={`mailto:${SUPPORT_EMAIL}`} className="underline underline-offset-2">
+        {SUPPORT_EMAIL}
+      </a>
+      {words.slice(at + SUPPORT_EMAIL.length)}
+    </>
+  );
+}
+
 export default async function AccountPage(props: PageProps<"/account">) {
   const user = await requireUser("/account");
   const query = await props.searchParams;
@@ -93,7 +113,9 @@ export default async function AccountPage(props: PageProps<"/account">) {
 
       <section className="mt-8">
         <h2 className="text-lg font-semibold">{ACCOUNT_WORDS.detailsTitle}</h2>
-        <p className="mt-1 text-sm opacity-70">{emailWords(user.email, SUPPORT_EMAIL)}</p>
+        <p className="mt-1 text-sm opacity-70">
+          <WithSupportLink words={emailWords(user.email, SUPPORT_EMAIL)} />
+        </p>
         <form action={saveAccount} className="mt-3 max-w-sm space-y-3">
           <label className="block text-sm">
             {ACCOUNT_WORDS.name}
@@ -368,7 +390,9 @@ export default async function AccountPage(props: PageProps<"/account">) {
             </Link>
           </p>
         ) : (
-          <p className="mt-4 opacity-70">{ACCOUNT_WORDS.close(SUPPORT_EMAIL)}</p>
+          <p className="mt-4 opacity-70">
+            <WithSupportLink words={ACCOUNT_WORDS.close(SUPPORT_EMAIL)} />
+          </p>
         )}
       </section>
     </SitePage>

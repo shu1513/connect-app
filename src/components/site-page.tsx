@@ -2,6 +2,7 @@ import Link from "next/link";
 import { topBarCount } from "@/lib/conversations/read";
 import { isAdmin } from "@/lib/payments/access";
 import { getUser } from "@/lib/session";
+import { MenuFold } from "./menu-fold";
 import { SignOutButton } from "./sign-out-button";
 import { warm, warmFont } from "./warm-ui";
 
@@ -27,6 +28,11 @@ export const LEGAL_LINKS = [
  * the site, because someone in the middle of signing up cannot use the other pages yet. Two pages
  * have no frame: the live call, where a bar would invite leaving the call by accident, and the
  * visitor's front page, which draws its own top bar and footer (src/app/page.tsx).
+ *
+ * On a phone (under 640 pixels wide) the bar is one line (plans/75-easier-to-use.md, choices J and K). A
+ * signed-in person's links, name and "Sign out" fold behind one button, "Menu"; each link is on the page once, and
+ * the styles show the row or the folded list (warm-ui.css). A visitor's "Find a host" is left out there: "Connect"
+ * leads to the front page, which is the search.
  */
 export async function SitePage({ bare = false, className, children }: { bare?: boolean; className: string; children: React.ReactNode }) {
   return (
@@ -59,6 +65,7 @@ async function SiteHeader({ bare }: { bare: boolean }) {
         <Link href="/" className={warm.brand}>
           Connect
         </Link>
+        {user && <MenuFold label={unread > 0 ? `Menu (${unread})` : "Menu"} className={warm.menu} />}
         {!bare && (
           <nav aria-label="Main" className={warm.nav}>
             {user && (
@@ -66,7 +73,7 @@ async function SiteHeader({ bare }: { bare: boolean }) {
                 Home
               </Link>
             )}
-            <Link href="/search" className={warm.navLink}>
+            <Link href="/search" className={user ? warm.navLink : `${warm.navLink} ${warm.onlyWide}`}>
               Find a host
             </Link>
             {user ? (
@@ -102,7 +109,7 @@ async function SiteHeader({ bare }: { bare: boolean }) {
           </nav>
         )}
         {user && (
-          <p className="ml-auto">
+          <p className={warm.who}>
             {user.name} · <SignOutButton />
           </p>
         )}
