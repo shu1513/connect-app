@@ -1,5 +1,5 @@
 import type { AppHostPage, AppSearch } from "../../../src/lib/app-door/types";
-import { byDay, isHeading, isHostPage, isSearch } from "./host-rules";
+import { byDay, isHeading, isHostPage, isSearch, weekStartOf } from "./host-rules";
 
 const found: AppSearch = {
   typed: "maya",
@@ -113,5 +113,16 @@ describe("a host's heading (plans/62-stand-in-hosts.md, decision 28)", () => {
     expect(isHostPage({ ...page, heading: undefined })).toBe(false);
     expect(isHostPage({ ...page, heading: { main: "Maya Makes", below: null, url: null } })).toBe(true);
     expect(isHostPage({ ...page, heading: { main: "Maya Makes", below: null } })).toBe(false);
+  });
+});
+
+describe("the day the month calendar's weeks start on, from what the phone says (plans/70, part 4)", () => {
+  it("is the phone's own day: it counts 1 for Sunday to 7 for Saturday, the calendar 0 to 6", () => {
+    expect(weekStartOf(1)).toBe(0);
+    expect(weekStartOf(2)).toBe(1);
+    expect(weekStartOf(7)).toBe(6);
+  });
+  it("is Sunday when the phone gives no answer, or one that is no day", () => {
+    for (const none of [undefined, null, 0, 8, 1.5, "2"]) expect(weekStartOf(none)).toBe(0);
   });
 });

@@ -1,6 +1,6 @@
 # Plan 70: Open times as a month calendar, and "Copy your link"
 
-**Status:** Parts 1 to 3 are built and merged (pull requests 181, 183, 184). Part 4 (the phone's own first day of the week) is planned and not built. Written 1 December 2026 by the builder, from the code
+**Status:** Parts 1 to 3 are built and merged (pull requests 181, 183, 184). Part 4 (the phone's own first day of the week) is built; the rebuild of both test apps and its walk are still to do. Written 1 December 2026 by the builder, from the code
 as it is on `main` after pull request 178, and from what the founder decided that day after the
 builder and Astra were asked. Astra checked it twice the same day, and a fresh review stood in
 for CodeRabbit on the pull request (what was taken and what was not is at the end). It changes how plan 04's open
@@ -441,6 +441,26 @@ review; four small points, none changes the design, all taken:
 Not checked by the review: whether today's packages already pass `npx expo install --check`.
 The build runs it before installing, too, so that a fault from before is not taken for the
 add-on's.
+
+**The build (1 December 2026).** Built as planned. What was found on the way:
+- *The installed add-on's code was read.* Astra's reading holds: the iPhone's part gives the
+  phone calendar's own first weekday and Android's part its calendar's first day of the week,
+  both counted 1 for Sunday to 7 for Saturday. The hook reads once, keeps the answer, and
+  reads again only when the phone says its settings changed.
+- *The installer added one line to `mobile/app.json`,* naming the add-on. It stays as written.
+  With nothing set, that line does two things in the Android app when it is built: it says
+  the app can be laid out right to left (the toolkit's own start already says so), and it
+  lets the app keep running when the phone's language is changed, where Android restarted it
+  before. The second is new and is looked at in the walk. Nothing changes for the iPhone app.
+- *`npx expo install --check` before installing* already named seven packages one small step
+  behind (`expo`, `expo-dev-client`, `expo-image`, `expo-network`, `expo-router`,
+  `expo-splash-screen`, `jest-expo`). After installing it names the same seven and not the
+  add-on. They are from before and are not touched here.
+- *Size.* The app's script grew by 3.5 kilobytes on each phone (of 6.3 megabytes), measured. The
+  add-on's part in the phone's own code is about 40 kilobytes of source; what it adds to each
+  built app is measured at the rebuild.
+- *The bundler's rule.* The add-on is imported in `mobile/src/hosts/open-times.tsx` only; no
+  file under `src/` changed.
 
 **Not built now.**
 
