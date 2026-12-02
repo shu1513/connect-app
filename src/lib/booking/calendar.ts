@@ -6,7 +6,7 @@ import { Temporal } from "@js-temporal/polyfill";
 import { and, asc, eq, gt } from "drizzle-orm";
 import { db, schema } from "@/db";
 import type { HostCalendar } from "@/db/schema";
-import { hoursOverlap } from "./calendar-words";
+import { hoursOverlap, hoursTooMany } from "./calendar-words";
 import { BREAK_CHOICES_MINUTES, DEFAULT_LENGTHS, HORIZON_CHOICES_WEEKS, LENGTH_CHOICES_MINUTES, NOTICE_CHOICES_HOURS } from "./rules";
 import { isCalendarZone } from "./slots";
 import { randomUUID } from "node:crypto";
@@ -88,7 +88,7 @@ async function applyHoursChange(tx: Tx, userId: string, change: HoursChange): Pr
     if (end <= start) throw new CalendarError("The end must be later than the start. To go past midnight, add the rest on the next day.");
     const sameDay = await tx.select().from(schema.weeklyHours).where(and(eq(schema.weeklyHours.hostId, userId), eq(schema.weeklyHours.weekday, weekday)));
     if (sameDay.some((h) => start < h.endMinute && end > h.startMinute)) throw new CalendarError(hoursOverlap(weekday));
-    if (sameDay.length >= 6) throw new CalendarError("That is a lot of separate hours for one day. Remove some first.");
+    if (sameDay.length >= 6) throw new CalendarError(hoursTooMany(weekday));
     // The tick does not change the week's total, so it never starts the step for a cut in hours.
     await tx.insert(schema.weeklyHours).values({ hostId: userId, weekday, startMinute: start, endMinute: end, membersOnly: change.add.membersOnly === true });
   }

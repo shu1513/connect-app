@@ -254,13 +254,13 @@ export default function HostCalendarScreen() {
         {/* "Add hours" stands above the list, with a tick for each day: the same hours on several days in one go (plans/75-easier-to-use.md, Part 5a). */}
         <Heading>{hours.labels.add}</Heading>
         <Words soft>{hours.zoneWords}</Words>
-        {/* While a step is on its way the ticks do not answer, like the fields beside them: a day ticked then would be lost when the form is emptied. */}
+        {/* While a step is on its way the ticks do not answer: a day ticked then would be lost when the form is emptied. */}
         {days.map((day) => (
-          <Tick key={day.value} label={day.words} checked={adding.weekdays.includes(day.value)} onChange={(on) => (off_ ? undefined : setAdding({ ...adding, weekdays: tickDay(adding.weekdays, day.value, on) }))} />
+          <Tick key={day.value} label={day.words} checked={adding.weekdays.includes(day.value)} onChange={(on) => (busy ? undefined : setAdding({ ...adding, weekdays: tickDay(adding.weekdays, day.value, on) }))} />
         ))}
         <WhenField label={hours.labels.from} kind="clock" value={adding.from} onChange={(from) => setAdding({ ...adding, from })} disabled={off_} />
         <WhenField label={hours.labels.to} kind="clock" value={adding.to} onChange={(to) => setAdding({ ...adding, to })} disabled={off_} />
-        {tick ? <Tick label={tick.label} checked={adding.membersOnly} onChange={(membersOnly) => (off_ ? undefined : setAdding({ ...adding, membersOnly }))} /> : null}
+        {tick ? <Tick label={tick.label} checked={adding.membersOnly} onChange={(membersOnly) => (busy ? undefined : setAdding({ ...adding, membersOnly }))} /> : null}
         <Words soft>{hours.midnight}</Words>
         {tick ? <Words soft>{tick.hint}</Words> : null}
         <Button label={hours.labels.add} busy={busy === "add"} disabled={off_} onPress={() => void step("add", "hours", addHoursBody(adding, tick !== null), () => setAdding(emptyAdding))} />

@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { breakChoice, CALENDAR_WORDS, clockText, CUT_WORDS, cutChange, cutInvitations, cutLeaving, cutMember, cutNeeded, cutOpenOffer, cutOwed, horizonChoice, hoursAddedOn, hoursLine, hoursOverlap, noticeChoice, ownLine, zoneWords } from "./calendar-words";
+import { breakChoice, CALENDAR_WORDS, clockText, CUT_WORDS, cutChange, cutInvitations, cutLeaving, cutMember, cutNeeded, cutOpenOffer, cutOwed, horizonChoice, hoursAddedOn, hoursLine, hoursOverlap, hoursTooMany, noticeChoice, ownLine, zoneWords } from "./calendar-words";
 
 /** A page's source as its sentences read: line breaks and indentation gone, the two written-out signs put back. */
 const read = (path: string) => readFileSync(path, "utf8").replace(/&apos;/g, "'").replace(/&quot;/g, '"').replace(/\\"/g, '"').replace(/\s+/g, " ");
@@ -36,6 +36,7 @@ describe("a host's calendar, as the website and the app both say it", () => {
     expect(hoursAddedOn([1, 2, 3, 4, 5], false)).toBe("Those hours were added on Monday, Tuesday, Wednesday, Thursday and Friday.");
     expect(hoursAddedOn([1, 3, 5], true)).toBe("Those hours were added on Monday, Wednesday and Friday, for your members only.");
     expect(hoursOverlap(3)).toBe("Those hours overlap hours you already have on Wednesday. Nothing was saved.");
+    expect(hoursTooMany(3)).toBe("That is a lot of separate hours for Wednesday. Remove some first. Nothing was saved.");
     // The website's form: a tick for each day, all sent under one name, read as a list.
     expect(page).toContain('<input name="weekday" type="checkbox" value={i + 1}');
     expect(readFileSync("src/app/host/calendar/actions.ts", "utf8")).toContain('formData.getAll("weekday")');

@@ -10623,6 +10623,18 @@ Monday (free) and Tuesday (overlaps), 9:30 PM to 10:30 PM; the refusal names Tue
 Monday is not saved. Rerun after: the apps' typecheck, lint, tests and `npx expo export`, and
 `scripts/app-calendar-check.ts`.
 
+**Review in CodeRabbit's place: taken 3, not taken 0** (CodeRabbit was rate-limited on pull
+request 202; a fresh Fable review stood in and found nothing that blocks). *1. A space was lost
+by accident in `calendar-words.ts` (`zoneWords =(`).* Taken. *2. The refusal for a day that
+already has six separate stretches named no day and did not say that nothing was saved.*
+Taken, for the reason the overlap sentence names its day: "That is a lot of separate hours for
+Wednesday. Remove some first. Nothing was saved." *3. In the app, the ticks also ignored a
+paused host, with nothing to show that they are off.* Taken: they stand still only while a
+step is on its way, which was Astra's reason; for a paused host they tick as "Members only"
+did before, and the button stays off. Rerun after: lint, typecheck and all unit tests of the
+website, the apps' typecheck, lint, tests and `npx expo export`, and
+`scripts/app-calendar-check.ts`.
+
 **What cannot be tested automatically.** How the seven ticks look in the apps, on the iPhone
 simulator and the Android test phone: five days added in one go, and the form standing above
 the list.

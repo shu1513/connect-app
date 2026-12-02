@@ -100,8 +100,10 @@ export function hoursAddedOn(weekdays: readonly number[], membersOnly: boolean):
 }
 /** Hours that overlap hours she already has. The day is named: with several days ticked, she must know which one. */
 export const hoursOverlap = (weekday: number) => `Those hours overlap hours you already have on ${DAYS[weekday - 1]}. Nothing was saved.`;
+/** A day that already has six separate stretches. Named for the same reason. */
+export const hoursTooMany = (weekday: number) => `That is a lot of separate hours for ${DAYS[weekday - 1]}. Remove some first. Nothing was saved.`;
 
-export const zoneWords =(timeZone: string) => `Times are in your calendar's time zone (${timeZone.replace(/_/g, " ")}). They stay the same for you when the clocks change.`;
+export const zoneWords = (timeZone: string) => `Times are in your calendar's time zone (${timeZone.replace(/_/g, " ")}). They stay the same for you when the clocks change.`;
 export const hoursLine = (hours: { weekday: number; startMinute: number; endMinute: number }) => `${DAYS[hours.weekday - 1]}, ${clockWords(hours.startMinute)} to ${clockWords(hours.endMinute)}`;
 export const noticeChoice = (hours: number) => `${hours / 24} ${hours === 24 ? "day" : "days"}`;
 export const horizonChoice = (weeks: number) => `${weeks} weeks`;
