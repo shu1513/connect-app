@@ -16,11 +16,11 @@
  *   - The database itself refuses a longer call that would overlap anything
  *     else either person is taken for.
  */
-import { and, asc, desc, eq, gte, inArray, isNotNull, isNull, lte, ne, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gte, inArray, isNotNull, lte, ne, or, sql } from "drizzle-orm";
 import { whyNoNewPayment } from "@/lib/disputes/paying";
 import { db, schema } from "@/db";
 import type { Call, CallExtension, Payment } from "@/db/schema";
-import { endRequestsInTheWay, lockCalendars } from "@/lib/booking/bookings";
+import { endRequestsInTheWay, keptOpenAt, lockCalendars } from "@/lib/booking/bookings";
 import { membershipForMoreTime, returnEndedRequestMoney } from "@/lib/membership/calls";
 import { cardInUse } from "@/lib/membership/cards";
 import { lockMonthsOfCall } from "@/lib/membership/locks";
@@ -91,7 +91,7 @@ async function whyNot(reader: Reader, call: Call, now: Date): Promise<string | n
  * any call of hers: the minutes end where a kept time begins (plans/56,
  * decision 5). Zero for a call that has no booking behind it.
  */
-async function minutesFitting(reader: Reader, call: Call): Promise<number> {
+async function minutesFitting(reader: Reader, call: Call, now: Date): Promise<number> {
   const [booking] = await reader.select({ id: schema.bookings.id, breakMinutes: schema.bookings.breakMinutes }).from(schema.bookings).where(eq(schema.bookings.callId, call.id));
   if (!booking) return 0;
   // Nobody is ever taken twice at once, so anything else that starts at or after this call's start comes after it.
@@ -104,12 +104,13 @@ async function minutesFitting(reader: Reader, call: Call): Promise<number> {
       .limit(1);
     return next?.startsAt ?? null;
   };
-  // The host's next kept time that has not ended. (The list of taken times knows nothing of kept times. A kept time
-  // never overlaps a call of hers, so one that starts at or after this call's start comes after it too.)
+  // The host's next kept time that is still open (the one question for that, `keptOpenAt`: an expired proposal holds
+  // nothing). (The list of taken times knows nothing of kept times. A kept time never overlaps a call of hers, so
+  // one that starts at or after this call's start comes after it too.)
   const [kept] = await reader
     .select({ startsAt: schema.keptTimes.startsAt })
     .from(schema.keptTimes)
-    .where(and(eq(schema.keptTimes.hostId, call.hostId), isNull(schema.keptTimes.endedAt), gte(schema.keptTimes.startsAt, call.startsAt)))
+    .where(and(eq(schema.keptTimes.hostId, call.hostId), keptOpenAt(now), gte(schema.keptTimes.startsAt, call.startsAt)))
     .orderBy(asc(schema.keptTimes.startsAt))
     .limit(1);
   const hostNext = await nextFor(call.hostId);
@@ -130,7 +131,7 @@ export type AddTimeChoices = {
 
 /** The customer's choices right now: how many minutes fit, the call's price, and for a member's call how each choice would be paid. */
 export async function addTimeChoices(call: Call, now: Date = new Date()): Promise<AddTimeChoices> {
-  const choices = { fits: await minutesFitting(db, call), pricePer15Cents: call.pricePer15Cents };
+  const choices = { fits: await minutesFitting(db, call, now), pricePer15Cents: call.pricePer15Cents };
   const member = await membershipForMoreTime(db, call, now);
   return member ? { ...choices, membershipCovers: member.coversMinutes } : choices;
 }
@@ -336,7 +337,7 @@ export async function askForMoreTime(
       if (earlier.some((e) => e.status === "open")) throw new ExtendError("You have already asked. Wait for the host's answer.");
       if (earlier.length >= MAX_REQUESTS_PER_CALL) throw new ExtendError("You have asked for more time as often as one call allows.");
 
-      const wrong = minutesProblem(input.minutes, await minutesFitting(tx, call));
+      const wrong = minutesProblem(input.minutes, await minutesFitting(tx, call, now));
       if (wrong) throw new ExtendError(wrong);
 
       const newEndsAt = new Date(call.endsAt.getTime() + input.minutes * 60_000);

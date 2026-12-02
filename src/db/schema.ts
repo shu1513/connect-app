@@ -799,6 +799,12 @@ export const keptTimes = pgTable(
     endedAt: timestamp("ended_at", { withTimezone: true }),
     /** How it ended: "booked" or "removed". */
     endedHow: text("ended_how"),
+    /**
+     * Only for a time a host proposed in place of a waiting request (plans/69-home-page-in-order.md, decision 4): the
+     * moment from which it is no longer open. A kept time with an expiry is a proposal; an ordinary one has none.
+     * Nothing ends here when it passes: the row is simply no longer open, as one whose start has passed.
+     */
+    expiresAt: timestamp("expires_at", { withTimezone: true }),
   },
   (t) => [index("kept_times_host_idx").on(t.hostId), index("kept_times_customer_idx").on(t.customerId)],
 );

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { isUuid, newRequestKey, REQUEST_KEY_LIFE_MS, requestKeyLives, requestKeyMadeAt, AFTER_CALL_MINUTES, BREAK_CHOICES_MINUTES, takenUntil, answerDeadline, canMoveBooking, cardReminderDue, DEFAULT_LENGTHS, earliestStartFor, firstLength, latestRequestAt, LENGTH_CHOICES_MINUTES, lengthRange, lengthWords, payCutoff, readLengths } from "./rules";
-import { KEPT, keptBookableUntil, keptLeadHours, keptStartBookable, touches } from "./rules";
+import { KEPT, keptBookableUntil, keptLeadHours, keptStartBookable, proposalExpiresAt, PROPOSAL_HOURS, touches } from "./rules";
 
 const S = new Date("2026-11-10T20:00:00Z");
 const hoursBefore = (date: Date, hours: number) => new Date(date.getTime() - hours * 3_600_000);
@@ -272,5 +272,24 @@ describe("a time a host keeps for one person (plans/56)", () => {
     expect(touches(taken, after(9), after(10, 1))).toBe(true);
     expect(touches(taken, after(11), after(12))).toBe(false);
     expect(touches(taken, after(9), after(10))).toBe(false);
+  });
+});
+
+describe("a proposed time expires (plans/69, choice R)", () => {
+  const now = new Date("2026-12-01T12:00:00Z");
+  const after = (hours: number) => new Date(now.getTime() + hours * 3_600_000);
+
+  it("24 hours after she proposes it, when its start is far enough away", () => {
+    expect(PROPOSAL_HOURS).toBe(24);
+    expect(proposalExpiresAt({ paid: false, freeCancelMinutes: 0, now, startsAt: after(72) })).toEqual(after(24));
+    expect(proposalExpiresAt({ paid: true, freeCancelMinutes: 0, now, startsAt: after(72) })).toEqual(after(24));
+  });
+
+  it("or at the last moment it can still be booked by the clock, when that comes first", () => {
+    // Free: bookable until 2 hours before the start. Paid, with no free cancelling: until 32 hours before it.
+    expect(proposalExpiresAt({ paid: false, freeCancelMinutes: 0, now, startsAt: after(10) })).toEqual(after(8));
+    expect(proposalExpiresAt({ paid: true, freeCancelMinutes: 0, now, startsAt: after(40) })).toEqual(after(8));
+    const paid = { paid: true, freeCancelMinutes: 0, now, startsAt: after(40) };
+    expect(proposalExpiresAt(paid)).toEqual(keptBookableUntil(paid));
   });
 });

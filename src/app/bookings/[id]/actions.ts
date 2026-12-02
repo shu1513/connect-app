@@ -1,7 +1,11 @@
 "use server";
 
+import { eq } from "drizzle-orm";
 import { redirect } from "next/navigation";
+import { db, schema } from "@/db";
 import { accept, BookingError, decline, takeBack } from "@/lib/booking/bookings";
+import { CalendarError, momentIn } from "@/lib/booking/calendar";
+import { proposeTime } from "@/lib/booking/kept-times";
 import { REQUEST_WORDS } from "@/lib/booking/request-words";
 import { WAITING_WORDS } from "@/lib/booking/waiting-words";
 import { continueMemberBooking } from "@/lib/membership/member-steps";
@@ -11,7 +15,7 @@ import { requireUser } from "@/lib/session";
 import { backTo } from "./back-to";
 
 function problem(error: unknown): string {
-  if (error instanceof BookingError) return error.message;
+  if (error instanceof BookingError || error instanceof CalendarError) return error.message;
   console.error("[bookings] action failed", error);
   return "Something went wrong. Nothing was changed. Please try again.";
 }
@@ -54,6 +58,24 @@ export async function declineAction(formData: FormData) {
   try {
     await decline({ bookingId: id, hostId: user.id, now: new Date() });
     notice = WAITING_WORDS.declined;
+  } catch (error) {
+    notice = problem(error);
+  }
+  redirect(withNotice(origin(formData, id), notice));
+}
+
+/**
+ * The host proposes another time to the person who sent this request (plans/69-home-page-in-order.md, decision 4).
+ * The typed day and time are read in her calendar's time zone, as for a time she keeps on her calendar page.
+ */
+export async function proposeAction(formData: FormData) {
+  const user = await requireUser();
+  const id = String(formData.get("id") ?? "");
+  let notice: string;
+  try {
+    const [calendar] = await db.select({ timeZone: schema.hostCalendars.timeZone }).from(schema.hostCalendars).where(eq(schema.hostCalendars.userId, user.id));
+    await proposeTime({ bookingId: id, hostId: user.id, startsAt: calendar ? momentIn(calendar.timeZone, String(formData.get("start") ?? "")) : null, now: new Date() });
+    notice = WAITING_WORDS.proposed;
   } catch (error) {
     notice = problem(error);
   }

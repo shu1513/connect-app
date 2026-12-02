@@ -4,7 +4,7 @@
  * to the person, and the box on her page. The booking page's own sentences for a kept time are
  * with the rest of that page's, in book-words.ts.
  */
-import { KEPT, lengthWords } from "./rules";
+import { KEPT, lengthWords, PROPOSAL_HOURS } from "./rules";
 
 export const KEPT_WORDS = {
   // --- The host's calendar page
@@ -46,6 +46,21 @@ export const KEPT_WORDS = {
     `${hostName} has kept a time for a call with you: ${when}, for ${lengthWords(minutes)}.\n\nNobody else can ask ${hostName} for this time. When you book it, the call is fixed at once, without waiting for an answer, at ${hostName}'s usual price. Open the link to see the details and book it.`,
   removedSubject: (hostName: string) => `${hostName} is no longer keeping a time for you`,
   removedText: (hostName: string, when: string, minutes: number) => `${hostName} is no longer keeping ${when} (${lengthWords(minutes)}) for you. Nothing was booked.`,
+
+  // --- "Propose another time" on a waiting request (plans/69-home-page-in-order.md, decision 4): a kept time that
+  // expires, made from the request, which ends in the same step. Why one cannot be proposed, and the one message.
+  proposeNotWaiting: "This request is no longer waiting for an answer. Nothing was proposed, and no time is kept.",
+  proposeNotNow: "A request for a call right now cannot be given another time. Answer it on your Available now page.",
+  proposeSameStart: "That is the time they asked for. Accept the request.",
+  proposeNotActive: "Your host profile is not active, so you cannot propose a time.",
+  proposeNoLonger: "A time can no longer be proposed for this request.",
+  proposeLengthGone: (minutes: number) => `You no longer offer calls of ${lengthWords(minutes)}, so a time cannot be proposed for this request.`,
+  /** `oldWhen`, `when` and `until` are in the person's own time zone. */
+  proposedSubject: (hostName: string) => `${hostName} has proposed another time`,
+  proposedText: (hostName: string, oldWhen: string, when: string, minutes: number, until: string) =>
+    `${hostName} cannot do ${oldWhen}, and has kept another time for you instead: ${when}, for ${lengthWords(minutes)}. It is kept for you until ${until}.\n\nYour request for ${oldWhen} has ended. Nothing was held or charged for it, and any card details saved for it are removed. When you book the new time, the call is fixed at once, without waiting for an answer, at ${hostName}'s usual price. Open the link to see the details and book it. If the new time does not suit you, you can ask ${hostName} for a different one.`,
+  /** Said to the host in the small form, before she proposes. */
+  proposeHint: `Their request for this time ends at once, and they are told. The time you choose is kept for them for up to ${PROPOSAL_HOURS} hours: if they book it, the call is fixed without another step from you.`,
 
   // --- The box on the host's page, for the person
   boxTitle: (hostName: string) => `${hostName} has kept a time for you`,

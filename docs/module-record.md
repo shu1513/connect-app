@@ -9329,6 +9329,138 @@ one point.** It found the first round's fixes to match the plan, and no new faul
 `dated-notes-check` 56 of 56, twice in a row, from a throwaway copy that accepts the private
 database's name. No file of the app was changed, so no other script was run again.
 
+## Propose another time (plan 69, part 4, 1 December 2026)
+
+**What it is.** The founder's decision 4 of `plans/69-home-page-in-order.md`: when people ask a
+host for a time, she can propose a different time to any of them. Her proposal is "a time for one
+person" (plan 56) that expires. The person's request for the old time ends at once (the founder:
+"Yes, end it"), and when they book the proposed time the call is fixed with no further step by
+her. The website only; the phone apps follow in part 6. A customer's phone already gets a
+proposal as a kept time, with no change to the app.
+
+**The database.** `kept_times` gets `expires_at` (migration `0087_kept_time_expiry`). A kept
+time with an expiry is a proposal; an ordinary one has none. It does not point back to the
+request it replaced (Astra's second check, point 1: such a link would stop an account's wipe).
+
+**The one question** (`keptOpenAt` in `src/lib/booking/bookings.ts`, choice R): "is this kept
+time still open now": not booked, not removed, its start still to come, and, for a proposal, not
+expired. It is one condition on the row, and the five places that each asked by themselves now
+ask it: her taken times and her list (`openKeptTimesOf`, and so `takenAsHost`), booking it
+(`keptTimeToBook`), the card step's page (`keptTimeOver`), removing it (`removeKeptTime`), and
+more time for a call under way (`minutesFitting` in `src/lib/extend/extend.ts`, which is now
+handed the clock). An expired proposal is simply no longer open: nothing ends it, no message is
+sent, no helper job was added.
+
+**Proposing** (`proposeTime` in `src/lib/booking/kept-times.ts`, choices O to S):
+
+- It starts from one waiting request of hers and takes the person and the length from it, never
+  from a form. So it works for someone she has never talked to, who still cannot be given an
+  ordinary kept time (`peopleToKeepFor` is unchanged).
+- Refused: a request that is not waiting any more (answered, taken back, or past its time to
+  answer), a request for a call right now, the very start that was asked for ("That is the time
+  they asked for. Accept the request."), a host whose account is paused or closed, two people who
+  may no longer act with each other, a length she no longer offers, and everything an ordinary
+  kept time is refused for (too soon to be booked, more than 90 days ahead, touching a call of
+  hers, her break or another kept time, 10 open for a host, 2 for one person). After a refusal
+  nothing is kept and the request still waits.
+- In one step, under both calendars' locks: the request ends through the code that ends every
+  waiting request (`endWaiting`, by way of `endForProposal`), as "passed over" with the reason
+  "the host proposed another time". So the customer's time at the old slot is free, and the card
+  saved for it is removed by the usual clean-up. The usual "another request was accepted" email
+  is not written for this reason. Then the kept time is made, and the customer gets the one
+  message and email: "Maria cannot do (old time), and has kept another time for you instead:
+  (new time), for 30 minutes. It is kept for you until (expiry)."
+- The shared part of keeping a time (the rules of the start, what she is taken for, the limits,
+  the row and the message) was taken out of `keepTime` into `keepInStep`, which both use.
+- It expires 24 hours after she proposes it, or at the last moment it can still be booked by the
+  clock, whichever comes first (`proposalExpiresAt` in `rules.ts`). The email and the phone
+  notice about it are not sent after that.
+- A replaced request is left out of the count of the customer's requests of the last 24 hours
+  (`checkMayAsk`), so someone who asked her three times that day can still book what she offers.
+- The old request's page says "The host proposed another time." to the customer and "You
+  proposed another time." to her (`request-words.ts`); the short words for the phone app's list
+  of requests say the same (`src/lib/home/words.ts`).
+
+**Where she does it.** `src/app/host/requests/request-list.tsx`, which draws the requests on the
+home page and on the requests page: under Accept and Decline, a folded "Propose another time"
+with a day and time (read in her calendar's time zone), on every waiting request but one for a
+call right now. Where several people asked for one time, a line says: "Accepting one ends the
+others. To offer someone a different time, propose it before you accept." (choice O3). The
+action is `proposeAction` beside Accept and Decline, and comes back to the page it was sent from.
+
+**The calendar (choice H).** `gatherHome` reads her open kept times, proposals included
+(`keptTimes`), and `CallsCalendar` draws each as a dotted block, "Kept: Ben", which leads to her
+calendar page, where "Remove" is. The calendar is drawn for a kept time alone too (choice F2).
+The phone's home is handed over field by field and gets none of this until part 6.
+
+**The builder's small choices** (the founder can change any):
+
+- *The host reads "You proposed another time."* The plan gives one sentence, "The host proposed
+  another time", for both people; said to the host about herself it reads oddly, so she gets it
+  in the second person, as for "You accepted another request for that time."
+- *A request past its time to answer cannot be proposed for,* also in the moments before the
+  helper has ended it, as Accept refuses it.
+- *One field for day and time* (the browser's own), as on "A time for one person", and not two.
+- *A kept time on the calendar is in the grid only,* not in the List view or the plain list, as
+  the requests to her are. Tapping it leads to her calendar page; it has no row of its own.
+- *The words:* "Propose another time", "Propose this time", the hint under the form, "Proposed.
+  Their request for the old time has ended, and they were told about the time you are keeping for
+  them.", and the refusals in `kept-words.ts`.
+- *Not built:* a sentence on the booking page or in the box on her page that says until when a
+  proposed time is kept. The message and the email say it. Part 6 names such a sentence for the
+  apps; it can be added to both then.
+
+**For the lawyer.** Section 29 of `docs/for-the-lawyer.md` has a second paragraph: a proposed
+time is booked without a second yes, now also by someone she has not talked to before, and the
+old request ends by her proposal alone.
+
+**The check scripts.**
+
+- `scripts/kept-time-check.ts`, extended by three journeys and a few lines (it needs no running
+  app; Stripe's test area for the paid parts; it now runs the booking helper's pass once, for the
+  saved card). It proves: a time is proposed to someone she never talked to, with the request's
+  own length, and not from another host's request, an unknown id or by another host; not for a
+  call right now, not at the very start asked for, not by a paused host; that person still gets
+  no ordinary kept time; proposals that touch each other, a call or its break are refused; a
+  request taken back, declined, accepted or past its time cannot be proposed for, and nothing is
+  kept; the limits of 2 and 10 stay; the old request ended as "passed over", its page's sentence,
+  the customer's free time, the one message and email and no other; booking fixes the call with
+  no step by the host, free and paid; the saved card of the old request is removed, also at
+  Stripe; the replaced request does not count in the day's limit; with three people asking, two
+  proposals and then Accept leave three calls and nobody told "another request was accepted";
+  an account is wiped after an open proposal and after a booked one; after 24 hours the proposal
+  cannot be booked, also from the card step, the slot is open to others, it is off her list and
+  no longer shortens added time; an ordinary kept time still has no expiry.
+- `scripts/home-check.ts`: the line "propose before you accept" only where two people asked for
+  one time; the button and its form on both pages, not on a request for a call right now; a
+  proposed time is handed to her calendar (its id, the name, start and end, nothing else), to
+  nobody else's, and no longer once expired. One older check counted the word "Accept" on the
+  list and now counts the buttons.
+- `scripts/home-browser-check.ts`: the dotted block "Kept: Ben" in a wide and a phone-sized
+  window, its link, and gone once expired.
+- Unit tests: the expiry rule, the two sentences, the message.
+
+**Checked** (private database `influencer_app_p69`, the app on port 3269): type check, lint,
+unit tests (1,616). `kept-time-check` 170 of 170, with the paid bookings against Stripe's test
+area; with the expiry, the day's-limit rule and the missing email taken out for one run, 4 of
+its checks failed, as they should. `home-check` 180, `home-browser-check` 15,
+`member-calls-check` 327. From throwaway copies that accept the private database's name:
+`app-booking-check` 206, `app-requests-check` 80, `app-calendar-check` 71, `app-notices-check`
+91, `app-home-check` 94. The phone app (one file its bundler reads, `src/lib/home/calendar.ts`,
+got a new type): its type check, lint, tests (347) and `npx expo export` for iPhone and Android.
+A look at four pictures of the home page, wide and phone-sized: the requests with the form open,
+and the calendar with the kept block.
+
+**Not run here.** `booking-check`, `now-check`, `extend-check` and `verified-check` need the
+seeded test host with Stripe payouts (`host@test.local`), which the private database does not
+have; each stops at "Set up payouts for host@test.local". They are run on the shared test
+database. Proposing a time by hand in a browser was not done; the form's fields and its way back
+are checked from the page, and the step behind it by the script.
+
+**Left for the founder.** Nothing to press. The migration `0087_kept_time_expiry` has to be
+applied to the shared test database and to the live one with the next release; this build
+applied it to the private database only.
+
 ## Open times as a month calendar on the website (plan 70, part 1, 1 December 2026)
 
 A host's page now shows her open times as a month calendar with the chosen day's times beside it (under it on a phone), in place of the day-by-day list and "Show more days", for ordinary and member times alike: the rules are in `src/lib/home/month.ts` (18 tests; the phone apps will read the same file in part 3), the drawing in `src/components/slot-picker.tsx`, the look in `src/components/warm-ui.css`; nothing in the database and no rule about which times are open changed (`plans/70-open-times-calendar.md`).

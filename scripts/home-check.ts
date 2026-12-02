@@ -588,7 +588,9 @@ async function main() {
       const fromRegular = await waitingRequest(bri.id, regular.id, 4 * 24 * 60, `A request from the regular ${RUN}`);
       const withRequests = await page("/", bri.jar);
       const list = withRequests.html.slice(withRequests.html.indexOf('data-request-list="home"'));
-      check("the requests are on the home page, each with Accept and Decline that come back to it", [...sameTime, fromRegular].every((b) => list.includes(`data-request="${b.id}"`)) && count(list, 'name="from" value="home"') === 6 && count(words(list), "Accept") === 3 && count(words(list), "Decline") === 3, `${count(list, 'name="from" value="home"')} return fields`);
+      check("the requests are on the home page, each with Accept and Decline that come back to it", [...sameTime, fromRegular].every((b) => list.includes(`data-request="${b.id}"`)) && count(list, 'name="from" value="home"') === 6 && count(list, ">Accept</button>") === 3 && count(list, ">Decline</button>") === 3, `${count(list, 'name="from" value="home"')} return fields`);
+      // (plans/69, choice O3: Accept ends the other requests for a time at once, so she proposes first and accepts last.)
+      check("where two people asked for one time, and only there, a line says to propose another time before accepting", count(list, "data-propose-first") === 1 && words(list).includes("To offer someone a different time, propose it before you accept."));
       check("people who asked for the same time sit together", words(list).includes("2 people asked for this time. Choose one."));
       check("with the customer's words, and her note folded", words(list).includes(`Request words 0 ${RUN}`) && list.slice(list.indexOf(`data-request="${fromRegular.id}"`)).includes('data-host-note="folded"'));
       const more = await Promise.all([5, 6, 7, 8, 9].map((days, i) => waitingRequest(bri.id, asking[0].id, days * 24 * 60 + i, `More ${i} ${RUN}`)));
@@ -721,7 +723,7 @@ async function main() {
        * can be looked at field by field. Null when the page hands the calendar nothing. (In that
        * data, words that begin with a dollar sign are written with two: "$$39.04" is "$39.04".)
        */
-      type Handed = { calls: Array<Record<string, unknown> & { id: string }>; asks: Array<Record<string, unknown>>; own: Array<Record<string, unknown>> };
+      type Handed = { calls: Array<Record<string, unknown> & { id: string }>; asks: Array<Record<string, unknown>>; own: Array<Record<string, unknown>>; kept: Array<Record<string, unknown>> };
       const handedTo = (raw: string): Handed | null => {
         const data = [...raw.matchAll(/self\.__next_f\.push\(\[1,("(?:[^"\\]|\\.)*")\]\)/g)].map((piece) => JSON.parse(piece[1]) as string).join("");
         const from = data.indexOf('{"calls":[');
@@ -759,6 +761,34 @@ async function main() {
       const firstTimers = await page("/", firstTimer.jar);
       const firstHanded = handedTo(firstTimers.text);
       check("a host with a request and no call yet has the calendar, with that time on it and no call", firstTimers.html.includes("data-calendar") && firstHanded?.calls.length === 0 && firstHanded.asks.length === 1 && isAsk(firstHanded.asks[0], 15, 1), JSON.stringify(firstHanded ?? "nothing handed over"));
+
+      // A time she keeps for one person, a proposed one included, is on her calendar (plans/69, part 4, choice H); and
+      // "Propose another time" is on a waiting request (choice O). (She is given a calendar of her own: the form needs its time zone.)
+      {
+        await db.insert(schema.hostCalendars).values({ userId: firstTimer.id, timeZone: "America/New_York", lengths: "15,30" }).onConflictDoNothing();
+        const keptAt = new Date(askedAt.getTime() + 2 * 60 * MINUTE);
+        const [keptTime] = await db.insert(schema.keptTimes).values({ hostId: firstTimer.id, customerId: guest.id, startsAt: keptAt, lengthMinutes: 30, expiresAt: new Date(Date.now() + DAY) }).returning();
+        const [rightNow] = await db.insert(schema.bookings).values({ hostId: firstTimer.id, customerId: guest.id, source: "now", startsAt: new Date(Date.now() + 5 * MINUTE), endsAt: new Date(Date.now() + 20 * MINUTE), lengthMinutes: 15, breakMinutes: 5, pricePer15Cents: 0, totalCents: 0, freeCancelMinutes: 0, stage: "waiting", requestKey: randomUUID(), requestedAt: now, respondBy: new Date(Date.now() + DAY) }).returning();
+        try {
+          const [booked] = await db.select({ id: schema.bookings.id }).from(schema.bookings).where(and(eq(schema.bookings.hostId, firstTimer.id), eq(schema.bookings.startsAt, askedAt)));
+          const keepers = await page("/", firstTimer.jar);
+          const kept = handedTo(keepers.text)?.kept ?? [];
+          check("a time she proposed is handed to her calendar: its id, the person's name, its start and end, and nothing else", kept.length === 1 && Object.keys(kept[0]).sort().join() === "endsAt,id,name,startsAt" && kept[0].id === keptTime.id && kept[0].name === guest.name && kept[0].startsAt === keptAt.toISOString() && kept[0].endsAt === new Date(keptAt.getTime() + 30 * MINUTE).toISOString(), JSON.stringify(kept));
+          const theirs = await page("/", guest.jar);
+          check("the person it is kept for is handed no kept time on their own calendar", handedTo(theirs.text)?.kept.length === 0 && !theirs.text.includes(keptTime.id));
+          for (const [path, from] of [["/", "home"], ["/host/requests", "requests"]] as const) {
+            const html = (await page(path, firstTimer.jar)).html;
+            const form = html.slice(html.indexOf(`data-propose="${booked.id}"`), html.indexOf("</details>", html.indexOf(`data-propose="${booked.id}"`)));
+            check(`"Propose another time" is on a waiting request (${path}), with a day and time in her calendar's time zone and the way back to this page; not on a request for a call right now`, html.includes(`data-request="${rightNow.id}"`) && !html.includes(`data-propose="${rightNow.id}"`) && html.includes(`data-propose="${booked.id}"`) && words(form).includes("Propose another time") && words(form).includes("Start (America/New York)") && form.includes('type="datetime-local"') && form.includes(`name="id" value="${booked.id}"`) && form.includes(`name="from" value="${from}"`), words(form).slice(0, 200));
+          }
+          await db.update(schema.keptTimes).set({ expiresAt: new Date(Date.now() - MINUTE) }).where(eq(schema.keptTimes.id, keptTime.id));
+          check("once it has expired it is no longer on her calendar", handedTo((await page("/", firstTimer.jar)).text)?.kept.length === 0);
+        } finally {
+          await db.delete(schema.bookings).where(eq(schema.bookings.id, rightNow.id));
+          await db.delete(schema.keptTimes).where(eq(schema.keptTimes.id, keptTime.id));
+          await db.delete(schema.hostCalendars).where(eq(schema.hostCalendars.userId, firstTimer.id));
+        }
+      }
 
       const his = await page("/", guest.jar);
       const hisHanded = handedTo(his.text);

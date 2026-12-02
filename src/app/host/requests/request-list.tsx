@@ -1,11 +1,14 @@
+import { eq } from "drizzle-orm";
 import { AboutCustomer } from "@/components/about-customer";
 import { HostPhoto } from "@/components/host-photo";
 import { LocalTime } from "@/components/local-time";
 import { Rating } from "@/components/rating";
+import { db, schema } from "@/db";
+import { KEPT_WORDS } from "@/lib/booking/kept-words";
 import { aboutWaiting, byTime, type Waiting } from "@/lib/booking/waiting-list";
 import { WAITING_WORDS } from "@/lib/booking/waiting-words";
 import { formatMoney } from "@/lib/payments/access";
-import { acceptAction, declineAction } from "../../bookings/[id]/actions";
+import { acceptAction, declineAction, proposeAction } from "../../bookings/[id]/actions";
 
 /** How many different times a list of requests asks for: what `times` below counts. */
 export { timesAskedFor } from "@/lib/booking/waiting-list";
@@ -27,6 +30,11 @@ export { timesAskedFor } from "@/lib/booking/waiting-list";
  * price, and nothing else about the customer. The name stays, as it does for a call across a
  * block: the host has to know whose request she is declining.
  *
+ * "Propose another time" (plans/69-home-page-in-order.md, decision 4) is on every waiting request but one for a call
+ * right now: a small folded form with a day and time, read in her calendar's time zone. Proposing ends that
+ * person's request and keeps the new time for them. Where several people asked for one time, a line says to propose
+ * first and accept last, because Accept ends the other requests at once.
+ *
  * `from` names the page the buttons are on, so the answer comes back to it. `times` shows only the
  * first few times asked for; a time several people asked for counts as one.
  */
@@ -36,6 +44,8 @@ export async function RequestList({ hostId, waiting, from, times }: { hostId: st
   if (drawn.length === 0) return null;
   // What may be shown about each customer: nothing but the name for a closed account or across a block.
   const about = await aboutWaiting(hostId, drawn, new Date());
+  // The time zone her proposed day and time are read in: her calendar's.
+  const [calendar] = await db.select({ timeZone: schema.hostCalendars.timeZone }).from(schema.hostCalendars).where(eq(schema.hostCalendars.userId, hostId));
 
   return (
     <ul className="space-y-6" data-request-list={from}>
@@ -45,6 +55,11 @@ export async function RequestList({ hostId, waiting, from, times }: { hostId: st
             <LocalTime iso={start} />
             {rows.length > 1 && <span className="ml-2 text-sm font-normal opacity-70">{WAITING_WORDS.many(rows.length)}</span>}
           </p>
+          {rows.length > 1 && (
+            <p className="mt-1 text-sm opacity-70" data-propose-first>
+              {WAITING_WORDS.proposeFirst}
+            </p>
+          )}
           <ul className="mt-3 space-y-4">
             {rows.map(({ booking, customerName }) => {
               const them = about.get(booking.id)!;
@@ -86,6 +101,23 @@ export async function RequestList({ hostId, waiting, from, times }: { hostId: st
                     </button>
                   </form>
                 </div>
+                {calendar && booking.source !== "now" && (
+                  <details className="mt-2" data-propose={booking.id}>
+                    <summary className="inline-flex min-h-11 cursor-pointer items-center underline underline-offset-2">{WAITING_WORDS.propose}</summary>
+                    <form action={proposeAction} className="mt-1 flex flex-wrap items-end gap-2">
+                      <input type="hidden" name="id" value={booking.id} />
+                      <input type="hidden" name="from" value={from} />
+                      <label>
+                        {KEPT_WORDS.start(calendar.timeZone)}
+                        <input name="start" type="datetime-local" required className="block rounded border border-neutral-400 bg-transparent px-2 py-1.5" />
+                      </label>
+                      <button type="submit" className="min-h-11 rounded border border-neutral-500 px-4 py-1.5">
+                        {WAITING_WORDS.proposeSend}
+                      </button>
+                    </form>
+                    <p className="mt-1 opacity-70">{KEPT_WORDS.proposeHint}</p>
+                  </details>
+                )}
               </li>
               );
             })}

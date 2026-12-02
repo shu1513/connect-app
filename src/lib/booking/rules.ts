@@ -37,10 +37,15 @@ export const BREAK_CHOICES_MINUTES = [AFTER_CALL_MINUTES, 5, 10, 15, 30] as cons
  * Why a waiting request ended as "passed over": the host took another request for that time, or
  * a call the host booked for herself (as a customer) took it. The customer is told the first as
  * it is, and of the second only that the host is no longer free.
+ *
+ * `proposed` (plans/69-home-page-in-order.md, decision 4): the host proposed another time to this
+ * person, which ended their request for the old one. Not a decline: nothing counts against the
+ * customer, and such a request is left out of the count of their requests of the last 24 hours.
  */
 export const PASSED_OVER = {
   anotherRequest: "the host accepted another request",
   ownCall: "the host is no longer free at that time",
+  proposed: "the host proposed another time",
 } as const;
 
 export const LIMITS = {
@@ -240,6 +245,16 @@ export function keptStartBookable(input: Terms & { now: Date }): boolean {
  */
 export function keptBookableUntil(input: Terms): Date {
   return new Date(input.startsAt.getTime() - keptLeadHours(input) * HOUR);
+}
+
+/**
+ * A time a host proposes in place of a waiting request (plans/69-home-page-in-order.md, choice R) is a kept time that
+ * expires: so many hours after she proposes it, or at the last moment it can still be booked by the clock, whichever
+ * comes first. So it never blocks her slot for longer than that.
+ */
+export const PROPOSAL_HOURS = 24;
+export function proposalExpiresAt(input: Terms & { now: Date }): Date {
+  return new Date(Math.min(input.now.getTime() + PROPOSAL_HOURS * HOUR, keptBookableUntil(input).getTime()));
 }
 
 /** How many hours ahead that rule asks for, in round numbers, for the sentence that tells a host her start is too soon. */

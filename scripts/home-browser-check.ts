@@ -120,6 +120,8 @@ async function main() {
     const later = await call(sam, 100, `Later words ${RUN}`);
     const ownSoon = await ownRequest(150);
     const ownFar = await ownRequest(20 * 24 * 60);
+    // A time Maria proposed to Ben in place of a request (plans/69, part 4): a kept time that expires.
+    const [keptTime] = await db.insert(schema.keptTimes).values({ hostId: maria.id, customerId: ben, startsAt: at(240), lengthMinutes: 30, expiresAt: at(24 * 60) }).returning();
 
     // The hidden Chrome, steered over its debugging port.
     let target: { webSocketDebuggerUrl: string } | null = null;
@@ -227,10 +229,22 @@ async function main() {
     await open(1280, weekOf(later));
     await tap(`[data-calendar-call="${later.id}"]`);
     check("no card; the next call's row, tapped, has its customer's words", (await count("[data-next-call]")) === 0 && (await count(`[data-calendar-chosen] ${details(later.id)}`)) === 1 && plain(await htmlOf("[data-calendar-chosen]")).includes(`Later words ${RUN}`));
+
+    // ----------------------------------------------------------------------
+    console.log("\n5. A time she is keeping for one person is on her calendar (plans/69, choice H)");
+    const keptBlock = `[data-calendar-kept="${keptTime.id}"]`;
+    await open(1280, weekOf(keptTime));
+    check('a dotted block that says "Kept: Ben" and leads to her calendar page, where she can remove it', plain(await htmlOf(keptBlock)) === "Kept: Ben" && (await inPage<string>(`getComputedStyle(document.querySelector('${keptBlock}')).borderTopStyle`)) === "dotted" && (await inPage<string>(`document.querySelector('${keptBlock}').getAttribute('href')`)) === "/host/calendar", plain(await htmlOf(keptBlock)));
+    await open(390, weekOf(keptTime));
+    check("phone-sized: the block is there too, and nothing is wider than the screen", (await count(keptBlock)) >= 1 && (await inPage<boolean>("document.documentElement.scrollWidth <= window.innerWidth + 1")));
+    await db.update(schema.keptTimes).set({ expiresAt: new Date(Date.now() - MINUTE) }).where(eq(schema.keptTimes.id, keptTime.id));
+    await open(1280, weekOf(keptTime));
+    check("once it has expired the block is gone", (await count(keptBlock)) === 0 && (await count("[data-calendar-columns]")) === 1);
     socket.close();
   } finally {
     chrome.kill();
     const ids = made.length ? made : ["-"];
+    await db.delete(schema.keptTimes).where(inArray(schema.keptTimes.hostId, ids));
     await db.delete(schema.bookings).where(or(inArray(schema.bookings.hostId, ids), inArray(schema.bookings.customerId, ids)));
     if (callIds.length) await db.delete(schema.calls).where(inArray(schema.calls.id, callIds));
     await db.delete(schema.hostProfiles).where(inArray(schema.hostProfiles.userId, ids));

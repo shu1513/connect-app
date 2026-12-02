@@ -8,8 +8,8 @@
  * It only reads. It never opens a room, and it never makes suggestions (that is a separate step,
  * asked for after the page is up).
  *
- * A host's dated notes (`datedNotes`, plans/69 part 3) are for the website's calendar; the phone app is handed none
- * until its own part (part 6).
+ * A host's dated notes (`datedNotes`, plans/69 part 3) and her open kept times (`keptTimes`, part 4) are for the
+ * website's calendar; the phone app is handed neither until its own part (part 6).
  *
  * The calls to rate (`toRate`) and the whole list of the person's requests (`requests`) are still gathered for the
  * phone app's home, which reads them until its own part (plans/69, part 5); the website no longer draws them.
@@ -23,9 +23,9 @@ import { and, asc, eq, gt, inArray, isNull, lt, or, sql } from "drizzle-orm";
 import type { ListedCall } from "@/components/call-row";
 import { db, schema } from "@/db";
 import { requestsOfCustomer, waitingForHost } from "@/lib/booking/bookings";
-import { keptTimeOver } from "@/lib/booking/kept-times";
+import { keptTimeOver, keptTimesOfHost } from "@/lib/booking/kept-times";
 import { diaryNews, followedHosts } from "@/lib/follows/follows";
-import { asksByTime, CALENDAR, type OwnAsk, parseDay, viewRange } from "@/lib/home/calendar";
+import { asksByTime, CALENDAR, type KeptBlock, type OwnAsk, parseDay, viewRange } from "@/lib/home/calendar";
 import { customerDetailsFor } from "@/lib/home/customer-details";
 import { listedCall } from "@/lib/home/list-calls";
 import { paymentsByCall } from "@/lib/home/payment-line";
@@ -112,7 +112,7 @@ export async function gatherHome(user: { id: string; name: string; paused: boole
   // A customer knows their host by the display name on the host's page, never by the host's account name.
   const myHostIds = [...new Set(every.filter((c) => c.customerId === user.id).map((c) => c.hostId))];
   const callIds = every.map((c) => c.id);
-  const [people, hostProfiles, payments, requests, toAnswer, toRate, followed, aboutOf, ownProfiles, memberTime, datedNotes] = await Promise.all([
+  const [people, hostProfiles, payments, requests, toAnswer, toRate, followed, aboutOf, ownProfiles, memberTime, datedNotes, openKept] = await Promise.all([
     otherIds.length > 0 ? db.select({ id: schema.user.id, name: schema.user.name }).from(schema.user).where(inArray(schema.user.id, otherIds)) : [],
     myHostIds.length > 0 ? db.select({ userId: schema.hostProfiles.userId, displayName: schema.hostProfiles.displayName }).from(schema.hostProfiles).where(inArray(schema.hostProfiles.userId, myHostIds)) : [],
     callIds.length > 0 ? db.select().from(schema.payments).where(inArray(schema.payments.callId, callIds)) : [],
@@ -133,7 +133,10 @@ export async function gatherHome(user: { id: string; name: string; paused: boole
     // Her notes with a date (plans/69, decision 3) for the days the calendar was loaded for. A note's day is a plain
     // day, so the stretch is read as days: whatever the viewer's time zone, the days in view lie inside it.
     datedNotesInDays(user.id, around.from.toISOString().slice(0, 10), around.to.toISOString().slice(0, 10)),
+    // The times she is keeping for one person each that are still open, proposals included (plans/69, choice H): ten at most.
+    keptTimesOfHost(user.id, now),
   ]);
+  const keptTimes: KeptBlock[] = openKept.map((kept) => ({ id: kept.id, name: kept.name, startsAt: kept.startsAt.toISOString(), endsAt: new Date(kept.startsAt.getTime() + kept.lengthMinutes * 60_000).toISOString() }));
   // A host with nothing else on her calendar whose only note is on a day far from these still gets the calendar: its
   // arrows are her way to that note (plans/69, choice F2). Asked only then.
   const hasNotes = datedNotes.length > 0 || (!hasCalls && (await hasDatedNotes(user.id)));
@@ -203,6 +206,8 @@ export async function gatherHome(user: { id: string; name: string; paused: boole
     datedNotes,
     /** She has a dated note, in these days or on any other: the calendar is drawn for that alone. */
     hasNotes,
+    /** Her open kept times, on whatever day: for the website's calendar, which is drawn for one alone too (plans/69, choices F2 and H). */
+    keptTimes,
     memberTime,
     paymentsOf,
     requests,
