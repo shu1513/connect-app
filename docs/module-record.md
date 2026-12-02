@@ -9177,3 +9177,7 @@ once. Left as it is here, and named for the founder.
 ## Open times as a month calendar on the website (plan 70, part 1, 1 December 2026)
 
 A host's page now shows her open times as a month calendar with the chosen day's times beside it (under it on a phone), in place of the day-by-day list and "Show more days", for ordinary and member times alike: the rules are in `src/lib/home/month.ts` (18 tests; the phone apps will read the same file in part 3), the drawing in `src/components/slot-picker.tsx`, the look in `src/components/warm-ui.css`; nothing in the database and no rule about which times are open changed (`plans/70-open-times-calendar.md`).
+
+## "Copy your link" on the website (plan 70, part 2, 1 December 2026)
+
+A host whose page is approved and not hidden now has a "Copy your link" button on the Hosting settings page (beside her address, now written out in full) and on the home page beside "Your page: /h/…": the button is `src/components/copy-link.tsx` ("Copied" for two seconds; the full address shown beside it when the browser refuses to copy), and the address comes from one rule, `hostPageAddress` in `src/lib/profiles/host-page.ts` (the public address `PUBLIC_APP_URL` first, the sign-in address only when that is not set; 2 tests), which the phone app's "Share this page" now uses too; `scripts/journey-check.ts` and `scripts/app-hosts-check.ts` expect the full public address (edited, not run here); the hidden-browser proof of the plan is still to do (`plans/70-open-times-calendar.md`).

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { SearchBox } from "@/components/search-box";
 import { SEARCH } from "@/lib/profiles/search-rules";
 import { CallsCalendar } from "@/components/calls-calendar";
+import { CopyLink } from "@/components/copy-link";
 import { Countdown } from "@/components/countdown";
 import { CustomerDetailsLines } from "@/components/customer-details";
 import { DiaryPicture } from "@/components/diary-picture";
@@ -20,6 +21,7 @@ import { HOME } from "@/lib/home/rules";
 import { noCallWords } from "@/lib/home/words";
 import { timeWords } from "@/lib/membership/rules";
 import { readNotice } from "@/lib/notice";
+import { hostPageAddress } from "@/lib/profiles/host-page";
 import { firstLines } from "@/lib/projects/rules";
 import { getSignedIn, requireUser } from "@/lib/session";
 import { RequestList, timesAskedFor } from "./host/requests/request-list";
@@ -146,7 +148,9 @@ export default async function HomePage(props: PageProps<"/">) {
               Your page:{" "}
               <Link href={`/h/${ownProfile.handle}`} className={plainLink}>
                 /h/{ownProfile.handle}
-              </Link>
+              </Link>{" "}
+              {/* The line stays short; the button copies the full address (plans/70, choices L and M). */}
+              <CopyLink address={hostPageAddress(ownProfile.handle)} />
             </p>
           )}
         </nav>

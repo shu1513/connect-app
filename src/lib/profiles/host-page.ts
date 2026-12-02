@@ -28,6 +28,16 @@ import { isBlockedEitherWay } from "@/lib/safety/block-check";
 import { identityState } from "@/lib/safety/identity";
 
 /**
+ * The full address of a host's page, as it is handed out to paste elsewhere: the website's "Copy your link" and the
+ * phone app's "Share this page" (plans/70-open-times-calendar.md, choice N2). The site's public address comes first;
+ * the sign-in address stands in only when that is not set. One rule, so the two can never hand out different addresses.
+ */
+export function hostPageAddress(handle: string): string {
+  const site = (process.env.PUBLIC_APP_URL || process.env.BETTER_AUTH_URL || "http://localhost:3000").replace(/\/$/, "");
+  return `${site}/h/${handle}`;
+}
+
+/**
  * The page a handle leads to for this viewer, or null. A page that is hidden from the public still
  * opens for a member of this host, and for someone she has invited, and for nobody else: that is
  * asked of the membership's own access rules, and the public reader is not loosened.

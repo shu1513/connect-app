@@ -19,6 +19,7 @@ import { languageNames } from "@/lib/profiles/languages";
 import { PHOTO } from "@/lib/profiles/photo-rules";
 import { ACCOUNT_WORDS, CANCEL_RULE_LABEL, gettingStarted, hostBoxWords, HOSTING_WORDS, placeOf, topPriceWords } from "@/lib/profiles/hosting-words";
 import { headingChoice } from "@/lib/profiles/heading";
+import { hostPageAddress } from "@/lib/profiles/host-page";
 import { connectAddress } from "@/lib/profiles/host-page-words";
 import { ABOUT_MAX, countsForLive, NAME_MAX, NAME_MIN, sellerKindOf } from "@/lib/profiles/profiles";
 import { acceptedHostAgreementBefore, holdsHostAgreement, hostBoxAgreements, shownValue } from "@/legal/accept";
@@ -49,6 +50,7 @@ import {
   usePhoto,
   useTikTokPhoto,
 } from "./actions";
+import { CopyLink } from "@/components/copy-link";
 import { HostPhoto } from "@/components/host-photo";
 import { SitePage } from "@/components/site-page";
 import { Earnings } from "./earnings";
@@ -324,10 +326,12 @@ export default async function HostPage(props: PageProps<"/host">) {
               {profile.status === "approved" && profile.hidden && HOSTING_WORDS.approvedHidden}
               {profile.status === "approved" && !profile.hidden && (
                 <>
+                  {/* The address in full, so what she reads is exactly what the button copies (plans/70, choice M). */}
                   {HOSTING_WORDS.approvedPublic}{" "}
                   <Link href={`/h/${profile.handle}`} className="underline underline-offset-2">
-                    /h/{profile.handle}
-                  </Link>
+                    {hostPageAddress(profile.handle)}
+                  </Link>{" "}
+                  <CopyLink address={hostPageAddress(profile.handle)} />
                 </>
               )}
             </p>
