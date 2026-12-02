@@ -5,6 +5,8 @@
  *   GET  /api/app/hosting/calendar
  *   POST /api/app/hosting/calendar/choices | hours | off | off-remove
  *
+ * and hours for several days at once (plans/75-easier-to-use.md, Part 5a).
+ *
  * What is real and what is pretended:
  *   real       every reading and every step (the app's addresses, and through them the website's
  *              own functions); for the part about members: an invitation, joining, and a first
@@ -235,7 +237,7 @@ async function main() {
     check("hours added: the website's sentence, and the stretch is listed in the calendar's own time", said(await add(1, "18:00", "21:00")) === CALENDAR_WORDS.hoursAdded && lines(await read(maya)) === "Monday, 6:00 PM to 9:00 PM");
     check("to end at midnight, 00:00 is typed as the end: listed as midnight, and sent back as 00:00 for the form", said(await add(2, "22:00", "00:00")) === CALENDAR_WORDS.hoursAdded && lines(await read(maya)) === "Monday, 6:00 PM to 9:00 PM | Tuesday, 10:00 PM to midnight" && (await read(maya)).hours.list[1].to === "00:00" && (await read(maya)).hours.list[1].from === "22:00");
     check("a stretch past midnight is refused, with the way to enter it", said(await add(3, "22:00", "02:00")) === "refused: The end must be later than the start. To go past midnight, add the rest on the next day.");
-    check("an overlap, a day that is none, a time that is none: each refused with the website's sentence", said(await add(1, "20:00", "22:00")) === "refused: Those hours overlap hours you already have on that day." && said(await add(8, "09:00", "10:00")) === "refused: Choose a day of the week." && said(await add(4, "9 o'clock", "10:00")) === "refused: Enter both times, for example 18:00 and 21:00.");
+    check("an overlap, a day that is none, a time that is none: each refused with the website's sentence", said(await add(1, "20:00", "22:00")) === "refused: Those hours overlap hours you already have on Monday. Nothing was saved." && said(await add(8, "09:00", "10:00")) === "refused: Choose a day of the week." && said(await add(4, "9 o'clock", "10:00")) === "refused: Enter both times, for example 18:00 and 21:00.");
     check("a field missing or of the wrong kind, and a request that is no change at all: refused, nothing added", said(await post(maya, "hours", { add: { weekday: 4, from: "09:00" } })) === `refused: ${CALENDAR_WORDS.needsAll}` && said(await post(maya, "hours", { add: "Thursday" })) === `refused: ${CALENDAR_WORDS.needsAll}` && said(await post(maya, "hours", { add: { weekday: "4", from: "09:00", to: "10:00" } })) === `refused: ${CALENDAR_WORDS.needsAll}` && said(await post(maya, "hours", {})) === `refused: ${CALENDAR_WORDS.needsAll}` && (await hoursOf(maya)).length === 2);
     check("\"Members only\" for a host who offers no membership: refused, nothing added", said(await add(4, "09:00", "10:00", { membersOnly: true })) === `refused: ${CALENDAR_WORDS.membersNotYetAdd}` && (await hoursOf(maya)).length === 2);
     const monday = (await read(maya)).hours.list[0];
@@ -252,6 +254,26 @@ async function main() {
     check("a look at the step for hours that are not there is refused, and makes no calendar for a host who has none", said(olgaLooks) === `refused: ${CALENDAR_WORDS.hoursGone}` && (await calendarOf(olga)) === undefined);
     const wednesday = (await read(maya)).hours.list[1];
     check("a stretch removed (a cut that touches nobody is saved directly): the website's sentence", said(await post(maya, "hours", { remove: wednesday.id })) === CALENDAR_WORDS.hoursRemoved && lines(await read(maya)) === "Tuesday, 10:00 PM to midnight");
+
+    // Hours for several days at once (plans/75-easier-to-use.md, Part 5a): the same hours on every day sent, all or nothing.
+    const addOn = (weekdays: unknown, from: string, to: string, more: Record<string, unknown> = {}) => post(maya, "hours", { add: { weekdays, from, to, ...more } });
+    check(
+      "hours added for five days in one go are five stretches, and the sentence names the days",
+      said(await addOn([1, 2, 3, 4, 5], "09:00", "17:00")) === "Those hours were added on Monday, Tuesday, Wednesday, Thursday and Friday." &&
+        lines(await read(maya)) === "Monday, 9:00 AM to 5:00 PM | Tuesday, 9:00 AM to 5:00 PM | Tuesday, 10:00 PM to midnight | Wednesday, 9:00 AM to 5:00 PM | Thursday, 9:00 AM to 5:00 PM | Friday, 9:00 AM to 5:00 PM",
+    );
+    // Monday is free at that time and comes first; Tuesday overlaps her hours from 10 PM. So Monday must be undone.
+    check("if one of the days overlaps hours she has, nothing is saved for any day (the free day before it neither), and that day is named", said(await addOn([1, 2], "21:30", "22:30")) === "refused: Those hours overlap hours you already have on Tuesday. Nothing was saved." && (await hoursOf(maya)).length === 6);
+    check("a day that is none among the days: refused, and the day before it in the list is not saved either", said(await addOn([6, 8], "10:00", "11:00")) === "refused: Choose a day of the week." && (await hoursOf(maya)).length === 6);
+    check("no day ticked: refused with a plain sentence; a list that is no list of days, or longer than a week: refused", said(await addOn([], "10:00", "11:00")) === "refused: Choose a day of the week." && said(await addOn("Saturday", "10:00", "11:00")) === `refused: ${CALENDAR_WORDS.needsAll}` && said(await addOn([6, "7"], "10:00", "11:00")) === `refused: ${CALENDAR_WORDS.needsAll}` && said(await addOn([1, 2, 3, 4, 5, 6, 7, 1], "10:00", "11:00")) === `refused: ${CALENDAR_WORDS.needsAll}` && (await hoursOf(maya)).length === 6);
+    check("\"Members only\" ticked for several days: refused for a host who offers no membership, as for one day; nothing added", said(await addOn([6, 7], "10:00", "11:00", { membersOnly: true })) === `refused: ${CALENDAR_WORDS.membersNotYetAdd}` && (await hoursOf(maya)).length === 6);
+    check("a list of one day, and a day sent twice, are one stretch, with the sentence for one day", said(await addOn([6, 6], "10:00", "11:00")) === CALENDAR_WORDS.hoursAdded && (await hoursOf(maya)).filter((one) => one.weekday === 6).length === 1);
+    check("one day sent the old way still works, beside the list", said(await add(7, "10:00", "11:00")) === CALENDAR_WORDS.hoursAdded && (await hoursOf(maya)).filter((one) => one.weekday === 7).length === 1);
+    const saturday = (await hoursOf(maya)).find((one) => one.weekday === 6)!;
+    check("several days are only for hours that are added: a stretch is changed one day at a time", said(await post(maya, "hours", { remove: saturday.id, add: { weekdays: [5, 6], from: "18:00", to: "19:00" } })) === `refused: ${CALENDAR_WORDS.needsAll}` && said(await post(maya, "hours", { remove: saturday.id, add: { weekdays: [6], from: "12:00", to: "13:00" } })) === CALENDAR_WORDS.hoursChanged && (await hoursOf(maya)).length === 8);
+    // Back to the one stretch the parts below start from.
+    await db.delete(schema.weeklyHours).where(and(eq(schema.weeklyHours.hostId, maya.id), or(sql`${schema.weeklyHours.weekday} <> 2`, eq(schema.weeklyHours.startMinute, 540))));
+    check("(her week is back to the one stretch the parts below start from)", lines(await read(maya)) === "Tuesday, 10:00 PM to midnight");
 
     // ----------------------------------------------------------------------
     console.log("\n4. Time off, and her own bookings");

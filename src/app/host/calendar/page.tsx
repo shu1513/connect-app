@@ -56,12 +56,54 @@ export default async function HostCalendarPage(props: PageProps<"/host/calendar"
         </p>
       )}
 
+      {/* "Add hours" stands above the list, with a tick for each day: the same hours on several days in one go (plans/75-easier-to-use.md, Part 5a). */}
       <section className="mt-8">
-        <h2 className="text-lg font-semibold">Your weekly hours</h2>
+        <h2 className="text-lg font-semibold">Add hours</h2>
         <p className="mt-1 text-sm opacity-70">
           Times are in your calendar&apos;s time zone ({calendar.timeZone.replace(/_/g, " ")}). They stay the same for you when the
           clocks change.
         </p>
+        <form action={addHours} className="mt-2 text-sm">
+          <fieldset className="flex flex-wrap gap-x-4">
+            <legend className="sr-only">Days</legend>
+            {DAYS.map((day, i) => (
+              <label key={day} className="flex min-h-11 items-center gap-2">
+                <input name="weekday" type="checkbox" value={i + 1} aria-label={day} />
+                {day.slice(0, 3)}
+              </label>
+            ))}
+          </fieldset>
+          <div className="flex flex-wrap items-end gap-2">
+            <label>
+              From
+              <input name="from" type="time" required className={`${field} block`} />
+            </label>
+            <label>
+              To
+              <input name="to" type="time" required className={`${field} block`} />
+            </label>
+            {forMembers && (
+              <label className="flex min-h-11 items-center gap-2">
+                <input name="membersOnly" type="checkbox" />
+                Members only
+              </label>
+            )}
+            <button type="submit" className={button}>
+              Add hours
+            </button>
+          </div>
+        </form>
+        <p className="mt-1 text-sm opacity-70">To end at midnight, enter 00:00 as the &quot;to&quot; time.</p>
+        {forMembers && (
+          <p className="mt-1 text-sm opacity-70">
+            Hours marked &quot;Members only&quot; can be booked by your members with their membership time, and by nobody else. They count toward
+            the room you have for members like any other hours.
+          </p>
+        )}
+      </section>
+
+      <section className="mt-10">
+        <h2 className="text-lg font-semibold">Your weekly hours</h2>
         {hours.length === 0 ? (
           <p className="mt-3 text-sm">You have no hours yet, so nobody can book you.</p>
         ) : (
@@ -115,42 +157,6 @@ export default async function HostCalendarPage(props: PageProps<"/host/calendar"
               </li>
             ))}
           </ul>
-        )}
-        <form action={addHours} className="mt-4 flex flex-wrap items-end gap-2 text-sm">
-          <label>
-            Day
-            <select name="weekday" className={`${field} block`}>
-              {DAYS.map((day, i) => (
-                <option key={day} value={i + 1}>
-                  {day}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            From
-            <input name="from" type="time" required className={`${field} block`} />
-          </label>
-          <label>
-            To
-            <input name="to" type="time" required className={`${field} block`} />
-          </label>
-          {forMembers && (
-            <label className="flex min-h-11 items-center gap-2">
-              <input name="membersOnly" type="checkbox" />
-              Members only
-            </label>
-          )}
-          <button type="submit" className={button}>
-            Add hours
-          </button>
-        </form>
-        <p className="mt-1 text-sm opacity-70">To end at midnight, enter 00:00 as the &quot;to&quot; time.</p>
-        {forMembers && (
-          <p className="mt-1 text-sm opacity-70">
-            Hours marked &quot;Members only&quot; can be booked by your members with their membership time, and by nobody else. They count toward
-            the room you have for members like any other hours.
-          </p>
         )}
       </section>
 

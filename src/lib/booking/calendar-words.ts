@@ -92,6 +92,17 @@ export const CALENDAR_WORDS = {
   changedMeanwhile: "Something about your members changed in the meantime. Nothing was saved. Please try again.",
 } as const;
 
+/** Hours added: for one day the plain sentence, for several (plans/75-easier-to-use.md, Part 5a) the days by name. */
+export function hoursAddedOn(weekdays: readonly number[], membersOnly: boolean): string {
+  if (weekdays.length < 2) return membersOnly ? CALENDAR_WORDS.hoursAddedMembers : CALENDAR_WORDS.hoursAdded;
+  const names = weekdays.map((weekday) => DAYS[weekday - 1]);
+  return `Those hours were added on ${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}${membersOnly ? ", for your members only" : ""}.`;
+}
+/** Hours that overlap hours she already has. The day is named: with several days ticked, she must know which one. */
+export const hoursOverlap = (weekday: number) => `Those hours overlap hours you already have on ${DAYS[weekday - 1]}. Nothing was saved.`;
+/** A day that already has six separate stretches. Named for the same reason. */
+export const hoursTooMany = (weekday: number) => `That is a lot of separate hours for ${DAYS[weekday - 1]}. Remove some first. Nothing was saved.`;
+
 export const zoneWords = (timeZone: string) => `Times are in your calendar's time zone (${timeZone.replace(/_/g, " ")}). They stay the same for you when the clocks change.`;
 export const hoursLine = (hours: { weekday: number; startMinute: number; endMinute: number }) => `${DAYS[hours.weekday - 1]}, ${clockWords(hours.startMinute)} to ${clockWords(hours.endMinute)}`;
 export const noticeChoice = (hours: number) => `${hours / 24} ${hours === 24 ? "day" : "days"}`;
