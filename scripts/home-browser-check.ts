@@ -140,9 +140,18 @@ async function main() {
       if (message.id !== undefined) waiting.get(message.id)?.(message.result ?? {});
     };
     const chromeDo = (method: string, params: Record<string, unknown> = {}) =>
-      new Promise<Record<string, unknown>>((resolve) => {
+      new Promise<Record<string, unknown>>((resolve, reject) => {
         const id = ++sent;
-        waiting.set(id, resolve);
+        // A Chrome that has gone answers nothing. Then this gives up, so the tool ends and removes what it made.
+        const givenUp = setTimeout(() => {
+          waiting.delete(id);
+          reject(new Error(`Chrome did not answer "${method}" within 20 seconds.`));
+        }, 20_000);
+        waiting.set(id, (value) => {
+          clearTimeout(givenUp);
+          waiting.delete(id);
+          resolve(value);
+        });
         socket.send(JSON.stringify({ id, method, params }));
       });
     const inPage = async <T>(expression: string) => ((await chromeDo("Runtime.evaluate", { expression, returnByValue: true })).result as { value: T } | undefined)?.value as T;

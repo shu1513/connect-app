@@ -201,10 +201,11 @@ export default async function HomePage(props: PageProps<"/">) {
         </section>
       )}
 
-      {/* Someone with no call coming, no request either way and nobody followed gets the welcome line and the search box (plans/69, choice C). Everyone else finds search in the top bar. */}
-      {!next && followed.length === 0 && requests.length === 0 && toAnswer.length === 0 && (
+      {/* Someone with no call coming, no request alive either way and nobody followed gets the welcome line and the search box (plans/69, choice C). Everyone else finds search in the top bar. */}
+      {/* A request that has ended is not on the page any more, so it does not take the search box away; the line then no longer says "Welcome". */}
+      {!next && followed.length === 0 && ownAsks.length === 0 && toAnswer.length === 0 && (
         <section className={`${warm.card} mt-6`} data-welcome>
-          <p className="text-[#57534e]">{noCallWords(true)}</p>
+          <p className="text-[#57534e]">{noCallWords(requests.length === 0)}</p>
           <SearchBox
             min={SEARCH.min}
             max={SEARCH.max}

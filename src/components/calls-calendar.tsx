@@ -78,12 +78,7 @@ export function CallsCalendar({ calls: given, asks, own, serverNow, day, nextId,
     return (
       <>
         <ul data-days="plain">
-          {coming.map((call) => (
-            <CallRow key={call.id} call={call} timeOnly={false} />
-          ))}
-          {own.map((ask) => (
-            <OwnAskRow key={ask.id} ask={ask} timeOnly={false} />
-          ))}
+          {rowsInOrder(coming, own).map((row) => (row.call ? <CallRow key={row.call.id} call={row.call} timeOnly={false} /> : <OwnAskRow key={row.ask.id} ask={row.ask} timeOnly={false} />))}
         </ul>
         {/* This list is only the coming days: the page loads the calls around the day in view, not every call. It is said
             here, for the moment before the calendar is drawn, and for a browser in which it never is. */}
@@ -329,12 +324,13 @@ export function CallsCalendar({ calls: given, asks, own, serverNow, day, nextId,
               <section key={one} className="mt-4 first:mt-0">
                 <h3 className="text-sm font-bold text-[#9a3412]">{one === today ? "Today" : one === dayAfter(today) ? "Tomorrow" : dayName(one, true)}</h3>
                 <ul>
-                  {starting.map((call) => (
-                    <CallRow key={call.id} call={call} timeOnly={dayOf(new Date(call.startsAt), zone) === one} />
-                  ))}
-                  {asked.map((ask) => (
-                    <OwnAskRow key={ask.id} ask={ask} timeOnly={dayOf(new Date(ask.startsAt), zone) === one} />
-                  ))}
+                  {rowsInOrder(starting, asked).map((row) =>
+                    row.call ? (
+                      <CallRow key={row.call.id} call={row.call} timeOnly={dayOf(new Date(row.call.startsAt), zone) === one} />
+                    ) : (
+                      <OwnAskRow key={row.ask.id} ask={row.ask} timeOnly={dayOf(new Date(row.ask.startsAt), zone) === one} />
+                    ),
+                  )}
                 </ul>
               </section>
             );
@@ -357,6 +353,11 @@ export function CallsCalendar({ calls: given, asks, own, serverNow, day, nextId,
       )}
     </div>
   );
+}
+
+/** Calls and her own requests as one list of rows, by start time. (Both carry their start as the server wrote it, so the words compare as the moments do.) */
+function rowsInOrder(calls: ListedCall[], asks: OwnAsk[]): Array<{ at: string; call: ListedCall; ask: null } | { at: string; call: null; ask: OwnAsk }> {
+  return [...calls.map((call) => ({ at: call.startsAt, call, ask: null })), ...asks.map((ask) => ({ at: ask.startsAt, call: null, ask }))].sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : 0));
 }
 
 /** A request this person sent herself, as a row: when, whom she asked, how it stands, and the link to its page. */

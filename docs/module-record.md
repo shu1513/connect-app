@@ -8996,8 +8996,8 @@ shortcuts; the card of the next call, only while that call is urgent ("Your call
 and "It is time for your call" once its booked start has passed); "Requests for you"; the calendar; "Your
 member time"; hosts you follow; news (only where projects are on); suggested hosts. Gone: the
 card that was always there, "Waiting for your rating" and the list "Your requests". Someone with
-no call coming, no request either way and nobody followed still gets the welcome line and the
-search box (choice C).
+no call coming, no request alive either way and nobody followed still gets the search box, with
+the welcome line (choice C), or with "You have no call coming up" when they have asked before.
 
 - *Requests, newest first.* `byTime` in `src/lib/booking/waiting-list.ts` is the one place that
   orders them: the time whose latest request is the newest comes first, and inside a time the
@@ -9150,3 +9150,26 @@ Each was read against the code again.
 (from a throwaway copy; it runs the expiry step through the helper's round). Not run:
 `now-check`, the one other script that calls the expiry step, which needs the seeded test host
 with Stripe payouts; its call is unchanged (the new argument is left out there).
+
+**The pull request's review (#179, 1 December 2026): CodeRabbit, three points.** Each was read
+against the code. All three were taken; each is a few lines.
+
+- *Someone whose only request had ended got a nearly empty home page.* The welcome box counted
+  ended requests of the last seven days, which are no longer drawn anywhere, so a person whose
+  first request was declined had no calendar and no search box. The box now looks at the
+  requests that are alive. For someone who has asked before it says "You have no call coming
+  up. Find a host to ask for one.", as the old card did, not "Welcome to Connect".
+- *The List view and the plain list put every call above every request of the same day.* A
+  request for 9 am stood under a call at 6 pm. Calls and her own requests are now one list of
+  rows by start time (`rowsInOrder` in `src/components/calls-calendar.tsx`), in both.
+- *The browser check could hang for good if Chrome stopped answering,* and then never removed
+  the person and calls it had made. Each command to Chrome now gives up after 20 seconds, so
+  the tool ends and cleans up.
+
+**Checked after these** (private database, port 3269): type check and lint. `home-check` 174 of
+174 (two more: the order of the plain list, and the page of someone whose only request was
+declined) and `home-browser-check` 12 of 12. Unit tests: 1,590 pass run on their own. One test
+that this part does not touch, `src/lib/projects/copy.test.ts` ("lowers the quality until a very
+detailed picture fits under 1 MB"), runs into its five-second limit when the computer is busy:
+it failed once right after the browser check, and every time when four runs were started at
+once. Left as it is here, and named for the founder.

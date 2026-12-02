@@ -827,6 +827,21 @@ async function main() {
         await db.update(schema.keptTimes).set({ endedAt: new Date(), endedHow: "removed" }).where(eq(schema.keptTimes.id, kept.id));
         const afterRemoval = await page("/", asker.jar);
         check("once the host no longer keeps that time, its request is off the calendar: nothing of it is on the home page, and the other four stay", !afterRemoval.text.includes(forKept.id) && handedTo(afterRemoval.text)?.own.length === 4 && [waits, atCard, paying, farOff].every((b) => afterRemoval.text.includes(b.id)), String(handedTo(afterRemoval.text)?.own.length));
+        // The plain list is in the order of time, calls and requests together: a request of the guest's for a time before
+        // their call tomorrow stands above that call, and their two later requests below it.
+        const [early] = await db
+          .insert(schema.bookings)
+          .values({ hostId: seller.id, customerId: guest.id, startsAt: new Date(coming.startsAt.getTime() - 6 * 60 * MINUTE), endsAt: new Date(coming.startsAt.getTime() - 6 * 60 * MINUTE + 30 * MINUTE), lengthMinutes: 30, breakMinutes: 5, pricePer15Cents: 0, totalCents: 0, freeCancelMinutes: 0, stage: "waiting", requestKey: randomUUID(), requestedAt: now, respondBy: new Date(Date.now() + DAY) })
+          .returning();
+        const guestList = (await page("/", guest.jar)).html.match(/<ul[^>]*data-days="plain"[\s\S]*?<\/ul>/)?.[0] ?? "";
+        const rowOrder = [...guestList.matchAll(/data-(own-ask|call)="([^"]+)"/g)].map((m) => (m[2] === early.id ? "early request" : m[2] === coming.id ? "call" : m[1] === "own-ask" ? "later request" : "other"));
+        check("the plain list is in the order of time: a request for an earlier time stands above a call, later ones below it", rowOrder.join() === "early request,call,later request,later request", rowOrder.join());
+        // Someone whose only request has ended has nothing on the calendar: they keep the search box, with the line for someone who has asked before.
+        const turnedDown = await signUp("turneddown");
+        await db.insert(schema.bookings).values({ hostId: asked.id, customerId: turnedDown.id, startsAt: new Date(Date.now() + 2 * DAY), endsAt: new Date(Date.now() + 2 * DAY + 30 * MINUTE), lengthMinutes: 30, breakMinutes: 5, pricePer15Cents: 0, totalCents: 0, freeCancelMinutes: 0, stage: "declined", requestKey: randomUUID(), requestedAt: now, endedAt: new Date(), endedReason: "declined by host" });
+        const afterNo = await page("/", turnedDown.jar);
+        const searchBox = afterNo.html.match(/<section[^>]*data-welcome[\s\S]*?<\/section>/)?.[0] ?? "";
+        check("someone whose only request was declined has no calendar, and still gets the search box, without \"Welcome\"", !afterNo.html.includes("data-calendar") && searchBox.includes('action="/search"') && words(searchBox).includes("You have no call coming up. Find a host to ask for one.") && !words(searchBox).includes("Welcome to Connect"), words(searchBox).slice(0, 80));
         // Nobody's calendar holds anything of another person.
         const others = [await page("/", cal.jar), await page("/", guest.jar), await page("/", outsider.jar)];
         check("nobody else's home page holds any of her requests", others.every((other) => ![waits, atCard, paying, farOff, ended, forKept].some((b) => other.text.includes(b.id))) && ![paid, coming].some((c) => home.text.includes(c.id)));
