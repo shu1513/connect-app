@@ -771,7 +771,12 @@ for a try on a real phone. The empty week is not touched: plan 76 will change it
 **The builder's choices (the founder can change any of them)**
 
 - "The first call" of a week is the earliest by the clock: with a call on Monday at 3 PM and
-  one on Wednesday at 8 AM, the window opens at 8 AM, so both are in sight.
+  one on Wednesday at 8 AM, the window opens at 8 AM, so both are in sight. A call's start
+  is what counts: the part after midnight of a call that began at 11:30 PM does not make the
+  window open at 12:00 AM, unless no call starts in the days in view.
+- When the page reads the server again and something earlier than the first hour drawn has
+  come in (a request for 7 AM), hours are added on top; the window moves by as much, so the
+  hour she is looking at stays.
 - The window opens once for the days in view. It does not move again when the page reads the
   server by itself, so what she scrolled to stays; a press on "Today" in this week leaves it
   too. Moving to another week, or coming back from the List view, opens it anew.

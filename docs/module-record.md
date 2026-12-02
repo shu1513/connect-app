@@ -11231,6 +11231,23 @@ tests of the website (1746) and of the apps (367), the apps' type check, and
 changed) and `dated-notes-check` (its notes row is pressed in section 7 of
 `home-browser-check`).
 
+**Astra round 1: taken 4, not taken 1.** *1. With a call from 11:30 PM past midnight and a
+call at 1 PM the next day, the window opened at 12:00 AM: the part after midnight counted as
+the first call.* Taken: a call's start is what counts; the part after midnight counts only
+when no call starts in the days in view. *2. When the page's own refresh brings something
+earlier than the first hour drawn, hours are added on top and the window showed another
+hour.* Taken: the window moves by as much, so the hour she is looking at stays. *3. A finished
+call with earnings shows the amount and the name, no start time, also when it crosses
+midnight.* Not taken: such a block never showed a time or "…" on any day (plan 43), and a
+time only on calls across midnight is a new rule nobody asked for. *4. Late on a Saturday the
+check's own calls are all in a later week, this week is empty, and the check stopped.* Taken:
+the check writes a note for today first, so this week always has its hours. *5. The check of
+her own request's words used a request "150 minutes from now", whose block is cut short just
+before midnight.* Taken: it uses a request at 3:00 PM on a fixed day. Two checks were added
+(the 1 PM call after a call across midnight; 9 AM stays at the window's edge when a 7 AM call
+comes in). Rerun after: `home-browser-check` twice (47 checks, all passed), lint, the type
+check and the website's unit tests. The apps were not touched in this round.
+
 **What cannot be tested automatically.** Whether eight hours is the right height and whether
 scrolling inside the calendar feels right, which needs the founder's eyes in a browser; and
 in the apps, on the two phones, that the red line is gone and that a call across midnight

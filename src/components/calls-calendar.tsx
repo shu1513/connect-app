@@ -169,7 +169,10 @@ export function CallsCalendar({ calls: given, asks, own, notes, kept, serverNow,
   const height = (hours.to - hours.from) * CALENDAR.hourPixels;
   // Where the window of hours opens: an hour before now while today is in view; in other days at the first call by the
   // clock, or at the earliest thing drawn when there is no call. (The window itself stops at the first and last hour drawn.)
-  const firstDrawn = segments.length > 0 ? segments : pieces;
+  // A call's start is what counts, not the part after midnight of a call that began the day before: that part begins at
+  // 12:00 AM, and a week with one such call would open at night. It counts only when no call starts in these days.
+  const starts = segments.filter((segment) => dayOf(segment.call.startsAt, zone) === segment.day);
+  const firstDrawn = starts.length > 0 ? starts : segments.length > 0 ? segments : pieces;
   const opensAtMinute = days.includes(today) ? minuteOfDay(new Date(serverNow), zone) - 60 : firstDrawn.length > 0 ? Math.min(...firstDrawn.map((piece) => piece.from)) : 0;
   const opensAt = Math.max(0, ((opensAtMinute - hours.from * 60) / 60) * CALENDAR.hourPixels);
   const acrossDays = { gridTemplateColumns: `2.75rem repeat(${columns}, minmax(0, 1fr))` };
@@ -306,7 +309,7 @@ export function CallsCalendar({ calls: given, asks, own, notes, kept, serverNow,
               )}
             </div>
             {/* Drawn anew for other days (the `key`), so the window opens anew for them. */}
-            <HoursWindow key={days.join(",")} opensAt={opensAt} hours={`${hours.from}-${hours.to}`}>
+            <HoursWindow key={days.join(",")} opensAt={opensAt} from={hours.from} to={hours.to}>
               <div className="grid" style={acrossDays}>
                 <div className="relative" style={{ height }} aria-hidden>
                   {Array.from({ length: hours.to - hours.from }, (_, index) => (
@@ -546,16 +549,23 @@ function NoteShown({ note, dayWords, back }: { note: DayNote; dayWords: string; 
 /**
  * The hours, in a window of fixed height that scrolls inside itself (plans/75-easier-to-use.md, part 8). Where it opens
  * is settled once, when it is first drawn: the page reads the server again by itself, and that must never move what she
- * has scrolled to. `hours` says which hours are inside, "9-18", for the check scripts.
+ * has scrolled to. When that reading brings something earlier than the first hour drawn (a request for 7 AM, say), hours
+ * are added on top: the window then moves by as much, so the hour she is looking at stays under her eyes. `from` and `to`
+ * are the hours inside, also written on the window, "9-18", for the check scripts.
  */
-function HoursWindow({ opensAt, hours, children }: { opensAt: number; hours: string; children: ReactNode }) {
+function HoursWindow({ opensAt, from, to, children }: { opensAt: number; from: number; to: number; children: ReactNode }) {
   const box = useRef<HTMLDivElement>(null);
   const [first] = useState(opensAt);
   useLayoutEffect(() => {
     if (box.current) box.current.scrollTop = first;
   }, [first]);
+  const drawnFrom = useRef(from);
+  useLayoutEffect(() => {
+    if (box.current) box.current.scrollTop += (drawnFrom.current - from) * CALENDAR.hourPixels;
+    drawnFrom.current = from;
+  }, [from]);
   return (
-    <div ref={box} className="scroll-py-1 overflow-y-auto py-1 pr-1 [scrollbar-gutter:stable]" style={{ height: HOURS_IN_SIGHT * CALENDAR.hourPixels }} data-calendar-window data-calendar-hours={hours}>
+    <div ref={box} className="scroll-py-1 overflow-y-auto py-1 pr-1 [scrollbar-gutter:stable]" style={{ height: HOURS_IN_SIGHT * CALENDAR.hourPixels }} data-calendar-window data-calendar-hours={`${from}-${to}`}>
       {children}
     </div>
   );

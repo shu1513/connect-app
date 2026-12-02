@@ -125,15 +125,14 @@ async function main() {
     /** A call of 30 minutes that Maria hosts, so many minutes from now. */
     const call = (customerId: string, startsInMinutes: number, words: string) => callAt(customerId, at(startsInMinutes), 30, words);
     /** A request Maria sent to Carla that waits for Carla's answer. */
-    const ownRequest = async (startsInMinutes: number) => {
-      const startsAt = at(startsInMinutes);
+    const ownRequestAt = async (startsAt: Date) => {
       const [row] = await db.insert(schema.bookings).values({ hostId: carla, customerId: maria.id, startsAt, endsAt: new Date(startsAt.getTime() + 30 * MINUTE), lengthMinutes: 30, breakMinutes: 5, pricePer15Cents: 0, totalCents: 0, freeCancelMinutes: 0, stage: "waiting", requestKey: randomUUID(), requestedAt: now, respondBy: new Date(Date.now() + DAY) }).returning();
       return row;
     };
     const urgent = await call(ben, 12, `Urgent words ${RUN}`);
     const later = await call(sam, 100, `Later words ${RUN}`);
-    const ownSoon = await ownRequest(150);
-    const ownFar = await ownRequest(20 * 24 * 60);
+    const ownSoon = await ownRequestAt(at(150));
+    const ownFar = await ownRequestAt(at(20 * 24 * 60));
     // A time Maria proposed to Ben in place of a request (plans/69, part 4): a kept time that expires.
     const [keptTime] = await db.insert(schema.keptTimes).values({ hostId: maria.id, customerId: ben, startsAt: at(240), lengthMinutes: 30, expiresAt: at(24 * 60) }).returning();
 
@@ -353,7 +352,9 @@ async function main() {
     const scrollWindowTo = (top: number) => inPage<number>(`(() => { const box = document.querySelector("[data-calendar-window]"); box.scrollTop = ${top}; return box.scrollTop; })()`);
     const dayNamesTop = () => inPage<number>(`document.querySelector("[data-calendar-day]").getBoundingClientRect().top`);
 
-    // This week, in a window as tall as a laptop's.
+    // This week, in a window as tall as a laptop's. A note for today, so the week has its hours whenever this runs:
+    // late on a Saturday every call and request this tool made is in a later week.
+    await db.insert(schema.hostDatedNotes).values({ hostId: maria.id, customerId: sam, day: dayOf(new Date(), ZONE), text: `Today words ${RUN}` });
     await open(1280, "/", 700);
     const opened = await hoursWindow();
     const nowMinute = minuteOfDay(new Date(), ZONE);
@@ -373,6 +374,8 @@ async function main() {
     const farDay = dayOf(new Date(Date.now() + 75 * DAY), ZONE);
     const afternoon = await callAt(ben, momentIn(ZONE, `${farDay}T13:00`)!, 60, `Afternoon words ${RUN}`);
     const night = await callAt(sam, momentIn(ZONE, `${farDay}T22:00`)!, 30, `Night words ${RUN}`);
+    // A request of her own at 3:00 PM that day: at a fixed time, so its block is always whole (one made "so many minutes from now" can be cut by midnight).
+    const ownDay = await ownRequestAt(momentIn(ZONE, `${farDay}T15:00`)!);
     const block = (id: string) => `[data-calendar-call="${id}"]`;
     await open(1280, `/?day=${farDay}`, 700);
     const far = await hoursWindow();
@@ -384,13 +387,19 @@ async function main() {
     await tap(block(night.id));
     const nightInside = await until(async () => (await inWindow(block(night.id))).inside);
     check("the 10:00 PM call is outside the window; pressed, its block is brought into the window and its row into sight", !nightBefore.inside && nightInside && (await until(async () => (await rowPlace()).inside)) && (await count(`[data-calendar-chosen] [data-call="${night.id}"]`)) === 1, `before: ${JSON.stringify(nightBefore)}, after: ${JSON.stringify(await inWindow(block(night.id)))}`);
-    await open(1280, weekOf(ownSoon));
-    const ownWords = await wordsIn(own(ownSoon.id));
+    const ownWords = await wordsIn(own(ownDay.id));
     check("her own request's words are at the top of its block too", ownWords.tall >= 25 && ownWords.under >= 0 && ownWords.under <= 2, `${ownWords.under} pixels under the top of a block ${ownWords.tall} pixels tall`);
+    // She is looking at 9 AM, the first hour drawn, when a call for 7 AM comes in and the page reads the server again by itself.
+    await scrollWindowTo(0);
+    await callAt(ben, momentIn(ZONE, `${farDay}T07:00`)!, 30, `Early words ${RUN}`);
+    await inPage(`document.dispatchEvent(new Event("visibilitychange"))`);
+    const earlier = await until(async () => (await hoursWindow()).from === 7);
+    check("when the page's own refresh adds earlier hours on top, the window moves by as much: 9 AM is still at its upper edge", earlier && Math.abs((await hoursWindow()).at - 2 * 60) <= 1, `hours from ${(await hoursWindow()).from}, at ${(await hoursWindow()).at}`);
 
     // A call from 11:30 PM to 12:30 AM: its part in the second day says when it began.
     const lateDay = dayOf(new Date(Date.now() + 90 * DAY), ZONE);
     const over = await callAt(ben, momentIn(ZONE, `${lateDay}T23:30`)!, 60, `Midnight words ${RUN}`);
+    const afterIt = await callAt(sam, momentIn(ZONE, `${addDays(lateDay, 1)}T13:00`)!, 30, `Day after words ${RUN}`);
     const partsSay = () => inPage<string[]>(`[...document.querySelectorAll('${block(over.id)}')].map((one) => one.textContent.trim())`);
     // Three days from the second day: only the part after midnight is in view.
     await open(390, `/?day=${addDays(lateDay, 1)}`);
@@ -399,6 +408,8 @@ async function main() {
     await open(1280, `/?day=${addDays(lateDay, 1)}`);
     const parts = await partsSay();
     check("in the week view every part of that call says when it began", parts.length >= 1 && parts.every((part) => part === "11:30 Ben") && !(await said("…")), JSON.stringify(parts));
+    const dayCall = await inWindow(block(afterIt.id));
+    check("the part after midnight does not count as the first call: the window opens at the 1:00 PM call, not at 12:00 AM", (await hoursWindow()).from === 0 && dayCall.under >= 0 && dayCall.under <= 8 && dayCall.inside, `at ${(await hoursWindow()).at}, the call ${dayCall.under} pixels under the edge`);
 
     // ----------------------------------------------------------------------
     console.log("\n9. Someone whose calls are all over: no hours, one line, and the arrows still lead to the call (plans/75, choice O)");
