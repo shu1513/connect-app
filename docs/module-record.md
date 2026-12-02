@@ -9039,9 +9039,9 @@ welcome line is also left out for a host who has requests waiting, so nothing st
 "Requests for you"; the words "Your request: …" in a request's row and "Your requests on other
 days:" under the calendar; stars are written as words ("5 stars").
 
-**Left as it is, for part 5:** the phone's home says "And 2 more, for later times" under its
-short list of requests, which no longer fits an order by newest; the phone's own home screen
-still has its card, "Waiting for your rating" and "Your requests".
+**Left as it is, for part 5:** the phone's own home screen still has its card, "Waiting for
+your rating" and "Your requests". (Its line "And 2 more, for later times" lost the last three
+words in the review round below.)
 
 **For the lawyer.** Nothing new in this part: no new information is kept, shown to anyone new,
 or charged.
@@ -9069,3 +9069,52 @@ at one person who is host and customer, wide and phone-sized, 14 points: the ord
 the card counting down, her own request as a dashed block, its row and link on a tap, the line
 for a request on another day, the List view, the member line. Not run: `booking-check`, which
 needs the seeded test host with Stripe payouts, and the private database has none.
+
+**Astra's review of the build (1 December 2026): "ready with changes", five points.** Each was
+read against the code.
+
+*Taken:*
+
+- *A request at the card step for a kept time said "card details needed to send it", also after
+  the host had removed that kept time.* The phone already had the right words. They now come
+  from one place for both, `requestStanding` in `src/lib/home/gather.ts`: "card details needed
+  to book it" while the time is kept, and once it is over the request is not on the calendar at
+  all (it can no longer be booked; the helper ends it soon after). The phone's own list is
+  unchanged.
+- *The urgent call's customer details showed twice once the calendar was drawn:* in the card,
+  and again in that call's row when it was tapped or in the List view. Only the plain list left
+  them out. `CallsCalendar` now leaves them out of that call's row in every view, while the
+  card is shown.
+- *The phone's home said "And 2 more, for later times".* With the five chosen by newest request
+  that is no longer true. It says "And 2 more." (one sentence in
+  `mobile/src/home/sections.tsx`; the screen itself stays for part 5).
+- *The calendar's links were only checked in what the server sends.* New:
+  `scripts/home-browser-check.ts`, which opens the home page in a hidden Chrome and looks at
+  the calendar as it is drawn: her own request as a dashed block, its row and link on a tap,
+  the link in the List view and in the line for other days, another week, a phone-sized
+  window, and the urgent call's details once in every view. With the fix above taken out for a
+  moment, two of its checks failed, as they should.
+- *From the first point: the check ended a request by writing its stage by hand.* It now uses
+  the steps that really do it: the host's Decline, and the helper's own step for requests whose
+  time to answer has passed (only the deadline is moved by hand).
+
+*Not taken, with the reason:*
+
+- *Read the clock again after taking the host's lock, because the helper's round may have begun
+  a while before.* True: the helper takes its clock once per round, before the payment work. So
+  a host whose call was a little more than 15 minutes away when the round began can get the
+  email a little inside the 15 minutes. That needs a slow round at that very moment, and what
+  goes wrong is one email a minute or two early: no money, nothing shown to anyone else. The
+  plan left the same kind of case alone for the email's delivery. The job is judged by the
+  clock it is handed, as every booking job is, which is also what lets the check scripts run it
+  at a time of their choosing.
+- *From the same point: skip requests whose time to answer has passed by that fresh clock.* The
+  step that ends such requests runs just before this one in every round, by the same clock, so
+  the two agree. That was so before this part and is not changed by it.
+
+**Checked after this round** (private database, port 3269): type check, lint, unit tests
+(1,590). `home-browser-check` 12 of 12, `home-check` 172 of 172 (two more: the kept-time
+request while kept, and after its removal), `app-home-check` 94 and `app-booking-check` 206
+(both from throwaway copies that accept the private database's name; the second checks the
+phone's kept-time words, which now come from the shared place). The phone app's lint, type
+check and tests (347), and `npx expo export` for iPhone and Android.

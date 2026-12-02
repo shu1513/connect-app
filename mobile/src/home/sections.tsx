@@ -53,7 +53,7 @@ export function WaitingForYou({ toAnswer, toRate, serverNow }: { toAnswer: AppHo
               ) : null}
             </Pressable>
           ))}
-          {toAnswer.shown.length < toAnswer.count ? <Text style={[styles.small, { color: colors.soft }]}>And {toAnswer.count - toAnswer.shown.length} more, for later times.</Text> : null}
+          {toAnswer.shown.length < toAnswer.count ? <Text style={[styles.small, { color: colors.soft }]}>And {toAnswer.count - toAnswer.shown.length} more.</Text> : null}
           <Button label="Answer requests" kind="plain" onPress={() => router.push("/requests")} />
         </View>
       ) : null}

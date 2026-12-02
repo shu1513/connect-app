@@ -17,7 +17,7 @@
  *
  * It reads the page as the server sends it. What only happens in the browser (the seconds moving,
  * the calendar's days and blocks in the person's own time zone, asking again at zero) is covered
- * by the tests of the plain rules and by a try in a real browser. For the calendar this script
+ * by the tests of the plain rules and, for the calendar's blocks, rows and links, by scripts/home-browser-check.ts. For the calendar this script
  * checks what the server hands to it: which calls, and which words and numbers with each.
  *
  * Usage: npx tsx scripts/home-check.ts            (the app on http://localhost:3000)
@@ -805,6 +805,9 @@ async function main() {
         const paying = await ownRequest(4 * 24 * 60, { stage: "paying", source: "member", requestedAt: null, respondBy: null });
         const farOff = await ownRequest(20 * 24 * 60);
         const ended = await ownRequest(5 * 24 * 60, { stage: "declined", endedAt: new Date(), endedReason: "declined by host" });
+        // A time the host keeps for her (plans/56), which she began to book: her request for it waits for her card.
+        const [kept] = await db.insert(schema.keptTimes).values({ hostId: asked.id, customerId: asker.id, startsAt: new Date(Math.floor((Date.now() + 6 * DAY) / 1000) * 1000), lengthMinutes: 30 }).returning();
+        const forKept = await ownRequest(6 * 24 * 60, { stage: "card", requestedAt: null, respondBy: null, keptTimeId: kept.id });
 
         const home = await page("/", asker.jar);
         const handed = handedTo(home.text);
@@ -813,15 +816,20 @@ async function main() {
         const one = ownOf(waits.id);
         check("it is handed her waiting request: the host's name as on her page, the time, how it stands, and nothing else", Boolean(one) && Object.keys(one!).sort().join() === "endsAt,id,name,startsAt,words" && one!.name === asked.displayName && one!.startsAt === waits.startsAt.toISOString() && one!.endsAt === waits.endsAt.toISOString() && one!.words === "waiting for the host's answer", JSON.stringify(one ?? null));
         check("also one that waits for her card, and a member's booking that waits for its month's payment", ownOf(atCard.id)?.words === "card details needed to send it" && ownOf(paying.id)?.words === "this month's payment is being taken; open it to finish the booking", `${ownOf(atCard.id)?.words} | ${ownOf(paying.id)?.words}`);
-        check("never one that has ended: nothing of it is on the home page", !ownOf(ended.id) && !home.text.includes(ended.id) && handed?.own.length === 4, String(handed?.own.length));
+        check("never one that has ended: nothing of it is on the home page", !ownOf(ended.id) && !home.text.includes(ended.id) && handed?.own.length === 5, String(handed?.own.length));
+        check("a request at the card step for a time the host keeps for her says that a card books it, as the phone app does", ownOf(forKept.id)?.words === "card details needed to book it", String(ownOf(forKept.id)?.words));
         check("a request on a day far from the days in view is handed over too, so the calendar can name it under itself with its link", Boolean(ownOf(farOff.id)));
         const rowOf = (id: string) => home.html.match(new RegExp(`<li[^>]*data-own-ask="${id}"[\\s\\S]*?</li>`))?.[0] ?? "";
         check('the plain list, shown before the calendar is drawn, holds each of them with its link, where "Finish booking" is', [waits, atCard, paying, farOff].every((b) => rowOf(b.id).includes(`href="/bookings/${b.id}"`)) && words(rowOf(waits.id)).includes(asked.displayName) && words(rowOf(waits.id)).includes("Your request: waiting for the host's answer"), words(rowOf(waits.id)).slice(0, 120));
         check('the separate list "Your requests" is gone, and the host is never named by her account name', !home.words.includes("Your requests") && !home.text.includes(asked.name));
         check("the request's page still opens from that link", (await page(`/bookings/${waits.id}`, asker.jar)).status === 200);
+        // The host removes the kept time while that request is still at the card step: it can no longer be booked.
+        await db.update(schema.keptTimes).set({ endedAt: new Date(), endedHow: "removed" }).where(eq(schema.keptTimes.id, kept.id));
+        const afterRemoval = await page("/", asker.jar);
+        check("once the host no longer keeps that time, its request is off the calendar: nothing of it is on the home page, and the other four stay", !afterRemoval.text.includes(forKept.id) && handedTo(afterRemoval.text)?.own.length === 4 && [waits, atCard, paying, farOff].every((b) => afterRemoval.text.includes(b.id)), String(handedTo(afterRemoval.text)?.own.length));
         // Nobody's calendar holds anything of another person.
         const others = [await page("/", cal.jar), await page("/", guest.jar), await page("/", outsider.jar)];
-        check("nobody else's home page holds any of her requests", others.every((other) => ![waits, atCard, paying, farOff, ended].some((b) => other.text.includes(b.id))) && ![paid, coming].some((c) => home.text.includes(c.id)));
+        check("nobody else's home page holds any of her requests", others.every((other) => ![waits, atCard, paying, farOff, ended, forKept].some((b) => other.text.includes(b.id))) && ![paid, coming].some((c) => home.text.includes(c.id)));
       }
 
       // ----------------------------------------------------------------------
@@ -924,6 +932,7 @@ async function main() {
       console.log("\n13. The email about a new request waits while a call is near or under way (plans/69, decision 2)");
       {
         const { tellHostsAboutNewRequests } = await import("../src/lib/booking/jobs");
+        const { decline, endUnanswered } = await import("../src/lib/booking/bookings");
         const sender = await person("sender");
         const other = await person("othercaller");
         /** A host with a phone, so the alert that is written with the email can be counted. */
@@ -958,10 +967,14 @@ async function main() {
         const declined = await waitingRequest(answers.id, sender.id, 2 * 24 * 60, "");
         const ranOut = await waitingRequest(answers.id, other.id, 3 * 24 * 60, "");
         await tellHostsAboutNewRequests(new Date(), answers.id);
-        await db.update(schema.bookings).set({ stage: "declined", endedAt: new Date(), endedReason: "declined by host" }).where(eq(schema.bookings.id, declined.id));
-        await db.update(schema.bookings).set({ stage: "ran_out", endedAt: new Date() }).where(eq(schema.bookings.id, ranOut.id));
+        // By the steps that really do it: her own Decline, and the helper's step for requests whose time to answer has
+        // passed, which runs just before this one in every round (`runBookingJobs`). Nothing is set by hand but the deadline.
+        await decline({ bookingId: declined.id, hostId: answers.id, now: new Date() });
+        await db.update(schema.bookings).set({ respondBy: new Date(Date.now() - MINUTE) }).where(eq(schema.bookings.id, ranOut.id));
+        await endUnanswered(new Date());
+        const stagesNow = (await db.select({ stage: schema.bookings.stage }).from(schema.bookings).where(inArray(schema.bookings.id, [declined.id, ranOut.id])).orderBy(schema.bookings.stage)).map((row) => row.stage).join();
         await tellHostsAboutNewRequests(afterEnd(theirCall), answers.id);
-        check("none goes out after the call when the request was answered or ran out meanwhile", (await told(answers)) === "0 email, 0 alert", await told(answers));
+        check("none goes out after the call when the request was answered, or its time to answer ran out, meanwhile", stagesNow === "declined,ran_out" && (await told(answers)) === "0 email, 0 alert", `${stagesNow}: ${await told(answers)}`);
 
         // She is the customer of the call that is near.
         const booker = await hostWithPhone("booker");
@@ -994,6 +1007,7 @@ async function main() {
     await db.delete(schema.ratings).where(inArray(schema.ratings.callId, callIds));
     await db.delete(schema.busyEntries).where(inArray(schema.busyEntries.userId, ids));
     await db.delete(schema.bookings).where(or(inArray(schema.bookings.hostId, ids), inArray(schema.bookings.customerId, ids)));
+    await db.delete(schema.keptTimes).where(or(inArray(schema.keptTimes.hostId, ids), inArray(schema.keptTimes.customerId, ids)));
     await db.delete(schema.hostNotes).where(or(inArray(schema.hostNotes.hostId, ids), inArray(schema.hostNotes.customerId, ids)));
     const membershipIds = (await db.select({ id: schema.memberships.id }).from(schema.memberships).where(or(inArray(schema.memberships.hostId, ids), inArray(schema.memberships.customerId, ids)))).map((m) => m.id);
     if (membershipIds.length) {

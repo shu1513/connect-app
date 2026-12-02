@@ -8,15 +8,14 @@
  */
 import "server-only";
 import type { ListedCall } from "@/components/call-row";
-import { keptTimeOver } from "@/lib/booking/kept-times";
 import { byTime } from "@/lib/booking/waiting-list";
 import { roomOpensAt } from "@/lib/calls";
 import { FOLLOW } from "@/lib/follows/rules";
 import { CALENDAR } from "@/lib/home/calendar";
-import { gatherHome } from "@/lib/home/gather";
+import { gatherHome, requestStanding } from "@/lib/home/gather";
 import { notPaidYet } from "@/lib/home/payment-line";
 import { HOME } from "@/lib/home/rules";
-import { noCallWords, requestWords } from "@/lib/home/words";
+import { noCallWords } from "@/lib/home/words";
 import { formatMoney } from "@/lib/payments/access";
 import { hostHeading } from "@/lib/profiles/host-page-words";
 import { languageNames } from "@/lib/profiles/languages";
@@ -44,18 +43,6 @@ export function callFor(call: ListedCall): AppCall {
       ? { about: { words: call.about.words, idConfirmed: call.about.idConfirmed, member: call.about.member, callsBefore: call.about.callsBefore, lastCallAt: call.about.lastCallAt, note: call.about.note } }
       : {}),
   };
-}
-
-/**
- * How one of a person's own requests stands, in words. A request for a time the host kept for this person
- * (plans/45-phone-apps/15b-a-time-kept-for-one-person.md, decision 4) has words of its own: she has said yes
- * already, so a card books the call (nothing is sent for an answer); once the kept time is over no card is asked
- * for, as on the request's page; and one that did not go through was not booked (nobody left it unanswered).
- */
-async function requestWordsFor(booking: { source: string; stage: string; endedReason: string | null; keptTimeId: string | null }, now: Date): Promise<string> {
-  if (booking.keptTimeId && booking.stage === "card") return (await keptTimeOver(booking.keptTimeId, now)) ? "the host is no longer keeping this time, so it cannot be booked" : "card details needed to book it";
-  if (booking.keptTimeId && booking.stage === "ran_out") return "not booked";
-  return requestWords(booking);
 }
 
 export async function homeFor(person: { id: string; name: string; paused: boolean }, dayAsked: unknown, switches: AppSwitches): Promise<AppHome> {
@@ -95,7 +82,7 @@ export async function homeFor(person: { id: string; name: string; paused: boolea
         })),
     },
     toRate: home.toRate.map((call) => ({ callId: call.callId, otherName: call.otherName, endsAt: call.endsAt.toISOString() })),
-    requests: await Promise.all(home.requests.map(async ({ booking, hostName }) => ({ id: booking.id, hostName, startsAt: booking.startsAt.toISOString(), words: await requestWordsFor(booking, home.drawn) }))),
+    requests: await Promise.all(home.requests.map(async ({ booking, hostName }) => ({ id: booking.id, hostName, startsAt: booking.startsAt.toISOString(), words: (await requestStanding(booking, home.drawn)).words }))),
     followed: {
       total: home.followed.length,
       // Name, page, "available now" and photo, and nothing else of the line: the host's account id, the diary choice and the email hours stay on the server.

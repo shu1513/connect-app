@@ -20,6 +20,7 @@ import { and, asc, eq, gt, inArray, isNull, lt, or, sql } from "drizzle-orm";
 import type { ListedCall } from "@/components/call-row";
 import { db, schema } from "@/db";
 import { requestsOfCustomer, waitingForHost } from "@/lib/booking/bookings";
+import { keptTimeOver } from "@/lib/booking/kept-times";
 import { diaryNews, followedHosts } from "@/lib/follows/follows";
 import { asksByTime, CALENDAR, type OwnAsk, parseDay, viewRange } from "@/lib/home/calendar";
 import { customerDetailsFor } from "@/lib/home/customer-details";
@@ -34,6 +35,22 @@ import { picturesOf } from "@/lib/projects/pictures";
 import { callsToRate } from "@/lib/ratings/ratings";
 import { isBlockedEitherWay } from "@/lib/safety/block-check";
 import { todaysSuggestions } from "@/lib/suggestions/suggestions";
+
+/**
+ * How one of a person's own requests stands, in words, for the website's calendar and the phone app alike. A request
+ * for a time the host kept for this person (plans/45-phone-apps/15b-a-time-kept-for-one-person.md, decision 4) has
+ * words of its own: she has said yes already, so a card books the call (nothing is sent for an answer); once the kept
+ * time is over no card is asked for, as on the request's page (`over`); and one that did not go through was not
+ * booked (nobody left it unanswered).
+ */
+export async function requestStanding(booking: { source: string; stage: string; endedReason: string | null; keptTimeId: string | null }, now: Date): Promise<{ words: string; over: boolean }> {
+  if (booking.keptTimeId && booking.stage === "card") {
+    const over = await keptTimeOver(booking.keptTimeId, now);
+    return { words: over ? "the host is no longer keeping this time, so it cannot be booked" : "card details needed to book it", over };
+  }
+  if (booking.keptTimeId && booking.stage === "ran_out") return { words: "not booked", over: false };
+  return { words: requestWords(booking), over: false };
+}
 
 /**
  * "Your member time" (plans/69-home-page-in-order.md, choice X): one line for each host this person has a month
@@ -110,10 +127,14 @@ export async function gatherHome(user: { id: string; name: string; paused: boole
     db.select({ handle: schema.hostProfiles.handle, status: schema.hostProfiles.status, hidden: schema.hostProfiles.hidden }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, user.id)),
     memberTimeOf(user.id, now),
   ]);
-  // The requests this person sent that are still alive, for the calendar (plans/69, choice F). One that has ended is not among them.
-  const ownAsks: OwnAsk[] = requests
-    .filter(({ booking }) => booking.stage === "card" || booking.stage === "waiting" || booking.stage === "paying")
-    .map(({ booking, hostName }) => ({ id: booking.id, name: hostName, startsAt: booking.startsAt.toISOString(), endsAt: booking.endsAt.toISOString(), words: requestWords(booking) }));
+  // The requests this person sent that are still alive, for the calendar (plans/69, choice F). One that has ended is not
+  // among them, nor one at the card step for a kept time the host no longer keeps: that one can no longer be booked.
+  const ownAsks: OwnAsk[] = [];
+  for (const { booking, hostName } of requests) {
+    if (booking.stage !== "card" && booking.stage !== "waiting" && booking.stage !== "paying") continue;
+    const standing = await requestStanding(booking, now);
+    if (!standing.over) ownAsks.push({ id: booking.id, name: hostName, startsAt: booking.startsAt.toISOString(), endsAt: booking.endsAt.toISOString(), words: standing.words });
+  }
   const ownProfile = ownProfiles[0] ?? null;
   // Who has hosting to do. Not only an approved profile: a host whose page is not live (her last confirmed account
   // was taken off, say), or was declined or suspended, can still have calls booked.

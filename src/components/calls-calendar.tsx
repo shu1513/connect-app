@@ -56,7 +56,7 @@ const firstName = (name: string) => name.trim().split(/\s+/)[0] ?? name;
  * exactly the words and numbers for the person looking. Which call is chosen is remembered by its
  * id only, so what is shown about it is always what the server sent last.
  */
-export function CallsCalendar({ calls, asks, own, serverNow, day, nextId, cut }: { calls: ListedCall[]; asks: Ask[]; own: OwnAsk[]; serverNow: string; day: string | null; /** The call whose card is shown above, if one is. */ nextId: string | null; cut: boolean }) {
+export function CallsCalendar({ calls: given, asks, own, serverNow, day, nextId, cut }: { calls: ListedCall[]; asks: Ask[]; own: OwnAsk[]; serverNow: string; day: string | null; /** The call whose card is shown above, if one is. */ nextId: string | null; cut: boolean }) {
   const zone = useSyncExternalStore(
     never,
     () => Intl.DateTimeFormat().resolvedOptions().timeZone,
@@ -69,10 +69,12 @@ export function CallsCalendar({ calls, asks, own, serverNow, day, nextId, cut }:
   );
   const [chosen, setChosen] = useState<string | null>(null);
   const [view, setView] = useState<"calendar" | "list">("calendar");
+  // The details of the next call are in the card above, once: its row here goes without them, in the plain list, under
+  // the calendar when it is tapped, and in the list view alike. (Only while the card is shown: then `nextId` is set.)
+  const calls = nextId ? given.map((call) => (call.id === nextId ? { ...call, about: undefined } : call)) : given;
 
   if (!zone || wide === null) {
-    // The details of the next call are in the card above, once: its row here goes without them. (Only while the card is shown.)
-    const coming = calls.filter((call) => !call.finished).map((call) => (call.id === nextId ? { ...call, about: undefined } : call));
+    const coming = calls.filter((call) => !call.finished);
     return (
       <>
         <ul data-days="plain">
