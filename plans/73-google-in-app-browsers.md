@@ -2,8 +2,8 @@
 
 **Status:** A plan only. Nothing is built. Written 1 December 2026 by the builder, from the code
 as it is on `main` after pull request 194, from the framework's own documents for the version
-the app uses (Next.js 16.4.5), and from what the founder asked that day. Not yet checked by
-Astra. It changes the sign-in page and the sign-up page of the website. Nothing changes in the
+the app uses (Next.js 16.4.5), and from what the founder asked that day. Astra checked it the
+same day (what was taken is at the end). It changes the sign-in page and the sign-up page of the website. Nothing changes in the
 database, in the phone apps, or in who may sign in.
 
 ## For the founder: what this is
@@ -14,7 +14,7 @@ Facebook, Snapchat and others do the same, and a Linktree link opened from Insta
 there too.
 
 Ben wants to book, so he comes to "Create your account" and taps "Continue with Google". Google
-refuses every sign-in that comes from such a built-in browser. Ben lands on a Google page that
+refuses a sign-in that comes from such a built-in browser. Ben lands on a Google page that
 says "Error 403: disallowed_useragent", with no way forward. Signing up with an email address
 would have worked, but nothing told him so.
 
@@ -23,8 +23,7 @@ button was:
 
 ```
 +--------------------------------------------------+
-| Google does not allow signing in from inside     |
-| Instagram.                                       |
+| Google sign-in may not work inside Instagram.    |
 |                                                  |
 | Use your email below. Or open this page in       |
 | Safari or Chrome: tap the ⋯ or share button on   |
@@ -66,9 +65,12 @@ browser nothing changes at all.
   built into an app; on an iPhone or iPad a name without `Safari/`, which Safari, Chrome and
   Firefox there all carry and a built-in browser does not. The marks are from the builder's
   knowledge and from the two real names already in the project's tests
-  (`src/lib/visits/rules.test.ts`); the real try below confirms them.
+  (`src/lib/visits/rules.test.ts`); the real try below confirms them. **The app's own mark is
+  looked for first,** before anything about `Safari/`: TikTok on an iPhone can carry
+  `Safari/` in its name and is still TikTok's built-in browser.
 - C. **The note names the app when it is on the list** ("inside Instagram"). For the two
-  general marks it says "inside this app".
+  general marks it says "inside this app". It says "may not work", not "does not work": the
+  check reads a name, it does not know what Google will answer.
 - D. **When the check is wrong, nobody is locked out.** Two ways to be wrong:
   - *It misses a built-in browser* (a new app, a changed mark). The fan sees the Google button
     as today and Google's error as today. Nothing is worse than now.
@@ -90,9 +92,11 @@ browser nothing changes at all.
 - G. **One sentence about the app's own menu,** in general words ("tap the ⋯ or share button
   on this screen and choose 'Open in browser'"). Each app calls that menu item something
   slightly different and renames it now and then, so the note does not quote any app exactly.
-- H. **On the sign-in page, one more sentence:** "Joined with Google? Open this page in your
-  browser, or use 'Forgot password?' below once to set a password." It is the same advice the
-  phone apps' sign-in screen already gives.
+- H. **On the sign-in page the note speaks to the person who joined with Google:** "Sign in
+  with your email below. If you joined with Google, open this page in Safari or Chrome: ..."
+  and then the same two ways as on the sign-up page. It does not send her to "Forgot
+  password?": that path comes back to the sign-in page without the page she was heading for,
+  so the booking would be lost. The copied link carries it.
 - I. **No button that tries to throw the fan out into Safari or Chrome.** On an iPhone there
   is no supported way to do that. On Android there is a special kind of link that opens Chrome,
   but some apps block it, and where it is blocked it is a button that does nothing: the very
@@ -113,8 +117,8 @@ the admin pages) sends the person to one of these two pages, so both forms cover
 There is no "connect Google" button in the account page, and a YouTube account is confirmed by
 Connect reading the channel, not by a Google sign-in.
 
-**The phone apps are not affected.** They have no Google sign-in: only email and password,
-with the hint from choice H. The few website pages the apps open (the legal texts, a report's
+**The phone apps are not affected.** They have no Google sign-in: only email and password.
+The few website pages the apps open (the legal texts, a report's
 page, the face check) open in the phone's own browser sheet, which Google accepts and which
 carries none of the marks above, so the Google button there stays and works.
 
@@ -136,10 +140,13 @@ carries none of the marks above, so the Google button there stays and works.
 
 ## How it is checked
 
-**Tests of the plain rules** (`src/lib/in-app-browser.test.ts`), with real browser names:
+**Tests of the plain rules** (`src/lib/in-app-browser.test.ts`), with browser names in the
+shape the apps send (two are the real ones from the project's tests, the rest are written from
+the builder's knowledge):
 
 - Built-in, with the right app named: Instagram on iPhone and on Android, Threads, Facebook on
-  both, Messenger, TikTok on both, Snapchat, LinkedIn, Pinterest, X on iPhone.
+  both, Messenger, TikTok on both, TikTok on iPhone with `Safari/` in its name, Snapchat,
+  LinkedIn, Pinterest, X on iPhone.
 - Built-in without a name: a bare built-in browser on iPhone and one on Android.
 - Ordinary: Safari on iPhone and iPad, Chrome and Firefox on iPhone, Chrome and Samsung's
   browser on Android, Chrome, Safari, Firefox and Edge on a computer, and no name at all.
@@ -208,3 +215,21 @@ None that stop the build. Two to look at:
    it.
 2. The last point under "Not built now": whether calls inside Instagram's browser should be
    looked at next.
+
+## Astra's check of the plan (1 December 2026)
+
+Two points, both true and both taken.
+
+- *1. "Forgot password?" loses the booking.* True: after a new password is saved the person
+  is sent to the sign-in page without the page she was heading for (`NewPasswordForm` in
+  `src/components/auth-forms.tsx`). Taken: choice H no longer names "Forgot password?"; a
+  person who joined with Google is told to open the page in Safari or Chrome, and the copied
+  link carries the booking. Not taken, because nobody asked for it: teaching the
+  forgotten-password path to carry the page.
+- *2. The note was more certain than the check.* True: Google accepts the phone's own browser
+  sheet inside an app, and the check only reads a name. Taken: the note says "Google sign-in
+  may not work inside Instagram." (choice C). Also true: TikTok on an iPhone can carry
+  `Safari/`. The plan already looked for the named apps as well as the general marks; it now
+  says in words that the app's mark comes first (choice B), and that TikTok name is one of
+  the tests. The example name in the test is written by the builder in the shape Astra's
+  source describes; the builder could not open that page from this computer.
