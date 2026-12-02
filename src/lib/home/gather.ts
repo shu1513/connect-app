@@ -32,7 +32,7 @@ import { paymentsByCall } from "@/lib/home/payment-line";
 import { HOME, nextCall, notOver, urgent } from "@/lib/home/rules";
 import { requestWords } from "@/lib/home/words";
 import { membershipsOf } from "@/lib/membership/access";
-import { datedNotesInDays } from "@/lib/people/dated-notes";
+import { datedNotesInDays, hasDatedNotes } from "@/lib/people/dated-notes";
 import { memberBookingView } from "@/lib/membership/book";
 import { openPhotosOf } from "@/lib/profiles/photo";
 import { picturesOf } from "@/lib/projects/pictures";
@@ -134,6 +134,9 @@ export async function gatherHome(user: { id: string; name: string; paused: boole
     // day, so the stretch is read as days: whatever the viewer's time zone, the days in view lie inside it.
     datedNotesInDays(user.id, around.from.toISOString().slice(0, 10), around.to.toISOString().slice(0, 10)),
   ]);
+  // A host with nothing else on her calendar whose only note is on a day far from these still gets the calendar: its
+  // arrows are her way to that note (plans/69, choice F2). Asked only then.
+  const hasNotes = datedNotes.length > 0 || (!hasCalls && (await hasDatedNotes(user.id)));
   // The requests this person sent that are still alive, for the calendar (plans/69, choice F). One that has ended is not
   // among them, nor one at the card step for a kept time the host no longer keeps: that one can no longer be booked.
   const ownAsks: OwnAsk[] = [];
@@ -198,6 +201,8 @@ export async function gatherHome(user: { id: string; name: string; paused: boole
     ownAsks,
     /** Her dated notes of the days around the day in view: for the website's calendar, and for nobody but her. */
     datedNotes,
+    /** She has a dated note, in these days or on any other: the calendar is drawn for that alone. */
+    hasNotes,
     memberTime,
     paymentsOf,
     requests,

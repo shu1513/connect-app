@@ -8,15 +8,16 @@
  *   - it cannot be written about someone who never asked her; across a block or with the account closed it is
  *     neither shown nor writable; the limits hold (a day today or later, 300 characters, 50 not yet past);
  *   - "Remove" removes it, and another host cannot remove it by its id;
- *   - wiping either person's account deletes it.
+ *   - wiping either person's account deletes it;
+ *   - writing, hiding and removing notes writes no email, no message "From Connect" and no phone alert.
  *
- * It makes its own people (three sign up for real, to open pages; the rest are written straight to the database),
- * needs no Stripe, and removes what it made. The pages are read from the running app, and the calendar is looked at
+ * It makes its own people (four sign up for real, to open pages; the rest are written straight to the database),
+ * needs no Stripe, and removes what it made. It empties the attempt limits (it signs people up), so it only runs
+ * against a database made for checking (its name must end in "_check"), never the one other work shares. The pages are read from the running app, and the calendar is looked at
  * in a hidden Chrome (CHROME=/path/to/chrome when it is not in the usual place). The founder's pages need the test
  * admin's second login step (npx tsx scripts/secure-test-admin.ts); without it that part fails.
  *
- * Usage: npx tsx scripts/dated-notes-check.ts            (the app on http://localhost:3000)
- *        npx tsx scripts/dated-notes-check.ts --app=http://localhost:3210
+ * Usage: DATABASE_URL=…/something_check npx tsx scripts/dated-notes-check.ts [--app=http://localhost:3000]
  */
 import { config } from "dotenv";
 config({ path: ".env.local", quiet: true });
@@ -27,7 +28,7 @@ import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync } 
 import http from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { and, desc, eq, inArray, like, or } from "drizzle-orm";
+import { and, count as rows, desc, eq, inArray, like, or, sql } from "drizzle-orm";
 import { APP_HEADER, SIGN_IN_HEADER } from "../src/lib/app-door/rules";
 import { APP_ORIGIN } from "../src/lib/auth-rules";
 import { TERMS_VERSION } from "../src/lib/terms";
@@ -111,7 +112,13 @@ function filesUnder(folder: string): string[] {
 
 async function main() {
   requireLocalDatabase();
+  const setting = new URL(process.env.DATABASE_URL ?? "");
+  for (const override of ["database", "dbname", "host", "hostaddr", "port", "service"]) {
+    if (setting.searchParams.has(override)) throw new Error(`DATABASE_URL must name its database in the address itself, not with "?${override}=".`);
+  }
   const { db, schema } = await import("../src/db");
+  const [{ name: database }] = (await db.execute(sql`select current_database() as name`)) as unknown as { name: string }[];
+  if (!database.endsWith("_check")) throw new Error(`This script empties the attempt limits, so it only runs against a database made for checking (a name ending in "_check"), not "${database}".`);
   const N = await import("../src/lib/people/dated-notes");
   const { NoteError } = await import("../src/lib/people/contacts");
   const { DATED_NOTE, earliestToday } = await import("../src/lib/people/note-rules");
@@ -176,11 +183,26 @@ async function main() {
     const maria = await signUp("Maria");
     const sam = await signUp("Sam");
     const nora = await signUp("Nora");
+    const olga = await signUp("Olga");
     const tess = await person("Tess");
     await asHost(maria.id, "maria");
     await asHost(nora.id, "nora");
+    await asHost(olga.id, "olga");
     const call = await talked(maria.id, sam.id);
     await talked(nora.id, sam.id);
+    // Olga's only call, with Tess, was cancelled: she has nothing on her calendar.
+    const [cancelled] = await db.insert(schema.calls).values({ hostId: olga.id, customerId: tess.id, startsAt: new Date(now.getTime() + DAY), endsAt: new Date(now.getTime() + DAY + 30 * MINUTE), roomName: `datednotes-${randomUUID()}`, cancelledAt: now }).returning();
+    callIds.push(cancelled.id);
+    await db.insert(schema.bookings).values({ hostId: olga.id, customerId: tess.id, startsAt: cancelled.startsAt, endsAt: cancelled.endsAt, lengthMinutes: 30, breakMinutes: 5, pricePer15Cents: 0, totalCents: 0, freeCancelMinutes: 0, stage: "accepted", requestKey: randomUUID(), requestedAt: now, decidedAt: now, callId: cancelled.id });
+    // Maria and Sam each have a phone registered: an alert written for either would have somewhere to go.
+    await db.insert(schema.appPhones).values([maria, sam].map((one) => ({ userId: one.id, sessionId: `datednotes-${RUN}`, address: `ExponentPushToken[datednotes-${RUN}-${one.id}]`, platform: "ios" })));
+    /** How much waits for this run's people in the three places something could be sent from. */
+    const queues = async () => ({
+      emails: (await db.select({ n: rows() }).from(schema.emailOutbox).where(like(schema.emailOutbox.to, `datednotes-${RUN}-%`)))[0].n,
+      messages: (await db.select({ n: rows() }).from(schema.messages).where(inArray(schema.messages.userId, made)))[0].n,
+      alerts: (await db.select({ n: rows() }).from(schema.phoneNotices).where(inArray(schema.phoneNotices.userId, made)))[0].n,
+    });
+    const queuesBefore = await queues();
 
     const rowsOf = (hostId: string) => db.select().from(notes).where(eq(notes.hostId, hostId));
     const write = (hostId: string, customerId: string, day: string, text: string, at = new Date()) => N.writeDatedNote({ hostId, customerId, day, text, now: at });
@@ -227,6 +249,15 @@ async function main() {
     check("a note whose day is over is not in those lists; it stays on the calendar of its day", !contacts.text.includes(words.past) && !results.text.includes(words.past) && (await page("/?day=2020-01-03", maria)).text.includes(words.past));
 
     // ----------------------------------------------------------------------
+    console.log("\n3b. A host with nothing else on her calendar");
+    const calendarOn = (text: string) => text.includes('data-calendar="true"');
+    const olgaBefore = await page("/", olga);
+    check("Olga's only call was cancelled: her home page has no calendar, and the cancelled call's results page has the form for a note", olgaBefore.status === 200 && !calendarOn(olgaBefore.text) && calendarOn(home.text) && (await page(`/calls/${cancelled.id}/results`, olga)).text.includes(`data-dated-notes="${tess.id}"`));
+    const olgaWords = `Olga's far note ${RUN}`;
+    await write(olga.id, tess.id, FAR, olgaWords);
+    const olgaAfter = await page("/", olga);
+    check("she writes a note for a day 30 days ahead: the calendar is drawn, though the note is not among today's days, and its arrows lead to it", calendarOn(olgaAfter.text) && !olgaAfter.text.includes(olgaWords) && (await page(`/?day=${FAR}`, olga)).text.includes(olgaWords));
+
     console.log("\n4. Nobody else's pages");
     const all = [words.maria, words.far, words.past];
     const lacks = (text: string, what: string[]) => what.every((one) => !text.includes(one));
@@ -272,6 +303,8 @@ async function main() {
     await block({ blockerId: sam.id, blockedId: maria.id, now: new Date() });
     check("Sam blocks Maria: her note about him is on none of her pages", hidden(await shownTo()), await shownTo());
     check("and she can write no new one", (await refusal(write(maria.id, sam.id, D, "x"))) === NOT_ASKED);
+    const stillStored = async () => (await db.select().from(notes).where(eq(notes.id, first.id))).length === 1;
+    check('"Remove" from a page she had left open removes nothing: the hidden note is still stored', (await N.removeDatedNote({ hostId: maria.id, id: first.id })) === false && (await stillStored()));
     await unblock(sam.id, maria.id);
     await block({ blockerId: maria.id, blockedId: sam.id, now: new Date() });
     check("the same when she blocks him", hidden(await shownTo()) && (await refusal(write(maria.id, sam.id, D, "x"))) === NOT_ASKED);
@@ -280,11 +313,12 @@ async function main() {
     check("with the block gone it is back: it was kept, only hidden", back.home && back.contacts && back.results && back.days === 1);
     await db.update(schema.user).set({ closedAt: new Date() }).where(eq(schema.user.id, sam.id));
     check("Sam's account closed: the note is on none of her pages, and she can write no new one", hidden(await shownTo()) && (await refusal(write(maria.id, sam.id, D, "x"))) === NOT_ASKED, await shownTo());
+    check('and "Remove" removes nothing then either', (await N.removeDatedNote({ hostId: maria.id, id: first.id })) === false && (await stillStored()));
     await db.update(schema.user).set({ closedAt: null }).where(eq(schema.user.id, sam.id));
 
     // ----------------------------------------------------------------------
     console.log("\n6. Remove");
-    const [mine] = await db.select().from(notes).where(and(eq(notes.hostId, maria.id), eq(notes.day, D)));
+    const mine = first;
     check("another host cannot remove it by its id", (await N.removeDatedNote({ hostId: nora.id, id: mine.id })) === false && (await db.select().from(notes).where(eq(notes.id, mine.id))).length === 1);
     check("nor can the customer it is about", (await N.removeDatedNote({ hostId: sam.id, id: mine.id })) === false && (await db.select().from(notes).where(eq(notes.id, mine.id))).length === 1);
     check("something that is not an id removes nothing", (await N.removeDatedNote({ hostId: maria.id, id: "not-an-id" })) === false && (await N.removeDatedNote({ hostId: maria.id, id: randomUUID() })) === false);
@@ -400,6 +434,15 @@ async function main() {
     const removedHere = await answered();
     check('"Remove" on the calendar removes the note, and comes back to the same days', removedHere === "The note was removed." && (await db.select().from(notes).where(eq(notes.id, mine.id))).length === 0 && (await inPage<string>("new URLSearchParams(location.search).get('day')")) === D && (await count("[data-calendar-note]")) === 0, removedHere);
     socket.close();
+
+    // Everything above wrote, hid, showed and removed notes, by the functions and by the forms.
+    const noteWords = [words.maria, words.nora, words.far, words.past, olgaWords, typed];
+    const holding = [
+      ...(await db.select({ id: schema.emailOutbox.id }).from(schema.emailOutbox).where(or(...noteWords.flatMap((one) => [like(schema.emailOutbox.body, `%${one}%`), like(schema.emailOutbox.subject, `%${one}%`)])))),
+      ...(await db.select({ id: schema.messages.id }).from(schema.messages).where(or(...noteWords.flatMap((one) => [like(schema.messages.body, `%${one}%`), like(schema.messages.subject, `%${one}%`)])))),
+    ];
+    const queuesAfter = await queues();
+    check('none of it wrote an email, a message "From Connect" or a phone alert for anyone here, and no email or message anywhere holds a note\'s words', JSON.stringify(queuesAfter) === JSON.stringify(queuesBefore) && holding.length === 0, { before: queuesBefore, after: queuesAfter, holding: holding.length });
 
     // ----------------------------------------------------------------------
     console.log("\n9. Wiping an account");

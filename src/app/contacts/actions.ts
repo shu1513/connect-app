@@ -65,7 +65,7 @@ export async function addDatedNoteAction(formData: FormData) {
   redirect(withNotice(back, notice));
 }
 
-/** A host removes one of her dated notes: on the two pages with her notepad, and on her calendar. Only her own (removeDatedNote). */
+/** A host removes one of her dated notes: on the two pages with her notepad, and on her calendar. Only her own, and only one she may read right now (removeDatedNote). */
 export async function removeDatedNoteAction(formData: FormData) {
   const user = await requireUser();
   const back = safeNext(String(formData.get("back") ?? "/contacts"));

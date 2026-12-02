@@ -82,12 +82,29 @@ export async function writeDatedNote(input: { hostId: string; customerId: string
   });
 }
 
-/** She removes one of her notes. Only her own: another host's note is not found by its id. True when one was removed. */
+/**
+ * She removes one of her notes. Only her own: another host's note is not found by its id. And only while she may
+ * keep a note about that person, by the notepad's own check, in the same step as the removal: a note that is hidden
+ * from her (a block, a closed account) is "not there" for a page she left open, and is still there when the block
+ * is gone. True when one was removed.
+ */
 export async function removeDatedNote(input: { hostId: string; id: string }): Promise<boolean> {
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(input.id)) return false;
-  const removed = await db
-    .delete(notes)
-    .where(and(eq(notes.id, input.id), eq(notes.hostId, input.hostId)))
-    .returning({ id: notes.id });
-  return removed.length > 0;
+  const hers = and(eq(notes.id, input.id), eq(notes.hostId, input.hostId));
+  return db.transaction(async (tx) => {
+    const [note] = await tx.select({ customerId: notes.customerId }).from(notes).where(hers);
+    if (!note) return false;
+    try {
+      await holdForNote(tx, input.hostId, note.customerId);
+    } catch (error) {
+      if (error instanceof NoteError) return false;
+      throw error;
+    }
+    return (await tx.delete(notes).where(hers).returning({ id: notes.id })).length > 0;
+  });
+}
+
+/** Whether she has any dated note at all, on whatever day. Her calendar is then drawn, so its arrows lead her to it. */
+export async function hasDatedNotes(hostId: string): Promise<boolean> {
+  return (await db.select({ id: notes.id }).from(notes).where(eq(notes.hostId, hostId)).limit(1)).length > 0;
 }

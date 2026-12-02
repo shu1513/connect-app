@@ -9197,7 +9197,8 @@ plain days in the database: it has no clock time, so no time zone can move it.
   past for one host (`DATED_NOTE`). The count is taken under her calendar's lock, so two notes
   written at one moment are counted one after the other.
 - *Remove.* By the note's id and her own id together: another host's note is "no longer there".
-  No editing: remove and write again.
+  Behind the notepad's check too, in the same step (see the review below): a note that is hidden
+  from her cannot be removed from a page she left open. No editing: remove and write again.
 - *Never anywhere else.* No email, no reminder, no notification. The table is named in three
   files only: the schema, its own file, and the wipe of an account
   (`src/lib/profiles/wiping.ts`), which deletes the notes she wrote and the notes about her, in
@@ -9214,7 +9215,7 @@ says what happened.
 there is one. The row says only "Note: Sam"; a tap shows the text, whom it is about and "Remove"
 under the calendar. The List view has the same, under the day's heading. A note is matched to its
 column as the plain day it is, never through a time zone. The calendar is also drawn for someone
-who has nothing on it but a note (choice F2).
+who has nothing on it but a note, on whatever day (choice F2; `hasNotes`, see the review below).
 
 **What the phone apps get.** Nothing. The phone's home is handed over field by field
 (`src/lib/app-door/home.ts`), and that file was not touched. No file the phone bundles was
@@ -9240,7 +9241,8 @@ touched either (`gather.ts` is a server file), so the app was not built again fo
 host keeps about a customer, with the notepad's two questions.
 
 **The check script.** New: `scripts/dated-notes-check.ts`. It needs the app running, Google
-Chrome, and the test admin's second login step. Three people sign up for real and the rest are
+Chrome, the test admin's second login step, and (since the review below) a database whose name
+ends in "_check". Three people sign up for real and the rest are
 written to the database; it removes what it made. It proves: who may write and who may not; each
 limit; her three pages show the note, and a past one only on its day; none of the customer's
 pages, another host's or the founder's holds a word of it, nor the form; the phone app's home,
@@ -9266,3 +9268,46 @@ reads was changed.
 **Left for the founder.** Nothing to press. The migration `0086_dated_notes` has to be applied to
 the shared test database and to the live one with the next release; this build applied it to the
 private database only.
+
+**Astra's review of the build (1 December 2026, commit 999f1c8a): "ready with changes", five
+points.** Each was read against the code. Astra found no leak to another person, nothing
+forbidden reaching the phone, and no change to bookings, kept times, payments or memberships.
+
+*Taken:*
+
+- *"Remove" on a page left open worked after the customer had blocked her or closed their
+  account.* The delete only asked whose note it was. The plan puts removing behind the notepad's
+  check like writing. `removeDatedNote` now finds the note, asks `holdForNote` and deletes, in
+  one step; a hidden note is "no longer there" and is still stored when the block is gone.
+- *A host whose only call was cancelled and whose only note is next month lost the calendar,*
+  and with it the arrows to reach the note. The cancelled call's results page does have the form,
+  so the case is real, and choice F2 says a note alone draws the calendar. `gatherHome` now hands
+  on `hasNotes`: a note in the days loaded, or, only when she has no call at all, any note of
+  hers (`hasDatedNotes`, one small question). Not narrowed to notes she may read right now: a
+  host whose only note is hidden gets an empty calendar, which shows nothing to anyone.
+- *The check script emptied everyone's attempt limits on any local database.* It signs four
+  people up, so it needs them empty; it now only runs against a database whose name ends in
+  "_check", with the guard of `app-home-check.ts`. (`home-check.ts` and `home-browser-check.ts`
+  of part 2 do the same on any local database; not changed here.)
+- *"No email" was only shown by which files import the notes' file.* The script now gives Maria
+  and Sam a registered phone, counts the emails, the messages "From Connect" and the phone
+  alerts for its people before the first note and after the last form, and looks for a note's
+  words in every email and message: nothing may have been added, and nothing holds them.
+
+*Not taken, with the reason:*
+
+- *Use the host's saved time zone for "today" (a New York host can save a note for yesterday
+  until 7 in the morning, and yesterday's notes count toward the 50 a little longer).* What goes
+  wrong is that a host who picks yesterday on purpose gets a note on yesterday: no harm to
+  anyone. The other way round is worse: a saved time zone can be missing or stale (a host who
+  travels), and then her real today would be refused. It would also hand a time zone through
+  three functions, both pages and the phone's steps of part 6. Left as the builder's choice
+  named above.
+
+**Checked after this round** (private database, port 3269): type check, lint, unit tests
+(1,594). `dated-notes-check` 56 of 56, from a throwaway copy that accepts the private database's
+name; run as it is, the guard refuses that database. Five new lines: "Remove" while blocked and
+while the account is closed, Olga with a cancelled call before and after a note 30 days ahead,
+and the three queues. With the two fixes taken out for one run, those checks failed, as they
+should. `home-check` 174, `home-browser-check` 12 and `app-home-check` 94 (the gathering was
+touched; the last from a throwaway copy).
