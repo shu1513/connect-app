@@ -1,6 +1,6 @@
 # Plan 70: Open times as a month calendar, and "Copy your link"
 
-**Status:** a plan only, nothing is built. Written 1 December 2026 by the builder, from the code
+**Status:** Part 1 is built (pull request 181); parts 2 and 3 are not. Written 1 December 2026 by the builder, from the code
 as it is on `main` after pull request 178, and from what the founder decided that day after the
 builder and Astra were asked. Astra checked it twice the same day, and a fresh review stood in
 for CodeRabbit on the pull request (what was taken and what was not is at the end). It changes how plan 04's open
@@ -207,6 +207,13 @@ Each part is one pull request that can be merged on its own. None changes the da
   arrows are now said to be off (`aria-disabled`) and do nothing, and stay where Tab is.
 - *3. A grey day's number was too pale to read* (2.5 to 1 on white). It is a darker grey now
   (4.8 to 1); open days still differ by weight and shape.
+
+**The review of pull request 181 (1 December 2026), in place of CodeRabbit.** A fresh Fable
+review read the code and found nothing that must change. Two optional points:
+- *1. The status line still said "nothing is built".* True; taken.
+- *2. The few lines that ask the browser for the week's first day are copied from the home
+  page's calendar.* Not taken: the rule itself (`weekStartFrom`) is already shared, and
+  importing the lines would tie a host's page to the home page calendar's file.
 
 ### Part 2: "Copy your link" on the website
 
