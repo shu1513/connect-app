@@ -66,4 +66,6 @@ export const KEPT_WORDS = {
   boxTitle: (hostName: string) => `${hostName} has kept a time for you`,
   boxWords: (hostName: string) => `Nobody else can ask for it. When you book it, the call is fixed at once: ${hostName} has already said yes.`,
   book: "Book this time",
+  /** Under a proposed time, before the moment it expires (the page writes that moment in the reader's own time zone, and a full stop after it). */
+  boxUntil: "Kept for you until ",
 } as const;

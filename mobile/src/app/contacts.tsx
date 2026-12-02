@@ -8,6 +8,7 @@ import { useWatch } from "@/lib/here";
 import { useOpening } from "@/lib/opening";
 import { isContacts } from "@/lib/people-rules";
 import { WriteTo } from "@/messages/write-to";
+import { DatedNotes } from "@/requests/dated-notes";
 import { NoteBox } from "@/requests/note-box";
 import { BackLink, Button, Card, Heading, Loading, Notice, Page, Problem, TextLink, Title, Words } from "@/ui/pieces";
 import { Sentence } from "@/ui/sentence";
@@ -175,10 +176,12 @@ export default function ContactsScreen() {
                   {one.invite ? <Button label={one.invite} kind="plain" busy={busy === `invite:${one.key}`} disabled={busy !== null || unsure} onPress={() => void step(one.key, "invite", {})} /> : null}
                   {/* "Write to …": for a host beside someone who was her customer, only where the server offers it. */}
                   {typeof one.write === "string" && one.write !== "" ? <WriteTo label={one.write} contact={one.key} /> : null}
-                  {one.note ? <TextLink label={noteOpen ? "Close your note" : "Your note"} onPress={() => setNotes(noteOpen ? notes.filter((key) => key !== one.key) : [...notes, one.key])} /> : null}
+                  {one.note ? <TextLink label={noteOpen ? "Close your notes" : "Your notes"} onPress={() => setNotes(noteOpen ? notes.filter((key) => key !== one.key) : [...notes, one.key])} /> : null}
                 </Card>
                 {/* Her private note about this person, in place: the same box as on a request and after a call. */}
                 {one.note && noteOpen ? <NoteBox path={`/api/app/contacts/${one.key}`} note={one.note} reading={reading} onSettled={(answer) => (shutOut(answer) ? undefined : void read())} /> : null}
+                {/* And her notes with a date about them, under it (plans/69-home-page-in-order.md, decision 3). */}
+                {one.datedNotes && noteOpen ? <DatedNotes path={`/api/app/contacts/${one.key}`} notes={one.datedNotes} onSettled={(answer) => (shutOut(answer) ? undefined : void read())} /> : null}
               </Fragment>
             );
           })}

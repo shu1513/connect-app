@@ -304,6 +304,38 @@ export type AppSuggestedHost = {
   nextOpen: string | null;
 };
 
+/**
+ * A host's dated note on her calendar (plans/69-home-page-in-order.md, decision 3): its plain day ("2026-12-12", no
+ * clock time, so no time zone moves it), the customer's name, and the text. Only ever sent to the host who wrote it.
+ * `key`: the mark of the person it is about, as her list of people sends it; "Remove" goes to
+ * POST /api/app/contacts/[key]/dated-note-remove with the note's `id`.
+ */
+export type AppDayNote = { id: string; day: string; name: string; text: string; key: string };
+
+/** A time a host is keeping for one person (a proposed one included), on her own calendar: for whom, and when. */
+export type AppKeptBlock = { id: string; name: string; startsAt: string; endsAt: string };
+
+/**
+ * A host's notes with a date about one customer, beside her notepad about them (plans/69-home-page-in-order.md,
+ * decision 3): the words of the small form, the longest a note may be, and her notes about this person that are not
+ * yet past, the earliest day first. `dayWords` is the day written out ("Sat, Dec 12, 2026"). A note is written with
+ * POST …/dated-note { day: "2026-12-12", text } and removed with POST …/dated-note-remove { id }, at the address the
+ * notepad beside it is saved at. Whether a day or a text is taken is the server's to say.
+ */
+export type AppDatedNotes = {
+  title: string;
+  hint: string;
+  day: string;
+  text: string;
+  add: string;
+  remove: string;
+  max: number;
+  list: Array<{ id: string; day: string; dayWords: string; text: string }>;
+};
+
+/** The answer of the steps "dated-note" and "dated-note-remove": what was done, in the website's sentence. The screen then reads its page again. */
+export type AppDatedNoteDone = { said: string };
+
 /** The answer of GET /api/app/home: the home page of someone who is signed in. No diary, no project, no tip. */
 export type AppHome = {
   /** The server's clock when this was put together: what the countdown counts from. */
@@ -325,9 +357,11 @@ export type AppHome = {
   noCall: string | null;
   /**
    * The calendar: whether it is shown at all, the day in view (null: today), the asked-for times, this person's own
-   * requests that are still alive (all of them, on whatever day), and whether the calls were cut short.
+   * requests that are still alive (all of them, on whatever day), and whether the calls were cut short. For a host
+   * (plans/69-home-page-in-order.md, part 6): her dated notes of the days around the day in view, and the times she
+   * is keeping for one person each that are still open, on whatever day. Both empty for everyone else.
    */
-  calendar: { shown: boolean; day: string | null; asks: AppAsk[]; own: AppOwnAsk[]; cut: boolean; most: number };
+  calendar: { shown: boolean; day: string | null; asks: AppAsk[]; own: AppOwnAsk[]; notes: AppDayNote[]; kept: AppKeptBlock[]; cut: boolean; most: number };
   /** Requests waiting for this person's answer as a host. */
   toAnswer: { count: number; times: number; shown: AppWaitingRequest[] };
   /** "Your member time": one line for each host. Empty while memberships are off for the apps. */
@@ -419,9 +453,10 @@ export type AppHostPage = {
   /**
    * The times this host keeps for the person looking that can be booked right now
    * (plans/45-phone-apps/15b-a-time-kept-for-one-person.md, decision 2). Null when there is none. Each is booked
-   * on the booking screen, opened with its id.
+   * on the booking screen, opened with its id. `until`: for a time she proposed in place of a request
+   * (plans/69-home-page-in-order.md, decision 4), the sentence that says until when it is kept; null for any other.
    */
-  kept: { title: string; words: string; book: string; list: Array<{ id: string; startsAt: string; length: string }> } | null;
+  kept: { title: string; words: string; book: string; list: Array<{ id: string; startsAt: string; length: string; until: AppPart[] | null }> } | null;
   /**
    * Everything about a membership with her, for this viewer. Null when there is nothing to show, or
    * when memberships are switched off for the apps (the page then reads as to someone who is no member).
@@ -470,7 +505,22 @@ export type AppPart = string | { bold: string } | { time: string };
  * account is paused, on a booked request's own page. (For a call asked for "now" such a host
  * gets no answer at all.)
  */
-export type AppAnswer = { kind: "booked" | "now"; accept: string | null; decline: string; sure: AppPart[]; yes: string; no: string; elsewhere: string | null };
+export type AppAnswer = {
+  kind: "booked" | "now";
+  accept: string | null;
+  decline: string;
+  sure: AppPart[];
+  yes: string;
+  no: string;
+  elsewhere: string | null;
+  /**
+   * "Propose another time" (plans/69-home-page-in-order.md, decision 4): the words of the button and of its small
+   * form. `start` is the field's label, which names her calendar's time zone; `zone` is that time zone, and goes
+   * back with the day and time she chose (POST /api/app/bookings/[id]/propose { start: "2026-12-05T17:00", zone }).
+   * Null for a call asked for "now", and for a host whose account is paused.
+   */
+  propose: { label: string; start: string; zone: string; send: string; hint: string } | null;
+};
 
 /**
  * The answer of GET /api/app/hosts/[handle]/book: what a customer reads before asking a host for
@@ -781,7 +831,7 @@ export type AppRequests = {
   intro: string[];
   /** What to say when nothing waits; null when something does. */
   empty: string | null;
-  groups: Array<{ startsAt: string; /** "3 people asked for this time. Choose one." */ many: string | null; requests: AppWaitingOne[] }>;
+  groups: Array<{ startsAt: string; /** "3 people asked for this time. Choose one." */ many: string | null; /** Where several people asked for one time: "propose before you accept" (plans/69, choice O3). Null otherwise. */ proposeFirst: string | null; requests: AppWaitingOne[] }>;
   /** How often the app asks again while the list is in front. */
   refreshSeconds: number;
 };
@@ -1067,6 +1117,8 @@ export type AppResults = {
     | null;
   /** For the host: her private notepad about the customer; null when she may not keep one about them. Never in a customer's answer. */
   note: { title: string; hint: string; text: string | null; max: number; save: string; notSaved: string } | null;
+  /** For the host, beside the notepad: her notes with a date about the customer. Null wherever `note` is null. */
+  datedNotes: AppDatedNotes | null;
   /**
    * For the customer: the follow box. `handle` names the host at the addresses for following
    * (/api/app/hosts/[handle]/follow, unfollow, choices). "following": `standing` says so and `button` unfollows;
@@ -1720,6 +1772,8 @@ export type AppContact = {
   /** "Write to Ben", for a host beside someone who was her customer, while messages are on: the app names this person by `key` to POST /api/app/conversations. Null otherwise. */
   write: string | null;
   note: { title: string; hint: string; text: string | null; max: number; save: string; notSaved: string } | null;
+  /** Beside the notepad: her notes with a date about this person. Null wherever `note` is null. */
+  datedNotes: AppDatedNotes | null;
 };
 
 /**

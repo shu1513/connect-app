@@ -8,8 +8,8 @@
  * It only reads. It never opens a room, and it never makes suggestions (that is a separate step,
  * asked for after the page is up).
  *
- * A host's dated notes (`datedNotes`, plans/69 part 3) and her open kept times (`keptTimes`, part 4) are for the
- * website's calendar; the phone app is handed neither until its own part (part 6).
+ * A host's dated notes (`datedNotes`, plans/69 part 3) and her open kept times (`keptTimes`, part 4) are for her
+ * calendar, on the website and in the phone app (part 6).
  *
  * `diary`: the news from followed hosts' diaries, and its pictures. The website's page asks for
  * it; the phone app never does (projects are not in the apps), and then nothing of a diary is
@@ -30,6 +30,7 @@ import { HOME, nextCall, notOver, urgent } from "@/lib/home/rules";
 import { requestWords } from "@/lib/home/words";
 import { membershipsOf } from "@/lib/membership/access";
 import { datedNotesInDays, hasDatedNotes } from "@/lib/people/dated-notes";
+import type { DayNote } from "@/lib/people/note-rules";
 import { memberBookingView } from "@/lib/membership/book";
 import { openPhotosOf } from "@/lib/profiles/photo";
 import { picturesOf } from "@/lib/projects/pictures";
@@ -109,7 +110,7 @@ export async function gatherHome(user: { id: string; name: string; paused: boole
   // A customer knows their host by the display name on the host's page, never by the host's account name.
   const myHostIds = [...new Set(every.filter((c) => c.customerId === user.id).map((c) => c.hostId))];
   const callIds = every.map((c) => c.id);
-  const [people, hostProfiles, payments, requests, toAnswer, followed, aboutOf, ownProfiles, memberTime, datedNotes, openKept] = await Promise.all([
+  const [people, hostProfiles, payments, requests, toAnswer, followed, aboutOf, ownProfiles, memberTime, notesRead, openKept] = await Promise.all([
     otherIds.length > 0 ? db.select({ id: schema.user.id, name: schema.user.name }).from(schema.user).where(inArray(schema.user.id, otherIds)) : [],
     myHostIds.length > 0 ? db.select({ userId: schema.hostProfiles.userId, displayName: schema.hostProfiles.displayName }).from(schema.hostProfiles).where(inArray(schema.hostProfiles.userId, myHostIds)) : [],
     callIds.length > 0 ? db.select().from(schema.payments).where(inArray(schema.payments.callId, callIds)) : [],
@@ -135,6 +136,7 @@ export async function gatherHome(user: { id: string; name: string; paused: boole
   const keptTimes: KeptBlock[] = openKept.map((kept) => ({ id: kept.id, name: kept.name, startsAt: kept.startsAt.toISOString(), endsAt: new Date(kept.startsAt.getTime() + kept.lengthMinutes * 60_000).toISOString() }));
   // A host with nothing else on her calendar whose only note is on a day far from these still gets the calendar: its
   // arrows are her way to that note (plans/69, choice F2). Asked only then.
+  const datedNotes: DayNote[] = notesRead.map(({ id, day, name, text }) => ({ id, day, name, text }));
   const hasNotes = datedNotes.length > 0 || (!hasCalls && (await hasDatedNotes(user.id)));
   // The requests this person sent that are still alive, for the calendar (plans/69, choice F). One that has ended is not
   // among them, nor one at the card step for a kept time the host no longer keeps: that one can no longer be booked.
@@ -198,11 +200,13 @@ export async function gatherHome(user: { id: string; name: string; paused: boole
     listed,
     asks,
     ownAsks,
-    /** Her dated notes of the days around the day in view: for the website's calendar, and for nobody but her. */
+    /** Her dated notes of the days around the day in view: for her calendar, and for nobody but her. */
     datedNotes,
+    /** Whom each of those notes is about, by the note's id. Never handed to a page: the phone app's door makes the person's mark from it. */
+    notedPeople: new Map(notesRead.map((note) => [note.id, note.customerId])),
     /** She has a dated note, in these days or on any other: the calendar is drawn for that alone. */
     hasNotes,
-    /** Her open kept times, on whatever day: for the website's calendar, which is drawn for one alone too (plans/69, choices F2 and H). */
+    /** Her open kept times, on whatever day: for her calendar, which is drawn for one alone too (plans/69, choices F2 and H). */
     keptTimes,
     memberTime,
     paymentsOf,

@@ -7,7 +7,7 @@
  * The server does not know the phone's time zone. It sends moments on the world's clock, and
  * everything here turns them into days and hours in the phone's own zone.
  */
-import type { AppAsk, AppCall, AppHome, AppOwnAsk } from "../../../src/lib/app-door/types";
+import type { AppAsk, AppCall, AppDayNote, AppHome, AppKeptBlock, AppOwnAsk } from "../../../src/lib/app-door/types";
 import { CALENDAR, daysInView, hostedTotal, hoursToDraw, inLanes, minuteOfDay, parseDay, segmentsOf } from "../../../src/lib/home/calendar";
 import { agoWords, dayOf } from "../../../src/lib/home/rules";
 import { isHeading } from "./host-rules";
@@ -49,6 +49,9 @@ export function isHome(data: unknown): data is AppHome {
   if (!isListOf(calendar.asks, (ask) => isMoment(ask.startsAt) && isMoment(ask.endsAt) && typeof ask.count === "number")) return false;
   // Her own requests that are still alive (plans/69-home-page-in-order.md, choice F).
   if (!isListOf(calendar.own, (ask) => isText(ask.id) && isText(ask.name) && isMoment(ask.startsAt) && isMoment(ask.endsAt) && isText(ask.words))) return false;
+  // A host's dated notes, each on a real calendar day, and the times she is keeping for one person (plans/69, part 6).
+  if (!isListOf(calendar.notes, (note) => isText(note.id) && isText(note.day) && parseDay(note.day) === note.day && isText(note.name) && isText(note.text) && isText(note.key) && note.key !== "")) return false;
+  if (!isListOf(calendar.kept, (kept) => isText(kept.id) && isText(kept.name) && isMoment(kept.startsAt) && isMoment(kept.endsAt))) return false;
   const toAnswer = data.toAnswer;
   if (!isThing(toAnswer) || typeof toAnswer.count !== "number" || typeof toAnswer.times !== "number") return false;
   if (!isListOf(toAnswer.shown, (r) => isText(r.id) && isMoment(r.startsAt) && typeof r.minutes === "number" && isText(r.price) && isText(r.name) && (r.respondBy === null || isMoment(r.respondBy)))) return false;
@@ -67,7 +70,7 @@ export function isHome(data: unknown): data is AppHome {
   return data.hosting === null || (isThing(data.hosting) && isTextOrNull(data.hosting.page) && (data.hosting.shareUrl === undefined || isTextOrNull(data.hosting.shareUrl)));
 }
 
-export type Piece = { key: string; day: string; from: number; to: number; lane: number; lanes: number; call: AppCall | null; ask: AppAsk | null; own: AppOwnAsk | null };
+export type Piece = { key: string; day: string; from: number; to: number; lane: number; lanes: number; call: AppCall | null; ask: AppAsk | null; own: AppOwnAsk | null; kept: AppKeptBlock | null };
 
 export type CalendarView = {
   /** The three days in view, as "2026-11-20". */
@@ -75,8 +78,10 @@ export type CalendarView = {
   today: string;
   /** The hours drawn, on the clock. */
   hours: { from: number; to: number };
-  /** Calls, asked-for times and her own requests, each with its place in its day; two that would cover each other stand side by side. */
+  /** Calls, asked-for times, her own requests and the times she is keeping, each with its place in its day; two that would cover each other stand side by side. */
   pieces: Piece[];
+  /** Her dated notes of the days in view. A note's day is a plain day: it is matched as it is, never through a time zone. */
+  notesInView: AppDayNote[];
   /** The calls with a part in these days, and the first of the days each has a part in (where the list puts it). */
   inView: AppCall[];
   firstDayOf: Map<string, string>;
@@ -91,7 +96,7 @@ export type CalendarView = {
 };
 
 /** The calendar of three days from `day` (today when null), in the phone's time zone. */
-export function calendarView(input: { calls: AppCall[]; asks: AppAsk[]; own: AppOwnAsk[]; day: string | null; serverNow: string; zone: string }): CalendarView {
+export function calendarView(input: { calls: AppCall[]; asks: AppAsk[]; own: AppOwnAsk[]; notes?: AppDayNote[]; kept?: AppKeptBlock[]; day: string | null; serverNow: string; zone: string }): CalendarView {
   const now = new Date(input.serverNow);
   const today = dayOf(now, input.zone);
   const days = daysInView(input.day ?? today, 3, 0);
@@ -111,14 +116,21 @@ export function calendarView(input: { calls: AppCall[]; asks: AppAsk[]; own: App
     days,
     input.zone,
   );
+  // The times she is keeping for one person each, so a slot she holds never looks free (plans/69, choice H).
+  const keptSegments = segmentsOf(
+    (input.kept ?? []).map((kept) => ({ kept, startsAt: new Date(kept.startsAt), endsAt: new Date(kept.endsAt) })),
+    days,
+    input.zone,
+  );
   const loose: Omit<Piece, "key" | "lane" | "lanes">[] = [
-    ...callSegments.map((segment) => ({ day: segment.day, from: segment.from, to: segment.to, call: segment.call.call, ask: null, own: null })),
-    ...askSegments.map((segment) => ({ day: segment.day, from: segment.from, to: segment.to, call: null, ask: segment.call.ask, own: null })),
-    ...ownSegments.map((segment) => ({ day: segment.day, from: segment.from, to: segment.to, call: null, ask: null, own: segment.call.ask })),
+    ...callSegments.map((segment) => ({ day: segment.day, from: segment.from, to: segment.to, call: segment.call.call, ask: null, own: null, kept: null })),
+    ...askSegments.map((segment) => ({ day: segment.day, from: segment.from, to: segment.to, call: null, ask: segment.call.ask, own: null, kept: null })),
+    ...ownSegments.map((segment) => ({ day: segment.day, from: segment.from, to: segment.to, call: null, ask: null, own: segment.call.ask, kept: null })),
+    ...keptSegments.map((segment) => ({ day: segment.day, from: segment.from, to: segment.to, call: null, ask: null, own: null, kept: segment.call.kept })),
   ];
   const hours = hoursToDraw(loose);
   const pieces: Piece[] = days.flatMap((day) =>
-    inLanes(loose.filter((piece) => piece.day === day)).map((piece) => ({ ...piece, key: `${piece.call ? piece.call.id : piece.own ? `own-${piece.own.id}` : `ask-${piece.ask!.startsAt}`}-${day}` })),
+    inLanes(loose.filter((piece) => piece.day === day)).map((piece) => ({ ...piece, key: `${piece.call ? piece.call.id : piece.own ? `own-${piece.own.id}` : piece.kept ? `kept-${piece.kept.id}` : `ask-${piece.ask!.startsAt}`}-${day}` })),
   );
   const byDay = (a: { day: string }, b: { day: string }) => (a.day < b.day ? -1 : a.day > b.day ? 1 : 0);
   const firstDayOf = new Map<string, string>();
@@ -133,6 +145,7 @@ export function calendarView(input: { calls: AppCall[]; asks: AppAsk[]; own: App
     today,
     hours,
     pieces,
+    notesInView: (input.notes ?? []).filter((note) => days.includes(note.day)),
     inView,
     firstDayOf,
     ownInView: input.own.filter((ask) => firstDayOfOwn.has(ask.id)),

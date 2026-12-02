@@ -22,6 +22,7 @@ const results = {
   booked: ["Booked ", { time: "2026-11-20T17:00:00.000Z" }, " to ", { time: "2026-11-20T17:30:00.000Z" }, " (30:00)."],
   rating: null,
   note: null,
+  datedNotes: null,
   follow: null,
   ended: null,
   cancelled: null,
@@ -54,6 +55,7 @@ const open = {
 };
 const follow = { handle: "maya", box: "following", words: "You follow Maya.", standing: "Following", button: "Unfollow", online: { label: "Email me when Maya is available now", small: "At most one in 20 hours." } };
 const note = { title: "About Cory", hint: "Your private notes. Only you can see them.", text: null, max: 4000, save: "Save", notSaved: "Nothing was saved." };
+const datedNotes = { title: "Notes with a date", hint: "A note shows on your calendar on its day. Only you can see it.", day: "Day", text: "Note about Cory for that day", add: "Add note", remove: "Remove", max: 300, list: [] };
 const cancelled = { ...results, afterEnd: null, report: { label: "Report Maya" }, block: { label: "Block Maya", sure: "Maya can no longer ask you for calls.", yes: "Block", no: "Not now" }, cancelled: ["This call was cancelled by the host on ", { time: "2026-11-20T16:00:00.000Z" }, "."] };
 
 describe("the results of a call", () => {
@@ -66,7 +68,13 @@ describe("the results of a call", () => {
     expect(isResults({ ...results, rating: { state: "too_late", words: "The time to rate this call is over." } })).toBe(true);
     expect(isResults({ ...results, rating: { state: "never", words: "This call cannot be rated." } })).toBe(true);
     expect(isResults({ ...results, rating: { state: "never", words: "" } })).toBe(false);
-    expect(isResults({ ...results, role: "host", note, who: "Call with Cory", roleWords: "(you are the host)" })).toBe(true);
+    expect(isResults({ ...results, role: "host", note, datedNotes, who: "Call with Cory", roleWords: "(you are the host)" })).toBe(true);
+    // Her notes with a date come with the notepad, or not at all; and each with its id, its day in words and its text.
+    expect(isResults({ ...results, role: "host", note, datedNotes: { ...datedNotes, list: [{ id: "0b9c5a52-5a0e-4c0e-9d5e-3f1d2c4b6a71", day: "2026-12-12", dayWords: "Sat, Dec 12, 2026", text: "Exam today." }] } })).toBe(true);
+    expect(isResults({ ...results, role: "host", note, datedNotes: null })).toBe(false);
+    expect(isResults({ ...results, datedNotes })).toBe(false);
+    expect(isResults({ ...results, role: "host", note, datedNotes: { ...datedNotes, add: "" } })).toBe(false);
+    expect(isResults({ ...results, role: "host", note, datedNotes: { ...datedNotes, list: [{ id: "n1", day: "2026-12-12", dayWords: "Sat, Dec 12, 2026", text: "Exam today." }] } })).toBe(false);
     expect(isResults({ ...results, receipts: [], free: "This was a free call. Nothing is charged." })).toBe(true);
     expect(isResults({ ...results, ended: ["Maya ended this call on ", { time: "2026-11-20T17:10:00.000Z" }, ', with "End call now".'] })).toBe(true);
     expect(isResults({ ...results, receipts: [{ ...receipt, toBe: ["To be charged: ", { bold: "$13.33" }, ", on ", { time: "2026-11-21T17:03:00.000Z" }, "."], small: ["A line."], warnings: ["The customer's bank is disputing this charge."], givenBack: ["Refund of $5.00 by the host: sent"] }] })).toBe(true);

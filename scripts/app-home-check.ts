@@ -11,6 +11,11 @@
  * stars. For these it switches projects and memberships on for its own hosts only, moves the apps'
  * switch for memberships, and puts all three back.
  *
+ * And a host's dated notes and kept times in the app (plans/69, part 6): a note written in the app
+ * shows on the website's calendar and the other way round; nobody but its host is ever sent one, and
+ * no email, message or notification carries one; every refusal is the website's own sentence; a
+ * paused host can write one; her open kept times are on the app's calendar as on the website's.
+ *
  * It empties the table of attempt limits as it goes, so it only runs against a database made for
  * checking (its name must end in "_check"), never the one other work shares. It removes what it
  * made.
@@ -26,7 +31,7 @@ import http from "node:http";
 import { and, desc, eq, inArray, like, or, sql } from "drizzle-orm";
 import { APP_ORIGIN } from "../src/lib/auth-rules";
 import { APP_HEADER, SIGN_IN_HEADER } from "../src/lib/app-door/rules";
-import type { AppCalls, AppHome, Refusal } from "../src/lib/app-door/types";
+import type { AppCalls, AppContacts, AppHome, AppResults, Refusal } from "../src/lib/app-door/types";
 import { TERMS_VERSION } from "../src/lib/terms";
 import { requireLocalDatabase } from "./local-only";
 
@@ -112,7 +117,7 @@ const unescape = (text: string) => text.replace(/&amp;/g, "&").replace(/&quot;/g
 const markup = (html: string) => html.replace(/<script[\s\S]*?<\/script>/g, " ");
 const words = (html: string) => unescape(markup(html).replace(/<!--[\s\S]*?-->/g, "").replace(/<[^>]+>/g, " ")).replace(/\s+/g, " ");
 /** What the website's home page hands its calendar: the calls, the times asked for, and the person's own requests (as scripts/home-check.ts reads it). */
-type Handed = { calls: Array<{ id: string }>; asks: unknown[]; own: unknown[] };
+type Handed = { calls: Array<{ id: string }>; asks: unknown[]; own: unknown[]; notes?: Array<{ id: string; day: string; name: string; text: string }>; kept?: Array<{ id: string; name: string; startsAt: string; endsAt: string }> };
 function handedTo(raw: string): Handed | null {
   const data = [...raw.matchAll(/self\.__next_f\.push\(\[1,("(?:[^"\\]|\\.)*")\]\)/g)].map((piece) => JSON.parse(piece[1]) as string).join("");
   const from = data.indexOf('{"calls":[');
@@ -162,6 +167,8 @@ async function main() {
   const made: string[] = [];
   const calls: string[] = [];
   const projects: string[] = [];
+  /** Made-up phones of this run (scripts/phone-probe.ts): taken away at the end, whatever happened. */
+  const probes: Array<{ remove: () => Promise<void> }> = [];
   // The switches this script moves (projects and memberships for its own hosts, the apps' switch for memberships), as
   // it found them: put back at the end. Off keeps the founder's old lists of named hosts; they are only carried along
   // where a switch already stood at "named", so from Off nobody else's project or membership is opened.
@@ -268,7 +275,7 @@ async function main() {
       check("the last line offers to take calls", body?.takeCalls === true);
       check(
         "the answer has exactly the parts the app knows",
-        Object.keys(body ?? {}).sort().join(",") === "calendar,calls,dispute,firstName,followed,hosting,memberTime,next,noCall,refreshSeconds,serverNow,suggested,takeCalls,toAnswer" && Object.keys(body?.calendar ?? {}).sort().join(",") === "asks,cut,day,most,own,shown" && body?.dispute === null,
+        Object.keys(body ?? {}).sort().join(",") === "calendar,calls,dispute,firstName,followed,hosting,memberTime,next,noCall,refreshSeconds,serverNow,suggested,takeCalls,toAnswer" && Object.keys(body?.calendar ?? {}).sort().join(",") === "asks,cut,day,kept,most,notes,own,shown" && body?.dispute === null,
         Object.keys(body ?? {}).sort().join(","),
       );
       // Someone who has not done "18 and terms" is sent to that step.
@@ -797,7 +804,242 @@ async function main() {
       const coming = await asApp("/api/app/calls?kind=coming&page=1", { jar: hostC.jar });
       check("a coming call never carries a rating", coming.status === 200 && (coming.json as AppCalls).calls.length > 0 && (coming.json as AppCalls).calls.every((c) => c.ownRating === null));
     }
+
+    // ----------------------------------------------------------------------
+    console.log("\n12. A host's dated notes and kept times, in the app (plans/69, part 6)");
+    {
+      const { writeDatedNote } = await import("../src/lib/people/dated-notes");
+      const { DATED_NOTE_WORDS } = await import("../src/lib/people/note-rules");
+      const { NoteError } = await import("../src/lib/people/contacts");
+      const { phoneProbe } = await import("./phone-probe");
+      const nora = await asHost(await newPerson("nora"), "nora", `Nora Notes ${RUN}`);
+      const sam = await newPerson("sam");
+      const ben = await person("ben");
+      const rival = await asHost(await newPerson("rival"), "rival", `Rival Host ${RUN}`);
+      /** A call that happened: both were in it from its start to its end. Only such a call puts a person on "People you have talked to". */
+      const tookPlace = async (hostId: string, customerId: string, startsInMinutes: number) => {
+        const row = await call({ hostId, customerId, startsInMinutes });
+        for (const identity of [hostId, customerId]) {
+          const event = (type: string, providerTime: Date) => ({ provider: "livekit", providerEventId: `EV_${randomUUID()}`, callId: row.id, type, roomSessionId: `RM_apphome_${RUN}`, participantIdentity: identity, participantSessionId: `PA_${row.id.slice(0, 8)}_${identity.slice(-6)}`, providerTime, payload: "{}" });
+          await db.insert(schema.attendanceEvents).values([event("participant_joined", row.startsAt), event("participant_left", row.endsAt)]);
+        }
+        return row;
+      };
+      const withSam = await tookPlace(nora.id, sam.id, -3 * 60);
+      await tookPlace(nora.id, ben.id, -5 * 60);
+      const rivals = await tookPlace(rival.id, sam.id, -7 * 60);
+      const D = dayFromNow(2);
+      const words = { app: `exam-${RUN}-written-in-the-app`, web: `birthday-${RUN}-written-on-the-website`, paused: `trip-${RUN}-written-while-paused`, far: `recital-${RUN}-thirty-days-ahead` };
+      const all = Object.values(words);
+      const results = async (callId: string, jar: Jar) => {
+        const reply = await asApp(`/api/app/calls/${callId}/results`, { jar });
+        return { reply, body: reply.status === 200 ? (reply.json as AppResults) : null };
+      };
+      const people = async (jar: Jar) => {
+        const reply = await asApp("/api/app/contacts", { jar });
+        return { reply, body: reply.status === 200 ? (reply.json as AppContacts) : null };
+      };
+      const said = (reply: Reply) => (reply.status === 200 ? (reply.json as { said?: string } | null)?.said : undefined);
+      const sentence = (reply: Reply) => (reply.json as Refusal | null)?.error?.message;
+      const stored = async (hostId: string) => (await db.select().from(schema.hostDatedNotes).where(eq(schema.hostDatedNotes.hostId, hostId))).map((note) => note.text).sort();
+      const viaCall = `/api/app/calls/${withSam.id}`;
+      // Both have the app on a phone (made-up registrations): what is written for a phone is counted below.
+      const phones = [await phoneProbe(nora.id), await phoneProbe(sam.id)];
+      probes.push(...phones);
+      const rows = () => sql<number>`count(*)::int`;
+      const queues = async () => ({
+        emails: (await db.select({ n: rows() }).from(schema.emailOutbox).where(inArray(schema.emailOutbox.to, [nora.email, sam.email])))[0].n,
+        messages: (await db.select({ n: rows() }).from(schema.messages).where(inArray(schema.messages.userId, [nora.id, sam.id])))[0].n,
+        alerts: (await db.select({ n: rows() }).from(schema.phoneNotices).where(inArray(schema.phoneNotices.userId, [nora.id, sam.id])))[0].n,
+      });
+      const queuesBefore = await queues();
+
+      const first = await results(withSam.id, nora.jar);
+      check(
+        "the call's results in the app have the small form beside the notepad, in the website's words, and no note yet",
+        first.body?.note !== null && JSON.stringify(first.body?.datedNotes) === JSON.stringify({ title: DATED_NOTE_WORDS.title, hint: DATED_NOTE_WORDS.hint, day: DATED_NOTE_WORDS.day, text: DATED_NOTE_WORDS.text(sam.name), add: DATED_NOTE_WORDS.add, remove: DATED_NOTE_WORDS.remove, max: 300, list: [] }),
+        JSON.stringify(first.body?.datedNotes),
+      );
+      const wrote = await asApp(`${viaCall}/dated-note`, { body: { day: D, text: words.app }, jar: nora.jar });
+      check("a note written in the app is saved, and the app is told so in the website's sentence", said(wrote) === "The note was saved. It will show on your calendar on that day." && said(wrote) === DATED_NOTE_WORDS.saved && Object.keys(wrote.json ?? {}).join(",") === "said", `${wrote.status} ${wrote.text.slice(0, 160)}`);
+      const site = await inBrowser(nora);
+      const onSite = await site(`/?day=${D}`);
+      const siteNote = onSite.handed?.notes?.find((note) => note.text === words.app);
+      check("it shows on the website's calendar on its day, about that customer; folded there (its text is not among the words of the page), and no account id is handed to the browser with it", siteNote?.day === D && siteNote.name === sam.name && Object.keys(siteNote).sort().join(",") === "day,id,name,text" && !onSite.words.includes(words.app), JSON.stringify(onSite.handed?.notes));
+      check("and under the notepad on the website's results page of that call", (await site(`/calls/${withSam.id}/results`)).words.includes(words.app));
+
+      // The other way round: written with the function the website's form calls.
+      await writeDatedNote({ hostId: nora.id, customerId: sam.id, day: D, text: words.web, now: new Date() });
+      const { reply: homeReply, body: homeBody } = await home(nora.jar, D);
+      const appNotes = homeBody?.calendar.notes ?? [];
+      const handedNow = (await site(`/?day=${D}`)).handed?.notes ?? [];
+      check(
+        "a note written on the website is on the app's calendar: both notes, each a day, the customer's name, the text and the person's mark, and nothing else",
+        appNotes.length === 2 && appNotes.every((note) => Object.keys(note).sort().join(",") === "day,id,key,name,text" && note.day === D && note.name === sam.name && note.key !== "") && appNotes.map((note) => note.text).sort().join() === [words.app, words.web].sort().join() && homeBody?.calendar.shown === true,
+        JSON.stringify(appNotes),
+      );
+      check("the same notes as the website's calendar is handed, part for part", handedNow.length === 2 && JSON.stringify(appNotes.map(({ id, day, name, text }) => ({ id, day, name, text }))) === JSON.stringify(handedNow), JSON.stringify(handedNow));
+      check("no account id travels with them", !homeReply.text.includes(sam.id) && !homeReply.text.includes(nora.id));
+      check("on another day's calendar they are not sent", (await home(nora.jar, dayFromNow(40))).body?.calendar.notes.length === 0);
+      const listed = (await results(withSam.id, nora.jar)).body?.datedNotes?.list ?? [];
+      check("the results screen lists both, each with its day written out", listed.length === 2 && listed.every((note) => note.day === D && /^[A-Z][a-z]{2}, [A-Z][a-z]{2} \d{1,2}, \d{4}$/.test(note.dayWords) && Object.keys(note).sort().join(",") === "day,dayWords,id,text") && listed.map((note) => note.text).sort().join() === [words.app, words.web].sort().join(), JSON.stringify(listed));
+      const norasPeople = (await people(nora.jar)).body?.people ?? [];
+      const samThere = norasPeople.find((one) => one.datedNotes?.list.length === 2);
+      const benThere = norasPeople.find((one) => one !== samThere);
+      check('"People you have talked to" has them under Sam, by the same mark the calendar sends; under Ben the form with no note', norasPeople.length === 2 && samThere !== undefined && appNotes.every((note) => note.key === samThere.key) && benThere?.datedNotes?.list.length === 0 && benThere.datedNotes.add === DATED_NOTE_WORDS.add && benThere.key !== samThere.key, JSON.stringify(norasPeople.map((one) => one.datedNotes?.list.length)));
+
+      // Nobody but their host is ever sent a note.
+      const others = await Promise.all([
+        asApp(`/api/app/home?day=${D}`, { jar: sam.jar }),
+        asApp("/api/app/contacts", { jar: sam.jar }),
+        asApp(`/api/app/calls/${withSam.id}/results`, { jar: sam.jar }),
+        asApp(`/api/app/home?day=${D}`, { jar: rival.jar }),
+        asApp("/api/app/contacts", { jar: rival.jar }),
+        asApp(`/api/app/calls/${rivals.id}/results`, { jar: rival.jar }),
+      ]);
+      check("the customer's home, people and results of that call, and another host's of her own call with him, hold no word of them", others.every((reply) => reply.status === 200 && all.every((one) => !reply.text.includes(one))), others.map((reply) => reply.status).join());
+      check("the customer is sent no note, no form and no mark for one", (others[0].json as AppHome).calendar.notes.length === 0 && (others[2].json as AppResults).datedNotes === null && (others[2].json as AppResults).note === null && (others[1].json as AppContacts).people.every((one) => one.datedNotes === null));
+      check("the other host has her own empty form about him, and nothing of Nora's", (others[3].json as AppHome).calendar.notes.length === 0 && (others[5].json as AppResults).datedNotes?.list.length === 0 && (others[4].json as AppContacts).people.every((one) => one.datedNotes?.list.length === 0));
+      const noteId = appNotes.find((note) => note.text === words.app)?.id ?? "";
+      const rivalsKey = (others[4].json as AppContacts).people[0]?.key ?? "none";
+      const tries = await Promise.all([
+        asApp(`${viaCall}/dated-note`, { body: { day: D, text: "not mine to write" }, jar: sam.jar }),
+        asApp(`${viaCall}/dated-note-remove`, { body: { id: noteId }, jar: sam.jar }),
+        asApp(`${viaCall}/dated-note-remove`, { body: { id: noteId }, jar: rival.jar }),
+        asApp(`/api/app/calls/${rivals.id}/dated-note-remove`, { body: { id: noteId }, jar: rival.jar }),
+        asApp(`/api/app/contacts/${rivalsKey}/dated-note-remove`, { body: { id: noteId }, jar: rival.jar }),
+        asApp(`/api/app/contacts/${samThere?.key}/dated-note-remove`, { body: { id: noteId }, jar: rival.jar }),
+        // Her own note, but through another person's mark, and through a made-up one.
+        asApp(`/api/app/contacts/${benThere?.key}/dated-note-remove`, { body: { id: noteId }, jar: nora.jar }),
+        asApp("/api/app/contacts/not-a-mark/dated-note-remove", { body: { id: noteId }, jar: nora.jar }),
+      ]);
+      check(
+        'nobody else can write or remove one: the call\'s customer and a stranger to the call get "not found"; another host, by its id, "That note is no longer there."; and her own note only through the mark of the person it is about',
+        tries.slice(0, 3).every((reply) => refusal(reply) === "not_found") && tries.slice(3).every((reply) => refusal(reply) === "not_valid" && sentence(reply) === "That note is no longer there.") && (await stored(nora.id)).length === 2,
+        tries.map((reply) => `${reply.status} ${refusal(reply)}`).join(" | "),
+      );
+
+      // Every refusal is the sentence the website's form would show: asked of the function that form calls, then of the app.
+      const websiteSays = async (day: string, text: string) => {
+        try {
+          await writeDatedNote({ hostId: nora.id, customerId: sam.id, day, text, now: new Date() });
+          return "(the website saved it)";
+        } catch (error) {
+          return error instanceof NoteError ? `${error.message} ${DATED_NOTE_WORDS.notSaved}` : "(another error)";
+        }
+      };
+      const refused: string[] = [];
+      const cases: Array<[string, string, string]> = [
+        ["a day that is past", dayFromNow(-3), "too late"],
+        ["no day", "", "no day"],
+        ["what is no day", "the twelfth", "no day"],
+        ["no text", D, "   "],
+        ["a note that is too long", D, "x".repeat(301)],
+      ];
+      for (const [what, day, text] of cases) {
+        const expected = await websiteSays(day, text);
+        const [onCall, onList] = await Promise.all([asApp(`${viaCall}/dated-note`, { body: { day, text }, jar: nora.jar }), asApp(`/api/app/contacts/${samThere?.key}/dated-note`, { body: { day, text }, jar: nora.jar })]);
+        if (!(expected.endsWith(" Nothing was saved.") && refusal(onCall) === "not_valid" && sentence(onCall) === expected && refusal(onList) === "not_valid" && sentence(onList) === expected)) refused.push(`${what}: website "${expected}", app "${sentence(onCall)}" and "${sentence(onList)}"`);
+      }
+      check("a past day, no day, no text and a note that is too long are refused at both addresses in the website's own sentence, and nothing is saved", refused.length === 0 && (await websiteSays(dayFromNow(-3), "x")) === "The day of a note must be today or later. Nothing was saved." && (await stored(nora.id)).length === 2, refused.join(" / "));
+      const nothingSent = await asApp(`${viaCall}/dated-note`, { body: { day: 7, text: null }, jar: nora.jar });
+      check("what is no text at all is read as nothing typed", sentence(nothingSent) === "Choose the day for this note. Nothing was saved.");
+      // Fifty notes that are not yet past: the 51st is refused.
+      const fillers = await db.insert(schema.hostDatedNotes).values(Array.from({ length: 48 }, (_, index) => ({ hostId: nora.id, customerId: ben.id, day: dayFromNow(60 + index), text: `filler ${index}`, createdAt: now }))).returning({ id: schema.hostDatedNotes.id });
+      const fullSays = await websiteSays(D, "one too many");
+      const full = await asApp(`${viaCall}/dated-note`, { body: { day: D, text: "one too many" }, jar: nora.jar });
+      check("with 50 notes kept, one more is refused in the website's sentence", fullSays === "You can keep 50 notes with a date at a time. Remove one first. Nothing was saved." && sentence(full) === fullSays && (await stored(nora.id)).length === 50, `${sentence(full)}`);
+      await db.delete(schema.hostDatedNotes).where(inArray(schema.hostDatedNotes.id, fillers.map((filler) => filler.id)));
+      // Across a block she may keep no note about him: nothing is written, nothing is shown, nothing can be removed; and all is back afterwards.
+      await db.insert(schema.blocks).values({ blockerId: sam.id, blockedId: nora.id });
+      const blockedSays = await websiteSays(D, "across a block");
+      const [blockedWrite, blockedRemove, blockedHome, blockedResults] = await Promise.all([
+        asApp(`${viaCall}/dated-note`, { body: { day: D, text: "across a block" }, jar: nora.jar }),
+        asApp(`/api/app/contacts/${samThere?.key}/dated-note-remove`, { body: { id: noteId }, jar: nora.jar }),
+        home(nora.jar, D),
+        results(withSam.id, nora.jar),
+      ]);
+      check(
+        'across a block: writing is refused in the website\'s sentence, the notes are not sent, and "Remove" from a screen left open says the note is no longer there; nothing was deleted',
+        blockedSays.endsWith(" Nothing was saved.") && sentence(blockedWrite) === blockedSays && sentence(blockedRemove) === "That note is no longer there." && blockedHome.body?.calendar.notes.length === 0 && blockedResults.body?.datedNotes === null && all.every((one) => !blockedHome.reply.text.includes(one)) && (await stored(nora.id)).length === 2,
+        `${sentence(blockedWrite)} / ${sentence(blockedRemove)} / ${blockedHome.body?.calendar.notes.length}`,
+      );
+      await db.delete(schema.blocks).where(and(eq(schema.blocks.blockerId, sam.id), eq(schema.blocks.blockedId, nora.id)));
+      check("with the block gone they are back", (await home(nora.jar, D)).body?.calendar.notes.length === 2);
+
+      // A paused host can write a note, as she can write her notepad.
+      await db.update(schema.user).set({ pausedAt: new Date() }).where(eq(schema.user.id, nora.id));
+      const whilePaused = await asApp(`${viaCall}/dated-note`, { body: { day: dayFromNow(3), text: words.paused }, jar: nora.jar });
+      const notepad = await asApp(`${viaCall}/note`, { body: { text: `notepad ${RUN}`, shown: null }, jar: nora.jar });
+      const pausedHome = await home(nora.jar, D);
+      check("a paused host can write a note with a date, as she can write her notepad, and sees it on her calendar", said(whilePaused) === DATED_NOTE_WORDS.saved && notepad.status === 200 && pausedHome.body?.calendar.notes.some((note) => note.text === words.paused) === true, `${whilePaused.status} ${notepad.status}`);
+      await db.update(schema.user).set({ pausedAt: null }).where(eq(schema.user.id, nora.id));
+
+      // "Remove": from the calendar (through the person's mark), from the results screen, and from the list of people.
+      const removedOnCalendar = await asApp(`/api/app/contacts/${appNotes.find((note) => note.id === noteId)?.key}/dated-note-remove`, { body: { id: noteId }, jar: nora.jar });
+      const afterRemove = (await site(`/?day=${D}`)).handed?.notes ?? [];
+      check('"Remove" on the app\'s calendar removes it, and it is gone from the website\'s calendar too', said(removedOnCalendar) === "The note was removed." && !afterRemove.some((note) => note.id === noteId) && afterRemove.length === 2, JSON.stringify(afterRemove.map((note) => note.text)));
+      const again = await asApp(`/api/app/contacts/${samThere?.key}/dated-note-remove`, { body: { id: noteId }, jar: nora.jar });
+      check("a second press says that the note is no longer there", refusal(again) === "not_valid" && sentence(again) === DATED_NOTE_WORDS.gone);
+      const webNote = (await home(nora.jar, D)).body?.calendar.notes.find((note) => note.text === words.web);
+      const pausedNote = (await results(withSam.id, nora.jar)).body?.datedNotes?.list.find((note) => note.text === words.paused);
+      const removedOnResults = await asApp(`${viaCall}/dated-note-remove`, { body: { id: webNote?.id }, jar: nora.jar });
+      const removedOnList = await asApp(`/api/app/contacts/${samThere?.key}/dated-note-remove`, { body: { id: pausedNote?.id }, jar: nora.jar });
+      check("and from the results screen and the list of people: none is left", said(removedOnResults) === DATED_NOTE_WORDS.removed && said(removedOnList) === DATED_NOTE_WORDS.removed && (await stored(nora.id)).length === 0, `${removedOnResults.status} ${removedOnList.status}`);
+
+      // No email, no message "From Connect" and no notification was written for any of it, and none holds a note's words.
+      const handedToPhones = (await Promise.all(phones.map((phone) => phone.sent()))).flat();
+      const carrying = [
+        ...(await db.select({ id: schema.emailOutbox.id }).from(schema.emailOutbox).where(or(...all.flatMap((one) => [like(schema.emailOutbox.body, `%${one}%`), like(schema.emailOutbox.subject, `%${one}%`)])))),
+        ...(await db.select({ id: schema.messages.id }).from(schema.messages).where(or(...all.flatMap((one) => [like(schema.messages.body, `%${one}%`), like(schema.messages.subject, `%${one}%`)])))),
+      ];
+      check("no email, no message and no notification was written for a note, and none carries a note's words", JSON.stringify(await queues()) === JSON.stringify(queuesBefore) && handedToPhones.length === 0 && carrying.length === 0, `${JSON.stringify(queuesBefore)} -> ${JSON.stringify(await queues())}`);
+
+      // A note about someone whose only call with her was cancelled: the call's own screen has the form, the person is on no list.
+      const olga = await asHost(await newPerson("olga"), "olga", `Olga Alone ${RUN}`);
+      const cancelled = await call({ hostId: olga.id, customerId: sam.id, startsInMinutes: 3 * 24 * 60 });
+      await db.update(schema.calls).set({ cancelledAt: new Date() }).where(eq(schema.calls.id, cancelled.id));
+      const olgaBefore = await home(olga.jar);
+      const farDay = dayFromNow(30);
+      const olgaWrote = await asApp(`/api/app/calls/${cancelled.id}/dated-note`, { body: { day: farDay, text: words.far }, jar: olga.jar });
+      const olgaToday = await home(olga.jar);
+      const olgaThen = await home(olga.jar, farDay);
+      const olgasNote = olgaThen.body?.calendar.notes[0];
+      check(
+        "a host with nothing but a note 30 days ahead gets the calendar (before the note she had none); the note is on its day, with a mark, though the person is on no list of hers",
+        olgaBefore.body?.calendar.shown === false && said(olgaWrote) === DATED_NOTE_WORDS.saved && olgaToday.body?.calendar.shown === true && olgaToday.body.calendar.notes.length === 0 && olgaThen.body?.calendar.notes.length === 1 && olgasNote?.text === words.far && olgasNote.day === farDay && (await people(olga.jar)).body?.people.length === 0,
+        `${olgaBefore.body?.calendar.shown} ${olgaWrote.status} ${olgaToday.body?.calendar.shown} ${olgaThen.body?.calendar.notes.length}`,
+      );
+      const olgaRemoved = await asApp(`/api/app/contacts/${olgasNote?.key}/dated-note-remove`, { body: { id: olgasNote?.id }, jar: olga.jar });
+      check('"Remove" on the calendar works for that note too, and the calendar is gone with it', said(olgaRemoved) === DATED_NOTE_WORDS.removed && (await stored(olga.id)).length === 0 && (await home(olga.jar)).body?.calendar.shown === false, `${olgaRemoved.status} ${olgaRemoved.text.slice(0, 120)}`);
+
+      // Her open kept times, proposals included, on the app's calendar (choice H).
+      const hour = 3_600_000;
+      const keptAt = new Date(Math.floor(Date.now() / hour) * hour + 3 * DAY);
+      const [ordinary, proposed] = await db
+        .insert(schema.keptTimes)
+        .values([
+          { hostId: nora.id, customerId: sam.id, startsAt: keptAt, lengthMinutes: 30 },
+          { hostId: nora.id, customerId: ben.id, startsAt: new Date(keptAt.getTime() + 2 * hour), lengthMinutes: 15, expiresAt: new Date(Date.now() + hour) },
+          // A proposed time that has expired: no longer open, so no longer on anyone's calendar.
+          { hostId: nora.id, customerId: ben.id, startsAt: new Date(keptAt.getTime() + 4 * hour), lengthMinutes: 15, expiresAt: new Date(Date.now() - MINUTE) },
+        ])
+        .returning();
+      const withKept = await home(nora.jar);
+      const keptSent = withKept.body?.calendar.kept ?? [];
+      check(
+        "the times she is keeping are on the app's calendar, a proposed one too and never an expired one: whom each is for, its start and its end, and nothing else",
+        keptSent.length === 2 && keptSent.every((one) => Object.keys(one).sort().join(",") === "endsAt,id,name,startsAt") && keptSent[0].id === ordinary.id && keptSent[0].name === sam.name && keptSent[0].startsAt === keptAt.toISOString() && keptSent[0].endsAt === new Date(keptAt.getTime() + 30 * MINUTE).toISOString() && keptSent[1].id === proposed.id && keptSent[1].name === ben.name && !withKept.reply.text.includes(sam.id),
+        JSON.stringify(keptSent),
+      );
+      check("the same as the website's calendar is handed, part for part", JSON.stringify(keptSent) === JSON.stringify((await site("/")).handed?.kept));
+      check("nobody else's calendar holds them: not the person a time is kept for, not another host", (await home(sam.jar)).body?.calendar.kept.length === 0 && (await home(rival.jar)).body?.calendar.kept.length === 0);
+      await db.insert(schema.keptTimes).values({ hostId: olga.id, customerId: sam.id, startsAt: keptAt, lengthMinutes: 30 });
+      const olgaKeeps = await home(olga.jar);
+      check("a host with nothing but a kept time gets the calendar", olgaKeeps.body?.calendar.shown === true && olgaKeeps.body.calendar.kept.length === 1 && olgaKeeps.body.calendar.notes.length === 0);
+    }
   } finally {
+    for (const probe of probes) await probe.remove().catch(() => undefined);
     await setSwitches({ projects: switchBefore.projects, projectsHosts: switchBefore.projectsHosts, memberships: switchBefore.memberships, membershipsHosts: switchBefore.membershipsHosts, appMemberships: switchBefore.appMemberships }).catch((error) => check("afterwards: the switches could be put back", false, String(error)));
     const ids = made.length ? made : ["-"];
     const callIds = calls.length ? calls : [randomUUID()];
@@ -817,6 +1059,8 @@ async function main() {
     await db.delete(schema.suggestionShows).where(or(inArray(schema.suggestionShows.viewerId, ids), inArray(schema.suggestionShows.hostId, ids)));
     await db.delete(schema.suggestionDays).where(inArray(schema.suggestionDays.viewerId, ids));
     await db.delete(schema.bookings).where(or(inArray(schema.bookings.hostId, ids), inArray(schema.bookings.customerId, ids)));
+    await db.delete(schema.keptTimes).where(or(inArray(schema.keptTimes.hostId, ids), inArray(schema.keptTimes.customerId, ids)));
+    await db.delete(schema.hostDatedNotes).where(or(inArray(schema.hostDatedNotes.hostId, ids), inArray(schema.hostDatedNotes.customerId, ids)));
     await db.delete(schema.hostNotes).where(or(inArray(schema.hostNotes.hostId, ids), inArray(schema.hostNotes.customerId, ids)));
     await db.delete(schema.hostPhotos).where(inArray(schema.hostPhotos.userId, ids));
     await db.delete(schema.follows).where(or(inArray(schema.follows.followerId, ids), inArray(schema.follows.hostId, ids)));

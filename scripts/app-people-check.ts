@@ -320,7 +320,7 @@ async function main() {
     const benForMaya = personOn(mayas, ben.name);
     const mayaForBen = personOn(bens, maya.displayName);
     check("the list has its title, its intro and nothing else around the people", keys(mayas) === "intro,none,people,said,title" && mayas?.title === CONTACTS_WORDS.title && mayas.intro === CONTACTS_WORDS.intro && mayas.none === null && mayas.said === null);
-    check("each person is sent with exactly these parts", mayas !== null && mayas.people.length > 0 && mayas.people.every((one) => keys(one) === "calls,invite,key,membership,name,note,page,write"), mayas?.people.map(keys).join(" | "));
+    check("each person is sent with exactly these parts", mayas !== null && mayas.people.length > 0 && mayas.people.every((one) => keys(one) === "calls,datedNotes,invite,key,membership,name,note,page,write"), mayas?.people.map(keys).join(" | "));
     check("Maya sees Ben by his own name (that he is a host too is his to tell), most recent first", benForMaya !== null && mayas?.people[0]?.name === ben.name && !mayas.people.some((one) => one.name === ben.displayName), mayas?.people.map((one) => one.name).join(" | "));
     check("with \"2 calls\" and the exact moment of the last one: the test call and the call only he joined are not counted", words(benForMaya?.calls) === `2 calls, the last on [${lastWithBen.startsAt.toISOString()}]`, words(benForMaya?.calls));
     check("Ben sees Maya by her host name, with the same two calls", words(mayaForBen?.calls) === `2 calls, the last on [${lastWithBen.startsAt.toISOString()}]`, words(mayaForBen?.calls));

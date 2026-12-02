@@ -4,7 +4,7 @@
  * reads them, and deciding which addresses the app may open or hand to Stripe's kit. Plain logic
  * with no phone in it, so it can be tested on its own.
  */
-import type { AppBooking, AppBookSummary, AppCardStep, AppIdentity, AppNoteSaved, AppPart, AppRequests, AppWaitingOne } from "../../../src/lib/app-door/types";
+import type { AppBooking, AppBookSummary, AppCardStep, AppDatedNoteDone, AppDatedNotes, AppIdentity, AppNoteSaved, AppPart, AppRequests, AppWaitingOne } from "../../../src/lib/app-door/types";
 import { isHeading } from "./host-rules";
 import { isIdentityNotice } from "./legal-rules";
 
@@ -79,7 +79,10 @@ function isHostPart(value: unknown): boolean {
 
 /** How a host answers a waiting request: the buttons, the question to ask before accepting, and where a call asked for "now" is answered. Without `accept`, only declining is offered. */
 function isAnswer(answer: unknown): boolean {
-  return isThing(answer) && (answer.kind === "booked" || answer.kind === "now") && isTextOrNull(answer.accept) && isText(answer.decline) && isSentence(answer.sure) && isText(answer.yes) && isText(answer.no) && isTextOrNull(answer.elsewhere);
+  if (!isThing(answer) || !(answer.kind === "booked" || answer.kind === "now") || !isTextOrNull(answer.accept) || !isText(answer.decline) || !isSentence(answer.sure) || !isText(answer.yes) || !isText(answer.no) || !isTextOrNull(answer.elsewhere)) return false;
+  // "Propose another time": the form is only drawn with all of its words, and with the time zone that goes back with it.
+  const propose = answer.propose;
+  return propose === null || (isThing(propose) && [propose.label, propose.start, propose.zone, propose.send, propose.hint].every((words) => isText(words) && words !== ""));
 }
 
 /** One waiting request on a host's list. */
@@ -93,12 +96,27 @@ function isWaitingOne(value: unknown): value is AppWaitingOne {
 export function isRequests(data: unknown): data is AppRequests {
   if (!isThing(data) || !isText(data.title) || !Array.isArray(data.intro) || !data.intro.every(isText) || !isTextOrNull(data.empty)) return false;
   if (typeof data.refreshSeconds !== "number" || !(data.refreshSeconds > 0) || !Array.isArray(data.groups)) return false;
-  return data.groups.every((group) => isThing(group) && isMoment(group.startsAt) && isTextOrNull(group.many) && Array.isArray(group.requests) && group.requests.every(isWaitingOne));
+  return data.groups.every((group) => isThing(group) && isMoment(group.startsAt) && isTextOrNull(group.many) && isTextOrNull(group.proposeFirst) && Array.isArray(group.requests) && group.requests.every(isWaitingOne));
 }
 
 /** Whether an answer really is "the note is saved": the note as it is now stored (or none), and the words to say. */
 export function isNoteSaved(data: unknown): data is AppNoteSaved {
   return isThing(data) && isTextOrNull(data.text) && isText(data.words);
+}
+
+/**
+ * A host's notes with a date about one person, beside her notepad (plans/69-home-page-in-order.md, part 6): the
+ * small form is only drawn with all of its words, and each note with its id, its day and its text.
+ */
+export function isDatedNotes(value: unknown): value is AppDatedNotes {
+  if (!isThing(value) || ![value.title, value.hint, value.day, value.text, value.add, value.remove].every((words) => isText(words) && words !== "")) return false;
+  if (typeof value.max !== "number" || !(value.max > 0) || !Array.isArray(value.list)) return false;
+  return value.list.every((note) => isThing(note) && isId(note.id) && isText(note.day) && isText(note.dayWords) && note.dayWords !== "" && isText(note.text));
+}
+
+/** Whether an answer really is "the note with a date was saved" or "was removed": the server's sentence about it. */
+export function isDatedNoteDone(data: unknown): data is AppDatedNoteDone {
+  return isThing(data) && isText(data.said) && data.said !== "";
 }
 
 /** A sentence in parts, written out as plain words, with each moment written by `when` (the phone's own time zone). */

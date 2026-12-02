@@ -1,12 +1,13 @@
 import DateTimePicker, { DateTimePickerAndroid } from "@react-native-community/datetimepicker";
 import { useState } from "react";
 import { Platform, View } from "react-native";
-import { clockDate, clockOf, clockRead, dayWithClock, stampDate, stampOf, stampWords } from "@/lib/calendar-rules";
+import { clockDate, clockOf, clockRead, dayRead, dayWithClock, stampDate, stampOf, stampWords } from "@/lib/calendar-rules";
 import { Button, Words } from "./pieces";
 
 /**
- * A time of day ("18:00"), or a day and time ("2026-12-24T09:00"), chosen with the phone's own
- * chooser (plans/45-phone-apps/15-a-hosts-hours.md, decisions 2 and 3).
+ * A time of day ("18:00"), a day and time ("2026-12-24T09:00"), or a day alone ("2026-12-24", for
+ * a note with a date), chosen with the phone's own chooser
+ * (plans/45-phone-apps/15-a-hosts-hours.md, decisions 2 and 3).
  *
  * The chooser is told to work in UTC and its hands are taken as they stand: what the person sets
  * is what is kept, whatever zone the phone is in. Whose clock that is (a host's calendar zone) is
@@ -16,7 +17,7 @@ import { Button, Words } from "./pieces";
  * An iPhone shows the wheels in the page, with "Done" under them. What the wheels show is taken
  * as they turn, and "Done" takes it too, so that the time they start on can be taken as it is.
  */
-export function WhenField({ label, kind, value, onChange, disabled = false }: { label: string; kind: "clock" | "moment"; value: string; onChange: (value: string) => void; disabled?: boolean }) {
+export function WhenField({ label, kind, value, onChange, disabled = false }: { label: string; kind: "clock" | "moment" | "day"; value: string; onChange: (value: string) => void; disabled?: boolean }) {
   const [draft, setDraft] = useState<Date | null>(null);
   // When the form is emptied (its step was done), wheels that are still open are closed with it.
   const [seen, setSeen] = useState(value);
@@ -24,9 +25,10 @@ export function WhenField({ label, kind, value, onChange, disabled = false }: { 
     setSeen(value);
     if (!value) setDraft(null);
   }
-  const shown = kind === "clock" ? clockRead(value) : stampWords(value);
-  const start = () => (kind === "clock" ? clockDate(value) : stampDate(value));
-  const written = (chosen: Date) => (kind === "clock" ? clockOf(chosen) : stampOf(chosen));
+  const shown = kind === "clock" ? clockRead(value) : kind === "day" ? dayRead(value) : stampWords(value);
+  // (A day alone is kept as noon of that day while it is being chosen, and written back without the time.)
+  const start = () => (kind === "clock" ? clockDate(value) : stampDate(kind === "day" && value ? `${value}T12:00` : value));
+  const written = (chosen: Date) => (kind === "clock" ? clockOf(chosen) : kind === "day" ? stampOf(chosen).slice(0, 10) : stampOf(chosen));
 
   function choose() {
     if (Platform.OS !== "android") {
@@ -42,6 +44,7 @@ export function WhenField({ label, kind, value, onChange, disabled = false }: { 
         onValueChange: (_event, chosen) => onChange(written(day ? dayWithClock(day, chosen) : chosen)),
       });
     if (kind === "clock") time(null);
+    else if (kind === "day") DateTimePickerAndroid.open({ value: start(), mode: "date", timeZoneName: "UTC", onValueChange: (_event, day) => onChange(written(day)) });
     else DateTimePickerAndroid.open({ value: start(), mode: "date", timeZoneName: "UTC", onValueChange: (_event, day) => time(day) });
   }
 
@@ -53,7 +56,7 @@ export function WhenField({ label, kind, value, onChange, disabled = false }: { 
       {draft ? (
         <>
           {/* While the form is on its way (`disabled`), open wheels and "Done" do nothing: a time set then would be lost when the form is emptied. */}
-          <DateTimePicker value={draft} mode={kind === "clock" ? "time" : "datetime"} display="spinner" timeZoneName="UTC" disabled={disabled} onValueChange={(_event, chosen) => (disabled ? undefined : (setDraft(chosen), onChange(written(chosen))))} />
+          <DateTimePicker value={draft} mode={kind === "clock" ? "time" : kind === "day" ? "date" : "datetime"} display="spinner" timeZoneName="UTC" disabled={disabled} onValueChange={(_event, chosen) => (disabled ? undefined : (setDraft(chosen), onChange(written(chosen))))} />
           <Button
             label="Done"
             kind="plain"

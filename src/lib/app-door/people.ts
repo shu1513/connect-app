@@ -20,9 +20,11 @@ import { followedHosts } from "@/lib/follows/follows";
 import { FOLLOW, followEmailsOn, inListOrder } from "@/lib/follows/rules";
 import { invitingFor } from "@/lib/membership/access";
 import { contactsOf, NOTE_MAX, type Contact } from "@/lib/people/contacts";
+import { comingDatedNotes } from "@/lib/people/dated-notes";
 import { appEmailNote, CONTACTS_WORDS, FOLLOWING_WORDS, HOUR_NAMES, membershipStanding, NAMELESS } from "@/lib/people/people-words";
 import { mayActWith } from "@/lib/safety/may-act";
 import { shownName } from "./host-membership";
+import { datedNotesPart } from "./dated-notes";
 import { markFor } from "./mark";
 import { mayInApp } from "./rules";
 import type { AppContact, AppContacts, AppFollowing, AppMemberships, AppSwitches } from "./types";
@@ -30,7 +32,7 @@ import type { AppContact, AppContacts, AppFollowing, AppMemberships, AppSwitches
 type Asker = { id: string; timeZone: string | null; paused: boolean };
 
 /** The marks, each for one thing only. The one for an invitation holds that very invitation, so a later one has another mark. */
-const contactKey = (askerId: string, otherId: string) => markFor("contact", askerId, otherId);
+export const contactKey = (askerId: string, otherId: string) => markFor("contact", askerId, otherId);
 const followedKey = (followerId: string, hostId: string) => markFor("followed", followerId, hostId);
 const invitationMark = (hostId: string, customerId: string, membershipId: string, inviteId: string | null) => markFor("invitation", hostId, customerId, membershipId, inviteId ?? "");
 
@@ -72,6 +74,8 @@ export async function contactsFor(person: Asker, position: AppMemberships, now: 
   // For a host: who she can invite, and where each invitation or membership stands. Only her own.
   const inviting = contacts.some((contact) => contact.wasMyCustomer) ? await invitingFor(person.id) : null;
   const sells = mayInApp(position, "host_sell");
+  // Her notes with a date that are not yet past, about the people who were her customers: where the website's page has its small form.
+  const datedNotes = await comingDatedNotes(person.id, contacts.filter((contact) => contact.wasMyCustomer).map((contact) => contact.userId), now);
   return {
     title: CONTACTS_WORDS.title,
     intro: CONTACTS_WORDS.intro,
@@ -103,6 +107,7 @@ export async function contactsFor(person: Asker, position: AppMemberships, now: 
         write: write && contact.wasMyCustomer ? CONVERSATION_WORDS.write(shown.inWords) : null,
         // Her notepad, only about someone who was her customer in a call that took place: where the website has its note box.
         note: contact.wasMyCustomer ? { title: WAITING_WORDS.noteTitle(shown.inWords), hint: WAITING_WORDS.noteHint, text: contact.note, max: NOTE_MAX, save: WAITING_WORDS.noteSave, notSaved: WAITING_WORDS.noteNotSaved } : null,
+        datedNotes: contact.wasMyCustomer ? datedNotesPart(shown.inWords, datedNotes.get(contact.userId) ?? []) : null,
       };
     }),
   };

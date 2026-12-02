@@ -9705,3 +9705,170 @@ use by another session and was left alone.
 ## The phone's own first day of the week in the apps' month calendar (plan 70, part 4, 1 December 2026)
 
 The month calendar of open times in the phone apps now starts its weeks on the day the phone itself names, and on Sunday when the phone names none: the add-on `expo-localization` 58.0.5 asks the phone (`useCalendars` in `mobile/src/hosts/open-times.tsx`, asked above the line that draws nothing), and one small function turns its count (1 Sunday to 7 Saturday) into the calendar's (`weekStartOf` in `mobile/src/lib/host-rules.ts`, 2 tests). The website does not change, and no file under `src/` changed. The installer added one line to `mobile/app.json`; left alone it would keep the Android app running when the phone's language changes, with names in the old language left on the screen (Astra's check), so it is set not to (`allowDynamicLocaleChangesAndroid: false`): Android restarts the app on a change of language, as before the add-on. The app's script grew by 3.5 kilobytes on each phone. `npx expo install --check` named the same seven packages one small step behind before and after, none of them the add-on; they are not touched here. Type check, lint and tests of the website (1,618) and the app (351), and `npx expo export` for iPhone and Android, all pass. Still to do: the rebuild of both test apps (the add-on has a part in the phone's own code; a test app from before fails on a host's page) and the walk on both phones (`plans/70-open-times-calendar.md`).
+
+## The phone apps, dated notes and "Propose another time" (plan 69, part 6, 1 December 2026)
+
+**What it is.** The founder's decision 8 of `plans/69-home-page-in-order.md` for parts 3 and 4:
+a host's notes with a date, and "Propose another time", are now in the phone apps too. No
+database change and no new address: only new steps on addresses that exist, each on the very
+function the website's form calls.
+
+**Dated notes.**
+
+- *The two steps.* `dated-note` { day, text } and `dated-note-remove` { id }, on the two
+  addresses the notepad is saved at: `/api/app/calls/[id]/…` (the results screen) and
+  `/api/app/contacts/[key]/…` ("People you have talked to"). Both are in
+  `src/lib/app-door/dated-notes.ts` and call `writeDatedNote` and `removeDatedNote`. Who may keep
+  a note about whom, the day, the 300 characters and the 50 notes are decided there. A refusal is
+  that function's sentence with the website's "Nothing was saved." after it. A paused host can
+  write one, as she can write her notepad.
+- *The words in one place.* The form's words and what its steps answer were written out in the
+  website's form and its two actions. They are now `DATED_NOTE_WORDS`
+  (`src/lib/people/note-rules.ts`), read by the website and by the app's door, so the two cannot
+  come to say it differently. No word changed.
+- *What the two screens are sent.* `datedNotes` beside `note` in the answer of a call's results
+  and of each person on the list: the form's words, the longest a note may be, and her notes
+  about that person that are not yet past (each with its day written out by the server). Null
+  wherever the notepad is null, so never for a customer.
+- *The calendar.* The home answer's calendar has `notes`: her notes of the days around the day
+  in view (`gatherHome`'s own reading, by her own id), each with the day, the customer's name,
+  the text, and the mark of the person it is about (`key`, the mark her list of people sends; no
+  account id). The calendar is now also shown for a note alone (choice F2).
+- *"Remove" on the calendar.* It goes to `/api/app/contacts/[key]/dated-note-remove` with the
+  note's id. Her calendar shows a note about anyone she could write one about, also someone
+  whose only call with her was cancelled (that call's results screen has the form), who is not on
+  her list of people. So this one step does not ask whether the mark is on her list: it names
+  the note by its id, and `removeDatedNote` got one optional question, "is this note about the
+  person this address names" (`about`). A note about anyone else is "no longer there". The
+  website's own "Remove" is unchanged.
+
+**Propose another time.**
+
+- *The step.* `propose` { start, zone } beside `accept` and `decline` in
+  `/api/app/bookings/[id]/[step]`. `start` is the day and time as she set them
+  ("2026-12-05T17:00"), `zone` the time zone her screen named beside the field.
+- *One function for both.* The website's action read her calendar's time zone, refused when the
+  form had shown another one, and turned what she typed into a moment. Those three lines are now
+  `proposeAsTyped` (`src/lib/booking/kept-times.ts`), which the action and the app's step both
+  call before `proposeTime`. So the rule about a changed time zone holds in the apps too.
+- *Who may.* The door lets a paused host through, and `proposeTime` refuses her in the website's
+  sentence ("Your host profile is not active, so you cannot propose a time."). Her request's
+  screen offers her neither the form nor Accept.
+- *What the screens are sent.* `propose` inside the host's `answer` (the words of the button and
+  the form, the field's label with her calendar's time zone, and that time zone to send back);
+  null for a call asked for right now and for a paused host. The list of requests has
+  `proposeFirst` for a time several people asked for: "Accepting one ends the others. To offer
+  someone a different time, propose it before you accept." (choice O3).
+- *The customer.* Nothing new was needed: a proposal reaches the app as a kept time, which it
+  already announces and books. One sentence was added, as part 4 left it for this part: under a
+  proposed time in the box on her page, "Kept for you until" and the moment it expires. The
+  server sends it (`until` in the kept list); the website's box has the same line.
+- *Her kept times on the calendar* (choice H): `kept` in the home answer's calendar, her open
+  kept times with proposals, each with whom it is for, its start and its end. The calendar is
+  also shown for one alone.
+
+**The screens** (under `mobile/src/`):
+
+- `requests/dated-notes.tsx` (new): the small form under the notepad on the results screen and
+  on "People you have talked to": her notes with "Remove", a day, one line of text, "Add note".
+  The day is chosen with the phone's own chooser (`ui/when.tsx` got a third kind, a day alone).
+- `requests/propose.tsx` (new): "Propose another time" under Accept and Decline, on the list of
+  requests and on a request's own screen: folded, then the day-and-time field the calendar
+  screen has for a kept time, the server's hint, and "Propose this time".
+- `home/calendar.tsx`: a thin row of notes at the top of their day ("Note: Sam"), the text and
+  "Remove" on a tap, the same in the list view; a dotted block "Kept: Ben" that opens her
+  calendar screen, where "Remove" for a kept time is.
+- The app decides nothing. A past day, a note too long, a proposal that touches a call: the
+  server refuses and the app shows its sentence. No rule was copied into the app, and no file the
+  phone bundles imports anything new from outside its three folders.
+
+**The builder's small choices** (the founder can change any):
+
+- *A tapped note opens right under the row of notes,* not under the whole calendar as on the
+  website. On a phone the hours are a screen long, and the text would open out of sight (seen on
+  the walk).
+- *A refused proposal is said beside its form* on the list of requests, not at the top of the
+  list (seen on the walk: the sentence was out of sight).
+- *After a refusal the note form keeps what was typed.* The website's form comes back empty.
+- *"Your note" on "People you have talked to" now reads "Your notes":* it unfolds the notepad and
+  the notes with a date.
+- *"Remove" on a note is not asked a second time,* as on the website.
+- *A kept time on the phone's calendar is in the grid only,* not in the list view, as on the
+  website.
+
+**For the lawyer.** No new point. Two sentences were added to points that exist, to keep them
+true: the notes with a date (section 4) are now also in the phone apps, for the same host only;
+and the question about a proposed time (section 29) now names the apps and the new sentence
+"Kept for you until".
+
+**The check scripts.**
+
+- `scripts/app-home-check.ts`, extended (130 checks before, 160 now). A note written in the app
+  is on the website's calendar and results page; one written with the website's function is on
+  the app's calendar, results and list of people, and both calendars are handed the same notes;
+  no account id travels. The customer and another host of his are sent no word of a note. Nobody
+  else can write or remove one, and her own note goes only through the mark of the person it is
+  about. A past day, no day, no text, a note too long, the 51st note and a block are each refused
+  in the sentence the website's function gives (the script asks that function first, then the
+  app). A paused host writes one. "Remove" works from the calendar, the results and the list. No
+  email, message or notification was written, and none holds a note's words. A host with nothing
+  but a note 30 days ahead, about someone whose only call was cancelled, gets the calendar and
+  can remove the note there. Her kept times are on the app's calendar as on the website's, an
+  expired proposal on neither, and on nobody else's.
+- `scripts/app-booking-check.ts`, extended (206 before, 224 now). Two people ask for one time:
+  the line and the form's words. Six refusals in the website's own sentence, with nothing kept.
+  Only the host it was sent to. A paused host, and a request for a call right now. Then a
+  proposal: the old request ended, not as a decline; the kept time at the hour she set on her
+  calendar's clock; one message and one email to the customer and no other; his phone's
+  notification; his free time; her calendar. He finds it on her page with "Kept for you until",
+  books it in the app, and the call is fixed with no step by the host.
+- Older checks brought up to date: `dated-notes-check.ts` (it said that nothing of a note
+  reaches the phone app; now: only as its host), `app-results-check.ts` and
+  `app-people-check.ts` (one more part in an answer), `home-check.ts` (one line for the
+  website's "Kept for you until").
+- The phone's own tests: the new parts of five answers, a note's plain day in three time zones,
+  a kept time beside a call, a day in words (356 tests, 1 new).
+
+**Checked** (private database `influencer_app_p69`, the app on port 3269): type check, lint,
+unit tests (1,618; in two runs, while another session kept the computer busy, the picture test
+"lowers the quality until a very detailed picture fits under 1 MB" ran out of its 5 seconds
+again, as part 4 noted; this part does not touch it, and the last run passed whole). From
+throwaway copies that accept the private database's name:
+`app-home-check` 160 of 160, `app-booking-check` 224 (with Stripe's test area),
+`dated-notes-check` 57, `app-results-check` 83, `app-people-check` 87, `app-requests-check` 80,
+`app-hosts-check` 76, `app-calendar-check` 71, `app-calls-check` 100, `app-sweep-check` 72 (every
+answer handed to the phone's own readers). As they are: `home-check` 183, `home-browser-check` 22
+(the website's propose form, played in a hidden Chrome, now through the shared function),
+`kept-time-check` 170 (Stripe's test area). The phone app's lint, type check and tests (356),
+and `npx expo export --platform ios --platform android`.
+
+**The walk on both phones** (the iPhone 18 Pro simulator and the Android test phone, the app
+loaded from this branch, test people made for it and removed afterwards).
+
+- *iPhone, as the host:* the list of requests with "propose before you accept"; "Propose this
+  time" with nothing chosen ("Enter the day and time the call starts."); a time chosen on the
+  wheels and proposed ("Proposed. …"); the dotted "Kept: Ben" on the calendar, which opened her
+  calendar screen; on the results of a past call, "Add note" with nothing filled in ("Choose the
+  day for this note. Nothing was saved."), then a day, a text and the note saved; "Note: Sam" on
+  the calendar, its text and "Remove" on a tap, the same in the list view; the note under "Your
+  notes" on "People you have talked to".
+- *Android, as the host:* the note written on the iPhone on the calendar, removed there ("The
+  note was removed."); on a request's own screen, a proposal for the hour already kept for Ben
+  ("You are already taken at that time: …"), then for the next day ("Proposed. …"); a note added
+  on "People you have talked to" with Android's own day chooser.
+- *Android, as the customer:* on the host's page "Maria Walk has kept a time for you … Kept for
+  you until Dec 2, 7:00 AM PST."; "Book this time", "Book this call", then "Accepted. Your call
+  is booked." The database had the call, the kept time as booked, both old requests ended as
+  "the host proposed another time", and one message to each customer.
+- *Back on the iPhone:* the booked call with Ben on the host's calendar where "Kept: Ben" had
+  been, and "Kept: Carla" on the next day.
+
+**Seen on the walk, not changed.** The day-and-time wheels on an iPhone name days by the world's
+clock: in the evening in America, tomorrow is called "Today" on the wheel. The line above the
+wheels says the right day ("Wed, Dec 2, 2026, 9:00 AM"), and that is what is sent. The field is
+plan 45's (the calendar screen uses it too), so it is left for a fix of its own.
+
+**Not done.** The customer's side was walked on the Android phone only. No screen reader was
+run. The requests in the walk were written into the database, not sent from a second phone.
+
+**Left for the founder.** Nothing to press. No migration.

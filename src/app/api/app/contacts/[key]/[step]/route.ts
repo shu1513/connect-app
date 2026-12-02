@@ -1,5 +1,6 @@
+import { removeDatedNoteFor, writeDatedNoteFor } from "@/lib/app-door/dated-notes";
 import { answer, appRequest, refuse } from "@/lib/app-door/gate";
-import { contactByKey, contactsFor, openInvitationByMark } from "@/lib/app-door/people";
+import { contactByKey, contactKey, contactsFor, openInvitationByMark } from "@/lib/app-door/people";
 import { mayInApp } from "@/lib/app-door/rules";
 import { switchesForApps } from "@/lib/app-door/start";
 import type { AppNoteSaved } from "@/lib/app-door/types";
@@ -15,11 +16,14 @@ import { CONTACTS_WORDS } from "@/lib/people/people-words";
  * uses:
  *
  *   POST /api/app/contacts/[key]/note       { text, shown }    her private note about them
+ *   POST /api/app/contacts/[key]/dated-note         { day, text }  a note with a date about them
+ *   POST /api/app/contacts/[key]/dated-note-remove  { id }         remove one of her dated notes about them
+ *                                                                  (plans/69-home-page-in-order.md, part 6)
  *   POST /api/app/contacts/[key]/invite     {}                 invite them to her membership
  *   POST /api/app/contacts/[key]/take-back  { invitation }     take the invitation back
  *
  * `key` is the mark the list sent for the person. The host is whoever is signed in, never
- * something that was sent. A note can be saved by a paused host too, as on the website; inviting
+ * something that was sent. A note, also one with a date, can be saved by a paused host too, as on the website; inviting
  * and taking back are for an account that is not paused, and only while memberships are fully on
  * for the apps.
  *
@@ -27,6 +31,11 @@ import { CONTACTS_WORDS } from "@/lib/people/people-words";
  * website's page has its note box and its buttons. That is asked before the function underneath
  * is called, so someone who was only ever her host can neither be noted about nor invited, and a
  * refusal of the function underneath never tells her anything about such a person.
+ *
+ * One step asks less: "dated-note-remove". Her calendar on the home screen shows a note about
+ * anyone she could write one about, also someone whose only call with her was cancelled (the
+ * call's own screen has the form), who is not on this list. So that step names the note by its
+ * id, and only checks that it is one of hers about the person the mark stands for.
  *
  * A note answers with the note as it is now stored. The other two answer with the list read
  * again and the website's sentence for what was done.
@@ -36,8 +45,9 @@ export async function POST(request: Request, context: { params: Promise<{ key: s
   const inviting = step === "invite" || step === "take-back";
   const asked = await appRequest(request, inviting ? "active" : "member");
   if (asked instanceof Response) return asked;
-  if (!inviting && step !== "note") return refuse("not_found");
+  if (!inviting && step !== "note" && step !== "dated-note" && step !== "dated-note-remove") return refuse("not_found");
   const me = asked.person!;
+  if (step === "dated-note-remove") return removeDatedNoteFor(me.id, await request.json().catch(() => null), (about) => contactKey(me.id, about) === key);
   // The apps' switch as the founder's own memberships switch leaves it, and THE rule, before anyone is looked up.
   const position = switchesForApps(asked.switches).memberships;
   if (inviting && !mayInApp(position, "host_sell")) return refuse("switched_off");
@@ -45,6 +55,9 @@ export async function POST(request: Request, context: { params: Promise<{ key: s
   const contact = await contactByKey(me.id, key, now);
   if (!contact || !contact.wasMyCustomer) return refuse("not_found");
   const sent: unknown = await request.json().catch(() => null);
+
+  // Whether she may keep a note about this person, the day and the limits are decided in the function the website's form calls.
+  if (step === "dated-note") return writeDatedNoteFor(me.id, contact.userId, sent);
 
   if (step === "note") {
     const given = (sent !== null && typeof sent === "object" ? sent : {}) as { text?: unknown; shown?: unknown };

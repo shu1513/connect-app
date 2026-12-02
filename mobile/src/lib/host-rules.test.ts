@@ -44,6 +44,11 @@ describe("the server's answers for search and a host's page", () => {
     expect(isHostPage(page)).toBe(true);
     expect(isHostPage({ ...page, membership: ownMembership })).toBe(true);
     expect(isHostPage({ ...page, kept: keptBox })).toBe(true);
+    // A proposed time says until when it is kept (plans/69, decision 4); an ordinary kept time has no such sentence.
+    const until = ["Kept for you until ", { time: "2026-12-23T09:00:00.000Z" }, "."];
+    expect(isHostPage({ ...page, kept: { ...keptBox, list: [{ ...keptBox.list[0], until }] } })).toBe(true);
+    expect(isHostPage({ ...page, kept: { ...keptBox, list: [{ ...keptBox.list[0], until: null }] } })).toBe(true);
+    expect(isHostPage({ ...page, kept: { ...keptBox, list: [{ ...keptBox.list[0], until: "tomorrow" }] } })).toBe(false);
     for (const broken of [undefined, {}, { ...keptBox, list: [] }, { ...keptBox, list: [{ ...keptBox.list[0], id: "not-an-id" }] }, { ...keptBox, book: 3 }]) expect(isHostPage({ ...page, kept: broken })).toBe(false);
     expect(isHostPage({ ...page, membership: { ...ownMembership, state: { status: "paused", words: "Your membership is paused." } } })).toBe(true);
     expect(isHostPage({ ...page, follow: null, now: { lengths: [{ minutes: 15, words: "15 minutes" }], answerMinutes: 2, paid: false, freshSeconds: 90 } })).toBe(true);

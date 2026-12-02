@@ -24,8 +24,11 @@ async function readable<T extends { customerId: string }>(hostId: string, rows: 
   return rows.filter((row) => allowed.has(row.customerId));
 }
 
-/** For her calendar: her notes of these days (both included), each with the customer's name. The earliest day first. */
-export async function datedNotesInDays(hostId: string, from: string, to: string): Promise<DayNote[]> {
+/**
+ * For her calendar: her notes of these days (both included), each with the customer's name. The earliest day first.
+ * `customerId` is for the server only (the phone app's door turns it into a mark); the calendar is handed the rest.
+ */
+export async function datedNotesInDays(hostId: string, from: string, to: string): Promise<Array<DayNote & { customerId: string }>> {
   const rows = await db
     .select({ id: notes.id, customerId: notes.customerId, day: notes.day, text: notes.text })
     .from(notes)
@@ -36,7 +39,7 @@ export async function datedNotesInDays(hostId: string, from: string, to: string)
   // A customer is known to her host by their own name, as beside their calls.
   const people = await db.select({ id: schema.user.id, name: schema.user.name }).from(schema.user).where(inArray(schema.user.id, [...new Set(shown.map((note) => note.customerId))]));
   const nameOf = new Map(people.map((person) => [person.id, person.name]));
-  return shown.map((note) => ({ id: note.id, day: note.day, name: nameOf.get(note.customerId) ?? "Unknown", text: note.text }));
+  return shown.map((note) => ({ id: note.id, day: note.day, name: nameOf.get(note.customerId) ?? "Unknown", text: note.text, customerId: note.customerId }));
 }
 
 /**
@@ -87,13 +90,16 @@ export async function writeDatedNote(input: { hostId: string; customerId: string
  * keep a note about that person, by the notepad's own check, in the same step as the removal: a note that is hidden
  * from her (a block, a closed account) is "not there" for a page she left open, and is still there when the block
  * is gone. True when one was removed.
+ *
+ * `about`: the phone app names the person a note is about (by a call of theirs, or by their mark). A note about
+ * anyone else is "not there" for that address.
  */
-export async function removeDatedNote(input: { hostId: string; id: string }): Promise<boolean> {
+export async function removeDatedNote(input: { hostId: string; id: string; about?: (customerId: string) => boolean }): Promise<boolean> {
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(input.id)) return false;
   const hers = and(eq(notes.id, input.id), eq(notes.hostId, input.hostId));
   return db.transaction(async (tx) => {
     const [note] = await tx.select({ customerId: notes.customerId }).from(notes).where(hers);
-    if (!note) return false;
+    if (!note || (input.about && !input.about(note.customerId))) return false;
     try {
       await holdForNote(tx, input.hostId, note.customerId);
     } catch (error) {

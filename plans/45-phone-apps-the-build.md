@@ -56,6 +56,11 @@ Android apps now, with everything the website has except the things that would c
   feature flag so I can turn it on and off. I hope this does it for mobile too."
 - The Mac: "use the current xcode i have for now".
 - "use your own best judgement ... don't ask me for anything ... be careful"
+- 1 December 2026 (plan 69, decision 8): "Basically everything on the web should also be in the
+  mobile." So whatever is on the website is also in the phone apps, except anything about a
+  project, a contribution, a diary or a tip. Two answers belong to it: "admin pages can stay
+  website only", and a phone part may come after its website part rather than in the same pull
+  request.
 
 ## The rule above all the others: keep the 4.9%
 

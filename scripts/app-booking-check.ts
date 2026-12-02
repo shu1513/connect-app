@@ -26,7 +26,7 @@ import http from "node:http";
 import { and, desc, eq, inArray, like, or, sql } from "drizzle-orm";
 import { APP_ORIGIN } from "../src/lib/auth-rules";
 import { APP_HEADER, SIGN_IN_HEADER } from "../src/lib/app-door/rules";
-import type { AppBooking, AppBookSent, AppBookSummary, AppCardStep, AppHostPage, AppIdentity, AppIdentityStart, Refusal } from "../src/lib/app-door/types";
+import type { AppBooking, AppBookSent, AppBookSummary, AppCardStep, AppHome, AppHostPage, AppIdentity, AppIdentityStart, AppRequests, Refusal } from "../src/lib/app-door/types";
 import { answerDeadline, CARD_CONSENT_VERSION, LIMITS, newRequestKey, payCutoff, REQUEST_KEY_LIFE_MS, requestKeyMadeAt } from "../src/lib/booking/rules";
 import { TERMS_VERSION } from "../src/lib/terms";
 import { requireLocalDatabase } from "./local-only";
@@ -1085,7 +1085,181 @@ async function main() {
       const clash = await keepFor(noor, kira, freeAt);
       const taken = await keptSummary(noor.handle, clash.id, kira.jar);
       const takenSend = await send(noor.handle, { ...ps, requestKey: newRequestKey(new Date()) }, kira.jar, { kept: clash.id });
+      check("an ordinary kept time says nothing about running out: only a proposed one has that sentence (plans/69, part 6)", box?.list[0].until === null);
       check("a kept time at which the person is taken themselves: said plainly, with a way to their calls, and it cannot be sent", taken.kind === "taken" && taken.words === BOOK_WORDS.keptOwnTaken && taken.button === BOOK_WORDS.keptOwnTakenLink && takenSend.status !== 200 && sentence(takenSend) === B.TAKEN_THEN && (await keptRow(clash.id)).endedAt === null, `${taken.kind} ${takenSend.status} ${sentence(takenSend)}`);
+    }
+
+    // ----------------------------------------------------------------------
+    console.log("\n10. Propose another time, from the app (plans/69-home-page-in-order.md, part 6)");
+    {
+      const { KEPT_WORDS } = await import("../src/lib/booking/kept-words");
+      const { WAITING_WORDS } = await import("../src/lib/booking/waiting-words");
+      const K = await import("../src/lib/booking/kept-times");
+      const { CalendarError } = await import("../src/lib/booking/calendar");
+      const { phoneProbe } = await import("./phone-probe");
+      // (Only a few people may sign up in a short while, and this script has signed up several already.)
+      await db.delete(schema.rateLimit);
+      const pia = await asHost(await newPerson("pia"), "pia", `Pia Proposes ${RUN}`);
+      const ravi = await newPerson("ravi");
+      const sana = await newPerson("sana");
+      await passId(ravi.id);
+      await passId(sana.id);
+      const ZONE = "America/Chicago";
+      /** A moment as a host sets it on the phone's wheels: the day and time on her calendar's own clock, "2026-12-05T17:00". */
+      const wall = (moment: string | Date) => new Date(moment).toLocaleString("sv-SE", { timeZone: ZONE }).replace(" ", "T").slice(0, 16);
+      const times = await openTimes(pia.handle, ravi.jar);
+      const ahead = (days: number) => times.find((time) => new Date(time).getTime() > Date.now() + days * 24 * 3_600_000) ?? "";
+      const asked = ahead(3);
+      const offered = ahead(5);
+      const another = ahead(6);
+      if (!asked || !offered || !another) throw new Error("No open times far enough ahead to propose one.");
+      const ask = async (who: { jar: Jar }) => ((await send(pia.handle, await okSummary(pia.handle, asked, who.jar), who.jar)).json as AppBookSent | null)?.id ?? "";
+      const ravis = await ask(ravi);
+      const sanas = await ask(sana);
+      const propose = (id: string, sent: unknown, jar?: Jar) => asApp(`/api/app/bookings/${id}/propose`, { jar, body: sent });
+      const keptFor = (customerId: string) => db.select().from(schema.keptTimes).where(and(eq(schema.keptTimes.hostId, pia.id), eq(schema.keptTimes.customerId, customerId)));
+      const waitingList = async () => (await asApp("/api/app/requests", { jar: pia.jar })).json as AppRequests;
+      const homeOf = async (jar: Jar) => (await asApp("/api/app/home", { jar })).json as AppHome;
+      const hostPage = async (handle: string, jar?: Jar) => (await asApp(`/api/app/hosts/${handle}?length=30`, { jar })).json as AppHostPage;
+      const FORM = { label: "Propose another time", start: "Start (America/Chicago)", zone: ZONE, send: "Propose this time", hint: KEPT_WORDS.proposeHint };
+
+      const both = await waitingList();
+      const group = both.groups[0];
+      check(
+        'two people asked for one time: the list says "propose before you accept", and each request has the form\'s words with her calendar\'s time zone',
+        (await row(ravis))?.stage === "waiting" && (await row(sanas))?.stage === "waiting" && both.groups.length === 1 && group.requests.length === 2 && group.proposeFirst === "Accepting one ends the others. To offer someone a different time, propose it before you accept." && group.proposeFirst === WAITING_WORDS.proposeFirst && group.requests.every((one) => JSON.stringify(one.answer.propose) === JSON.stringify(FORM)),
+        JSON.stringify(group?.requests[0]?.answer.propose),
+      );
+      check("the request's own screen has the same form, for its host only", JSON.stringify((await requestPage(ravis, pia.jar)).body?.host?.answer?.propose) === JSON.stringify(FORM) && (await requestPage(ravis, ravi.jar)).body?.host === null);
+
+      /** What the website's form would say to the same press: asked of the function that form calls. Only ever with something it refuses. */
+      const websiteSays = async (bookingId: string, start: string, zone: string) => {
+        try {
+          await K.proposeAsTyped({ hostId: pia.id, bookingId, start, zone, now: new Date() });
+          return "(the website proposed it)";
+        } catch (error) {
+          return error instanceof CalendarError ? error.message : "(another error)";
+        }
+      };
+      /** One press the server must refuse: the website's sentence, the app's refusal and its sentence. `literal`: the sentence written out, where it is a fixed one. */
+      const refusedAlike = async (bookingId: string, start: string, zone: string, literal: string | null) => {
+        const expected = await websiteSays(bookingId, start, zone);
+        const reply = await propose(bookingId, { start, zone }, pia.jar);
+        return expected.startsWith("(") || refusal(reply) !== "not_valid" || sentence(reply) !== expected || (literal !== null && expected !== literal) ? `website "${expected}", app ${reply.status} "${sentence(reply)}"` : "";
+      };
+      const wrong = (
+        await Promise.all([
+          refusedAlike(ravis, wall(asked), ZONE, "That is the time they asked for. Accept the request."),
+          refusedAlike(ravis, "", ZONE, KEPT_WORDS.noStart),
+          refusedAlike(ravis, "tomorrow at five", ZONE, KEPT_WORDS.noStart),
+          refusedAlike(ravis, wall(new Date(Date.now() + 3_600_000)), ZONE, null),
+          refusedAlike(ravis, wall(new Date(Date.now() + 120 * 24 * 3_600_000)), ZONE, KEPT_WORDS.tooFar),
+          refusedAlike(ravis, wall(offered), "Europe/Berlin", WAITING_WORDS.proposeZoneChanged),
+        ])
+      ).filter(Boolean);
+      const tooSoon = await propose(ravis, { start: wall(new Date(Date.now() + 3_600_000)), zone: ZONE }, pia.jar);
+      const noParts = await propose(ravis, {}, pia.jar);
+      check(
+        "the very time asked for, no time, a time too soon, one too far ahead, and a time zone her calendar no longer has: each refused in the website's own sentence, and nothing is kept",
+        wrong.length === 0 && sentence(tooSoon).startsWith("That is too soon for the time to be booked.") && (await row(ravis))?.stage === "waiting" && (await keptFor(ravi.id)).length === 0,
+        wrong.join(" / "),
+      );
+      // (A press that sends neither part is read as nothing chosen. Her calendar has a time zone, so that is said first.)
+      check("a press with nothing in it proposes nothing", refusal(noParts) === "not_valid" && sentence(noParts) === WAITING_WORDS.proposeZoneChanged && (await keptFor(ravi.id)).length === 0);
+      const notTheirs = await Promise.all([propose(ravis, { start: wall(offered), zone: ZONE }, ravi.jar), propose(ravis, { start: wall(offered), zone: ZONE }, sana.jar), propose(randomUUID(), { start: wall(offered), zone: ZONE }, pia.jar)]);
+      check("only the host it was sent to: its own customer, a stranger to it and a made-up id get \"not found\"; nobody signed in is refused", notTheirs.every((reply) => refusal(reply) === "not_found") && refusal(await propose(ravis, { start: wall(offered), zone: ZONE })) === "not_signed_in" && (await keptFor(ravi.id)).length === 0, notTheirs.map((reply) => refusal(reply)).join());
+
+      // A paused host cannot propose (she can still decline).
+      await db.update(schema.user).set({ pausedAt: new Date() }).where(eq(schema.user.id, pia.id));
+      const pausedPage = (await requestPage(ravis, pia.jar)).body?.host?.answer;
+      const pausedSays = await websiteSays(ravis, wall(offered), ZONE);
+      const pausedPress = await propose(ravis, { start: wall(offered), zone: ZONE }, pia.jar);
+      check(
+        "a paused host is not offered the form on the request's screen (nor Accept; Decline stays), and a press is refused in the website's sentence",
+        pausedPage?.propose === null && pausedPage.accept === null && pausedPage.decline === "Decline" && pausedSays === "Your host profile is not active, so you cannot propose a time." && refusal(pausedPress) === "not_valid" && sentence(pausedPress) === pausedSays && (await row(ravis))?.stage === "waiting" && (await keptFor(ravi.id)).length === 0,
+        `${JSON.stringify(pausedPage?.propose)} ${pausedPress.status} "${sentence(pausedPress)}"`,
+      );
+      await db.update(schema.user).set({ pausedAt: null }).where(eq(schema.user.id, pia.id));
+
+      // A request for a call right now cannot be given another time.
+      const [instant] = await db
+        .insert(schema.bookings)
+        .values({ hostId: pia.id, customerId: sana.id, startsAt: new Date(Date.now() + 3 * MINUTE), endsAt: new Date(Date.now() + 33 * MINUTE), lengthMinutes: 30, breakMinutes: 5, pricePer15Cents: 0, totalCents: 0, freeCancelMinutes: 0, note: "", stage: "waiting", source: "now", requestKey: randomUUID(), requestedAt: new Date(), respondBy: new Date(Date.now() + 2 * MINUTE) })
+        .returning();
+      const instantAnswer = (await waitingList()).groups.flatMap((one) => one.requests).find((one) => one.id === instant.id)?.answer;
+      const instantWrong = await refusedAlike(instant.id, wall(offered), ZONE, "A request for a call right now cannot be given another time. Answer it on your Available now page.");
+      check("a request for a call right now has no such form, and a press is refused in the website's sentence", instantAnswer?.kind === "now" && instantAnswer.propose === null && instantWrong === "" && (await row(instant.id))?.stage === "waiting", instantWrong);
+      await db.delete(schema.bookings).where(eq(schema.bookings.id, instant.id));
+
+      // She proposes another time to Ravi. He has the app on a phone (a made-up registration).
+      const ravisPhone = await phoneProbe(ravi.id);
+      try {
+        const mailBefore = (await db.select({ id: schema.emailOutbox.id }).from(schema.emailOutbox).where(eq(schema.emailOutbox.to, ravi.email))).length;
+        const done = await propose(ravis, { start: wall(offered), zone: ZONE }, pia.jar);
+        const after = done.status === 200 ? (done.json as AppBooking) : null;
+        const old = await row(ravis);
+        const [kept] = await keptFor(ravi.id);
+        check(
+          "a time proposed in the app: she is told so in the website's sentence, and the old request has ended, not as a decline",
+          after?.notice === "Proposed. Their request for the old time has ended, and they were told about the time you are keeping for them." && after.notice === WAITING_WORDS.proposed && after.stageWords === "You proposed another time." && after.host?.answer === null && old.stage === "passed_over" && old.endedReason === "the host proposed another time" && old.callId === null,
+          `${done.status} ${done.text.slice(0, 160)}`,
+        );
+        check(
+          "the time she set on her calendar's clock is kept for him, with the length he asked for, and it expires within 24 hours",
+          kept !== undefined && kept.startsAt.toISOString() === new Date(offered).toISOString() && kept.lengthMinutes === 30 && kept.endedAt === null && kept.expiresAt !== null && kept.expiresAt.getTime() > Date.now() + 23 * 3_600_000 && kept.expiresAt.getTime() <= Date.now() + 24 * 3_600_000,
+          JSON.stringify(kept),
+        );
+        const told = await db.select().from(schema.messages).where(eq(schema.messages.userId, ravi.id));
+        const mailAfter = await db.select().from(schema.emailOutbox).where(eq(schema.emailOutbox.to, ravi.email));
+        const wrote = await ravisPhone.wrote();
+        const handed = await ravisPhone.sent();
+        const leads = wrote[0] ? await ravisPhone.opened(wrote[0].id) : null;
+        check(
+          'the customer is told once: one message and one email about the new time, with until when it is kept, and no "another request was accepted"',
+          told.length === 1 && told[0].key === `kept-time:${kept?.id}:kept` && told[0].subject === KEPT_WORDS.proposedSubject(pia.displayName) && told[0].body.includes("It is kept for you until ") && mailAfter.length === mailBefore + 1 && !mailAfter.some((mail) => /accepted another request|was declined/i.test(`${mail.subject} ${mail.body}`)),
+          `${told.length} messages, ${mailAfter.length - mailBefore} new emails`,
+        );
+        check("his phone is told that Connect has written, with no name and no time; touched, it leads to the kept time", wrote.length === 1 && handed.length === 1 && !handed[0].includes(pia.displayName) && JSON.stringify(leads).includes(kept?.id ?? "none") && JSON.stringify(leads).includes('"kept"'), `${handed.join("|")} ${JSON.stringify(leads)}`);
+        const ravisPage = (await requestPage(ravis, ravi.jar)).body;
+        check(
+          "his old request says \"The host proposed another time.\"; it is off his calendar, and his time at the old slot is free again",
+          ravisPage?.stage === "passed_over" && ravisPage.stageWords === "The host proposed another time." && !(await homeOf(ravi.jar)).calendar.own.some((one) => one.id === ravis) && !(await busyOf(ravi.id)).some((entry) => entry.bookingId === ravis),
+          `${ravisPage?.stage} ${ravisPage?.stageWords}`,
+        );
+        const piasHome = await homeOf(pia.jar);
+        const left = await waitingList();
+        check(
+          "the proposed time is on her own calendar in the app (and on nobody else's), and the other person's request still waits, now alone and without the line",
+          piasHome.calendar.kept.length === 1 && piasHome.calendar.kept[0].id === kept?.id && piasHome.calendar.kept[0].name === ravi.name && piasHome.calendar.kept[0].startsAt === new Date(offered).toISOString() && (await homeOf(ravi.jar)).calendar.kept.length === 0 && left.groups.length === 1 && left.groups[0].requests.length === 1 && left.groups[0].requests[0].id === sanas && left.groups[0].proposeFirst === null && left.groups[0].many === null,
+          JSON.stringify(piasHome.calendar.kept),
+        );
+        const touching = await refusedAlike(sanas, wall(offered), ZONE, KEPT_WORDS.taken);
+        const nowOver = await refusedAlike(ravis, wall(another), ZONE, "This request is no longer waiting for an answer. Nothing was proposed, and no time is kept.");
+        check("a second proposal that touches the first, and one for a request that no longer waits, are refused in the website's sentences", touching === "" && nowOver === "" && (await row(sanas))?.stage === "waiting" && (await keptFor(sana.id)).length === 0 && (await keptFor(ravi.id)).length === 1, `${touching} / ${nowOver}`);
+
+        // He books it in the app, with no step by the host.
+        const box = (await hostPage(pia.handle, ravi.jar)).kept;
+        check(
+          "he finds it on her page in the app, with the server's sentence about until when it is kept; nobody else does",
+          box?.list.length === 1 && box.list[0].id === kept?.id && JSON.stringify(box.list[0].until) === JSON.stringify(["Kept for you until ", { time: kept?.expiresAt?.toISOString() }, "."]) && box.list[0].until?.[0] === KEPT_WORDS.boxUntil && (await hostPage(pia.handle, sana.jar)).kept === null,
+          JSON.stringify(box?.list),
+        );
+        const summary = (await asApp(`/api/app/hosts/${pia.handle}/book?kept=${kept?.id}`, { jar: ravi.jar })).json as AppBookSummary;
+        const booked = summary.kind === "ok" ? await send(pia.handle, summary, ravi.jar, { kept: kept?.id }) : null;
+        const bookedRow = await row((booked?.json as AppBookSent | null)?.id ?? "");
+        const keptAfter = (await keptFor(ravi.id))[0];
+        const piasAfter = await homeOf(pia.jar);
+        check(
+          "he books it in the app and the call is fixed at once, at the proposed time, with no step by the host; the kept time is used up and off her calendar, where the call now is",
+          booked?.status === 200 && bookedRow?.stage === "accepted" && bookedRow.callId !== null && bookedRow.keptTimeId === kept?.id && bookedRow.startsAt.toISOString() === new Date(offered).toISOString() && bookedRow.lengthMinutes === 30 && keptAfter.endedHow === "booked" && piasAfter.calendar.kept.length === 0 && (await hostPage(pia.handle, ravi.jar)).kept === null,
+          `${booked?.status} ${bookedRow?.stage} ${keptAfter?.endedHow}`,
+        );
+        // The other person's request is still hers to accept.
+        const accepted = await step(sanas, "accept", pia.jar);
+        check("and she can still accept the other person's request for the old time", accepted.status === 200 && (await row(sanas))?.stage === "accepted", `${accepted.status} ${accepted.text.slice(0, 120)}`);
+      } finally {
+        await ravisPhone.remove();
+      }
     }
   } finally {
     await restoreSwitches();

@@ -1,5 +1,6 @@
 import { answer, appRequest, refuse } from "@/lib/app-door/gate";
 import { callPageFor } from "@/lib/app-door/calls";
+import { removeDatedNoteFor, writeDatedNoteFor } from "@/lib/app-door/dated-notes";
 import { switchesForApps } from "@/lib/app-door/start";
 import { refusalForApp } from "@/lib/app-door/more-time";
 import type { AppBlocked, AppEnded, AppMoreTimeAnswered, AppMoreTimeAsked, AppNoteSaved, AppPass, AppPayStep, AppRated } from "@/lib/app-door/types";
@@ -70,6 +71,9 @@ function refusalOf(step: StepRefused): Response {
  *
  *   POST /api/app/calls/[id]/rate    { stars }: one person rates the other, once and for good
  *   POST /api/app/calls/[id]/note    { text, shown }: the host saves her private note about the customer
+ *   POST /api/app/calls/[id]/dated-note         { day, text }: the host writes a note with a date about the customer
+ *   POST /api/app/calls/[id]/dated-note-remove  { id }: she removes one of her dated notes about the customer
+ *                                               (plans/69-home-page-in-order.md, part 6)
  *
  * (Following, "don't follow" and the email about "available now" are the host's own addresses,
  * /api/app/hosts/[handle]/…; reporting is /api/app/report.)
@@ -80,7 +84,7 @@ function refusalOf(step: StepRefused): Response {
  */
 export async function POST(request: Request, ctx: RouteContext<"/api/app/calls/[id]/[step]">) {
   const { id, step } = await ctx.params;
-  if (step !== "pay" && step !== "pay-check" && step !== "cancel" && step !== "enter" && step !== "end-now" && step !== "block" && step !== "more-time" && step !== "more-time-answer" && step !== "rate" && step !== "note") {
+  if (step !== "pay" && step !== "pay-check" && step !== "cancel" && step !== "enter" && step !== "end-now" && step !== "block" && step !== "more-time" && step !== "more-time-answer" && step !== "rate" && step !== "note" && step !== "dated-note" && step !== "dated-note-remove") {
     const anyone = await appRequest(request, "anyone");
     return anyone instanceof Response ? anyone : refuse("not_found");
   }
@@ -91,7 +95,7 @@ export async function POST(request: Request, ctx: RouteContext<"/api/app/calls/[
   // So is "Block" from the screen after it: someone who could end a call must be able to block the other person.
   // Asking for more time starts something, so it is for someone who may act. Answering such a request is for the
   // host as on the website: a host paused a moment ago can still decline (accepting is refused by the shared code).
-  // Rating a call and keeping a note are also for a paused person, as on the website's results page.
+  // Rating a call and keeping a note, also one with a date, are also for a paused person, as on the website's results page.
   const asked = await appRequest(request, step === "pay" || step === "enter" || step === "more-time" ? "active" : "member", { safety: step === "end-now" || step === "block" });
   if (asked instanceof Response) return asked;
   const me = asked.person!;
@@ -205,6 +209,16 @@ export async function POST(request: Request, ctx: RouteContext<"/api/app/calls/[
       console.error(`[contacts] could not save a note from the app (${error instanceof Error ? error.name : "unknown error"})`);
       return refuse("not_valid", `Something went wrong. Please try again. ${WAITING_WORDS.noteNotSaved}`);
     }
+  }
+
+  if (step === "dated-note" || step === "dated-note-remove") {
+    const access = await callForParticipant(id, me.id);
+    // Only the call's host keeps notes about its customer; for anyone else there is no such step.
+    if (!access || access.role !== "host") return refuse("not_found");
+    const sent: unknown = await request.json().catch(() => null);
+    const { customerId } = access.call;
+    // Whether she may keep a note about this person, the day and the limits are decided in the functions the website's form calls.
+    return step === "dated-note" ? writeDatedNoteFor(me.id, customerId, sent) : removeDatedNoteFor(me.id, sent, (about) => about === customerId);
   }
 
   if (step === "end-now") {

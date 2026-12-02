@@ -19,7 +19,8 @@ import { Button, Card, Heading, Loading, Notice, Page, Problem, Words } from "@/
  * website's own order (plans/69-home-page-in-order.md, decision 1). From top to bottom: the card
  * of the next call with its countdown, only while the server says that call is urgent (it starts
  * within 15 minutes, or is under way); the requests other people sent to this person as a host;
- * one calendar with their calls and their own requests; their member time; the hosts they follow;
+ * one calendar with their calls, their own requests and, for a host, her dated notes and the times
+ * she is keeping for one person; their member time; the hosts they follow;
  * and suggested hosts. One page for everyone; a host sees more on it. No diary, no project, no
  * tip. Nothing about rating: that is in the Calls place, beside each past call.
  *
@@ -92,6 +93,8 @@ export default function HomePlace() {
             calls={home.calls}
             asks={home.calendar.asks}
             own={home.calendar.own}
+            notes={home.calendar.notes}
+            kept={home.calendar.kept}
             serverNow={home.serverNow}
             // The days shown are the days this answer is for. Other days asked for appear when their answer is in.
             day={home.calendar.day}
@@ -102,6 +105,8 @@ export default function HomePlace() {
             nextId={card?.id ?? null}
             // Asking for the same days again (after they did not come) asks the server again.
             onDay={(next) => (next === day ? void reload() : setDay(next))}
+            // "Remove" on a note was answered: what the calendar holds is read again.
+            onChanged={() => void reload()}
           />
         </Card>
       ) : null}

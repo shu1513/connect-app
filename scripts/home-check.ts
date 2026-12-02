@@ -789,6 +789,9 @@ async function main() {
           const link = `/h/${handle}/book?kept=${keptTime.id}`;
           const openLink = await page(link, guest.jar);
           check("while the proposal is open, its link offers the customer the booking of that very time", openLink.html.includes(`name="kept" value="${keptTime.id}"`) && words(openLink.html).includes("kept for you") && !words(openLink.html).includes("That time is no longer open"), words(openLink.html).slice(0, 200));
+          // The box on her page says until when a proposed time is kept (plans/69, part 6: the same sentence the phone apps are sent).
+          const hostPage = await page(`/h/${handle}`, guest.jar);
+          check('the box on her page says "Kept for you until" and the moment it expires, for him and for nobody signed out', hostPage.html.includes("data-kept-until") && words(hostPage.html).includes("Kept for you until") && !(await page(`/h/${handle}`)).html.includes("data-kept-until"), words(hostPage.html).slice(0, 200));
           await db.update(schema.keptTimes).set({ expiresAt: new Date(Date.now() - MINUTE) }).where(eq(schema.keptTimes.id, keptTime.id));
           const expiredLink = await page(link, guest.jar);
           check('once it has expired, the same link says "That time is no longer open", with no booking form and no button', words(expiredLink.html).includes("That time is no longer open") && !expiredLink.html.includes('name="kept"') && !expiredLink.html.includes("<form") && !words(expiredLink.html).includes("Book this call"), words(expiredLink.html).slice(0, 200));

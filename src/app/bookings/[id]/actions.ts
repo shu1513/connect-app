@@ -1,11 +1,9 @@
 "use server";
 
-import { eq } from "drizzle-orm";
 import { redirect } from "next/navigation";
-import { db, schema } from "@/db";
 import { accept, BookingError, decline, takeBack } from "@/lib/booking/bookings";
-import { CalendarError, momentIn } from "@/lib/booking/calendar";
-import { proposeTime } from "@/lib/booking/kept-times";
+import { CalendarError } from "@/lib/booking/calendar";
+import { proposeAsTyped } from "@/lib/booking/kept-times";
 import { REQUEST_WORDS } from "@/lib/booking/request-words";
 import { WAITING_WORDS } from "@/lib/booking/waiting-words";
 import { continueMemberBooking } from "@/lib/membership/member-steps";
@@ -73,11 +71,8 @@ export async function proposeAction(formData: FormData) {
   const id = String(formData.get("id") ?? "");
   let notice: string;
   try {
-    const [calendar] = await db.select({ timeZone: schema.hostCalendars.timeZone }).from(schema.hostCalendars).where(eq(schema.hostCalendars.userId, user.id));
-    // The form says which time zone it showed beside the field. If her calendar has another one now, what she typed
-    // would be read as another hour, and proposing cannot be undone: nothing is proposed, and the page comes back fresh.
-    if (calendar && calendar.timeZone !== String(formData.get("zone") ?? "")) throw new CalendarError(WAITING_WORDS.proposeZoneChanged);
-    await proposeTime({ bookingId: id, hostId: user.id, startsAt: calendar ? momentIn(calendar.timeZone, String(formData.get("start") ?? "")) : null, now: new Date() });
+    // What she typed and the time zone the form showed beside the field: read, and refused when her calendar has another zone now, in the one place for it.
+    await proposeAsTyped({ bookingId: id, hostId: user.id, start: String(formData.get("start") ?? ""), zone: String(formData.get("zone") ?? ""), now: new Date() });
     notice = WAITING_WORDS.proposed;
   } catch (error) {
     notice = problem(error);

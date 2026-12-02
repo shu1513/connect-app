@@ -113,6 +113,13 @@ export default async function HostPublicPage(props: PageProps<"/h/[handle]">) {
                 <Link href={keptTimePath(profile.handle, kept.id)} className={warm.button}>
                   {KEPT_WORDS.book}
                 </Link>
+                {/* A time she proposed in place of a request expires (plans/69, decision 4): until when it is kept. */}
+                {kept.expiresAt && (
+                  <span className="w-full opacity-70" data-kept-until>
+                    {KEPT_WORDS.boxUntil}
+                    <LocalTime iso={kept.expiresAt.toISOString()} />.
+                  </span>
+                )}
               </li>
             ))}
           </ul>

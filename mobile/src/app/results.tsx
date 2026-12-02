@@ -11,6 +11,7 @@ import { isRefund } from "@/lib/refund-rules";
 import { isResults, isRated } from "@/lib/results-rules";
 import { isBlocked } from "@/lib/room-rules";
 import { WriteTo } from "@/messages/write-to";
+import { DatedNotes } from "@/requests/dated-notes";
 import { NoteBox } from "@/requests/note-box";
 import { RefundBox } from "@/results/refund-box";
 import { BackLink, Button, Card, Heading, Loading, Notice, Page, Problem, TextLink, Words } from "@/ui/pieces";
@@ -212,6 +213,8 @@ function Results({ id }: { id: string }) {
       ) : null}
 
       {page.note ? <NoteBox path={path} note={page.note} reading={reads} onSettled={() => void load()} /> : null}
+      {/* Her notes with a date about this customer, under the notepad as on the website (plans/69-home-page-in-order.md, decision 3). */}
+      {page.datedNotes ? <DatedNotes path={path} notes={page.datedNotes} onSettled={() => void load()} /> : null}
 
       {follow ? (
         <Card>

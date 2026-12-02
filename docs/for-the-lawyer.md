@@ -126,7 +126,10 @@ company yet.
   calendar on that day. Only she ever sees it: not the customer, not another host, not the
   founder's pages; it is in no email. It is deleted with either person's account, as the notepad
   is. This is more information a host keeps about a customer, and it can be personal (an exam,
-  an illness, a birthday). The notepad's two questions apply to it as well.
+  an illness, a birthday). The notepad's two questions apply to it as well. Since plan 69 part 6
+  (1 December 2026) she also writes, reads and removes these notes in the phone apps. Nothing
+  new is kept and nobody new sees one: the app is sent a note only as the host who wrote it, and
+  no notification carries one.
 - **A copy of a host's profile picture** from Instagram or TikTok, kept at the host's request.
   Meta's and TikTok's terms should be read with that use in mind. (Plans 29, 33.)
 - **Suggested hosts** (new, plan 37). To choose which hosts to suggest, the app uses who follows
@@ -1097,6 +1100,12 @@ request), and their request for the old time ends at once, without their doing, 
 that names the new time and until when it is kept (24 hours at most). The same question, for
 this wider group: is her yes in advance enough, and is it in order that a customer's request is
 ended by the host's proposal alone, when nothing was held or charged for it?
+
+**Added with plan 69, part 6 (1 December 2026).** A host can now propose another time from the
+phone apps too, by the same step, and the customer can book it there. Nothing in the question
+changes. One sentence is new for the customer, on the host's page on the website and in the apps:
+under a proposed time, "Kept for you until" and the moment it expires. Until now only the message
+and the email said so.
 
 ## 30. Settling money when a person deletes their own account (new, plan 45 part 19b, 30 November 2026)
 

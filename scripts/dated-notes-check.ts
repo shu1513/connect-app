@@ -3,8 +3,8 @@
  *
  *   - a note shows on its host's calendar on its day, in any time zone, folded ("Note: Sam"), with its text and
  *     "Remove" on a tap, in the calendar and in the List view, wide and phone-sized;
- *   - the customer's own pages, another host's pages and the founder's pages never contain it, and nothing of it
- *     reaches the phone app yet;
+ *   - the customer's own pages, another host's pages and the founder's pages never contain it; the phone app is
+ *     sent a note only as its own host (plans/69, part 6; the app's own steps are checked by app-home-check.ts);
  *   - it cannot be written about someone who never asked her; across a block or with the account closed it is
  *     neither shown nor writable; the limits hold (a day today or later, 300 characters, 50 not yet past);
  *   - "Remove" removes it, and another host cannot remove it by its id;
@@ -284,17 +284,30 @@ async function main() {
     // The phone app: the same person, signed in the app's way.
     const phone = new Map() as Jar;
     const signIn = await asApp("/api/auth/sign-in/email", { body: { email: maria.email, password: maria.password }, jar: phone });
-    const appPages = await Promise.all([`/api/app/home?day=${D}`, "/api/app/contacts", `/api/app/calls/${call.id}/results`].map((path) => asApp(path, { jar: phone })));
-    check("nothing of a note reaches the phone app yet: its home, its people and the call's results, asked as Maria", signIn.status === 200 && appPages.every((one) => one.status === 200 && lacks(one.text, [...all, "datedNotes"])) && appPages[0].text.includes('"calendar"'), [signIn.status, ...appPages.map((one) => one.status)]);
+    const appPaths = [`/api/app/home?day=${D}`, "/api/app/contacts", `/api/app/calls/${call.id}/results`];
+    const appPages = await Promise.all(appPaths.map((path) => asApp(path, { jar: phone })));
+    check("the phone app is sent her notes as Maria, their host (plans/69, part 6): on its home's calendar on that day, among her people and on the call's results; nothing of Nora's", signIn.status === 200 && appPages.every((one) => one.status === 200 && one.text.includes(words.maria) && lacks(one.text, [words.nora])), [signIn.status, ...appPages.map((one) => one.status)]);
+    // And as nobody else: Sam, whom the notes are about, and Nora, another host of his, signed in the app's way.
+    const asSam = new Map() as Jar;
+    const asNora = new Map() as Jar;
+    await asApp("/api/auth/sign-in/email", { body: { email: sam.email, password: sam.password }, jar: asSam });
+    await asApp("/api/auth/sign-in/email", { body: { email: nora.email, password: nora.password }, jar: asNora });
+    const samsApp = await Promise.all(appPaths.map((path) => asApp(path, { jar: asSam })));
+    const norasApp = await Promise.all(appPaths.slice(0, 2).map((path) => asApp(path, { jar: asNora })));
+    check("the phone app sends Sam no word of a note and no form for one; and Nora, on her home and among her people, only her own note about him", samsApp.every((one) => one.status === 200 && lacks(one.text, [...all, words.nora, '"datedNotes":{'])) && norasApp.every((one) => one.status === 200 && lacks(one.text, all) && one.text.includes(words.nora)), [...samsApp, ...norasApp].map((one) => one.status));
 
-    // In the code: the table is named in three files only, and the notes are read by the website's pages only.
+    // In the code: the table is named in three files only, and the notes are read by the website's pages and the phone app's door only.
     const naming = (word: string) => filesUnder("src").filter((file) => readFileSync(file, "utf8").includes(word)).sort();
     check("the table is touched only by its own file and by the wipe of an account", JSON.stringify(naming("hostDatedNotes")) === JSON.stringify(["src/db/schema.ts", "src/lib/people/dated-notes.ts", "src/lib/profiles/wiping.ts"]), naming("hostDatedNotes"));
     const readers = naming('from "@/lib/people/dated-notes"');
-    check("its file is read by the home page's gathering, the two pages with the notepad and their actions: no admin page, no email, no address of the phone app", JSON.stringify(readers) === JSON.stringify(["src/app/calls/[id]/results/page.tsx", "src/app/contacts/actions.ts", "src/app/contacts/page.tsx", "src/lib/home/gather.ts"]), readers);
-    // What the gathering holds of them is handed on by the website's home page; nothing made for the phone or the founder names a dated note at all.
-    const elsewhere = [...filesUnder("src/lib/app-door"), ...filesUnder("src/app/api"), ...filesUnder("src/app/admin"), ...filesUnder("mobile/src")].filter((file) => /dated.?note/i.test(readFileSync(file, "utf8")));
-    check("the home page hands them to its calendar, and no file of the phone app, of its addresses or of the founder's pages names a dated note", readFileSync("src/app/page.tsx", "utf8").includes("notes={datedNotes}") && elsewhere.length === 0, elsewhere);
+    check(
+      "its file is read by the home page's gathering, the two pages with the notepad and their actions, and the phone app's door for the same two screens (part 6): no admin page, no email, no notification",
+      JSON.stringify(readers) === JSON.stringify(["src/app/calls/[id]/results/page.tsx", "src/app/contacts/actions.ts", "src/app/contacts/page.tsx", "src/lib/app-door/dated-notes.ts", "src/lib/app-door/people.ts", "src/lib/app-door/results.ts", "src/lib/home/gather.ts"]),
+      readers,
+    );
+    // What the gathering holds of them is handed on by the website's home page and the phone app's home; nothing made for the founder, for an email or for a notification names a dated note at all.
+    const elsewhere = [...filesUnder("src/app/admin"), ...filesUnder("src/lib/notifications"), ...filesUnder("src/lib/messages"), "src/lib/email.ts"].filter((file) => /dated.?note/i.test(readFileSync(file, "utf8")));
+    check("the home page hands them to its calendar, and no file of the founder's pages, of the emails, of the messages or of the phone's notifications names a dated note", readFileSync("src/app/page.tsx", "utf8").includes("notes={datedNotes}") && elsewhere.length === 0, elsewhere);
 
     // ----------------------------------------------------------------------
     console.log("\n5. Across a block, and with the account closed");

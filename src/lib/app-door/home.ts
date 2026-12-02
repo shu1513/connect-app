@@ -24,6 +24,7 @@ import { hostHeading } from "@/lib/profiles/host-page-words";
 import { languageNames } from "@/lib/profiles/languages";
 import { SUGGEST, SUGGEST_WHY } from "@/lib/suggestions/rules";
 import { waitingDisputeFor } from "./disputes";
+import { contactKey } from "./people";
 import { mayInApp } from "./rules";
 import type { AppCall, AppHome, AppSwitches } from "./types";
 
@@ -68,12 +69,17 @@ export async function homeFor(person: { id: string; name: string; paused: boolea
     // The website's welcome line, for the same people: no call coming, no request alive either way, nobody followed (choice C).
     noCall: !home.next && home.followed.length === 0 && home.ownAsks.length === 0 && home.toAnswer.length === 0 ? noCallWords(home.requests.length === 0, person.paused) : null,
     calendar: {
-      // Also for someone who has only sent a request (choice F2). (What else the website's calendar is drawn for comes to the apps in part 6, with the things themselves.)
-      shown: home.hasCalls || home.toAnswer.length > 0 || home.ownAsks.length > 0,
+      // Drawn for whoever has something on it, as on the website: also a request of her own, a dated note or a kept time alone (choice F2).
+      shown: home.hasCalls || home.toAnswer.length > 0 || home.ownAsks.length > 0 || home.hasNotes || home.keptTimes.length > 0,
       day: home.day,
       asks: home.asks.map((ask) => ({ startsAt: ask.startsAt, endsAt: ask.endsAt, count: ask.count })),
       // Her own requests that are still alive, as the website's calendar is handed them (choice F).
       own: home.ownAsks.map((ask) => ({ id: ask.id, name: ask.name, startsAt: ask.startsAt, endsAt: ask.endsAt, words: ask.words })),
+      // Her dated notes of the days around the day in view (decision 3): read by her own id, so only ever hers. The
+      // person each is about is named by their mark, never an account id: "Remove" names the note through it.
+      notes: home.datedNotes.map((note) => ({ id: note.id, day: note.day, name: note.name, text: note.text, key: contactKey(person.id, home.notedPeople.get(note.id) ?? "") })),
+      // The times she is keeping for one person each, proposals included, so a slot she holds never looks free (choice H).
+      kept: home.keptTimes.map((kept) => ({ id: kept.id, name: kept.name, startsAt: kept.startsAt, endsAt: kept.endsAt })),
       cut: home.cut,
       most: CALENDAR.most,
     },
