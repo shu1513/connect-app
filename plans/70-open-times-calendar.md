@@ -1,6 +1,6 @@
 # Plan 70: Open times as a month calendar, and "Copy your link"
 
-**Status:** All three parts are built (part 1: pull request 181; part 2: 183); part 3 was walked on the iPhone simulator; the Android phone, the screen readers and a German phone are still to do. Written 1 December 2026 by the builder, from the code
+**Status:** Parts 1 to 3 are built and merged (pull requests 181, 183, 184). Part 4 (the phone's own first day of the week) is planned and not built. Written 1 December 2026 by the builder, from the code
 as it is on `main` after pull request 178, and from what the founder decided that day after the
 builder and Astra were asked. Astra checked it twice the same day, and a fresh review stood in
 for CodeRabbit on the pull request (what was taken and what was not is at the end). It changes how plan 04's open
@@ -83,8 +83,10 @@ Every point here is the founder's and is not reopened.
 - H. The week starts on the day that is usual where the customer's language is spoken (Monday
   in most of Europe, Saturday in some countries), and on Sunday when the browser cannot say.
   That is the home page calendar's own rule (`weekStartFrom`), used as it is. Today's date has
-  a small mark. In the apps the same question is put to the phone; a phone that cannot answer
-  it shows Sunday first. Whether the phones can answer is not known yet (see part 3).
+  a small mark. The apps cannot ask that question the way a browser does: on the Android phone
+  set to German the week started on Sunday (the walk of part 3). The founder decided on
+  1 December 2026 that the apps ask the phone itself, through an add-on (part 4), and show
+  Sunday first when the phone gives no answer. The website does not change.
 - I. The length choice and "Show times" stay above the calendar as they are. Choosing another
   length loads the page again and the calendar opens on the first open day again.
 
@@ -318,15 +320,143 @@ pull request after all.
   Taken: the site's own address is left out of that reading. Edited, not run again.
 
 **Walked so far (1 December 2026):** the iPhone simulator, in English: the calendar, a chosen
-day, and that day kept through the one-minute reading. Still to do: the Android test phone, each
-phone's screen reader, and a phone set to German.
+day, and that day kept through the one-minute reading. The Android test phone, set to German:
+everything was right except the week's first day. The weekday row read "So Mo Di Mi Do Fr Sa",
+Sunday first, where the website shows Monday for German. That is what part 4 puts right. Still
+to do: each phone's screen reader.
+
+### Part 4: the phone's own first day of the week
+
+Needs part 3. Decided by the founder on 1 December 2026: "do the add-on, plan first", and "I
+also don't want the add-on to slow down our performance or cause us problems". Nothing on the
+server, nothing in the database, and the website does not change.
+
+**What it is.** An example. Jonas in Berlin has his phone set to German. Today the app's
+calendar of Mia's open times starts each week on Sunday, and the website starts it on Monday.
+After this part the app asks Jonas's phone which day his week starts on, and draws Monday
+first. Cory's phone in Los Angeles says Sunday, and nothing changes for him.
+
+**Why the app cannot do it alone.** The website asks the browser. The engine that runs the
+app on a phone does not know that question, so the app fell back to Sunday for everyone. The
+add-on `expo-localization` is a small piece from the makers of the toolkit the apps are built
+with. It asks the phone's own system.
+
+**What is built.**
+
+- `mobile/package.json` (and its lock file): `expo-localization`, installed from `mobile/`
+  with `npx expo install expo-localization@58.0.5`. That is the version the app's version of
+  the toolkit names (`~58.0.5` in its own list). Afterwards `package.json` must hold the exact
+  number `58.0.5`, with no sign before it, like the other packages. If the installer adds a line for the add-on to `mobile/app.json`, the
+  line stays as it is written; nothing else is set there.
+- `mobile/src/lib/host-rules.ts`: one small plain function with tests. It takes the phone's
+  answer and gives the day the calendar starts on. The add-on counts 1 for Sunday to 7 for
+  Saturday; the website's rule (`weekStartFrom`) counts 1 for Monday to 7 for Sunday. So this
+  is a function of its own. It gives 0 for Sunday to 6 for Saturday, as the calendar counts
+  (the phone's number less one), and anything that is not a whole number from 1 to 7 (no
+  answer at all, too) gives 0, Sunday.
+- `mobile/src/hosts/open-times.tsx`: the few lines that ask the app's engine today are
+  replaced by the add-on's answer (its `useCalendars`, the first calendar's `firstWeekday`),
+  and the import of `weekStartFrom`, then used nowhere in the file, goes.
+  It is read through the add-on's own hook, so the calendar is drawn again when the answer
+  changes, and is not looked up once and kept (Astra's point 1 of part 3). The hook is asked
+  at the top of the piece, above the line that draws nothing for a host with no open times:
+  today's lines stand below that line, and a hook that is asked only sometimes breaks the
+  screen. The one answer goes to both the row of weekday names and the weeks. Nothing else
+  in the calendar changes.
+- `docs/module-record.md`: one line.
+
+The home screen's calendar in the apps shows three days from today and has no first day of
+the week, so it is not touched. `mobile/src/hosts/slots.tsx` neither.
+
+**The founder's worry: speed, size, and what could go wrong.**
+
+- *Speed.* The add-on does no work in the background, asks nothing over the network, needs no
+  permission and keeps nothing about the person. It reads a setting the phone already holds.
+  By Astra's reading of its code, it reads once, keeps the answer, and reads again only when
+  the phone says a setting changed: so the screen's reading of the times every minute asks
+  the phone nothing new. The builder reads the same in the installed code before using it.
+  Nobody should be able to notice it.
+- *Size.* A small piece of the phone's own code and a little script. The builder expects well
+  under a tenth of a megabyte on each phone, but has not measured it: the add-on is not
+  installed yet. The size of the two test apps before and after, built the same way, goes
+  into the record as measured.
+- *A version that does not fit.* The most common trouble with an add-on. Avoided by naming
+  the version from the toolkit's own list, and checked with `npx expo install --check`, which names every
+  package that does not fit the app's version of the toolkit.
+- *The rebuild.* The add-on has a part in the phone's own code, so both test apps must be
+  built again (about 25 minutes on this Mac). A test app from before, given the new script,
+  would fail when a host's page opens: so the walk is done only on the rebuilt apps. The apps
+  are not in the stores yet, so no customer has an app without the add-on, now or later.
+- *The phone bundler's rule.* Files in `src/lib/home` must import nothing outside that folder.
+  The add-on is imported only inside `mobile/`; no file of `src/lib/home` changes.
+  That is seen in the list of changed files itself; `npx expo export` shows only that
+  everything the app reads is still found.
+- *What is not sure yet.* The builder knows the add-on's answer from its documentation, and
+  from Astra's reading of its code for both phones. The add-on is not installed here, so the
+  builder has not read that code yet. Whether Android gives Monday for Germany, and whether
+  each phone follows a person's own first-day setting, is seen in the walk. If the add-on does not give the right
+  day on one of the phones, the builder stops and reports; nothing further is built to make
+  up for it.
+
+**It must prove:**
+
+- Tests of the small function: 1 gives 0 (Sunday), 2 gives 1 (Monday), 7 gives 6 (Saturday);
+  nothing, zero, 8, a fraction and a word give 0.
+- The app's type check, lint and tests; the website's too (nothing of the website changes, so
+  they must pass as before); `npx expo install --check`; `npx expo export` for iPhone and
+  Android.
+- Both test apps built again, and that each starts.
+- A walk on the Android test phone and the iPhone simulator, each set to English with the
+  region United States, and to German with the region Germany (the region decides, not the
+  language alone): Sunday first for the United States, Monday first for Germany, the right
+  dates under the right names, and a chosen day still kept through the one-minute reading.
+  If it is quick, on a phone that offers a first-day setting of its own: only that setting
+  is changed to Saturday, the app is brought back with the calendar open, and the weekday
+  names and the dates must move together. (An iPhone has that setting; Android only in its
+  newer versions.) What the app does with it is written down either way.
+
+**Astra's check of the plan (1 December 2026): five points, all taken.**
+- *1. The hook must be asked above the line that draws nothing.* True: today's lines stand
+  below it (`open-times.tsx`, line 70 after line 66). Taken, in "What is built".
+- *2. Try the phone's own settings, not the language alone.* Taken: the walk names the region
+  with each language and says exactly how a first-day setting is tried. That step stays "if
+  quick", the founder's words. Astra's reading that both phones give the day could not be
+  checked here (the add-on is not installed); it is recorded as Astra's.
+- *3. "Stores nothing" said too much, and the size must be measured.* Taken: the sentence
+  now says what is known and from whom, and the size is measured from like builds.
+- *4. Name the exact version.* True: the toolkit's own list names `~58.0.5`. Taken.
+- *5. `npx expo export` does not prove the bundler's rule.* True: it shows that files are
+  found. Taken: the rule is seen in the list of changed files.
+
+**The review of pull request 186 (1 December 2026), in place of CodeRabbit.** A fresh Fable
+review; four small points, none changes the design, all taken:
+- *1. "Gives Sunday" did not say as which number.* Taken: 0 for Sunday to 6 for Saturday, as
+  the calendar counts, in the function's line and in its tests.
+- *2. "Letting `npx expo install` choose" did not fit a command that names the version.*
+  Taken: the version is named from the toolkit's own list.
+- *3. The import of `weekStartFrom` would be left unused.* True: it is used only in the lines
+  that go. Taken.
+- *4. "How it is checked" named the walk for part 3 only.* Taken: parts 3 and 4.
+
+Not checked by the review: whether today's packages already pass `npx expo install --check`.
+The build runs it before installing, too, so that a fault from before is not taken for the
+add-on's.
+
+**Not built now.**
+
+- The short list of countries in our own code. The add-on takes its place.
+- Any other use of the add-on (the phone's language, its currency, right-to-left writing).
+- A change to the website's calendars: they keep asking the browser.
+
+Nothing here is for the lawyer: the app reads a setting on the phone to draw a calendar, and
+sends it nowhere.
 
 ## How it is checked
 
 - Automatic tests for the plain rules (part 1), shared by the website and the apps.
 - A hidden browser by hand for parts 1 and 2, against a scratch database of the builder's own,
   so the shared test database is not touched.
-- A walk on both phones for part 3.
+- A walk on both phones for parts 3 and 4.
 
 **What the automatic checks cannot test:** whether the calendar looks right and is pleasant to
 use. That is for the browser try, the walk, and you.
