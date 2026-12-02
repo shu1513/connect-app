@@ -247,6 +247,8 @@ who is not a host; the line "Your Connect address: /h/mia_cooks" is unchanged.
 - *2. A second press while "Copied" still showed did not start the two seconds again,* so the
   word could vanish right after the press. Every successful copy starts them again now.
 
+**The review of pull request 183 (1 December 2026), in place of CodeRabbit.** One point, not taken: *the button is only about 34 points tall.* Not so: both pages stand inside the site's frame, where every button is at least 44 points tall by the site's own rule (`.warm-page button` in `warm-ui.css`).
+
 ### Part 3: the phone apps
 
 Needs parts 1 and 2. No new server route; two existing answers gain one field.
