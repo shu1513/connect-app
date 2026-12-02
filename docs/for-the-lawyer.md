@@ -1840,6 +1840,40 @@ and contributions as if they were offered. No version was changed and nobody is 
   explanations of the columns under the table still mention contributions in general words. Is
   that acceptable for a statement that says it is not a tax form?
 
+## 38. A host's link shows as a card with her photo, name and price (new, plan 71, 1 December 2026)
+
+**What changed.** When a host's link (`/h/<handle>`) is posted in a chat or on a social network,
+the app it is posted in now shows a card: a picture that Connect draws (her round photo, her
+confirmed account such as "YouTube @mayacooks", the name she typed, her price and the line "Book
+a video call with Maya."), and under it a title and a sentence with the same facts. Only a page
+that is open to everyone has a card. A page that is hidden, waiting, declined, suspended or of a
+closed account has none, and its picture address answers "Not found.". Connect keeps no copy of
+the picture; it is drawn afresh each time it is asked for. Nothing was changed in any agreement.
+
+**Copies held by others.** WhatsApp, Apple, Facebook, X, Slack and others fetch the picture and
+the text and keep their own copy. Connect cannot delete those copies when the host hides her
+page, removes or changes her photo, changes her price, or closes or deletes her account. Until
+now her photo was only ever handed out by Connect itself.
+
+**The questions.**
+
+- **Do the Privacy Policy and the Host Agreement need to say that other companies fetch and
+  keep a card with her photo, account name, typed name and price, and that Connect cannot take
+  those copies back? Is the host's posting of her own link enough of a basis for it?** Anyone
+  who has her link can post it, not only she.
+- **A photo removed by Connect.** A photo that was taken down, or locked under "Remove and
+  report", may live on inside cards made earlier. **Does Connect owe anyone a notice, or a
+  request to those companies to delete it?**
+- **An old price.** A card made last month can still show "$20.00 per 15 minutes" after the host
+  raised her price. Her page and the booking step always show the real price before anyone
+  pays. **Is the old card a misleading price?**
+- **"Book a video call with Maya." on the card of a host who is paused or takes no calls.** The
+  card is the same for every host whose page is open, so that it never gives a pause away; her
+  page says that she is not taking calls at the moment. **Is that line acceptable there?**
+- **Networks' names in the picture.** "YouTube @mayacooks", "Instagram @…" and "TikTok @…" now
+  travel as a picture into other networks' apps. **Does that change anything about using their
+  names (see section 13, "Things other people own")?**
+
 ## 39. Counting visits to a host's page (new, plan 72 part 1, 1 December 2026)
 
 **What was built.** A host can see how often her page was opened: "Last 7 days: 42 visits to
