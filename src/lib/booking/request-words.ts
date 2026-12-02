@@ -41,6 +41,10 @@ const STAGE_FOR_HOST: Record<string, string> = {
 const OWN_CALL_FOR_CUSTOMER = "The host is no longer free at that time.";
 const OWN_CALL_FOR_HOST = "A call you booked yourself took this time.";
 
+/** A request that ended because the host proposed another time to its customer (plans/69-home-page-in-order.md, choice P): no other request was accepted. */
+const PROPOSED_FOR_CUSTOMER = "The host proposed another time.";
+const PROPOSED_FOR_HOST = "You proposed another time.";
+
 /**
  * A request for a time the host kept for this customer (plans/56-a-time-for-one-person.md) becomes a call as soon
  * as it is sent, so it never waits for an answer: where the usual sentence speaks of sending or accepting, these say
@@ -71,6 +75,7 @@ const ENDED_FOR_HOST = "This request has ended.";
 /** Where the request stands, in one sentence, for the one of its two people who is looking. */
 export function stageWords(booking: Told, role: "host" | "customer"): string {
   if (booking.stage === "passed_over" && booking.endedReason === PASSED_OVER.ownCall) return role === "host" ? OWN_CALL_FOR_HOST : OWN_CALL_FOR_CUSTOMER;
+  if (booking.stage === "passed_over" && booking.endedReason === PASSED_OVER.proposed) return role === "host" ? PROPOSED_FOR_HOST : PROPOSED_FOR_CUSTOMER;
   if (role === "host" && booking.source !== "member" && booking.stage === "ran_out" && booking.endedReason === COULD_NOT_GO_AHEAD) return ENDED_FOR_HOST;
   if (booking.keptTimeId && role === "customer" && booking.stage === "card") return booking.keptOver ? KEPT_OVER_FOR_CUSTOMER : KEPT_CARD_FOR_CUSTOMER;
   if (booking.keptTimeId && role === "host" && booking.stage === "accepted") return KEPT_BOOKED_FOR_HOST;

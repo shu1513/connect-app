@@ -120,6 +120,8 @@ async function main() {
     const later = await call(sam, 100, `Later words ${RUN}`);
     const ownSoon = await ownRequest(150);
     const ownFar = await ownRequest(20 * 24 * 60);
+    // A time Maria proposed to Ben in place of a request (plans/69, part 4): a kept time that expires.
+    const [keptTime] = await db.insert(schema.keptTimes).values({ hostId: maria.id, customerId: ben, startsAt: at(240), lengthMinutes: 30, expiresAt: at(24 * 60) }).returning();
 
     // The hidden Chrome, steered over its debugging port.
     let target: { webSocketDebuggerUrl: string } | null = null;
@@ -227,12 +229,88 @@ async function main() {
     await open(1280, weekOf(later));
     await tap(`[data-calendar-call="${later.id}"]`);
     check("no card; the next call's row, tapped, has its customer's words", (await count("[data-next-call]")) === 0 && (await count(`[data-calendar-chosen] ${details(later.id)}`)) === 1 && plain(await htmlOf("[data-calendar-chosen]")).includes(`Later words ${RUN}`));
+
+    // ----------------------------------------------------------------------
+    console.log("\n5. A time she is keeping for one person is on her calendar (plans/69, choice H)");
+    const keptBlock = `[data-calendar-kept="${keptTime.id}"]`;
+    await open(1280, weekOf(keptTime));
+    check('a dotted block that says "Kept: Ben" and leads to her calendar page, where she can remove it', plain(await htmlOf(keptBlock)) === "Kept: Ben" && (await inPage<string>(`getComputedStyle(document.querySelector('${keptBlock}')).borderTopStyle`)) === "dotted" && (await inPage<string>(`document.querySelector('${keptBlock}').getAttribute('href')`)) === "/host/calendar", plain(await htmlOf(keptBlock)));
+    await open(390, weekOf(keptTime));
+    check("phone-sized: the block is there too, and nothing is wider than the screen", (await count(keptBlock)) >= 1 && (await inPage<boolean>("document.documentElement.scrollWidth <= window.innerWidth + 1")));
+    await db.update(schema.keptTimes).set({ expiresAt: new Date(Date.now() - MINUTE) }).where(eq(schema.keptTimes.id, keptTime.id));
+    await open(1280, weekOf(keptTime));
+    check("once it has expired the block is gone", (await count(keptBlock)) === 0 && (await count("[data-calendar-columns]")) === 1);
+
+    // ----------------------------------------------------------------------
+    console.log("\n6. Three people ask for one time: she proposes another time to two of them in the form, then accepts the third (plans/69, decision 4)");
+    const { momentIn } = await import("../src/lib/booking/calendar");
+    const { PASSED_OVER } = await import("../src/lib/booking/rules");
+    await db.insert(schema.hostCalendars).values({ userId: maria.id, timeZone: ZONE, lengths: "15,30" }).onConflictDoNothing();
+    await db.insert(schema.weeklyHours).values([1, 2, 3, 4, 5, 6, 7].map((weekday) => ({ hostId: maria.id, weekday, startMinute: 0, endMinute: 1440 })));
+    const askers = await Promise.all(["Ann", "Bob", "Cy"].map(person));
+    const slot = at(3 * 24 * 60);
+    const [ann, bob, cy] = await Promise.all(
+      askers.map(async (customerId) => (await db.insert(schema.bookings).values({ hostId: maria.id, customerId, startsAt: slot, endsAt: new Date(slot.getTime() + 30 * MINUTE), lengthMinutes: 30, breakMinutes: 5, pricePer15Cents: 0, totalCents: 0, freeCancelMinutes: 0, stage: "waiting", requestKey: randomUUID(), requestedAt: now, respondBy: new Date(Date.now() + DAY) }).returning())[0]),
+    );
+    const until = async (test: () => Promise<boolean>) => {
+      for (let i = 0; i < 60; i++) {
+        if (await test()) return true;
+        await pause(250);
+      }
+      return false;
+    };
+    const said = (words: string) => inPage<boolean>(`document.body.innerText.includes(${JSON.stringify(words)})`);
+    const box = (bookingId: string) => `[data-propose="${bookingId}"]`;
+    /** Opens the small form of one request, types a day and time, and presses "Propose this time". */
+    const proposeInForm = async (bookingId: string, typed: string) => {
+      await inPage(`(() => { const box = document.querySelector('${box(bookingId)}'); box.open = true; box.querySelector('input[name="start"]').value = ${JSON.stringify(typed)}; })()`);
+      await tap(`${box(bookingId)} form button`);
+    };
+    const row = async (id: string) => (await db.select().from(schema.bookings).where(eq(schema.bookings.id, id)))[0];
+    const keptFor = (customerId: string) => db.select().from(schema.keptTimes).where(and(eq(schema.keptTimes.hostId, maria.id), eq(schema.keptTimes.customerId, customerId)));
+    const day = dayOf(new Date(Date.now() + 4 * DAY), ZONE);
+
+    await open(1280);
+    check('each of the three requests has "Propose another time", and the line to propose before accepting is there', (await count("[data-propose]")) === 3 && (await count("[data-propose-first]")) === 1 && plain(await htmlOf(box(ann.id))).includes("Start (America/New York)"));
+    // She changes her calendar's time zone in another tab; this page still shows the old one beside the field.
+    await db.update(schema.hostCalendars).set({ timeZone: "America/Chicago" }).where(eq(schema.hostCalendars.userId, maria.id));
+    await proposeInForm(ann.id, `${day}T15:00`);
+    const refused = await until(() => said("Your calendar's time zone has changed since this page was opened. Nothing was proposed."));
+    check("a form that showed another time zone than her calendar has now proposes nothing: she is told, the request still waits, and the page now shows the new zone", refused && (await row(ann.id)).stage === "waiting" && (await keptFor(ann.customerId)).length === 0 && plain(await htmlOf(box(ann.id))).includes("Start (America/Chicago)"));
+    await db.update(schema.hostCalendars).set({ timeZone: ZONE }).where(eq(schema.hostCalendars.userId, maria.id));
+
+    await open(1280);
+    await proposeInForm(ann.id, `${day}T15:00`);
+    const first = (await until(async () => (await count(box(ann.id))) === 0)) && (await said("Proposed. Their request for the old time has ended"));
+    const [forAnn] = await keptFor(ann.customerId);
+    check("she proposes 3:00 PM to the first: the page says so, that request is gone from the list, and the time is kept at 3:00 PM in her calendar's time zone, with an expiry", first && (await row(ann.id)).endedReason === PASSED_OVER.proposed && forAnn?.startsAt.getTime() === momentIn(ZONE, `${day}T15:00`)?.getTime() && forAnn.lengthMinutes === 30 && forAnn.expiresAt !== null, `${(await row(ann.id)).stage} ${forAnn?.startsAt.toISOString() ?? "nothing kept"}`);
+    await proposeInForm(bob.id, `${day}T15:10`);
+    const touching = await until(() => said("You are already taken at that time"));
+    check("a time that touches the first proposal is refused in the form, and the second request still waits", touching && (await row(bob.id)).stage === "waiting" && (await keptFor(bob.customerId)).length === 0);
+    await proposeInForm(bob.id, `${day}T16:00`);
+    const second = await until(async () => (await count(box(bob.id))) === 0);
+    const [forBob] = await keptFor(bob.customerId);
+    check("she proposes 4:00 PM to the second: kept, and only the third request is left on the list", second && (await row(bob.id)).endedReason === PASSED_OVER.proposed && forBob?.startsAt.getTime() === momentIn(ZONE, `${day}T16:00`)?.getTime() && (await count("[data-request]")) === 1 && (await count(`[data-request="${cy.id}"]`)) === 1);
+    await tap(`[data-request="${cy.id}"] form button`);
+    const accepted = await until(async () => (await count(`[data-request="${cy.id}"]`)) === 0);
+    const booked = await row(cy.id);
+    if (booked.callId) callIds.push(booked.callId);
+    const passedOver = await db.select().from(schema.emailOutbox).where(inArray(schema.emailOutbox.dedupeKey, [`passed_over:${ann.id}:customer`, `passed_over:${bob.id}:customer`]));
+    check("then she accepts the third: that call is booked, both proposals are still open, and neither of the two was told \"another request was accepted\"", accepted && booked.stage === "accepted" && booked.callId !== null && (await keptFor(ann.customerId))[0]?.endedAt === null && (await keptFor(bob.customerId))[0]?.endedAt === null && passedOver.length === 0, booked.stage);
+    await open(1280, `/?day=${day}`);
+    check("both proposed times are on her calendar", (await count(`[data-calendar-kept="${forAnn?.id}"]`)) >= 1 && (await count(`[data-calendar-kept="${forBob?.id}"]`)) >= 1);
     socket.close();
   } finally {
     chrome.kill();
     const ids = made.length ? made : ["-"];
+    await db.delete(schema.keptTimes).where(inArray(schema.keptTimes.hostId, ids));
+    // (Accept wrote down that Maria is taken for the call; the proposals wrote a message to each of the two.)
+    await db.delete(schema.busyEntries).where(inArray(schema.busyEntries.userId, ids));
+    await db.delete(schema.messages).where(inArray(schema.messages.userId, ids));
     await db.delete(schema.bookings).where(or(inArray(schema.bookings.hostId, ids), inArray(schema.bookings.customerId, ids)));
     if (callIds.length) await db.delete(schema.calls).where(inArray(schema.calls.id, callIds));
+    await db.delete(schema.weeklyHours).where(inArray(schema.weeklyHours.hostId, ids));
+    await db.delete(schema.hostCalendars).where(inArray(schema.hostCalendars.userId, ids));
     await db.delete(schema.hostProfiles).where(inArray(schema.hostProfiles.userId, ids));
     await db.delete(schema.emailOutbox).where(like(schema.emailOutbox.to, `homebrowser-${RUN}-%`));
     await removeTestsOf(ids);

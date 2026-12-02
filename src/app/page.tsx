@@ -110,7 +110,7 @@ export default async function HomePage(props: PageProps<"/">) {
   const query = await props.searchParams;
   const notice = readNotice("/", query);
   // Everything the page is made of is put together in one place, shared with the phone app (src/lib/home/gather.ts).
-  const { drawn, day, cut, hasCalls, soonest, next, nextListed, urgent, listed, asks, ownAsks, datedNotes, hasNotes, memberTime, paymentsOf, requests, toAnswer, followed, shownHosts, news, photos, pictures, suggested, ownProfile, hosts } = await gatherHome(user, query.day, { diary: true });
+  const { drawn, day, cut, hasCalls, soonest, next, nextListed, urgent, listed, asks, ownAsks, datedNotes, hasNotes, keptTimes, memberTime, paymentsOf, requests, toAnswer, followed, shownHosts, news, photos, pictures, suggested, ownProfile, hosts } = await gatherHome(user, query.day, { diary: true });
   // The card of the next call is only on the page while that call is urgent (plans/69, decision 1).
   const card = urgent && next && nextListed ? { call: next, listed: nextListed } : null;
   const requestTimes = timesAskedFor(toAnswer);
@@ -241,12 +241,12 @@ export default async function HomePage(props: PageProps<"/">) {
 
       {/* The calendar (plans/43): the calls of the days in view, also the ones that are over. Not for someone who has nothing on it. */}
       {/* Also for a host whose first requests wait before she has had any call, and for someone who has only sent a request or has only a dated note, on whatever day (plans/69, choice F2). */}
-      {(hasCalls || toAnswer.length > 0 || ownAsks.length > 0 || hasNotes) && (
+      {(hasCalls || toAnswer.length > 0 || ownAsks.length > 0 || hasNotes || keptTimes.length > 0) && (
         <section className={`${warm.card} mt-6`} data-calendar>
           <h2 className={sectionTitle}>Your calendar</h2>
           <div className="mt-2">
             {/* Told which call is next only while its card is shown: without the card, that call's row keeps the customer's details (choice F4). */}
-            <CallsCalendar calls={listed} asks={asks} own={ownAsks} notes={datedNotes} serverNow={drawn.toISOString()} day={day} nextId={card?.call.id ?? null} cut={cut} />
+            <CallsCalendar calls={listed} asks={asks} own={ownAsks} notes={datedNotes} kept={keptTimes} serverNow={drawn.toISOString()} day={day} nextId={card?.call.id ?? null} cut={cut} />
           </div>
         </section>
       )}

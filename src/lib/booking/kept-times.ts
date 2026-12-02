@@ -6,18 +6,20 @@
  * are in bookings.ts, beside everything else that says what others may ask of a host
  * (`takenAsHost`, `keptTimeToBook`). Booking one is an ordinary request (`askForCall`).
  */
-import { and, eq, gt, inArray, isNull } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { db, schema } from "@/db";
 import type { KeptTime } from "@/db/schema";
 import { tell } from "@/lib/messages/messages";
 import { queueConnectWrote } from "@/lib/notifications/phone-notices";
 import { contactsOf } from "@/lib/people/contacts";
 import { mayActWith, mayStillAct } from "@/lib/safety/may-act";
-import { keptTimeToBook, lockCalendars, offerOf, openKeptTimesOf, takenAsHost, type Offer } from "./bookings";
+import { endForProposal, keptOpenAt, keptTimeToBook, lockCalendars, offerOf, openKeptTimesOf, takenAsHost, type Offer } from "./bookings";
 import { CalendarError } from "./calendar";
 import { whenFor } from "./emails";
 import { KEPT_WORDS } from "./kept-words";
-import { isUuid, KEPT, keptBookableUntil, keptLeadHours, keptStartBookable, touches } from "./rules";
+import { isUuid, KEPT, keptBookableUntil, keptLeadHours, keptStartBookable, proposalExpiresAt, touches } from "./rules";
+
+type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
 const DAY = 24 * 3_600_000;
 
@@ -69,32 +71,93 @@ export async function keepTime(input: { hostId: string; customerId: string; star
     const offer = await offerOf(hostId, tx);
     if (!offer || !offer.canTakePaid) throw new CalendarError(KEPT_WORDS.cannotBeBooked);
     if (!offer.lengths.includes(lengthMinutes)) throw new CalendarError(KEPT_WORDS.notALength);
-    // Far enough ahead that it can still be booked (the same rule the booking itself is held to), and not too far.
-    const terms = { paid: offer.pricePer15Cents > 0, freeCancelMinutes: offer.freeCancelMinutes };
-    if (!keptStartBookable({ ...terms, startsAt, now })) throw new CalendarError(KEPT_WORDS.tooSoon(keptLeadHours(terms), terms.paid));
-    if (startsAt.getTime() > now.getTime() + KEPT.daysAhead * DAY) throw new CalendarError(KEPT_WORDS.tooFar);
-    // She is not taken then: nothing on her list of taken times (her other kept times are on it) touches the call and the break after it.
-    const until = new Date(startsAt.getTime() + (lengthMinutes + offer.breakMinutes) * 60_000);
-    if ((await takenAsHost(tx, hostId, now)).some((taken) => touches(taken, startsAt, until))) throw new CalendarError(KEPT_WORDS.taken);
-    const open = await openKeptTimesOf(tx, hostId, now);
-    if (open.length >= KEPT.perHost) throw new CalendarError(KEPT_WORDS.tooMany);
-    if (open.filter((kept) => kept.customerId === customerId).length >= KEPT.perPerson) throw new CalendarError(KEPT_WORDS.tooManyForOne(person.name));
-
-    const [kept] = await tx.insert(schema.keptTimes).values({ hostId, customerId, startsAt, lengthMinutes }).returning();
-    const [to] = await tx.select({ id: schema.user.id, email: schema.user.email, timeZone: schema.user.timeZone }).from(schema.user).where(eq(schema.user.id, customerId));
-    const told = await tell(tx, {
-      to,
-      key: `kept-time:${kept.id}:kept`,
-      subject: KEPT_WORDS.keptSubject(offer.displayName),
-      text: KEPT_WORDS.keptText(offer.displayName, whenFor(to, startsAt), lengthMinutes),
-      path: keptTimePath(offer.handle, kept.id),
-      // Not sent once the time can no longer be booked by the clock: an email that arrived then would offer nothing.
-      emailExpiresAt: keptBookableUntil({ ...terms, startsAt }),
-    });
-    // And on the person's phone (plans/45-phone-apps/15b, decision 7): "Connect has written to you", which leads to the kept time.
-    if (told) await queueConnectWrote(tx, { to: customerId, key: `kept-time:${kept.id}:kept`, cause: "kept", aboutId: kept.id, expiresAt: keptBookableUntil({ ...terms, startsAt }) });
-    return kept;
+    return keepInStep(tx, { offer, customerId, startsAt, lengthMinutes, now });
   });
+}
+
+/**
+ * The host proposes another time to someone whose request waits for her answer (plans/69-home-page-in-order.md,
+ * decision 4, choices O to S). It starts from that one request and takes the person and the length from it, never
+ * from a form: so it also works for someone she has never talked to, who can get no ordinary kept time. In one step,
+ * under both calendars' locks: the request ends ("passed over", with the reason "the host proposed another time":
+ * not a decline, and with no email of its own), and a kept time is made that expires (`proposalExpiresAt`). The
+ * person gets the one message about it. If the request is no longer waiting there, nothing is kept and she is told.
+ *
+ * Not for a request for a call right now, and not at the very start that was asked for: she would end one person's
+ * request, keep the same slot for them and so block Accept for the others. Otherwise a proposed time is held to
+ * everything a kept time is (not too soon, not touching her calls, her breaks or another kept time, the limits).
+ */
+export async function proposeTime(input: { hostId: string; bookingId: string; startsAt: Date | null; now: Date }): Promise<KeptTime> {
+  const { hostId, startsAt, now } = input;
+  const [seen] = isUuid(input.bookingId)
+    ? await db
+        .select({ id: schema.bookings.id, customerId: schema.bookings.customerId })
+        .from(schema.bookings)
+        .where(and(eq(schema.bookings.id, input.bookingId), eq(schema.bookings.hostId, hostId)))
+    : [];
+  if (!seen) throw new CalendarError(KEPT_WORDS.proposeNotWaiting);
+  if (!startsAt || Number.isNaN(startsAt.getTime())) throw new CalendarError(KEPT_WORDS.noStart);
+
+  return db.transaction(async (tx) => {
+    await lockCalendars(tx, [hostId, seen.customerId]);
+    const [request] = await tx.select().from(schema.bookings).where(eq(schema.bookings.id, seen.id)).for("update");
+    // Answered, taken back or run out a moment before (also when the helper has not yet written the last down).
+    if (request.stage !== "waiting" || !request.respondBy || request.respondBy <= now) throw new CalendarError(KEPT_WORDS.proposeNotWaiting);
+    if (request.source === "now") throw new CalendarError(KEPT_WORDS.proposeNotNow);
+    if (startsAt.getTime() === request.startsAt.getTime()) throw new CalendarError(KEPT_WORDS.proposeSameStart);
+    // Only a host whose account is not paused, as for Accept; and only while the two may act with each other.
+    const [me] = await tx.select({ pausedAt: schema.user.pausedAt, closedAt: schema.user.closedAt }).from(schema.user).where(eq(schema.user.id, hostId));
+    if (!me || me.pausedAt || me.closedAt) throw new CalendarError(KEPT_WORDS.proposeNotActive);
+    if (!(await mayStillAct(hostId, request.customerId, tx))) throw new CalendarError(KEPT_WORDS.proposeNoLonger);
+    const offer = await offerOf(hostId, tx);
+    if (!offer || !offer.canTakePaid) throw new CalendarError(KEPT_WORDS.cannotBeBooked);
+    // The length is the one that was asked for. One she no longer offers could not be booked.
+    if (!offer.lengths.includes(request.lengthMinutes)) throw new CalendarError(KEPT_WORDS.proposeLengthGone(request.lengthMinutes));
+    return keepInStep(tx, { offer, customerId: request.customerId, startsAt, lengthMinutes: request.lengthMinutes, now, inPlaceOf: request });
+  });
+}
+
+/**
+ * What keeping a time does once it is known for whom and that she can be booked, inside a step that holds both
+ * calendars' locks: the rules of the start, of what she is taken for and of how many, the row, and the one message.
+ * `inPlaceOf`: the waiting request this time is proposed in place of. That request is ended here, after every
+ * refusal and before anything is written, and the kept time gets its expiry and the proposal's own words.
+ */
+async function keepInStep(tx: Tx, input: { offer: Offer; customerId: string; startsAt: Date; lengthMinutes: number; now: Date; inPlaceOf?: { id: string; startsAt: Date } }): Promise<KeptTime> {
+  const { offer, customerId, startsAt, lengthMinutes, now, inPlaceOf } = input;
+  const hostId = offer.hostId;
+  // Far enough ahead that it can still be booked (the same rule the booking itself is held to), and not too far.
+  const terms = { paid: offer.pricePer15Cents > 0, freeCancelMinutes: offer.freeCancelMinutes };
+  if (!keptStartBookable({ ...terms, startsAt, now })) throw new CalendarError(KEPT_WORDS.tooSoon(keptLeadHours(terms), terms.paid));
+  if (startsAt.getTime() > now.getTime() + KEPT.daysAhead * DAY) throw new CalendarError(KEPT_WORDS.tooFar);
+  // She is not taken then: nothing on her list of taken times (her other kept times are on it) touches the call and the break after it.
+  const until = new Date(startsAt.getTime() + (lengthMinutes + offer.breakMinutes) * 60_000);
+  if ((await takenAsHost(tx, hostId, now)).some((taken) => touches(taken, startsAt, until))) throw new CalendarError(KEPT_WORDS.taken);
+  const [to] = await tx.select({ id: schema.user.id, name: schema.user.name, email: schema.user.email, timeZone: schema.user.timeZone }).from(schema.user).where(eq(schema.user.id, customerId));
+  const open = await openKeptTimesOf(tx, hostId, now);
+  if (open.length >= KEPT.perHost) throw new CalendarError(KEPT_WORDS.tooMany);
+  if (open.filter((kept) => kept.customerId === customerId).length >= KEPT.perPerson) throw new CalendarError(KEPT_WORDS.tooManyForOne(to.name));
+
+  // A proposal: the request for the old time ends in this same step, or nothing is kept.
+  if (inPlaceOf && !(await endForProposal(tx, { bookingId: inPlaceOf.id, hostId, now }))) throw new CalendarError(KEPT_WORDS.proposeNotWaiting);
+  // It expires, so it never blocks her slot for long; and never later than it can still be booked by the clock.
+  const expiresAt = inPlaceOf ? proposalExpiresAt({ ...terms, startsAt, now }) : null;
+  const [kept] = await tx.insert(schema.keptTimes).values({ hostId, customerId, startsAt, lengthMinutes, expiresAt }).returning();
+  // Not sent once the time can no longer be booked (for a proposal: once it has expired): an email that arrived then would offer nothing.
+  const worthUntil = expiresAt ?? keptBookableUntil({ ...terms, startsAt });
+  const told = await tell(tx, {
+    to,
+    key: `kept-time:${kept.id}:kept`,
+    subject: inPlaceOf ? KEPT_WORDS.proposedSubject(offer.displayName) : KEPT_WORDS.keptSubject(offer.displayName),
+    text: inPlaceOf
+      ? KEPT_WORDS.proposedText(offer.displayName, whenFor(to, inPlaceOf.startsAt), whenFor(to, startsAt), lengthMinutes, whenFor(to, worthUntil))
+      : KEPT_WORDS.keptText(offer.displayName, whenFor(to, startsAt), lengthMinutes),
+    path: keptTimePath(offer.handle, kept.id),
+    emailExpiresAt: worthUntil,
+  });
+  // And on the person's phone (plans/45-phone-apps/15b, decision 7): "Connect has written to you", which leads to the kept time.
+  if (told) await queueConnectWrote(tx, { to: customerId, key: `kept-time:${kept.id}:kept`, cause: "kept", aboutId: kept.id, expiresAt: worthUntil });
+  return kept;
 }
 
 /** The address at which the person books a kept time. It carries the kept time's id and nothing else that counts (decision 7). */
@@ -105,8 +168,8 @@ export function keptTimePath(handle: string, keptTimeId: string): string {
 /**
  * The host removes a kept time that is still open (decision 10). The person is told once, unless
  * the two may no longer act with each other (a block, a pause, a closed account): then nothing
- * is sent. A kept time that was booked, or removed before, or whose start has passed, is not open
- * and cannot be removed: she is told so.
+ * is sent. A kept time that was booked, or removed before, or whose start has passed, or a
+ * proposed one that has expired, is not open (`keptOpenAt`) and cannot be removed: she is told so.
  */
 export async function removeKeptTime(input: { hostId: string; keptTimeId: string; now: Date }): Promise<void> {
   const { hostId, now } = input;
@@ -123,7 +186,7 @@ export async function removeKeptTime(input: { hostId: string; keptTimeId: string
     const [removed] = await tx
       .update(schema.keptTimes)
       .set({ endedAt: now, endedHow: "removed" })
-      .where(and(eq(schema.keptTimes.id, seen.id), isNull(schema.keptTimes.endedAt), gt(schema.keptTimes.startsAt, now)))
+      .where(and(eq(schema.keptTimes.id, seen.id), keptOpenAt(now)))
       .returning();
     if (!removed) throw new CalendarError(KEPT_WORDS.notThere);
     if (!(await mayStillAct(hostId, removed.customerId, tx))) return;
@@ -143,13 +206,14 @@ export async function removeKeptTime(input: { hostId: string; keptTimeId: string
 }
 
 /**
- * Whether a kept time is over: booked, removed, or its start has passed. One read of its own row, for the page
+ * Whether a kept time is over: booked, removed, its start has passed, or (a proposed one) it has expired; that is,
+ * no longer open by the one question for that (`keptOpenAt`). One read of its own row, for the page
  * of a request that still stands at its card step: such a request can no longer become a call, and the page must
  * not ask for a card. (Whether an open kept time can be booked right now is another question: `keptTimeToBook`.)
  */
 export async function keptTimeOver(keptTimeId: string, now: Date): Promise<boolean> {
-  const [kept] = await db.select({ endedAt: schema.keptTimes.endedAt, startsAt: schema.keptTimes.startsAt }).from(schema.keptTimes).where(eq(schema.keptTimes.id, keptTimeId));
-  return !kept || kept.endedAt !== null || kept.startsAt <= now;
+  const [open] = await db.select({ id: schema.keptTimes.id }).from(schema.keptTimes).where(and(eq(schema.keptTimes.id, keptTimeId), keptOpenAt(now)));
+  return !open;
 }
 
 /** The host's own list: her open kept times, soonest first, each with the name of the person it is for. */

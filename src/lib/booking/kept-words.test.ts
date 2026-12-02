@@ -96,3 +96,19 @@ describe("the messages about a kept time", () => {
     expect(BOOK_WORDS.keptOwnTaken).toBe("You already have a request or a call at that time, or within 2 minutes of it. You can book this time once that one is taken back or cancelled.");
   });
 });
+
+describe("a request that ended because the host proposed another time (plans/69, choice P)", () => {
+  const ended = { stage: "passed_over", source: "customer", endedReason: "the host proposed another time", totalCents: 2000, lengthMinutes: 30 };
+
+  it("says so to both people, and never that another request was accepted", () => {
+    expect(stageWords(ended, "customer")).toBe("The host proposed another time.");
+    expect(stageWords(ended, "host")).toBe("You proposed another time.");
+    expect(stageWords({ ...ended, endedReason: "the host accepted another request" }, "customer")).toBe("The host accepted another request for that time.");
+  });
+
+  it("the one message names the old time, the new time, its length and until when it is kept", () => {
+    const text = KEPT_WORDS.proposedText("Maria", "Friday 6:30 PM", "Saturday 5:00 PM", 30, "Friday 5:00 PM");
+    expect(text).toContain("Maria cannot do Friday 6:30 PM, and has kept another time for you instead: Saturday 5:00 PM, for 30 minutes. It is kept for you until Friday 5:00 PM.");
+    expect(text).toContain("the call is fixed at once");
+  });
+});

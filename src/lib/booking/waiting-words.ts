@@ -17,6 +17,14 @@ export const WAITING_WORDS = {
   idConfirmed: "ID confirmed",
   accept: "Accept",
   decline: "Decline",
+  /** Offer this person a different time instead (plans/69-home-page-in-order.md, decision 4). Not on a request for a call right now. */
+  propose: "Propose another time",
+  proposeSend: "Propose this time",
+  /** Beside the buttons when several people asked for one time: Accept ends the other requests at once. */
+  proposeFirst: "Accepting one ends the others. To offer someone a different time, propose it before you accept.",
+  /** The form showed another time zone than her calendar has now (she changed it meanwhile): the typed time would be read as another hour. */
+  proposeZoneChanged: "Your calendar's time zone has changed since this page was opened. Nothing was proposed. Check the time and propose it again.",
+  proposed: "Proposed. Their request for the old time has ended, and they were told about the time you are keeping for them.",
   /** The phone app asks once more before it accepts: a touch by mistake would make a commitment. The moment stands between the two. */
   acceptSureBefore: (minutes: number) => `Accept a ${minutes}-minute call on `,
   acceptSureAfter: (price: string) => (price === "free" ? ", for free?" : ` for ${price}?`),

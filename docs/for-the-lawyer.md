@@ -1089,6 +1089,15 @@ they book ("there is no waiting for an answer"). Is a yes given in advance, for 
 and one time, enough for the contract between the two, also when her price has changed between
 keeping the time and the booking?
 
+**Added with plan 69, part 4 (1 December 2026): "Propose another time".** A host can now also
+answer a waiting request by proposing a different time (`plans/69-home-page-in-order.md`,
+decision 4). That is the same kept time, booked the same way without a second yes from her, with
+two differences: the person may be someone she has never talked to (they only sent her a
+request), and their request for the old time ends at once, without their doing, with one message
+that names the new time and until when it is kept (24 hours at most). The same question, for
+this wider group: is her yes in advance enough, and is it in order that a customer's request is
+ended by the host's proposal alone, when nothing was held or charged for it?
+
 ## 30. Settling money when a person deletes their own account (new, plan 45 part 19b, 30 November 2026)
 
 Built, behind the switch that is off (`plans/45-phone-apps/19b-settling-money.md`). What the

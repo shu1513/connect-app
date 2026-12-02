@@ -350,7 +350,7 @@ async function cancelUnpaidAtCutoff(now: Date): Promise<void> {
  * set-up at Stripe), and one the customer typed in by hand to pay for the call, which is written
  * on the booking in its place (plans/64-a-card-typed-in-again-is-kept.md). Both are removed here.
  */
-async function removeSavedCards(now: Date): Promise<void> {
+export async function removeSavedCards(now: Date, /** For the check scripts: only this booking's card. */ onlyBookingId?: string): Promise<void> {
   const done = await db
     .select({ booking: schema.bookings, paymentStatus: schema.payments.status })
     .from(schema.bookings)
@@ -358,6 +358,7 @@ async function removeSavedCards(now: Date): Promise<void> {
     .leftJoin(schema.payments, ownPaymentOn(schema.bookings.callId))
     .where(
       and(
+        onlyBookingId ? eq(schema.bookings.id, onlyBookingId) : undefined,
         or(isNotNull(schema.bookings.stripeSetupIntentId), isNotNull(schema.bookings.stripePaymentMethodId)),
         or(
           inArray(schema.bookings.stage, ["declined", "passed_over", "ran_out", "taken_back", "cancelled"]),

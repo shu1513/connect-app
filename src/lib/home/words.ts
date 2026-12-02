@@ -20,7 +20,7 @@ const MEMBER_REQUEST_LABEL: Record<string, string> = {
 
 /** How one of a person's own requests stands, in words. */
 export function requestWords(booking: { source: string; stage: string; endedReason: string | null }): string {
-  return (booking.source === "member" ? MEMBER_REQUEST_LABEL[booking.stage] : booking.endedReason === PASSED_OVER.ownCall ? PASSED_OVER.ownCall : REQUEST_LABEL[booking.stage]) ?? booking.stage;
+  return (booking.source === "member" ? MEMBER_REQUEST_LABEL[booking.stage] : booking.endedReason === PASSED_OVER.ownCall || booking.endedReason === PASSED_OVER.proposed ? booking.endedReason : REQUEST_LABEL[booking.stage]) ?? booking.stage;
 }
 
 /**

@@ -174,6 +174,13 @@ export type Ask = { startsAt: string; endsAt: string; count: number };
 export type OwnAsk = { id: string; name: string; startsAt: string; endsAt: string; words: string };
 
 /**
+ * A time this host is keeping for one person and that is still open (plans/56), a time she proposed in place of a
+ * request included (plans/69-home-page-in-order.md, choice H): on her calendar, so a slot she is holding never looks
+ * free. With the person's name and nothing else. She removes one on her calendar page.
+ */
+export type KeptBlock = { id: string; name: string; startsAt: string; endsAt: string };
+
+/**
  * The requests waiting for a host's answer as the calendar shows them (plans/43, decision 10): one
  * for each time asked for, with the number of people who asked. People who ask for the same start
  * sit together, as on the requests page; the block is as long as the longest of their calls.

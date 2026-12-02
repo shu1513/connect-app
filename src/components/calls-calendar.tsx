@@ -4,7 +4,7 @@ import Link from "next/link";
 import { Fragment, useState, useSyncExternalStore } from "react";
 import { CallRow, type ListedCall } from "@/components/call-row";
 import { LocalTime } from "@/components/local-time";
-import { type Ask, CALENDAR, type OwnAsk, daysInView, dayToMoveTo, dollars, hostedTotal, hoursToDraw, inLanes, minuteOfDay, segmentsOf, weekStartFrom } from "@/lib/home/calendar";
+import { type Ask, CALENDAR, type KeptBlock, type OwnAsk, daysInView, dayToMoveTo, dollars, hostedTotal, hoursToDraw, inLanes, minuteOfDay, segmentsOf, weekStartFrom } from "@/lib/home/calendar";
 import { dayAfter, dayOf } from "@/lib/home/rules";
 import { removeDatedNoteAction } from "@/app/contacts/actions";
 import type { DayNote } from "@/lib/people/note-rules";
@@ -50,6 +50,10 @@ const firstName = (name: string) => name.trim().split(/\s+/)[0] ?? name;
  * top of its day and says only "Note: Sam": creators often show their screen. Its text, and "Remove", appear when
  * she taps it. A note's day is a plain day, so it is under that day in every time zone.
  *
+ * A time she is keeping for one person, a time she proposed in place of a request included (plans/69, choice H), is
+ * a dotted block, "Kept: Ben", so a slot she is holding never looks free. It leads to her calendar page, where she
+ * can remove it.
+ *
  * Seven days in a wide window, three in a narrow one (the calendar's own width follows the window's). The arrows are links: the day is in the
  * page's address, so the back button works and the page's own refresh stays where it is.
  *
@@ -62,7 +66,7 @@ const firstName = (name: string) => name.trim().split(/\s+/)[0] ?? name;
  * exactly the words and numbers for the person looking. Which call is chosen is remembered by its
  * id only, so what is shown about it is always what the server sent last.
  */
-export function CallsCalendar({ calls: given, asks, own, notes, serverNow, day, nextId, cut }: { calls: ListedCall[]; asks: Ask[]; own: OwnAsk[]; notes: DayNote[]; serverNow: string; day: string | null; /** The call whose card is shown above, if one is. */ nextId: string | null; cut: boolean }) {
+export function CallsCalendar({ calls: given, asks, own, notes, kept, serverNow, day, nextId, cut }: { calls: ListedCall[]; asks: Ask[]; own: OwnAsk[]; notes: DayNote[]; kept: KeptBlock[]; serverNow: string; day: string | null; /** The call whose card is shown above, if one is. */ nextId: string | null; cut: boolean }) {
   const zone = useSyncExternalStore(
     never,
     () => Intl.DateTimeFormat().resolvedOptions().timeZone,
@@ -116,11 +120,18 @@ export function CallsCalendar({ calls: given, asks, own, notes, serverNow, day, 
     days,
     zone,
   );
-  // Calls, asked-for times and her own requests together, so two that would cover each other stand side by side.
-  const pieces: Array<{ day: string; from: number; to: number; call: ListedCall | null; ask: Ask | null; own: OwnAsk | null }> = [
-    ...segments.map((segment) => ({ day: segment.day, from: segment.from, to: segment.to, call: segment.call.call, ask: null, own: null })),
-    ...askSegments.map((segment) => ({ day: segment.day, from: segment.from, to: segment.to, call: null, ask: segment.call.ask, own: null })),
-    ...ownSegments.map((segment) => ({ day: segment.day, from: segment.from, to: segment.to, call: null, ask: null, own: segment.call.ask })),
+  // The times she is keeping for one person each: a block each.
+  const keptSegments = segmentsOf(
+    kept.map((one) => ({ kept: one, startsAt: new Date(one.startsAt), endsAt: new Date(one.endsAt) })),
+    days,
+    zone,
+  );
+  // Calls, asked-for times, her own requests and her kept times together, so two that would cover each other stand side by side.
+  const pieces: Array<{ day: string; from: number; to: number; call: ListedCall | null; ask: Ask | null; own: OwnAsk | null; kept: KeptBlock | null }> = [
+    ...segments.map((segment) => ({ day: segment.day, from: segment.from, to: segment.to, call: segment.call.call, ask: null, own: null, kept: null })),
+    ...askSegments.map((segment) => ({ day: segment.day, from: segment.from, to: segment.to, call: null, ask: segment.call.ask, own: null, kept: null })),
+    ...ownSegments.map((segment) => ({ day: segment.day, from: segment.from, to: segment.to, call: null, ask: null, own: segment.call.ask, kept: null })),
+    ...keptSegments.map((segment) => ({ day: segment.day, from: segment.from, to: segment.to, call: null, ask: null, own: null, kept: segment.call.kept })),
   ];
   const hours = hoursToDraw(pieces);
   const height = (hours.to - hours.from) * CALENDAR.hourPixels;
@@ -280,6 +291,22 @@ export function CallsCalendar({ calls: given, asks, own, notes, serverNow, day, 
                       </Link>
                     );
                   }
+                  if (segment.kept) {
+                    const time = segment.kept;
+                    return (
+                      // A time she is keeping for one person: a dotted block that leads to her calendar page, where she can remove it.
+                      <Link
+                        key={`kept-${time.id}-${one}`}
+                        href="/host/calendar"
+                        aria-label={`${dayName(dayOf(new Date(time.startsAt), zone), true)}, ${new Date(time.startsAt).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}, a time you are keeping for ${time.name}`}
+                        data-calendar-kept={time.id}
+                        className="absolute overflow-hidden rounded-md border border-dotted border-[#9a3412] bg-[#fff7ed] px-1 text-left text-[11px] leading-[12px] whitespace-nowrap text-[#7c2d12] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#1c1917]"
+                        style={place}
+                      >
+                        <span className="block overflow-hidden text-ellipsis">Kept: {firstName(time.name)}</span>
+                      </Link>
+                    );
+                  }
                   if (segment.own) {
                     const ask = segment.own;
                     return (
@@ -338,6 +365,7 @@ export function CallsCalendar({ calls: given, asks, own, notes, serverNow, day, 
             <Key look="bg-[#e7e5e4]" words="Finished" />
             {askSegments.length > 0 && <Key look="border border-dashed border-[#57534e] bg-white" words="Asked for, not answered" />}
             {ownSegments.length > 0 && <Key look="border border-dashed border-[#0f766e] bg-white" words="You asked, not booked yet" />}
+            {keptSegments.length > 0 && <Key look="border border-dotted border-[#9a3412] bg-[#fff7ed]" words="Kept for one person" />}
           </p>
           <div className="mt-3 border-t border-[#e7e5e4]" data-calendar-chosen={chosenCall?.id ?? chosenOwn?.id ?? chosenNote?.id ?? ""}>
             {chosenNote ? (

@@ -310,15 +310,24 @@ async function breakOfToday(reader: Pick<typeof db, "select">, hostId: string): 
 }
 
 /**
- * The times a host is keeping for one person each that are still open (plans/56-a-time-for-one-person.md):
- * not booked, not removed, and their start still to come. Soonest first. One reader for everyone who
- * asks: what she is taken for, the yes to a request, her own list and its limits.
+ * The one question "is this kept time still open now" (plans/69-home-page-in-order.md, choice R), as a condition on
+ * its row: not booked, not removed, its start still to come, and, for a time she proposed in place of a request, not
+ * expired. Everyone who reads a kept time asks it here: her taken times and her list, booking it, the card step,
+ * removing it, and more time for a call under way. So an expired proposal can neither be booked nor stand in the way.
+ */
+export function keptOpenAt(now: Date) {
+  return and(isNull(schema.keptTimes.endedAt), gt(schema.keptTimes.startsAt, now), or(isNull(schema.keptTimes.expiresAt), gt(schema.keptTimes.expiresAt, now)));
+}
+
+/**
+ * The times a host is keeping for one person each that are still open (plans/56-a-time-for-one-person.md; `keptOpenAt`).
+ * Soonest first. One reader for everyone who asks: what she is taken for, the yes to a request, her own list and its limits.
  */
 export async function openKeptTimesOf(reader: Pick<typeof db, "select">, hostId: string, now: Date): Promise<KeptTime[]> {
   return reader
     .select()
     .from(schema.keptTimes)
-    .where(and(eq(schema.keptTimes.hostId, hostId), isNull(schema.keptTimes.endedAt), gt(schema.keptTimes.startsAt, now)))
+    .where(and(eq(schema.keptTimes.hostId, hostId), keptOpenAt(now)))
     .orderBy(asc(schema.keptTimes.startsAt));
 }
 
@@ -346,8 +355,8 @@ async function keptStretchesOf(reader: Pick<typeof db, "select">, hostId: string
 export async function keptTimeToBook(reader: Pick<typeof db, "select">, input: { keptTimeId: string; customerId: string; offer: Offer; now: Date }): Promise<KeptTime | null> {
   const { offer, now } = input;
   if (!isUuid(input.keptTimeId)) return null;
-  const [kept] = await reader.select().from(schema.keptTimes).where(eq(schema.keptTimes.id, input.keptTimeId));
-  if (!kept || kept.endedAt || kept.hostId !== offer.hostId || kept.customerId !== input.customerId) return null;
+  const [kept] = await reader.select().from(schema.keptTimes).where(and(eq(schema.keptTimes.id, input.keptTimeId), keptOpenAt(now)));
+  if (!kept || kept.hostId !== offer.hostId || kept.customerId !== input.customerId) return null;
   if (!offer.canTakePaid || !offer.lengths.includes(kept.lengthMinutes)) return null;
   if (!keptStartBookable({ now, startsAt: kept.startsAt, paid: offer.pricePer15Cents > 0, freeCancelMinutes: offer.freeCancelMinutes })) return null;
   if (!(await mayStillAct(kept.hostId, kept.customerId, reader))) return null;
@@ -429,7 +438,9 @@ async function checkMayAsk(tx: Tx, offer: Offer, booking: { id?: string; custome
   const waiting = eq(schema.bookings.stage, "waiting");
   // Requests sent in the last 24 hours. A booking made with a membership is not a request (it needs no answer and is
   // paid for already), so it is not counted here: booking as a member never uses up someone's ordinary requests.
-  const sentSince = and(gt(schema.bookings.requestedAt, new Date(now.getTime() - DAY)), ne(schema.bookings.source, "member"));
+  // Nor is a request the host replaced with a time she proposed (plans/69, choice P): without this, someone who had
+  // asked her three times that day could not book the time she offers.
+  const sentSince = and(gt(schema.bookings.requestedAt, new Date(now.getTime() - DAY)), ne(schema.bookings.source, "member"), sql`${schema.bookings.endedReason} is distinct from ${PASSED_OVER.proposed}`);
 
   if ((await count(mine, thisHost, waiting)) >= LIMITS.waitingPerHost) {
     throw new BookingError(`You already have ${LIMITS.waitingPerHost} requests waiting with this host. Wait for an answer, or take one back.`);
@@ -971,7 +982,9 @@ async function endWaiting(
       ended.map((b) => b.id),
     ),
   );
-  if (stage !== "taken_back") for (const booking of ended) await queueBookingEmails(tx, booking, stage);
+  // A request the host replaced with a time she proposed gets no email here: its customer is told once, about the
+  // proposed time, in the step that ends it (`proposeTime`, plans/69, choice P).
+  if (stage !== "taken_back" && reason !== PASSED_OVER.proposed) for (const booking of ended) await queueBookingEmails(tx, booking, stage);
   // An instant request that another one overtook gets no email (its page says so at once), and still an answer on
   // the customer's phones (plans/45-phone-apps/12-notifications.md).
   if (stage === "passed_over") {
@@ -1008,6 +1021,17 @@ export async function endRequestsInTheWay(
     input.reason ?? PASSED_OVER.anotherRequest,
     input.now,
   );
+}
+
+/**
+ * Ends one waiting request because its host proposed another time to its customer (plans/69-home-page-in-order.md,
+ * choice P), inside the step that keeps that time, with both calendars locked. The customer's time at the old slot is
+ * free again, and the card saved for it is removed by the usual clean-up. Not a decline, and no "passed over" email.
+ * False when the request was no longer waiting there: then the caller keeps nothing.
+ */
+export async function endForProposal(tx: Tx, input: { bookingId: string; hostId: string; now: Date }): Promise<boolean> {
+  const ended = await endWaiting(tx, and(eq(schema.bookings.id, input.bookingId), eq(schema.bookings.hostId, input.hostId)), "passed_over", PASSED_OVER.proposed, input.now);
+  return ended.length > 0;
 }
 
 /** The customer takes a request back before it is answered. Always free. */
