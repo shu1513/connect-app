@@ -267,7 +267,7 @@ company yet.
   confirmed). Does it apply?
 - **Search** orders hosts by how well the name matches. If the rule above applies, the terms
   should say that too.
-- **A short list of hosts for visitors (plan 73, part 7; planned, not built).** The founder
+- **A short list of hosts for visitors (plan 75, part 7; planned, not built).** The founder
   decided on 1 December 2026 that someone who is not signed in sees up to six hosts under the
   search box, on the website's front page and on the phone apps' Search screen. This is a
   third place where hosts stand in an order. The order: hosts who are available right now
@@ -1986,12 +1986,12 @@ number and no money hangs on it, so nothing is built against it. And which machi
 visitor's true address depends on the hosting company, which is not chosen: until that is set
 right, a visit whose address cannot be believed is simply not counted.
 
-## 40. The booking page folds most of its points, and a new phrase about money (new, plan 73, 1 December 2026)
+## 40. The booking page folds most of its points, and a new phrase about money (new, plan 75, 1 December 2026)
 
-Planned in `plans/73-easier-to-use.md`, not built yet. The founder decided the first point on
+Planned in `plans/75-easier-to-use.md`, not built yet. The founder decided the first point on
 1 December 2026 ("Fold them now").
 
-**What changes on the booking page (plan 73, part 6).** An example. Anna asks Mia for a paid
+**What changes on the booking page (plan 75, part 6).** An example. Anna asks Mia for a paid
 call. Today, before the button, the page shows her nine points in a list (ten for someone who is
 a host too, who also reads that nobody can book her at that time): that it is a
 request and not a reservation, by when Mia answers, that the time is kept in her own calendar
@@ -2028,7 +2028,7 @@ at that moment.)
    consent words a customer ticked. Because no word changes, that version stays the same. Should
    a change in how the points are laid out count as a new version?
 
-**A new phrase on the list of past calls (plan 73, part 3).** The list has one short line about
+**A new phrase on the list of past calls (plan 75, part 3).** The list has one short line about
 each call's money. Where a card payment is marked as charged and nothing of it is left with
 Connect or the host, the line reads "Charged $0.00" today. It will read "Refunded in full" when
 something was really charged and all of it was later given back, and "Not charged" otherwise

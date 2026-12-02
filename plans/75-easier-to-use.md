@@ -1,4 +1,4 @@
-# Plan 73: Easier to use (the fixes from the walk of 1 December 2026)
+# Plan 75: Easier to use (the fixes from the walk of 1 December 2026)
 
 **Status:** A plan only. Nothing is built. Written 1 December 2026 by the builder, from the code
 as it is on `main` after pull request 194, from the walk written down in
