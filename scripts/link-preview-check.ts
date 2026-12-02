@@ -14,15 +14,20 @@
  *
  * It needs the app running on the SAME database and with the same PUBLIC_APP_URL and
  * BETTER_AUTH_URL as this script (both read .env.local; a value given on the command line wins,
- * so give it to both). Use a scratch database of your own, not the shared test database. It makes
- * its own people (emails starting "linkpreview-") and removes them, also those of an earlier run
- * that was stopped.
+ * so give it to both). It only runs on a scratch database of your own, named on the command
+ * line: it refuses the database of .env.local, which other sessions share. It makes its own
+ * people (emails starting "linkpreview-") and removes them, also those of an earlier run that was
+ * stopped. Give PUBLIC_APP_URL an address that is not the app's own, as below: only then does a
+ * card that pointed at the app's own address fail.
  *
- * Usage: DATABASE_URL=postgres://localhost/<scratch> npx tsx scripts/link-preview-check.ts --app=http://localhost:3271
- *        (without --app: the app on http://localhost:3000)
+ * Usage (the same two values for the app and for this script):
+ *   DATABASE_URL=postgres://localhost/<scratch> PUBLIC_APP_URL=https://connect.example npx next dev -p 3271
+ *   DATABASE_URL=postgres://localhost/<scratch> PUBLIC_APP_URL=https://connect.example npx tsx scripts/link-preview-check.ts --app=http://localhost:3271
  */
 import { config } from "dotenv";
-config({ path: ".env.local", quiet: true });
+// The database named on the command line, read before .env.local is: that file's own one is never used here.
+const GIVEN_DATABASE = process.env.DATABASE_URL;
+const SHARED_DATABASE = config({ path: ".env.local", quiet: true }).parsed?.DATABASE_URL;
 
 import { randomBytes, randomUUID } from "node:crypto";
 import { and, desc, eq, inArray, like, or } from "drizzle-orm";
@@ -91,10 +96,22 @@ function tagsOf(html: string): Map<string, string> {
   }
   return tags;
 }
+/** The description every page has that gives none of its own (src/app/layout.tsx). */
+const GENERAL_DESCRIPTION = "Private one-to-one video calls.";
 /** Whether anything of a card is anywhere in a page: in its head, in its body, or in what the page hands its own script. */
 const hasCard = (html: string) => /(?<![a-z])(?:og|twitter):[a-z]/i.test(html);
 
 async function main() {
+  const databaseName = (address: string | undefined) => {
+    try {
+      return new URL(address ?? "").pathname;
+    } catch {
+      return "";
+    }
+  };
+  if (!GIVEN_DATABASE || databaseName(GIVEN_DATABASE) === databaseName(SHARED_DATABASE)) {
+    throw new Error("Name a scratch database of your own on the command line (DATABASE_URL=... before the command). This script does not run on the database of .env.local, which other sessions share.");
+  }
   requireLocalDatabase();
   const { db, schema } = await import("../src/db");
   const { drawPreview } = await import("../src/lib/profiles/preview-picture");
@@ -169,7 +186,7 @@ async function main() {
 
   await wipe();
   try {
-    console.log(`\n(The app at ${BASE}. The site's public address: ${PUBLIC}.${process.env.PUBLIC_APP_URL ? "" : " PUBLIC_APP_URL is not set, so another address stands in for it."})`);
+    console.log(`\n(The app at ${BASE}. The site's public address: ${PUBLIC}.${process.env.PUBLIC_APP_URL ? "" : " PUBLIC_APP_URL is not set, so another address stands in for it."}${PUBLIC === BASE ? " It is the app's own address here: a card that pointed at the app's own address by mistake would pass." : ""})`);
 
     console.log("\n1. Maya's page, as each app's reader names itself");
     const maya = await host("maya", `Maya ${RUN}`, { photo: true });
@@ -206,21 +223,26 @@ async function main() {
     check("the address without its code answers the same picture", (await send(`/h/${maya.handle}/preview`)).bytes.equals(withPhoto.bytes));
 
     console.log("\n3. A page that cannot be shown");
-    const cannot: Array<[string, string]> = [
-      ["unknown", `lp${RUN}nobody`],
-      ["hidden", (await host("hidden", `Hidden ${RUN}`, { hidden: true, photo: true })).handle],
-      ["waiting", (await host("waiting", `Waiting ${RUN}`, { status: "pending" })).handle],
-      ["declined", (await host("declined", `Declined ${RUN}`, { status: "declined" })).handle],
-      ["suspended", (await host("suspended", `Suspended ${RUN}`, { status: "suspended", photo: true })).handle],
-      ["closed", (await host("closed", `Closed ${RUN}`, { closed: true, photo: true })).handle],
+    const cannot: Array<[string, Host | null]> = [
+      ["unknown", null],
+      ["hidden", await host("hidden", `Hidden ${RUN}`, { hidden: true, photo: true })],
+      ["waiting", await host("waiting", `Waiting ${RUN}`, { status: "pending" })],
+      ["declined", await host("declined", `Declined ${RUN}`, { status: "declined" })],
+      ["suspended", await host("suspended", `Suspended ${RUN}`, { status: "suspended", photo: true })],
+      ["closed", await host("closed", `Closed ${RUN}`, { closed: true, photo: true })],
     ];
     const titles = new Set<string>();
     const answers = new Set<string>();
-    for (const [kind, handle] of cannot) {
+    for (const [kind, one] of cannot) {
+      const handle = one?.handle ?? `lp${RUN}nobody`;
       for (const [reader, agent] of [["Facebook's reader", READERS.Facebook], ["a browser", BROWSER]] as const) {
         const reply = await page(handle, { agent });
-        titles.add(`${reader}: ${titleOf(reply.text)}`);
-        check(`${kind}, read by ${reader}: not found, and nothing of a card anywhere in the page`, reply.status === 404 && !hasCard(reply.text), `${reply.status} ${titleOf(reply.text)} ${reply.text.match(/.{0,40}(?<![a-z])(?:og|twitter):[a-z].{0,40}/i)?.[0] ?? ""}`);
+        const pageTitle = titleOf(reply.text);
+        titles.add(`${reader}: ${pageTitle}`);
+        check(`${kind}, read by ${reader}: not found, and nothing of a card anywhere in the page`, reply.status === 404 && !hasCard(reply.text), `${reply.status} ${pageTitle} ${reply.text.match(/.{0,40}(?<![a-z])(?:og|twitter):[a-z].{0,40}/i)?.[0] ?? ""}`);
+        // Nothing of the host anywhere, whichever tag it might sit in: not her name, not her account, not a price.
+        const given = [one?.displayName, one?.account, "per 15 minutes"].filter((fact) => fact && reply.text.includes(fact));
+        check(`${kind}, read by ${reader}: a title that names nobody, the site's general description, and nothing of the host in the page`, pageTitle !== "" && tagsOf(reply.text).get("description") === GENERAL_DESCRIPTION && given.length === 0, { title: pageTitle, description: tagsOf(reply.text).get("description"), given });
       }
       const picture = await send(`/h/${handle}/preview`);
       answers.add(`${picture.status} ${picture.cache} ${picture.type} ${picture.text}`);
@@ -239,6 +261,7 @@ async function main() {
     const asMember = await page(maya.handle, { jar: member.jar });
     check("the page opens for her, under the host's typed name", asMember.status === 200 && titleOf(asMember.text) === `${maya.displayName} — Connect`, `${asMember.status} ${titleOf(asMember.text)}`);
     check("nothing of a card anywhere in the page", !hasCard(asMember.text), asMember.text.match(/.{0,40}(?<![a-z])(?:og|twitter):[a-z].{0,40}/i)?.[0] ?? "");
+    check("its description is the site's general one, as before: not her name and price", tagsOf(asMember.text).get("description") === GENERAL_DESCRIPTION, tagsOf(asMember.text).get("description"));
     check("the picture's address says \"Not found.\" to her too", isNotFound(await pictureAt(pictureAddress, { jar: member.jar })));
     await db.update(schema.hostProfiles).set({ hidden: false }).where(eq(schema.hostProfiles.userId, maya.id));
     const shownAgain = tagsOf(headOf((await page(maya.handle, { agent: READERS.Facebook })).text)).get("og:image");
