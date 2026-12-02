@@ -2022,6 +2022,10 @@ request, not a reservation", by when the answer comes, and "You can cancel for f
 before the call starts" are in view. A customer who is a host too has one point more in every
 case (that nobody can book them at that time); it is among the folded ones.
 
+The fold applies only to a call asked for at a time, and to a time a host keeps for one person.
+"Call now" (a call right away with a host who is available now) shows every point, on the
+website and in the apps, and so does the page on which a member books with membership time.
+
 The page for a time a host keeps for one person (section 29) is folded the same way. That call
 needs no second yes from the host: a paid one is booked the moment the card is saved. Its three
 points in view are "Your call is booked as soon as your card is saved", "Nothing is held or

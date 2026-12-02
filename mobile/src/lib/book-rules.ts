@@ -47,10 +47,11 @@ export function tickedFor(summary: AppBookSummary | null): string | null {
 /**
  * The points as the screen draws them (plans/75-easier-to-use.md, part 6): those in view from the start, and those
  * folded under "Full details". Each point is in exactly one of the two, in the order the server gave. A call right
- * now is not folded.
+ * now is not folded; and when the server does not say which points are in view (one from before the fold), every
+ * point is in view.
  */
 export function foldedPoints(summary: Extract<AppBookSummary, { kind: "ok" } | { kind: "now" }>): { view: AppPart[][]; folded: AppPart[][] } {
-  if (summary.kind === "now") return { view: summary.points, folded: [] };
+  if (summary.kind === "now" || !Array.isArray(summary.inView)) return { view: summary.points, folded: [] };
   return { view: summary.points.filter((_, at) => summary.inView.includes(at)), folded: summary.points.filter((_, at) => !summary.inView.includes(at)) };
 }
 
@@ -69,9 +70,10 @@ export function isBookSummary(data: unknown): data is AppBookSummary {
   // A time the host keeps for this person carries its id, which goes back with the request; any other time carries none.
   if (!now && !(data.kept === null || isId(data.kept))) return false;
   if (!Array.isArray(data.points) || !data.points.every(isSentence)) return false;
-  // Which points are in view from the start: places in the list, each once, in rising order. (A call right now has no such part.)
+  // Which points are in view from the start: places in the list, each once, in rising order. (A call right now has no
+  // such part. Nor has the answer of a server from before the fold: the screen then shows every point, as it used to.)
   const points = data.points.length;
-  if (!now && !(Array.isArray(data.inView) && data.inView.every((at, index, all) => isWhole(at) && at < points && (index === 0 || at > all[index - 1])))) return false;
+  if (!now && data.inView !== undefined && !(Array.isArray(data.inView) && data.inView.every((at, index, all) => isWhole(at) && at < points && (index === 0 || at > all[index - 1])))) return false;
   if (!now && (!isThing(data.note) || !isText(data.note.label) || !isWhole(data.note.max))) return false;
   if (!isTextOrNull(data.cardTerms) || !isTextOrNull(data.cardTermsVersion) || !isTextOrNull(data.idLine) || !isText(data.button) || !isId(data.requestKey)) return false;
   // The words beside the box and the version of those words come together, or not at all.

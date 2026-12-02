@@ -10868,9 +10868,9 @@ opened.
 **Small things that differ from the plan.** None in what a person sees. Two things the plan
 does not speak of: while a request is on its way from the app, or when the app cannot tell
 whether it arrived, the app shows what was sent with every point in view, as before (that
-screen was left alone); and a new app refuses a summary that does not say which points are in
-view, the way it refuses any summary with a part missing, so the website must go live before
-an app with this change does, as always.
+screen was left alone); and a new app that is not told which points are in view (a website
+from before this change) shows every point, as it used to, so the order in which the website
+and the apps go live does not matter.
 
 **How it was checked.** A new unit test, `src/lib/booking/book-words.test.ts`: for a paid
 request, a free one, a paid kept time and a free kept time, each also for a customer who is a
@@ -10893,6 +10893,14 @@ the private database `influencer_app_p75`, with the website on port 3330
 (`app-booking-check` from a throwaway copy that also accepted this one database, deleted
 afterwards). Lint, typecheck, all unit tests of the website and the apps, and `npx expo
 export` pass.
+
+**Astra round 1: taken 2, not taken 0.** Astra compared all eight cases with `main` and found
+every point and the consent paragraph word for word the same. *1. Section 40 said the point
+for a host is folded "in every case", though "Call now" shows every point.* Taken: one
+sentence says where the fold applies and where it does not. *2. A new app against a website
+that does not send `inView` could not open the booking summary.* Taken, the smallest way: when
+it is missing, the app shows every point unfolded; one that is there and wrong is still
+refused. Rerun after: the apps' typecheck, lint, tests and `npx expo export`.
 
 **What cannot be tested automatically.** In the apps, on the iPhone simulator and the Android
 test phone: that "Full details" opens and closes, and that the button is reached with less

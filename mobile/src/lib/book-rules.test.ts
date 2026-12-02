@@ -108,8 +108,12 @@ describe("the points in view and the points under \"Full details\" (plans/75, pa
     expect(foldedPoints(nowSummary as never)).toEqual({ view: nowSummary.points, folded: [] });
     expect(isBookSummary({ ...nowSummary, inView: undefined })).toBe(true);
   });
-  it("an answer that does not say which points are in view, or names one twice or one that is not there, is not taken", () => {
-    expect(isBookSummary({ ...summary, inView: undefined })).toBe(false);
+  it("a server from before the fold does not say which points are in view: the answer is taken, and every point is in view", () => {
+    expect(isBookSummary({ ...summary, inView: undefined })).toBe(true);
+    expect(foldedPoints({ ...summary, points: four, inView: undefined } as never)).toEqual({ view: four, folded: [] });
+  });
+  it("an answer that names a point twice, out of order, or one that is not there, is not taken", () => {
+    expect(isBookSummary({ ...summary, inView: null })).toBe(false);
     expect(isBookSummary({ ...summary, inView: [0, 0] })).toBe(false);
     expect(isBookSummary({ ...summary, inView: [1, 0] })).toBe(false);
     expect(isBookSummary({ ...summary, inView: [2] })).toBe(false);
