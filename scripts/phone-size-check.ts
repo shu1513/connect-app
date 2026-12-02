@@ -13,7 +13,12 @@
  *   - "Report this page" is at the bottom for a signed-in visitor on a public page, and is not there for a member
  *     on a hidden page.
  *
- * It makes one customer (a real sign-up) and five hosts (written straight to the database), and removes what it
+ * Part 2, the open times of a day:
+ *   - a day with more than eight times has them under "Morning", "Afternoon" and "Evening", each time under the right
+ *     one, and a heading only where there are times; a day with eight or fewer has no headings;
+ *   - all time buttons are equally wide, three in a row on a phone, each on one line.
+ *
+ * It makes one customer (a real sign-up) and six hosts (written straight to the database), and removes what it
  * made. One host charges: the app must have Stripe's test key set, as it has on this computer, or her page says she
  * takes no calls yet. It needs Google Chrome on this computer (CHROME=/path/to/chrome otherwise).
  *
@@ -139,6 +144,8 @@ async function main() {
     // to book from, and a hidden host cannot be asked the ordinary way: there is no calendar on that page.)
     const hedda = await host("Hedda", { hours: ALL_DAY, hidden: true });
     await memberOf(hedda.id, false);
+    // Nora is open from 9:00 to 13:00: seven times a day for a call of 30 minutes, twelve for one of 15 minutes.
+    const nora = await host("Nora", { hours: [540, 780] });
 
     // The hidden Chrome, steered over its debugging port.
     let target: { webSocketDebuggerUrl: string } | null = null;
@@ -285,6 +292,47 @@ async function main() {
     await open(page(hedda.handle));
     check("the hidden page opens for her member, with the price box", (await textOf("[data-host-heading]")) === hedda.name && (await count("[data-price-box]")) === 1, await textOf("[data-host-heading]"));
     check('and it has no "Report this page" (a report about a hidden page would be refused)', (await count("[data-report-page]")) === 0 && !(await said("Report this page")));
+
+    // ----------------------------------------------------------------------
+    console.log("\n8. The times of a day: under headings when there are more than eight, and all of one width");
+    /** Presses a day that is open from its first hour to its last (the first open day may have lost its early times to the notice), and says how many times it has. */
+    const pressFullDay = async () => {
+      // The first open day is in the month shown first. When a later month has open days, all of them are whole days.
+      if ((await inPage<string>(`document.querySelector('#ask button[aria-label="Next month"]').getAttribute("aria-disabled")`)) === "false") await press('#ask button[aria-label="Next month"]');
+      const most = await inPage<number>(`(() => { const days = [...document.querySelectorAll('#ask button[aria-pressed]')]; const count = (day) => Number(day.getAttribute("aria-label").match(/(\\d+) open times?/)[1]); const best = days.reduce((a, b) => (count(b) > count(a) ? b : a)); best.click(); return count(best); })()`);
+      await pause(300);
+      return most;
+    };
+    /** The groups the times of the chosen day stand in: each with its heading ("" for none), how many times it has, and whether every one of them belongs under that heading by the browser's own clock. */
+    const parts = () =>
+      inPage<Array<{ heading: string; count: number; right: boolean }>>(
+        `[...document.querySelectorAll("#ask [data-times-part]")].map((part) => { const heading = part.querySelector("h4")?.innerText ?? ""; const hours = [...part.querySelectorAll('a[href*="start="]')].map((a) => new Date(new URL(a.href).searchParams.get("start")).getHours()); return { heading, count: hours.length, right: hours.every((hour) => heading === "" || heading === (hour < 12 ? "Morning" : hour < 17 ? "Afternoon" : "Evening")) }; })`,
+      );
+    /** The widths and heights of the time buttons, and how many stand in the first row. */
+    const sizes = () =>
+      inPage<{ widths: number[]; heights: number[]; inRow: number }>(
+        `(() => { const boxes = [...document.querySelectorAll(${JSON.stringify(times("ask"))})].map((a) => a.getBoundingClientRect()); const round = (n) => Math.round(n * 10) / 10; return { widths: [...new Set(boxes.map((box) => round(box.width)))], heights: [...new Set(boxes.map((box) => round(box.height)))], inRow: boxes.filter((box) => box.top === boxes[0].top).length }; })()`,
+      );
+    const partsText = (list: Array<{ heading: string; count: number }>) => list.map((part) => `${part.heading || "(no heading)"} ${part.count}`).join(", ");
+
+    await open(page(nora.handle), times("ask"));
+    const seven = await pressFullDay();
+    const few = await parts();
+    check("a day with seven times (9:00 to 12:30, on both sides of noon) has no headings", seven === 7 && few.length === 1 && few[0].heading === "" && few[0].count === 7 && (await count("#ask [data-times-part] h4")) === 0, `${seven} times: ${partsText(few)}`);
+    const fewSizes = await sizes();
+    await press(`${lengthButtons("ask")}[href*="length=15"]`);
+    await until(async () => (await count(`${times("ask")}[href*="length=15"]`)) > 0);
+    const twelve = await pressFullDay();
+    const some = await parts();
+    check('the same day with twelve times has "Morning" (nine) and "Afternoon" (three), each time under the right one, and no "Evening"', twelve === 12 && partsText(some) === "Morning 9, Afternoon 3" && some.every((part) => part.right), `${twelve} times: ${partsText(some)}`);
+
+    await open(page(mia.handle), times("ask"));
+    const many = await pressFullDay();
+    const all = await parts();
+    check('a day that is open all day has "Morning", "Afternoon" and "Evening" in that order, each time under the right one, and every time in view', many > 30 && all.map((part) => part.heading).join(", ") === "Morning, Afternoon, Evening" && all.every((part) => part.right && part.count > 0) && all.reduce((sum, part) => sum + part.count, 0) === many && (await count(times("ask"))) === many, `${many} times: ${partsText(all)}`);
+    const manySizes = await sizes();
+    check("all time buttons are equally wide, under every heading and on a day without headings, three in a row, each on one line 44 pixels tall", manySizes.widths.length === 1 && fewSizes.widths.length === 1 && manySizes.widths[0] === fewSizes.widths[0] && manySizes.inRow === 3 && fewSizes.inRow === 3 && manySizes.heights.join() === "44" && fewSizes.heights.join() === "44", JSON.stringify({ manySizes, fewSizes }));
+    check("no time's words are cut or run out of its button, and nothing on the page is wider than the screen", (await inPage<boolean>(`[...document.querySelectorAll(${JSON.stringify(times("ask"))})].every((a) => a.scrollWidth <= a.clientWidth + 1)`)) && (await notWider()));
     socket.close();
   } finally {
     chrome.kill();

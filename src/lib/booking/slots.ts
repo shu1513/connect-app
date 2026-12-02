@@ -88,29 +88,44 @@ function without(pieces: Array<[number, number]>, holes: Array<[number, number]>
   return left;
 }
 
+/** How many days before the host's "today" are looked at for the beginning of hours that were already running when today began. */
+const LOOK_BACK_DAYS = 7;
+
 /**
- * The stretches of real time a host's weekly hours cover, for `days` calendar
- * days starting with the host's "today". Hours that run up to midnight and
- * continue the next morning come out as one stretch.
+ * The stretches of real time a host's weekly hours cover, up to the end of `days` calendar days
+ * starting with the host's "today". Hours that run up to midnight and continue the next morning
+ * come out as one stretch.
+ *
+ * A stretch that was already running when today began starts where it really began (Friday
+ * morning, for hours from Friday morning to Sunday night), found by looking back over the week
+ * before today. So the times laid out in it do not move when "today" moves on at midnight
+ * (plans/75-easier-to-use.md, choice H). Hours that never stop all week have no beginning: they
+ * start at one fixed moment (1 January 1970), the same whenever it is asked.
  */
 export function hoursAsStretches(input: { timeZone: string; weekly: WeeklyRange[]; now: Date; days: number }): Interval[] {
   const today = Temporal.Instant.fromEpochMilliseconds(input.now.getTime()).toZonedDateTimeISO(input.timeZone).toPlainDate();
   const raw: Array<[number, number]> = [];
-  for (let d = 0; d < input.days; d++) {
+  for (let d = -LOOK_BACK_DAYS; d < input.days; d++) {
     const date = today.add({ days: d });
     for (const range of input.weekly) {
       if (range.weekday !== date.dayOfWeek) continue;
       raw.push([momentOf(date, range.startMinute, input.timeZone), momentOf(date, range.endMinute, input.timeZone)]);
     }
   }
-  return merged(raw).map(([a, b]) => ({ start: new Date(a), end: new Date(b) }));
+  const todayStarts = momentOf(today, 0, input.timeZone);
+  const lookedBackTo = momentOf(today.subtract({ days: LOOK_BACK_DAYS }), 0, input.timeZone);
+  return merged(raw)
+    .filter(([, b]) => b > todayStarts) // what was over before today began is not asked for
+    .map(([a, b]) => ({ start: new Date(a <= lookedBackTo ? 0 : a), end: new Date(b) })); // open for a whole week without a stop: open always
 }
 
 /**
  * The start times that can be asked for.
  *
  * Within each free stretch the times are laid out one after another from its
- * start: one call length plus the break apart. The moment right after an
+ * start: one call length plus the break apart. A stretch starts where the host's hours really
+ * began (see hoursAsStretches) or where time off ended, also when that was before today; so
+ * `timeOff` should include the latest time off that is already over. The moment right after an
  * existing call (and its break), and the moment that ends exactly one break
  * before the next one, are offered too, so no time is wasted around calls of
  * other lengths.
@@ -145,7 +160,9 @@ export function openStarts(input: {
   const found = new Set<number>();
   for (const [from, to] of pieces) {
     const candidates: number[] = [];
-    for (let start = from; start + length <= to; start += padded) candidates.push(start);
+    // (The same times as counting one by one from `from`; only the ones that are too early anyway are stepped over at once.)
+    const first = from + Math.max(0, Math.ceil((earliest - from) / padded)) * padded;
+    for (let start = first; start + length <= to; start += padded) candidates.push(start);
     for (const [b0, b1] of busy) {
       if (b1 >= from && b1 < to) candidates.push(b1); // right after a call and its break
       if (b0 > from && b0 <= to + padded) candidates.push(b0 - padded); // ending one break before the next call

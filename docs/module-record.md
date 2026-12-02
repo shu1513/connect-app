@@ -10358,3 +10358,74 @@ run in an hour would be refused at the sign-up.
 **What cannot be tested automatically.** That "See open times" lands on the calendar in the
 apps, and how the new order reads on a real phone: the walk on the iPhone simulator and the
 Android test phone.
+
+## Open times: steady, grouped, one width (plan 75, part 2, 1 December 2026)
+
+Three things about a host's open times, on the website and in the apps. The spacing itself did
+not change (the founder's answer 1: one call length plus the break, so 9:00, 9:35, 10:10).
+
+**The fault that is fixed.** For a host whose hours run through midnight, the times were counted
+from the start of her "today". So at midnight in her time zone every later time moved by a few
+minutes: Hana, open all day, had Thursday at 5:00, 5:35, 6:10 before midnight and at 5:40, 6:15,
+6:50 after. Now hours that were already running when today began are counted from where they
+really began (Friday 9:00, for hours from Friday morning to Sunday night); the rule finds that
+by looking back over the seven days before today. Hours that never stop all week have no
+beginning, so they are counted from one fixed moment (1 January 1970). Hours that begin and end
+on the same day give exactly the times they gave before.
+
+Time off was the second half of it. A host's time off was forgotten the moment it ended, and
+inside a long stretch that moved the later times once more. So the rule is now also handed her
+latest time off that is already over, and keeps counting from its end. Only the rule for open
+times sees that entry (`timeOffLastOver`); the list of time off a host looks at is as before.
+
+**The headings and the width.** A day with more than eight times has them under "Morning"
+(before noon), "Afternoon" (noon to 5 PM) and "Evening" (from 5 PM), by the visitor's own
+clock; a part of the day with no times has no heading, and a day with eight or fewer has none
+at all. Nothing is folded. All time buttons have one width: on the website they stand in
+columns (three in a row on a phone 375 pixels wide); in the apps three in a row, and two when
+the phone's letters are set large or the times say which clock they mean (the night the clocks
+go back).
+
+**What was decided.** All of it is the builder's (plan 75, choices F to I); the founder saw it
+in the plan. On the day this goes live, the times of a host whose hours never stop move once,
+by a few minutes, and then stay put; the same can happen once to a host in the middle of a long
+stretch that day. Someone who has her page open at that moment and presses an old time is told
+"That time is no longer open." and picks again. A request already sent, and a booked call, are
+not touched: a time is checked against the rule only when it is asked for.
+
+**Where.** `src/lib/booking/slots.ts` (`hoursAsStretches` looks back a week and names the fixed
+moment; `openStarts` steps over the times that are too early in one go, which gives the same
+times); `src/lib/booking/bookings.ts` (`offerOf` reads the latest time off that is over,
+`slotInput` hands it to the rule); `src/lib/home/month.ts` (`partOfDay`, `timesInParts`, and
+the number eight as `TIMES_WITHOUT_HEADINGS`; the file still imports from its own folder only,
+`./calendar` and `./rules`); `src/components/slot-picker.tsx`; `mobile/src/hosts/open-times.tsx`.
+No database change.
+
+**Different from the plan.** Nothing in what is built. One thing in how: the plan's drawing has
+the heading beside its times; it stands above them, so three times still fit in a row on a
+phone.
+
+One line of `scripts/member-calls-check.ts` was changed, though the plan only says it must
+still pass. Its check "the same time is still open one hour before the notice begins" took the
+fourth general time and assumed nobody had booked it. For about half an hour each night (around
+2:30 AM in New York) that is the very time the member booked a few lines above, because a paid
+request needs 32 hours and a member only the host's 24. The check now takes the third time in
+that case. The rule gives the same times for that host before and after this part.
+
+**How it was checked.** Unit tests in `slots.test.ts`, with 30-minute calls and a 5-minute
+break: a day has the same times asked just before and just after the host's midnight, for hours
+that never stop and for hours from Friday morning to Sunday night; a shift from Monday 10 PM to
+Tuesday 2 AM keeps its times after midnight and from one week to the next; Saturday's times are
+the same before and after Friday's time off ends; hours from 9:00 to 17:00 give exactly the old
+times whenever they are asked; no time touches another call or its break. (Run against the rule
+as it was, the tests of the fault fail and the others pass.) Unit tests in `month.test.ts`:
+11:45 AM is morning, noon is afternoon, 5 PM is evening, by the visitor's zone and not the
+host's. `scripts/phone-size-check.ts`, extended: a day with seven times has no headings, the
+same day with twelve has "Morning" and "Afternoon" and no "Evening", a day open all day has all
+three with each time under the right one, and all time buttons are equally wide, three in a
+row, with no words cut. `scripts/booking-check.ts`, `member-calls-check.ts`,
+`kept-time-check.ts` and `suggestions-check.ts` still pass; so do the apps' tests and `npx expo
+export`.
+
+**What cannot be tested automatically.** How the headings and the buttons look in the apps, on
+the iPhone simulator and the Android test phone, also with the phone's letters set large.

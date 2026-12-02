@@ -125,6 +125,11 @@ export type Offer = {
   /** Every stretch of weekly hours. `membersOnly` ones are open to the host's members alone (see slotInput). */
   weekly: Array<{ weekday: number; startMinute: number; endMinute: number; membersOnly: boolean }>;
   timeOff: Interval[];
+  /**
+   * Her latest time off that is already over, or null. For the rule for open times only (slotInput): inside hours
+   * that run for days, the times after it stay where they were while it lasted (plans/75-easier-to-use.md, part 2).
+   */
+  timeOffLastOver: Interval | null;
   /** "Available now", as the host set it. Whether it counts right now is isAvailableNow()'s call. */
   availableUntil: Date | null;
   availableSeenAt: Date | null;
@@ -152,10 +157,17 @@ export async function offerOf(hostId: string, reader: Pick<typeof db, "select"> 
   const lengths = readLengths(row.calendar.lengths);
   const weekly = await reader.select().from(schema.weeklyHours).where(eq(schema.weeklyHours.hostId, hostId));
   if (lengths.length === 0 || weekly.length === 0) return null;
+  const asked = new Date();
   const timeOff = await reader
     .select()
     .from(schema.timeOff)
-    .where(and(eq(schema.timeOff.hostId, hostId), gt(schema.timeOff.endsAt, new Date())));
+    .where(and(eq(schema.timeOff.hostId, hostId), gt(schema.timeOff.endsAt, asked)));
+  const [lastOver] = await reader
+    .select()
+    .from(schema.timeOff)
+    .where(and(eq(schema.timeOff.hostId, hostId), lte(schema.timeOff.endsAt, asked)))
+    .orderBy(desc(schema.timeOff.endsAt))
+    .limit(1);
   const paid = row.profile.pricePer15Cents > 0;
   return {
     hostId,
@@ -173,6 +185,7 @@ export async function offerOf(hostId: string, reader: Pick<typeof db, "select"> 
     verifiedOnly: row.settings?.verifiedOnly ?? false,
     weekly: weekly.map((w) => ({ weekday: w.weekday, startMinute: w.startMinute, endMinute: w.endMinute, membersOnly: w.membersOnly })),
     timeOff: timeOff.map((t) => ({ start: t.startsAt, end: t.endsAt })),
+    timeOffLastOver: lastOver ? { start: lastOver.startsAt, end: lastOver.endsAt } : null,
     availableUntil: row.calendar.availableUntil,
     availableSeenAt: row.calendar.availableSeenAt,
     availablePeriod: row.calendar.availablePeriod,
@@ -376,7 +389,7 @@ export function slotInput(offer: Offer, busy: Interval[], lengthMinutes: number,
   return {
     timeZone: offer.timeZone,
     weekly: stretchesFor(offer.weekly, as),
-    timeOff: offer.timeOff,
+    timeOff: offer.timeOffLastOver ? [offer.timeOffLastOver, ...offer.timeOff] : offer.timeOff,
     busy,
     lengthMinutes,
     breakMinutes: offer.breakMinutes,
