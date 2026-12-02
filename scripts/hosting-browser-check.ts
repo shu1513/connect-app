@@ -7,7 +7,8 @@
  *     section, on a computer and on a phone;
  *   - the names: the page of weekly hours is "Hours and time off" in its title and in every link that leads to it,
  *     and the home page's shortcut to Hosting is "Hosting settings";
- *   - two customers with one name: each stands in "A time for one person" with the day of their own last call.
+ *   - two customers with one name: each stands in "A time for one person" with the day of their own last call, in
+ *     the host's calendar time zone, and the long lines fit a phone's screen.
  *
  * It makes one host (a real sign-up; the rest written straight to the database) and two customers, needs no Stripe,
  * and removes what it made. It needs Google Chrome on this computer (CHROME=/path/to/chrome otherwise).
@@ -36,6 +37,10 @@ const PORT = 9300 + Math.floor(Math.random() * 600);
 /** The host's calendar time zone. The hidden Chrome is given another one: the day beside a name must not follow the browser. */
 const ZONE = "America/New_York";
 const BROWSER_ZONE = "Asia/Tokyo";
+/** The one name both customers have. A long one: with the day beside it, the line is wider than a phone. */
+const NAME = "Alexandra Montgomery-Fitzwilliam";
+/** The older customer's call, a fixed moment: January 15 in Tokyo and by the world clock, still January 14 in New York. */
+const OLDER_CALL = new Date("2026-01-15T02:00:00Z");
 
 let failures = 0;
 function check(label: string, ok: boolean, detail = "") {
@@ -90,12 +95,11 @@ async function main() {
     await db.update(schema.user).set({ adultConfirmedAt: now, termsAcceptedAt: now, termsVersion: TERMS_VERSION, timeZone: ZONE }).where(eq(schema.user.id, maria.id));
     await db.insert(schema.hostProfiles).values({ userId: maria.id, handle: `hj${RUN}`, handleKey: `hj${RUN}`, displayName: "Maria Display", pricePer15Cents: 0, status: "approved", usConfirmedAt: now });
 
-    // Two customers with one name. Each had a call with her that happened: one 2 days ago, one 9 days ago.
-    const customer = async (mark: string, daysAgo: number) => {
+    // Two customers with one name. Each had a call with her that happened: one 2 days ago, one last January.
+    const customer = async (mark: string, startsAt: Date) => {
       const id = `hj-${RUN}-${mark}`;
-      await db.insert(schema.user).values({ id, name: "Sam Lee", email: `hostingbrowser-${RUN}-${mark}@example.test`, emailVerified: true, adultConfirmedAt: now, termsAcceptedAt: now, termsVersion: TERMS_VERSION, timeZone: ZONE });
+      await db.insert(schema.user).values({ id, name: NAME, email: `hostingbrowser-${RUN}-${mark}@example.test`, emailVerified: true, adultConfirmedAt: now, termsAcceptedAt: now, termsVersion: TERMS_VERSION, timeZone: ZONE });
       made.push(id);
-      const startsAt = new Date(Math.floor((Date.now() - daysAgo * DAY) / 1000) * 1000);
       const endsAt = new Date(startsAt.getTime() + 30 * MINUTE);
       const [call] = await db.insert(schema.calls).values({ hostId: maria.id, customerId: id, startsAt, endsAt, roomName: `hostingbrowser-${randomUUID()}`, pricePer15Cents: 0, closedAt: new Date(endsAt.getTime() + MINUTE) }).returning();
       callIds.push(call.id);
@@ -105,8 +109,8 @@ async function main() {
       }
       return { id, lastCall: startsAt };
     };
-    const newer = await customer("newer", 2);
-    const older = await customer("older", 9);
+    const newer = await customer("newer", new Date(Math.floor((Date.now() - 2 * DAY) / 1000) * 1000));
+    const older = await customer("older", OLDER_CALL);
 
     // The hidden Chrome, steered over its debugging port.
     let target: { webSocketDebuggerUrl: string } | null = null;
@@ -179,6 +183,9 @@ async function main() {
         if (!(at.hash === jump.href && at.top >= 0 && at.top < at.inner && (at.top <= 20 || at.atEnd))) missed.push(`${jump.href} top ${Math.round(at.top)}${at.atEnd ? " at the end" : ""}`);
       }
       check("a press on each link lands on its section", missed.length === 0, missed.join("; "));
+      // Two things have no link on purpose: they stand right under the row. Anything else without one would be a section the row forgot.
+      const unlinked = await inPage<string[]>(`[...document.querySelectorAll("section:not([id])")].filter((s) => !s.parentElement.closest("section") && !s.hasAttribute("data-host-box") && s.querySelector("h2")?.textContent.trim() !== "Getting started").map((s) => s.querySelector("h2")?.textContent.trim() ?? "?")`);
+      check('only "Getting started" and the box for an agreement she owes, which stand right under the row, have no link', unlinked.length === 0, unlinked.join("; "));
     }
 
     console.log("\nThe names");
@@ -193,9 +200,14 @@ async function main() {
 
     console.log("\nTwo customers with one name");
     const options = await inPage<Array<{ value: string; words: string }>>(`[...document.querySelectorAll('[data-kept-times] select[name="person"] option')].map((o) => ({ value: o.value, words: o.textContent.trim() }))`);
-    const line = (lastCall: Date) => `Sam Lee (last call ${dayInZone(ZONE, lastCall)})`;
-    check("both are in the list, the latest call first, each with the day of their own last call in her calendar's time zone", options.length === 2 && options[0].words === line(newer.lastCall) && options[1].words === line(older.lastCall) && options[0].words !== options[1].words, options.map((one) => one.words).join(" | "));
+    check("both are in the list, the latest call first, each with the day of their own last call", options.length === 2 && options[0].words === `${NAME} (last call ${dayInZone(ZONE, newer.lastCall)})` && options[1].words.startsWith(`${NAME} (last call `) && options[0].words !== options[1].words, options.map((one) => one.words).join(" | "));
+    // Written out, not worked out with the page's own helper: a call at 2:00 by the world clock on January 15 was on January 14 for her.
+    check("the day is the day in her calendar's time zone (New York), not the browser's (Tokyo) and not the world clock's", options[1]?.words === `${NAME} (last call Jan 14, 2026)`, options[1]?.words);
     check("and each line chooses its own person: what is sent is the hidden key, never the words", options[0]?.value === newer.id && options[1]?.value === older.id);
+    await open(390, "/host/calendar", "[data-kept-times]");
+    // (Measured against the 390 pixels the window was given: a page that is too wide makes a phone's window count wider.)
+    const fits = await inPage<{ page: number; right: number }>(`({ page: document.documentElement.scrollWidth, right: document.querySelector('[data-kept-times] select[name="person"]').getBoundingClientRect().right })`);
+    check("on a phone the long lines do not push the list past the edge of the screen", fits.page <= 390 && fits.right <= 390, `the page is ${fits.page} wide, the list ends at ${Math.round(fits.right)}, of 390`);
     socket.close();
   } finally {
     chrome.kill();

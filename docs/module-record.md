@@ -10788,9 +10788,7 @@ is also written in three places the plan does not list (two refusals in
 `src/lib/booking/calendar.ts`, one on the step for a cut); they were changed too, so the same
 sentence does not read two ways. The Hosting page's link keeps a short hint, "Hours and time
 off (and call lengths)": it was the only pointer to where call lengths are set. In the apps the
-button is "Hours and time off" (it was "Your calendar: hours and time off"). Left as it is: the
-apps' home calendar reads a kept time out to a screen reader as "…Open your calendar." and
-leads to this page; that file belongs to Part 4, which is in its own pull request.
+button is "Hours and time off" (it was "Your calendar: hours and time off").
 
 **How it was checked.** Unit tests: the new names word for word, and that the old ones are
 gone from the two pages (`calendar-words.test.ts`); the checklist's link word
@@ -10804,9 +10802,28 @@ how their line begins, and checks the day beside the name in the host's zone.
 `scripts/hosting-browser-check.ts`, a hidden Chrome: on a computer and on a phone there is one
 jump link for each section drawn, in order, each high enough for a finger, and a press on each
 lands on its section; the names on the Hosting page, the home page and the page itself; and
-the two "Sam Lee" in the drop-down, each with their own day and their own key (the browser is
-set to Tokyo, the host's calendar to New York, and the day follows the calendar). Lint,
+two customers with one name in the drop-down, each with their own day and their own key (the
+browser is set to Tokyo, the host's calendar to New York, and the day follows the calendar). Lint,
 typecheck, all unit tests of the website and the apps, and `npx expo export` pass.
+
+**Astra round 1: taken 4 (one in part), not taken 2.** *1. A long name with its date made the
+website's list of people wider than a phone's screen.* Taken: the list and its label are never
+wider than the screen. The browser check now gives both customers a long name; before the fix
+the page was 497 pixels wide on a screen of 390. *2. The apps' home calendar still read a kept
+time out as "…Open your calendar."* Taken, now that Part 4 is merged: "Open Hours and time
+off." (`mobile/src/home/calendar.tsx`). *3. No jump link to "Getting started" and to the box
+for an agreement a host owes.* Taken in part. No links: both stand right under the row, and
+the row is for what is further down. But the browser check now says so: any other section
+without a link fails it. *4. `app-door/calendar.ts` imports `dayInZone` from outside its
+folder.* Not taken: that file runs on the server only and already imports ten names from the
+same file; the rule is for the files the phone reads, and `types.ts` still imports nothing.
+*5. The check worked out the expected day with the page's own helper.* Taken: one customer's
+call is at a fixed moment, 2:00 by the world clock on January 15, and the check looks for
+"Jan 14, 2026" written out, the day in New York. *6. The browser check empties the attempt
+limits.* Not taken: every check script that signs someone up does, they only run on a local
+test database, and without it repeated runs are refused. Rerun after: lint, typecheck and all
+unit tests of the website, the apps' typecheck, lint, tests and `npx expo export`, and
+`scripts/hosting-browser-check.ts`.
 
 **What cannot be tested automatically.** The new names in the apps, and the date beside a name
 there, on the iPhone simulator and the Android test phone.

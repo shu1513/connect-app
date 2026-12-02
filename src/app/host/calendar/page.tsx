@@ -223,9 +223,10 @@ export default async function HostCalendarPage(props: PageProps<"/host/calendar"
           <p className="mt-3 text-sm">{KEPT_WORDS.noPeople}</p>
         ) : (
           <form action={keepTimeAction} className="mt-4 flex flex-wrap items-end gap-2 text-sm">
-            <label>
+            {/* Never wider than the screen: a long name with its date would push the list past the edge of a phone. */}
+            <label className="max-w-full">
               {KEPT_WORDS.person}
-              <select name="person" required className={`${field} block`}>
+              <select name="person" required className={`${field} block max-w-full`}>
                 {keepFor.map((person) => (
                   // The date of the last call stands beside the name, so two people with one name can be told apart (plans/75-easier-to-use.md, choice U). Who is chosen is the value, never the words.
                   <option key={person.userId} value={person.userId}>

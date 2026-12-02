@@ -299,7 +299,7 @@ export function Calendar({
                         <Pressable
                           key={piece.key}
                           accessibilityRole="link"
-                          accessibilityLabel={`${dayName(dayOf(new Date(time.startsAt), zone), true)}, ${clock(time.startsAt)}, a time you are keeping for ${time.name}. Open your calendar.`}
+                          accessibilityLabel={`${dayName(dayOf(new Date(time.startsAt), zone), true)}, ${clock(time.startsAt)}, a time you are keeping for ${time.name}. Open Hours and time off.`}
                           onPress={() => router.push("/hosting/calendar")}
                           hitSlop={6}
                           style={[styles.block, styles.kept, place, { borderColor: KEPT.line, backgroundColor: KEPT.fill }]}
