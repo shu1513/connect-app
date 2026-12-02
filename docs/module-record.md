@@ -11118,10 +11118,15 @@ numbers. Other pages of the website keep their 14-point sentences: only the two 
 visitor walks through were changed. Links on the website stay near-black and underlined;
 in the apps they are orange, as before. Outlined buttons other than "Follow" still turn
 light orange under a mouse pointer. Dark mode in the apps uses the same colours as before.
+In the apps, "Follow" on the screen after a call stays the ordinary plain button: it stands
+inside a white card beside another plain button, and is not next to the page's main button.
 
 **Checked automatically.** Lint, typecheck and the unit tests of the website and of the apps.
-No check script compares a line that was changed, and none was run here. The three folders
-the phone's bundler reads were not touched.
+No check script compares a line that was changed, and none was run in the building step.
+`scripts/phone-size-check.ts` measures exactly these two pages at a phone's width (the price
+box inside the first 667 pixels, links 44 tall, the top bar on one line); it is for the
+coordinator to run before merging. The three folders the phone's bundler reads were not
+touched.
 
 **What automatic checks cannot see.** How any of this looks, which nothing here has looked
 at: the device's font on an iPhone, an Android phone, a Mac and a Windows computer (each has
@@ -11147,3 +11152,19 @@ wish was about "Follow". It would also add a rule of its own for a rare case. Re
 points 2 and 3: lint, typecheck and the unit tests of the website and of the apps. Rerun
 after point 1, which was handed over later: the website's lint and typecheck (no unit test
 reads that button).
+
+**Review in CodeRabbit's place: taken 4, not taken 1** (CodeRabbit did not answer pull
+request 211; a fresh Fable review stood in, read the code only, and found nothing that blocks
+the merge). *1. In the apps, "Follow" on the screen after a call is still the plain button,
+while the website's page after a call got the quiet outline.* Not taken as a change, written
+down instead under "Left as it was": there the button is inside a white card, so it already
+looks like an outline, and it stands beside another plain button that would then look
+different from it; the founder's wish was the host's page. *2. The record said no check
+script compares a changed line, which is true, but `scripts/phone-size-check.ts` measures
+these two pages and nobody had run it.* Taken: the record now says so, and that the
+coordinator runs it before merging. *3. On the booking page the box to tick sat about 2
+pixels too high beside the bigger words.* Taken: it is a little lower. *4. A leftover
+wrapper in the front page's class name from removing the font.* Taken. *5. A comment in the
+apps' theme called 16 "the website's own", though most website pages keep 14.* Taken: the
+words are gone. Rerun after: lint and typecheck of the website; typecheck, lint and tests of
+the apps.

@@ -187,7 +187,7 @@ export default async function BookPage(props: PageProps<"/h/[handle]/book">) {
             </label>
             {paid && (
               <label className="flex items-start gap-2">
-                <input type="checkbox" name="cardTerms" required className="mt-1" />
+                <input type="checkbox" name="cardTerms" required className="mt-1.5" />
                 {/* Which wording this box stands beside. If it has been changed by the time the form arrives, nothing is sent. */}
                 <input type="hidden" name="cardTermsVersion" value={CARD_CONSENT_VERSION} />
                 <span>{cardTermsWords(total)}</span>
