@@ -234,15 +234,6 @@ describe("the calendar, laid out in the phone's own time zone", () => {
     expect(view.inView).toEqual([]);
   });
 
-  it("marks 'now' in today's column only when today and this hour are drawn", () => {
-    // 10:00 in Los Angeles: inside the hours always drawn (9 to 18).
-    expect(calendarView({ calls: [], asks: [], own: [], day: null, serverNow, zone: "America/Los_Angeles" }).nowMinute).toBe(10 * 60);
-    // Another day in view: no line.
-    expect(calendarView({ calls: [], asks: [], own: [], day: "2026-12-01", serverNow, zone: "America/Los_Angeles" }).nowMinute).toBeNull();
-    // 03:00 in Tokyo: before the first hour drawn.
-    expect(calendarView({ calls: [], asks: [], own: [], day: null, serverNow, zone: "Asia/Tokyo" }).nowMinute).toBeNull();
-  });
-
   it("adds up what the calls she hosted in these days earned, and nothing else", () => {
     const earned = call("e1", "2026-11-20T17:00:00.000Z", 30, { hosting: true, finished: true, earned: { text: "$37.74", cents: 3774, soFar: false } });
     const booked = call("b1", "2026-11-20T16:00:00.000Z", 30, { finished: true });

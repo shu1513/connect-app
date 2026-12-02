@@ -41,8 +41,9 @@ const clock = (iso: string) => new Date(iso).toLocaleTimeString(undefined, { hou
  * they booked and the calls that are over each have their look, named in words underneath, each only
  * while a call of that kind is in view. Tapping
  * a call shows its row and brings it into view (`onShow`); the row leads to the call's own page ("Open"), or to its results once it is over. A time people have asked her for is a dashed block with how many asked,
- * never who. A line says what the calls she hosted in these days earned together; a red line marks
- * "now" in today's column.
+ * never who. A line says what the calls she hosted in these days earned together. A call that began
+ * the day before says when it began. (The red line for "now" was taken out, as the founder decided:
+ * plans/75-easier-to-use.md, part 8.)
  *
  * A request this person sent herself and that is still alive (plans/69-home-page-in-order.md,
  * choices F and F3) is a dashed block too, "Asked: Maria"; tapping it shows how it stands and the
@@ -112,7 +113,7 @@ export function Calendar({
   const [removing, setRemoving] = useState(false);
   const [noteSaid, setNoteSaid] = useState<string | null>(null);
   const zone = phoneZone();
-  const { days, today, hours, pieces, notesInView, empty, inView, firstDayOf, ownInView, firstDayOfOwn, ownElsewhere, nowMinute, total } = calendarView({ calls, asks, own, notes, kept, day, serverNow, zone });
+  const { days, today, hours, pieces, notesInView, empty, inView, firstDayOf, ownInView, firstDayOfOwn, ownElsewhere, total } = calendarView({ calls, asks, own, notes, kept, day, serverNow, zone });
   const shown = day ?? today;
   const height = (hours.to - hours.from) * CALENDAR.hourPixels;
   const chosenCall = inView.find((call) => call.id === chosen) ?? null;
@@ -271,7 +272,6 @@ export function Calendar({
                 {Array.from({ length: hours.to - hours.from }, (_, index) => (
                   <View key={index} style={[styles.hourLine, { top: index * CALENDAR.hourPixels, backgroundColor: colors.line }]} />
                 ))}
-                {one === today && nowMinute !== null ? <View style={[styles.now, { top: Math.min(((nowMinute - hours.from * 60) / 60) * CALENDAR.hourPixels, height - 2) }]} /> : null}
                 {pieces
                   .filter((piece) => piece.day === one)
                   .map((piece) => {
@@ -349,7 +349,8 @@ export function Calendar({
                               {call.earned.soFar ? " so far" : ""} {firstNameOf(call.name)}
                             </>
                           ) : (
-                            `${piece.from > 0 || dayOf(new Date(call.startsAt), zone) === one ? clock(call.startsAt) : "…"} ${firstNameOf(call.name)}`
+                            // When it began, also on the part of a call that began the day before.
+                            `${clock(call.startsAt)} ${firstNameOf(call.name)}`
                           )}
                         </Text>
                       </Pressable>
@@ -493,7 +494,6 @@ const styles = StyleSheet.create({
   hour: { position: "absolute", right: 6, fontSize: 11 },
   column: { flex: 1, borderLeftWidth: 1 },
   hourLine: { position: "absolute", left: 0, right: 0, height: 1 },
-  now: { position: "absolute", left: 0, right: 0, height: 2, backgroundColor: "#dc2626", zIndex: 2 },
   block: { position: "absolute", borderRadius: 6, paddingHorizontal: 3, overflow: "hidden", justifyContent: "flex-start" },
   ask: { borderWidth: 1, borderStyle: "dashed" },
   kept: { borderWidth: 1, borderStyle: "dotted" },

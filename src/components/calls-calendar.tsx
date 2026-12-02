@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Fragment, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { Fragment, type ReactNode, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { CallRow, type ListedCall } from "@/components/call-row";
 import { LocalTime } from "@/components/local-time";
 import { type Ask, CALENDAR, type KeptBlock, type OwnAsk, daysInView, dayToMoveTo, dollars, hostedTotal, hoursToDraw, inLanes, minuteOfDay, segmentsOf, weekStartFrom } from "@/lib/home/calendar";
@@ -33,6 +33,20 @@ const plain = (day: string) => new Date(`${day}T12:00:00Z`);
 const firstName = (name: string) => name.trim().split(/\s+/)[0] ?? name;
 /** The three looks a call can have, each named in the key under the calendar. */
 const lookOf = (call: ListedCall) => (call.finished ? "finished" : call.hosting ? "hosting" : "booked");
+/** How many hours are in sight at once: the hours stand in a window this tall, which scrolls inside itself (plans/75-easier-to-use.md, part 8). */
+const HOURS_IN_SIGHT = 8;
+/** The room, in pixels, around the hours inside their window: a pressed block's ring, at an edge, is not cut. */
+const ROOM = 4;
+
+/** A pressed block that is partly or wholly outside the window of hours is brought into it. (Only the window moves, at once: the page is moved by what brings the row under the calendar into view.) */
+function intoWindow(block: HTMLElement) {
+  const box = block.closest<HTMLElement>("[data-calendar-window]");
+  if (!box) return;
+  const frame = box.getBoundingClientRect();
+  const own = block.getBoundingClientRect();
+  if (own.top - ROOM < frame.top) box.scrollTop -= frame.top - (own.top - ROOM);
+  else if (own.bottom + ROOM > frame.bottom) box.scrollTop += own.bottom + ROOM - frame.bottom;
+}
 
 /**
  * "Your calendar" on the home page (plans/43-calendar-on-the-home-page.md): the days across, the
@@ -41,7 +55,13 @@ const lookOf = (call: ListedCall) => (call.finished ? "finished" : call.hosting 
  * in words under the calendar, each only while a call of that kind is in view. Tapping a call shows
  * its row underneath, and brings that row into view. A time people have asked
  * her for and she has not answered is a dashed block that leads to the requests; a line says what
- * the calls she hosted in these days earned together; a red line marks "now" in today's column.
+ * the calls she hosted in these days earned together.
+ *
+ * The hours stand in a window about eight hours tall that scrolls inside itself, under the day names, which stay
+ * where they are (plans/75-easier-to-use.md, part 8): one call at night no longer makes the page two screens long.
+ * The window opens an hour before now while today is in view, and at the first call in other days. A block's words
+ * are at its top, and a call that began the day before says when it began. (The red line for "now" of plan 43 was
+ * taken out with that part, as the founder decided.)
  *
  * A request this person sent herself and that is still alive (plans/69-home-page-in-order.md,
  * choices F and F3) is a dashed block too, "Asked: Maria"; tapping it shows how it stands and the
@@ -147,9 +167,15 @@ export function CallsCalendar({ calls: given, asks, own, notes, kept, serverNow,
   ];
   const hours = hoursToDraw(pieces);
   const height = (hours.to - hours.from) * CALENDAR.hourPixels;
-  // Where "now" is in today's column, when today and this hour are in view.
-  const nowMinute = minuteOfDay(new Date(serverNow), zone);
-  const nowTop = days.includes(today) && nowMinute >= hours.from * 60 && nowMinute < hours.to * 60 ? ((nowMinute - hours.from * 60) / 60) * CALENDAR.hourPixels : null;
+  // Where the window of hours opens: an hour before now while today is in view; in other days at the first call by the
+  // clock, or at the earliest thing drawn when there is no call. (The window itself stops at the first and last hour drawn.)
+  // A call's start is what counts, not the part after midnight of a call that began the day before: that part begins at
+  // 12:00 AM, and a week with one such call would open at night. It counts only when no call starts in these days.
+  const starts = segments.filter((segment) => dayOf(segment.call.startsAt, zone) === segment.day);
+  const firstDrawn = starts.length > 0 ? starts : segments.length > 0 ? segments : pieces;
+  const opensAtMinute = days.includes(today) ? minuteOfDay(new Date(serverNow), zone) - 60 : firstDrawn.length > 0 ? Math.min(...firstDrawn.map((piece) => piece.from)) : 0;
+  const opensAt = Math.max(0, ((opensAtMinute - hours.from * 60) / 60) * CALENDAR.hourPixels);
+  const acrossDays = { gridTemplateColumns: `2.75rem repeat(${columns}, minmax(0, 1fr))` };
   // The first of the days in view that each call has a part in: where the list puts it.
   const firstDayOf = new Map<string, string>();
   for (const segment of [...segments].sort((a, b) => (a.day < b.day ? -1 : a.day > b.day ? 1 : 0))) if (!firstDayOf.has(segment.call.call.id)) firstDayOf.set(segment.call.call.id, segment.day);
@@ -260,127 +286,143 @@ export function CallsCalendar({ calls: given, asks, own, notes, kept, serverNow,
         </p>
       ) : (
         <>
-          <div className="mt-3 grid text-xs" style={{ gridTemplateColumns: `2.75rem repeat(${columns}, minmax(0, 1fr))` }} data-calendar-grid>
-            <div />
-            {days.map((one) => (
-              <div key={one} className={`border-b border-[#d6d3d1] px-0.5 pb-1 text-center ${one === today ? "font-bold text-[#9a3412]" : "text-[#57534e]"}`} data-calendar-day={one}>
-                {dayName(one)}
-              </div>
-            ))}
-            {/* Her notes for these days: a thin row over the hours, only when there is one. */}
-            {notesInView.length > 0 && (
-              <>
-                <div />
+          <div className="mt-3 text-xs" data-calendar-grid>
+            {/* The day names, and her notes, stay where they are while the hours scroll under them. Both boxes keep the same
+                room for a scroll bar, whether one is drawn or not, so every name stands exactly over its day. */}
+            <div className="grid overflow-hidden pr-1 [scrollbar-gutter:stable]" style={acrossDays}>
+              <div />
+              {days.map((one) => (
+                <div key={one} className={`border-b border-[#d6d3d1] px-0.5 pb-1 text-center ${one === today ? "font-bold text-[#9a3412]" : "text-[#57534e]"}`} data-calendar-day={one}>
+                  {dayName(one)}
+                </div>
+              ))}
+              {/* Her notes for these days: a thin row over the hours, only when there is one. */}
+              {notesInView.length > 0 && (
+                <>
+                  <div />
+                  {days.map((one) => (
+                    <div key={one} className="flex min-w-0 flex-col gap-0.5 border-l border-[#e7e5e4] px-px py-1" data-calendar-notes={one}>
+                      {notesInView.filter((note) => note.day === one).map((note) => noteButton(note, true))}
+                    </div>
+                  ))}
+                </>
+              )}
+            </div>
+            {/* Drawn anew for other days (the `key`), so the window opens anew for them. */}
+            <HoursWindow key={days.join(",")} opensAt={opensAt} from={hours.from} to={hours.to}>
+              <div className="grid" style={acrossDays}>
+                <div className="relative" style={{ height }} aria-hidden>
+                  {Array.from({ length: hours.to - hours.from }, (_, index) => (
+                    <span key={index} className="absolute right-1.5 -translate-y-1/2 text-[11px] text-[#78716c]" style={{ top: index * CALENDAR.hourPixels }}>
+                      {index === 0 ? "" : new Date(Date.UTC(2020, 0, 1, hours.from + index)).toLocaleTimeString(undefined, { hour: "numeric", timeZone: "UTC" })}
+                    </span>
+                  ))}
+                </div>
                 {days.map((one) => (
-                  <div key={one} className="flex min-w-0 flex-col gap-0.5 border-l border-[#e7e5e4] px-px py-1" data-calendar-notes={one}>
-                    {notesInView.filter((note) => note.day === one).map((note) => noteButton(note, true))}
+                  <div
+                    key={one}
+                    className="relative border-l border-[#e7e5e4]"
+                    style={{ height, ...hourLines }}
+                    data-calendar-column={one}
+                  >
+                    {inLanes(pieces.filter((piece) => piece.day === one)).map((segment) => {
+                      const top = ((segment.from - hours.from * 60) / 60) * CALENDAR.hourPixels;
+                      const tall = (Math.max(segment.to - segment.from, CALENDAR.leastMinutes) / 60) * CALENDAR.hourPixels;
+                      const place = { minHeight: 0, minWidth: 0, top, height: tall - 1, left: `calc(${(segment.lane / segment.lanes) * 100}% + 1px)`, width: `calc(${100 / segment.lanes}% - 2px)` };
+                      if (segment.ask) {
+                        const words = segment.ask.count === 1 ? "1 request" : `${segment.ask.count} requests`;
+                        return (
+                          // A time people asked for: a dashed block that leads to the requests, where she answers them.
+                          <Link
+                            key={`ask-${segment.ask.startsAt}-${one}`}
+                            href="/host/requests"
+                            // The day it starts on, also for the part of it that is drawn in the day after.
+                            aria-label={`${dayName(dayOf(new Date(segment.ask.startsAt), zone), true)}, ${new Date(segment.ask.startsAt).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}, ${words} waiting for your answer`}
+                            data-calendar-ask={segment.ask.count}
+                            className="absolute overflow-hidden rounded-md border border-dashed border-[#57534e] bg-white px-1 text-left text-[11px] leading-[12px] whitespace-nowrap text-[#44403c] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#1c1917]"
+                            style={place}
+                          >
+                            <span className="block overflow-hidden text-ellipsis">{words}</span>
+                          </Link>
+                        );
+                      }
+                      if (segment.kept) {
+                        const time = segment.kept;
+                        return (
+                          // A time she is keeping for one person: a dotted block that leads to her calendar page, where she can remove it.
+                          <Link
+                            key={`kept-${time.id}-${one}`}
+                            href="/host/calendar"
+                            aria-label={`${dayName(dayOf(new Date(time.startsAt), zone), true)}, ${new Date(time.startsAt).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}, a time you are keeping for ${time.name}`}
+                            data-calendar-kept={time.id}
+                            className="absolute overflow-hidden rounded-md border border-dotted border-[#9a3412] bg-[#fff7ed] px-1 text-left text-[11px] leading-[12px] whitespace-nowrap text-[#7c2d12] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#1c1917]"
+                            style={place}
+                          >
+                            <span className="block overflow-hidden text-ellipsis">Kept: {firstName(time.name)}</span>
+                          </Link>
+                        );
+                      }
+                      if (segment.own) {
+                        const ask = segment.own;
+                        return (
+                          // A request she sent herself: a dashed block. Tapping it shows how it stands, and the link to it.
+                          <button
+                            key={`own-${ask.id}-${one}`}
+                            type="button"
+                            aria-label={`${dayName(dayOf(new Date(ask.startsAt), zone), true)}, ${new Date(ask.startsAt).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}, you asked ${ask.name} for a call, ${ask.words}`}
+                            aria-pressed={chosen === ask.id}
+                            onClick={(event) => {
+                              intoWindow(event.currentTarget);
+                              setChosen(chosen === ask.id ? null : ask.id);
+                            }}
+                            data-calendar-own={ask.id}
+                            // (A button puts its words in its middle by itself: `flex-col justify-start` keeps them at the top, as in the blocks that are links.)
+                            className={`absolute flex flex-col justify-start overflow-hidden rounded-md border border-dashed border-[#0f766e] bg-white px-1 text-left text-[11px] leading-[12px] whitespace-nowrap text-[#134e4a] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#1c1917] ${chosen === ask.id ? "ring-2 ring-[#1c1917]" : ""}`}
+                            style={place}
+                          >
+                            <span className="block overflow-hidden text-ellipsis">Asked: {firstName(ask.name)}</span>
+                          </button>
+                        );
+                      }
+                      const call = segment.call!;
+                      return (
+                        <button
+                          key={`${call.id}-${one}`}
+                          type="button"
+                          aria-label={said(call)}
+                          aria-pressed={chosen === call.id}
+                          onClick={(event) => {
+                            intoWindow(event.currentTarget);
+                            setChosen(chosen === call.id ? null : call.id);
+                          }}
+                          data-calendar-call={call.id}
+                          data-calendar-look={lookOf(call)}
+                          className={`absolute flex flex-col justify-start overflow-hidden rounded-md px-1 text-left text-[11px] leading-[14px] whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#1c1917] ${look(call)} ${chosen === call.id ? "ring-2 ring-[#1c1917]" : ""}`}
+                          // A block is as tall as its call is long and as wide as its share of the day, so the site's least
+                          // size for a button is set aside (in `place`): the list beside the calendar has the full-size rows.
+                          style={place}
+                        >
+                          <span className="block overflow-hidden text-ellipsis">
+                            {/* A finished call she hosted says what it earned, first, so it is what stays when the block is narrow. */}
+                            {call.earned ? (
+                              <>
+                                <strong>{call.earned.text}</strong>
+                                {call.earned.soFar && " so far"} {firstName(call.name)}
+                              </>
+                            ) : (
+                              // When it began, also on the part of a call that began the day before.
+                              <>
+                                {clock(call.startsAt)} {firstName(call.name)}
+                              </>
+                            )}
+                          </span>
+                        </button>
+                      );
+                    })}
                   </div>
                 ))}
-              </>
-            )}
-            <div className="relative" style={{ height }} aria-hidden>
-              {Array.from({ length: hours.to - hours.from }, (_, index) => (
-                <span key={index} className="absolute right-1.5 -translate-y-1/2 text-[11px] text-[#78716c]" style={{ top: index * CALENDAR.hourPixels }}>
-                  {index === 0 ? "" : new Date(Date.UTC(2020, 0, 1, hours.from + index)).toLocaleTimeString(undefined, { hour: "numeric", timeZone: "UTC" })}
-                </span>
-              ))}
-            </div>
-            {days.map((one) => (
-              <div
-                key={one}
-                className="relative border-l border-[#e7e5e4]"
-                style={{ height, ...hourLines }}
-              >
-                {/* Two pixels thick, and kept inside the grid in the last minute drawn. */}
-                {one === today && nowTop !== null && <div aria-hidden data-calendar-now className="pointer-events-none absolute right-0 left-0 z-10 border-t-2 border-[#dc2626]" style={{ top: Math.min(nowTop, height - 2) }} />}
-                {inLanes(pieces.filter((piece) => piece.day === one)).map((segment) => {
-                  const top = ((segment.from - hours.from * 60) / 60) * CALENDAR.hourPixels;
-                  const tall = (Math.max(segment.to - segment.from, CALENDAR.leastMinutes) / 60) * CALENDAR.hourPixels;
-                  const place = { minHeight: 0, minWidth: 0, top, height: tall - 1, left: `calc(${(segment.lane / segment.lanes) * 100}% + 1px)`, width: `calc(${100 / segment.lanes}% - 2px)` };
-                  if (segment.ask) {
-                    const words = segment.ask.count === 1 ? "1 request" : `${segment.ask.count} requests`;
-                    return (
-                      // A time people asked for: a dashed block that leads to the requests, where she answers them.
-                      <Link
-                        key={`ask-${segment.ask.startsAt}-${one}`}
-                        href="/host/requests"
-                        // The day it starts on, also for the part of it that is drawn in the day after.
-                        aria-label={`${dayName(dayOf(new Date(segment.ask.startsAt), zone), true)}, ${new Date(segment.ask.startsAt).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}, ${words} waiting for your answer`}
-                        data-calendar-ask={segment.ask.count}
-                        className="absolute overflow-hidden rounded-md border border-dashed border-[#57534e] bg-white px-1 text-left text-[11px] leading-[12px] whitespace-nowrap text-[#44403c] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#1c1917]"
-                        style={place}
-                      >
-                        <span className="block overflow-hidden text-ellipsis">{words}</span>
-                      </Link>
-                    );
-                  }
-                  if (segment.kept) {
-                    const time = segment.kept;
-                    return (
-                      // A time she is keeping for one person: a dotted block that leads to her calendar page, where she can remove it.
-                      <Link
-                        key={`kept-${time.id}-${one}`}
-                        href="/host/calendar"
-                        aria-label={`${dayName(dayOf(new Date(time.startsAt), zone), true)}, ${new Date(time.startsAt).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}, a time you are keeping for ${time.name}`}
-                        data-calendar-kept={time.id}
-                        className="absolute overflow-hidden rounded-md border border-dotted border-[#9a3412] bg-[#fff7ed] px-1 text-left text-[11px] leading-[12px] whitespace-nowrap text-[#7c2d12] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#1c1917]"
-                        style={place}
-                      >
-                        <span className="block overflow-hidden text-ellipsis">Kept: {firstName(time.name)}</span>
-                      </Link>
-                    );
-                  }
-                  if (segment.own) {
-                    const ask = segment.own;
-                    return (
-                      // A request she sent herself: a dashed block. Tapping it shows how it stands, and the link to it.
-                      <button
-                        key={`own-${ask.id}-${one}`}
-                        type="button"
-                        aria-label={`${dayName(dayOf(new Date(ask.startsAt), zone), true)}, ${new Date(ask.startsAt).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}, you asked ${ask.name} for a call, ${ask.words}`}
-                        aria-pressed={chosen === ask.id}
-                        onClick={() => setChosen(chosen === ask.id ? null : ask.id)}
-                        data-calendar-own={ask.id}
-                        className={`absolute overflow-hidden rounded-md border border-dashed border-[#0f766e] bg-white px-1 text-left text-[11px] leading-[12px] whitespace-nowrap text-[#134e4a] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#1c1917] ${chosen === ask.id ? "ring-2 ring-[#1c1917]" : ""}`}
-                        style={place}
-                      >
-                        <span className="block overflow-hidden text-ellipsis">Asked: {firstName(ask.name)}</span>
-                      </button>
-                    );
-                  }
-                  const call = segment.call!;
-                  return (
-                    <button
-                      key={`${call.id}-${one}`}
-                      type="button"
-                      aria-label={said(call)}
-                      aria-pressed={chosen === call.id}
-                      onClick={() => setChosen(chosen === call.id ? null : call.id)}
-                      data-calendar-call={call.id}
-                      data-calendar-look={lookOf(call)}
-                      className={`absolute overflow-hidden rounded-md px-1 text-left text-[11px] leading-[14px] whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#1c1917] ${look(call)} ${chosen === call.id ? "ring-2 ring-[#1c1917]" : ""}`}
-                      // A block is as tall as its call is long and as wide as its share of the day, so the site's least
-                      // size for a button is set aside (in `place`): the list beside the calendar has the full-size rows.
-                      style={place}
-                    >
-                      <span className="block overflow-hidden text-ellipsis">
-                        {/* A finished call she hosted says what it earned, first, so it is what stays when the block is narrow. */}
-                        {call.earned ? (
-                          <>
-                            <strong>{call.earned.text}</strong>
-                            {call.earned.soFar && " so far"} {firstName(call.name)}
-                          </>
-                        ) : (
-                          <>
-                            {segment.from > 0 || dayOf(new Date(call.startsAt), zone) === one ? clock(call.startsAt) : "…"} {firstName(call.name)}
-                          </>
-                        )}
-                      </span>
-                    </button>
-                  );
-                })}
               </div>
-            ))}
+            </HoursWindow>
           </div>
           <p className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-[#57534e]" data-calendar-key>
             {looks.has("hosting") && <Key look="bg-[#fed7aa]" words="You host" />}
@@ -500,6 +542,37 @@ function NoteShown({ note, dayWords, back }: { note: DayNote; dayWords: string; 
           Remove
         </button>
       </form>
+    </div>
+  );
+}
+
+/**
+ * The hours, in a window of fixed height that scrolls inside itself (plans/75-easier-to-use.md, part 8). Where it opens
+ * is settled once, when it is first drawn: the page reads the server again by itself, and that must never move what she
+ * has scrolled to. When that reading brings something earlier than the first hour drawn (a request for 7 AM, say), hours
+ * are added on top: the window then moves by as much, so the hour she is looking at stays under her eyes. The same when
+ * the earliest thing goes and hours are taken off the top. How far she has scrolled is remembered here (`at`), as last
+ * heard from the window: once hours are taken off, the browser has already pulled the window's own number back to what
+ * still fits, and counting on from that would land an hour or two too high. `from` and `to` are the hours inside, also
+ * written on the window, "9-18", for the check scripts.
+ */
+function HoursWindow({ opensAt, from, to, children }: { opensAt: number; from: number; to: number; children: ReactNode }) {
+  const box = useRef<HTMLDivElement>(null);
+  const [first] = useState(opensAt);
+  const at = useRef(0);
+  useLayoutEffect(() => {
+    if (!box.current) return;
+    box.current.scrollTop = first;
+    at.current = box.current.scrollTop;
+  }, [first]);
+  const drawnFrom = useRef(from);
+  useLayoutEffect(() => {
+    if (box.current && drawnFrom.current !== from) box.current.scrollTop = at.current + (drawnFrom.current - from) * CALENDAR.hourPixels;
+    drawnFrom.current = from;
+  }, [from]);
+  return (
+    <div ref={box} className="scroll-py-1 overflow-y-auto py-1 pr-1 [scrollbar-gutter:stable]" style={{ height: HOURS_IN_SIGHT * CALENDAR.hourPixels }} onScroll={(event) => (at.current = event.currentTarget.scrollTop)} data-calendar-window data-calendar-hours={`${from}-${to}`}>
+      {children}
     </div>
   );
 }
