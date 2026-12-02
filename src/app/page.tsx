@@ -288,7 +288,8 @@ export default async function HomePage(props: PageProps<"/">) {
           <h2 className={sectionTitle}>Your calendar</h2>
           <div className="mt-2">
             {/* Told which call is next only while its card is shown: without the card, that call's row keeps the customer's details (choice F4). */}
-            <CallsCalendar calls={listed} asks={asks} own={ownAsks} notes={datedNotes} kept={keptTimes} serverNow={drawn.toISOString()} day={day} nextId={card?.call.id ?? null} cut={cut} />
+            {/* Her page's address, for the same hosts as "Share your link" above: the button in the box of days that hold nothing (plans/76-empty-week-grid.md, choice E). */}
+            <CallsCalendar calls={listed} asks={asks} own={ownAsks} notes={datedNotes} kept={keptTimes} serverNow={drawn.toISOString()} day={day} nextId={card?.call.id ?? null} cut={cut} shareAddress={ownProfile && ownPageOpen ? hostPageAddress(ownProfile.handle) : null} />
           </div>
         </section>
       )}

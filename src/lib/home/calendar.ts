@@ -22,6 +22,18 @@ export const CALENDAR = {
   most: 500,
 } as const;
 
+/**
+ * The short grid drawn when the days in view hold nothing (plans/76-empty-week-grid.md): daytime hours only, rows two
+ * thirds as tall as usual, and a small box in the middle with these words and one button. A host with a link to share
+ * gets "Share your link" in it; everybody else gets "Find a host".
+ */
+export const EMPTY_GRID = {
+  hours: { from: 9, to: 17 },
+  hourPixels: 40,
+  words: "Nothing booked this week",
+  findHost: "Find a host",
+} as const;
+
 /** A day as the address carries it, "2026-11-23", or null when it is not a real day. */
 export function parseDay(value: unknown): string | null {
   if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;

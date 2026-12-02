@@ -1,8 +1,8 @@
 import { router } from "expo-router";
 import { useRef, useState } from "react";
-import { Pressable, StyleSheet, Text, View, type DimensionValue } from "react-native";
+import { Pressable, Share, StyleSheet, Text, View, type DimensionValue } from "react-native";
 import type { AppAsk, AppCall, AppDatedNoteDone, AppDayNote, AppKeptBlock, AppOwnAsk } from "../../../src/lib/app-door/types";
-import { CALENDAR, dayToMoveTo } from "../../../src/lib/home/calendar";
+import { CALENDAR, EMPTY_GRID, dayToMoveTo } from "../../../src/lib/home/calendar";
 import { dayAfter, dayOf } from "../../../src/lib/home/rules";
 import { ask } from "@/lib/api";
 import { UNREACHABLE, type Answer } from "@/lib/api-rules";
@@ -58,8 +58,10 @@ const clock = (iso: string) => new Date(iso).toLocaleTimeString(undefined, { hou
  * Ben", which leads to her calendar screen, where she can remove it.
  *
  * When the days in view hold nothing of all this (no call, no request either way, no kept time, no
- * note), the hours are not drawn: the arrows, "Today" and one line, "No calls in these days."
- * (plans/75-easier-to-use.md, choice O).
+ * note), a short grid is drawn (plans/76-empty-week-grid.md): the day names, the hours from 9 AM to
+ * 5 PM in lower rows, today's column lightly shaded, and in the middle a small box, "Nothing booked
+ * this week", with one button: "Share your link" for a host who has a link to share (`shareUrl`),
+ * "Find a host", which opens the Search place, for everybody else. No key, and no row under it.
  *
  * `day` is the day the server's answer is for, and the calendar shows those days and no others:
  * the calls it has are the calls around that day. While other days have been asked for and have
@@ -81,6 +83,7 @@ export function Calendar({
   cut,
   most,
   nextId,
+  shareUrl,
   onDay,
   onChanged,
   onShow,
@@ -98,6 +101,8 @@ export function Calendar({
   most: number;
   /** The call whose card is shown above, if one is. */
   nextId: string | null;
+  /** The full address of her own page, for a host who has a link to share; null or nothing for everybody else. */
+  shareUrl: string | null | undefined;
   onDay: (day: string | null) => void;
   /** A note was removed, or could not be: the home screen reads the server again. */
   onChanged: () => void;
@@ -113,9 +118,12 @@ export function Calendar({
   const [removing, setRemoving] = useState(false);
   const [noteSaid, setNoteSaid] = useState<string | null>(null);
   const zone = phoneZone();
-  const { days, today, hours, pieces, notesInView, empty, inView, firstDayOf, ownInView, firstDayOfOwn, ownElsewhere, total } = calendarView({ calls, asks, own, notes, kept, day, serverNow, zone });
+  const { days, today, hours: usualHours, pieces, notesInView, empty, inView, firstDayOf, ownInView, firstDayOfOwn, ownElsewhere, total } = calendarView({ calls, asks, own, notes, kept, day, serverNow, zone });
   const shown = day ?? today;
-  const height = (hours.to - hours.from) * CALENDAR.hourPixels;
+  // Days that hold nothing get the short grid (plans/76-empty-week-grid.md): daytime hours only, in lower rows.
+  const hours = empty ? EMPTY_GRID.hours : usualHours;
+  const hourPixels = empty ? EMPTY_GRID.hourPixels : CALENDAR.hourPixels;
+  const height = (hours.to - hours.from) * hourPixels;
   const chosenCall = inView.find((call) => call.id === chosen) ?? null;
   const chosenOwn = ownInView.find((ask) => ask.id === chosen) ?? null;
   const chosenNote = notesInView.find((note) => note.id === chosen) ?? null;
@@ -192,7 +200,7 @@ export function Calendar({
     <View style={styles.all} onLayout={(event) => (startsAt.current = event.nativeEvent.layout.y)}>
       <View style={styles.top}>
         <Text accessibilityLiveRegion="polite" style={[styles.months, { color: colors.text }]}>
-          {/* With no hours drawn there are no day names either: the heading says which days these are, so a press on an arrow shows. */}
+          {/* Over days that hold nothing the heading names the first and the last day: their list view has no day names, so this is what shows that a press on an arrow did something (plans/76, choice H). */}
           {empty ? datesOf(days) : monthsOf(days)}
         </Text>
         <View style={styles.moves}>
@@ -232,9 +240,7 @@ export function Calendar({
         </Text>
       ) : null}
 
-      {view === "list" ? null : empty ? (
-        <Text style={[styles.small, { color: colors.soft }]}>No calls in these days.</Text>
-      ) : (
+      {view === "list" ? null : (
         <>
           <View style={styles.heads}>
             <View style={styles.gutter} />
@@ -261,16 +267,17 @@ export function Calendar({
             <View style={[styles.gutter, { height }]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
               {Array.from({ length: hours.to - hours.from }, (_, index) =>
                 index === 0 ? null : (
-                  <Text key={index} numberOfLines={1} maxFontSizeMultiplier={GRID_TEXT} style={[styles.hour, { top: index * CALENDAR.hourPixels - 8, color: colors.soft }]}>
+                  <Text key={index} numberOfLines={1} maxFontSizeMultiplier={GRID_TEXT} style={[styles.hour, { top: index * hourPixels - 8, color: colors.soft }]}>
                     {new Date(Date.UTC(2020, 0, 1, hours.from + index)).toLocaleTimeString(undefined, { hour: "numeric", timeZone: "UTC" })}
                   </Text>
                 ),
               )}
             </View>
             {days.map((one) => (
-              <View key={one} style={[styles.column, { height, borderLeftColor: colors.line }]}>
+              // In the short grid today's column is lightly shaded: it says which day is today.
+              <View key={one} style={[styles.column, { height, borderLeftColor: colors.line }, empty && one === today ? { backgroundColor: colors.notice } : null]}>
                 {Array.from({ length: hours.to - hours.from }, (_, index) => (
-                  <View key={index} style={[styles.hourLine, { top: index * CALENDAR.hourPixels, backgroundColor: colors.line }]} />
+                  <View key={index} style={[styles.hourLine, { top: index * hourPixels, backgroundColor: colors.line }]} />
                 ))}
                 {pieces
                   .filter((piece) => piece.day === one)
@@ -358,26 +365,46 @@ export function Calendar({
                   })}
               </View>
             ))}
+            {/* The box in the middle of the short grid, over the hours and beside their names. */}
+            {empty ? (
+              <View style={styles.emptyOver}>
+                <View style={[styles.emptyBox, { backgroundColor: colors.surface, borderColor: colors.edge }]}>
+                  <Text maxFontSizeMultiplier={1.5} style={[styles.small, styles.bold, styles.emptyWords, { color: colors.text }]}>
+                    {EMPTY_GRID.words}
+                  </Text>
+                  {shareUrl ? (
+                    // Her page's full address, into the phone's own share sheet, as the button at the top of the home screen does.
+                    <Button label="Share your link" kind="plain" onPress={() => void Share.share({ message: shareUrl }).catch(() => {})} />
+                  ) : (
+                    <Button label={EMPTY_GRID.findHost} kind="plain" onPress={() => router.push("/search")} />
+                  )}
+                </View>
+              </View>
+            ) : null}
           </View>
-          <View style={styles.keys}>
-            {/* A kind of call is named only when one is in view. */}
-            {inView.some((call) => lookOf(call) === LOOK.hosting) ? <Key fill={LOOK.hosting.fill} words="You host" /> : null}
-            {inView.some((call) => lookOf(call) === LOOK.booked) ? <Key fill={LOOK.booked.fill} words="You booked" /> : null}
-            {inView.some((call) => lookOf(call) === LOOK.finished) ? <Key fill={LOOK.finished.fill} words="Finished" /> : null}
-            {pieces.some((piece) => piece.ask) ? <Key fill={colors.surface} dashed words="Asked for, not answered" /> : null}
-            {pieces.some((piece) => piece.own) ? <Key fill={OWN.fill} dashed line={OWN.line} words="You asked, not booked yet" /> : null}
-            {pieces.some((piece) => piece.kept) ? <Key fill={KEPT.fill} dashed dotted line={KEPT.line} words="Kept for one person" /> : null}
-          </View>
-          <View style={[styles.chosen, { borderTopColor: colors.line }]} onLayout={(event) => rowPlaced(event.nativeEvent.layout.y)}>
-            {chosenCall ? (
-              // The details of the next call are in the card above, once: its row here goes without them. (Only while the card is shown: then `nextId` is set.)
-              <CallRow key={chosenCall.id} call={chosenCall} plain={chosenCall.id === nextId} alone onOpen={open(chosenCall)} />
-            ) : chosenOwn ? (
-              <OwnAskRow ask={chosenOwn} alone />
-            ) : (
-              <Text style={[styles.small, { color: colors.soft }]}>{inView.length > 0 ? "Tap a call to see it." : ownInView.length > 0 ? "Tap your request to see it." : notesInView.length > 0 ? "Tap a note to read it." : "No calls in these days."}</Text>
-            )}
-          </View>
+          {empty ? null : (
+            <>
+              <View style={styles.keys}>
+                {/* A kind of call is named only when one is in view. */}
+                {inView.some((call) => lookOf(call) === LOOK.hosting) ? <Key fill={LOOK.hosting.fill} words="You host" /> : null}
+                {inView.some((call) => lookOf(call) === LOOK.booked) ? <Key fill={LOOK.booked.fill} words="You booked" /> : null}
+                {inView.some((call) => lookOf(call) === LOOK.finished) ? <Key fill={LOOK.finished.fill} words="Finished" /> : null}
+                {pieces.some((piece) => piece.ask) ? <Key fill={colors.surface} dashed words="Asked for, not answered" /> : null}
+                {pieces.some((piece) => piece.own) ? <Key fill={OWN.fill} dashed line={OWN.line} words="You asked, not booked yet" /> : null}
+                {pieces.some((piece) => piece.kept) ? <Key fill={KEPT.fill} dashed dotted line={KEPT.line} words="Kept for one person" /> : null}
+              </View>
+              <View style={[styles.chosen, { borderTopColor: colors.line }]} onLayout={(event) => rowPlaced(event.nativeEvent.layout.y)}>
+                {chosenCall ? (
+                  // The details of the next call are in the card above, once: its row here goes without them. (Only while the card is shown: then `nextId` is set.)
+                  <CallRow key={chosenCall.id} call={chosenCall} plain={chosenCall.id === nextId} alone onOpen={open(chosenCall)} />
+                ) : chosenOwn ? (
+                  <OwnAskRow ask={chosenOwn} alone />
+                ) : (
+                  <Text style={[styles.small, { color: colors.soft }]}>{inView.length > 0 ? "Tap a call to see it." : ownInView.length > 0 ? "Tap your request to see it." : notesInView.length > 0 ? "Tap a note to read it." : "No calls in these days."}</Text>
+                )}
+              </View>
+            </>
+          )}
         </>
       )}
       {view === "list" ? (
@@ -494,6 +521,10 @@ const styles = StyleSheet.create({
   hour: { position: "absolute", right: 6, fontSize: 11 },
   column: { flex: 1, borderLeftWidth: 1 },
   hourLine: { position: "absolute", left: 0, right: 0, height: 1 },
+  // Over the hours of the short grid, beside their names (the gutter's width).
+  emptyOver: { position: "absolute", top: 0, bottom: 0, left: 52, right: 0, alignItems: "center", justifyContent: "center", paddingHorizontal: 8 },
+  emptyBox: { maxWidth: "100%", borderWidth: 1, borderRadius: 10, padding: 12, gap: 8, alignItems: "center" },
+  emptyWords: { textAlign: "center" },
   block: { position: "absolute", borderRadius: 6, paddingHorizontal: 3, overflow: "hidden", justifyContent: "flex-start" },
   ask: { borderWidth: 1, borderStyle: "dashed" },
   kept: { borderWidth: 1, borderStyle: "dotted" },

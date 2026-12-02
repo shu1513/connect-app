@@ -86,7 +86,7 @@ export type CalendarView = {
   pieces: Piece[];
   /** Her dated notes of the days in view. A note's day is a plain day: it is matched as it is, never through a time zone. */
   notesInView: AppDayNote[];
-  /** Nothing of anything the calendar shows is in these days (no call, no request either way, no kept time, no note): then the hours are not drawn (plans/75-easier-to-use.md, choice O). */
+  /** Nothing of anything the calendar shows is in these days (no call, no request either way, no kept time, no note): then the screen draws the short grid (plans/76-empty-week-grid.md). */
   empty: boolean;
   /** The calls with a part in these days, and the first of the days each has a part in (where the list puts it). */
   inView: AppCall[];

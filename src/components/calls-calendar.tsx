@@ -3,8 +3,9 @@
 import Link from "next/link";
 import { Fragment, type ReactNode, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { CallRow, type ListedCall } from "@/components/call-row";
+import { ShareLink } from "@/components/copy-link";
 import { LocalTime } from "@/components/local-time";
-import { type Ask, CALENDAR, type KeptBlock, type OwnAsk, daysInView, dayToMoveTo, dollars, hostedTotal, hoursToDraw, inLanes, minuteOfDay, segmentsOf, weekStartFrom } from "@/lib/home/calendar";
+import { type Ask, CALENDAR, EMPTY_GRID, type KeptBlock, type OwnAsk, daysInView, dayToMoveTo, dollars, hostedTotal, hoursToDraw, inLanes, minuteOfDay, segmentsOf, weekStartFrom } from "@/lib/home/calendar";
 import { dayAfter, dayOf } from "@/lib/home/rules";
 import { removeDatedNoteAction } from "@/app/contacts/actions";
 import type { DayNote } from "@/lib/people/note-rules";
@@ -77,8 +78,11 @@ function intoWindow(block: HTMLElement) {
  * a dotted block, "Kept: Ben", so a slot she is holding never looks free. It leads to her calendar page, where she
  * can remove it.
  *
- * When the days in view hold nothing of all this (no call, no request either way, no kept time, no note), the hours
- * are not drawn: the arrows, "Today" and one line, "No calls in these days." (plans/75-easier-to-use.md, choice O).
+ * When the days in view hold nothing of all this (no call, no request either way, no kept time, no note), a short grid
+ * is drawn (plans/76-empty-week-grid.md): the day names, the hours from 9 AM to 5 PM in lower rows, today's column
+ * lightly shaded, and in the middle a small box, "Nothing booked this week", with one button: "Share your link" for a
+ * host who has a link to share (`shareAddress`), "Find a host" for everybody else. It is all in sight, so it has no
+ * window that scrolls; and no key and no row under it.
  *
  * Seven days in a wide window, three in a narrow one (the calendar's own width follows the window's). The arrows are links: the day is in the
  * page's address, so the back button works and the page's own refresh stays where it is.
@@ -92,7 +96,7 @@ function intoWindow(block: HTMLElement) {
  * exactly the words and numbers for the person looking. Which call is chosen is remembered by its
  * id only, so what is shown about it is always what the server sent last.
  */
-export function CallsCalendar({ calls: given, asks, own, notes, kept, serverNow, day, nextId, cut }: { calls: ListedCall[]; asks: Ask[]; own: OwnAsk[]; notes: DayNote[]; kept: KeptBlock[]; serverNow: string; day: string | null; /** The call whose card is shown above, if one is. */ nextId: string | null; cut: boolean }) {
+export function CallsCalendar({ calls: given, asks, own, notes, kept, serverNow, day, nextId, cut, shareAddress }: { calls: ListedCall[]; asks: Ask[]; own: OwnAsk[]; notes: DayNote[]; kept: KeptBlock[]; serverNow: string; day: string | null; /** The call whose card is shown above, if one is. */ nextId: string | null; cut: boolean; /** The full address of her own page, for a host who has a link to share; null for everybody else. */ shareAddress: string | null }) {
   const zone = useSyncExternalStore(
     never,
     () => Intl.DateTimeFormat().resolvedOptions().timeZone,
@@ -165,8 +169,13 @@ export function CallsCalendar({ calls: given, asks, own, notes, kept, serverNow,
     ...ownSegments.map((segment) => ({ day: segment.day, from: segment.from, to: segment.to, call: null, ask: null, own: segment.call.ask, kept: null })),
     ...keptSegments.map((segment) => ({ day: segment.day, from: segment.from, to: segment.to, call: null, ask: null, own: null, kept: segment.call.kept })),
   ];
-  const hours = hoursToDraw(pieces);
-  const height = (hours.to - hours.from) * CALENDAR.hourPixels;
+  // Her dated notes of the days in view. A note's day is a plain day: it is matched as it is, never through a time zone.
+  const notesInView = notes.filter((note) => days.includes(note.day));
+  // Nothing of anything the calendar shows is in these days: then the short grid is drawn (plans/76-empty-week-grid.md).
+  const empty = pieces.length === 0 && notesInView.length === 0;
+  const hours = empty ? EMPTY_GRID.hours : hoursToDraw(pieces);
+  const hourPixels = empty ? EMPTY_GRID.hourPixels : CALENDAR.hourPixels;
+  const height = (hours.to - hours.from) * hourPixels;
   // Where the window of hours opens: an hour before now while today is in view; in other days at the first call by the
   // clock, or at the earliest thing drawn when there is no call. (The window itself stops at the first and last hour drawn.)
   // A call's start is what counts, not the part after midnight of a call that began the day before: that part begins at
@@ -176,6 +185,8 @@ export function CallsCalendar({ calls: given, asks, own, notes, kept, serverNow,
   const opensAtMinute = days.includes(today) ? minuteOfDay(new Date(serverNow), zone) - 60 : firstDrawn.length > 0 ? Math.min(...firstDrawn.map((piece) => piece.from)) : 0;
   const opensAt = Math.max(0, ((opensAtMinute - hours.from * 60) / 60) * CALENDAR.hourPixels);
   const acrossDays = { gridTemplateColumns: `2.75rem repeat(${columns}, minmax(0, 1fr))` };
+  // The hours stand in the window that scrolls; the short grid of days that hold nothing stands in a plain box.
+  const Hours = empty ? ShortHours : HoursWindow;
   // The first of the days in view that each call has a part in: where the list puts it.
   const firstDayOf = new Map<string, string>();
   for (const segment of [...segments].sort((a, b) => (a.day < b.day ? -1 : a.day > b.day ? 1 : 0))) if (!firstDayOf.has(segment.call.call.id)) firstDayOf.set(segment.call.call.id, segment.day);
@@ -187,11 +198,7 @@ export function CallsCalendar({ calls: given, asks, own, notes, kept, serverNow,
   const ownInView = own.filter((ask) => firstDayOfOwn.has(ask.id));
   const ownElsewhere = own.filter((ask) => !firstDayOfOwn.has(ask.id));
   const chosenOwn = ownInView.find((ask) => ask.id === chosen) ?? null;
-  // Her dated notes of the days in view. A note's day is a plain day: it is matched as it is, never through a time zone.
-  const notesInView = notes.filter((note) => days.includes(note.day));
   const chosenNote = notesInView.find((note) => note.id === chosen) ?? null;
-  // Nothing of anything the calendar shows is in these days: then the hours are not drawn (plans/75, choice O).
-  const empty = pieces.length === 0 && notesInView.length === 0;
   // The key names a kind of call only when one is in view.
   const looks = new Set(inView.map(lookOf));
   // "Remove" comes back to the days that are in view now.
@@ -247,7 +254,7 @@ export function CallsCalendar({ calls: given, asks, own, notes, kept, serverNow,
     <div data-calendar-days={days.join(",")} data-calendar-columns={columns}>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="font-semibold" aria-live="polite" data-calendar-heading>
-          {/* With no hours drawn there are no day names either: the heading says which days these are, so a press on an arrow shows. */}
+          {/* Over days that hold nothing the heading names the first and the last day: their List view has no day names, so this is what shows that a press on an arrow did something (plans/76, choice H). */}
           {empty ? dates : months}
         </p>
         <div className="flex items-center gap-2">
@@ -280,11 +287,7 @@ export function CallsCalendar({ calls: given, asks, own, notes, kept, serverNow,
       </div>
       {cut && <p className="mt-2 text-sm text-[#9a3412]">There are more calls around these days than can be shown at once. The {CALENDAR.most} nearest to them are here.</p>}
 
-      {view === "list" ? null : empty ? (
-        <p className="mt-3 text-sm text-[#57534e]" data-calendar-empty>
-          No calls in these days.
-        </p>
-      ) : (
+      {view === "calendar" && (
         <>
           <div className="mt-3 text-xs" data-calendar-grid>
             {/* The day names, and her notes, stay where they are while the hours scroll under them. Both boxes keep the same
@@ -308,12 +311,12 @@ export function CallsCalendar({ calls: given, asks, own, notes, kept, serverNow,
                 </>
               )}
             </div>
-            {/* Drawn anew for other days (the `key`), so the window opens anew for them. */}
-            <HoursWindow key={days.join(",")} opensAt={opensAt} from={hours.from} to={hours.to}>
-              <div className="grid" style={acrossDays}>
+            {/* Drawn anew for other days (the `key`), so the window opens anew for them. The short grid of days that hold nothing is all in sight and has no window. */}
+            <Hours key={days.join(",")} opensAt={opensAt} from={hours.from} to={hours.to}>
+              <div className="relative grid" style={acrossDays}>
                 <div className="relative" style={{ height }} aria-hidden>
                   {Array.from({ length: hours.to - hours.from }, (_, index) => (
-                    <span key={index} className="absolute right-1.5 -translate-y-1/2 text-[11px] text-[#78716c]" style={{ top: index * CALENDAR.hourPixels }}>
+                    <span key={index} className="absolute right-1.5 -translate-y-1/2 text-[11px] text-[#78716c]" style={{ top: index * hourPixels }}>
                       {index === 0 ? "" : new Date(Date.UTC(2020, 0, 1, hours.from + index)).toLocaleTimeString(undefined, { hour: "numeric", timeZone: "UTC" })}
                     </span>
                   ))}
@@ -322,7 +325,8 @@ export function CallsCalendar({ calls: given, asks, own, notes, kept, serverNow,
                   <div
                     key={one}
                     className="relative border-l border-[#e7e5e4]"
-                    style={{ height, ...hourLines }}
+                    // In the short grid today's column is lightly shaded: it says which day is today.
+                    style={{ height, ...hourLines(hourPixels), ...(empty && one === today ? { backgroundColor: "#fff7ed" } : {}) }}
                     data-calendar-column={one}
                   >
                     {inLanes(pieces.filter((piece) => piece.day === one)).map((segment) => {
@@ -421,32 +425,53 @@ export function CallsCalendar({ calls: given, asks, own, notes, kept, serverNow,
                     })}
                   </div>
                 ))}
+                {/* The box in the middle of the short grid, over the hours and beside their names. (Placed by itself, so it takes no cell of the grid.) */}
+                {empty && (
+                  <div className="absolute inset-y-0 right-0 left-11 flex items-center justify-center px-2">
+                    <div className="max-w-full rounded-lg border border-[#d6d3d1] bg-white px-4 py-3 text-center text-sm shadow-sm" data-calendar-empty>
+                      <p className="font-semibold">{EMPTY_GRID.words}</p>
+                      <p className="mt-2">
+                        {shareAddress ? (
+                          <ShareLink address={shareAddress} />
+                        ) : (
+                          <Link href="/search" className="inline-flex min-h-11 items-center rounded border border-neutral-500 px-3 text-sm">
+                            {EMPTY_GRID.findHost}
+                          </Link>
+                        )}
+                      </p>
+                    </div>
+                  </div>
+                )}
               </div>
-            </HoursWindow>
+            </Hours>
           </div>
-          <p className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-[#57534e]" data-calendar-key>
-            {looks.has("hosting") && <Key look="bg-[#fed7aa]" words="You host" />}
-            {looks.has("booked") && <Key look="bg-[#99f6e4]" words="You booked" />}
-            {looks.has("finished") && <Key look="bg-[#e7e5e4]" words="Finished" />}
-            {askSegments.length > 0 && <Key look="border border-dashed border-[#57534e] bg-white" words="Asked for, not answered" />}
-            {ownSegments.length > 0 && <Key look="border border-dashed border-[#0f766e] bg-white" words="You asked, not booked yet" />}
-            {keptSegments.length > 0 && <Key look="border border-dotted border-[#9a3412] bg-[#fff7ed]" words="Kept for one person" />}
-          </p>
-          <div ref={rowShown} className="mt-3 scroll-mb-4 border-t border-[#e7e5e4]" data-calendar-chosen={chosenCall?.id ?? chosenOwn?.id ?? chosenNote?.id ?? ""}>
-            {chosenNote ? (
-              <NoteShown note={chosenNote} dayWords={dayName(chosenNote.day, true)} back={here} />
-            ) : chosenCall ? (
-              <ul>
-                <CallRow call={chosenCall} timeOnly={false} />
-              </ul>
-            ) : chosenOwn ? (
-              <ul>
-                <OwnAskRow ask={chosenOwn} timeOnly={false} />
-              </ul>
-            ) : (
-              <p className="pt-3 text-sm text-[#57534e]">{inView.length > 0 ? "Choose a call to see it." : ownInView.length > 0 ? "Choose your request to see it." : "No calls in these days."}</p>
-            )}
-          </div>
+          {!empty && (
+            <>
+              <p className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-[#57534e]" data-calendar-key>
+                {looks.has("hosting") && <Key look="bg-[#fed7aa]" words="You host" />}
+                {looks.has("booked") && <Key look="bg-[#99f6e4]" words="You booked" />}
+                {looks.has("finished") && <Key look="bg-[#e7e5e4]" words="Finished" />}
+                {askSegments.length > 0 && <Key look="border border-dashed border-[#57534e] bg-white" words="Asked for, not answered" />}
+                {ownSegments.length > 0 && <Key look="border border-dashed border-[#0f766e] bg-white" words="You asked, not booked yet" />}
+                {keptSegments.length > 0 && <Key look="border border-dotted border-[#9a3412] bg-[#fff7ed]" words="Kept for one person" />}
+              </p>
+              <div ref={rowShown} className="mt-3 scroll-mb-4 border-t border-[#e7e5e4]" data-calendar-chosen={chosenCall?.id ?? chosenOwn?.id ?? chosenNote?.id ?? ""}>
+                {chosenNote ? (
+                  <NoteShown note={chosenNote} dayWords={dayName(chosenNote.day, true)} back={here} />
+                ) : chosenCall ? (
+                  <ul>
+                    <CallRow call={chosenCall} timeOnly={false} />
+                  </ul>
+                ) : chosenOwn ? (
+                  <ul>
+                    <OwnAskRow ask={chosenOwn} timeOnly={false} />
+                  </ul>
+                ) : (
+                  <p className="pt-3 text-sm text-[#57534e]">{inView.length > 0 ? "Choose a call to see it." : ownInView.length > 0 ? "Choose your request to see it." : "No calls in these days."}</p>
+                )}
+              </div>
+            </>
+          )}
         </>
       )}
       {view === "list" && (
@@ -577,8 +602,17 @@ function HoursWindow({ opensAt, from, to, children }: { opensAt: number; from: n
   );
 }
 
-/** A line across the day at every hour. */
-const hourLines = { backgroundImage: "linear-gradient(to bottom, #e7e5e4 1px, transparent 1px)", backgroundSize: `100% ${CALENDAR.hourPixels}px` } as const;
+/** The short grid of days that hold nothing (plans/76-empty-week-grid.md): all in sight, so nothing scrolls. It keeps the same room at its right as the day names, and says its hours as the window does. */
+function ShortHours({ from, to, children }: { opensAt: number; from: number; to: number; children: ReactNode }) {
+  return (
+    <div className="overflow-hidden pr-1 [scrollbar-gutter:stable]" data-calendar-hours={`${from}-${to}`}>
+      {children}
+    </div>
+  );
+}
+
+/** A line across the day at every hour, for hours so many pixels tall. */
+const hourLines = (hourPixels: number) => ({ backgroundImage: "linear-gradient(to bottom, #e7e5e4 1px, transparent 1px)", backgroundSize: `100% ${hourPixels}px` });
 
 function Key({ look, words }: { look: string; words: string }) {
   return (

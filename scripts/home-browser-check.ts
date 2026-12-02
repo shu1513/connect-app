@@ -10,12 +10,15 @@
  *     view is open; without the card, the call's row has them;
  *   - plans/75-easier-to-use.md, part 4: on a computer a day's column is at least 100 pixels wide; a call that is
  *     pressed has its row brought into the window; a week with only a kept time or only a dated note keeps its hours;
- *     someone whose calls are all over sees no hours, only "No calls in these days.", and the arrows still lead to the
- *     week of a call; the key names a kind of call only when one is in view;
+ *     the key names a kind of call only when one is in view;
  *   - plans/75-easier-to-use.md, part 8: the hours stand in a window about eight hours tall that scrolls inside itself,
  *     under the day names, which stay where they are; it opens an hour before now in this week and at the first call in
  *     another; a pressed call outside the window is brought into it; there is no red line; a block's words are at its
  *     top; a call that began the day before says when it began, not "…".
+ *   - plans/76-empty-week-grid.md: days that hold nothing are a short grid (the day names, the hours 9 to 17, about
+ *     320 pixels high, today's column shaded) with a box in the middle, "Nothing booked this week" and one button:
+ *     "Find a host" for someone whose calls are all over, "Share your link" for a host. The List view of such days
+ *     still says "No calls in these days.", and the arrows still lead to the week of a call, with its full grid.
  *
  * It makes one person who is host and customer, and one who only had a call (two real sign-ups; the rest written straight to the database), needs
  * no Stripe, and removes what it made. It needs Google Chrome on this computer (CHROME=/path/to/chrome otherwise).
@@ -421,32 +424,74 @@ async function main() {
     check("the part after midnight does not count as the first call: the window opens at the 1:00 PM call, not at 12:00 AM", (await hoursWindow()).from === 0 && dayCall.under >= 0 && dayCall.under <= 8 && dayCall.inside, `at ${(await hoursWindow()).at}, the call ${dayCall.under} pixels under the edge`);
 
     // ----------------------------------------------------------------------
-    console.log("\n9. Someone whose calls are all over: no hours, one line, and the arrows still lead to the call (plans/75, choice O)");
+    console.log("\n9. Days that hold nothing: a short grid with a box in the middle (plans/76-empty-week-grid.md)");
+    const calendarWords = async () => plain(await htmlOf("[data-calendar]"));
+    const daysShown = () => inPage<string>(`document.querySelector("[data-calendar-days]").getAttribute("data-calendar-days")`);
+    /** The hours the grid says it draws, "9-17": on the window that scrolls, or on the short grid's own box, which has no window. */
+    const gridHours = async () => (await inPage<string>(`document.querySelector("[data-calendar-hours]")?.getAttribute("data-calendar-hours") ?? ""`)).split("-").map(Number);
+    /** The days whose column is shaded. */
+    const shaded = () => inPage<string>(`[...document.querySelectorAll("[data-calendar-column]")].filter((one) => getComputedStyle(one).backgroundColor === "rgb(255, 247, 237)").map((one) => one.getAttribute("data-calendar-column")).join(",")`);
+    const heightOf = (selector: string) => inPage<number>(`Math.round(document.querySelector(${JSON.stringify(selector)}).getBoundingClientRect().height)`);
+    /** The short grid: so many day names, the hours 9 to 17 in 320 pixels and all in sight (no window that scrolls), no key, no row under it, no block, and one box. The old line is nowhere. */
+    const shortGrid = async (days: number) =>
+      (await count("[data-calendar-grid]")) === 1 &&
+      (await count("[data-calendar-day]")) === days &&
+      (await count("[data-calendar-column]")) === days &&
+      (await gridHours()).join("-") === "9-17" &&
+      (await heightOf("[data-calendar-column]")) === 320 &&
+      (await heightOf("[data-calendar-grid]")) < 360 &&
+      (await count("[data-calendar-window]")) === 0 &&
+      (await count("[data-calendar-key]")) === 0 &&
+      (await count("[data-calendar-chosen]")) === 0 &&
+      (await count("[data-calendar-call], [data-calendar-ask], [data-calendar-own], [data-calendar-kept], [data-calendar-note]")) === 0 &&
+      (await count("[data-calendar-empty]")) === 1 &&
+      !(await calendarWords()).includes("No calls in these days.");
+    /** What a look at the grid found, for the line of a check that fails. */
+    const seen = async () => `${await daysShown()} / hours ${(await gridHours()).join("-")} / shaded: ${(await shaded()) || "none"} / ${(await calendarWords()).slice(0, 160)}`;
+
+    // Maria, a host with a link to share, in a week far ahead that holds nothing. (Still her cookies.)
+    await open(1280, `/?day=${dayOf(new Date(Date.now() + 100 * DAY), ZONE)}`);
+    const hostBox = await textOf("[data-calendar-empty]");
+    check('a host, in a week far ahead that holds nothing: the short grid with no shaded column, and the box says "Nothing booked this week" with "Share your link" and no "Find a host"', (await shortGrid(7)) && (await shaded()) === "" && hostBox === "Nothing booked this week Share your link" && (await count("[data-calendar-empty] [data-share-link]")) === 1 && (await count("[data-calendar-empty] a")) === 0, await seen());
+    // A stand-in clipboard, and no share menu, as in scripts/share-link-check.ts: what the press hands over is written down.
+    await inPage(`(() => { window.__copied = []; Object.defineProperty(navigator, "share", { configurable: true, value: undefined }); Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: (text) => { window.__copied.push(text); return Promise.resolve(); } } }); return true; })()`);
+    // First the button at the top of the page, whose exact address scripts/share-link-check.ts proves; then the one in the box, which must copy the very same.
+    await inPage(`[...document.querySelectorAll("[data-share-link]")].find((one) => !one.closest("[data-calendar-empty]")).click()`);
+    await until(async () => (await inPage<number>("window.__copied.length")) === 1);
+    await tap("[data-calendar-empty] [data-share-link]");
+    await until(async () => (await textOf("[data-calendar-empty]")).includes("Link copied."));
+    const copied = JSON.parse(await inPage<string>("JSON.stringify(window.__copied)")) as string[];
+    check('a press on it copies her page\'s full address, the very one the button at the top of the page copies, and the box says "Link copied. Paste it in your bio."', copied.length === 2 && copied[1] === copied[0] && new RegExp(`^https?://[^/]+/h/hb${RUN}maria$`).test(copied[1]) && (await textOf("[data-calendar-empty]")) === "Nothing booked this week Share your link Link copied. Paste it in your bio.", `${JSON.stringify(copied)} / ${await textOf("[data-calendar-empty]")}`);
+
+    // Cory, a customer whose one call is over.
     const cory = await signUp("Cory");
     const pastStart = at(-10 * 24 * 60);
     const [past] = await db.insert(schema.calls).values({ hostId: carla, customerId: cory.id, startsAt: pastStart, endsAt: new Date(pastStart.getTime() + 30 * MINUTE), roomName: `homebrowser-${randomUUID()}` }).returning();
     callIds.push(past.id);
     await db.insert(schema.bookings).values({ hostId: carla, customerId: cory.id, startsAt: past.startsAt, endsAt: past.endsAt, lengthMinutes: 30, breakMinutes: 5, pricePer15Cents: 0, totalCents: 0, freeCancelMinutes: 0, stage: "accepted", requestKey: randomUUID(), requestedAt: pastStart, decidedAt: pastStart, callId: past.id });
     for (const [name, value] of cory.jar) await chromeDo("Network.setCookie", { name, value, url: BASE });
-    const calendarWords = async () => plain(await htmlOf("[data-calendar]"));
-    const emptyWeek = async () => (await count("[data-calendar-grid]")) === 0 && (await count("[data-calendar-key]")) === 0 && (await textOf("[data-calendar-empty]")) === "No calls in these days." && (await calendarWords()).split("No calls in these days.").length === 2;
-    await open(1280);
-    check('this week: no hours and no key, the one line "No calls in these days.", and "You host" nowhere on the page', (await emptyWeek()) && !(await said("You host")) && !(await said("You booked")), (await calendarWords()).slice(0, 160));
-    const daysShown = () => inPage<string>(`document.querySelector("[data-calendar-days]").getAttribute("data-calendar-days")`);
+    /** The box of someone with no link to share: the words, and "Find a host", which leads to the search page. */
+    const findHostBox = async () => (await textOf("[data-calendar-empty]")) === "Nothing booked this week Find a host" && (await inPage<string>(`document.querySelector("[data-calendar-empty] a")?.getAttribute("href") ?? ""`)) === "/search" && (await count("[data-share-link]")) === 0;
     /** The heading of days that hold nothing: their first and last day, as a browser in American English writes them. */
     const datesHeading = (days: string) => {
       const [first, last] = [days.split(",")[0], days.split(",").at(-1)!].map((day) => new Date(`${day}T12:00:00Z`));
       return `${first.toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" })} – ${last.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" })}`;
     };
+    await open(1280);
+    const today = dayOf(new Date(), ZONE);
+    check('this week: the short grid with seven day names and the hours 9 to 17, about 320 pixels high and all in sight; no key and no block; "No calls in these days." is nowhere', await shortGrid(7), await seen());
+    check("today's column is shaded, and no other", (await shaded()) === today, `${(await shaded()) || "none"}, today is ${today}`);
+    check('the box says "Nothing booked this week", and its "Find a host" leads to /search; "You host" and "You booked" are nowhere on the page', (await findHostBox()) && !(await said("You host")) && !(await said("You booked")), await textOf("[data-calendar-empty]"));
     const thisWeek = await textOf("[data-calendar-heading]");
+    check("the heading names the first and the last day, as before", thisWeek === datesHeading(await daysShown()), thisWeek);
+    check('the arrows, "Today", "Calendar" and "List" are still there', (await count('[data-calendar] a[aria-label="The week before"]')) === 1 && (await count('[data-calendar] a[aria-label="The week after"]')) === 1 && (await calendarWords()).includes("Today") && (await calendarWords()).includes("Calendar List"));
     await tap('[data-calendar] a[aria-label="The week after"]');
     await until(async () => (await textOf("[data-calendar-heading]")) !== thisWeek);
     const nextWeek = await textOf("[data-calendar-heading]");
-    check("with no hours the heading names the first and the last day, and the next week, empty too, names other days", thisWeek !== nextWeek && nextWeek === datesHeading(await daysShown()) && (await emptyWeek()), `${thisWeek} / ${nextWeek}`);
+    check("the next week, empty too: the same short grid and box, no shaded column, and other days in the heading", thisWeek !== nextWeek && nextWeek === datesHeading(await daysShown()) && (await shortGrid(7)) && (await shaded()) === "" && (await findHostBox()), `${thisWeek} / ${nextWeek} / ${await seen()}`);
     await open(1280);
-    check('the arrows, "Today", "Calendar" and "List" are still there', (await count('[data-calendar] a[aria-label="The week before"]')) === 1 && (await count('[data-calendar] a[aria-label="The week after"]')) === 1 && (await calendarWords()).includes("Today") && (await calendarWords()).includes("Calendar List"));
     await tapView("List");
-    check("the List view says the same one line", (await calendarWords()).split("No calls in these days.").length === 2 && (await count("[data-calendar-empty]")) === 0);
+    check('the List view still says the one line "No calls in these days.", with no grid and no box', (await calendarWords()).split("No calls in these days.").length === 2 && (await count("[data-calendar-empty]")) === 0 && (await count("[data-calendar-grid]")) === 0 && !(await calendarWords()).includes("Nothing booked this week"), (await calendarWords()).slice(0, 160));
     await tapView("Calendar");
     // The call was ten days ago: one or two weeks back, by the weekday today is.
     const pastBlock = `[data-calendar-call="${past.id}"]`;
@@ -455,9 +500,11 @@ async function main() {
       await tap('[data-calendar] a[aria-label="The week before"]');
       await until(async () => (await daysShown()) !== was);
     }
-    check('the arrow "The week before" leads to the week of his call: the hours are back, with the call, and the key names only "Finished"', (await count("[data-calendar-grid]")) === 1 && (await count("[data-calendar-empty]")) === 0 && (await count(pastBlock)) >= 1 && (await textOf("[data-calendar-key]")) === "Finished" && /^[A-Z][a-z]+ \d{4}( – [A-Z][a-z]+ \d{4})?$/.test(await textOf("[data-calendar-heading]")), `${await daysShown()} / ${await textOf("[data-calendar-key]")} / ${await textOf("[data-calendar-heading]")}`);
+    const [fullFrom, fullTo] = await gridHours();
+    check('the arrow "The week before" leads to the week of his call: the full grid (the hours 9 to 18 or more, in their window) with the call and no box, and the key names only "Finished"', (await count("[data-calendar-grid]")) === 1 && (await count("[data-calendar-window]")) === 1 && fullFrom <= 9 && fullTo >= 18 && (await heightOf("[data-calendar-column]")) === (fullTo - fullFrom) * 60 && (await count("[data-calendar-empty]")) === 0 && (await shaded()) === "" && (await count(pastBlock)) >= 1 && (await textOf("[data-calendar-key]")) === "Finished" && /^[A-Z][a-z]+ \d{4}( – [A-Z][a-z]+ \d{4})?$/.test(await textOf("[data-calendar-heading]")), `${await daysShown()} / hours ${fullFrom}-${fullTo} / ${await textOf("[data-calendar-key]")} / ${await textOf("[data-calendar-heading]")}`);
     await open(390);
-    check("phone-sized: three days, no hours, the one line, and nothing is wider than the screen", (await inPage<string>("document.querySelector('[data-calendar-columns]').getAttribute('data-calendar-columns')")) === "3" && (await emptyWeek()) && (await inPage<boolean>("document.documentElement.scrollWidth <= window.innerWidth + 1")));
+    const fits = await inPage<boolean>(`(() => { const [grid, box] = ["[data-calendar-grid]", "[data-calendar-empty]"].map((one) => document.querySelector(one).getBoundingClientRect()); return grid.left >= 0 && grid.right <= window.innerWidth && box.left >= grid.left && box.right <= grid.right && document.documentElement.scrollWidth <= window.innerWidth + 1; })()`);
+    check('phone-sized: three days, the same short grid and the same words "Nothing booked this week", and neither the grid nor the box is wider than the screen', (await inPage<string>("document.querySelector('[data-calendar-columns]').getAttribute('data-calendar-columns')")) === "3" && (await shortGrid(3)) && (await shaded()) === today && (await findHostBox()) && fits, await seen());
     socket.close();
   } finally {
     chrome.kill();
