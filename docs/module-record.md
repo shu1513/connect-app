@@ -10530,13 +10530,29 @@ none of them looked for "Results" or "Charged $0.00".
 
 All of it ran on the private database `influencer_app_p75`, with the website on port 3330.
 Passed: `phone-size-check`, `home-check`, `journey-check`, `accounts-check`, `app-calls-check`,
-`app-account-check`, `app-delete-check`. `app-home-check`: 151 passed and 2 failed, both about
-suggested hosts ("a host with an open time is among them", and her heading): approved hosts
-left in that database by earlier check runs filled the six places, so the script's own host was
-not among them. This part does not touch suggestions. The four phone-app checks ask for a
-database whose name ends in "_check"; they were run from throwaway copies that also accepted
-this one database, and `journey-check` and `accounts-check` from copies with the port swapped.
-Every copy was deleted.
+`app-account-check`, `app-delete-check`. `app-home-check` on that database: 151 passed and 2
+failed, both about suggested hosts ("a host with an open time is among them", and her
+heading). Five old hosts of that database (`hana_host` and four left by a check run of 19
+November, all approved, visible and with weekly hours) held the six places, so the script's
+own host was not among them. On a fresh database it passes: see Astra's point 4 below. The four
+phone-app checks ask for a database whose name ends in "_check"; on `influencer_app_p75` they
+were run from throwaway copies that also accepted this one database, and `journey-check` and
+`accounts-check` from copies with the port swapped. Every copy was deleted.
+
+**Astra round 1: taken 2, not taken 2.** *1. On a phone the table's heading row is hidden from
+screen readers too.* Not taken: once a row is drawn as a box, browsers no longer treat it as a
+table, so hidden headings would be read once as loose words, not with each cell; each card
+says its own words ("you were the customer", "Your rating:"). *2. `payment-line.ts` and its
+test still import a type from outside `src/lib/home`.* Not taken: the apps read only
+`calendar.ts`, `month.ts` and `rules.ts` of that folder; `gather.ts` and `list-calls.ts` beside
+it import the database itself. This part made the file import less from outside, not more.
+*3. The check of the sentence "To close your account…" compared it without its spaces, and
+would have passed a plain address.* Taken: `app-delete-check` now reads the paragraph word for
+word and asks for the address as an email link. *4. `app-home-check` had not passed.* Taken:
+the unchanged script was run on a fresh database, `influencer_app_p75_check`, with a second
+app on port 3331: all 160 checks passed. `app-delete-check` passed there too (210). The
+database was dropped afterwards. (Next runs one dev server per folder, so the second app ran
+from a copy of the code in a scratch folder, which was deleted.)
 
 **What cannot be tested automatically.** Whether "Menu" is found by someone new, and how the
 cards read on a real phone: the founder's eyes. In the apps only one word changed ("Details" on

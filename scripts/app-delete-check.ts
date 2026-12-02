@@ -205,6 +205,15 @@ const words = (html: string) =>
     .replace(/&#x27;/g, "'")
     .replace(/&amp;/g, "&")
     .replace(/\s+/g, " ");
+/**
+ * The paragraphs of a page in which an address is a link that opens the email app, each as a person reads it: the
+ * link's words in their place, every space as it is (plans/75-easier-to-use.md, choice M).
+ */
+const linesWithEmailLink = (html: string, address: string) =>
+  [...html.matchAll(/<p[^>]*>((?:(?!<\/p>)[\s\S])*)<\/p>/g)]
+    .map((found) => found[1])
+    .filter((inner) => inner.includes(`href="mailto:${address}"`))
+    .map((inner) => inner.replace(/<!--[\s\S]*?-->/g, "").replace(/<[^>]+>/g, ""));
 /** A sentence in parts, written out; a moment as its ISO time in brackets. */
 const flat = (parts: AppPart[] | undefined) => (parts ?? []).map((part) => (typeof part === "string" ? part : "bold" in part ? part.bold : `[${part.time}]`)).join("");
 /** The sentence a website press carries back (it travels, signed, in the address the person is sent to). */
@@ -440,9 +449,9 @@ async function main() {
       check("off: the app is told so, and both addresses refuse as switched off; nothing is deleted", start.switches.accountDeletion === false && start.deleteAccountLabel === null && refusal(reading) === "switched_off" && refusal(pressed) === "switched_off" && (await isOpen(ben)), `${refusal(reading)} / ${refusal(pressed)}`);
       check("and both say so in the deletion's own sentence, that nothing was deleted (plans/61)", [reading, pressed].every((reply) => (reply.json as Refusal | null)?.error?.message === W.off) && /Nothing was deleted/.test(W.off));
       const page = await sitePage(ben.web);
-      // (The support address in that sentence is a link (plans/75, choice M): the sentence is compared without its spaces.)
-      const account = words((await asBrowser("/account", { jar: ben.web })).text);
-      check("off: the website's page is not there, and the account page still says to contact support", page.status === 404 && account.replace(/ /g, "").includes(ACCOUNT_WORDS.close(SUPPORT_EMAIL).replace(/ /g, "")) && !account.includes(W.link), `${page.status}`);
+      const account = (await asBrowser("/account", { jar: ben.web })).text;
+      const closeLines = linesWithEmailLink(account, SUPPORT_EMAIL);
+      check("off: the website's page is not there, and the account page still says to contact support, word for word, with the address as a link that opens the email app", page.status === 404 && closeLines.includes(ACCOUNT_WORDS.close(SUPPORT_EMAIL)) && !words(account).includes(W.link), `${page.status}: ${closeLines.join(" | ")}`);
     }
 
     // ----------------------------------------------------------------------
@@ -451,7 +460,7 @@ async function main() {
     {
       const start = await startOf(ben);
       const account = (await asBrowser("/account", { jar: ben.web })).text;
-      check("on: the app is told so, with the button's name, and the website's account page ends with the link", start.switches.accountDeletion === true && start.deleteAccountLabel === W.link && account.includes('href="/account/delete"') && words(account).includes(W.link) && !words(account).replace(/ /g, "").includes(ACCOUNT_WORDS.close(SUPPORT_EMAIL).replace(/ /g, "")));
+      check("on: the app is told so, with the button's name, and the website's account page ends with the link", start.switches.accountDeletion === true && start.deleteAccountLabel === W.link && account.includes('href="/account/delete"') && words(account).includes(W.link) && !linesWithEmailLink(account, SUPPORT_EMAIL).includes(ACCOUNT_WORDS.close(SUPPORT_EMAIL)) && !words(account).includes(ACCOUNT_WORDS.close(SUPPORT_EMAIL).split(SUPPORT_EMAIL)[0].trim()));
       check("nobody signed in is refused at both addresses, and a browser is not the app", refusal(await get(null)) === "not_signed_in" && refusal(await press(null, { understood: true, password: "x" })) === "not_signed_in" && refusal(await asBrowser(DEL, { jar: ben.web })) === "not_the_app");
       const signedOut = await sitePage();
       const said = words(signedOut.text);
