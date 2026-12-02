@@ -230,7 +230,7 @@ async function main() {
     // "Share your link" (plans/70-open-times-calendar.md, part 3): the site's public address, which need not be the one this script was started with (choice N2).
     // It is read from `.env.local`, as the server reads it: a server started with another PUBLIC_APP_URL fails this line though its answer is right.
     const site = (process.env.PUBLIC_APP_URL || process.env.BETTER_AUTH_URL || "http://localhost:3000").replace(/\/$/, "");
-    check("approved: with her page's full address to share, the one the website's \"Copy your link\" gives", approved.profile?.shareUrl === `${site}/h/${handle.toLowerCase()}`, String(approved.profile?.shareUrl));
+    check("approved: with her page's full address to share, the one the website's \"Share your link\" gives", approved.profile?.shareUrl === `${site}/h/${handle.toLowerCase()}`, String(approved.profile?.shareUrl));
     await db.update(schema.hostProfiles).set({ hidden: true }).where(eq(schema.hostProfiles.userId, hana.id));
     const whileHidden = (await read(hana)).profile;
     check("while her page is hidden there is no page named and no address to share", whileHidden?.page === null && whileHidden.shareUrl === null, `${whileHidden?.page} ${whileHidden?.shareUrl}`);

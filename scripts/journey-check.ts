@@ -232,11 +232,11 @@ async function main() {
       await calendar.saveCalendarChoices(host.id, { timeZone: "America/New_York", lengths: [15, 30], noticeHours: 24, horizonWeeks: 2, breakMinutes: 5 });
       for (const weekday of [1, 2, 3, 4, 5, 6, 7]) await calendar.addWeeklyHours(host.id, { weekday, from: "00:00", to: "00:00" });
       const ready = await page("/host", host.jar);
-      // The address in full, as "Copy your link" copies it (plans/70, choice N2: the public address first), and it leads to her page.
+      // The address in full, as "Share your link" hands it on (plans/70, choice N2: the public address first; plans/74-share-your-link.md), and it leads to her page.
       const site = (process.env.PUBLIC_APP_URL || process.env.BETTER_AUTH_URL || "http://localhost:3000").replace(/\/$/, "");
       check(
-        "with hours set, the list is gone and the page gives the public address in full, as a link to that very address, with the button to copy it",
-        !ready.words.includes("Getting started") && ready.words.includes(`Your page is public: ${site}/h/${handle} Copy your link`) && linksOf(ready.text).includes(`${site}/h/${handle}`),
+        "with hours set, the list is gone and the page gives the public address in full, as a link to that very address, with the button to share it and the tip about bios under it",
+        !ready.words.includes("Getting started") && ready.words.includes(`Your page is public: ${site}/h/${handle} Share your link`) && ready.words.includes("For your Instagram, TikTok or Linktree bio, copy your link and paste it there.") && linksOf(ready.text).includes(`${site}/h/${handle}`),
       );
     }
 

@@ -62,7 +62,7 @@ export async function homeFor(person: { id: string; name: string; paused: boolea
   return {
     serverNow: home.drawn.toISOString(),
     firstName: person.name.trim().split(/\s+/)[0] ?? "",
-    // The full address is the one the website's "Copy your link" gives (choice N2). The lines about visits to her page
+    // The full address is the one the website's "Share your link" gives (choice N2). The lines about visits to her page
     // are the website's own, for the same hosts (plans/72-page-visits.md, part 2): nothing while the founder's switch for
     // counting is off, and no members named while memberships are off for the apps, as with "Your member time".
     hosting: home.hosts

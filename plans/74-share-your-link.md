@@ -1,8 +1,8 @@
 # Plan 74: "Share your link" on the website
 
 **Status:** A plan only. Nothing is built. Written 1 December 2026 by the builder, from the code
-as it is on `main` after pull request 196 and from what the founder decided that day. Astra has
-not checked this plan yet. It changes one button on two pages of the website. Nothing changes in
+as it is on `main` after pull request 196 and from what the founder decided that day. Astra
+checked it the same day (what was taken is at the end). It changes one button on two pages of the website. Nothing changes in
 the database, in the phone apps, or in who gets the button. It needs nothing new from the
 framework: it is one button that runs in the browser, as today.
 
@@ -11,13 +11,15 @@ framework: it is one button that runs in the browser, as today.
 Today the website says "Copy your link" and the phone apps say "Share your link". After this
 plan both say "Share your link".
 
-**Maya on her phone** (Safari on an iPhone, Chrome on Android) taps the button. Her phone's own
-share menu opens with her full address, `https://…/h/maya`. The menu has "Copy", Messages,
-WhatsApp and the rest. If she closes the menu without choosing, nothing happens and nothing is
-said.
+What the button does depends on one thing: whether Maya's browser offers a share menu.
 
-**Maya on her computer** (Firefox, or Chrome on a Mac) clicks the button. Such a browser has no
-share menu, so the link is copied, and beside the button it says "Link copied. Paste it in your
+**Where it offers one** (Safari on an iPhone and Chrome on an Android phone do, and so do some
+browsers on a computer), a press opens that menu with her full address, `https://…/h/maya`. On
+a phone the menu has "Copy", Messages, WhatsApp and the rest. If she closes the menu without
+choosing, nothing happens and nothing is said.
+
+**Where it offers none** (many browsers on a computer, and some browsers built into other
+apps), a press copies the link, and beside the button it says "Link copied. Paste it in your
 bio." for four seconds.
 
 **If copying is blocked,** the full link is written out beside the button to select by hand, as
@@ -43,15 +45,21 @@ For your Instagram, TikTok or Linktree bio, copy your link and paste it there.
 ## The builder's choices (the founder can change any of them)
 
 - A. **The button asks the browser, it does not guess "phone or computer".** If the browser
-  offers a share menu, the button opens it. That is every phone browser. It is also Safari on a
-  Mac and Chrome or Edge on Windows: there Maya gets the computer's own share window, which has
-  "Copy" too. Firefox and Chrome on a Mac copy. Guessing the device from the browser's name
+  offers a share menu, the button opens it; if not, it copies. Which browsers offer one changes
+  with their versions, so the plan names no list. On a computer whose browser offers one, Maya
+  gets the computer's own share window in place of a copy. A browser built into another app on
+  an Android phone may offer none, and then copies. Guessing the device from the browser's name
   would be more code and wrong now and then.
 - B. **Only the address is shared,** with no sentence in front of it, as in the apps. Whatever
   Maya pastes or sends is a clean link.
-- C. **When sharing fails for any reason other than Maya closing the menu, the link is copied.**
-  Some browsers allow copying only right after a press and may refuse it this late. Then the
-  link is written out, as in decision 4. She is never left with a button that did nothing.
+- C. **What counts as "Maya closed the menu".** The browser reports it with one word,
+  "AbortError". It uses the same word when the device has nowhere to share to, and the page
+  cannot tell the two apart. So on that word the button stays quiet: nothing is copied, nothing
+  is said. On every other failure of sharing the link is copied. Some browsers allow copying
+  only right after a press and may refuse it this late; then the link is written out, as in
+  decision 4. In the rare case of "nowhere to share" the button does nothing; her address is
+  still on the settings page, written out in full. A second press while the share menu is
+  still open is left alone.
 - D. **The button keeps its words.** Today it turns into "Copied" for two seconds. Now the
   sentence "Link copied. Paste it in your bio." appears beside it for four seconds; a sentence
   needs longer to read than one word. A screen reader says it.
@@ -102,28 +110,36 @@ address alone.
 copying:
 
 - a share menu is there and takes the link: shared, with exactly the address, and nothing copied;
-- Maya closes the share menu: closed, nothing copied;
-- sharing fails another way: the link is copied;
+- the share menu ends with "AbortError": closed, nothing copied;
+- sharing fails with any other error: the link is copied;
 - no share menu: the link is copied;
-- copying is refused, with and without a share menu before it: could not copy.
+- copying is refused, with and without a share menu before it: could not copy;
+- no clipboard at all (a page not loaded safely): could not copy.
+
+The same file reads the two pages' code: both use the new button with the tip, and the Google
+note keeps its copy-only button, which never reaches for the share menu.
 
 **A check script, `scripts/share-link-check.ts`,** in the style of
-`scripts/home-browser-check.ts`: a hidden Chrome, a host it makes and removes again, against a
-scratch database of the builder's own. Chrome on a Mac has no share menu, so the script puts a
-stand-in for one into the page where a check needs it. On the home page and on the settings
-page:
+`scripts/home-browser-check.ts`: a hidden Chrome, and a host it makes and removes again. It
+does not count on what the Chrome on this computer offers. Before each press it puts stand-ins
+into the page: a share menu (or, for the copy checks, none at all: sharing is switched off in
+the page) and a clipboard. Both write down what they were handed, and no real menu opens. On
+the home page and on the settings page:
 
 - the button says "Share your link", the tip line is under it, and "Copy your link" is gone;
 - without a share menu: a press copies the full public address, and "Link copied. Paste it in
   your bio." appears and goes away again;
 - with a share menu: a press hands it the full address and nothing else; nothing is copied and
   nothing is said;
-- the share menu closed by the host: nothing copied, nothing said;
-- sharing fails: copied, and it says so;
-- copying refused: the full address is written out beside the button;
+- the share menu ends with "AbortError": nothing copied, nothing said;
+- sharing fails another way: copied, and it says so;
+- copying refused, with and without a failed share before it: the full address is written out
+  beside the button;
+- phone-sized: neither the button nor the tip runs off the screen;
 - a host whose page is hidden has no button and no tip;
-- the Google note's "Copy link", where the running app shows the note: a press copies the
-  page's address and does not open the share menu, although one is there.
+- the Google note's "Copy link", where the running app shows the note (it needs Google's keys;
+  made-up values are enough): a press copies the page's address and does not open the share
+  menu, although one is there.
 
 **The scripts already there** are run as well: `journey-check`, `visits-check`,
 `dated-notes-check`, `google-in-app-check`.
@@ -137,10 +153,11 @@ share menu into the pull request.
 - A real iPhone: its share menu, and "Copy" from it pasted into a real Instagram and TikTok bio.
 - The button inside Instagram's and TikTok's built-in browsers, where a host may open Connect
   too: whether the share menu opens there, and if not, whether copying is allowed.
-- Safari on a Mac and Chrome or Edge on Windows, where the computer's own share window opens
-  (choice A): what that window looks like and that it offers "Copy".
+- A computer whose browser offers a share menu (choice A): what the computer's share window
+  looks like and that it offers "Copy".
 - Whether a browser still allows copying after a share that failed (choice C). If it does not,
   the link is written out; the script proves that path with a stand-in only.
+- A device with nowhere to share to (choice C): how often that happens at all.
 
 ## For the lawyer
 
@@ -161,8 +178,25 @@ where. No agreement or policy text changes, so `docs/for-the-lawyer.md` gets no 
 
 None that stop the build. Three to look at:
 
-1. Choice A: on Safari on a Mac and on Windows the button opens the computer's share window
-   instead of copying at once. The other way is to copy on every computer and share only on
-   phones, at the price of guessing the device.
+1. Choice A: on a computer whose browser offers a share menu, the button opens the computer's
+   share window instead of copying at once. The other way is to copy on every computer and
+   share only on phones, at the price of guessing the device.
 2. Choices E and F: the tip's words, and that it is always shown in both places.
 3. The first point under "Not built now": the same tip line in the apps.
+
+## Astra's check of the plan (1 December 2026)
+
+Two points, both true and both taken.
+
+- *1. The browser examples and the test setup were wrong.* The plan said Chrome on a Mac has no
+  share menu; Astra's source says it has one, and that a browser built into an Android app can
+  lack it. The builder could not open that source from this computer, so the plan no longer
+  names a list: everything is said by what the browser offers (the top of the plan, choice A).
+  The button's check stays as planned: it asks the browser. The check script no longer counts
+  on what this computer's Chrome offers: for the copy checks it switches sharing off in the
+  page.
+- *2. "Closed by the host" was not as clear as the plan made it.* True: the browser says
+  "AbortError" both when Maya closes the menu and when there is nowhere to share, and the page
+  cannot tell which. Taken as Astra said: quiet on "AbortError", copy on every other error
+  (choice C), and both are tests of the rule and checks of the script. Not built, because
+  nobody asked for it: any guess at which of the two cases it was.
