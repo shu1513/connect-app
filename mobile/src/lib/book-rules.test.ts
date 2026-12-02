@@ -1,4 +1,4 @@
-import { chosenTime, isBooking, isBookSummary, isCardStep, isDatedNoteDone, isId, isIdentity, isNoteSaved, isRequests, isStripeCheckPage, plainWords, requestScreen, sameId, tickedFor } from "./book-rules";
+import { chosenTime, foldedPoints, isBooking, isBookSummary, isCardStep, isDatedNoteDone, isId, isIdentity, isNoteSaved, isRequests, isStripeCheckPage, plainWords, requestScreen, sameId, tickedFor } from "./book-rules";
 
 const ID = "157202f9-5fd5-49e8-a4b7-e80af19ab4e8";
 const summary = {
@@ -14,6 +14,7 @@ const summary = {
   pointsTitle: "Request this time, subject to Maya's approval",
   seller: null,
   points: [[{ bold: "This is a request, not a reservation." }, " Others may ask too."], ["You will have an answer by ", { time: "2026-11-21T14:18:00.913Z" }, "."]],
+  inView: [0],
   note: { label: "What would you like to talk about?", max: 300 },
   cardTerms: "I allow Connect to save my card…",
   cardTermsVersion: "2026-11-b",
@@ -93,6 +94,27 @@ describe("what a customer reads before asking", () => {
     expect(isBookSummary({ ...summary, cardTerms: null })).toBe(false);
     expect(isBookSummary({ ...summary, cardTerms: null, cardTermsVersion: null })).toBe(true);
     expect(isBookSummary({ ...summary, startsAt: "soon" })).toBe(false);
+  });
+});
+
+describe("the points in view and the points under \"Full details\" (plans/75, part 6)", () => {
+  const four = [["one"], ["two"], ["three"], ["four"]];
+  it("each point is drawn once, in view or folded, in the server's order", () => {
+    expect(foldedPoints({ ...summary, points: four, inView: [0, 2] } as never)).toEqual({ view: [["one"], ["three"]], folded: [["two"], ["four"]] });
+    // Nothing is folded when every point is in view: the screen then has no "Full details".
+    expect(foldedPoints({ ...summary, points: four, inView: [0, 1, 2, 3] } as never)).toEqual({ view: four, folded: [] });
+  });
+  it("a call right now is not folded", () => {
+    expect(foldedPoints(nowSummary as never)).toEqual({ view: nowSummary.points, folded: [] });
+    expect(isBookSummary({ ...nowSummary, inView: undefined })).toBe(true);
+  });
+  it("an answer that does not say which points are in view, or names one twice or one that is not there, is not taken", () => {
+    expect(isBookSummary({ ...summary, inView: undefined })).toBe(false);
+    expect(isBookSummary({ ...summary, inView: [0, 0] })).toBe(false);
+    expect(isBookSummary({ ...summary, inView: [1, 0] })).toBe(false);
+    expect(isBookSummary({ ...summary, inView: [2] })).toBe(false);
+    expect(isBookSummary({ ...summary, inView: ["0"] })).toBe(false);
+    expect(isBookSummary({ ...summary, inView: [0, 1] })).toBe(true);
   });
 });
 

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { LocalTime } from "@/components/local-time";
 import { gatherBookPage } from "@/lib/booking/book-page";
-import { BOOK_WORDS, bookPoints, cardTermsWords, type Part } from "@/lib/booking/book-words";
+import { BOOK_WORDS, bookPoints, cardTermsWords, pointsInView, type Part } from "@/lib/booking/book-words";
 import { isUuid } from "@/lib/booking/rules";
 import { whenFor } from "@/lib/booking/emails";
 import { CARD_CONSENT_VERSION, LIMITS } from "@/lib/booking/rules";
@@ -95,6 +95,10 @@ export default async function BookPage(props: PageProps<"/h/[handle]/book">) {
   // For a kept time the sentences say what really happens: the call is booked at once, and nobody else can ask for it.
   const forKept = page.keptTimeId !== null;
   const points = bookPoints({ hostName: profile.displayName, totalCents: total, freeCancelMinutes: offer.freeCancelMinutes, answerBy: page.answerBy, payBy: page.payBy, hostToo: page.hostToo, kept: forKept });
+  // Three points are in view; the others are on the page too, folded under "Full details" (plans/75-easier-to-use.md,
+  // choices V and W). Every point is there once, in its own words. (The member's page below is not folded: choice X.)
+  const inView = pointsInView({ totalCents: total, hostToo: page.hostToo, kept: forKept });
+  const folded = points.filter((_, at) => !inView.includes(at));
 
   return (
     <SitePage className="mx-auto w-full max-w-xl px-4 py-12">
@@ -143,13 +147,28 @@ export default async function BookPage(props: PageProps<"/h/[handle]/book">) {
           <section className="mt-6 rounded border border-neutral-400 p-4 text-sm">
             <h2 className="font-semibold">{forKept ? BOOK_WORDS.keptPointsTitle : BOOK_WORDS.pointsTitle(profile.displayName)}</h2>
             <SellerLine hostId={profile.userId} name={profile.displayName} />
-            <ul className="mt-2 list-disc space-y-1 pl-5">
-              {points.map((point, index) => (
-                <li key={index}>
-                  <Sentence parts={point} />
-                </li>
-              ))}
+            <ul className="mt-2 list-disc space-y-1 pl-5" data-points="view">
+              {points
+                .filter((_, at) => inView.includes(at))
+                .map((point, index) => (
+                  <li key={index}>
+                    <Sentence parts={point} />
+                  </li>
+                ))}
             </ul>
+            {/* The browser's own fold: it opens without scripts, and nobody has to open it before pressing the button. */}
+            {folded.length > 0 && (
+              <details data-full-details>
+                <summary className="cursor-pointer py-3 underline underline-offset-2">{BOOK_WORDS.fullDetails}</summary>
+                <ul className="list-disc space-y-1 pl-5" data-points="folded">
+                  {folded.map((point, index) => (
+                    <li key={index}>
+                      <Sentence parts={point} />
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            )}
           </section>
 
           <form action={sendRequest} className="mt-6 space-y-4 text-sm">

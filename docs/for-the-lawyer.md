@@ -1988,11 +1988,12 @@ right, a visit whose address cannot be believed is simply not counted.
 
 ## 40. The booking page folds most of its points, and a new phrase about money (new, plan 75, 1 December 2026)
 
-Planned in `plans/75-easier-to-use.md`, not built yet. The founder decided the first point on
-1 December 2026 ("Fold them now").
+Planned in `plans/75-easier-to-use.md`. Both things below are built (2 December 2026). The
+founder decided the first point on 1 December 2026 ("Fold them now").
 
-**What changes on the booking page (plan 75, part 6).** An example. Anna asks Mia for a paid
-call. Today, before the button, the page shows her nine points in a list (ten for someone who is
+**What changed on the booking page (plan 75, part 6; built 2 December 2026).** An example. Anna
+asks Mia for a paid call. Until part 6, before the button, the page showed her nine points in a
+list (ten for someone who is
 a host too, who also reads that nobody can book her at that time): that it is a
 request and not a reservation, by when Mia answers, that the time is kept in her own calendar
 while she waits, that she can take the request back, that nothing is held or charged now and
@@ -2001,18 +2002,34 @@ when the hold comes, what she is charged after the call (also for time Mia waits
 Under them is the box she must tick, with the consent paragraph that says "…and to charge it
 after the call as described above".
 
-After part 6 the page shows three of those points: "This is a request, not a reservation",
+Since part 6 the page shows three of those points: "This is a request, not a reservation",
 "Nothing is held or charged now", and the cancelling rule. Under them is one line, "Full
 details". Tapping it opens the other points in the same place, in the same words and the same
-order. Nobody has to open it before pressing the button. The consent paragraph and its tick stay
-in full and in view. No word of any point or of the consent paragraph changes. The phone apps do
-the same.
+order. Nobody has to open it before pressing the button, and Connect keeps no record of whether
+someone opened it. The consent paragraph and its tick stay in full and in view. No word of any
+point or of the consent paragraph changed. The phone apps do the same.
+
+How it is built, since it may matter for the answer. On the website the folded points are part
+of the page from the start; they are only folded, by the browser's own fold, which also opens
+with scripts switched off. The apps are sent every point as before, and draw the folded ones
+when "Full details" is tapped. An app that was installed before this change does not know the
+fold and goes on showing every point. While a request is on its way from the app, and when the
+app cannot tell whether it arrived, the app shows what was sent with every point in view, as
+before.
+
+For a free call there is no point about money. Its five points are folded too: "This is a
+request, not a reservation", by when the answer comes, and "You can cancel for free any time
+before the call starts" are in view. A customer who is a host too has one point more in every
+case (that nobody can book them at that time); it is among the folded ones.
 
 The page for a time a host keeps for one person (section 29) is folded the same way. That call
 needs no second yes from the host: a paid one is booked the moment the card is saved. Its three
 points in view are "Your call is booked as soon as your card is saved", "Nothing is held or
 charged now" and the cancelling rule; the points about what is charged after the call, "End
-call now" and a card that cannot be held are folded there too. (The page on which a member
+call now" and a card that cannot be held are folded there too. A free kept time has only three
+points (it is kept for you, it is booked when you press the button, you can cancel for free):
+all three are in view and there is no "Full details", except for a customer who is a host too,
+whose fourth point is folded. (The page on which a member
 books with membership time is not folded: the first booking of a month takes the month's money
 at that moment.)
 

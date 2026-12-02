@@ -243,7 +243,7 @@ async function main() {
       const free = await summary(maya.handle, slot, cust.jar);
       const f = free.body?.kind === "ok" ? free.body : null;
       check("with a confirmed ID, the summary of a free call", free.reply.status === 200 && f !== null && f.title === `Ask ${maya.displayName} for a call` && f.price === "Free" && f.startsAt === slot && f.minutes === 30, JSON.stringify(free.body).slice(0, 200));
-      check("it has exactly the parts the app knows, and no account id", keys(f) === "button,cardTerms,cardTermsVersion,heading,hostTime,idLine,kept,kind,minutes,note,points,pointsTitle,price,requestKey,seen,seller,startsAt,title,what" && !free.reply.text.includes(maya.id), keys(f));
+      check("it has exactly the parts the app knows, and no account id", keys(f) === "button,cardTerms,cardTermsVersion,heading,hostTime,idLine,inView,kept,kind,minutes,note,points,pointsTitle,price,requestKey,seen,seller,startsAt,title,what" && !free.reply.text.includes(maya.id), keys(f));
       // Whether she offers calls as a business or as a private person: her own statement, and nothing until she has made it (plans/46, decision 10).
       const sellerOf = async () => {
         const again = await summary(maya.handle, slot, cust.jar);
@@ -267,6 +267,8 @@ async function main() {
       const answerBy = answerDeadline({ startsAt: new Date(slot), paid: false, freeCancelMinutes: 0, requestedAt: new Date() }).getTime();
       const said = f?.points.flat().find((part): part is { time: string } => typeof part === "object" && "time" in part);
       check("the points are the website's, with the moment the answer comes by as a moment for the phone to write", f?.points.length === 5 && typeof f.points[0][0] === "object" && "bold" in f.points[0][0] && f.points[0][0].bold === "This is a request, not a reservation." && said !== undefined && Math.abs(new Date(said.time).getTime() - answerBy) < 5000, JSON.stringify(f?.points[1]));
+      // Which points are in view from the start (plans/75-easier-to-use.md, part 6): every point still travels, and three of them are named.
+      check("three of the five are in view from the start: that it is a request, by when the answer comes, and the cancelling rule", JSON.stringify(f?.inView) === "[0,1,4]" && f?.points[4][0] === "You can cancel for free any time before the call starts.", JSON.stringify(f?.inView));
       check("it says that her ID is seen as confirmed, and nothing more", f?.idLine === `${maya.displayName} can see that your ID is confirmed, never your ID or the name on it.`);
       check("the note can hold what the website allows", f?.note.max === LIMITS.noteMax && f.note.label.includes(`${maya.displayName} sees it, and Connect only if one of you reports the other`));
       const again = await summary(maya.handle, slot, cust.jar);
@@ -280,6 +282,7 @@ async function main() {
       check("the box about the card carries the website's sentence, word for word", p?.cardTerms === CARD_TERMS("$40.00") && p.cardTermsVersion === CARD_CONSENT_VERSION && p.button === "Continue to card details");
       check("a paid call says the same, with the host's own cancelling rule", p?.what === "A live, private one-to-one video call. It is not recorded. You can cancel for free until 1 hour before the call starts. After that, cancelling costs the full booked price.", p?.what);
       check("the points about the money are all there, with what ending the call himself costs", p?.points.length === 9 && JSON.stringify(p.points).includes("Nothing is held or charged now.") && JSON.stringify(p.points).includes("If you end the call yourself with") && JSON.stringify(p.points).includes("until 1 hour before the call starts") && p.points[8].some((part) => typeof part === "object" && "time" in part && new Date(part.time).getTime() === payCutoff(new Date(paidSlot), 60).getTime()));
+      check("three of the nine are in view from the start: that it is a request, that nothing is held or charged now, and the cancelling rule", JSON.stringify(p?.inView) === "[0,4,7]" && JSON.stringify(p?.points[4][0]) === JSON.stringify({ bold: "Nothing is held or charged now." }) && String(p?.points[7][0]).startsWith("You can cancel for free until 1 hour before the call starts."), JSON.stringify(p?.inView));
       // The website's own page for the same time says the same.
       const web = await asBrowser(`/h/${noor.handle}/book?length=30&start=${encodeURIComponent(paidSlot)}`, { jar: cust.jar });
       check("the website's page for the same time says the same sentences", web.status === 200 && web.text.includes(CARD_TERMS("$40.00")) && web.text.includes(`Ask ${noor.displayName} for a call`) && web.text.includes("$40.00 at most ($20.00 per 15 minutes)") && web.text.includes("This is a request, not a reservation."), `${web.status}`);
@@ -1022,6 +1025,7 @@ async function main() {
       check("nobody else does: not another person, not someone signed out; and for them that time is no longer open", (await hostPage(maya.handle, lena.jar)).kept === null && (await hostPage(maya.handle)).kept === null && !(await openTimes(maya.handle, lena.jar)).includes(freeAt) && freeTimes.includes(freeAt));
       const s = await keptSummary(maya.handle, free.id, kira.jar);
       check("its summary says what really happens: the call is booked at once, at the kept time's own start and length", s.kind === "ok" && s.kept === free.id && s.title === BOOK_WORDS.keptTitle(maya.displayName) && s.pointsTitle === BOOK_WORDS.keptPointsTitle && s.button === "Book this call" && s.startsAt === new Date(freeAt).toISOString() && s.minutes === 30 && JSON.stringify(s.points).includes("This time is kept for you."), JSON.stringify(s).slice(0, 200));
+      check("a free kept time has three points, and all three are in view: nothing is folded", s.kind === "ok" && s.points.length === 3 && JSON.stringify(s.inView) === "[0,1,2]", s.kind === "ok" ? JSON.stringify(s.inView) : s.kind);
       check("someone else, and a made-up id, get \"no longer open\"", (await keptSummary(maya.handle, free.id, lena.jar)).kind === "gone" && (await keptSummary(maya.handle, randomUUID(), kira.jar)).kind === "gone" && (await keptSummary(maya.handle, "not-an-id", kira.jar)).kind === "gone");
       const ok = s as Ok;
       const lenaTries = await send(maya.handle, { ...ok, requestKey: newRequestKey(new Date()) }, lena.jar, { kept: free.id });

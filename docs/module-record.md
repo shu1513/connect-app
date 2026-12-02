@@ -10827,3 +10827,73 @@ unit tests of the website, the apps' typecheck, lint, tests and `npx expo export
 
 **What cannot be tested automatically.** The new names in the apps, and the date beside a name
 there, on the iPhone simulator and the Android test phone.
+
+## The booking page, folded (plan 75, part 6, 2 December 2026)
+
+From points 3.2 and 5.3 of the walk. Before the button "Continue to card details", a customer
+read nine points (ten for someone who is a host too), then the consent paragraph. On a phone
+the button was far below the screen's edge.
+
+**What was decided.** That the points are folded is the founder's (answer 2 of plan 75, 1
+December 2026: "Fold them now"). Which three stay in view, and every other detail, is the
+builder's (choices V, W and X); the founder saw them in the plan.
+
+**The rules.** Three points are in view; the others are under one line, "Full details", which
+opens them in the same place, in the same words and the same order. Nobody has to open it
+before pressing the button. The consent paragraph and its tick stay in full and in view. No
+word of any point or of the consent paragraph changed, so the version kept with each tick is
+the same as before. The three in view (choice V): for a paid request, "This is a request, not
+a reservation", "Nothing is held or charged now" and the cancelling rule; for a free request,
+"This is a request, not a reservation", by when the answer comes, and the cancelling rule; for
+a paid time the host keeps for the person, "Your call is booked as soon as your card is
+saved", "Nothing is held or charged now" and the cancelling rule. A free kept time has only
+three points, so all are in view and there is no "Full details". The point for someone who is
+a host too is always folded. The page on which a member books with membership time is not
+folded (choice X): the first booking of a month takes the month's money at that moment. In the
+apps the "Call now" summary on the same screen is not folded either.
+
+**What was built.** One small rule, `pointsInView` in `src/lib/booking/book-words.ts`, beside
+`bookPoints`: it names three places in that list. `bookPoints`, `cardTermsWords` and the
+version are untouched. The website's page (`src/app/h/[handle]/book/page.tsx`) draws the three,
+then the others inside the browser's own fold (`<details>`): they are on the page from the
+start, and the fold opens with scripts switched off too. The apps are sent every point as
+before and one new thing, `inView` (`src/lib/app-door/booking.ts`, `types.ts`); the screen
+(`mobile/src/app/book/[handle].tsx`) draws the three and "Full details", which opens the rest
+in place (`foldedPoints` in `mobile/src/lib/book-rules.ts`). An app that is already installed
+does not know `inView` and goes on showing every point. No change to the database.
+`docs/for-the-lawyer.md`, section 40, now says what was built: also the free call's three
+points, the free kept time, and that Connect keeps no record of whether "Full details" was
+opened.
+
+**Small things that differ from the plan.** None in what a person sees. Two things the plan
+does not speak of: while a request is on its way from the app, or when the app cannot tell
+whether it arrived, the app shows what was sent with every point in view, as before (that
+screen was left alone); and a new app refuses a summary that does not say which points are in
+view, the way it refuses any summary with a part missing, so the website must go live before
+an app with this change does, as always.
+
+**How it was checked.** A new unit test, `src/lib/booking/book-words.test.ts`: for a paid
+request, a free one, a paid kept time and a free kept time, each also for a customer who is a
+host too, three points are in view and they are the right three; every point of `bookPoints`
+is there exactly once, in view or folded; both keep the list's order; and "Full details" is
+missing only for a free kept time of someone who is not a host. The apps' tests
+(`book-rules.test.ts`): each point is drawn once, a call right now is not folded, and a
+summary that names a point twice, out of order, or one that is not there is refused.
+`scripts/phone-size-check.ts`, extended (a hidden Chrome, 375 pixels wide): on the booking page
+three points and "Full details" (44 pixels tall) are in view and the other six are on the page,
+not in view; the consent paragraph and its empty tick are in view with nothing opened, word
+for word; one press opens the rest without loading a page; every one of the nine points is
+then there word for word, each once, the six in the order they had; the button stands higher
+than with every point in view (1282 pixels from the top, 1778 before); a second press folds
+them again; and the member's booking page has no fold. `scripts/app-booking-check.ts`, brought
+up to date with the one new thing the apps are sent, and checking `inView` for a free call, a
+paid call and a free kept time. `scripts/booking-check.ts` and `scripts/kept-time-check.ts`
+still pass: a request is sent and the tick is recorded with the same version. All of it ran on
+the private database `influencer_app_p75`, with the website on port 3330
+(`app-booking-check` from a throwaway copy that also accepted this one database, deleted
+afterwards). Lint, typecheck, all unit tests of the website and the apps, and `npx expo
+export` pass.
+
+**What cannot be tested automatically.** In the apps, on the iPhone simulator and the Android
+test phone: that "Full details" opens and closes, and that the button is reached with less
+scrolling.

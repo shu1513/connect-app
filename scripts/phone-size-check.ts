@@ -28,6 +28,13 @@
  *     signed-in person;
  *   - at 1280 pixels the top bar and the table are as before.
  *
+ * Part 6, the booking page:
+ *   - three points and "Full details" are in view, and the other points are on the page, folded;
+ *   - once "Full details" is opened, every one of today's points is there, word for word, each once;
+ *   - the consent paragraph and its tick are in view without opening anything;
+ *   - the button is higher on the page than it was with every point in view;
+ *   - the page on which a member books with membership time is not folded.
+ *
  * It makes one customer (a real sign-up) and six hosts (written straight to the database), three past calls of the
  * customer and one notice from Connect to her, and removes what it
  * made. One host charges: the app must have Stripe's test key set, as it has on this computer, or her page says she
@@ -87,6 +94,7 @@ async function main() {
   requireLocalDatabase();
   const { db, schema } = await import("../src/db");
   const { removeTestsOf } = await import("../src/lib/connection/tests");
+  const { bookPoints, cardTermsWords } = await import("../src/lib/booking/book-words");
   if ((await send("/login").catch(() => 0)) !== 200) throw new Error(`The app is not running at ${BASE}. Start it first.`);
   const now = new Date();
   const made: string[] = [];
@@ -495,7 +503,56 @@ async function main() {
     check('on a host\'s page her bar is one line, and the price and "See open times" are inside the first 667 pixels', oneLine(memberBar) && memberBar.length === 2 && (await endOf("[data-price-box]")) <= PHONE.height && (await endOf("[data-see-times]")) <= PHONE.height, `the price box ends at ${Math.round(await endOf("[data-price-box]"))}`);
 
     // ----------------------------------------------------------------------
-    console.log("\n13. On a computer, 1280 pixels wide: the top bar and the table are as before");
+    console.log('\n13. The booking page on a phone: three points in view, the others under "Full details"');
+    // (Mia's page is open, with her times for 30 minutes: $40.00 at most.)
+    const bookHref = await inPage<string>(`document.querySelector(${JSON.stringify(times("ask"))}).getAttribute("href")`);
+    await open(bookHref, "[data-points]");
+    /** The points on the page, in the page's order: each with its words, and whether it can be seen as the page stands. */
+    const pointsNow = () => inPage<Array<{ words: string; seen: boolean }>>(`[...document.querySelectorAll("[data-points] li")].map((li) => ({ words: li.textContent.replace(/\\s+/g, " ").trim(), seen: li.checkVisibility() }))`);
+    const seenNow = async () => (await pointsNow()).filter((point) => point.seen).map((point) => point.words);
+    const detailsOpen = () => inPage<boolean>(`document.querySelector("[data-full-details]")?.open === true`);
+    const SEND = 'form:has(input[name="requestKey"]) button[type="submit"]';
+    // Today's points, from the one list the page and the apps are written from. A moment in a sentence is written by
+    // the browser in its own time zone, so any words may stand there; everything else must be there letter for letter.
+    const letters = (words: string) => words.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const today = bookPoints({ hostName: mia.name, totalCents: 4000, freeCancelMinutes: 1440, answerBy: now, payBy: now, hostToo: false }).map((point) => new RegExp(`^${point.map((part) => (typeof part === "string" ? letters(part) : "bold" in part ? letters(part.bold) : ".+")).join("")}$`));
+    const CANCEL = "You can cancel for free until 24 hours before the call starts. After that, cancelling costs the full booked price.";
+    const closed = await pointsNow();
+    const inViewNow = closed.filter((point) => point.seen).map((point) => point.words);
+    check(
+      "three points are in view: that it is a request, that nothing is held or charged now, and the cancelling rule",
+      inViewNow.length === 3 && inViewNow[0].startsWith("This is a request, not a reservation.") && inViewNow[1].startsWith("Nothing is held or charged now. If your request is accepted, $40.00 is held on your card") && inViewNow[2] === CANCEL,
+      inViewNow.map((words) => words.slice(0, 40)).join(" | "),
+    );
+    const fold = await inPage<{ words: string; tall: number; seen: boolean } | null>(`(() => { const line = document.querySelector("[data-full-details] > summary"); return line ? { words: line.innerText.trim(), tall: line.getBoundingClientRect().height, seen: line.checkVisibility() } : null; })()`);
+    check('"Full details" stands under them, at least 44 pixels tall, and it is closed: the other six points are on the page and not in view', fold?.words === "Full details" && fold.seen && fold.tall >= 44 && !(await detailsOpen()) && closed.length === 9 && closed.filter((point) => !point.seen).length === 6 && (await placeOf("[data-full-details]"))!.top >= (await placeOf('[data-points="view"]'))!.bottom - 1, JSON.stringify(fold));
+    const tick = await inPage<{ seen: boolean; words: string; required: boolean; ticked: boolean } | null>(`(() => { const box = document.querySelector('input[name="cardTerms"]'); return box ? { seen: box.checkVisibility() && box.closest("label").querySelector("span").checkVisibility(), words: box.closest("label").innerText.trim(), required: box.required, ticked: box.checked } : null; })()`);
+    check("the consent paragraph and its tick are in view with nothing opened, word for word, the tick still empty and still needed", tick !== null && tick.seen && tick.words === cardTermsWords(4000) && tick.required && !tick.ticked && !(await detailsOpen()), tick?.words.slice(0, 60));
+    const buttonClosed = await placeOf(SEND);
+    await inPage("window.__samePage = true");
+    await press("[data-full-details] > summary");
+    const opened = await pointsNow();
+    const once = today.map((point) => opened.filter((drawn) => point.test(drawn.words)).length);
+    check('a press on "Full details" opens the other points in place, and no page is loaded', (await detailsOpen()) && opened.length === 9 && opened.every((point) => point.seen) && (await inPage<boolean>("window.__samePage === true")));
+    check("every one of today's nine points is then on the page, word for word, each exactly once", today.length === 9 && once.every((times) => times === 1), once.join(","));
+    // The folded ones keep the order they have today: today's list with the three in view taken out.
+    const foldedNow = opened.slice(3).map((point) => point.words);
+    const foldedToday = today.filter((point) => !inViewNow.some((words) => point.test(words)));
+    check("the six that were folded stand in the order they have today", foldedNow.length === 6 && foldedToday.length === 6 && foldedToday.every((point, at) => point.test(foldedNow[at])), foldedNow.map((words) => words.slice(0, 24)).join(" | "));
+    const buttonOpen = await placeOf(SEND);
+    // With every point in view, as it was before, the button stood where it stands now, less the line "Full details".
+    const before = buttonOpen!.top - fold!.tall;
+    check("the button is higher on the page than it was with every point in view", Boolean(buttonClosed && buttonOpen) && buttonClosed!.top < before, `${Math.round(buttonClosed!.top)} pixels from the top, ${Math.round(before)} before`);
+    await press("[data-full-details] > summary");
+    check("a second press folds them away again, and nothing on the page is wider than the screen", !(await detailsOpen()) && (await seenNow()).length === 3 && (await notWider()));
+    // The page on which a member books with membership time takes the month's money at that moment: it is not folded.
+    await open(`${page(cleo.handle)}?mlength=15`, times("member"));
+    await open(await inPage<string>(`document.querySelector(${JSON.stringify(times("member"))}).getAttribute("href")`), 'input[name="wordsVersion"]');
+    const memberPoints = await inPage<{ all: number; seen: number }>(`(() => { const points = [...document.querySelectorAll("main section li")]; return { all: points.length, seen: points.filter((li) => li.checkVisibility()).length }; })()`);
+    check('the member\'s booking page is not folded: all of its points are in view, and there is no "Full details"', memberPoints.all > 3 && memberPoints.seen === memberPoints.all && (await count("[data-full-details]")) === 0 && !(await said("Full details")), JSON.stringify(memberPoints));
+
+    // ----------------------------------------------------------------------
+    console.log("\n14. On a computer, 1280 pixels wide: the top bar and the table are as before");
     await chromeDo("Emulation.setDeviceMetricsOverride", { ...COMPUTER, deviceScaleFactor: 1, mobile: false });
     await open("/calls", "[data-call]");
     const wideBar = await bar();

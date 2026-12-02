@@ -11,7 +11,7 @@ import "server-only";
 import { and, eq } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { gatherBookPage } from "@/lib/booking/book-page";
-import { BOOK_WORDS, bookPoints, cardTermsWords, CONFIRM_ID_FIRST, whatIsAskedFor } from "@/lib/booking/book-words";
+import { BOOK_WORDS, bookPoints, cardTermsWords, CONFIRM_ID_FIRST, pointsInView, whatIsAskedFor } from "@/lib/booking/book-words";
 import { NOW_WORDS } from "@/lib/booking/now-words";
 import { gatherRequest, type RequestPage } from "@/lib/booking/request-page";
 import { CONVERSATION_WORDS } from "@/lib/conversations/words";
@@ -69,6 +69,9 @@ export async function bookSummaryFor(person: { id: string }, handle: string, ask
     pointsTitle: forKept ? BOOK_WORDS.keptPointsTitle : BOOK_WORDS.pointsTitle(name),
     seller: await sellerLine(profile.userId, name),
     points: bookPoints({ hostName: name, totalCents: page.totalCents, freeCancelMinutes: offer.freeCancelMinutes, answerBy: page.answerBy, payBy: page.payBy, hostToo: page.hostToo, kept: forKept }),
+    // Every point travels, as before; this says which of them are in view from the start (plans/75-easier-to-use.md,
+    // choice V). An app that does not know it shows them all.
+    inView: pointsInView({ totalCents: page.totalCents, hostToo: page.hostToo, kept: forKept }),
     note: { label: BOOK_WORDS.note(name), max: LIMITS.noteMax },
     cardTerms: page.paid ? cardTermsWords(page.totalCents) : null,
     // Which wording the box stands beside. It goes back with the request: a tick for other words is not taken.
