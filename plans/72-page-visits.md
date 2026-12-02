@@ -2,7 +2,8 @@
 
 **Status:** A plan only. Nothing is built. Written 1 December 2026 by the builder, from the code
 as it is on `main` after pull request 188, and from what the founder decided that day after the
-builder and Astra were asked for ideas. Astra has not checked this plan yet. It adds to plan 69
+builder and Astra were asked for ideas. Astra checked this plan once the same day (what was
+taken and what was not is at the end). It adds to plan 69
 (the home page) and plan 70 ("Copy your link"), and to plan 45 parts 04 and 05 (the home screen
 and a host's page in the phone apps). It needs one database change. It does not depend on plan
 71 (the link preview), which is written in another branch.
@@ -34,9 +35,12 @@ How a visit is counted, with Anna as the visitor:
 - Nothing is stored on Anna's phone or computer. No cookie.
 - To know that Monday's second opening is the same browser, the server mixes Anna's internet
   address, the name of her browser, the date and a secret only the server knows into a scrambled
-  mark. Nobody can read the address back out of the mark. The mark is deleted the next day.
-- What stays is one number: "Mia, Monday 30 November, 17 visits". There is never a record that
-  Anna looked at Mia.
+  mark. Nobody can read the address back out of the mark. The mark is temporary: the helper
+  deletes it at its first clean-up after the day is over.
+- What is kept is one number: "Mia, Monday 30 November, 17 visits". There is no readable record
+  that Anna looked at Mia. To be exact about the mark: while it exists, the server could make
+  the same scramble again for a host, a day, an address and a browser it already knows, and
+  see whether it is there. Once the mark is deleted, that is over too.
 - When Mia opens her own page while she is logged in, it does not count.
 - The preview robots of Instagram, WhatsApp and iMessage fetch the page when a link is pasted,
   but they never run the small "I was opened" signal the page sends from a real browser. So they
@@ -68,7 +72,8 @@ chose, and is not reopened.
 7. **Robots:** the page sends a small signal from the visitor's browser after it loads, and
    only that signal counts. Well-known robot names are skipped as well.
 8. **Phone apps:** opening a host's page in the app counts too, on the server.
-9. **What is stored:** only totals, as host, day and number. Never who looked at whom.
+9. **What is kept:** only totals, as host, day and number. The marks of point 5 are temporary
+   and serve only to spot repeats. Never who looked at whom.
 10. **The lawyer's points are flagged, not solved** (the list is below).
 11. **Not now:** everything under "Later steps" and "Not built now" at the end.
 
@@ -78,8 +83,9 @@ chose, and is not reopened.
 
 - A. Counting has a switch of the founder's, born off, beside "Delete my account" on the
   founder's page. While it is off nothing is counted, no signal is sent, and no host sees the
-  line. Switching it on notes the moment; switching it off stops everything again and keeps the
-  totals already counted.
+  line. Switching it on notes the moment. Saving the founder's page again while it is on keeps
+  that moment as it is. Switching it off stops everything again and keeps the totals already
+  counted.
 - B. The same pull request adds a new draft of the Privacy Policy that takes back "We do not use
   advertising or analytics trackers" and says how visits are counted. So the privacy page and
   the code never disagree, whichever way the switch stands.
@@ -91,7 +97,10 @@ chose, and is not reopened.
   before; "the 7 days before" is the seven days before those. So Mia sees today's visits at
   once after she posts her link.
 - D. Only the host's main page counts (`/h/mia_cooks`). The pages behind it (asking for a time,
-  the membership page, "call now") do not: whoever reaches them was on the main page first.
+  the membership page, "call now") do not. Most people reach them through the main page, but
+  not all: the email about a time Mia keeps for Cory leads him straight to the booking page.
+  So Mia can see a call request with no visit beside it. That is right, and it is why the
+  requests are "made in those days" and not "made by those visitors".
 - E. Only a page anyone can open counts. A page that is hidden, waiting or declined, or that
   the public cannot open for any other reason, counts nothing. A host whose page is hidden,
   waiting or declined has no "Copy your link" and gets no line.
@@ -109,7 +118,10 @@ chose, and is not reopened.
 - I. A "call request" is every call someone asked Mia for in those days, whatever became of it
   (accepted, declined, run out): an ordinary request, a "call now", a member's booking and a
   booking of a time she kept. It counts on the day it was sent to her. A request the customer
-  gave up at the card step was never sent and does not count.
+  gave up at the card step was never sent and does not count. Neither does a member's booking
+  whose monthly payment failed, so that no call came of it. This is the rule Connect already
+  uses for "has this person asked this host" (`haveAskedHost` in `src/lib/people/contacts.ts`),
+  with the days added.
 - J. A "new member" is a membership whose first month began in those days ("member since",
   plan 63). Someone who paused and resumed is not new.
 - K. The "new members" part is shown only while Mia offers a membership, or when one of the two
@@ -118,7 +130,9 @@ chose, and is not reopened.
   time" does: while that switch is off, the apps' line names no members.
 - L. For the first 14 days after the switch is turned on, only "Last 7 days" is shown, and the
   small line reads "Visits are an estimate. Counted since December 10." Otherwise the first
-  weeks would compare a full week with half a week and look like a jump.
+  weeks would compare a full week with half a week and look like a jump. In those first days
+  all three numbers start at the moment the switch was turned on: a request from the day
+  before never stands beside visits that were not counted yet.
 
 **The scrambled mark.**
 
@@ -127,7 +141,9 @@ chose, and is not reopened.
   same browser still have nothing in common, and a mark names the host only inside the
   scramble: the stored row is a mark and a date, nothing else.
 - N. The helper removes marks about once an hour, every mark from a day before today. So a mark
-  lives at most one day and about an hour.
+  lives at most one day and about an hour while the helper runs. There is no other end date:
+  if the helper stands still, the marks stay until its next clean-up. The privacy text says
+  "deleted the next day", so the helper's clean-up must be kept running like its other rounds.
 
 **The phone apps.**
 
@@ -155,7 +171,8 @@ chose, and is not reopened.
 
 - **For trying it out now: yes.** Connect is not launched. Every legal document is a draft and
   each page says "Draft. Not in force yet." The visitors today are the founder, the builder and
-  test accounts. With choice B the draft privacy text describes the counting from the same day.
+  test accounts. With choice B the draft privacy text describes the counting. If the new draft
+  takes effect only the day after the build (see part 1), the switch stays off until that day.
 - **For real visitors: not before the lawyer has answered** the questions about the internet
   address and the banner (points 2 and 3 below). The switch is how that is held: it is born off,
   and the go-live list gets the line "Visits: the lawyer has answered, then switch on".
@@ -187,7 +204,12 @@ the next free number (38 today; another session may take it first):
   once a day, our server mixes your internet address and your browser's name with a secret and
   the date into a scrambled mark, and keeps the mark, never the address, until the next day.
   Nothing is stored on your device for this. After that we keep only a number for each host and
-  each day. We keep no record of which pages you opened."
+  each day. This count keeps no record of who opened which page." The promise is about this
+  count only: the point "Suggestions" in the same section already says that opening a host's
+  page from a suggestion is remembered, and it stays as it is.
+- The short version at the top: "We use no tracking or advertising tools" becomes "We show you
+  no advertising and use no other company's tracking tools. We count visits to host pages
+  ourselves, without cookies (section 2.2)."
 - Section 2.4: "We do not use advertising trackers, and we use no other company's analytics
   tool. We count visits to host pages ourselves (section 2.2)."
 - Section 3, a new row: counting visits to host pages, on "our legitimate interest in showing
@@ -244,10 +266,15 @@ host, the internet address and the browser's name. In one database step the mark
 and only if it was not there yet, the host's number for today goes up by one. Two openings at
 the same moment still count once: the database refuses the second mark.
 
-The internet address is read from the header `x-forwarded-for` (its first entry), which is
-also where the login tool looks unless told otherwise; the builder confirms that in the login
-tool's own code before building (open point 3). The address is used for the scramble and is
-never written anywhere, also not to a log.
+The internet address is read by the login tool's own rule, not by taking the first entry of
+the header `x-forwarded-for`: anyone can write a first entry. The rule: a header with exactly
+one valid address is believed; a header with several is believed only once the hosting
+company's own machines are named in the settings, and then read from the right. If no address
+can be believed, the visit is not counted. A wrong address is worse than a missing one: it
+could fold many visitors into one. On the builder's own computer, where there is no such
+header, the local address stands in, as the login tool does it. The login tool's function is
+used if it can be imported; otherwise a few lines of our own by the same rule, with tests.
+The address is used for the scramble and is never written anywhere, also not to a log.
 
 **The signal on the website.**
 
@@ -270,7 +297,10 @@ never written anywhere, also not to a log.
 
 **The switch.** `src/lib/safety/switches.ts`, `src/app/admin/reports/page.tsx` and
 `actions.ts`: a tick box "Count visits to host pages", written into the record of the founder's
-actions like the other switches.
+actions like the other switches. The moment is written only when the switch goes from off to
+on; the page saves on every press, and a press with the box already ticked must not move it
+(choice A). The list of switches in a test of the apps' door
+(`src/lib/app-door/start.test.ts`) gains the new one, or the type check fails.
 
 **The clean-up.** `src/lib/retention.ts`: marks from a day before today are deleted, in the
 hourly round (choice N).
@@ -299,14 +329,20 @@ hourly round (choice N).
   has do not, and all are answered the same. A mark dated yesterday is removed by the clean-up,
   and the same browser counts again today. The home page shows exactly the expected words for
   totals, requests and memberships written in for 14 days; no second line in the first 14 days;
-  no members part for a host without a membership.
+  no members part for a host without a membership. A member's booking whose payment failed is
+  not among the requests, and one that became a call is. A request sent a minute before the
+  switch was turned on is not in the first days' number, and one sent a minute after is. The
+  switch saved a second time while on keeps its moment. A signal with no address that can be
+  believed counts nothing.
 - The same script counts the rows of every table before and after one visit by a logged-in
   person: only the two new tables changed, and neither holds her account, her address or her
   browser's name.
 - A hidden browser, a real one: opening Mia's page raises the number by one within a moment;
   loading it again does not; fetching the page without running its scripts, as a preview robot
   does, does not; a page opened in a background tab counts only when it is brought to the
-  front.
+  front. The hidden browser is given an ordinary browser's name for this: left alone it calls
+  itself "headless", which the robot list refuses. One more opening with that own name left
+  in place must count nothing, which shows the robot list at work.
 - The website's type check, lint and tests, and the tests that watch the legal documents.
 
 ### Part 2: the phone apps
@@ -315,7 +351,12 @@ Needs part 1. No add-on and no rebuild of the test apps: only the app's script c
 
 - `src/app/api/app/hosts/[handle]/visit/route.ts` (new): the app's signal, through the apps'
   gate, for anyone, signed in or not. It hands on to the counting of part 1 and always answers
-  the same. The robot names are not asked here: only the app comes through this gate.
+  the same: an empty answer in the door's usual form (`answer({})`). Not an answer with no body
+  at all, as the website's signal gets: the app's one way of asking reads that as "cannot reach
+  Connect". The robot names are not asked here: only the app comes through this gate.
+- `src/lib/app-door/addresses.ts`: the new address is entered in the list of the door's
+  addresses (`change("hosts/[handle]/visit", "visits-check")`). A test fails for any address
+  that is not on it.
 - `src/lib/app-door/host-page.ts` and `types.ts`: a host's page tells the app whether to send
   the signal (`tellVisit`): yes only while the switch is on, the page is open to all, and it is
   not her own page.
@@ -333,7 +374,8 @@ The lines say nothing about a project, a contribution, a diary or a tip, on the 
 the apps. So the apps' rule holds, and the checks that look for those words in the apps'
 answers keep passing.
 
-**It must prove:** the app's type check, lint and tests; `scripts/visits-check.ts`, extended:
+**It must prove:** the app's type check, lint and tests, and the website's own tests too (the
+test of the door's addresses lives there); `scripts/visits-check.ts`, extended:
 the app's signal counts once, her own page does not, the home answer carries the same words as
 the website, and no member words while the apps' memberships switch is off;
 `scripts/app-home-check.ts` and `scripts/app-hosts-check.ts` still pass; `npx expo export` for
@@ -389,8 +431,9 @@ None stops the build of part 1 with the switch off.
    hangs on it, so nothing is built against it now. It must be looked at again before the
    numbers are ever shown to others or used for anything.
 3. **The internet address at the real hosting company.** The company that will run the site is
-   not chosen. Which header carries the visitor's true address there must be checked then;
-   until then it is the one the login tool reads.
+   not chosen. Which header carries the visitor's true address there, and which of its machines
+   must be named in the settings, is checked then, before the switch goes on for real visitors.
+   Until it is set right, visits whose address cannot be believed are simply not counted.
 4. **The world clock's day** (choice C). Mia's "day" does not begin at her own midnight. If
    that confuses hosts, counting by the hour would allow each host's own days. Not built.
 5. **Shared addresses.** Two people behind one address with the same browser and version count
@@ -401,3 +444,38 @@ None stops the build of part 1 with the switch off.
    line could be shown as "fewer than 5". Not built.
 7. **Switching off and on again.** The days in between hold no visits, and the line would show
    them as zero. The 14 days of choice L start again, which covers most of it.
+
+## What Astra found, and what was taken
+
+Astra checked the plan on 1 December 2026 and found nine points. The builder read the code
+behind each one. All nine are true. Eight are taken in full, one in part.
+
+1. *A member's booking whose payment failed would count as a call request.* Taken: the count
+   uses the rule Connect already has, where a member's booking counts only once a call came of
+   it (choice I, and a line in the check script).
+2. *"Only totals" is true only after the clean-up, and the clean-up has no hard end date.*
+   Taken as wording: the marks are called temporary, what the server could still do with one
+   while it exists is said plainly, and choice N says the marks stay if the helper stands
+   still. The design is the founder's and does not change.
+3. *The privacy words promised too much and missed a second sentence.* Taken: the promise is
+   about this count only, the suggestions point stays, the short version at the top is reworded
+   too, and the switch waits for the day the new draft takes effect.
+4. *A booking can happen without a visit to the main page.* Taken in part: the wrong reason in
+   choice D is put right, with the kept-time email as the example. Not taken: a second sentence
+   in the small line ("Call requests include all ways of booking"). The founder chose "Visits
+   are an estimate", and the case is rare.
+5. *In the first days, requests from before the switch could stand beside visits counted
+   since.* Taken: all three numbers start at the moment of switching on, and saving the switch
+   again keeps that moment (choices A and L, the switch in part 1, two lines in the check
+   script).
+6. *Taking the first entry of the address header is not what the login tool does, and it can
+   be made up.* Taken: the login tool's own rule, and no count when no address can be believed
+   (the counting in part 1, open point 3).
+7. *Two of the repository's own checks would fail.* Taken: the new address is entered in the
+   door's list, the website's tests are run after part 2, and the test's list of switches gains
+   the new one.
+8. *The app reads an answer with no body as "cannot reach Connect".* Taken: the app's signal
+   gets an empty answer in the door's usual form (part 2).
+9. *The hidden browser calls itself "headless" and would be refused as a robot.* Taken: the
+   test that must count gives it an ordinary browser's name, and a second opening with its own
+   name must count nothing (part 1).
