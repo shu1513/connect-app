@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { hoursAsStretches, isOpenStart, openStarts, stretchesFor, withOwnBreak, type WeeklyRange } from "./slots";
+import { hoursAsStretches, isOpenStart, memberStarts, openStarts, stretchesFor, withOwnBreak, type WeeklyRange } from "./slots";
 
 const NY = "America/New_York";
 const at = (iso: string) => new Date(iso);
@@ -19,6 +19,19 @@ const base = {
 };
 // Tuesdays 18:00 to 21:00.
 const TUESDAY_EVENING: WeeklyRange[] = [{ weekday: 2, startMinute: 18 * 60, endMinute: 21 * 60 }];
+// All day, every day.
+const ALWAYS: WeeklyRange[] = [1, 2, 3, 4, 5, 6, 7].map((weekday) => ({ weekday, startMinute: 0, endMinute: 1440 }));
+// From Friday 9:00 to Sunday midnight, without a stop.
+const FRIDAY_TO_SUNDAY: WeeklyRange[] = [
+  { weekday: 5, startMinute: 9 * 60, endMinute: 1440 },
+  { weekday: 6, startMinute: 0, endMinute: 1440 },
+  { weekday: 7, startMinute: 0, endMinute: 1440 },
+];
+/** The times that fall on one day in New York in winter (UTC-5), written "2026-11-05". */
+const onDay = (dates: Date[], day: string) => {
+  const from = at(`${day}T05:00:00Z`).getTime();
+  return times(dates.filter((d) => d.getTime() >= from && d.getTime() < from + 24 * 3_600_000));
+};
 
 describe("hoursAsStretches", () => {
   it("turns weekly hours into real moments in the host's time zone", () => {
@@ -70,6 +83,31 @@ describe("hoursAsStretches", () => {
     const weekly: WeeklyRange[] = [{ weekday: 7, startMinute: 0, endMinute: 180 }];
     const [stretch] = hoursAsStretches({ timeZone: NY, weekly, now: at("2026-10-31T14:00:00Z"), days: 2 });
     expect(stretch).toEqual({ start: at("2026-11-01T04:00:00Z"), end: at("2026-11-01T08:00:00Z") });
+  });
+  it("a stretch that was already running when today began starts where it really began", () => {
+    // Open from Friday 9:00 to Sunday midnight. Asked on Saturday afternoon: the stretch began on Friday at 9:00.
+    const [stretch] = hoursAsStretches({ timeZone: NY, weekly: FRIDAY_TO_SUNDAY, now: at("2026-11-07T20:00:00Z"), days: 7 });
+    expect(stretch).toEqual({ start: at("2026-11-06T14:00:00Z"), end: at("2026-11-09T05:00:00Z") });
+  });
+
+  it("leaves out hours that were over before today began, and keeps this morning's", () => {
+    // Asked on Tuesday at 23:00: Tuesday's 9:00 to 10:00 is still listed, Monday's is not.
+    const weekly: WeeklyRange[] = [1, 2].map((weekday) => ({ weekday, startMinute: 9 * 60, endMinute: 10 * 60 }));
+    const stretches = hoursAsStretches({ timeZone: NY, weekly, now: at("2026-11-04T04:00:00Z"), days: 1 });
+    expect(times(stretches.map((s) => s.start))).toEqual(["2026-11-03T14:00"]);
+  });
+
+  it("hours that never stop have no beginning: they start at one fixed moment, whenever it is asked", () => {
+    for (const now of [NOW, at("2026-11-04T04:59:00Z"), at("2026-11-04T05:01:00Z"), at("2027-03-01T12:00:00Z")]) {
+      const stretches = hoursAsStretches({ timeZone: NY, weekly: ALWAYS, now, days: 7 });
+      expect(stretches).toHaveLength(1);
+      expect(stretches[0].start).toEqual(at("2024-01-01T05:00:00Z")); // midnight on 1 January 2024 in New York
+    }
+    // In a zone half an hour off (Adelaide), hour-long spacing still falls on the hour: 45-minute calls, a 15-minute break.
+    const adelaide = openStarts({ ...base, timeZone: "Australia/Adelaide", weekly: ALWAYS, lengthMinutes: 45, breakMinutes: 15 });
+    expect(adelaide.length).toBeGreaterThan(100);
+    // (Adelaide's clock is 10 and a half hours ahead in November: on the hour there is half past in world time.)
+    expect(adelaide.every((start) => start.getUTCMinutes() === 30)).toBe(true);
   });
 });
 
@@ -195,6 +233,113 @@ describe("openStarts", () => {
   });
 });
 
+describe("times stay where they are from one day to the next (plans/75, choice H)", () => {
+  // 30-minute calls and a 5-minute break, as everywhere above. Midnight in New York is 05:00Z.
+  const asked = (weekly: WeeklyRange[], now: Date, more: Partial<Parameters<typeof openStarts>[0]> = {}) => openStarts({ ...base, weekly, now, earliestStart: now, horizonWeeks: 2, ...more });
+
+  it("hours that never stop: a day has the same times just before and just after the host's midnight", () => {
+    const before = asked(ALWAYS, at("2026-11-04T04:59:00Z"));
+    const after = asked(ALWAYS, at("2026-11-04T05:01:00Z"));
+    expect(onDay(before, "2026-11-05").length).toBeGreaterThan(30);
+    expect(onDay(after, "2026-11-05")).toEqual(onDay(before, "2026-11-05"));
+    // And a week later still: what is asked on the day itself is the same list, from the first time not yet past.
+    const onTheDay = asked(ALWAYS, at("2026-11-05T15:00:00Z"));
+    expect(onDay(onTheDay, "2026-11-05")).toEqual(onDay(before, "2026-11-05").filter((time) => time >= "2026-11-05T15:00"));
+  });
+
+  it("hours from Friday morning to Sunday night: counted from Friday 9:00, before and after each midnight", () => {
+    const before = asked(FRIDAY_TO_SUNDAY, at("2026-11-07T04:59:00Z")); // Friday 23:59
+    const after = asked(FRIDAY_TO_SUNDAY, at("2026-11-07T05:01:00Z")); // Saturday 0:01
+    expect(onDay(after, "2026-11-08")).toEqual(onDay(before, "2026-11-08"));
+    // Friday 9:00 plus 67 times 35 minutes is Sunday 0:05.
+    expect(onDay(after, "2026-11-08")[0]).toBe("2026-11-08T05:05");
+    expect(onDay(asked(FRIDAY_TO_SUNDAY, at("2026-11-08T05:01:00Z")), "2026-11-08").slice(0, 2)).toEqual(["2026-11-08T05:05", "2026-11-08T05:40"]);
+  });
+
+  it("a shift from Monday 10 PM to Tuesday 2 AM keeps its times after midnight, and from one week to the next", () => {
+    const shift: WeeklyRange[] = [
+      { weekday: 1, startMinute: 22 * 60, endMinute: 1440 },
+      { weekday: 2, startMinute: 0, endMinute: 120 },
+    ];
+    const thisWeek = ["2026-11-03T03:00", "2026-11-03T03:35", "2026-11-03T04:10", "2026-11-03T04:45", "2026-11-03T05:20", "2026-11-03T05:55", "2026-11-03T06:30"];
+    const nextWeek = thisWeek.map((time) => time.replace("2026-11-03", "2026-11-10"));
+    // Asked on Monday morning.
+    expect(times(asked(shift, NOW))).toEqual([...thisWeek, ...nextWeek]);
+    // Asked on Tuesday at 0:10, in the middle of the shift: the times left are the same ones, not 0:35 and 1:10.
+    expect(times(asked(shift, at("2026-11-03T05:10:00Z"))).slice(0, 10)).toEqual([...thisWeek.slice(4), ...nextWeek]);
+  });
+
+  it("the week the clocks go forward: a host closed only for the hour that is skipped keeps her times at every midnight", () => {
+    // Open always, but for Sundays 2 to 3 AM. On 14 March 2027 that hour does not exist in New York, so that week has
+    // no stop in it. The times stay counted from the Sunday before (7 March, 3 AM), not from the fixed moment.
+    const weekly: WeeklyRange[] = [1, 2, 3, 4, 5, 6].map((weekday) => ({ weekday, startMinute: 0, endMinute: 1440 }));
+    weekly.push({ weekday: 7, startMinute: 0, endMinute: 120 }, { weekday: 7, startMinute: 180, endMinute: 1440 });
+    // Each midnight from Sunday 14 March to Saturday 20 March (summer time, 04:00Z): the day after next, asked a minute before and a minute after.
+    for (let date = 15; date <= 20; date++) {
+      const midnight = at(`2027-03-${date}T04:00:00Z`).getTime();
+      const dayAfterNext = (dates: Date[]) => times(dates.filter((d) => d.getTime() >= midnight + 24 * 3_600_000 && d.getTime() < midnight + 48 * 3_600_000));
+      const before = dayAfterNext(asked(weekly, new Date(midnight - 60_000)));
+      expect(before.length).toBeGreaterThan(30);
+      expect(dayAfterNext(asked(weekly, new Date(midnight + 60_000))), `midnight before ${date} March`).toEqual(before);
+    }
+    // Wednesday 17 March: counted from Sunday 7 March, 3:00 (08:00Z).
+    const wednesday = asked(weekly, at("2027-03-15T04:01:00Z")).filter((d) => d.getTime() >= at("2027-03-17T04:00:00Z").getTime());
+    expect((wednesday[0].getTime() - at("2027-03-07T08:00:00Z").getTime()) % (35 * 60_000)).toBe(0);
+  });
+
+  it("time off inside a long stretch: Saturday's times are the same before and after the time off ends", () => {
+    // Friday noon to 1 PM off. The times start again at 1 PM, and stay counted from there.
+    const lunch = { start: at("2026-11-06T17:00:00Z"), end: at("2026-11-06T18:00:00Z") };
+    const before = asked(FRIDAY_TO_SUNDAY, at("2026-11-06T15:00:00Z"), { timeOff: [lunch] }); // Friday 10:00
+    const after = asked(FRIDAY_TO_SUNDAY, at("2026-11-06T19:00:00Z"), { timeOff: [lunch] }); // Friday 14:00: it is over, and still handed in
+    expect(onDay(before, "2026-11-07")[0]).toBe("2026-11-07T05:05");
+    expect(onDay(after, "2026-11-07")).toEqual(onDay(before, "2026-11-07"));
+    // Forgotten once it is over, Saturday's times would move (counted from Friday 9:00 again).
+    expect(onDay(asked(FRIDAY_TO_SUNDAY, at("2026-11-06T19:00:00Z")), "2026-11-07")[0]).toBe("2026-11-07T05:10");
+  });
+
+  it("time off long ago in hours that never stop still says where the times are counted from", () => {
+    const longAgo = { start: at("2026-06-01T12:00:00Z"), end: at("2026-06-01T13:03:00Z") };
+    const open = asked(ALWAYS, NOW, { timeOff: [longAgo] });
+    // Every time is a whole number of 35 minutes after 13:03 on 1 June.
+    expect(open.length).toBeGreaterThan(100);
+    expect(open.every((start) => ((start.getTime() - longAgo.end.getTime()) / 60_000) % 35 === 0)).toBe(true);
+  });
+
+  it("hours that start in the morning give exactly the times they gave before, whenever it is asked", () => {
+    // 9:00 to 17:00 every day: 9:00, 9:35, … 16:00 (the fourteenth would end after 17:00), 14:00Z to 21:00Z in winter.
+    const daily: WeeklyRange[] = [1, 2, 3, 4, 5, 6, 7].map((weekday) => ({ weekday, startMinute: 9 * 60, endMinute: 17 * 60 }));
+    const wanted = (day: string) => Array.from({ length: 13 }, (_, index) => new Date(at(`${day}T14:00:00Z`).getTime() + index * 35 * 60_000).toISOString().slice(0, 16));
+    for (const now of [at("2026-11-04T04:59:00Z"), at("2026-11-04T05:01:00Z"), at("2026-11-04T13:00:00Z"), at("2026-11-05T03:00:00Z")]) {
+      const open = asked(daily, now);
+      for (const day of ["2026-11-05", "2026-11-06", "2026-11-09"]) expect(onDay(open, day)).toEqual(wanted(day));
+    }
+    // Asked at 11:00 on the day itself: the times left are the same ones.
+    expect(onDay(asked(daily, at("2026-11-04T16:00:00Z")), "2026-11-04")).toEqual(wanted("2026-11-04").filter((time) => time >= "2026-11-04T16:00"));
+  });
+
+  it("no time is offered whose call or break touches another call", () => {
+    const busy = [
+      { start: at("2026-11-07T05:20:00Z"), end: at("2026-11-07T05:40:00Z") },
+      { start: at("2026-11-07T14:00:00Z"), end: at("2026-11-07T15:05:00Z") },
+      { start: at("2026-11-08T04:50:00Z"), end: at("2026-11-08T05:25:00Z") },
+    ];
+    for (const weekly of [ALWAYS, FRIDAY_TO_SUNDAY]) {
+      for (const now of [at("2026-11-07T04:59:00Z"), at("2026-11-07T05:01:00Z")]) {
+        const open = asked(weekly, now, { busy });
+        expect(open.length).toBeGreaterThan(50);
+        for (const start of open) {
+          const from = start.getTime();
+          const to = from + 35 * 60_000;
+          expect(busy.every((b) => to <= b.start.getTime() || from >= b.end.getTime())).toBe(true);
+        }
+        // The time right after a call and its break is still offered.
+        expect(times(open)).toContain("2026-11-07T05:40");
+      }
+    }
+  });
+});
+
 describe("isOpenStart", () => {
   it("accepts only a time the rule itself would offer", () => {
     const input = { ...base, weekly: TUESDAY_EVENING };
@@ -221,6 +366,57 @@ describe("hours for members only", () => {
   });
   it("a host whose hours are all for members has no times for the public", () => {
     expect(openStarts({ ...base, weekly: stretchesFor([weekly[1]], "anyone") })).toEqual([]);
+  });
+});
+
+describe("the times a member can book (plans/19): every general time, and the times for members only", () => {
+  const starred = (list: Array<{ start: Date; membersOnly: boolean }>) => list.map(({ start, membersOnly }) => `${start.toISOString().slice(0, 16)}${membersOnly ? "*" : ""}`);
+
+  it("member-only hours after the general hours: as before, the joined times, with a star where the public has none", () => {
+    // Tuesdays 18:00 to 19:00 for everyone, 19:00 to 20:00 for members only.
+    const weekly = [
+      { weekday: 2, startMinute: 18 * 60, endMinute: 19 * 60, membersOnly: false },
+      { weekday: 2, startMinute: 19 * 60, endMinute: 20 * 60, membersOnly: true },
+    ];
+    expect(starred(memberStarts({ ...base, weekly }))).toEqual(["2026-11-03T23:00", "2026-11-03T23:35*", "2026-11-04T00:10*"]);
+  });
+
+  it("member-only hours right before the general hours: the member gets the public's own times there, not a second set beside them", () => {
+    // Tuesdays 17:00 to 18:00 for members only, 18:00 to 21:00 for everyone. The public is offered 18:00, 18:35, …
+    const weekly = [
+      { weekday: 2, startMinute: 17 * 60, endMinute: 18 * 60, membersOnly: true },
+      { weekday: 2, startMinute: 18 * 60, endMinute: 21 * 60, membersOnly: false },
+    ];
+    const forAnyone = times(openStarts({ ...base, weekly: stretchesFor(weekly, "anyone") }));
+    const forMember = memberStarts({ ...base, weekly });
+    // 17:00 and 17:35 (which runs to 18:05) need the member-only hour; from 18:00 on, the list is the public's.
+    expect(starred(forMember)).toEqual(["2026-11-03T22:00*", "2026-11-03T22:35*", ...forAnyone]);
+  });
+
+  it("member-only hours on Friday night, the weekend for everyone: asked on Saturday, every public time is a member's time too", () => {
+    const weekly = [
+      { weekday: 5, startMinute: 22 * 60, endMinute: 1440, membersOnly: true },
+      { weekday: 6, startMinute: 0, endMinute: 1440, membersOnly: false },
+      { weekday: 7, startMinute: 0, endMinute: 1440, membersOnly: false },
+    ];
+    for (const now of [at("2026-11-05T15:00:00Z"), at("2026-11-07T14:00:00Z")]) {
+      // Asked on Thursday, and on Saturday at 9:00.
+      const input = { ...base, weekly, now, earliestStart: now };
+      const forAnyone = times(openStarts({ ...input, weekly: stretchesFor(weekly, "anyone") }));
+      const forMember = memberStarts(input);
+      // Sunday 9:15 (57 times 35 minutes after Saturday's midnight) is one of them.
+      expect(forAnyone).toContain("2026-11-08T14:15");
+      expect(starred(forMember).filter((time) => !time.endsWith("*"))).toEqual(forAnyone);
+      // The only times for members only are a Friday night's: this Friday's, the last of them running into Saturday; or,
+      // asked on Saturday, next Friday's as far as the week ahead reaches (it ends at that midnight).
+      const stars = starred(forMember).filter((time) => time.endsWith("*"));
+      expect(stars).toEqual(now < at("2026-11-07T00:00:00Z") ? ["2026-11-07T03:00*", "2026-11-07T03:35*", "2026-11-07T04:10*", "2026-11-07T04:45*"] : ["2026-11-14T03:00*", "2026-11-14T03:35*", "2026-11-14T04:10*"]);
+    }
+  });
+
+  it("a host with no member-only hours: a member's times are the public's", () => {
+    const forMember = memberStarts({ ...base, weekly: TUESDAY_EVENING });
+    expect(starred(forMember)).toEqual(times(openStarts({ ...base, weekly: TUESDAY_EVENING })));
   });
 });
 

@@ -19,7 +19,7 @@ import type { Booking, Membership, MembershipMonth } from "@/db/schema";
 import { BookingError, busyOf, endRequestsInTheWay, isOverlap, lockCalendars, offerOf, slotInput, takenAsHost, TAKEN_THEN, type Offer } from "@/lib/booking/bookings";
 import { queueBookingEmails } from "@/lib/booking/emails";
 import { CARD_CONSENT_VERSION, firstLength, PASSED_OVER, takenUntil } from "@/lib/booking/rules";
-import { isOpenStart, openStarts } from "@/lib/booking/slots";
+import { memberStarts } from "@/lib/booking/slots";
 import type { Tx } from "@/lib/payments/operations";
 import { MIN_CHARGE_CENTS } from "@/lib/payments/pricing";
 import { isBlockedEitherWay } from "@/lib/safety/block-check";
@@ -98,10 +98,8 @@ export async function memberBookingView(viewerId: string, hostId: string, now: D
  */
 export async function memberOpenTimes(view: MemberBookingView, lengthMinutes: number, now: Date): Promise<Array<{ startsAt: Date; membersOnly: boolean }>> {
   if (!view.lengths.includes(lengthMinutes)) return [];
-  const busy = await takenAsHost(db, view.offer.hostId, now);
-  const starts = openStarts(slotInput(view.offer, busy, lengthMinutes, now, "member"));
-  const general = new Set(openStarts(slotInput({ ...view.offer, weekly: view.offer.weekly.filter((stretch) => !stretch.membersOnly) }, busy, lengthMinutes, now, "member")).map((start) => start.getTime()));
-  return starts.filter((start) => start.getTime() + lengthMinutes * MINUTE <= view.monthEndsAt.getTime()).map((startsAt) => ({ startsAt, membersOnly: !general.has(startsAt.getTime()) }));
+  const starts = memberStarts(slotInput(view.offer, await takenAsHost(db, view.offer.hostId, now), lengthMinutes, now, "member"));
+  return starts.filter(({ start }) => start.getTime() + lengthMinutes * MINUTE <= view.monthEndsAt.getTime()).map(({ start, membersOnly }) => ({ startsAt: start, membersOnly }));
 }
 
 /**
@@ -113,7 +111,7 @@ export async function openTimesForInvited(hostId: string, now: Date, count = 8):
   const offer = await offerOf(hostId, db, { forMember: true });
   const length = offer ? firstLength(offer.lengths) : null;
   if (!offer || !length) return [];
-  return openStarts(slotInput(offer, await takenAsHost(db, hostId, now), length, now, "member")).slice(0, count);
+  return memberStarts(slotInput(offer, await takenAsHost(db, hostId, now), length, now, "member")).slice(0, count).map(({ start }) => start);
 }
 
 /**
@@ -172,7 +170,7 @@ async function mustBeBookable(
     );
   if (undone.n >= UNDONE_BOOKINGS_PER_DAY) throw new BookingError("You have cancelled several bookings today. Please try again tomorrow.");
   // The time must be open for a member: general or member-only hours, the host's notice, how far ahead, time off, and nothing in the way.
-  if (!isOpenStart(startsAt, slotInput(offer, await takenAsHost(tx, hostId, now), lengthMinutes, now, "member"))) throw new BookingError(NOT_OPEN);
+  if (!memberStarts(slotInput(offer, await takenAsHost(tx, hostId, now), lengthMinutes, now, "member")).some(({ start }) => start.getTime() === startsAt.getTime())) throw new BookingError(NOT_OPEN);
   // And the member must be free then. Said now, before a month's money is taken for a booking that could never be made.
   // (The database still has the last word when the booking is written.)
   if ((await busyOf(tx, customer.id, startsAt)).some((taken) => taken.start < takenUntil(endsAt) && taken.end > startsAt)) throw new BookingError(TAKEN_THEN);

@@ -450,9 +450,12 @@ async function main() {
     check("a member-only time is booked the same way", second.outcome === "booked" && (await places(m.monthId)) === "3000/3000/0/0/0/0", await places(m.monthId));
 
     // A time that is open today, asked for when it is only 2 hours away: only the host's 24 hours' notice stands in the way.
-    check("the same time is still open one hour before the notice begins", (await times(m, 30, new Date(general[3].getTime() - 25 * HOUR))).some((at) => at.getTime() === general[3].getTime()));
-    check("inside the host's notice it is refused", /no longer open/.test((await refused(book(m, general[3], { now: new Date(general[3].getTime() - 2 * HOUR) }))) ?? "") && !(await times(m, 30, new Date(general[3].getTime() - 2 * HOUR))).some((at) => at.getTime() === general[3].getTime()));
-    check("a length the host does not offer is refused", Boolean(await refused(book(m, general[3], { length: 45 }))));
+    // (Not the time the member booked above. For about half an hour each night, around 2:30 AM in New York, the first time
+    // open to the public is the fourth general one: a paid request needs 32 hours, a member only the host's 24.)
+    const spare = general[3].getTime() === forPublic[0].getTime() ? general[2] : general[3];
+    check("the same time is still open one hour before the notice begins", (await times(m, 30, new Date(spare.getTime() - 25 * HOUR))).some((at) => at.getTime() === spare.getTime()));
+    check("inside the host's notice it is refused", /no longer open/.test((await refused(book(m, spare, { now: new Date(spare.getTime() - 2 * HOUR) }))) ?? "") && !(await times(m, 30, new Date(spare.getTime() - 2 * HOUR))).some((at) => at.getTime() === spare.getTime()));
+    check("a length the host does not offer is refused", Boolean(await refused(book(m, spare, { length: 45 }))));
     // The month is made to end before a time that is otherwise open: a member's call must end before the month ends.
     const realEnd = (await M(m.monthId)).endsAt!;
     await db.update(months).set({ endsAt: new Date(general[4].getTime() + 20 * MIN) }).where(eq(months.id, m.monthId));

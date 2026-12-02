@@ -1,7 +1,7 @@
 import { useCalendars } from "expo-localization";
 import { useEffect, useMemo, useRef, useState, type ComponentRef } from "react";
-import { AccessibilityInfo, Platform, Pressable, StyleSheet, Text, View } from "react-native";
-import { type Shown, monthAfter, monthBefore, openDays, opensEarlier, opensLater, showMonth, weeksOf, whatToShow } from "../../../src/lib/home/month";
+import { AccessibilityInfo, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { type Shown, monthAfter, monthBefore, openDays, opensEarlier, opensLater, showMonth, timesInParts, weeksOf, whatToShow } from "../../../src/lib/home/month";
 import { dayOf } from "../../../src/lib/home/rules";
 import { weekStartOf } from "@/lib/host-rules";
 import { type, useColors } from "@/ui/theme";
@@ -33,6 +33,9 @@ const timeName = (iso: string, zone: string, which = false) => new Date(iso).toL
  * The screen reads the times again every minute. The chosen day stays while it still has times, and
  * gives way to the first open day only when it has none; the same when another length is chosen.
  *
+ * A day with more than eight times has them under "Morning", "Afternoon" and "Evening" (the website's rule, in the
+ * phone's time zone), and every time button has one width (plans/75-easier-to-use.md, choices F and G).
+ *
  * `marked` times carry a star, with the words that say what the star means (a time for members
  * only). With `onChoose`, a time can be touched and leads on to asking for it; without it the times
  * are shown to read (her own page).
@@ -42,6 +45,7 @@ export function OpenTimes({ starts, zone, now, marked, markedLabel, onChoose }: 
   // The day the phone's own weeks start on (plans/70-open-times-calendar.md, part 4): asked of the phone itself, and
   // again when its settings change. Sunday when it gives none. Asked here, above the line that draws nothing.
   const firstWeekday = weekStartOf(useCalendars()[0]?.firstWeekday);
+  const { fontScale } = useWindowDimensions();
   const open = useMemo(() => openDays(starts, zone), [starts, zone]);
   const [last, setLast] = useState<Shown | null>(null);
   // Counts the presses on a day: after each, the screen reader is taken to the day's heading, once it names that day.
@@ -67,6 +71,10 @@ export function OpenTimes({ starts, zone, now, marked, markedLabel, onChoose }: 
   // On the night the clocks go back, two different moments have the same time of day: then each says which it is.
   const plainTimes = times.map((iso) => timeName(iso, zone));
   const twice = new Set(plainTimes).size < plainTimes.length;
+  const labelOf = new Map(times.map((iso, index) => [iso, twice ? timeName(iso, zone, true) : plainTimes[index]]));
+  // One width for every time: three in a row, and two when the words are long (the phone's letters set large, or
+  // times that say which clock they mean), so that a time stays on one line.
+  const oneWidth = { width: twice || fontScale > 1.3 ? ("48%" as const) : ("31%" as const) };
   const earlier = opensEarlier(open, shown.month);
   const later = opensLater(open, shown.month);
 
@@ -170,27 +178,36 @@ export function OpenTimes({ starts, zone, now, marked, markedLabel, onChoose }: 
           <Text ref={dayHeading} accessible accessibilityRole="header" maxFontSizeMultiplier={1.5} style={[styles.small, styles.bold, { color: colors.text }]}>
             {chosenName}
           </Text>
-          <View style={styles.times}>
-            {times.map((iso, index) => {
-              const label = twice ? timeName(iso, zone, true) : plainTimes[index];
-              const said = `${chosenName}, ${label}${isMarked.has(iso) && markedLabel ? `, ${markedLabel}` : ""}`;
-              const words = (
-                <Text style={[styles.small, { color: colors.text }]}>
-                  {label}
-                  {isMarked.has(iso) ? " ★" : ""}
+          {timesInParts(times, zone).map((part) => (
+            <View key={part.heading ?? "all"} style={styles.part}>
+              {part.heading ? (
+                <Text accessibilityRole="header" maxFontSizeMultiplier={1.5} style={[styles.partName, { color: colors.soft }]}>
+                  {part.heading}
                 </Text>
-              );
-              return onChoose ? (
-                <Pressable key={iso} accessibilityRole="button" accessibilityLabel={said} onPress={() => onChoose(iso)} style={({ pressed: down }) => [styles.time, styles.touch, { borderColor: colors.edge, backgroundColor: down ? colors.notice : colors.surface }]}>
-                  {words}
-                </Pressable>
-              ) : (
-                <View key={iso} style={[styles.time, { borderColor: colors.edge }]} accessible accessibilityLabel={said}>
-                  {words}
-                </View>
-              );
-            })}
-          </View>
+              ) : null}
+              <View style={styles.times}>
+                {part.starts.map((iso) => {
+                  const label = labelOf.get(iso);
+                  const said = `${chosenName}, ${label}${isMarked.has(iso) && markedLabel ? `, ${markedLabel}` : ""}`;
+                  const words = (
+                    <Text style={[styles.small, styles.timeWords, { color: colors.text }]}>
+                      {label}
+                      {isMarked.has(iso) ? " ★" : ""}
+                    </Text>
+                  );
+                  return onChoose ? (
+                    <Pressable key={iso} accessibilityRole="button" accessibilityLabel={said} onPress={() => onChoose(iso)} style={({ pressed: down }) => [styles.time, styles.touch, oneWidth, { borderColor: colors.edge, backgroundColor: down ? colors.notice : colors.surface }]}>
+                      {words}
+                    </Pressable>
+                  ) : (
+                    <View key={iso} style={[styles.time, oneWidth, { borderColor: colors.edge }]} accessible accessibilityLabel={said}>
+                      {words}
+                    </View>
+                  );
+                })}
+              </View>
+            </View>
+          ))}
         </View>
       ) : (
         // One rare case: a month with no open day between two that have some. The filled arrow leads on.
@@ -215,8 +232,11 @@ const styles = StyleSheet.create({
   today: { position: "absolute", bottom: 5, width: 4, height: 4, borderRadius: 2 },
   chosen: { gap: 8 },
   times: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  time: { borderWidth: 1, borderRadius: 8, paddingHorizontal: 12, paddingVertical: 6 },
-  touch: { minHeight: 44, minWidth: 44, alignItems: "center", justifyContent: "center" },
+  part: { gap: 4 },
+  partName: { fontSize: 12, lineHeight: 18, fontWeight: "700" },
+  time: { borderWidth: 1, borderRadius: 8, paddingHorizontal: 4, paddingVertical: 6, alignItems: "center", justifyContent: "center" },
+  timeWords: { textAlign: "center" },
+  touch: { minHeight: 44 },
   small: { fontSize: type.small, lineHeight: 20 },
   bold: { fontWeight: "700" },
 });

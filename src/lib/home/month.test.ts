@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { firstOpenDay, firstOpenDayIn, monthAfter, monthBefore, monthOf, openDays, opensEarlier, opensLater, showMonth, weeksOf, whatToShow } from "./month";
+import { firstOpenDay, firstOpenDayIn, monthAfter, monthBefore, monthOf, openDays, opensEarlier, opensLater, partOfDay, showMonth, timesInParts, weeksOf, whatToShow } from "./month";
 
 const LA = "America/Los_Angeles";
 const NY = "America/New_York";
@@ -134,5 +134,46 @@ describe("the chosen day when the times change", () => {
     // A time opened in the empty month: its first open day is chosen.
     const filled = openDays(["2026-12-18T20:00:00.000Z", "2027-01-20T20:00:00.000Z", "2027-02-02T20:00:00.000Z"], LA);
     expect(whatToShow(filled, empty)).toEqual({ month: "2027-01", day: "2027-01-20" });
+  });
+});
+
+describe("morning, afternoon and evening (plans/75, choice F)", () => {
+  it("11:45 AM is morning, noon is afternoon, 5 PM is evening", () => {
+    // Friday 11 December 2026 in New York (UTC-5).
+    expect(partOfDay("2026-12-11T05:00:00.000Z", NY)).toBe("Morning"); // midnight
+    expect(partOfDay("2026-12-11T16:45:00.000Z", NY)).toBe("Morning");
+    expect(partOfDay("2026-12-11T17:00:00.000Z", NY)).toBe("Afternoon");
+    expect(partOfDay("2026-12-11T21:59:00.000Z", NY)).toBe("Afternoon");
+    expect(partOfDay("2026-12-11T22:00:00.000Z", NY)).toBe("Evening");
+    expect(partOfDay("2026-12-12T04:59:00.000Z", NY)).toBe("Evening"); // 11:59 PM
+  });
+  it("goes by the visitor's time zone, not the host's", () => {
+    // The host in New York offers 11:45 AM. For a visitor in Los Angeles it is 8:45 AM, for one in London 4:45 PM,
+    // for one in Berlin 5:45 PM.
+    const time = "2026-12-11T16:45:00.000Z";
+    expect(partOfDay(time, NY)).toBe("Morning");
+    expect(partOfDay(time, LA)).toBe("Morning");
+    expect(partOfDay(time, "Europe/London")).toBe("Afternoon");
+    expect(partOfDay(time, "Europe/Berlin")).toBe("Evening");
+    // Noon in New York is 9 AM in Los Angeles.
+    expect(partOfDay("2026-12-11T17:00:00.000Z", LA)).toBe("Morning");
+  });
+  // Every 35 minutes from 9:00 in New York: 9:00, 9:35, … (14:00Z).
+  const from9 = (count: number) => Array.from({ length: count }, (_, index) => new Date(Date.parse("2026-12-11T14:00:00.000Z") + index * 35 * 60_000).toISOString());
+  it("a day with eight times or fewer has no headings", () => {
+    expect(timesInParts(from9(8), NY)).toEqual([{ heading: null, starts: from9(8) }]);
+    expect(timesInParts(from9(1), NY)).toEqual([{ heading: null, starts: from9(1) }]);
+    expect(timesInParts([], NY)).toEqual([]);
+  });
+  it("a day with more has a heading for each part of the day that has times, and every time once", () => {
+    // Sixteen times: 9:00 to 11:55 (six), 12:30 to 4:35 (eight), 5:10 and 5:45 (two).
+    const all = from9(16);
+    const parts = timesInParts(all, NY);
+    expect(parts.map((part) => [part.heading, part.starts.length])).toEqual([["Morning", 6], ["Afternoon", 8], ["Evening", 2]]);
+    expect(parts.flatMap((part) => part.starts)).toEqual(all);
+    // Nine times from 9:00 to 1:40: no evening, so no such heading.
+    expect(timesInParts(from9(9), NY).map((part) => part.heading)).toEqual(["Morning", "Afternoon"]);
+    // The same sixteen for a visitor in Los Angeles (6:00 to 2:45): morning and afternoon only.
+    expect(timesInParts(all, LA).map((part) => [part.heading, part.starts.length])).toEqual([["Morning", 11], ["Afternoon", 5]]);
   });
 });

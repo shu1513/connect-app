@@ -5,7 +5,7 @@ import { useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { flushSync } from "react-dom";
 import { warm } from "@/components/warm-ui";
 import { weekStartFrom } from "@/lib/home/calendar";
-import { type Shown, monthAfter, monthBefore, openDays, opensEarlier, opensLater, showMonth, weeksOf, whatToShow } from "@/lib/home/month";
+import { type Shown, monthAfter, monthBefore, openDays, opensEarlier, opensLater, showMonth, timesInParts, weeksOf, whatToShow } from "@/lib/home/month";
 import { dayOf } from "@/lib/home/rules";
 
 const never = () => () => {};
@@ -135,26 +135,34 @@ export function SlotPicker({ starts, hrefBase, marked, markedLabel }: { starts: 
               <h3 ref={dayHeading} tabIndex={-1} className={`${warm.focus} text-sm font-medium`}>
                 {chosenName}
               </h3>
-              <div className="mt-2 flex flex-wrap gap-2">
-                {times.map((iso) => {
-                  const star = isMarked.has(iso) && markedLabel ? markedLabel : null;
-                  return (
-                    <Link
-                      key={iso}
-                      href={`${hrefBase}&start=${encodeURIComponent(iso)}`}
-                      aria-label={`${chosenName}, ${timeName(iso)}${star ? `, ${star}` : ""}`}
-                      className="rounded border border-neutral-500 px-3 py-1.5 text-sm hover:bg-blue-600 hover:text-white"
-                    >
-                      {timeName(iso)}
-                      {isMarked.has(iso) && (
-                        <span title={markedLabel} className="ml-1" aria-hidden>
-                          ★
-                        </span>
-                      )}
-                    </Link>
-                  );
-                })}
-              </div>
+              {/* More than eight times stand under "Morning", "Afternoon" and "Evening", in the visitor's own time zone; every
+                  time is in view. The buttons stand in columns of one width, the same in every group (plans/75, choices F and G). */}
+              {timesInParts(times, zone).map((part) => (
+                <div key={part.heading ?? "all"} className="mt-2" data-times-part={part.heading ?? ""}>
+                  {part.heading && <h4 className="mb-1 text-xs font-semibold text-[#57534e]">{part.heading}</h4>}
+                  <div className="grid grid-cols-[repeat(auto-fill,minmax(5.5rem,1fr))] gap-2">
+                    {part.starts.map((iso) => {
+                      const star = isMarked.has(iso) && markedLabel ? markedLabel : null;
+                      return (
+                        // (The site's style gives a time wide sides; "px-1!" lets narrower ones win, so three fit in a row on a phone.)
+                        <Link
+                          key={iso}
+                          href={`${hrefBase}&start=${encodeURIComponent(iso)}`}
+                          aria-label={`${chosenName}, ${timeName(iso)}${star ? `, ${star}` : ""}`}
+                          className="justify-center rounded border border-neutral-500 px-1! py-1.5 text-center text-sm whitespace-nowrap hover:bg-blue-600 hover:text-white"
+                        >
+                          {timeName(iso)}
+                          {isMarked.has(iso) && (
+                            <span title={markedLabel} className="ml-1" aria-hidden>
+                              ★
+                            </span>
+                          )}
+                        </Link>
+                      );
+                    })}
+                  </div>
+                </div>
+              ))}
             </>
           ) : (
             <p className="text-sm opacity-70">No open times in {named(`${shown.month}-15`, { month: "long" })}.</p>

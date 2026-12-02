@@ -7,7 +7,7 @@
  * A day is written "2026-12-11" and a month "2026-12", so both sort as plain words.
  */
 // (From this folder, which the phone app's bundler reads: never from a file outside it. See mobile/metro.config.js.)
-import { weekdayOf } from "./calendar";
+import { minuteOfDay, weekdayOf } from "./calendar";
 import { dayOf } from "./rules";
 
 /** The days that have open times, the earliest first, each with its times in order. */
@@ -30,6 +30,30 @@ export function openDays(starts: string[], timeZone: string): OpenDays {
     else days.push({ day, starts: [iso] });
   }
   return days;
+}
+
+/** A day with more times than this has them under "Morning", "Afternoon" and "Evening" (plans/75-easier-to-use.md, choice F). */
+export const TIMES_WITHOUT_HEADINGS = 8;
+
+/** The part of the day a time is in, in a time zone: morning before noon, afternoon from noon, evening from 5 PM. */
+export function partOfDay(iso: string, timeZone: string): "Morning" | "Afternoon" | "Evening" {
+  const minute = minuteOfDay(new Date(iso), timeZone);
+  return minute < 12 * 60 ? "Morning" : minute < 17 * 60 ? "Afternoon" : "Evening";
+}
+
+/**
+ * A day's times as they are drawn (choice F): with eight or fewer, one group with no heading; with
+ * more, a group for each part of the day that has times, in the order of the day. Every time is in
+ * exactly one group: nothing is folded or left out.
+ */
+export function timesInParts(starts: string[], timeZone: string): Array<{ heading: string | null; starts: string[] }> {
+  if (starts.length <= TIMES_WITHOUT_HEADINGS) return starts.length ? [{ heading: null, starts }] : [];
+  const parts: Array<{ heading: string | null; starts: string[] }> = [];
+  for (const heading of ["Morning", "Afternoon", "Evening"] as const) {
+    const inPart = starts.filter((iso) => partOfDay(iso, timeZone) === heading);
+    if (inPart.length) parts.push({ heading, starts: inPart });
+  }
+  return parts;
 }
 
 /** The month a day is in. */
