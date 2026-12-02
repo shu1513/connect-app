@@ -550,22 +550,28 @@ function NoteShown({ note, dayWords, back }: { note: DayNote; dayWords: string; 
  * The hours, in a window of fixed height that scrolls inside itself (plans/75-easier-to-use.md, part 8). Where it opens
  * is settled once, when it is first drawn: the page reads the server again by itself, and that must never move what she
  * has scrolled to. When that reading brings something earlier than the first hour drawn (a request for 7 AM, say), hours
- * are added on top: the window then moves by as much, so the hour she is looking at stays under her eyes. `from` and `to`
- * are the hours inside, also written on the window, "9-18", for the check scripts.
+ * are added on top: the window then moves by as much, so the hour she is looking at stays under her eyes. The same when
+ * the earliest thing goes and hours are taken off the top. How far she has scrolled is remembered here (`at`), as last
+ * heard from the window: once hours are taken off, the browser has already pulled the window's own number back to what
+ * still fits, and counting on from that would land an hour or two too high. `from` and `to` are the hours inside, also
+ * written on the window, "9-18", for the check scripts.
  */
 function HoursWindow({ opensAt, from, to, children }: { opensAt: number; from: number; to: number; children: ReactNode }) {
   const box = useRef<HTMLDivElement>(null);
   const [first] = useState(opensAt);
+  const at = useRef(0);
   useLayoutEffect(() => {
-    if (box.current) box.current.scrollTop = first;
+    if (!box.current) return;
+    box.current.scrollTop = first;
+    at.current = box.current.scrollTop;
   }, [first]);
   const drawnFrom = useRef(from);
   useLayoutEffect(() => {
-    if (box.current) box.current.scrollTop += (drawnFrom.current - from) * CALENDAR.hourPixels;
+    if (box.current && drawnFrom.current !== from) box.current.scrollTop = at.current + (drawnFrom.current - from) * CALENDAR.hourPixels;
     drawnFrom.current = from;
   }, [from]);
   return (
-    <div ref={box} className="scroll-py-1 overflow-y-auto py-1 pr-1 [scrollbar-gutter:stable]" style={{ height: HOURS_IN_SIGHT * CALENDAR.hourPixels }} data-calendar-window data-calendar-hours={`${from}-${to}`}>
+    <div ref={box} className="scroll-py-1 overflow-y-auto py-1 pr-1 [scrollbar-gutter:stable]" style={{ height: HOURS_IN_SIGHT * CALENDAR.hourPixels }} onScroll={(event) => (at.current = event.currentTarget.scrollTop)} data-calendar-window data-calendar-hours={`${from}-${to}`}>
       {children}
     </div>
   );

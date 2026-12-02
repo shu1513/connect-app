@@ -11248,6 +11248,15 @@ before midnight.* Taken: it uses a request at 3:00 PM on a fixed day. Two checks
 comes in). Rerun after: `home-browser-check` twice (47 checks, all passed), lint, the type
 check and the website's unit tests. The apps were not touched in this round.
 
+**CodeRabbit: taken 1, not taken 0** (pull request 210; one line comment, nothing else in the
+review's body). *When a refresh takes the earliest thing away, hours come off the top; the
+browser has by then pulled the window back to what still fits, and the window, counting on
+from that number, could jump to the top.* Taken: the window remembers how far she had
+scrolled and counts from that. `home-browser-check` has it (she is at the last hour drawn,
+the 7 AM call goes, the last hour is still in sight); without the fix that check fails. Rerun
+after: `home-browser-check` (48 checks, all passed), lint, the type check and the website's
+unit tests.
+
 **What cannot be tested automatically.** Whether eight hours is the right height and whether
 scrolling inside the calendar feels right, which needs the founder's eyes in a browser; and
 in the apps, on the two phones, that the red line is gone and that a call across midnight

@@ -391,10 +391,19 @@ async function main() {
     check("her own request's words are at the top of its block too", ownWords.tall >= 25 && ownWords.under >= 0 && ownWords.under <= 2, `${ownWords.under} pixels under the top of a block ${ownWords.tall} pixels tall`);
     // She is looking at 9 AM, the first hour drawn, when a call for 7 AM comes in and the page reads the server again by itself.
     await scrollWindowTo(0);
-    await callAt(ben, momentIn(ZONE, `${farDay}T07:00`)!, 30, `Early words ${RUN}`);
+    const early = await callAt(ben, momentIn(ZONE, `${farDay}T07:00`)!, 30, `Early words ${RUN}`);
     await inPage(`document.dispatchEvent(new Event("visibilitychange"))`);
     const earlier = await until(async () => (await hoursWindow()).from === 7);
     check("when the page's own refresh adds earlier hours on top, the window moves by as much: 9 AM is still at its upper edge", earlier && Math.abs((await hoursWindow()).at - 2 * 60) <= 1, `hours from ${(await hoursWindow()).from}, at ${(await hoursWindow()).at}`);
+
+    // The other way: she is at the last hour drawn when the 7 AM call goes, and two hours are taken off the top.
+    const lowest = await scrollWindowTo(99_999);
+    await pause(300);
+    await db.delete(schema.bookings).where(eq(schema.bookings.callId, early.id));
+    await db.delete(schema.calls).where(eq(schema.calls.id, early.id));
+    await inPage(`document.dispatchEvent(new Event("visibilitychange"))`);
+    const later9 = await until(async () => (await hoursWindow()).from === 9);
+    check("when the refresh takes hours off the top, the window moves by as much, not to the top: the last hour is still in sight", later9 && Math.abs((await hoursWindow()).at - (lowest - 2 * 60)) <= 1, `hours from ${(await hoursWindow()).from}, was at ${lowest}, now at ${(await hoursWindow()).at}`);
 
     // A call from 11:30 PM to 12:30 AM: its part in the second day says when it began.
     const lateDay = dayOf(new Date(Date.now() + 90 * DAY), ZONE);
