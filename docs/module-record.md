@@ -9926,3 +9926,33 @@ check has a new clause), `app-results-check` 83, `app-people-check` 87, `app-swe
 check and tests (356), and `npx expo export --platform ios --platform android`. Not walked on
 the phones again: the three fixes are a `key`, one call to the page's own handler, and a limit
 taken off a field.
+
+**Astra's second review of the build (1 December 2026, commit 6d338b0b): "ready with changes",
+three points.** It found the first round's fixes in place. Each point was read against the code.
+All three were taken; each is a few lines.
+
+*Taken:*
+
+- *1. On the results screen, a note step answered with "you are not signed in" left her notes on
+  the screen* until the next reading, and for longer if that reading did not get through. The
+  same case as the calendar's "Remove" in the first round, on the other screen with the form.
+  The results screen now has one small function for what follows a step of either note box
+  (`afterNote` in `mobile/src/app/results.tsx`): such a refusal takes the page off the screen at
+  once and asks the opening question, as "People you have talked to" does; anything else reads
+  the page again, as before. The notepad beside the form uses it too, since it is the same line.
+- *2. `scripts/app-conversations-check.ts` listed the exact parts of a person on the Contacts
+  list without `datedNotes`,* so its "Write to" check failed on any list with someone on it. The
+  builder had not run that script. The list has the new part now. The builder then looked through
+  every exact list of parts in the other app checks: no other names an answer this part changed.
+- *3. The check of the customer's phone alert only looked for the host's name.* It would have
+  passed with the customer's name or the proposed time in the alert. It now compares what was
+  handed to the phone with the one sentence, "Connect has written to you."
+
+*Not taken:* nothing.
+
+**Checked after the second round** (private database, port 3269): type check, lint, unit tests
+(1,618). From throwaway copies that accept the private database's name:
+`app-conversations-check` 152 of 152 and `app-booking-check` 224 (with Stripe's test area). The
+phone app's lint, type check and tests (356), and `npx expo export --platform ios --platform
+android`. Not walked on the phones again: the app's one change is what the results screen does
+after a refusal that takes the person to the sign-in.

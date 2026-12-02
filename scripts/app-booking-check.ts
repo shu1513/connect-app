@@ -1219,7 +1219,7 @@ async function main() {
           told.length === 1 && told[0].key === `kept-time:${kept?.id}:kept` && told[0].subject === KEPT_WORDS.proposedSubject(pia.displayName) && told[0].body.includes("It is kept for you until ") && mailAfter.length === mailBefore + 1 && !mailAfter.some((mail) => /accepted another request|was declined/i.test(`${mail.subject} ${mail.body}`)),
           `${told.length} messages, ${mailAfter.length - mailBefore} new emails`,
         );
-        check("his phone is told that Connect has written, with no name and no time; touched, it leads to the kept time", wrote.length === 1 && handed.length === 1 && !handed[0].includes(pia.displayName) && JSON.stringify(leads).includes(kept?.id ?? "none") && JSON.stringify(leads).includes('"kept"'), `${handed.join("|")} ${JSON.stringify(leads)}`);
+        check("his phone is told only \"Connect has written to you.\", with no name and no time; touched, it leads to the kept time", wrote.length === 1 && handed.join("|") === "Connect has written to you." && JSON.stringify(leads).includes(kept?.id ?? "none") && JSON.stringify(leads).includes('"kept"'), `${handed.join("|")} ${JSON.stringify(leads)}`);
         const ravisPage = (await requestPage(ravis, ravi.jar)).body;
         check(
           "his old request says \"The host proposed another time.\"; it is off his calendar, and his time at the old slot is free again",
