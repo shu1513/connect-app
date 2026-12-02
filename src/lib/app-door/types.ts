@@ -312,8 +312,10 @@ export type AppHome = {
   /**
    * Null for someone with no hosting to do. `page`: her page's handle while it is open to everyone. `shareUrl`: that
    * page's full address on the web, for "Share your link" (plans/70-open-times-calendar.md, choice R); null with `page`.
+   * `visits`: the lines about visits to her page, written by the server and shown as they are under "Share your link"
+   * (plans/72-page-visits.md, part 2); null with `page`, and while the founder's switch for counting visits is off.
    */
-  hosting: { page: string | null; shareUrl: string | null } | null;
+  hosting: { page: string | null; shareUrl: string | null; visits: string[] | null } | null;
   /** Every call the page speaks of: the soonest few that are not over, and the ones around the day in view. */
   calls: AppCall[];
   /**
@@ -396,6 +398,12 @@ export type AppHostPage = {
   report: string | null;
   /** Her page's address on the web, for sharing: only for a page anyone may open. */
   shareUrl: string | null;
+  /**
+   * Whether the app sends its small signal "this page was opened" (POST /api/app/hosts/[handle]/visit), once for each
+   * opening (plans/72-page-visits.md, part 2): only while the founder's switch for counting visits is on, the page is
+   * open to all, and it is not the viewer's own page.
+   */
+  tellVisit: boolean;
   /** The viewer's own following, "visitor" for someone not signed in, or null when no Follow button is shown. */
   follow: "following" | "ended" | "none" | "visitor" | null;
   price: string;

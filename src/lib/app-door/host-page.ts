@@ -59,8 +59,9 @@ export async function searchFor(viewer: { id: string } | null, q: unknown): Prom
 /**
  * A host's page for this viewer, or null when there is none for them (the same answer for a page
  * that does not exist and one this person may not open). `asked` carries the lengths chosen.
+ * `visitsCounted`: the founder's switch for counting visits to host pages is on (plans/72-page-visits.md).
  */
-export async function hostPageFor(viewer: { id: string } | null, handle: string, asked: { length?: unknown; mlength?: unknown }, switches: AppSwitches): Promise<AppHostPage | null> {
+export async function hostPageFor(viewer: { id: string } | null, handle: string, asked: { length?: unknown; mlength?: unknown }, switches: AppSwitches, visitsCounted: boolean): Promise<AppHostPage | null> {
   // With memberships switched off for the apps, nobody is a member here: a page that only a member or an invited
   // person may open is then not opened for them either.
   const profile = await hostProfileFor(switches.memberships === "off" ? null : viewer, handle);
@@ -102,6 +103,9 @@ export async function hostPageFor(viewer: { id: string } | null, handle: string,
     report: viewer && viewer.id !== profile.userId && profile.openToAll ? REPORT_WORDS.reportPage : null,
     // A shared link leads to her page on the web: the same address the website's "Copy your link" gives (plans/70, choice N2).
     shareUrl: profile.openToAll ? hostPageAddress(profile.handle) : null,
+    // The app sends its signal "this page was opened" only for a page anyone can open, and never from her own page.
+    // Whether the visit counts is still the server's to say when the signal comes (src/lib/visits/count.ts).
+    tellVisit: visitsCounted && profile.openToAll && viewer?.id !== profile.userId,
     follow: page.follow,
     price: priceWords(profile.pricePer15Cents),
     seller: await sellerLine(profile.userId, profile.displayName),

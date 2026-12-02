@@ -190,6 +190,15 @@ describe("the words of the lines", () => {
     expect(visitLines({ last: many, before: earlier, offersMembership: false, since: null })[1]).toBe("The 7 days before: 35 visits · 2 call requests · 0 new members");
   });
 
+  it("no members are named at all where they must not be (the phone apps while their memberships switch is off), whatever the numbers", () => {
+    expect(visitLines({ last: many, before: { ...earlier, members: 2 }, offersMembership: true, since: null, membersNamed: false })).toEqual([
+      "Last 7 days: 42 visits to your page · 3 call requests",
+      "The 7 days before: 35 visits · 2 call requests",
+      "Visits are an estimate.",
+    ]);
+    expect(visitLines({ last: many, before: earlier, offersMembership: true, since: null, membersNamed: true })[0]).toBe("Last 7 days: 42 visits to your page · 3 call requests · 1 new member");
+  });
+
   it("in the first 14 days: no second line, and the small line says since when", () => {
     const since = at("2026-12-10T15:00:00.000Z");
     expect(visitLines({ last: many, before: null, offersMembership: true, since })).toEqual(["Last 7 days: 42 visits to your page · 3 call requests · 1 new member", "Visits are an estimate. Counted since December 10."]);

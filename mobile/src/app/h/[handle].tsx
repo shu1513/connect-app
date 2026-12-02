@@ -60,6 +60,8 @@ function OneHostPage({ handle }: { handle: string }) {
   /** The newest reading that got the page: an older reading's "not found" counts unless a newer one got it since. */
   const gotIt = useRef(0);
   const sending = useRef(false);
+  /** Whether the first reading that brought the page has been and gone: the signal "this page was opened" is its alone. */
+  const opened = useRef(false);
 
   const load = useCallback(async () => {
     const mine = ++newest.current;
@@ -75,6 +77,13 @@ function OneHostPage({ handle }: { handle: string }) {
     if (mine !== newest.current && !shutOut) return;
     if (answer.ok && isHostPage(answer.data)) {
       gotIt.current = mine;
+      // Counting visits (plans/72-page-visits.md, part 2): one small signal for this opening of the page, with the first
+      // reading that brings it, and only when the server says so. Never again by the reading every minute or on coming
+      // back to the app. Nothing waits on it and it is not tried again; whether it counts is the server's to say.
+      if (!opened.current) {
+        opened.current = true;
+        if (answer.data.tellVisit === true) void ask(`/api/app/hosts/${handle}/visit`, { body: {} });
+      }
       setNowUntil(answer.data.now ? Date.now() + answer.data.now.freshSeconds * 1000 : 0);
       setClock(Date.now());
       setZone(phoneZone());

@@ -23,6 +23,7 @@ import { hostPageAddress } from "@/lib/profiles/host-page";
 import { hostHeading } from "@/lib/profiles/host-page-words";
 import { languageNames } from "@/lib/profiles/languages";
 import { SUGGEST, SUGGEST_WHY } from "@/lib/suggestions/rules";
+import { visitLinesFor } from "@/lib/visits/line";
 import { waitingDisputeFor } from "./disputes";
 import { mayInApp } from "./rules";
 import type { AppCall, AppHome, AppSwitches } from "./types";
@@ -60,8 +61,12 @@ export async function homeFor(person: { id: string; name: string; paused: boolea
   return {
     serverNow: home.drawn.toISOString(),
     firstName: person.name.trim().split(/\s+/)[0] ?? "",
-    // The full address is the one the website's "Copy your link" gives (choice N2).
-    hosting: home.hosts ? { page: ownPage, shareUrl: ownPage ? hostPageAddress(ownPage) : null } : null,
+    // The full address is the one the website's "Copy your link" gives (choice N2). The lines about visits to her page
+    // are the website's own, for the same hosts (plans/72-page-visits.md, part 2): nothing while the founder's switch for
+    // counting is off, and no members named while memberships are off for the apps, as with "Your member time".
+    hosting: home.hosts
+      ? { page: ownPage, shareUrl: ownPage ? hostPageAddress(ownPage) : null, visits: ownPage ? await visitLinesFor(person.id, home.drawn, { membersNamed: switches.memberships !== "off" }) : null }
+      : null,
     calls: home.listed.map(callFor),
     // Whether the next call is urgent is the server's yes or no, by its own clock: the card is on the screen only then (plans/69, decision 1).
     next: home.next ? { id: home.next.id, opensAt: roomOpensAt(home.next).toISOString(), notPaid: notPaidYet(home.paymentsOf.get(home.next.id) ?? []), urgent: home.urgent } : null,

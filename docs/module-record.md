@@ -9814,3 +9814,59 @@ lawyer has answered points 2 and 3 of section 39; turning it on for trying thing
 founder's call. Before real visitors, at the hosting company: which header carries the
 visitor's true address, and name the company's machines in the login tool's settings. The
 helper must be running, because its clean-up is what deletes the marks the next day.
+
+## Visits to a host's page: the phone apps (plan 72, part 2, 1 December 2026)
+
+Opening a host's page in the iPhone or Android app now counts as a visit too, and a host reads
+the same three lines on the app's home screen, under "Share your link". The founder's switch of
+part 1 rules both: while it is off the app sends no signal, nothing is counted, and the home
+screen shows no lines. No add-on and no rebuild of the test apps: only the app's script
+changed. No migration.
+
+**What it does**
+
+- **The app's signal.** A new address of the apps' door, `POST /api/app/hosts/[handle]/visit`
+  (`src/app/api/app/hosts/[handle]/visit/route.ts`), for anyone, signed in or not. It hands on
+  to the one counting of part 1 (`countVisit`, told that the signal came from an app, so the
+  robot names are not asked). The "browser's name" is what the app says about itself: the kind
+  of phone and the app's version. The internet address is read by the same rule as on the
+  website. It always answers the same, an empty answer in the door's usual form
+  (`answer({})`), counted or not. The address is on the list of the door's addresses
+  (`src/lib/app-door/addresses.ts`, played by `visits-check`).
+- **When the app sends it.** A host's page tells the app whether to (`tellVisit` in
+  `src/lib/app-door/host-page.ts`): only while the switch is on, the page is open to all, and
+  it is not her own page. The screen (`mobile/src/app/h/[handle].tsx`) sends the signal once,
+  with the first reading that brings the page, and not again by the reading every minute or on
+  coming back to the app. It is not tried again and nothing waits on it. Leaving the page and
+  opening it again sends it again; the server's mark stops the repeat.
+- **The lines.** The home answer carries them for a host whose page is open to all
+  (`hosting.visits` in `src/lib/app-door/home.ts`), written by the same function as the
+  website's (`visitLinesFor`); the app works nothing out and shows them as they are
+  (`mobile/src/app/(tabs)/index.tsx`). While memberships are switched off for the apps, the
+  app's lines name no members, whatever the numbers (`membersNamed` in `visitLines`; choice K).
+  With "on" and "use only" the members part is the website's.
+- **An older server.** The app's own checks of the two answers accept the new fields and still
+  take an answer that has none (`isHome` in `mobile/src/lib/home-rules.ts`, `isHostPage` in
+  `mobile/src/lib/host-rules.ts`): then no signal is sent and no lines are drawn.
+
+The lines say nothing about a project, a contribution, a diary or a tip, so the apps' rule
+holds.
+
+**Checked:** the website's type check, lint and unit tests (1,660; one new for the lines
+without members); the app's type check, lint and tests (357; three new); `npx expo export` for
+iPhone and Android. Two existing check scripts hold an answer's exact list of fields and were
+given the new field each (`scripts/app-home-check.ts`: `visits`; `scripts/app-hosts-check.ts`:
+`tellVisit`), or they would fail. **Not run by the builder** (they need a database made for
+checking and the app running on it): `scripts/visits-check.ts`, extended for the apps (the
+app's home answer carries the very lines of the website's home page at every step, and no
+member words while the apps' memberships switch is off; the page tells the app to send the
+signal only while the switch is on and it is not her own; the app's signal counts once; her
+own page, a hidden page, a waiting page, a handle nobody has and a signal with no address that
+can be believed count nothing; every signal is answered the same; a request that does not come
+in the app's way is turned away), `scripts/app-home-check.ts` and `scripts/app-hosts-check.ts`.
+**Still to do:** the walk on the Android test phone and the iPhone simulator (Cory opens Mia's
+page and her number goes up by one; two minutes on the page, leaving and coming back, and
+Mia's own visit change nothing; Mia's home screen shows the three lines).
+
+Lawyer points: section 39 of `docs/for-the-lawyer.md` now says how the apps count, and its
+question 5 (the Apple and Google privacy forms) says that this is built.

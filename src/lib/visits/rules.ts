@@ -114,11 +114,12 @@ export type VisitNumbers = { visits: number; requests: number; members: number }
  *
  * The members part is there only while she offers a membership, or when one of the member numbers is above zero
  * (choice K). In the first 14 days there is no second line (`before` is null), and the small line says since when
- * visits are counted (choice L).
+ * visits are counted (choice L). With `membersNamed` false no members are named at all: that is the phone apps'
+ * line while their own memberships switch is off (choice K, part 2).
  */
-export function visitLines(input: { last: VisitNumbers; before: VisitNumbers | null; offersMembership: boolean; since: Date | null }): string[] {
+export function visitLines(input: { last: VisitNumbers; before: VisitNumbers | null; offersMembership: boolean; since: Date | null; membersNamed?: boolean }): string[] {
   const { last, before, since } = input;
-  const members = input.offersMembership || last.members > 0 || (before?.members ?? 0) > 0;
+  const members = input.membersNamed !== false && (input.offersMembership || last.members > 0 || (before?.members ?? 0) > 0);
   const rest = (numbers: VisitNumbers) => ` · ${some(numbers.requests, "call request", "call requests")}${members ? ` · ${some(numbers.members, "new member", "new members")}` : ""}`;
   const lines = [`Last 7 days: ${some(last.visits, "visit", "visits")} to your page${rest(last)}`];
   if (before) lines.push(`The 7 days before: ${some(before.visits, "visit", "visits")}${rest(before)}`);

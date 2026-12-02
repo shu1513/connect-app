@@ -15,6 +15,6 @@ export async function GET(request: Request, ctx: RouteContext<"/api/app/hosts/[h
   const { handle } = await ctx.params;
   const query = new URL(request.url).searchParams;
   const viewer = asked.person?.welcomed ? { id: asked.person.id } : null;
-  const page = await hostPageFor(viewer, handle, { length: query.get("length") ?? undefined, mlength: query.get("mlength") ?? undefined }, switchesForApps(asked.switches));
+  const page = await hostPageFor(viewer, handle, { length: query.get("length") ?? undefined, mlength: query.get("mlength") ?? undefined }, switchesForApps(asked.switches), asked.switches.pageVisitsOnAt !== null);
   return page ? answer(page) : refuse("not_found");
 }
