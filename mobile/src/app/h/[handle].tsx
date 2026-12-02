@@ -6,7 +6,7 @@ import { ask } from "@/lib/api";
 import { UNREACHABLE } from "@/lib/api-rules";
 import { rememberHostPage } from "@/lib/after-sign-in";
 import { localTime, phoneZone, ratingWords } from "@/lib/home-rules";
-import { isHostPage } from "@/lib/host-rules";
+import { isHostPage, timesPlace } from "@/lib/host-rules";
 import { useOpening } from "@/lib/opening";
 import { OpenTimes } from "@/hosts/open-times";
 import { BackLink, Button, Card, Heading, Loading, Notice, Page, Problem, TextLink, Words } from "@/ui/pieces";
@@ -57,6 +57,9 @@ function OneHostPage({ handle }: { handle: string }) {
   const [clock, setClock] = useState(() => Date.now());
   // The phone's time zone, looked at again with every reading of the page: the calendar of open times says by it which day a time falls on.
   const [zone, setZone] = useState(phoneZone);
+  // "See open times" (plans/75-easier-to-use.md, choice A): how far down each of the two cards that can hold the calendar begins, and the place the page was last asked to go to.
+  const cardsAt = useRef<{ member: number | null; ask: number | null }>({ member: null, ask: null });
+  const [place, setPlace] = useState<{ y: number } | null>(null);
   const newest = useRef(0);
   /** The newest reading that got the page: an older reading's "not found" counts unless a newer one got it since. */
   const gotIt = useRef(0);
@@ -218,8 +221,14 @@ function OneHostPage({ handle }: { handle: string }) {
   // The heading over the ordinary way of asking goes with what is shown above it.
   const askHeading = page.now !== null && !availableNow ? page.ask.titleNotNow : page.ask.title;
   const headingUrl = page.heading.url;
+  const timesIn = timesPlace(page);
+  /** "See open times": the page goes down to the card with the calendar. */
+  const seeTimes = (card: "member" | "ask") => {
+    const y = cardsAt.current[card];
+    if (y !== null) setPlace({ y });
+  };
   return (
-      <Page refreshing={pulling} onRefresh={() => void pull()}>
+      <Page refreshing={pulling} onRefresh={() => void pull()} place={place}>
         <BackLink onBack={back} />
         <View style={styles.head}>
           <Photo photoId={page.photoId} name={page.name} />
@@ -248,34 +257,6 @@ function OneHostPage({ handle }: { handle: string }) {
         {notice ? <Notice>{notice}</Notice> : null}
         {page.own ? <Words soft>This is your own page, as others see it.</Words> : null}
 
-        {page.follow === "visitor" ? (
-          <Button label="Sign in to follow" kind="plain" onPress={() => router.push("/sign-in")} />
-        ) : page.follow === "following" ? (
-          <View style={styles.followLine}>
-            <Text style={[styles.small, styles.bold, { color: colors.text }]}>Following</Text>
-            <TextLink label="Unfollow" onPress={() => void setFollow("unfollow")} />
-          </View>
-        ) : page.follow ? (
-          <Button label="Follow" kind="plain" busy={following} onPress={() => void setFollow("follow")} />
-        ) : null}
-
-        {page.about ? <Words soft>{page.about}</Words> : null}
-        {page.report ? <TextLink label={page.report} onPress={() => router.push({ pathname: "/report", params: { profile: page.handle } })} /> : null}
-
-        {page.socials.length > 0 ? (
-          <View style={styles.gap}>
-            {page.socials.map((social) => (
-              <Pressable key={`${social.label}:${social.name}`} accessibilityRole="link" accessibilityLabel={`${social.label}: @${social.name}, account confirmed`} onPress={() => void Linking.openURL(social.url).catch(() => {})} style={styles.social}>
-                <Text style={[styles.small, { color: colors.text }]}>
-                  {social.label}: <Text style={{ color: colors.accent, textDecorationLine: "underline" }}>@{social.name}</Text> <Text style={{ color: colors.soft }}>(account confirmed)</Text>
-                </Text>
-              </Pressable>
-            ))}
-          </View>
-        ) : null}
-
-        {page.shareUrl ? <TextLink label="Share this page" onPress={() => void Share.share({ message: page.shareUrl! }).catch(() => {})} /> : null}
-
         {/* A time she keeps for the person looking: at the top, each with its own button. Booked there, never from the lists below. */}
         {page.kept ? (
           <Card>
@@ -294,13 +275,43 @@ function OneHostPage({ handle }: { handle: string }) {
           </Card>
         ) : null}
 
+        {/* The price, and the one button that leads down to the calendar, before anything else about her (plans/75-easier-to-use.md, choice A). */}
         <Card>
           <Heading>{page.price}</Heading>
           {page.seller ? <Words soft>{page.seller}</Words> : null}
           <Words soft>{page.callWords}</Words>
           {page.verifiedOnly ? <Words>{page.name} only takes calls from people who have confirmed their ID.</Words> : null}
           {page.confirmId && signedIn ? <Button label="Confirm who I am" kind="plain" onPress={() => router.push("/identity")} /> : null}
+          {/* Leads down to the calendar of open times; left out when the host takes no calls right now. */}
+          {timesIn ? <Button label="See open times" onPress={() => seeTimes(timesIn)} /> : null}
         </Card>
+
+        {page.follow === "visitor" ? (
+          <Button label="Sign in to follow" kind="plain" onPress={() => router.push("/sign-in")} />
+        ) : page.follow === "following" ? (
+          <View style={styles.followLine}>
+            <Text style={[styles.small, styles.bold, { color: colors.text }]}>Following</Text>
+            <TextLink label="Unfollow" onPress={() => void setFollow("unfollow")} />
+          </View>
+        ) : page.follow ? (
+          <Button label="Follow" kind="plain" busy={following} onPress={() => void setFollow("follow")} />
+        ) : null}
+
+        {page.about ? <Words soft>{page.about}</Words> : null}
+
+        {page.socials.length > 0 ? (
+          <View style={styles.gap}>
+            {page.socials.map((social) => (
+              <Pressable key={`${social.label}:${social.name}`} accessibilityRole="link" accessibilityLabel={`${social.label}: @${social.name}, account confirmed`} onPress={() => void Linking.openURL(social.url).catch(() => {})} style={styles.social}>
+                <Text style={[styles.small, { color: colors.text }]}>
+                  {social.label}: <Text style={{ color: colors.accent, textDecorationLine: "underline" }}>@{social.name}</Text> <Text style={{ color: colors.soft }}>(account confirmed)</Text>
+                </Text>
+              </Pressable>
+            ))}
+          </View>
+        ) : null}
+
+        {page.shareUrl ? <TextLink label="Share this page" onPress={() => void Share.share({ message: page.shareUrl! }).catch(() => {})} /> : null}
 
         {membership?.invitedUntil ? (
           <Card>
@@ -320,7 +331,7 @@ function OneHostPage({ handle }: { handle: string }) {
           </Card>
         ) : null}
         {member && membership ? (
-          <Card>
+          <Card onLayout={(event) => (cardsAt.current.member = event.nativeEvent.layout.y)}>
             <Heading>{membership.title}</Heading>
             <Words>
               <Text style={styles.bold}>{member.left}</Text>, until {localTime(member.until)}. Your price is {member.price}.
@@ -365,7 +376,7 @@ function OneHostPage({ handle }: { handle: string }) {
           </View>
         ) : null}
 
-        <Card>
+        <Card onLayout={(event) => (cardsAt.current.ask = event.nativeEvent.layout.y)}>
           <Heading>{askHeading}</Heading>
           {page.ask.closed ? (
             <Words soft>{page.ask.closed}</Words>
@@ -378,6 +389,8 @@ function OneHostPage({ handle }: { handle: string }) {
           )}
         </Card>
         {!signedIn ? <Words soft>To ask for a call you need an account.</Words> : null}
+        {/* Last on the page, one tap as before (plans/75, choice B). */}
+        {page.report ? <TextLink label={page.report} onPress={() => router.push({ pathname: "/report", params: { profile: page.handle } })} /> : null}
       </Page>
   );
 }

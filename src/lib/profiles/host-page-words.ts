@@ -29,6 +29,15 @@ export function lengthChoice(minutes: number, pricePer15Cents: number): string {
   return `${lengthWords(minutes)}${pricePer15Cents > 0 ? `, ${moneyText(bookedTotalCents(pricePer15Cents, minutes * 60))}` : ""}`;
 }
 
+/** The button in the price box that leads down to the calendar of open times (plans/75-easier-to-use.md, choice A). */
+export const SEE_TIMES = "See open times";
+
+/**
+ * On the website, a host who offers this many lengths or fewer gets a button per length; with more it is a drop-down
+ * (plans/75, choice C: a host may offer up to 72 lengths). The apps show a button for every length.
+ */
+export const LENGTH_BUTTONS_MOST = 6;
+
 /** The heading over the ordinary way of asking for a call. */
 export function askTitle(member: boolean, availableNow: boolean): string {
   return member ? "Or ask the ordinary way, at the regular price" : availableNow ? "Or ask for a call later" : "Ask for a call";

@@ -167,6 +167,31 @@
   color: #9a3412;
 }
 
+/* The lengths a call can have on a host's page, one pill each; the one chosen is filled, as in the apps. */
+.warm-length {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  border: 1px solid #a8a29e;
+  border-radius: 9999px;
+  background: white;
+  padding: 8px 16px;
+  color: #1c1917;
+}
+
+.warm-length:hover {
+  border-color: #c2410c;
+  background: #fff7ed;
+}
+
+.warm-length[aria-current="true"],
+.warm-length[aria-current="true"]:hover {
+  border-color: #1c1917;
+  background: #1c1917;
+  font-weight: 700;
+  color: white;
+}
+
 .warm-input,
 .warm-auth input:not([type="checkbox"]):not([type="hidden"]),
 .warm-auth select {

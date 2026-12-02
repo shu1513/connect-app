@@ -10299,3 +10299,52 @@ The two hosts left by the first two runs were removed by hand.
 test phone, inside Instagram's and TikTok's own browsers, and on a computer whose browser
 offers one. Also whether a browser still allows copying after a share that failed (if not, the
 link is written out), and how often a device has nowhere to share to.
+
+## A host's page on a phone (plan 75, part 1, 1 December 2026)
+
+Most people meet Connect on a phone, from a link in a creator's profile, and the price and the
+calendar were further down a host's page than the first screen. The page now runs in this
+order, on the website and in the apps: the heading, a time she keeps for the person looking, the
+price box with one button "See open times", "Follow", the about text, her accounts, (the
+project box,) the membership boxes, "Available now", "Ask for a call", and "Report this page"
+last.
+
+**What was decided.** The order and every choice are the builder's (plan 75, choices A to E);
+the founder saw them in the plan. "See open times" leads to the member's calendar when the
+membership box offers a length to choose, else to "Ask for a call" when that offers one, and is
+left out when the host takes no calls right now. It goes by "is there a length to choose", not
+by "are there times": the page loads the times of one length only. On the website a host with
+six lengths or fewer gets a button per length, a plain link that shows its times at once and
+leaves the page where it is; with more it is a drop-down that sends itself when a length is
+picked. "Show times" is gone. The "Call now" form keeps its drop-down and its button.
+"Report this page" stays one tap and is now shown only on a page that is open to everyone, as
+in the apps: from a hidden page the report was refused. Each "@name" link to her accounts is 44
+pixels tall.
+
+**Where.** `src/app/h/[handle]/page.tsx` (the order, `Lengths`, where the button leads);
+`src/components/length-choice.tsx` (new: the drop-down that sends itself);
+`src/lib/profiles/host-page-words.ts` (`SEE_TIMES`, and the number six as
+`LENGTH_BUTTONS_MOST`); `src/components/warm-ui.css` and `warm-ui.ts` (the look of a length
+button, `warm-length`). In the apps: `mobile/src/app/h/[handle].tsx` (the same order);
+`mobile/src/lib/host-rules.ts` (`timesPlace`: where the button leads, with tests);
+`mobile/src/ui/pieces.tsx` (`Page` takes `place`, how far down to go, and goes there each time
+a new one is given; `Card` can say where it begins). What the server sends the apps did not
+change, so an installed app keeps the old order until it is updated.
+
+**Different from the plan.** The length buttons say "15 minutes, $20.00", the words the apps
+and the old drop-down use, not "15 min, $20.00" as in the plan's drawing. The look of the
+buttons needed a few lines in `warm-ui.css`, which the plan lists for part 3 only. In the apps
+the "business or private" line stays inside the price box, where it was.
+
+**How it was checked.** `scripts/phone-size-check.ts` (new): a hidden Chrome 375 pixels wide
+opens five hosts' pages, as someone not signed in and as a customer who is a member of two of
+them. It measures the order, presses "See open times" (which must bring "Ask for a call", or
+the member's box, into view), presses a length button and picks from the drop-down (the times
+must change with no second press), and looks for "Report this page" (last on a public page,
+missing on a hidden one and for someone not signed in). It makes its people itself, asks Stripe
+for nothing, and removes them. `scripts/app-hosts-check.ts` still passes. Whether the
+price is inside the first screen is measured in part 3, once the top bar is one line.
+
+**What cannot be tested automatically.** That "See open times" lands on the calendar in the
+apps, and how the new order reads on a real phone: the walk on the iPhone simulator and the
+Android test phone.

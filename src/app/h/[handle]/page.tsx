@@ -5,6 +5,7 @@ import Link from "next/link";
 import { LocalTime } from "@/components/local-time";
 import { SlotPicker } from "@/components/slot-picker";
 import { FollowButton } from "@/components/follow-button";
+import { LengthChoice } from "@/components/length-choice";
 import { readNotice } from "@/lib/notice";
 import { timeWords } from "@/lib/membership/rules";
 import { NOW } from "@/lib/booking/now-rules";
@@ -16,7 +17,7 @@ import { formatMoney } from "@/lib/payments/access";
 import { HostPhoto } from "@/components/host-photo";
 import { Rating } from "@/components/rating";
 import { gatherHostPage, hostPageAddress, hostProfileFor } from "@/lib/profiles/host-page";
-import { ASK_WORDS, askTitle, callWords, hostHeading, lengthChoice, membershipLinkWords, membershipStateWords, notTakingWords, priceWords } from "@/lib/profiles/host-page-words";
+import { ASK_WORDS, LENGTH_BUTTONS_MOST, SEE_TIMES, askTitle, callWords, hostHeading, lengthChoice, membershipLinkWords, membershipStateWords, notTakingWords, priceWords } from "@/lib/profiles/host-page-words";
 import { PREVIEW_SIZE, previewCode, previewDescription, previewTitle } from "@/lib/profiles/preview-words";
 import { sellerLine } from "@/lib/profiles/profiles";
 import { firstLines } from "@/lib/projects/rules";
@@ -30,6 +31,37 @@ import { warm } from "@/components/warm-ui";
 export const dynamic = "force-dynamic";
 
 const lengthList = `${warm.input} mt-1 block`;
+
+/**
+ * The lengths a call can have, to choose one from (plans/75-easier-to-use.md, choice C). Up to six: a button per
+ * length, each a plain link that shows that length's times at once (the page stays where it is). More: a drop-down
+ * that sends itself as soon as a length is picked. `name` is what the page's address calls the choice, `section` the
+ * part of the page it belongs to.
+ */
+function Lengths({ handle, name, section, lengths, chosen, words }: { handle: string; name: "length" | "mlength"; section: "ask" | "member"; lengths: number[]; chosen: number; words: (minutes: number) => string }) {
+  if (lengths.length > LENGTH_BUTTONS_MOST) {
+    return (
+      <form method="get" action={`/h/${handle}#${section}`} className="mt-5 text-sm" data-lengths={section}>
+        <label className="block min-w-0 max-w-full">
+          Length
+          <LengthChoice name={name} chosen={chosen} choices={lengths.map((minutes) => ({ minutes, words: words(minutes) }))} className={lengthList} />
+        </label>
+      </form>
+    );
+  }
+  return (
+    <div className="mt-5 text-sm" data-lengths={section}>
+      <p id={`${section}-length`}>Length</p>
+      <div className="mt-1 flex flex-wrap gap-2" role="group" aria-labelledby={`${section}-length`}>
+        {lengths.map((minutes) => (
+          <Link key={minutes} href={`/h/${handle}?${name}=${minutes}#${section}`} scroll={false} prefetch={false} aria-current={minutes === chosen ? "true" : undefined} className={warm.length}>
+            {words(minutes)}
+          </Link>
+        ))}
+      </div>
+    </div>
+  );
+}
 
 /**
  * The page title and the page itself share one lookup per request. A page that is hidden from the
@@ -77,6 +109,10 @@ export default async function HostPublicPage(props: PageProps<"/h/[handle]">) {
   // A page hidden from the public shows none of her accounts, so there the typed name stands alone.
   const firstAccount = profile.socials[0];
   const heading = hostHeading(profile.displayName, firstAccount);
+  // Where "See open times" leads (plans/75, choice A): to the member's calendar when their membership box offers a length to
+  // choose, else to "Ask for a call" when that offers one, and nowhere (no button) when the host takes no calls right now. By
+  // "is there a length to choose", not by "are there times": the page loads the times of one length only.
+  const timesAt = memberView && memberChosen ? "member" : offer && chosen && offer.canTakePaid ? "ask" : null;
   // Counting visits (plans/72-page-visits.md): only while the founder's switch is on, the page is open to all, and
   // the person looking is not the host. Drawing the page still only reads; the signal is the browser's own request.
   // (The login itself is asked, as the counting does: a host who must accept new terms first is still the host.)
@@ -147,33 +183,53 @@ export default async function HostPublicPage(props: PageProps<"/h/[handle]">) {
         </section>
       )}
 
+      {/* The price, and the one button that leads down to the calendar, before anything else about her (plans/75-easier-to-use.md, choice A). */}
+      <section className={`${warm.card} mt-6`} data-price-box>
+        <p className="text-lg font-semibold">
+          {priceWords(profile.pricePer15Cents)}
+        </p>
+        <p className="mt-1 text-sm opacity-70">{callWords(profile.freeCancelMinutes)}</p>
+        {offer?.verifiedOnly && (
+          <p className="mt-2 text-sm">
+            {profile.displayName} only takes calls from people who have confirmed their ID.
+            {offerIdCheck && (
+              <>
+                {" "}
+                <Link href={`/identity?next=${encodeURIComponent(`/h/${profile.handle}`)}`} className="underline underline-offset-2">
+                  Confirm yours
+                </Link>
+              </>
+            )}
+          </p>
+        )}
+        {timesAt && (
+          <p className="mt-4">
+            <a href={`#${timesAt}`} className={`${warm.button} inline-flex items-center`} data-see-times>
+              {SEE_TIMES}
+            </a>
+          </p>
+        )}
+      </section>
+
       {follow && (
         <div className="mt-4" data-follow={follow}>
           <FollowButton state={follow} hostId={profile.userId} handle={profile.handle} name={profile.displayName} back={`/h/${profile.handle}`} />
         </div>
       )}
 
-      {profile.about && <p className="mt-6 whitespace-pre-line text-[#57534e]">{profile.about}</p>}
+      {profile.about && <p className="mt-6 whitespace-pre-line text-[#57534e]" data-about>{profile.about}</p>}
       {seller && (
         <p className="mt-3 text-sm text-[#78716c]" data-seller-kind>
           {seller}
         </p>
       )}
 
-      {viewer && viewer.id !== profile.userId && (
-        <p className="mt-4 text-sm">
-          <Link href={`/report?profile=${profile.handle}`} className="inline-flex min-h-11 items-center underline underline-offset-2 opacity-70">
-            {REPORT_WORDS.reportPage}
-          </Link>
-        </p>
-      )}
-
       {profile.socials.length > 0 && (
-        <ul className="mt-4 space-y-1 text-sm">
+        <ul className="mt-4 text-sm" data-socials>
           {profile.socials.map((social) => (
             <li key={social.network}>
               {social.label}:{" "}
-              <a href={social.url} target="_blank" rel="noopener noreferrer nofollow" className="underline underline-offset-2">
+              <a href={social.url} target="_blank" rel="noopener noreferrer nofollow" className="inline-flex min-h-11 items-center underline underline-offset-2">
                 @{social.name}
               </a>{" "}
               <span className="opacity-70">(account confirmed)</span>
@@ -207,26 +263,6 @@ export default async function HostPublicPage(props: PageProps<"/h/[handle]">) {
           ) : null}
         </section>
       )}
-
-      <section className={`${warm.card} mt-6`}>
-        <p className="text-lg font-semibold">
-          {priceWords(profile.pricePer15Cents)}
-        </p>
-        <p className="mt-1 text-sm opacity-70">{callWords(profile.freeCancelMinutes)}</p>
-        {offer?.verifiedOnly && (
-          <p className="mt-2 text-sm">
-            {profile.displayName} only takes calls from people who have confirmed their ID.
-            {offerIdCheck && (
-              <>
-                {" "}
-                <Link href={`/identity?next=${encodeURIComponent(`/h/${profile.handle}`)}`} className="underline underline-offset-2">
-                  Confirm yours
-                </Link>
-              </>
-            )}
-          </p>
-        )}
-      </section>
 
       {own && invitedUntil && (
         <section className={`${warm.card} mt-6`}>
@@ -283,21 +319,7 @@ export default async function HostPublicPage(props: PageProps<"/h/[handle]">) {
               <p className="mt-2 text-sm">
                 A call you book with your membership is booked at once: {profile.displayName} does not need to accept it. It must end before your month ends.
               </p>
-              <form method="get" action={`/h/${profile.handle}#member`} className="mt-5 flex flex-wrap items-end gap-3 text-sm">
-                <label className="block min-w-0 max-w-full">
-                  Length
-                  <select name="mlength" defaultValue={memberChosen} className={lengthList}>
-                    {memberView.lengths.map((minutes) => (
-                      <option key={minutes} value={minutes}>
-                        {lengthWords(minutes)}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <button type="submit" className={warm.secondary}>
-                  Show times
-                </button>
-              </form>
+              <Lengths handle={profile.handle} name="mlength" section="member" lengths={memberView.lengths} chosen={memberChosen} words={lengthWords} />
               {memberTimes.length === 0 ? (
                 <p className="mt-4 text-sm opacity-70">There are no open times for this length before your month ends. Please look again later.</p>
               ) : (
@@ -352,21 +374,7 @@ export default async function HostPublicPage(props: PageProps<"/h/[handle]">) {
             <p className="mt-2 text-sm">
               {ASK_WORDS.notReserved(profile.displayName)}
             </p>
-            <form method="get" action={`/h/${profile.handle}#ask`} className="mt-5 flex flex-wrap items-end gap-3 text-sm">
-              <label className="block min-w-0 max-w-full">
-                Length
-                <select name="length" defaultValue={chosen} className={lengthList}>
-                  {offer.lengths.map((minutes) => (
-                    <option key={minutes} value={minutes}>
-                      {lengthChoice(minutes, offer.pricePer15Cents)}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <button type="submit" className={now ? warm.secondary : warm.button}>
-                Show times
-              </button>
-            </form>
+            <Lengths handle={profile.handle} name="length" section="ask" lengths={offer.lengths} chosen={chosen} words={(minutes) => lengthChoice(minutes, offer.pricePer15Cents)} />
             {starts.length === 0 ? (
               <p className="mt-4 text-sm opacity-70">{ASK_WORDS.noTimes}</p>
             ) : (
@@ -377,6 +385,16 @@ export default async function HostPublicPage(props: PageProps<"/h/[handle]">) {
           </>
         )}
       </section>
+
+      {/* Last on the page, one tap as before (plans/75, choice B). Only on a page that is open to everyone, as in the apps: a report
+          about a page is looked up as such a page, so from a hidden page the link would lead to a form that cannot be sent. */}
+      {viewer && viewer.id !== profile.userId && profile.openToAll && (
+        <p className="mt-6 text-sm" data-report-page>
+          <Link href={`/report?profile=${profile.handle}`} className="inline-flex min-h-11 items-center underline underline-offset-2 opacity-70">
+            {REPORT_WORDS.reportPage}
+          </Link>
+        </p>
+      )}
     </SitePage>
   );
 }
