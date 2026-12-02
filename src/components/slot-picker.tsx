@@ -1,63 +1,166 @@
 "use client";
 
 import Link from "next/link";
-import { useState, useSyncExternalStore } from "react";
+import { useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { flushSync } from "react-dom";
+import { warm } from "@/components/warm-ui";
+import { weekStartFrom } from "@/lib/home/calendar";
+import { type Shown, monthAfter, monthBefore, openDays, opensEarlier, opensLater, showMonth, weeksOf, whatToShow } from "@/lib/home/month";
+import { dayOf } from "@/lib/home/rules";
 
-const subscribe = () => () => {};
+const never = () => () => {};
+const browserZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
+
+/** The first day of the week in the browser's language (0 Sunday, 1 Monday, …); Sunday when the browser cannot say. The home page calendar's rule. */
+function weekStart(): number {
+  try {
+    const locale = new Intl.Locale(navigator.language) as Intl.Locale & { getWeekInfo?: () => { firstDay?: number }; weekInfo?: { firstDay?: number } };
+    return weekStartFrom(locale.getWeekInfo?.().firstDay ?? locale.weekInfo?.firstDay);
+  } catch {
+    return 0;
+  }
+}
+
+/** Noon of a calendar day, read as a plain date: its name never slips to a neighbour. */
+const plain = (day: string) => new Date(`${day}T12:00:00Z`);
+/**
+ * The numbers in the calendar are the Gregorian calendar's. So are the names of its days and months, also where the
+ * browser's language would count by another calendar (Persian, for one): the day pressed is the day named.
+ */
+const named = (day: string, parts: Intl.DateTimeFormatOptions) => plain(day).toLocaleDateString(undefined, { ...parts, calendar: "gregory", timeZone: "UTC" });
+const dayName = (day: string) => named(day, { weekday: "long", month: "long", day: "numeric" });
+const timeName = (iso: string) => new Date(iso).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
+/** 15 November 2026 is a Sunday: the short name of a day of the week (0 Sunday … 6 Saturday). */
+const weekdayName = (weekday: number) => plain(`2026-11-${15 + weekday}`).toLocaleDateString(undefined, { weekday: "short", timeZone: "UTC" });
 
 /**
- * The open times, shown day by day in the visitor's own time zone. The server
- * cannot know that zone, so it sends exact moments and the browser writes
- * them out.
+ * The open times as a month calendar (plans/70-open-times-calendar.md): the days with open times
+ * can be pressed, the others are grey, and the chosen day's times stand beside the calendar (under
+ * it on a phone). It opens on the first open day; an arrow chooses its month's first open day.
+ *
+ * Everything is in the visitor's own time zone. The server cannot know that zone, so it sends
+ * exact moments and the browser says which day each falls on. The rules are in `src/lib/home/month.ts`,
+ * which the phone apps read too.
  */
 export function SlotPicker({ starts, hrefBase, marked, markedLabel }: { starts: string[]; hrefBase: string; /** Times to mark (for example, times for members only), with the words that say what the mark means. */ marked?: string[]; markedLabel?: string }) {
-  const inBrowser = useSyncExternalStore(
-    subscribe,
-    () => true,
-    () => false,
+  const zone = useSyncExternalStore(never, browserZone, () => null);
+  const today = useSyncExternalStore(
+    never,
+    () => dayOf(new Date(), browserZone()),
+    () => null,
   );
-  // A host with long hours has a lot of open times. Show a few days, and more on request.
-  const [daysShown, setDaysShown] = useState(4);
-  if (!inBrowser) return <p className="mt-4 text-sm opacity-70">Loading the open times…</p>;
+  const open = useMemo(() => (zone ? openDays(starts, zone) : []), [starts, zone]);
+  const [last, setLast] = useState<Shown | null>(null);
+  const dayHeading = useRef<HTMLHeadingElement>(null);
+  if (!zone) return <p className="mt-4 text-sm opacity-70">Loading the open times…</p>;
 
-  const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const shown = whatToShow(open, last);
+  // The page writes its own sentence for a host with no open times, and never draws an empty calendar.
+  if (!shown) return null;
+
   const isMarked = new Set(marked ?? []);
-  const days = new Map<string, string[]>();
-  for (const iso of starts) {
-    const day = new Date(iso).toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" });
-    days.set(day, [...(days.get(day) ?? []), iso]);
-  }
+  const monthName = named(`${shown.month}-15`, { month: "long", year: "numeric" });
+  const firstWeekday = weekStart();
+  const timesOf = new Map(open.map((one) => [one.day, one.starts]));
+  const chosenName = shown.day ? dayName(shown.day) : null;
+  const times = shown.day ? (timesOf.get(shown.day) ?? []) : [];
+
+  const earlier = opensEarlier(open, shown.month);
+  const later = opensLater(open, shown.month);
+
+  const choose = (day: string) => {
+    // The keyboard's place goes to the day's heading once it names this day, so the next Tab is the day's first time.
+    flushSync(() => setLast({ month: shown.month, day }));
+    dayHeading.current?.focus();
+  };
 
   return (
     <div className="mt-4">
       <p className="text-sm opacity-70">
         Times are shown in your time zone ({zone.replace(/_/g, " ")}).{isMarked.size > 0 && markedLabel ? ` ★ ${markedLabel}` : ""}
       </p>
-      <ul className="mt-3 space-y-4">
-        {[...days].slice(0, daysShown).map(([day, times]) => (
-          <li key={day}>
-            <p className="text-sm font-medium">{day}</p>
-            <div className="mt-2 flex flex-wrap gap-2">
-              {times.map((iso) => (
-                <Link key={iso} href={`${hrefBase}&start=${encodeURIComponent(iso)}`} className="rounded border border-neutral-500 px-3 py-1.5 text-sm hover:bg-blue-600 hover:text-white">
-                  {new Date(iso).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}
-                  {isMarked.has(iso) && (
-                    <span title={markedLabel} className="ml-1">
-                      <span aria-hidden>★</span>
-                      <span className="sr-only"> ({markedLabel})</span>
+      <div className="mt-3 grid gap-5 sm:grid-cols-[18rem_minmax(0,1fr)] sm:gap-6">
+        <div>
+          <div className="flex items-center justify-between gap-2">
+            <button type="button" className={warm.monthArrow} aria-label="Previous month" aria-disabled={!earlier} onClick={() => earlier && setLast(showMonth(open, monthBefore(shown.month)))}>
+              <span aria-hidden>‹</span>
+            </button>
+            <p className="font-semibold" aria-live="polite">
+              {monthName}
+            </p>
+            {/* Filled while a later month has open days, and off otherwise. Off is said, not switched off: an arrow
+                that was just pressed keeps the keyboard's place when it reaches the last month. */}
+            <button type="button" className={`${warm.monthArrow} ${warm.monthNext}`} aria-label="Next month" aria-disabled={!later} onClick={() => later && setLast(showMonth(open, monthAfter(shown.month)))}>
+              <span aria-hidden>›</span>
+            </button>
+          </div>
+          <div className="mt-2 grid grid-cols-7 text-center text-xs text-[#57534e]" aria-hidden>
+            {Array.from({ length: 7 }, (_, index) => (
+              <span key={index}>{weekdayName((firstWeekday + index) % 7)}</span>
+            ))}
+          </div>
+          <div className="mt-1 grid grid-cols-7 gap-0.5" role="group" aria-label={monthName}>
+            {weeksOf(shown.month, firstWeekday)
+              .flat()
+              .map((day, index) => {
+                if (!day) return <span key={index} />;
+                const count = timesOf.get(day)?.length ?? 0;
+                const mark = day === today ? ` ${warm.dayToday}` : "";
+                if (count === 0) {
+                  return (
+                    <span key={day} className={`${warm.dayOff}${mark}`}>
+                      <span aria-hidden>{Number(day.slice(8))}</span>
+                      <span className="sr-only">{dayName(day)}, no open times</span>
                     </span>
-                  )}
-                </Link>
-              ))}
-            </div>
-          </li>
-        ))}
-      </ul>
-      {days.size > daysShown && (
-        <button type="button" onClick={() => setDaysShown(daysShown + 7)} className="mt-4 text-sm underline underline-offset-2">
-          Show more days
-        </button>
-      )}
+                  );
+                }
+                return (
+                  <button
+                    key={day}
+                    type="button"
+                    className={`${warm.day}${mark}`}
+                    aria-pressed={day === shown.day}
+                    aria-label={`${dayName(day)}, ${count === 1 ? "1 open time" : `${count} open times`}${day === today ? ", today" : ""}`}
+                    onClick={() => choose(day)}
+                  >
+                    {Number(day.slice(8))}
+                  </button>
+                );
+              })}
+          </div>
+        </div>
+        <div className="min-w-0">
+          {chosenName ? (
+            <>
+              <h3 ref={dayHeading} tabIndex={-1} className={`${warm.focus} text-sm font-medium`}>
+                {chosenName}
+              </h3>
+              <div className="mt-2 flex flex-wrap gap-2">
+                {times.map((iso) => {
+                  const star = isMarked.has(iso) && markedLabel ? markedLabel : null;
+                  return (
+                    <Link
+                      key={iso}
+                      href={`${hrefBase}&start=${encodeURIComponent(iso)}`}
+                      aria-label={`${chosenName}, ${timeName(iso)}${star ? `, ${star}` : ""}`}
+                      className="rounded border border-neutral-500 px-3 py-1.5 text-sm hover:bg-blue-600 hover:text-white"
+                    >
+                      {timeName(iso)}
+                      {isMarked.has(iso) && (
+                        <span title={markedLabel} className="ml-1" aria-hidden>
+                          ★
+                        </span>
+                      )}
+                    </Link>
+                  );
+                })}
+              </div>
+            </>
+          ) : (
+            <p className="text-sm opacity-70">No open times in {named(`${shown.month}-15`, { month: "long" })}.</p>
+          )}
+        </div>
+      </div>
     </div>
   );
 }
