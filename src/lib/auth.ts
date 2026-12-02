@@ -6,6 +6,7 @@ import { eq } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { randomUUID } from "node:crypto";
 import * as z from "zod";
+import { ACCOUNT_WORDS, tidiedName } from "./account/account-words";
 import { APP_ORIGIN, isSwitchedOffLoginPath, leadsToTheWebsite, outsideLoginProblem } from "./auth-rules";
 import { sendEmailInBackground } from "./email";
 import { ownOrigins } from "./same-site";
@@ -206,6 +207,14 @@ export const auth = betterAuth({
       const own = ownOrigins();
       if (destinations.some((destination) => destination !== undefined && destination !== null && destination !== "" && !leadsToTheWebsite(destination, own))) {
         throw new APIError("FORBIDDEN", { message: "Invalid callbackURL" });
+      }
+      // The name given at sign-up is held to the rule a later change of name has (`saveDetails`): the form's own
+      // limits are only the browser's. Here, before the login tool looks the address up, and the tidied name is
+      // handed on: so an address that has an account and one that has none still get the same answer.
+      if (ctx.path === "/sign-up/email") {
+        const name = typeof ctx.body?.name === "string" ? tidiedName(ctx.body.name) : null;
+        if (!name) throw new APIError("BAD_REQUEST", { message: ACCOUNT_WORDS.nameWrong, code: "NAME_NOT_VALID" });
+        return { context: { ...ctx, body: { ...ctx.body, name } } };
       }
       // A closed account must not be told apart from a wrong password, by anything in the answer.
       // Left to itself the login tool checks the password first and only then fails to make the

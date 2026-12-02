@@ -25,6 +25,8 @@ function passwordProblem(error: AuthError): string {
       return error.message ?? "This password has appeared in a data leak. Please choose a different one.";
     case "INVALID_EMAIL":
       return "That email address does not look right.";
+    case "NAME_NOT_VALID":
+      return ACCOUNT_WORDS.nameWrong;
     default:
       return GENERIC;
   }
