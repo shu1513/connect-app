@@ -233,3 +233,16 @@ Two points, both true and both taken.
   says in words that the app's mark comes first (choice B), and that TikTok name is one of
   the tests. The example name in the test is written by the builder in the shape Astra's
   source describes; the builder could not open that page from this computer.
+
+## Astra's check of the code (1 December 2026)
+
+Two points, both true and both taken.
+
+- *1. A fan inside WeChat was told "inside Messenger".* WeChat writes `MicroMessenger` into its
+  name, and the mark `Messenger` matched it. Taken as Astra said: `Messenger` must begin a
+  word, so WeChat falls to the general marks and reads "inside this app". Two WeChat names are
+  tests now. WeChat is not added to the list by name: nobody asked for it.
+- *2. The check script's line about "Forgot password?" proved too little.* It looked in the
+  whole page for one phrase, so a link to the reset page inside the note would have passed.
+  Taken: the script cuts the note out of the page and wants no "password" and no "forgot" in
+  it, and it wants the sign-in form to keep its own "Forgot password?" link.

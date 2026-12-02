@@ -10228,11 +10228,16 @@ Taken: the note no longer names it. *2. The note was more certain than the check
 an iPhone can carry `Safari/`.* Taken: "may not work", the app's mark comes first, and that
 name is a test.
 
-**How it was checked.** `src/lib/in-app-browser.test.ts`: 16 built-in names and 10 ordinary
+**How it was checked.** `src/lib/in-app-browser.test.ts`: 18 built-in names and 10 ordinary
 ones, the note's words, and that the forms and both pages use them. Two of the names are real
 ones from the project's tests; the rest are written by the builder in the shape the apps send.
 `scripts/google-in-app-check.ts` reads both pages from the running app under four browser
 names, with Google's keys set and without; it writes nothing.
+
+**Astra's check of the code, and what was taken.** *1. WeChat writes "MicroMessenger" and was
+taken for Messenger.* Taken: "Messenger" must begin a word, so WeChat gets "inside this app".
+*2. The check script's "no Forgot password?" line read the whole page and only for one
+phrase.* Taken: it now reads the note alone, and the sign-in form must keep its own link.
 
 **What cannot be tested automatically.** Real Instagram, TikTok, Facebook and Snapchat on a
 real iPhone and a real Android phone: whether each still writes the mark the list expects,

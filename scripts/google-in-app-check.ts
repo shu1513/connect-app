@@ -7,6 +7,8 @@
  *   - Safari gets "Continue with Google" and no note;
  *   - the three built-in browsers get the note (naming Instagram, TikTok, "this app"), "Copy link"
  *     and "Try Google anyway", and no "Continue with Google";
+ *   - the note itself says nothing of a password and holds no link to "Forgot password?" (that
+ *     path would lose the page the person was heading for), while the sign-in form keeps its own;
  *   - the email form is complete for every one of them, and the links in the form still carry
  *     the page the person was heading for;
  *   - when the app runs without Google's keys there is no button and no note under any name.
@@ -41,8 +43,8 @@ const BUILT_IN = [
 ];
 
 const PAGES = [
-  { path: "/login", fields: ["email", "password"], how: "Sign in with your email below. If you joined with Google, open this page in Safari or Chrome:", link: `href="/signup?${CARRIED}"` },
-  { path: "/signup", fields: ["name", "email", "password"], how: "Use your email below. Or open this page in Safari or Chrome:", link: `href="/login?${CARRIED}"` },
+  { path: "/login", fields: ["email", "password"], how: "Sign in with your email below. If you joined with Google, open this page in Safari or Chrome:", links: [`href="/signup?${CARRIED}"`, 'href="/forgot-password"'] },
+  { path: "/signup", fields: ["name", "email", "password"], how: "Use your email below. Or open this page in Safari or Chrome:", links: [`href="/login?${CARRIED}"`] },
 ];
 
 let failures = 0;
@@ -56,16 +58,20 @@ function check(label: string, ok: boolean, detail: unknown = "") {
 async function read(path: string, agent: string) {
   const answer = await fetch(`${BASE}${path}?${CARRIED}`, { headers: { "user-agent": agent }, redirect: "manual" });
   const text = (await answer.text()).replace(/<script\b[\s\S]*?<\/script>/g, "");
+  // The note alone: from its own mark to the email form that follows it.
+  const noteAt = text.indexOf("data-google-note");
+  const formAt = noteAt < 0 ? -1 : text.indexOf("<form", noteAt);
   return {
     status: answer.status,
     button: text.includes("Continue with Google"),
-    note: text.includes("data-google-note"),
+    note: noteAt >= 0,
+    noteText: noteAt < 0 ? "" : text.slice(noteAt, formAt < 0 ? undefined : formAt),
     says: (words: string) => text.includes(words),
   };
 }
 
 type Read = Awaited<ReturnType<typeof read>>;
-const formIsWhole = (seen: Read, page: (typeof PAGES)[number]) => seen.status === 200 && page.fields.every((field) => seen.says(`name="${field}"`)) && seen.says('type="submit"') && seen.says(page.link);
+const formIsWhole = (seen: Read, page: (typeof PAGES)[number]) => seen.status === 200 && page.fields.every((field) => seen.says(`name="${field}"`)) && seen.says('type="submit"') && page.links.every((link) => seen.says(link));
 
 async function main() {
   console.log(`The app at ${BASE}`);
@@ -80,7 +86,7 @@ async function main() {
     console.log(`\n${page.path}`);
     const safari = await read(page.path, SAFARI);
     check(`Safari: ${google ? "\"Continue with Google\" is there" : "no Google button"}, and no note`, safari.button === google && !safari.note && !safari.says("Try Google anyway"), { button: safari.button, note: safari.note });
-    check("Safari: the email form is whole, and its link carries the page the person was heading for", formIsWhole(safari, page));
+    check("Safari: the email form is whole, with its own links, and they carry the page the person was heading for", formIsWhole(safari, page));
 
     for (const browser of BUILT_IN) {
       const seen = await read(page.path, browser.agent);
@@ -91,11 +97,15 @@ async function main() {
           { note: seen.note },
         );
         check(`${browser.who}: "Copy link" and "Try Google anyway" are there, and "Continue with Google" is not`, seen.says("Copy link") && seen.says("Try Google anyway") && !seen.button, { button: seen.button });
-        check(`${browser.who}: nothing sends the person to "Forgot password?" for this`, !seen.says("set a password"));
+        check(
+          `${browser.who}: the note itself says nothing of a password and holds no link to "Forgot password?"`,
+          seen.noteText.includes("Try Google anyway") && !/password|forgot/i.test(seen.noteText),
+          seen.noteText.replace(/<[^>]*>/g, " "),
+        );
       } else {
         check(`${browser.who}: no Google button and no note`, !seen.button && !seen.note && !seen.says("Try Google anyway"), { button: seen.button, note: seen.note });
       }
-      check(`${browser.who}: the email form is whole, and its link carries the page the person was heading for`, formIsWhole(seen, page));
+      check(`${browser.who}: the email form is whole, with its own links, and they carry the page the person was heading for`, formIsWhole(seen, page));
     }
   }
 

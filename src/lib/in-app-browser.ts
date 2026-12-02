@@ -13,12 +13,13 @@ export type InAppBrowser = { app: string | null };
 
 /**
  * The marks the apps write into the name, in the order they are asked (choice B). Threads comes before Instagram
- * and Messenger before Facebook, because the later one's mark can stand in the earlier one's name too.
+ * and Messenger before Facebook, because the later one's mark can stand in the earlier one's name too. "Messenger"
+ * must begin a word: WeChat writes "MicroMessenger", and is not on the list.
  */
 const APPS: readonly (readonly [app: string, mark: RegExp])[] = [
   ["Threads", /Barcelona/],
   ["Instagram", /Instagram/],
-  ["Messenger", /Messenger|Orca-Android/],
+  ["Messenger", /\bMessenger|Orca-Android/],
   ["Facebook", /FBAN\/|FBAV\/|FB_IAB/],
   ["TikTok", /musical_ly|trill_|BytedanceWebview|TikTok/],
   ["Snapchat", /Snapchat/],

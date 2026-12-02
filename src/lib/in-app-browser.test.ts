@@ -26,6 +26,9 @@ const BUILT_IN: [app: string | null, name: string][] = [
   ["X", `${IPHONE} Mobile/15E148 Twitter for iPhone/10.70`],
   // An app that is not on the list: only the general mark gives it away.
   [null, `${IPHONE} Mobile/15E148`],
+  // WeChat writes "MicroMessenger". It is not Messenger, so the note says "this app".
+  [null, `${IPHONE} Mobile/15E148 MicroMessenger/8.0.54(0x18003633) NetType/WIFI Language/zh_CN`],
+  [null, `${ANDROID_WV} MMWEBID/2585 MicroMessenger/8.0.54.2760(0x28003633) WeChat/arm64 Weixin NetType/WIFI Language/zh_CN ABI/arm64`],
   [null, ANDROID_WV],
 ];
 
