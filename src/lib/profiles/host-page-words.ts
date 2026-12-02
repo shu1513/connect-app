@@ -3,7 +3,8 @@
  * (plans/45-phone-apps/05-search-and-a-hosts-page.md), kept in one place so the two say the same.
  */
 import { lengthWords } from "@/lib/booking/rules";
-import { formatMoney } from "@/lib/payments/access";
+// From the plain file, not from payments/access.ts, which opens the database as it loads (plans/71-link-preview.md).
+import { moneyText } from "@/lib/format";
 import { bookedTotalCents } from "@/lib/payments/pricing";
 
 const CANCEL_RULE: Record<number, string> = {
@@ -15,7 +16,7 @@ const CANCEL_RULE: Record<number, string> = {
 
 /** "$20.00 per 15 minutes", or that the call is free. */
 export function priceWords(pricePer15Cents: number): string {
-  return pricePer15Cents === 0 ? "Free private video call" : `${formatMoney(pricePer15Cents)} per 15 minutes`;
+  return pricePer15Cents === 0 ? "Free private video call" : `${moneyText(pricePer15Cents)} per 15 minutes`;
 }
 
 /** What the call is, and until when it can be cancelled for free. */
@@ -25,7 +26,7 @@ export function callWords(freeCancelMinutes: number): string {
 
 /** One length in a list to choose from: "30 minutes, $40.00", or only the length when the call is free. */
 export function lengthChoice(minutes: number, pricePer15Cents: number): string {
-  return `${lengthWords(minutes)}${pricePer15Cents > 0 ? `, ${formatMoney(bookedTotalCents(pricePer15Cents, minutes * 60))}` : ""}`;
+  return `${lengthWords(minutes)}${pricePer15Cents > 0 ? `, ${moneyText(bookedTotalCents(pricePer15Cents, minutes * 60))}` : ""}`;
 }
 
 /** The heading over the ordinary way of asking for a call. */

@@ -15,8 +15,9 @@ import { KEPT_WORDS } from "@/lib/booking/kept-words";
 import { formatMoney } from "@/lib/payments/access";
 import { HostPhoto } from "@/components/host-photo";
 import { Rating } from "@/components/rating";
-import { gatherHostPage, hostProfileFor } from "@/lib/profiles/host-page";
-import { ASK_WORDS, askTitle, callWords, headingInOneLine, hostHeading, lengthChoice, membershipLinkWords, membershipStateWords, notTakingWords, priceWords } from "@/lib/profiles/host-page-words";
+import { gatherHostPage, hostPageAddress, hostProfileFor } from "@/lib/profiles/host-page";
+import { ASK_WORDS, askTitle, callWords, hostHeading, lengthChoice, membershipLinkWords, membershipStateWords, notTakingWords, priceWords } from "@/lib/profiles/host-page-words";
+import { PREVIEW_SIZE, previewCode, previewDescription, previewTitle } from "@/lib/profiles/preview-words";
 import { sellerLine } from "@/lib/profiles/profiles";
 import { firstLines } from "@/lib/projects/rules";
 import { getUser } from "@/lib/session";
@@ -41,7 +42,20 @@ export async function generateMetadata(props: PageProps<"/h/[handle]">): Promise
   // The same title for every page that cannot be shown, so nothing is given away.
   if (!profile) return { title: "Not found" };
   // The confirmed account first, the typed name after it; never the Connect handle as "@handle" (plans/62-stand-in-hosts.md, decision 28).
-  return { title: headingInOneLine(hostHeading(profile.displayName, profile.socials[0])) };
+  const title = previewTitle(profile);
+  // The card a chat app makes from her link (plans/71-link-preview.md) is only for a page that is open to everyone:
+  // a hidden page a member or an invited person can open carries none.
+  if (!profile.openToAll) return { title };
+  const description = previewDescription(profile);
+  // Full addresses on the site's public address: a bare path would be sent out with "localhost" in front.
+  const address = hostPageAddress(profile.handle);
+  const picture = `${address}/preview?v=${previewCode(profile)}`;
+  return {
+    title,
+    description,
+    openGraph: { title, description, url: address, siteName: "Connect", type: "website", images: [{ url: picture, ...PREVIEW_SIZE, alt: `${title}. ${description}` }] },
+    twitter: { card: "summary_large_image", title, description, images: [picture] },
+  };
 }
 
 /** A host's public page. Anyone can open it, logged in or not. */
