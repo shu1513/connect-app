@@ -269,6 +269,104 @@
   background: #fff7ed;
 }
 
+/*
+ * The month calendar of a host's open times (plans/70-open-times-calendar.md). An open day is a
+ * bold number on a filled shape and a day with no times a plain grey number: they differ by
+ * weight and shape, not by colour alone. Seven days must fit across a phone, so a day is freed
+ * from the buttons' least width of 44; its height stays 44.
+ */
+.warm-page .warm-day,
+.warm-dayOff {
+  position: relative;
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+}
+
+.warm-page .warm-day {
+  cursor: pointer;
+  background: #ffedd5;
+  font-weight: 700;
+  color: #9a3412;
+}
+
+.warm-page .warm-day:hover {
+  background: #fed7aa;
+}
+
+/* The chosen day. */
+.warm-page .warm-day[aria-pressed="true"] {
+  background: #c2410c;
+  color: white;
+}
+
+/* Beside its neighbours, a day's outline sits closer than a button's. */
+.warm-page .warm-day:focus-visible {
+  outline-offset: 2px;
+}
+
+.warm-dayOff {
+  color: #a8a29e;
+}
+
+/* Today's date has a small mark under its number. */
+.warm-dayToday::after {
+  content: "";
+  position: absolute;
+  bottom: 6px;
+  width: 4px;
+  height: 4px;
+  border-radius: 9999px;
+  background: currentColor;
+}
+
+/* The arrows to the month before and after. */
+.warm-page .warm-monthArrow {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  border: 1px solid #a8a29e;
+  border-radius: 9999px;
+  background: white;
+  font-size: 22px;
+  line-height: 1;
+  font-weight: 700;
+  color: #1c1917;
+}
+
+.warm-page .warm-monthArrow:hover {
+  border-color: #c2410c;
+  background: #fff7ed;
+  color: #9a3412;
+}
+
+/* "Next month" stands out while a later month has open days: it is either filled or off. */
+.warm-page .warm-monthNext {
+  border-color: #c2410c;
+  background: #c2410c;
+  color: white;
+}
+
+.warm-page .warm-monthNext:hover {
+  border-color: #9a3412;
+  background: #9a3412;
+  color: white;
+}
+
+/* Off: no month that way. (Not the "please wait" look of the site's other switched-off buttons.) */
+.warm-page .warm-monthArrow:disabled {
+  cursor: default;
+  border-color: #e7e5e4;
+  background: transparent;
+  color: #a8a29e;
+  opacity: 1;
+}
+
 /* On a phone the links go under the site's name, so a logged-in person's name sits beside it. */
 @media (max-width: 639px) {
   .warm-headerInner > nav {

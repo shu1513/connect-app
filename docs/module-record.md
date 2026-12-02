@@ -9173,3 +9173,7 @@ that this part does not touch, `src/lib/projects/copy.test.ts` ("lowers the qual
 detailed picture fits under 1 MB"), runs into its five-second limit when the computer is busy:
 it failed once right after the browser check, and every time when four runs were started at
 once. Left as it is here, and named for the founder.
+
+## Open times as a month calendar on the website (plan 70, part 1, 1 December 2026)
+
+A host's page now shows her open times as a month calendar with the chosen day's times beside it (under it on a phone), in place of the day-by-day list and "Show more days", for ordinary and member times alike: the rules are in `src/lib/home/month.ts` (18 tests; the phone apps will read the same file in part 3), the drawing in `src/components/slot-picker.tsx`, the look in `src/components/warm-ui.css`; nothing in the database and no rule about which times are open changed (`plans/70-open-times-calendar.md`).
