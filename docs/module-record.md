@@ -10369,7 +10369,7 @@ from the start of her "today". So at midnight in her time zone every later time 
 minutes: Hana, open all day, had Thursday at 5:00, 5:35, 6:10 before midnight and at 5:40, 6:15,
 6:50 after. Now hours that were already running when today began are counted from where they
 really began (Friday 9:00, for hours from Friday morning to Sunday night); the rule finds that
-by looking back over the seven days before today. Hours that never stop all week have no
+by looking back over the fourteen days before today. Hours that never stop all week have no
 beginning, so they are counted from one fixed moment (1 January 1970). Hours that begin and end
 on the same day give exactly the times they gave before.
 
@@ -10393,8 +10393,8 @@ stretch that day. Someone who has her page open at that moment and presses an ol
 "That time is no longer open." and picks again. A request already sent, and a booked call, are
 not touched: a time is checked against the rule only when it is asked for.
 
-**Where.** `src/lib/booking/slots.ts` (`hoursAsStretches` looks back a week and names the fixed
-moment; `openStarts` steps over the times that are too early in one go, which gives the same
+**Where.** `src/lib/booking/slots.ts` (`hoursAsStretches` looks back two weeks and names the fixed
+moment; `memberStarts`, the times a member can book; `openStarts` steps over the times that are too early in one go, which gives the same
 times); `src/lib/booking/bookings.ts` (`offerOf` reads the latest time off that is over,
 `slotInput` hands it to the rule); `src/lib/home/month.ts` (`partOfDay`, `timesInParts`, and
 the number eight as `TIMES_WITHOUT_HEADINGS`; the file still imports from its own folder only,
@@ -10426,6 +10426,25 @@ three with each time under the right one, and all time buttons are equally wide,
 row, with no words cut. `scripts/booking-check.ts`, `member-calls-check.ts`,
 `kept-time-check.ts` and `suggestions-check.ts` still pass; so do the apps' tests and `npx expo
 export`.
+
+**Astra round 1: taken 2, not taken 0.** *1. A member could lose a time the public can still
+book.* Taken, and a little further than asked. Where member-only hours run straight into
+general hours (Friday 10 PM to midnight for members, the weekend for everyone), a member's
+times were counted from Friday 10 PM and the public's from midnight, so the two lists never
+met: a member could not spend membership time on Sunday 9:15, and every time of hers carried
+the star "A time for members only". That was so before this part whenever it was asked before
+the midnight, and for member-only hours right before general hours on one day; this part made
+it so on every day. Now (`memberStarts` in `slots.ts`, used by the member's list, the
+invitation's preview and the check when a member books) a member gets exactly the public's
+times inside the general hours, and the other layout only adds the times the general hours
+alone could not hold; those carry the star. Astra's own proposal, both lists together, would
+have shown two sets of times five minutes apart, half of them wrongly starred. *2. The spring
+clock change could still move times at midnight.* Taken: a host closed only on Sundays from 2
+to 3 AM has no stop in the week that hour is skipped, and one week of looking back took her
+hours for hours that never stop. The rule now looks back two weeks (the plan says one). Tests
+for both are in `slots.test.ts`; the clock-change one fails on the rule as it was. Rerun after
+the fixes: lint, typecheck, all unit tests, `booking-check`, `member-calls-check`,
+`kept-time-check`, `suggestions-check` and `phone-size-check`.
 
 **What cannot be tested automatically.** How the headings and the buttons look in the apps, on
 the iPhone simulator and the Android test phone, also with the phone's letters set large.

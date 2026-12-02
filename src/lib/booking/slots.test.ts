@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { hoursAsStretches, isOpenStart, openStarts, stretchesFor, withOwnBreak, type WeeklyRange } from "./slots";
+import { hoursAsStretches, isOpenStart, memberStarts, openStarts, stretchesFor, withOwnBreak, type WeeklyRange } from "./slots";
 
 const NY = "America/New_York";
 const at = (iso: string) => new Date(iso);
@@ -264,6 +264,24 @@ describe("times stay where they are from one day to the next (plans/75, choice H
     expect(times(asked(shift, at("2026-11-03T05:10:00Z"))).slice(0, 10)).toEqual([...thisWeek.slice(4), ...nextWeek]);
   });
 
+  it("the week the clocks go forward: a host closed only for the hour that is skipped keeps her times at every midnight", () => {
+    // Open always, but for Sundays 2 to 3 AM. On 14 March 2027 that hour does not exist in New York, so that week has
+    // no stop in it. The times stay counted from the Sunday before (7 March, 3 AM), not from the fixed moment.
+    const weekly: WeeklyRange[] = [1, 2, 3, 4, 5, 6].map((weekday) => ({ weekday, startMinute: 0, endMinute: 1440 }));
+    weekly.push({ weekday: 7, startMinute: 0, endMinute: 120 }, { weekday: 7, startMinute: 180, endMinute: 1440 });
+    // Each midnight from Sunday 14 March to Saturday 20 March (summer time, 04:00Z): the day after next, asked a minute before and a minute after.
+    for (let date = 15; date <= 20; date++) {
+      const midnight = at(`2027-03-${date}T04:00:00Z`).getTime();
+      const dayAfterNext = (dates: Date[]) => times(dates.filter((d) => d.getTime() >= midnight + 24 * 3_600_000 && d.getTime() < midnight + 48 * 3_600_000));
+      const before = dayAfterNext(asked(weekly, new Date(midnight - 60_000)));
+      expect(before.length).toBeGreaterThan(30);
+      expect(dayAfterNext(asked(weekly, new Date(midnight + 60_000))), `midnight before ${date} March`).toEqual(before);
+    }
+    // Wednesday 17 March: counted from Sunday 7 March, 3:00 (08:00Z).
+    const wednesday = asked(weekly, at("2027-03-15T04:01:00Z")).filter((d) => d.getTime() >= at("2027-03-17T04:00:00Z").getTime());
+    expect((wednesday[0].getTime() - at("2027-03-07T08:00:00Z").getTime()) % (35 * 60_000)).toBe(0);
+  });
+
   it("time off inside a long stretch: Saturday's times are the same before and after the time off ends", () => {
     // Friday noon to 1 PM off. The times start again at 1 PM, and stay counted from there.
     const lunch = { start: at("2026-11-06T17:00:00Z"), end: at("2026-11-06T18:00:00Z") };
@@ -343,6 +361,57 @@ describe("hours for members only", () => {
   });
   it("a host whose hours are all for members has no times for the public", () => {
     expect(openStarts({ ...base, weekly: stretchesFor([weekly[1]], "anyone") })).toEqual([]);
+  });
+});
+
+describe("the times a member can book (plans/19): every general time, and the times for members only", () => {
+  const starred = (list: Array<{ start: Date; membersOnly: boolean }>) => list.map(({ start, membersOnly }) => `${start.toISOString().slice(0, 16)}${membersOnly ? "*" : ""}`);
+
+  it("member-only hours after the general hours: as before, the joined times, with a star where the public has none", () => {
+    // Tuesdays 18:00 to 19:00 for everyone, 19:00 to 20:00 for members only.
+    const weekly = [
+      { weekday: 2, startMinute: 18 * 60, endMinute: 19 * 60, membersOnly: false },
+      { weekday: 2, startMinute: 19 * 60, endMinute: 20 * 60, membersOnly: true },
+    ];
+    expect(starred(memberStarts({ ...base, weekly }))).toEqual(["2026-11-03T23:00", "2026-11-03T23:35*", "2026-11-04T00:10*"]);
+  });
+
+  it("member-only hours right before the general hours: the member gets the public's own times there, not a second set beside them", () => {
+    // Tuesdays 17:00 to 18:00 for members only, 18:00 to 21:00 for everyone. The public is offered 18:00, 18:35, …
+    const weekly = [
+      { weekday: 2, startMinute: 17 * 60, endMinute: 18 * 60, membersOnly: true },
+      { weekday: 2, startMinute: 18 * 60, endMinute: 21 * 60, membersOnly: false },
+    ];
+    const forAnyone = times(openStarts({ ...base, weekly: stretchesFor(weekly, "anyone") }));
+    const forMember = memberStarts({ ...base, weekly });
+    // 17:00 and 17:35 (which runs to 18:05) need the member-only hour; from 18:00 on, the list is the public's.
+    expect(starred(forMember)).toEqual(["2026-11-03T22:00*", "2026-11-03T22:35*", ...forAnyone]);
+  });
+
+  it("member-only hours on Friday night, the weekend for everyone: asked on Saturday, every public time is a member's time too", () => {
+    const weekly = [
+      { weekday: 5, startMinute: 22 * 60, endMinute: 1440, membersOnly: true },
+      { weekday: 6, startMinute: 0, endMinute: 1440, membersOnly: false },
+      { weekday: 7, startMinute: 0, endMinute: 1440, membersOnly: false },
+    ];
+    for (const now of [at("2026-11-05T15:00:00Z"), at("2026-11-07T14:00:00Z")]) {
+      // Asked on Thursday, and on Saturday at 9:00.
+      const input = { ...base, weekly, now, earliestStart: now };
+      const forAnyone = times(openStarts({ ...input, weekly: stretchesFor(weekly, "anyone") }));
+      const forMember = memberStarts(input);
+      // Sunday 9:15 (57 times 35 minutes after Saturday's midnight) is one of them.
+      expect(forAnyone).toContain("2026-11-08T14:15");
+      expect(starred(forMember).filter((time) => !time.endsWith("*"))).toEqual(forAnyone);
+      // The only times for members only are a Friday night's: this Friday's, the last of them running into Saturday; or,
+      // asked on Saturday, next Friday's as far as the week ahead reaches (it ends at that midnight).
+      const stars = starred(forMember).filter((time) => time.endsWith("*"));
+      expect(stars).toEqual(now < at("2026-11-07T00:00:00Z") ? ["2026-11-07T03:00*", "2026-11-07T03:35*", "2026-11-07T04:10*", "2026-11-07T04:45*"] : ["2026-11-14T03:00*", "2026-11-14T03:35*", "2026-11-14T04:10*"]);
+    }
+  });
+
+  it("a host with no member-only hours: a member's times are the public's", () => {
+    const forMember = memberStarts({ ...base, weekly: TUESDAY_EVENING });
+    expect(starred(forMember)).toEqual(times(openStarts({ ...base, weekly: TUESDAY_EVENING })));
   });
 });
 

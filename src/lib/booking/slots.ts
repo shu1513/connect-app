@@ -88,8 +88,12 @@ function without(pieces: Array<[number, number]>, holes: Array<[number, number]>
   return left;
 }
 
-/** How many days before the host's "today" are looked at for the beginning of hours that were already running when today began. */
-const LOOK_BACK_DAYS = 7;
+/**
+ * How many days before the host's "today" are looked at for the beginning of hours that were already running when today
+ * began. Two weeks, not one: in the week the clocks go forward, a host who closes only for the hour that is skipped
+ * (Sundays 2 to 3 AM) has no stop at all, and one week back would take her hours for hours that never stop.
+ */
+const LOOK_BACK_DAYS = 14;
 
 /**
  * The stretches of real time a host's weekly hours cover, up to the end of `days` calendar days
@@ -97,8 +101,8 @@ const LOOK_BACK_DAYS = 7;
  * come out as one stretch.
  *
  * A stretch that was already running when today began starts where it really began (Friday
- * morning, for hours from Friday morning to Sunday night), found by looking back over the week
- * before today. So the times laid out in it do not move when "today" moves on at midnight
+ * morning, for hours from Friday morning to Sunday night), found by looking back over the two
+ * weeks before today. So the times laid out in it do not move when "today" moves on at midnight
  * (plans/75-easier-to-use.md, choice H). Hours that never stop all week have no beginning: they
  * start at one fixed moment (1 January 1970), the same whenever it is asked.
  */
@@ -116,7 +120,7 @@ export function hoursAsStretches(input: { timeZone: string; weekly: WeeklyRange[
   const lookedBackTo = momentOf(today.subtract({ days: LOOK_BACK_DAYS }), 0, input.timeZone);
   return merged(raw)
     .filter(([, b]) => b > todayStarts) // what was over before today began is not asked for
-    .map(([a, b]) => ({ start: new Date(a <= lookedBackTo ? 0 : a), end: new Date(b) })); // open for a whole week without a stop: open always
+    .map(([a, b]) => ({ start: new Date(a <= lookedBackTo ? 0 : a), end: new Date(b) })); // no stop in all the days looked at: open always
 }
 
 /**
@@ -178,6 +182,27 @@ export function openStarts(input: {
     }
   }
   return [...found].sort((a, b) => a - b).map((ms) => new Date(ms));
+}
+
+/**
+ * The start times a member can book with membership time (plans/19: "the host's general times and the host's
+ * member-only times"). `weekly` holds every stretch, each saying whether it is for members only.
+ *
+ * Inside the general hours a member is offered exactly the times anyone is offered there. The times laid out over all
+ * the hours together are added only where the general hours alone could not hold the call; those are the times for
+ * members only. The two layouts can differ: where member-only hours run straight into general hours (Friday 10 PM to
+ * midnight for members, the weekend for everyone), the joined stretch is counted from Friday 10 PM and the general one
+ * from midnight. Without this a member could not book a time the public can.
+ */
+export function memberStarts(input: Omit<Parameters<typeof openStarts>[0], "weekly"> & { weekly: Array<WeeklyRange & { membersOnly?: boolean }> }): Array<{ start: Date; membersOnly: boolean }> {
+  const generalWeekly = stretchesFor(input.weekly, "anyone");
+  const general = openStarts({ ...input, weekly: generalWeekly });
+  const isGeneral = new Set(general.map((start) => start.getTime()));
+  const generalHours = hoursAsStretches({ timeZone: input.timeZone, weekly: generalWeekly, now: input.now, days: input.horizonWeeks * 7 });
+  const length = input.lengthMinutes * MINUTE;
+  const fitsGeneralHours = (start: Date) => generalHours.some((hours) => start >= hours.start && start.getTime() + length <= hours.end.getTime());
+  const membersOnly = openStarts(input).filter((start) => !isGeneral.has(start.getTime()) && !fitsGeneralHours(start));
+  return [...general.map((start) => ({ start, membersOnly: false })), ...membersOnly.map((start) => ({ start, membersOnly: true }))].sort((a, b) => a.start.getTime() - b.start.getTime());
 }
 
 /** Whether a start time asked for by a browser really is one of the open times. Never trust the browser. */
