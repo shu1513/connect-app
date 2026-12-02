@@ -2,8 +2,8 @@
 
 **Status:** a plan only, nothing is built. Written 1 December 2026 by the builder, from the code
 as it is on `main` after pull request 178, and from what the founder decided that day after the
-builder and Astra were asked. Astra checked it once the same day (six points; what was taken
-and what was not is at the end). It changes how plan 04's open
+builder and Astra were asked. Astra checked it twice the same day, and a fresh review stood in
+for CodeRabbit on the pull request (what was taken and what was not is at the end). It changes how plan 04's open
 times are drawn on a host's page and adds to plan 45 part 05 (a host's page in the phone apps).
 No rule about which times are open changes, and nothing in the database.
 
@@ -136,8 +136,10 @@ Every point here is the founder's and is not reopened.
 
 - Every open day and both arrows are real buttons. Tab reaches the arrows and the open days,
   Enter or Space chooses. Grey days are skipped.
-- Choosing a day moves the keyboard's place to that day's heading ("Friday, December 11"), so
-  the next Tab is its first time. Nobody has to tab through the rest of the month.
+- Pressing a day moves the keyboard's place to that day's heading ("Friday, December 11"), so
+  the next Tab is its first time. Nobody has to tab through the rest of the month. Only a press
+  on a day does this: not the page's first opening, and not an arrow, which keeps the
+  keyboard's place so it can be pressed again.
 - A screen reader hears each day in full ("Friday, December 11, 4 open times"), which day is
   chosen, the month's name when it changes, "Previous month" and "Next month" on the arrows,
   and each time with its day ("Friday, December 11, 3:00 PM, a time for members only").
@@ -174,7 +176,10 @@ Each part is one pull request that can be merged on its own. None changes the da
   list. What the page hands it stays the same (the times, the link, the starred times and the
   star's words), so `src/app/h/[handle]/page.tsx` does not change and both places get the
   calendar at once. Side by side from 640 points of width, stacked below that.
-- `src/components/warm-ui.css`: the look of a day, the chosen day and the arrows.
+- `src/components/warm-ui.css`: the look of a day, the chosen day and the arrows. The site
+  makes every button at least 44 points wide (`.warm-page button`), and seven of those need
+  308 points; a 375-point phone leaves about 293 inside the card. So the day buttons are freed
+  from the 44-point least width. Their height stays 44.
 - `docs/module-record.md`: one line.
 
 **It must prove:**
@@ -221,7 +226,7 @@ who is not a host; the line "Your Connect address: /h/mia_cooks" is unchanged.
 
 ### Part 3: the phone apps
 
-Needs parts 1 and 2. No new address on the server.
+Needs parts 1 and 2. No new server route; two existing answers gain one field.
 
 - `mobile/src/hosts/open-times.tsx` (new): the calendar with the chosen day's times, on the
   rules of part 1. Used in both places of `mobile/src/app/h/[handle].tsx` (ordinary times and
@@ -235,12 +240,14 @@ Needs parts 1 and 2. No new address on the server.
 - "Share your link": the server adds the full address to what the Hosting screen and the home
   screen are sent (`src/lib/app-door/hosting.ts`, `home.ts`, `types.ts`), only for a page that
   is approved and not hidden. The button stands where "/h/handle" is plain text today
-  (`mobile/src/app/hosting/index.tsx`, `mobile/src/app/(tabs)/index.tsx`).
+  (`mobile/src/app/hosting/index.tsx`, `mobile/src/app/(tabs)/index.tsx`). The app's own
+  checks of those two answers accept the new field (`mobile/src/lib/home-rules.ts` line 65,
+  `mobile/src/lib/hosting-rules.ts` line 59).
 - Each day and arrow tells the phone's screen reader what it is, whether it is chosen and
   whether it is off.
 
-**It must prove:** the app's type check, lint and tests; `scripts/app-hosts-check.ts` and
-`scripts/app-hosting-check.ts`, extended for the new address; `npx expo export` (the app now
+**It must prove:** the app's type check, lint and tests; `scripts/app-home-check.ts` (line 279) and
+`scripts/app-hosting-check.ts`, extended for the new field; `npx expo export` (the app now
 reads `src/lib/home/month.ts`); a walk on the Android test phone and the iPhone simulator, as a
 visitor, a customer, a member and a host, once with each phone's screen reader on. In the walk
 a day in the second month is chosen and the screen left open for two minutes: the day stays.
@@ -309,4 +316,20 @@ The builder read the code behind each point before deciding.
 **Second round (1 December 2026), one point, taken:** `scripts/app-hosts-check.ts` expects the
 app's share address to be the `--app` address, which part 2 changes to the public one. True;
 the script is changed in part 2, so that pull request can be merged on its own.
+
+## The review of pull request 180 (1 December 2026), in place of CodeRabbit
+
+CodeRabbit could not review the pull request, so a fresh Fable review stood in. Five small
+points, each read against the code, all true and all taken:
+
+- *1. Seven day buttons do not fit on a phone:* the site makes every button at least 44 points
+  wide. The day buttons are freed from that width; the height stays (part 1).
+- *2. "Choosing a day moves the keyboard's place"* could be read to include an arrow or the
+  first opening. Only a press on a day does it.
+- *3. Part 3 named the wrong check script.* The home screen's answer is checked by
+  `app-home-check.ts`, not `app-hosts-check.ts`; the app's two own checks of the answers are
+  named too.
+- *4. The status said Astra checked once;* it was twice.
+- *5. "No new address on the server"* used "address" for two things. Reworded.
+
 
