@@ -8,6 +8,9 @@
  * It only reads. It never opens a room, and it never makes suggestions (that is a separate step,
  * asked for after the page is up).
  *
+ * A host's dated notes (`datedNotes`, plans/69 part 3) are for the website's calendar; the phone app is handed none
+ * until its own part (part 6).
+ *
  * The calls to rate (`toRate`) and the whole list of the person's requests (`requests`) are still gathered for the
  * phone app's home, which reads them until its own part (plans/69, part 5); the website no longer draws them.
  *
@@ -29,6 +32,7 @@ import { paymentsByCall } from "@/lib/home/payment-line";
 import { HOME, nextCall, notOver, urgent } from "@/lib/home/rules";
 import { requestWords } from "@/lib/home/words";
 import { membershipsOf } from "@/lib/membership/access";
+import { datedNotesInDays } from "@/lib/people/dated-notes";
 import { memberBookingView } from "@/lib/membership/book";
 import { openPhotosOf } from "@/lib/profiles/photo";
 import { picturesOf } from "@/lib/projects/pictures";
@@ -108,7 +112,7 @@ export async function gatherHome(user: { id: string; name: string; paused: boole
   // A customer knows their host by the display name on the host's page, never by the host's account name.
   const myHostIds = [...new Set(every.filter((c) => c.customerId === user.id).map((c) => c.hostId))];
   const callIds = every.map((c) => c.id);
-  const [people, hostProfiles, payments, requests, toAnswer, toRate, followed, aboutOf, ownProfiles, memberTime] = await Promise.all([
+  const [people, hostProfiles, payments, requests, toAnswer, toRate, followed, aboutOf, ownProfiles, memberTime, datedNotes] = await Promise.all([
     otherIds.length > 0 ? db.select({ id: schema.user.id, name: schema.user.name }).from(schema.user).where(inArray(schema.user.id, otherIds)) : [],
     myHostIds.length > 0 ? db.select({ userId: schema.hostProfiles.userId, displayName: schema.hostProfiles.displayName }).from(schema.hostProfiles).where(inArray(schema.hostProfiles.userId, myHostIds)) : [],
     callIds.length > 0 ? db.select().from(schema.payments).where(inArray(schema.payments.callId, callIds)) : [],
@@ -126,6 +130,9 @@ export async function gatherHome(user: { id: string; name: string; paused: boole
     // This person's own host profile, for the shortcuts: only whether there is one, where it is, and how it stands.
     db.select({ handle: schema.hostProfiles.handle, status: schema.hostProfiles.status, hidden: schema.hostProfiles.hidden }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, user.id)),
     memberTimeOf(user.id, now),
+    // Her notes with a date (plans/69, decision 3) for the days the calendar was loaded for. A note's day is a plain
+    // day, so the stretch is read as days: whatever the viewer's time zone, the days in view lie inside it.
+    datedNotesInDays(user.id, around.from.toISOString().slice(0, 10), around.to.toISOString().slice(0, 10)),
   ]);
   // The requests this person sent that are still alive, for the calendar (plans/69, choice F). One that has ended is not
   // among them, nor one at the card step for a kept time the host no longer keeps: that one can no longer be booked.
@@ -189,6 +196,8 @@ export async function gatherHome(user: { id: string; name: string; paused: boole
     listed,
     asks,
     ownAsks,
+    /** Her dated notes of the days around the day in view: for the website's calendar, and for nobody but her. */
+    datedNotes,
     memberTime,
     paymentsOf,
     requests,

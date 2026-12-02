@@ -6,6 +6,8 @@ import { CallRow, type ListedCall } from "@/components/call-row";
 import { LocalTime } from "@/components/local-time";
 import { type Ask, CALENDAR, type OwnAsk, daysInView, dayToMoveTo, dollars, hostedTotal, hoursToDraw, inLanes, minuteOfDay, segmentsOf, weekStartFrom } from "@/lib/home/calendar";
 import { dayAfter, dayOf } from "@/lib/home/rules";
+import { removeDatedNoteAction } from "@/app/contacts/actions";
+import type { DayNote } from "@/lib/people/note-rules";
 
 const never = () => () => {};
 /** Wide enough for seven days side by side. Narrower, three. */
@@ -44,6 +46,10 @@ const firstName = (name: string) => name.trim().split(/\s+/)[0] ?? name;
  * plain list, and one on a day that is not in view is named in a line under the calendar, so its
  * link is never out of sight.
  *
+ * A note a host wrote for a day about one customer (plans/69, decision 3 and choice G) sits in a thin row at the
+ * top of its day and says only "Note: Sam": creators often show their screen. Its text, and "Remove", appear when
+ * she taps it. A note's day is a plain day, so it is under that day in every time zone.
+ *
  * Seven days in a wide window, three in a narrow one (the calendar's own width follows the window's). The arrows are links: the day is in the
  * page's address, so the back button works and the page's own refresh stays where it is.
  *
@@ -56,7 +62,7 @@ const firstName = (name: string) => name.trim().split(/\s+/)[0] ?? name;
  * exactly the words and numbers for the person looking. Which call is chosen is remembered by its
  * id only, so what is shown about it is always what the server sent last.
  */
-export function CallsCalendar({ calls: given, asks, own, serverNow, day, nextId, cut }: { calls: ListedCall[]; asks: Ask[]; own: OwnAsk[]; serverNow: string; day: string | null; /** The call whose card is shown above, if one is. */ nextId: string | null; cut: boolean }) {
+export function CallsCalendar({ calls: given, asks, own, notes, serverNow, day, nextId, cut }: { calls: ListedCall[]; asks: Ask[]; own: OwnAsk[]; notes: DayNote[]; serverNow: string; day: string | null; /** The call whose card is shown above, if one is. */ nextId: string | null; cut: boolean }) {
   const zone = useSyncExternalStore(
     never,
     () => Intl.DateTimeFormat().resolvedOptions().timeZone,
@@ -132,6 +138,11 @@ export function CallsCalendar({ calls: given, asks, own, serverNow, day, nextId,
   const ownInView = own.filter((ask) => firstDayOfOwn.has(ask.id));
   const ownElsewhere = own.filter((ask) => !firstDayOfOwn.has(ask.id));
   const chosenOwn = ownInView.find((ask) => ask.id === chosen) ?? null;
+  // Her dated notes of the days in view. A note's day is a plain day: it is matched as it is, never through a time zone.
+  const notesInView = notes.filter((note) => days.includes(note.day));
+  const chosenNote = notesInView.find((note) => note.id === chosen) ?? null;
+  // "Remove" comes back to the days that are in view now.
+  const here = day ? `/?day=${day}` : "/";
   // What the calls she hosted in these days earned together; nothing to say when she hosted none that is over.
   const total = hostedTotal(inView);
   const dayName = (one: string, long = false) => plain(one).toLocaleDateString(undefined, { weekday: long ? "long" : "short", day: "numeric", ...(long ? { month: "long" } : {}), timeZone: "UTC" });
@@ -157,6 +168,25 @@ export function CallsCalendar({ calls: given, asks, own, serverNow, day, nextId,
     ].join(", ");
   const arrow = "inline-flex size-11 items-center justify-center rounded-full border border-[#d6d3d1] text-lg hover:bg-[#f5f5f4]";
   const tab = (on: boolean) => `inline-flex min-h-11 items-center rounded-full px-4 text-sm ${on ? "bg-[#1c1917] font-semibold text-white" : "border border-[#d6d3d1]"}`;
+  const noteButton = (note: DayNote, small: boolean) => (
+    <button
+      key={note.id}
+      type="button"
+      aria-pressed={chosen === note.id}
+      aria-label={`Your note about ${note.name} for ${dayName(note.day, true)}`}
+      onClick={() => setChosen(chosen === note.id ? null : note.id)}
+      data-calendar-note={note.id}
+      className={
+        small
+          ? `block w-full overflow-hidden rounded-md border border-[#a8a29e] bg-[#fafaf9] px-1 text-left text-[11px] leading-[14px] text-ellipsis whitespace-nowrap text-[#44403c] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#1c1917] ${chosen === note.id ? "ring-2 ring-[#1c1917]" : ""}`
+          : `inline-flex min-h-11 items-center underline underline-offset-2 ${chosen === note.id ? "font-bold" : ""}`
+      }
+      // The thin row sets the site's least size for a button aside, as the blocks below do; the list view has the full-size ones.
+      style={small ? { minHeight: 0, minWidth: 0 } : undefined}
+    >
+      Note: {firstName(note.name)}
+    </button>
+  );
 
   return (
     <div data-calendar-days={days.join(",")} data-calendar-columns={columns}>
@@ -203,6 +233,17 @@ export function CallsCalendar({ calls: given, asks, own, serverNow, day, nextId,
                 {dayName(one)}
               </div>
             ))}
+            {/* Her notes for these days: a thin row over the hours, only when there is one. */}
+            {notesInView.length > 0 && (
+              <>
+                <div />
+                {days.map((one) => (
+                  <div key={one} className="flex min-w-0 flex-col gap-0.5 border-l border-[#e7e5e4] px-px py-1" data-calendar-notes={one}>
+                    {notesInView.filter((note) => note.day === one).map((note) => noteButton(note, true))}
+                  </div>
+                ))}
+              </>
+            )}
             <div className="relative" style={{ height }} aria-hidden>
               {Array.from({ length: hours.to - hours.from }, (_, index) => (
                 <span key={index} className="absolute right-1.5 -translate-y-1/2 text-[11px] text-[#78716c]" style={{ top: index * CALENDAR.hourPixels }}>
@@ -298,8 +339,10 @@ export function CallsCalendar({ calls: given, asks, own, serverNow, day, nextId,
             {askSegments.length > 0 && <Key look="border border-dashed border-[#57534e] bg-white" words="Asked for, not answered" />}
             {ownSegments.length > 0 && <Key look="border border-dashed border-[#0f766e] bg-white" words="You asked, not booked yet" />}
           </p>
-          <div className="mt-3 border-t border-[#e7e5e4]" data-calendar-chosen={chosenCall?.id ?? chosenOwn?.id ?? ""}>
-            {chosenCall ? (
+          <div className="mt-3 border-t border-[#e7e5e4]" data-calendar-chosen={chosenCall?.id ?? chosenOwn?.id ?? chosenNote?.id ?? ""}>
+            {chosenNote ? (
+              <NoteShown note={chosenNote} dayWords={dayName(chosenNote.day, true)} back={here} />
+            ) : chosenCall ? (
               <ul>
                 <CallRow call={chosenCall} timeOnly={false} />
               </ul>
@@ -314,15 +357,23 @@ export function CallsCalendar({ calls: given, asks, own, serverNow, day, nextId,
         </>
       ) : (
         <div className="mt-3" data-calendar-list>
-          {inView.length === 0 && ownInView.length === 0 && <p className="text-sm text-[#57534e]">No calls in these days.</p>}
+          {inView.length === 0 && ownInView.length === 0 && notesInView.length === 0 && <p className="text-sm text-[#57534e]">No calls in these days.</p>}
           {days.map((one) => {
             // A call that began the day before the first day in view is listed under that first day, with its own date.
             const starting = inView.filter((call) => firstDayOf.get(call.id) === one);
             const asked = ownInView.filter((ask) => firstDayOfOwn.get(ask.id) === one);
-            if (starting.length === 0 && asked.length === 0) return null;
+            const noted = notesInView.filter((note) => note.day === one);
+            if (starting.length === 0 && asked.length === 0 && noted.length === 0) return null;
             return (
               <section key={one} className="mt-4 first:mt-0">
                 <h3 className="text-sm font-bold text-[#9a3412]">{one === today ? "Today" : one === dayAfter(today) ? "Tomorrow" : dayName(one, true)}</h3>
+                {/* Her notes for the day, folded as in the calendar: the text appears when she taps one. */}
+                {noted.length > 0 && (
+                  <div data-calendar-notes={one}>
+                    <p className="flex flex-wrap gap-x-4">{noted.map((note) => noteButton(note, false))}</p>
+                    {chosenNote && chosenNote.day === one && <NoteShown note={chosenNote} dayWords={dayName(one, true)} back={here} />}
+                  </div>
+                )}
                 <ul>
                   {rowsInOrder(starting, asked).map((row) =>
                     row.call ? (
@@ -379,6 +430,25 @@ function OwnAskRow({ ask, timeOnly }: { ask: OwnAsk; timeOnly: boolean }) {
         Open
       </Link>
     </li>
+  );
+}
+
+/** A dated note, opened: whom it is about, its day, its text, and "Remove". Only its own host is ever sent one. */
+function NoteShown({ note, dayWords, back }: { note: DayNote; dayWords: string; back: string }) {
+  return (
+    <div className="py-3 text-sm" data-note-shown={note.id}>
+      <p className="text-base font-bold">
+        Note about {note.name} · {dayWords}
+      </p>
+      <p className="mt-1 whitespace-pre-wrap">{note.text}</p>
+      <form action={removeDatedNoteAction} className="mt-2">
+        <input type="hidden" name="id" value={note.id} />
+        <input type="hidden" name="back" value={back} />
+        <button type="submit" className="rounded border border-neutral-500 px-3 py-1.5">
+          Remove
+        </button>
+      </form>
+    </div>
   );
 }
 

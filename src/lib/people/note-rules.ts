@@ -20,3 +20,26 @@ export function tidyNote(raw: string): string {
     .replace(/[\p{Cf}\p{Zl}\p{Zp}]/gu, " ")
     .trim();
 }
+
+/**
+ * A dated note (plans/69-home-page-in-order.md, choice L): a short line with a day on it, shown on the host's
+ * calendar that day. `max` is its length in characters; `most` is how many a host can keep that are not yet past.
+ */
+export const DATED_NOTE = { max: 300, most: 50 } as const;
+
+/** A dated note as its host's calendar is handed it: the day, the customer's name, the text, and the id "Remove" names. */
+export type DayNote = { id: string; day: string; name: string; text: string };
+
+/**
+ * The earliest day that is still "today" somewhere in the world at this moment, as "2026-12-01". A note's day has
+ * no clock time, and the server does not know where its writer is: a day counts as past only once it is over
+ * everywhere. So "today" is never refused to anyone, wherever she is.
+ */
+export function earliestToday(now: Date): string {
+  return new Date(now.getTime() - 12 * 60 * 60_000).toISOString().slice(0, 10);
+}
+
+/** A plain day in words, "Sat, Dec 12, 2026": the same on the server and in every browser, whatever its time zone. */
+export function dayWords(day: string): string {
+  return new Date(`${day}T12:00:00Z`).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
+}

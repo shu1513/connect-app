@@ -87,7 +87,8 @@ function FrontPage() {
  * The home page of someone who is logged in, in one order for everyone (plans/69-home-page-in-order.md,
  * decision 1), from top to bottom: the card of the next call with its countdown, only while that call
  * is urgent (it starts within 15 minutes, or is under way); the requests other people sent to this
- * person as a host, newest first; one calendar with their calls and their own requests (plans/43);
+ * person as a host, newest first; one calendar with their calls, their own requests and a host's dated
+ * notes (plans/43);
  * their member time; the hosts they follow, news from those hosts, and suggested hosts (plans/37).
  * Calls that are over, with what this person rated them, are on /calls.
  *
@@ -107,7 +108,7 @@ export default async function HomePage(props: PageProps<"/">) {
   const query = await props.searchParams;
   const notice = readNotice("/", query);
   // Everything the page is made of is put together in one place, shared with the phone app (src/lib/home/gather.ts).
-  const { drawn, day, cut, hasCalls, soonest, next, nextListed, urgent, listed, asks, ownAsks, memberTime, paymentsOf, requests, toAnswer, followed, shownHosts, news, photos, pictures, suggested, ownProfile, hosts } = await gatherHome(user, query.day, { diary: true });
+  const { drawn, day, cut, hasCalls, soonest, next, nextListed, urgent, listed, asks, ownAsks, datedNotes, memberTime, paymentsOf, requests, toAnswer, followed, shownHosts, news, photos, pictures, suggested, ownProfile, hosts } = await gatherHome(user, query.day, { diary: true });
   // The card of the next call is only on the page while that call is urgent (plans/69, decision 1).
   const card = urgent && next && nextListed ? { call: next, listed: nextListed } : null;
   const requestTimes = timesAskedFor(toAnswer);
@@ -235,13 +236,13 @@ export default async function HomePage(props: PageProps<"/">) {
       )}
 
       {/* The calendar (plans/43): the calls of the days in view, also the ones that are over. Not for someone who has nothing on it. */}
-      {/* Also for a host whose first requests wait before she has had any call, and for someone who has only sent a request (plans/69, choice F2). */}
-      {(hasCalls || toAnswer.length > 0 || ownAsks.length > 0) && (
+      {/* Also for a host whose first requests wait before she has had any call, and for someone who has only sent a request or has only a dated note in these days (plans/69, choice F2). */}
+      {(hasCalls || toAnswer.length > 0 || ownAsks.length > 0 || datedNotes.length > 0) && (
         <section className={`${warm.card} mt-6`} data-calendar>
           <h2 className={sectionTitle}>Your calendar</h2>
           <div className="mt-2">
             {/* Told which call is next only while its card is shown: without the card, that call's row keeps the customer's details (choice F4). */}
-            <CallsCalendar calls={listed} asks={asks} own={ownAsks} serverNow={drawn.toISOString()} day={day} nextId={card?.call.id ?? null} cut={cut} />
+            <CallsCalendar calls={listed} asks={asks} own={ownAsks} notes={datedNotes} serverNow={drawn.toISOString()} day={day} nextId={card?.call.id ?? null} cut={cut} />
           </div>
         </section>
       )}
