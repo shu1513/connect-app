@@ -146,7 +146,7 @@ async function appSignal(handle: string, options: { jar?: Jar; address?: string;
   return `${reply.status}|${reply.text}`;
 }
 
-/** The lines under "Copy your link" as the home page's HTML holds them, or null when they are not there. */
+/** The lines under "Share your link" as the home page's HTML holds them, or null when they are not there. */
 function linesOn(html: string): string[] | null {
   const block = html.match(/<div[^>]*data-visit-lines[^>]*>([\s\S]*?)<\/div>/);
   return block ? [...block[1].matchAll(/<p[^>]*>([\s\S]*?)<\/p>/g)].map((line) => line[1].replace(/<!--.*?-->/g, "").replace(/&amp;/g, "&").trim()) : null;
@@ -264,7 +264,7 @@ async function main() {
       answers.push(await signal(ben.handle));
       check("a signal writes nothing", (await rowsIn("page_visit_days")) === daysBefore && (await rowsIn("page_visit_marks")) === marksCount && (await visitsOf(ben.id)) === 0);
       const home = await homeOf();
-      check('her home page has "Copy your link" and no line about visits', home.status === 200 && home.html.includes("Copy your link") && home.html.includes(`/h/${mia.handle}`) && linesOn(home.html) === null, `status ${home.status}`);
+      check('her home page has "Share your link" and no line about visits', home.status === 200 && home.html.includes("Share your link") && home.html.includes(`/h/${mia.handle}`) && linesOn(home.html) === null, `status ${home.status}`);
       // The phone apps (part 2).
       const appAnswer = await appSignal(nia.handle);
       check("the app's signal writes nothing either, and is answered with an empty answer", (await rowsIn("page_visit_days")) === daysBefore && (await rowsIn("page_visit_marks")) === marksCount && appAnswer === "200|{}", appAnswer);
@@ -462,10 +462,10 @@ async function main() {
       lines = await linesNow();
       check("14 days after: both lines, and the plain small line", lines?.length === 3 && lines[1].startsWith("The 7 days before: 77 visits") && lines[2] === "Visits are an estimate.", JSON.stringify(lines));
 
-      // Her page hidden: no "Copy your link", and no line.
+      // Her page hidden: no "Share your link", and no line.
       await db.update(schema.hostProfiles).set({ hidden: true }).where(eq(schema.hostProfiles.userId, mia.id));
       const hidden = await homeOf();
-      check("with her page hidden there is no \"Copy your link\" and no line", hidden.status === 200 && !hidden.html.includes("Copy your link") && linesOn(hidden.html) === null);
+      check("with her page hidden there is no \"Share your link\" and no line", hidden.status === 200 && !hidden.html.includes("Share your link") && linesOn(hidden.html) === null);
       const hiddenInApp = await appLines();
       check("nor in the app's home answer", hiddenInApp === null, JSON.stringify(hiddenInApp));
       check("every time, the app's home answer carried the very lines of the website's home page", appDiffered.length === 0, appDiffered[0] ?? "");

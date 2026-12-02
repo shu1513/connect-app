@@ -103,7 +103,7 @@ export async function hostPageFor(viewer: { id: string } | null, handle: string,
     // open: a report about a page is looked up as such a page, so for a hidden page the link would lead to a
     // form that cannot be sent.
     report: viewer && viewer.id !== profile.userId && profile.openToAll ? REPORT_WORDS.reportPage : null,
-    // A shared link leads to her page on the web: the same address the website's "Copy your link" gives (plans/70, choice N2).
+    // A shared link leads to her page on the web: the same address the website's "Share your link" gives (plans/70, choice N2).
     shareUrl: profile.openToAll ? hostPageAddress(profile.handle) : null,
     // The app sends its signal "this page was opened" only for a page anyone can open, and never from her own page.
     // Whether the visit counts is still the server's to say when the signal comes (src/lib/visits/count.ts).

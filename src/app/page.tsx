@@ -2,7 +2,7 @@ import Link from "next/link";
 import { SearchBox } from "@/components/search-box";
 import { SEARCH } from "@/lib/profiles/search-rules";
 import { CallsCalendar } from "@/components/calls-calendar";
-import { CopyLink } from "@/components/copy-link";
+import { ShareLink } from "@/components/copy-link";
 import { Countdown } from "@/components/countdown";
 import { CustomerDetailsLines } from "@/components/customer-details";
 import { DiaryPicture } from "@/components/diary-picture";
@@ -22,6 +22,7 @@ import { noCallWords } from "@/lib/home/words";
 import { timeWords } from "@/lib/membership/rules";
 import { readNotice } from "@/lib/notice";
 import { hostPageAddress } from "@/lib/profiles/host-page";
+import { SHARE_LINK_WORDS } from "@/lib/share-link";
 import { firstLines } from "@/lib/projects/rules";
 import { getSignedIn, requireUser } from "@/lib/session";
 import { visitLinesFor } from "@/lib/visits/line";
@@ -115,7 +116,7 @@ export default async function HomePage(props: PageProps<"/">) {
   // The card of the next call is only on the page while that call is urgent (plans/69, decision 1).
   const card = urgent && next && nextListed ? { call: next, listed: nextListed } : null;
   const requestTimes = timesAskedFor(toAnswer);
-  // The visits to her page (plans/72-page-visits.md): for the same hosts as "Copy your link", and nothing while the founder's switch is off.
+  // The visits to her page (plans/72-page-visits.md): for the same hosts as "Share your link", and nothing while the founder's switch is off.
   const ownPageOpen = ownProfile?.status === "approved" && !ownProfile.hidden;
   const visits = ownPageOpen ? await visitLinesFor(user.id, drawn) : null;
   const firstName = user.name.trim().split(/\s+/)[0] ?? "";
@@ -149,14 +150,20 @@ export default async function HomePage(props: PageProps<"/">) {
             </Link>
           </p>
           {ownProfile && ownPageOpen && (
-            <p className="text-[#57534e]">
-              Your page:{" "}
-              <Link href={`/h/${ownProfile.handle}`} className={plainLink}>
-                /h/{ownProfile.handle}
-              </Link>{" "}
-              {/* The line stays short; the button copies the full address (plans/70, choices L and M). */}
-              <CopyLink address={hostPageAddress(ownProfile.handle)} />
-            </p>
+            <>
+              <p className="text-[#57534e]">
+                Your page:{" "}
+                <Link href={`/h/${ownProfile.handle}`} className={plainLink}>
+                  /h/{ownProfile.handle}
+                </Link>{" "}
+                {/* The line stays short; the button shares or copies the full address (plans/70, choices L and M; plans/74-share-your-link.md). */}
+                <ShareLink address={hostPageAddress(ownProfile.handle)} />
+              </p>
+              {/* Always there: on a phone the share menu covers the page the moment she taps (plans/74, choice F). */}
+              <p className="text-[#57534e]" data-share-link-tip>
+                {SHARE_LINK_WORDS.tip}
+              </p>
+            </>
           )}
           {visits && (
             <div className="text-[#57534e]" data-visit-lines>

@@ -1,5 +1,5 @@
 /**
- * The lines a host reads under "Copy your link" (plans/72-page-visits.md, part 1): "Last 7 days: 42 visits to your
+ * The lines a host reads under "Share your link" (plans/72-page-visits.md, part 1): "Last 7 days: 42 visits to your
  * page · 3 call requests · 1 new member", the 7 days before, and "Visits are an estimate."
  *
  * Call requests and new members are what was asked for and joined in the same days. They are not proof that those

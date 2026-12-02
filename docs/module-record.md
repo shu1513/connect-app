@@ -10244,3 +10244,58 @@ real iPhone and a real Android phone: whether each still writes the mark the lis
 whether "Copy link" is allowed inside it, what its menu item is really called, and whether
 Google still refuses there. That needs the site on a public address (the tunnel try of plan
 71, which waits for the founder).
+
+## "Share your link" on the website (plan 74, 1 December 2026)
+
+The website's "Copy your link" is now "Share your link", as in the phone apps. Where the host's
+browser offers a share menu, a press opens it with her page's full address and nothing else.
+Where it offers none, or sharing fails, the link is copied and "Link copied. Paste it in your
+bio." stands beside the button for four seconds. Where copying is refused too, the full address
+is written out to copy by hand, as before. Under the button, always, one small line: "For your
+Instagram, TikTok or Linktree bio, copy your link and paste it there." The button stands in the
+same two places as before, for the same hosts (page approved and not hidden): the home page's
+"Hosting" strip and the hosting settings page. The phone apps did not change.
+
+**What was decided.** The founder chose one "Share your link" button, share where the browser
+can and copy where it cannot, nothing copied when the host closes the menu, the link written
+out when copying is blocked, and one quiet tip line. The builder's choices: the button asks the
+browser and does not guess "phone or computer"; only the address is shared; the tip's words,
+and that it is always shown in both places (on a phone the share menu covers the page at the
+tap, and shows Instagram's icon, which sends a message and fills no bio); four seconds; the
+Google note's "Copy link" (plan 73) stays copy-only. Nothing for the lawyer: nothing new is
+collected, and Connect does not learn whether or where she shared.
+
+**Where.** `src/lib/share-link.ts` (the rule `shareOrCopy` and the words, with tests);
+`ShareLink` beside the copy-only `CopyLink` in `src/components/copy-link.tsx`;
+`src/app/page.tsx` and `src/app/host/page.tsx`. `scripts/journey-check.ts` and
+`scripts/visits-check.ts` expect the new words.
+
+**Astra's check of the plan, and what was taken.** *1. The plan named the wrong browsers
+(Chrome on a Mac can share; a browser built into an Android app may not), and the check script
+counted on this computer's Chrome having no share menu.* Taken: the plan speaks only of what
+the browser offers, and the script switches sharing off in the page for the copy checks. *2.
+"AbortError" means "the host closed the menu" and also "nowhere to share", and the page cannot
+tell which.* Taken: quiet on that word, copy on every other error; both are tests.
+
+**How it was checked.** `src/lib/share-link.test.ts` (10 tests): shared, closed, a press while
+the menu is open, failed, no menu, copy refused, no clipboard at all, and that both pages use the button with the tip while
+the Google note keeps its own. `npm run typecheck`, `npm run lint` and `npm test` pass.
+`scripts/share-link-check.ts` (a hidden Chrome with stand-ins for the share menu and the
+clipboard, on both pages, wide and phone-sized; a hidden page has no button; the Google note's
+button only copies) was run against the app with Google's made-up keys on: 23 checks, "All
+checks passed", and nothing left in the database. `journey-check` and `visits-check` were
+edited and **not run**.
+
+**Astra's check of the code, and what was taken.** *1. The Google check passed even with "Copy
+link" gone,* because a missing button was read as "no Google keys". Taken: the script asks the
+ordinary sign-up page for "Continue with Google" first, and then requires the note's button.
+*2. The script emptied the whole table of sign-in and sign-up counters.* Taken: it no longer
+touches them, and stops with a plain sentence when sign-up is refused (ten an hour from one
+computer). Also fixed: its clean-up left the test host behind, because the settings page
+writes a line of host settings for her (`host_settings`) that has to go before her account.
+The two hosts left by the first two runs were removed by hand.
+
+**What cannot be tested automatically.** A real share menu: on a real iPhone, on the Android
+test phone, inside Instagram's and TikTok's own browsers, and on a computer whose browser
+offers one. Also whether a browser still allows copying after a share that failed (if not, the
+link is written out), and how often a device has nowhere to share to.

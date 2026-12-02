@@ -21,6 +21,7 @@ import { ACCOUNT_WORDS, CANCEL_RULE_LABEL, gettingStarted, hostBoxWords, HOSTING
 import { headingChoice } from "@/lib/profiles/heading";
 import { hostPageAddress } from "@/lib/profiles/host-page";
 import { connectAddress } from "@/lib/profiles/host-page-words";
+import { SHARE_LINK_WORDS } from "@/lib/share-link";
 import { ABOUT_MAX, countsForLive, NAME_MAX, NAME_MIN, sellerKindOf } from "@/lib/profiles/profiles";
 import { acceptedHostAgreementBefore, holdsHostAgreement, hostBoxAgreements, shownValue } from "@/legal/accept";
 import { comingVersions, dayInWords } from "@/legal/notices";
@@ -50,7 +51,7 @@ import {
   usePhoto,
   useTikTokPhoto,
 } from "./actions";
-import { CopyLink } from "@/components/copy-link";
+import { ShareLink } from "@/components/copy-link";
 import { HostPhoto } from "@/components/host-photo";
 import { SitePage } from "@/components/site-page";
 import { Earnings } from "./earnings";
@@ -326,12 +327,15 @@ export default async function HostPage(props: PageProps<"/host">) {
               {profile.status === "approved" && profile.hidden && HOSTING_WORDS.approvedHidden}
               {profile.status === "approved" && !profile.hidden && (
                 <>
-                  {/* The address in full, and the link leads to that very address: what she reads, what the browser's own "copy link" gives and what the button copies are one (plans/70, choice M). */}
+                  {/* The address in full, and the link leads to that very address: what she reads, what the browser's own "copy link" gives and what the button shares or copies are one (plans/70, choice M; plans/74-share-your-link.md). */}
                   {HOSTING_WORDS.approvedPublic}{" "}
                   <Link href={hostPageAddress(profile.handle)} className="underline underline-offset-2">
                     {hostPageAddress(profile.handle)}
                   </Link>{" "}
-                  <CopyLink address={hostPageAddress(profile.handle)} />
+                  <ShareLink address={hostPageAddress(profile.handle)} />
+                  <span className="mt-1 block opacity-70" data-share-link-tip>
+                    {SHARE_LINK_WORDS.tip}
+                  </span>
                 </>
               )}
             </p>

@@ -110,7 +110,7 @@ const some = (count: number, one: string, many: string): string => `${count.toLo
 export type VisitNumbers = { visits: number; requests: number; members: number };
 
 /**
- * The lines a host reads under "Copy your link": the last 7 days, the 7 days before, and the small line.
+ * The lines a host reads under "Share your link": the last 7 days, the 7 days before, and the small line.
  *
  * The members part is there only while she offers a membership, or when one of the member numbers is above zero
  * (choice K). In the first 14 days there is no second line (`before` is null), and the small line says since when
