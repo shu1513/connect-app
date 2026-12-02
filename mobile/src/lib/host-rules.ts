@@ -64,3 +64,12 @@ export function byDay(starts: readonly string[], zone: string): { day: string; s
   }
   return [...days].map(([day, list]) => ({ day, starts: list }));
 }
+
+/**
+ * The day the weeks of the month calendar start on, as the calendar counts (0 Sunday … 6 Saturday), from what the
+ * phone says about itself (plans/70-open-times-calendar.md, part 4). The phone counts 1 for Sunday to 7 for Saturday,
+ * which is not the website's count (1 Monday … 7 Sunday). Sunday when the phone gives no answer, or one that is no such number.
+ */
+export function weekStartOf(firstWeekday: unknown): number {
+  return typeof firstWeekday === "number" && Number.isInteger(firstWeekday) && firstWeekday >= 1 && firstWeekday <= 7 ? firstWeekday - 1 : 0;
+}
