@@ -236,7 +236,7 @@ function OneHostPage({ handle }: { handle: string }) {
             {/* Her confirmed account is the big line, and leads to that account; the name she typed sits below it. Never the
                 Connect handle as "@handle" (plans/62-stand-in-hosts.md, decision 28). */}
             {headingUrl ? (
-              <Pressable accessibilityRole="link" accessibilityLabel={`${page.heading.main}, account confirmed`} onPress={() => void Linking.openURL(headingUrl).catch(() => {})}>
+              <Pressable accessibilityRole="link" accessibilityLabel={`${page.heading.main}, account confirmed`} onPress={() => void Linking.openURL(headingUrl).catch(() => {})} style={styles.social}>
                 <Text accessibilityRole="header" maxFontSizeMultiplier={1.5} style={[styles.name, { color: colors.text, textDecorationLine: "underline", textDecorationColor: colors.accent }]}>
                   {page.heading.main}
                 </Text>

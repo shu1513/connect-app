@@ -14,7 +14,8 @@ const quiet = `${warm.secondary} ${warm.quiet}`;
 export function FollowButton(props: { state: "following" | "ended" | "none" | "visitor"; hostId: string; handle: string; name: string; back: string }) {
   if (props.state === "visitor") {
     return (
-      <Link href={`/login?next=${encodeURIComponent(props.back)}`} className={quiet}>
+      // A link is not a box by itself: as one, the least height of 44 holds for it too.
+      <Link href={`/login?next=${encodeURIComponent(props.back)}`} className={`${quiet} inline-flex items-center`}>
         Sign in to follow
       </Link>
     );

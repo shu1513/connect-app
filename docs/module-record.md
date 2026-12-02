@@ -11130,3 +11130,20 @@ title of 26 and sentences of 16 feel right; whether the outlined "Follow" is sti
 find and to press; whether the bigger photo, the price and "See open times" are together on
 the first screen of a small phone, on the website and in both apps, in light and in dark;
 and whether a long host name still breaks well beside the bigger photo.
+
+**Astra round 1: taken 3, not taken 1.** *1. On the website, "Sign in to follow" could be
+less than 44 tall: a link is not a box by itself, so the least height did not hold for it.*
+Taken: the link is now a box, and at least 44 tall. *2. The outline of the website's "Follow"
+was too faint: about 2.5 to 1 against the page, and with nothing inside the button the line
+is all that shows it is a button.* Taken: the line is now the apps' own darker grey
+(#8f8883), a little over 3 to 1 against the cream page, a white card and the grey it turns
+under a pointer. *3. In the apps, a host's name that is a link to her account became less
+tall to press, because the title's line went from 36 to 32.* Taken: the link is now at least
+44 tall, like the links to her other accounts. *4. Someone the host keeps a time for still
+sees filled orange "Book" buttons above "See open times"; make them outlined while the
+calendar button is there.* Not taken: for that one person, booking the time she keeps for
+them is the main thing to do on the page, which is what the orange is for; the founder's
+wish was about "Follow". It would also add a rule of its own for a rare case. Rerun after
+points 2 and 3: lint, typecheck and the unit tests of the website and of the apps. Rerun
+after point 1, which was handed over later: the website's lint and typecheck (no unit test
+reads that button).

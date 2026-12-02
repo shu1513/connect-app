@@ -183,10 +183,11 @@
   color: #9a3412;
 }
 
-/* "Follow": an outline with nothing inside, and never orange, so that the one filled button near it stands out. Used together with warm-secondary. */
+/* "Follow": an outline with nothing inside, and never orange, so that the one filled button near it stands out. Used together with warm-secondary.
+   Its line is darker than the other outlined buttons' (the apps' own, #8f8883): with nothing inside, the button is found by this line alone, so it keeps 3 to 1 against the page. */
 .warm-page .warm-quiet,
 .warm-page .warm-quiet:hover {
-  border-color: #a8a29e;
+  border-color: #8f8883;
   background: transparent;
   color: #1c1917;
 }
