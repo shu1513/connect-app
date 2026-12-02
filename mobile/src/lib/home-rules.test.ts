@@ -213,7 +213,8 @@ describe("the calendar, laid out in the phone's own time zone", () => {
     expect(calendarView({ ...elsewhere, day: "2026-12-24" }).empty).toBe(false);
     // Empty days have no day names, so their heading names the first and the last day: each press on an arrow changes it.
     const heading = datesOf(calendarView(none).days);
-    expect(heading).toContain("20");
+    // (The year has a "20" of its own: the first day is looked for beside it.)
+    expect(heading.replace("2026", "")).toContain("20");
     expect(heading).toContain("22");
     expect(heading).toContain("2026");
     expect(datesOf(calendarView({ ...none, day: "2026-11-23" }).days)).not.toBe(heading);

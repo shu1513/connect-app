@@ -10726,7 +10726,26 @@ copy of the code in a scratch folder: all 160 checks passed. The app was stopped
 and the database were removed. After the fixes lint, both type checks and the website's unit
 tests (1709) passed again.
 
+**Review in CodeRabbit's place: taken 5, not taken 0** (pull request 203; CodeRabbit was
+rate-limited, so a fresh review by Fable 5.2 stood in; it found nothing that blocks the merge
+and made five small points). *1. In the apps' rules the new `datesOf` stood between `monthsOf`
+and its comment.* Taken: it stands below `monthsOf` now, each with its own comment. *2. A test
+line looked for "20" in a heading whose year, 2026, always has it.* Taken: the year is taken
+out before the first day is looked for. *3. `scripts/dated-notes-check.ts` drives the same
+calendar and was not run.* Taken: run on the private database from a throwaway copy that also
+accepted this one database (deleted afterwards): 56 passed, among them every line about the
+calendar, and 1 failed, "the founder opens the call's results and the admin pages, and none
+contains a word of a note", because the test admin's second login step is not set up for that
+database. Setting it up writes the admin's secret into the shared accounts file, so it was
+left; this part touches no admin page. *4. With all five names under the icons on Android,
+"Messages" may be cut just under the text size from which the names are hidden (1.3).* Taken
+as a point for the walk, below; the number is lowered only if a name is cut. *5. The heading's
+dates were written out inside the website's markup.* Taken: they have a name, `dates`, beside
+`months`. Afterwards lint, both type checks, the apps' tests (364), `npx expo export` and
+`home-browser-check` (34) passed again.
+
 **What cannot be tested automatically.** Whether the wider page looks stretched (plan 75, open
 point 2), and everything in the apps but the rule for "empty": the empty home screen, the key,
-the page going to a tapped call's row, and the names under all five icons on Android. Those
+the page going to a tapped call's row, and the names under all five icons on Android (also
+with the phone's text size at 1.3, the largest at which they are shown: is "Messages" cut?). Those
 are the walk on the two phones.

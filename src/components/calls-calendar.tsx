@@ -183,6 +183,8 @@ export function CallsCalendar({ calls: given, asks, own, notes, kept, serverNow,
       .join("")
       .trim();
   const months = [...new Set([days[0], days[days.length - 1]].map((one) => plain(one).toLocaleDateString(undefined, { month: "long", year: "numeric", timeZone: "UTC" })))].join(" – ");
+  // The first and the last of the days in view, "Nov 29 – Dec 5, 2026": the heading over days that hold nothing.
+  const dates = `${plain(days[0]).toLocaleDateString(undefined, { month: "short", day: "numeric", timeZone: "UTC" })} – ${plain(days[days.length - 1]).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" })}`;
   const look = (call: ListedCall) => (call.finished ? "bg-[#e7e5e4] text-[#44403c]" : call.hosting ? "bg-[#fed7aa] text-[#7c2d12]" : "bg-[#99f6e4] text-[#134e4a]");
   const said = (call: ListedCall) =>
     [
@@ -220,7 +222,7 @@ export function CallsCalendar({ calls: given, asks, own, notes, kept, serverNow,
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="font-semibold" aria-live="polite" data-calendar-heading>
           {/* With no hours drawn there are no day names either: the heading says which days these are, so a press on an arrow shows. */}
-          {empty ? `${plain(days[0]).toLocaleDateString(undefined, { month: "short", day: "numeric", timeZone: "UTC" })} – ${plain(days[days.length - 1]).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" })}` : months}
+          {empty ? dates : months}
         </p>
         <div className="flex items-center gap-2">
           <Link href={`/?day=${dayToMoveTo(shown, columns, -1)}`} scroll={false} className={arrow} aria-label={columns === 7 ? "The week before" : "The three days before"}>
