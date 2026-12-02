@@ -135,10 +135,13 @@ Search screen before anything is typed. Which hosts and how many was left to the
 
 - A. The price box moves up, right under the heading, with one button "See open times" that
   jumps down to the calendar. When the host is available now, the green "Available now" box
-  stays where it is; the button still leads to the calendar. Where it leads: for a member who
-  has member times to choose from, to the member's calendar ("Your membership"); for everyone
-  else, to "Ask for a call". When neither has times to choose (the host takes no calls right
-  now), there is no button.
+  stays where it is; the button still leads to the calendar. Where it leads: for a member whose
+  membership box offers a length to choose, to the member's calendar ("Your membership"); for
+  everyone else, to "Ask for a call" when that offers a length to choose. The page loads the
+  times of one length only, so the button goes by "is there a length to choose", not by "are
+  there times for the length shown": a member with no 30-minute time left may still have a
+  15-minute one. When neither section offers a length (the host takes no calls right now),
+  there is no button.
 - B. "Report this page" moves to the very bottom of the page. It stays one tap. One small
   repair on the way: on the website a member who opens a page that is hidden from the public
   sees the link today, and the report it leads to is refused ("Profile not found"), because
@@ -166,7 +169,9 @@ Search screen before anything is typed. Which hosts and how many was left to the
   "today". Hours that never stop all week have no beginning; only those are counted from one
   fixed moment. Hours that start in the morning give exactly the times they give now.
 - I. On the day this goes live, the times of a host whose hours never stop move once, by a few
-  minutes, and then stay put. No other host sees any change.
+  minutes, and then stay put. The same can happen once to a host who is in the middle of a long
+  stretch that day (open from Friday morning to Sunday night, and it goes live on a Saturday).
+  A host whose hours begin and end on the same day sees no change.
 
 **The website on a phone (Part 3).**
 
@@ -222,8 +227,9 @@ the builder's.
   by…" takes the third place. For a paid time the host keeps for the person: "Your call is
   booked as soon as your card is saved", "Nothing is held or charged now", and the cancelling
   rule. A free kept time has only three points to begin with (it is kept for you, it is booked
-  when you press the button, you can cancel for free): all three are shown. Whenever nothing is
-  left to fold, there is no "Full details". Only a call asked for at a time is folded; the
+  when you press the button, you can cancel for free): all three are shown. A customer who is
+  a host too has one more point in every case ("You are a host too…"); it is folded like the
+  others. Whenever nothing is left to fold, there is no "Full details". Only a call asked for at a time is folded; the
   "Call now" summary, which the apps draw on the same screen, is left as it is.
 - W. "Full details" opens the other points in place, in the same order and the same words. On
   the website they are on the page from the start and only folded. Nobody is made to open them
@@ -316,8 +322,8 @@ Fixes points 2.2, 5.4 and 1.3 of the walk.
 - `scripts/phone-size-check.ts` (new; a hidden Chrome 375 pixels wide, built like
   `scripts/home-browser-check.ts`): on a host's page the price and "See open times" come
   before the about text and the social accounts; the button leads to "Ask for a call"; for a
-  member with member times it leads to the member's calendar; a host who takes no calls has no
-  button; pressing a length button shows that length's times with no second press; a host with
+  member it leads to the member's calendar, also when the length first shown has no time left
+  and a shorter one has; a host who takes no calls has no button; pressing a length button shows that length's times with no second press; a host with
   more than six lengths gets the drop-down, and picking from it changes the times; "Report this
   page" is at the bottom for a signed-in visitor on a public page, and is not there for a
   member on a hidden page. (That the price is inside the first screen is measured in Part 3,
@@ -348,6 +354,12 @@ away as the clock moves is right: a paid call needs its lead time.)
   moment. So the times stay where they are from one day to the next. Everything else in the
   rule is as it is: the pattern starts again after time off, the times right after a call and
   one break before the next call are offered, and so are the break and the notice.
+- `src/lib/booking/bookings.ts` (`offerOf`): time off is forgotten today the moment it ends.
+  Inside a long stretch that moves the later times once more: with Friday's lunch break over,
+  Saturday's 2:05 PM became 2:10 PM. So the rule is also handed the host's latest time off that
+  has already ended, and starts the pattern after it as before, when it lies inside the stretch
+  that is running. That one extra entry is for this rule only; nothing else that reads a host's
+  time off sees it.
 - `src/lib/home/month.ts`, with `month.test.ts`: one new rule that sorts a day's times into
   morning, afternoon and evening in a given time zone (choice F). It uses `minuteOfDay`, which
   is already in the same folder (`calendar.ts`). The phone apps' bundler reads this folder of
@@ -364,7 +376,9 @@ when a request is sent all go through the same rule.
 - Unit tests (`slots.test.ts`), with 30-minute calls and a 5-minute break: asked just before
   and just after the host's midnight, the same day gives the same times, for hours that never
   stop and for hours that run from Friday morning to Sunday night; a shift from Monday 10 PM
-  to Tuesday 2 AM keeps its times from one week to the next; for hours that start in the
+  to Tuesday 2 AM keeps its times from one week to the next; in a stretch from Friday morning
+  to Sunday night with time off on Friday at noon, Saturday's times are the same before and
+  after that time off ends; for hours that start in the
   morning, every time is exactly the one offered before this change; no time is offered whose
   call or break touches another call.
 - Unit tests (`month.test.ts`): 11:45 AM is morning, noon is afternoon, 5 PM is evening, each
@@ -374,8 +388,8 @@ when a request is sent all go through the same rule.
   `scripts/suggestions-check.ts` still pass.
 - `scripts/phone-size-check.ts`, extended: a day with more than eight times shows the headings,
   a day with fewer shows none, and all time buttons are equally wide.
-- `npx expo export` in `mobile/`, which is what proves the shared folder still imports nothing
-  the phone lacks; the apps' own tests.
+- `npx expo export` in `mobile/` and the apps' own tests, and a look by eye at what the changed
+  file in `src/lib/home` imports (see "How it is checked": the build alone does not prove it).
 
 ### Part 3: the website on a phone, and small words
 
@@ -520,7 +534,8 @@ Fixes points 1.9 and 5.11.
   named; "Members only" ticked for several days is refused for a host who may not keep such
   hours, as for one day; one day sent the old way still works. That script compares the
   sentence about overlapping hours word for word today; it is brought up to date.
-- `scripts/booking-check.ts` still passes (it sets a host's hours the website's way).
+- `scripts/membership-journey-check.ts` still passes: it presses the website's "Add hours" with
+  one day sent the old way, which is the proof that the old form of the request still works.
 - The apps' own tests, and a walk on both phones: five days added in one go.
 
 ### Part 5b: clearer names, jump links, telling people apart
@@ -608,7 +623,9 @@ Anna asks Mia for 30 minutes. Today, before the button, she reads nine points. A
   kept time and a free kept time, each also for a customer who is a host too (one more point);
   that every point of `bookPoints` is there exactly once, in view or folded; that the folded
   ones keep the order they have today (the cancelling rule moves up, so the whole list is not
-  in today's order); and that a free kept time has no "Full details".
+  in today's order); that three points are in view in every case; and that "Full details" is
+  missing exactly when nothing is folded: for a free kept time of someone who is not a host
+  (three points), and not for one who is (four).
 - `scripts/booking-check.ts`, `scripts/kept-time-check.ts` and `scripts/app-booking-check.ts`
   still pass: a request is sent, and the tick is recorded with the same version as before.
   `scripts/app-booking-check.ts` checks the exact list of things the apps are sent for this
@@ -644,8 +661,11 @@ Fixes points 3.7 and 5.7, as the founder decided (answer 3). The search bar stay
   search's rule for who can be found is taken out into one piece that both use, so the two can
   never differ. The new reader adds "has weekly hours open to everyone" and "not the person's
   own page", all before anything is ordered or cut to six. It then puts the hosts who are
-  available now first (`instantOffer` in `src/lib/booking/bookings.ts`) and fills the rest by
-  the daily draw (choice Y). Nothing is stored: it is worked out each time. It returns what
+  available now first and fills the rest by the daily draw (choice Y). "Available now" is
+  asked the cheap way the Following page already uses (`followedHosts` in
+  `src/lib/follows/follows.ts`): one read of who has "Available now" switched on at this
+  moment, and the full rule (`instantOffer` in `src/lib/booking/bookings.ts`) only for those
+  few. The front page must not ask several questions about every host on every visit. Nothing is stored: it is worked out each time. It returns what
   the search returns about a host, plus whether she is available now. The number six stands
   beside the search's other numbers in `src/lib/profiles/search-rules.ts`.
 - `src/components/host-card.tsx` (new): the card `src/app/search/page.tsx` draws today, moved
@@ -837,3 +857,28 @@ their smallest form.
 
 Nothing in `docs/for-the-lawyer.md` changed in this round: no legal wording changed, and what
 section 40 says about "Refunded in full" already matches point 9.
+
+## Astra's review, round 2 (1 December 2026)
+
+Astra read the plan again at commit 077eb931, checked all 15 points of round 1 against it, and
+made seven more. It worked two examples of open times through by hand. All seven were taken;
+each is a correction of a few lines, and none adds a new thing to build except point 2.
+
+1. **Taken.** A customer who is a host too has four points for a free kept time, not three.
+   Three stay in view, the fourth is folded, and "Full details" is missing only when nothing
+   is folded. The test said two things that could not both hold.
+2. **Taken.** Time off is forgotten the moment it ends, which moved the later times of a long
+   stretch once more (Saturday's 2:05 PM became 2:10 PM when Friday's lunch break ended). The
+   rule is now handed the latest time off that has ended, too. It is the same fault this part
+   exists to fix, so it is fixed here and not left as an open point.
+3. **Taken.** Choice I now says that a host in the middle of a long stretch on the day this
+   goes live can see her times move once too, not only a host whose hours never stop.
+4. **Taken.** "See open times" goes by whether a section offers a length to choose, not by
+   whether the one length the page loaded has times. That is also the simpler rule.
+5. **Taken.** The check that the website's "Add hours" still takes one day the old way is
+   `scripts/membership-journey-check.ts`, which presses that form. `booking-check.ts` writes
+   hours straight into the database and would not have noticed.
+6. **Taken.** "Available now" for the visitor's list is asked the way the Following page
+   already asks it: one read for everyone, the full rule only for the few who are switched on.
+7. **Taken.** Part 2 no longer says the app's build proves the shared folder's imports; it
+   points to the look by eye that "How it is checked" already asks for.
