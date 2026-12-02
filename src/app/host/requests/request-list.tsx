@@ -107,6 +107,8 @@ export async function RequestList({ hostId, waiting, from, times }: { hostId: st
                     <form action={proposeAction} className="mt-1 flex flex-wrap items-end gap-2">
                       <input type="hidden" name="id" value={booking.id} />
                       <input type="hidden" name="from" value={from} />
+                      {/* The time zone shown beside the field: the step refuses if her calendar has another one by then. */}
+                      <input type="hidden" name="zone" value={calendar.timeZone} />
                       <label>
                         {KEPT_WORDS.start(calendar.timeZone)}
                         <input name="start" type="datetime-local" required className="block rounded border border-neutral-400 bg-transparent px-2 py-1.5" />

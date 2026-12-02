@@ -779,9 +779,21 @@ async function main() {
           for (const [path, from] of [["/", "home"], ["/host/requests", "requests"]] as const) {
             const html = (await page(path, firstTimer.jar)).html;
             const form = html.slice(html.indexOf(`data-propose="${booked.id}"`), html.indexOf("</details>", html.indexOf(`data-propose="${booked.id}"`)));
-            check(`"Propose another time" is on a waiting request (${path}), with a day and time in her calendar's time zone and the way back to this page; not on a request for a call right now`, html.includes(`data-request="${rightNow.id}"`) && !html.includes(`data-propose="${rightNow.id}"`) && html.includes(`data-propose="${booked.id}"`) && words(form).includes("Propose another time") && words(form).includes("Start (America/New York)") && form.includes('type="datetime-local"') && form.includes(`name="id" value="${booked.id}"`) && form.includes(`name="from" value="${from}"`), words(form).slice(0, 200));
+            check(`"Propose another time" is on a waiting request (${path}), with a day and time in her calendar's time zone and the way back to this page; not on a request for a call right now`, html.includes(`data-request="${rightNow.id}"`) && !html.includes(`data-propose="${rightNow.id}"`) && html.includes(`data-propose="${booked.id}"`) && words(form).includes("Propose another time") && words(form).includes("Start (America/New York)") && form.includes('type="datetime-local"') && form.includes(`name="id" value="${booked.id}"`) && form.includes(`name="from" value="${from}"`) && form.includes('name="zone" value="America/New_York"'), words(form).slice(0, 200));
           }
+          // The link in the customer's message, opened as the customer, while the proposal is open and after it has expired.
+          // (For that she must be bookable, and he past the identity check a free call needs: both only for these lines.)
+          await db.insert(schema.weeklyHours).values([1, 2, 3, 4, 5, 6, 7].map((weekday) => ({ hostId: firstTimer.id, weekday, startMinute: 0, endMinute: 1440 })));
+          const [passed] = await db.insert(schema.identityChecks).values({ userId: guest.id, stripeSessionId: `vs_homecheck_${randomUUID()}`, status: "verified", adult: true, checkedAt: now }).returning({ id: schema.identityChecks.id });
+          const [{ handle }] = await db.select({ handle: schema.hostProfiles.handle }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, firstTimer.id));
+          const link = `/h/${handle}/book?kept=${keptTime.id}`;
+          const openLink = await page(link, guest.jar);
+          check("while the proposal is open, its link offers the customer the booking of that very time", openLink.html.includes(`name="kept" value="${keptTime.id}"`) && words(openLink.html).includes("kept for you") && !words(openLink.html).includes("That time is no longer open"), words(openLink.html).slice(0, 200));
           await db.update(schema.keptTimes).set({ expiresAt: new Date(Date.now() - MINUTE) }).where(eq(schema.keptTimes.id, keptTime.id));
+          const expiredLink = await page(link, guest.jar);
+          check('once it has expired, the same link says "That time is no longer open", with no booking form and no button', words(expiredLink.html).includes("That time is no longer open") && !expiredLink.html.includes('name="kept"') && !expiredLink.html.includes("<form") && !words(expiredLink.html).includes("Book this call"), words(expiredLink.html).slice(0, 200));
+          await db.delete(schema.identityChecks).where(eq(schema.identityChecks.id, passed.id));
+          await db.delete(schema.weeklyHours).where(eq(schema.weeklyHours.hostId, firstTimer.id));
           check("once it has expired it is no longer on her calendar", handedTo((await page("/", firstTimer.jar)).text)?.kept.length === 0);
         } finally {
           await db.delete(schema.bookings).where(eq(schema.bookings.id, rightNow.id));

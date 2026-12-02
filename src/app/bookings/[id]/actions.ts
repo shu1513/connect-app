@@ -74,6 +74,9 @@ export async function proposeAction(formData: FormData) {
   let notice: string;
   try {
     const [calendar] = await db.select({ timeZone: schema.hostCalendars.timeZone }).from(schema.hostCalendars).where(eq(schema.hostCalendars.userId, user.id));
+    // The form says which time zone it showed beside the field. If her calendar has another one now, what she typed
+    // would be read as another hour, and proposing cannot be undone: nothing is proposed, and the page comes back fresh.
+    if (calendar && calendar.timeZone !== String(formData.get("zone") ?? "")) throw new CalendarError(WAITING_WORDS.proposeZoneChanged);
     await proposeTime({ bookingId: id, hostId: user.id, startsAt: calendar ? momentIn(calendar.timeZone, String(formData.get("start") ?? "")) : null, now: new Date() });
     notice = WAITING_WORDS.proposed;
   } catch (error) {

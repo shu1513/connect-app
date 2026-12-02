@@ -11,7 +11,7 @@
  *
  * "Propose another time" (plans/69-home-page-in-order.md, part 4) is played here too: a proposal is
  * a kept time that expires. For one check, that the card saved for a replaced request is removed,
- * the booking helper's pass is run once (`runBookingJobs`), as scripts/booking-check.ts runs it.
+ * the helper's card clean-up is run for that one request (`removeSavedCards`), and for no other.
  *
  * Usage: npx tsx scripts/kept-time-check.ts
  */
@@ -44,7 +44,7 @@ async function main() {
   const { CARD_CONSENT_VERSION, KEPT, keptBookableUntil, PASSED_OVER, payCutoff } = await import("../src/lib/booking/rules");
   const { stageWords } = await import("../src/lib/booking/request-words");
   const { requestWords } = await import("../src/lib/home/words");
-  const { runBookingJobs } = await import("../src/lib/booking/jobs");
+  const { removeSavedCards } = await import("../src/lib/booking/jobs");
   const { closeAccount } = await import("../src/lib/profiles/closing");
   const Wiping = await import("../src/lib/profiles/wiping");
   const { cancelCall } = await import("../src/lib/payments/cancel");
@@ -769,7 +769,7 @@ async function main() {
     check("before: 9:35 the next day is a time anyone can ask her for", await isOpen(paula.id, P));
     const kept = await propose(paula, waiting.id, P);
     check("proposed: the request has ended, the proposal expires 24 hours on, and nobody else can ask for that time", (await booking(waiting.id)).endedReason === PASSED_OVER.proposed && kept.expiresAt?.getTime() === now.getTime() + DAY && !(await isOpen(paula.id, P)) && (await busy(zoe.id)).length === 0);
-    await runBookingJobs(new Date());
+    await removeSavedCards(new Date(), waiting.id);
     const cleaned = await booking(waiting.id);
     const atStripe = await stripe().paymentMethods.retrieve(card!);
     check("the card saved for the old request is removed by the usual clean-up: from the request, and from the customer at Stripe", cleaned.stripePaymentMethodId === null && cleaned.stripeSetupIntentId === null && atStripe.customer === null, `${cleaned.stripePaymentMethodId} ${atStripe.customer}`);
@@ -794,8 +794,8 @@ async function main() {
     const late = await B.finishCardStep({ bookingId: atCard.id, customerId: zoe.id, now: A_DAY_ON });
     check("after 24 hours the saved card books nothing: the request ends at its card step, with the reason", late.stage === "ran_out" && late.endedReason === NOT_OPEN && late.callId === null && (await db.select().from(schema.busyEntries).where(eq(schema.busyEntries.bookingId, late.id))).length === 0, `${late.stage} ${late.endedReason}`);
     check("the request's page is told the kept time is over, and a new try is refused", (await K.keptTimeOver(kept2.id, A_DAY_ON)) && (await B.keptTimeToBook(db, { keptTimeId: kept2.id, customerId: zoe.id, offer: await offerOf(paula.id), now: A_DAY_ON })) === null);
-    // (The booking page asks that one rule and nothing else about a kept time: without it, the page says the time is no longer open.)
-    check("its link says so: the rule the booking page asks gave the time a day earlier and gives none now, and her page no longer shows it to the customer", (await bookable(kept2.id, zoe, paula.id)) && (await K.keptTimesFor(zoe.id, await offerOf(paula.id), now)).some((k) => k.id === kept2.id) && (await K.keptTimesFor(zoe.id, await offerOf(paula.id), A_DAY_ON)).length === 0);
+    // (The link itself is opened as the customer, before and after the expiry, in scripts/home-check.ts.)
+    check("the rule the booking page asks gave the time a day earlier and gives none now, and her page no longer shows it to the customer", (await bookable(kept2.id, zoe, paula.id)) && (await K.keptTimesFor(zoe.id, await offerOf(paula.id), now)).some((k) => k.id === kept2.id) && (await K.keptTimesFor(zoe.id, await offerOf(paula.id), A_DAY_ON)).length === 0);
     check("the slot is open to others again, it holds nothing of her time, and it is off her list", (await B.openTimes(await offerOf(paula.id), 30, A_DAY_ON)).some((open) => open.getTime() === P2.getTime()) && !(await B.takenAsHost(db, paula.id, A_DAY_ON)).some((taken) => taken.start.getTime() === P2.getTime()) && (await K.keptTimesOfHost(paula.id, A_DAY_ON)).length === 0);
     check("nothing ended it and nothing was sent: the row is simply no longer open, and it can no longer be removed", (await keptRow(kept2.id)).endedAt === null && !(await message(`kept-time:${kept2.id}:removed`)) && (await refusal(K.removeKeptTime({ hostId: paula.id, keptTimeId: kept2.id, now: A_DAY_ON }))) === KEPT_WORDS.notThere);
   });

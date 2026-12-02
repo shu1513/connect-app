@@ -9461,6 +9461,60 @@ are checked from the page, and the step behind it by the script.
 applied to the shared test database and to the live one with the next release; this build
 applied it to the private database only.
 
+**The four older booking checks (the founder, 1 December 2026).** The founder gave the private
+database's `host@test.local` the shared test host's Stripe test account, so `booking-check`,
+`now-check`, `extend-check` and `verified-check` now run on the private database too. The founder
+ran all four on commit de603488: all passed. This replaces "Not run here" above.
+
+**Astra's review of the build (1 December 2026, commit de603488): "ready with changes", four
+points.** Each was read against the code. Astra found no leak to another account and nothing
+about a project, contribution, diary or tip in what the phone's home is sent.
+
+*Taken:*
+
+- *2. The host could propose the wrong hour.* The form shows her calendar's time zone beside the
+  field, and the step read whatever zone her calendar had when she pressed. Had she changed the
+  zone in another tab meanwhile, what she typed would have been read as another hour, and the
+  old request would have ended all the same, which cannot be undone. The form now sends the zone
+  it showed; if her calendar has another one, nothing is proposed and she is told: "Your
+  calendar's time zone has changed since this page was opened. Nothing was proposed. Check the
+  time and propose it again." (`proposeAction`, `request-list.tsx`).
+- *3. The saved-card check ran the whole booking helper.* The clean-up takes 25 requests a pass,
+  so on a database with many old ones it could miss the very card the check looks at. The
+  clean-up (`removeSavedCards`) can now be asked for one request, as other helper jobs can be
+  asked for one host, and `kept-time-check` asks it for its own request only. The script again
+  runs no helper pass.
+- *4. The check of the expired link never opened the link.* `home-check` now opens the link from
+  the customer's message as the customer: while the proposal is open the page offers the booking
+  of that very time; once it has expired the same link says "That time is no longer open", with
+  no form and no button. The line in `kept-time-check` now says only what it proves (the rule).
+- *From its closing note: the walk of two proposals and then Accept, in a browser.*
+  `home-browser-check` now plays it through the real form in a hidden Chrome: three people ask
+  for one time; a form that shows an older time zone proposes nothing; she proposes 3:00 PM to
+  the first (kept at 3:00 PM in her calendar's zone); a time that touches it is refused for the
+  second, then 4:00 PM is kept; she accepts the third; both proposals stay open and are on her
+  calendar, and neither of the two was told "another request was accepted". Until now nothing
+  played the step behind the button (`proposeAction`).
+
+*Not taken, with the reason:*
+
+- *1. Read the clock after the locks, as Accept does* (a host could replace a request a moment
+  after its time to answer, and a customer could book a free proposal a moment after it expired).
+  The locks are held for one short database step each (Stripe is asked outside them), so the
+  wait is a fraction of a second, and neither case harms anyone: no money moves when she
+  proposes, and a booking that lands a moment after the 24 hours is a booking of a time she
+  offered. A paid booking is already judged by the clock after the locks (`finishCardStep`).
+
+**Checked after this round** (private database, port 3269): type check, lint, unit tests
+(1,616; in some runs one of them, the picture test "lowers the quality until a very detailed
+picture fits under 1 MB" in `src/lib/projects/copy.test.ts`, ran out of its 5 seconds while the
+computer was busy; it passes alone, and this part does not touch it). `kept-time-check` 170 of
+170. `home-check` 182 (two new lines for the link, one more
+field in the form's line). `home-browser-check` 22 (seven new lines); with the time-zone rule
+taken out for one run, 4 of them failed, as they should. `booking-check` 153, and from throwaway
+copies `app-booking-check` 206 and `app-notices-check` 91 (the three that run the helper whose
+clean-up was changed). No file the phone bundles was changed in this round.
+
 ## Open times as a month calendar on the website (plan 70, part 1, 1 December 2026)
 
 A host's page now shows her open times as a month calendar with the chosen day's times beside it (under it on a phone), in place of the day-by-day list and "Show more days", for ordinary and member times alike: the rules are in `src/lib/home/month.ts` (18 tests; the phone apps will read the same file in part 3), the drawing in `src/components/slot-picker.tsx`, the look in `src/components/warm-ui.css`; nothing in the database and no rule about which times are open changed (`plans/70-open-times-calendar.md`).
