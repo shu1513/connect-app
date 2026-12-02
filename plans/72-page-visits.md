@@ -119,9 +119,11 @@ chose, and is not reopened.
   (accepted, declined, run out): an ordinary request, a "call now", a member's booking and a
   booking of a time she kept. It counts on the day it was sent to her. A request the customer
   gave up at the card step was never sent and does not count. Neither does a member's booking
-  whose monthly payment failed, so that no call came of it. This is the rule Connect already
-  uses for "has this person asked this host" (`haveAskedHost` in `src/lib/people/contacts.ts`),
-  with the days added.
+  whose monthly payment failed, so that no call came of it. These are the conditions Connect
+  already uses for "has this person asked this host" (`haveAskedHost` in
+  `src/lib/people/contacts.ts`), with the days added. Only the conditions are taken over, in a
+  count of our own: every such request is counted. That function itself answers per person
+  and leaves out blocked and closed accounts, so two requests by Cory would come out as one.
 - J. A "new member" is a membership whose first month began in those days ("member since",
   plan 63). Someone who paused and resumed is not new.
 - K. The "new members" part is shown only while Mia offers a membership, or when one of the two
@@ -271,9 +273,18 @@ the header `x-forwarded-for`: anyone can write a first entry. The rule: a header
 one valid address is believed; a header with several is believed only once the hosting
 company's own machines are named in the settings, and then read from the right. If no address
 can be believed, the visit is not counted. A wrong address is worse than a missing one: it
-could fold many visitors into one. On the builder's own computer, where there is no such
-header, the local address stands in, as the login tool does it. The login tool's function is
-used if it can be imported; otherwise a few lines of our own by the same rule, with tests.
+could fold many visitors into one. The login tool's reader of one header is used
+(`getIPFromHeader`), which answers "none" for a header it cannot believe. Not its larger
+function (`getIP`): on the builder's computer that one answers "the local address" for a
+header it cannot believe as well. The local address stands in only where there is no header
+at all, and never on the real site. If the reader cannot be imported, a few lines of our own
+by the same rule, with tests.
+
+A long address of the newer kind (IPv6) is cut to its network part, as the login tool does by
+default. A home or a phone usually has a whole such network to itself, and a device changes
+the rest of its address by itself, sometimes several times a day. So the network part is what
+compares to an ordinary address, and it keeps "once per browser per day" true.
+
 The address is used for the scramble and is never written anywhere, also not to a log.
 
 **The signal on the website.**
@@ -307,10 +318,13 @@ hourly round (choice N).
 
 **The texts.**
 
-- `src/legal/documents/privacy-policy/<the build day>.ts` (new), named in `versions.ts` and
+- `src/legal/documents/privacy-policy/<the next free day>.ts` (new), named in `versions.ts` and
   `registry.ts`: the new draft, with the words above. A document cannot have two versions that
-  take effect on one day, and the Privacy Policy already has one for 1 December 2026. So this
-  one takes effect on the build day, or the day after if that day is taken.
+  take effect on one day, and the Privacy Policy already has a version named, and in effect
+  from, 1 December 2026. So the new one takes the build day, or the day after if the build day
+  is taken, for all three: the file's name, the version's name and the day it takes effect.
+  The day it was really added is written beside it (`addedOn`). The third draft was done the
+  same way.
 - `docs/for-the-lawyer.md`: the new section with the nine points, and the pointer in section 12.
 - `docs/module-record.md`: one entry.
 
@@ -330,7 +344,8 @@ hourly round (choice N).
   and the same browser counts again today. The home page shows exactly the expected words for
   totals, requests and memberships written in for 14 days; no second line in the first 14 days;
   no members part for a host without a membership. A member's booking whose payment failed is
-  not among the requests, and one that became a call is. A request sent a minute before the
+  not among the requests, and one that became a call is. Two requests by the same customer
+  count as two. A request sent a minute before the
   switch was turned on is not in the first days' number, and one sent a minute after is. The
   switch saved a second time while on keeps its moment. A signal with no address that can be
   believed counts nothing.
@@ -479,3 +494,20 @@ behind each one. All nine are true. Eight are taken in full, one in part.
 9. *The hidden browser calls itself "headless" and would be refused as a robot.* Taken: the
    test that must count gives it an ordinary browser's name, and a second opening with its own
    name must count nothing (part 1).
+
+**Second round (1 December 2026), three points.** Astra found the rest of the first round
+sound, and said the founder's wording for hosts can stand.
+
+1. *The existing function answers per person, so two requests by one customer would count as
+   one.* True. Taken: only its conditions are used, and every request is counted (choice I, a
+   line in the check script).
+2. *Addresses.* Two halves. *The login tool's larger function answers "the local address" for
+   a header it cannot believe.* True. Taken: the reader of one header is used, and the local
+   address stands in only where there is no header. *Keep the whole of a long (IPv6) address,
+   so that two visitors in one network count as two.* True as a fact, not taken: a device
+   changes the rest of such an address by itself, so the whole address would count one browser
+   several times a day. The network part behaves like an ordinary address, where one home
+   counts once per browser as well. The plan now says so (the counting in part 1).
+3. *The privacy draft's file and version name would clash with the one of 1 December.* True.
+   Taken: the next free day is used for the file's name, the version's name and the day it
+   takes effect, as the third draft did (the texts in part 1).
