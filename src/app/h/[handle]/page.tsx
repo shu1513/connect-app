@@ -34,9 +34,11 @@ const lengthList = `${warm.input} mt-1 block`;
 
 /**
  * The lengths a call can have, to choose one from (plans/75-easier-to-use.md, choice C). Up to six: a button per
- * length, each a plain link that shows that length's times at once (the page stays where it is). More: a drop-down
- * that sends itself as soon as a length is picked. `name` is what the page's address calls the choice, `section` the
- * part of the page it belongs to.
+ * length, each a plain link that shows that length's times at once. More: a drop-down that sends itself as soon as a
+ * length is picked. Either way the page is loaded again, as plan 70 (choice I) decided: the calendar opens on the first
+ * open day again, and the other length choice on the page shows what the page was really given. So the buttons are
+ * plain <a> links on purpose, not <Link>, which would keep the calendar's chosen day and a drop-down's old choice.
+ * `name` is what the page's address calls the choice, `section` the part of the page it belongs to.
  */
 function Lengths({ handle, name, section, lengths, chosen, words }: { handle: string; name: "length" | "mlength"; section: "ask" | "member"; lengths: number[]; chosen: number; words: (minutes: number) => string }) {
   if (lengths.length > LENGTH_BUTTONS_MOST) {
@@ -54,9 +56,9 @@ function Lengths({ handle, name, section, lengths, chosen, words }: { handle: st
       <p id={`${section}-length`}>Length</p>
       <div className="mt-1 flex flex-wrap gap-2" role="group" aria-labelledby={`${section}-length`}>
         {lengths.map((minutes) => (
-          <Link key={minutes} href={`/h/${handle}?${name}=${minutes}#${section}`} scroll={false} prefetch={false} aria-current={minutes === chosen ? "true" : undefined} className={warm.length}>
+          <a key={minutes} href={`/h/${handle}?${name}=${minutes}#${section}`} aria-current={minutes === chosen ? "true" : undefined} className={warm.length}>
             {words(minutes)}
-          </Link>
+          </a>
         ))}
       </div>
     </div>
@@ -126,7 +128,7 @@ export default async function HostPublicPage(props: PageProps<"/h/[handle]">) {
         <div className="min-w-0">
           <h1 className={warm.title} data-host-heading>
             {firstAccount ? (
-              <a href={firstAccount.url} target="_blank" rel="noopener noreferrer nofollow" className="underline decoration-[#c2410c] underline-offset-4">
+              <a href={firstAccount.url} target="_blank" rel="noopener noreferrer nofollow" className="inline-flex min-h-11 items-center underline decoration-[#c2410c] underline-offset-4">
                 {heading.main}
               </a>
             ) : (

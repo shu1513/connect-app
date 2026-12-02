@@ -10307,18 +10307,18 @@ calendar were further down a host's page than the first screen. The page now run
 order, on the website and in the apps: the heading, a time she keeps for the person looking, the
 price box with one button "See open times", "Follow", the about text, her accounts, (the
 project box,) the membership boxes, "Available now", "Ask for a call", and "Report this page"
-last.
+last. (The "business or private" line follows the about text, in the apps too.)
 
 **What was decided.** The order and every choice are the builder's (plan 75, choices A to E);
 the founder saw them in the plan. "See open times" leads to the member's calendar when the
 membership box offers a length to choose, else to "Ask for a call" when that offers one, and is
 left out when the host takes no calls right now. It goes by "is there a length to choose", not
 by "are there times": the page loads the times of one length only. On the website a host with
-six lengths or fewer gets a button per length, a plain link that shows its times at once and
-leaves the page where it is; with more it is a drop-down that sends itself when a length is
-picked. "Show times" is gone. The "Call now" form keeps its drop-down and its button.
+six lengths or fewer gets a button per length, a plain link that shows its times at once; with
+more it is a drop-down that sends itself when a length is picked. Either way the page is loaded
+again, so the calendar opens on the first open day (plan 70, choice I). "Show times" is gone. The "Call now" form keeps its drop-down and its button.
 "Report this page" stays one tap and is now shown only on a page that is open to everyone, as
-in the apps: from a hidden page the report was refused. Each "@name" link to her accounts is 44
+in the apps: from a hidden page the report was refused. Each "@name" link to her accounts, the one in the heading too, is 44
 pixels tall.
 
 **Where.** `src/app/h/[handle]/page.tsx` (the order, `Lengths`, where the button leads);
@@ -10333,8 +10333,7 @@ change, so an installed app keeps the old order until it is updated.
 
 **Different from the plan.** The length buttons say "15 minutes, $20.00", the words the apps
 and the old drop-down use, not "15 min, $20.00" as in the plan's drawing. The look of the
-buttons needed a few lines in `warm-ui.css`, which the plan lists for part 3 only. In the apps
-the "business or private" line stays inside the price box, where it was.
+buttons needed a few lines in `warm-ui.css`, which the plan lists for part 3 only.
 
 **How it was checked.** `scripts/phone-size-check.ts` (new): a hidden Chrome 375 pixels wide
 opens five hosts' pages, as someone not signed in and as a customer who is a member of two of
@@ -10344,6 +10343,17 @@ must change with no second press), and looks for "Report this page" (last on a p
 missing on a hidden one and for someone not signed in). It makes its people itself, asks Stripe
 for nothing, and removes them. `scripts/app-hosts-check.ts` still passes. Whether the
 price is inside the first screen is measured in part 3, once the top bar is one line.
+
+**Astra round 1: taken 5, not taken 0** (the fifth in a smaller form). *1. A length button kept
+the page as it was, so a drop-down could show one length over another length's times, and the
+calendar kept its chosen day.* Taken: the buttons are plain links that load the page again.
+*2. "See open times" lost its words under the pointer.* Taken: one style rule, for every link
+that looks like the main button. *3. In the apps the "business or private" line stood in the
+price box, above the button.* Taken: it follows the about text, as on the website. *4. The
+account link in the heading was under 44 pixels.* Taken, and the check measures it. *5. The
+check emptied every attempt counter in its database.* Taken in part: it now puts back only the
+counter of sign-ups, before it signs up, and nothing at the end. Without that, the eleventh
+run in an hour would be refused at the sign-up.
 
 **What cannot be tested automatically.** That "See open times" lands on the calendar in the
 apps, and how the new order reads on a real phone: the walk on the iPhone simulator and the

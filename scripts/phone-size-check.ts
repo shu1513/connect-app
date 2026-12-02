@@ -77,7 +77,9 @@ async function main() {
   const chrome = spawn(CHROME, ["--headless=new", `--remote-debugging-port=${PORT}`, `--user-data-dir=${profile}`, "--no-first-run", "--lang=en-US", "about:blank"], { stdio: "ignore" });
 
   try {
-    await db.delete(schema.rateLimit);
+    // Only the counter of sign-ups is put back to nothing (ten an hour are allowed from one address, and this tool is run
+    // more often than that). Every other counter in the database is left alone: another check may be counting on it.
+    await db.delete(schema.rateLimit).where(like(schema.rateLimit.key, "%/sign-up/email"));
     // Anna signs up the way the form does, and opens the link in the confirmation email.
     const anna = { name: `Anna Phone ${RUN}`, email: `phonesize-${RUN}-anna@example.test`, jar: new Map() as Jar, id: "" };
     await send("/api/auth/sign-up/email", { body: { name: anna.name, email: anna.email, password: randomBytes(12).toString("base64url"), callbackURL: "/welcome" } });
@@ -227,7 +229,7 @@ async function main() {
     const startedBelow = !(await inWindow("#ask"));
     await press("[data-see-times]");
     check('"See open times" leads to "Ask for a call": that part was below the screen, and after one press it is in view', startedBelow && (await inPage<string>("location.hash")) === "#ask" && (await inWindow("#ask")) && (await textOf("#ask h2")) === "Ask for a call", `${startedBelow ? "was below" : "was already in view"}, ${await inPage<string>("location.hash")}`);
-    check('each of her accounts is a link at least 44 pixels tall, and nothing on the page is wider than the screen', (await inPage<boolean>(`[...document.querySelectorAll("[data-socials] a")].length === 2 && [...document.querySelectorAll("[data-socials] a")].every((a) => a.getBoundingClientRect().height >= 44)`)) && (await notWider()));
+    check('each link to her accounts, the one in the heading too, is at least 44 pixels tall, and nothing on the page is wider than the screen', (await inPage<boolean>(`(() => { const links = [...document.querySelectorAll("[data-host-heading] a, [data-socials] a")]; return links.length === 3 && links.every((a) => a.getBoundingClientRect().height >= 44); })()`)) && (await notWider()), await inPage<string>(`[...document.querySelectorAll("[data-host-heading] a, [data-socials] a")].map((a) => Math.round(a.getBoundingClientRect().height)).join(", ")`));
     check('someone who is not signed in has no "Report this page"', (await count("[data-report-page]")) === 0 && !(await said("Report this page")));
 
     // ----------------------------------------------------------------------
@@ -302,7 +304,6 @@ async function main() {
     await db.delete(schema.emailOutbox).where(like(schema.emailOutbox.to, `phonesize-${RUN}-%`));
     await removeTestsOf(ids);
     await db.delete(schema.user).where(inArray(schema.user.id, ids));
-    await db.delete(schema.rateLimit);
     await pause(300);
     rmSync(profile, { recursive: true, force: true });
   }

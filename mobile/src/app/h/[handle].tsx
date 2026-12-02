@@ -278,7 +278,6 @@ function OneHostPage({ handle }: { handle: string }) {
         {/* The price, and the one button that leads down to the calendar, before anything else about her (plans/75-easier-to-use.md, choice A). */}
         <Card>
           <Heading>{page.price}</Heading>
-          {page.seller ? <Words soft>{page.seller}</Words> : null}
           <Words soft>{page.callWords}</Words>
           {page.verifiedOnly ? <Words>{page.name} only takes calls from people who have confirmed their ID.</Words> : null}
           {page.confirmId && signedIn ? <Button label="Confirm who I am" kind="plain" onPress={() => router.push("/identity")} /> : null}
@@ -298,6 +297,8 @@ function OneHostPage({ handle }: { handle: string }) {
         ) : null}
 
         {page.about ? <Words soft>{page.about}</Words> : null}
+        {/* Whether she offers calls as a business or as a private person: after the about text, as on the website. */}
+        {page.seller ? <Words soft>{page.seller}</Words> : null}
 
         {page.socials.length > 0 ? (
           <View style={styles.gap}>

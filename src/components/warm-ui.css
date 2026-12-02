@@ -144,6 +144,11 @@
   background: #9a3412;
 }
 
+/* A link that looks like the main button keeps its white words under the pointer: the links' own hover colour is the button's hover background. */
+.warm-page a.warm-button:hover {
+  color: white;
+}
+
 .warm-secondary,
 .warm-auth form button[type="button"],
 .warm-auth > div > button[type="button"],
