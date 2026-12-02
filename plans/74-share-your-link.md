@@ -59,7 +59,7 @@ For your Instagram, TikTok or Linktree bio, copy your link and paste it there.
   only right after a press and may refuse it this late; then the link is written out, as in
   decision 4. In the rare case of "nowhere to share" the button does nothing; her address is
   still on the settings page, written out in full. A second press while the share menu is
-  still open is left alone.
+  still open is left alone too: the browser has a word of its own for it, "InvalidStateError".
 - D. **The button keeps its words.** Today it turns into "Copied" for two seconds. Now the
   sentence "Link copied. Paste it in your bio." appears beside it for four seconds; a sentence
   needs longer to read than one word. A screen reader says it.
@@ -141,12 +141,12 @@ the home page and on the settings page:
   made-up values are enough): a press copies the page's address and does not open the share
   menu, although one is there.
 
-**The scripts already there** are run as well: `journey-check`, `visits-check`,
-`dated-notes-check`, `google-in-app-check`.
+**Two scripts already there** read the button's words and expect the new ones: `journey-check`
+and `visits-check`. The founder runs them after the build.
 
-**A try on the two test phones.** The builder opens the website in Chrome on the Android test
-phone and in Safari on the iPhone simulator, taps the button, and puts the two pictures of the
-share menu into the pull request.
+**A try on the two test phones is still open.** Chrome on the Android test phone and Safari on
+the iPhone simulator, a tap on the button, a look at the share menu. It was not done with this
+build, and the pull request has no pictures of it.
 
 ## What cannot be checked on this computer
 
@@ -221,3 +221,19 @@ Two points, both true and both taken. A third fault showed in the founder's own 
   suggested hosts from the home page. The two leftover hosts and the rows that pointed at them
   were removed by hand, and nothing else. Run again against the same database: every check
   passed and nothing was left.
+
+## What the stand-in review found, and what was taken (1 December 2026)
+
+CodeRabbit declined pull request 198, so a fresh Fable review read the diff in its place. It
+found nothing that stops the merge, and three small points. All three are taken.
+
+- *1. The plan promised checks that were not done:* two scripts run, and pictures from the test
+  phones. Taken: the plan now says the founder runs `journey-check` and `visits-check`, and
+  that the try on the test phones is still open.
+- *2. The lock against a second press could leave the button dead,* should a browser never
+  report that the share menu ended. Taken as the review said, and it is less code: the lock is
+  gone, and the rule stays quiet on "InvalidStateError", the browser's word for "a share menu
+  is already open". One more test.
+- *3. The check script noted its test person for removal only after her confirmation email
+  came.* Taken: she is noted right after the sign-up, so she is removed also when the email
+  does not come.

@@ -114,6 +114,11 @@ async function main() {
     const maya = { name: `Maya Share ${RUN}`, email: `sharelink-${RUN}-maya@example.test`, handle: `sl${RUN}maya`, jar: new Map() as Jar, id: "" };
     const signedUp = await send("/api/auth/sign-up/email", { body: { name: maya.name, email: maya.email, password: randomBytes(12).toString("base64url"), callbackURL: "/welcome" } });
     if (signedUp === 429) throw new Error("The sign-up was refused: more than ten sign-ups came from this computer within an hour. This tool does not clear that counter. Try again later.");
+    // Noted for removal at once: should the confirmation email not come, her account still goes.
+    const [signed] = await db.select().from(schema.user).where(eq(schema.user.email, maya.email));
+    if (!signed) throw new Error(`The sign-up of ${maya.email} made no account (status ${signedUp}).`);
+    maya.id = signed.id;
+    made.push(maya.id);
     let link = "";
     for (let i = 0; i < 25 && !link; i++) {
       const found = await db.select().from(schema.emailOutbox).where(and(eq(schema.emailOutbox.to, maya.email), like(schema.emailOutbox.subject, "%Confirm your email%"))).orderBy(desc(schema.emailOutbox.createdAt));
@@ -122,8 +127,6 @@ async function main() {
     }
     if (!link) throw new Error(`No confirmation email for ${maya.email}`);
     await send(link, { jar: maya.jar });
-    maya.id = (await db.select().from(schema.user).where(eq(schema.user.email, maya.email)))[0].id;
-    made.push(maya.id);
     await db.update(schema.user).set({ adultConfirmedAt: now, termsAcceptedAt: now, termsVersion: TERMS_VERSION, timeZone: "America/New_York" }).where(eq(schema.user.id, maya.id));
     await db.insert(schema.hostProfiles).values({ userId: maya.id, handle: maya.handle, handleKey: maya.handle, displayName: "Maya Display", pricePer15Cents: 0, status: "approved", usConfirmedAt: now });
 

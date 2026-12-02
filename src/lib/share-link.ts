@@ -20,12 +20,16 @@ export const SHARE_LINK_COPIED_MS = 4000;
 /** What a press came to: the share menu took the link, the menu ended without sharing, the link was copied, or it could not be copied. */
 export type ShareOutcome = "shared" | "closed" | "copied" | "refused";
 
+/** The two words a share menu can end with that are left alone: see `shareOrCopy`. */
+const QUIET = ["AbortError", "InvalidStateError"];
+
 /**
  * One press of the button. `share` is the browser's share menu, left out where the browser offers none.
  *
  * A share that ends with "AbortError" is left alone: nothing is copied and nothing is said. Browsers give that one
  * name both when the host closes the menu and when the device has nowhere to share to, and the page cannot tell the
- * two apart (choice C). Every other failure of sharing leads to copying.
+ * two apart (choice C). "InvalidStateError" is left alone too: it is the browser's word for a press while a share
+ * menu is already open. Every other failure of sharing leads to copying.
  */
 export async function shareOrCopy(link: string, tools: { share?: (link: string) => Promise<unknown>; copy: (link: string) => Promise<unknown> }): Promise<ShareOutcome> {
   if (tools.share) {
@@ -33,7 +37,7 @@ export async function shareOrCopy(link: string, tools: { share?: (link: string) 
       await tools.share(link);
       return "shared";
     } catch (error) {
-      if ((error as { name?: unknown } | null)?.name === "AbortError") return "closed";
+      if (QUIET.includes(String((error as { name?: unknown } | null)?.name))) return "closed";
     }
   }
   try {

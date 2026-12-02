@@ -10277,8 +10277,8 @@ the browser offers, and the script switches sharing off in the page for the copy
 "AbortError" means "the host closed the menu" and also "nowhere to share", and the page cannot
 tell which.* Taken: quiet on that word, copy on every other error; both are tests.
 
-**How it was checked.** `src/lib/share-link.test.ts` (9 tests): shared, closed, failed, no
-menu, copy refused, no clipboard at all, and that both pages use the button with the tip while
+**How it was checked.** `src/lib/share-link.test.ts` (10 tests): shared, closed, a press while
+the menu is open, failed, no menu, copy refused, no clipboard at all, and that both pages use the button with the tip while
 the Google note keeps its own. `npm run typecheck`, `npm run lint` and `npm test` pass.
 `scripts/share-link-check.ts` (a hidden Chrome with stand-ins for the share menu and the
 clipboard, on both pages, wide and phone-sized; a hidden page has no button; the Google note's

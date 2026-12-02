@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { SHARE_LINK_COPIED_MS, SHARE_LINK_WORDS, shareOrCopy } from "@/lib/share-link";
 
 /** For how long the copy-only button says "Copied". */
@@ -60,8 +60,6 @@ export function CopyLink({ address, label, notCopied }: { address?: string; labe
 export function ShareLink({ address }: { address: string }) {
   // A new object with every press: a second copy while the sentence still shows starts its four seconds again.
   const [state, setState] = useState<{ said: "nothing" | "copied" | "refused" }>({ said: "nothing" });
-  // A second press while the share menu is still open is not a failure of sharing: it is left alone.
-  const busy = useRef(false);
 
   useEffect(() => {
     if (state.said !== "copied") return;
@@ -70,20 +68,14 @@ export function ShareLink({ address }: { address: string }) {
   }, [state]);
 
   async function press() {
-    if (busy.current) return;
-    busy.current = true;
-    try {
-      const outcome = await shareOrCopy(address, {
-        // Only the address, with no sentence in front of it, as the phone apps share it (choice B).
-        share: typeof navigator.share === "function" ? (url) => navigator.share({ url }) : undefined,
-        // Not there at all on a page that was not loaded safely (plain http): that is a refusal too.
-        copy: (link) => navigator.clipboard.writeText(link),
-      });
-      // Shared, or the menu closed: nothing is said, and what stood there before stays.
-      if (outcome === "copied" || outcome === "refused") setState({ said: outcome });
-    } finally {
-      busy.current = false;
-    }
+    const outcome = await shareOrCopy(address, {
+      // Only the address, with no sentence in front of it, as the phone apps share it (choice B).
+      share: typeof navigator.share === "function" ? (url) => navigator.share({ url }) : undefined,
+      // Not there at all on a page that was not loaded safely (plain http): that is a refusal too.
+      copy: (link) => navigator.clipboard.writeText(link),
+    });
+    // Shared, the menu closed, or a press while it was still open: nothing is said, and what stood there before stays.
+    if (outcome === "copied" || outcome === "refused") setState({ said: outcome });
   }
 
   return (

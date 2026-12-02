@@ -5,7 +5,7 @@ import { SHARE_LINK_WORDS, shareOrCopy } from "./share-link";
 const LINK = "https://connect.example/h/maya";
 
 /** Stand-ins for the browser's share menu and its clipboard, which write down what they were handed. */
-function tools(share: "none" | "takes" | "closed" | "fails", copy: "takes" | "refuses") {
+function tools(share: "none" | "takes" | "closed" | "open already" | "fails", copy: "takes" | "refuses") {
   const shared: string[] = [];
   const copied: string[] = [];
   const named = (name: string) => Object.assign(new Error(name), { name });
@@ -18,6 +18,7 @@ function tools(share: "none" | "takes" | "closed" | "fails", copy: "takes" | "re
         : async (link: string) => {
             shared.push(link);
             if (share === "closed") throw named("AbortError");
+            if (share === "open already") throw named("InvalidStateError");
             if (share === "fails") throw named("NotAllowedError");
           },
     copy: async (link: string) => {
@@ -37,6 +38,12 @@ describe("one press of \"Share your link\"", () => {
 
   it("stays quiet when the share menu ends with AbortError: the host closed it, or there was nowhere to share", async () => {
     const given = tools("closed", "takes");
+    expect(await shareOrCopy(LINK, given)).toBe("closed");
+    expect(given.copied).toEqual([]);
+  });
+
+  it("stays quiet on a second press while the share menu is still open (InvalidStateError)", async () => {
+    const given = tools("open already", "takes");
     expect(await shareOrCopy(LINK, given)).toBe("closed");
     expect(given.copied).toEqual([]);
   });
