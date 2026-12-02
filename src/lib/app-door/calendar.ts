@@ -18,7 +18,7 @@ import { db, schema } from "@/db";
 import { ownBookingsTakingTime } from "@/lib/booking/bookings";
 import {
   addTimeOff,
-  addWeeklyHours,
+  addWeeklyHoursOnDays,
   CalendarError,
   calendarOf,
   changeWeeklyHours,
@@ -49,6 +49,7 @@ import {
   cutOwed,
   DAYS,
   horizonChoice,
+  hoursAddedOn,
   hoursLine,
   noticeChoice,
   ownLine,
@@ -207,19 +208,36 @@ export async function removeKeptFor(person: Host, sent: Record<string, unknown>,
   return KEPT_WORDS.removed;
 }
 
-/** The change of weekly hours a request describes, or null if it is not one: a stretch added, removed, or replaced in one go. */
-function changeFrom(sent: Record<string, unknown>): HoursChange | null {
+/**
+ * The days hours are meant for: a list (`weekdays`, a tick per day, plans/75-easier-to-use.md Part 5a), or one day
+ * sent the old way (`weekday`), which an app that is already installed still sends.
+ */
+function daysFrom(add: Record<string, unknown>): number[] | null {
+  if (add.weekdays !== undefined) return Array.isArray(add.weekdays) && add.weekdays.length <= 7 && add.weekdays.every(whole) ? (add.weekdays as number[]) : null;
+  return whole(add.weekday) ? [add.weekday] : null;
+}
+
+/**
+ * The change of weekly hours a request describes, or null if it is not one: a stretch added, removed, or replaced in
+ * one go; and the days it is added on. Several days (or none ticked, which the saving refuses in its own words) only
+ * where hours are added: a stretch is changed one day at a time.
+ */
+function changeFrom(sent: Record<string, unknown>): { change: HoursChange; days: number[] } | null {
   const change: HoursChange = {};
+  let days: number[] = [];
   if (sent.remove !== undefined) {
     if (!text(sent.remove)) return null;
     change.remove = sent.remove;
   }
   if (sent.add !== undefined) {
     const add = sent.add as Record<string, unknown> | null;
-    if (!add || typeof add !== "object" || !whole(add.weekday) || !text(add.from) || !text(add.to) || (add.membersOnly !== undefined && typeof add.membersOnly !== "boolean")) return null;
-    change.add = { weekday: add.weekday, from: add.from, to: add.to, membersOnly: add.membersOnly === true } satisfies HoursInput;
+    const sentDays = add && typeof add === "object" ? daysFrom(add) : null;
+    if (!add || !sentDays || !text(add.from) || !text(add.to) || (add.membersOnly !== undefined && typeof add.membersOnly !== "boolean")) return null;
+    if (change.remove !== undefined && sentDays.length !== 1) return null;
+    days = sentDays;
+    change.add = { weekday: days[0] ?? 0, from: add.from, to: add.to, membersOnly: add.membersOnly === true } satisfies HoursInput;
   }
-  return change.remove === undefined && !change.add ? null : change;
+  return change.remove === undefined && !change.add ? null : { change, days };
 }
 
 /** The host's choices for her members, as sent with a cut, or null if they are not that. */
@@ -238,6 +256,8 @@ function choicesFrom(sent: unknown): { mark: string; members: MemberChoice[] } |
 /**
  * A change of weekly hours: `{ add }`, `{ remove }`, or both in one go for a stretch that is
  * changed; and `cut` with her choices for her members, when she was shown the step for a cut.
+ * Hours that are only added can be for several days at once (`add.weekdays`, a list): all of
+ * them are saved, or none.
  *
  * As the website does it: hours added are saved. A stretch removed or changed is first worked out
  * without saving. If it would leave less than her members need, or would take an invitation back,
@@ -255,8 +275,9 @@ function choicesFrom(sent: unknown): { mark: string; members: MemberChoice[] } |
  * shorter) is refused inside the saving itself if it would touch anyone after all.
  */
 export async function changeHoursFor(person: Host, position: AppMemberships, sent: Record<string, unknown>, now: Date): Promise<AppCalendarDone> {
-  const change = changeFrom(sent);
-  if (!change) throw new CalendarError(CALENDAR_WORDS.needsAll);
+  const read = changeFrom(sent);
+  if (!read) throw new CalendarError(CALENDAR_WORDS.needsAll);
+  const { change, days } = read;
   const choices = sent.cut === undefined ? null : choicesFrom(sent.cut);
   if (sent.cut !== undefined && !choices) throw new CalendarError(CALENDAR_WORDS.needsAll);
   const full = mayTouchMembers(position);
@@ -269,8 +290,9 @@ export async function changeHoursFor(person: Host, position: AppMemberships, sen
   // Choices for members, and a look at the step, belong to a stretch that is removed or changed (the website's step says the same).
   if ((choices || sent.look === true) && change.remove === undefined) throw new CalendarError(CALENDAR_WORDS.hoursGone);
   if (change.remove === undefined) {
-    await addWeeklyHours(person.id, change.add!);
-    return { said: change.add!.membersOnly ? CALENDAR_WORDS.hoursAddedMembers : CALENDAR_WORDS.hoursAdded };
+    // The same hours on every day that was sent, all or nothing.
+    const added = await addWeeklyHoursOnDays(person.id, { weekdays: days, from: change.add!.from, to: change.add!.to, membersOnly: change.add!.membersOnly });
+    return { said: hoursAddedOn(added, change.add!.membersOnly === true) };
   }
   if (choices && sent.look !== true) {
     await changeWeeklyHours(person.id, change, choices, now);

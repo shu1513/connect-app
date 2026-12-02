@@ -4,7 +4,7 @@ import { Alert } from "react-native";
 import type { AppCalendar, AppCalendarCut, AppNumberChoice } from "../../../../src/lib/app-door/types";
 import { ask } from "@/lib/api";
 import { UNREACHABLE } from "@/lib/api-rules";
-import { choicesOf, cutBody, doneOf, emptyHours, hoursBody, isCalendar, startPicks, wordsOf, type ChoicesForm, type HoursForm, type Pick } from "@/lib/calendar-rules";
+import { addHoursBody, choicesOf, cutBody, doneOf, emptyAdding, hoursBody, isCalendar, startPicks, tickDay, wordsOf, type AddHoursForm, type ChoicesForm, type HoursForm, type Pick } from "@/lib/calendar-rules";
 import { useOpening } from "@/lib/opening";
 import { zonesMatching } from "@/lib/where-rules";
 import { BackLink, Button, Card, Field, Heading, Loading, Notice, Page, Problem, TextLink, Tick, Title, Words } from "@/ui/pieces";
@@ -48,7 +48,7 @@ export default function HostCalendarScreen() {
   const [saidFor, setSaidFor] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [pulling, setPulling] = useState(false);
-  const [adding, setAdding] = useState<HoursForm>(emptyHours);
+  const [adding, setAdding] = useState<AddHoursForm>(emptyAdding);
   const [editing, setEditing] = useState<{ id: string; form: HoursForm } | null>(null);
   const [off, setOff] = useState({ from: "", to: "" });
   /** A time kept for one person: who (the server's choice, as it came), when, and how long (null: the length the server starts with). */
@@ -251,8 +251,20 @@ export default function HostCalendarScreen() {
       <Words soft>{page.intro}</Words>
 
       <Card>
-        <Heading>{hours.title}</Heading>
+        {/* "Add hours" stands above the list, with a tick for each day: the same hours on several days in one go (plans/75-easier-to-use.md, Part 5a). */}
+        <Heading>{hours.labels.add}</Heading>
         <Words soft>{hours.zoneWords}</Words>
+        {days.map((day) => (
+          <Tick key={day.value} label={day.words} checked={adding.weekdays.includes(day.value)} onChange={(on) => setAdding({ ...adding, weekdays: tickDay(adding.weekdays, day.value, on) })} />
+        ))}
+        <WhenField label={hours.labels.from} kind="clock" value={adding.from} onChange={(from) => setAdding({ ...adding, from })} disabled={off_} />
+        <WhenField label={hours.labels.to} kind="clock" value={adding.to} onChange={(to) => setAdding({ ...adding, to })} disabled={off_} />
+        {tick ? <Tick label={tick.label} checked={adding.membersOnly} onChange={(membersOnly) => setAdding({ ...adding, membersOnly })} /> : null}
+        <Words soft>{hours.midnight}</Words>
+        {tick ? <Words soft>{tick.hint}</Words> : null}
+        <Button label={hours.labels.add} busy={busy === "add"} disabled={off_} onPress={() => void step("add", "hours", addHoursBody(adding, tick !== null), () => setAdding(emptyAdding))} />
+
+        <Heading>{hours.title}</Heading>
         {hours.none ? <Words>{hours.none}</Words> : null}
         {hours.list.map((one) => (
           <Card key={one.id}>
@@ -275,11 +287,6 @@ export default function HostCalendarScreen() {
             )}
           </Card>
         ))}
-        <Heading>{hours.labels.add}</Heading>
-        {stretch("add", adding, setAdding)}
-        <Words soft>{hours.midnight}</Words>
-        {tick ? <Words soft>{tick.hint}</Words> : null}
-        <Button label={hours.labels.add} busy={busy === "add"} disabled={off_} onPress={() => void step("add", "hours", hoursBody({ add: adding }, tick !== null), () => setAdding(emptyHours))} />
       </Card>
 
       {page.own ? (

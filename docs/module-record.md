@@ -10565,3 +10565,55 @@ dispute twice), which the plan asked for; changing one of five would only make t
 **What cannot be tested automatically.** Whether "Menu" is found by someone new, and how the
 cards read on a real phone: the founder's eyes. In the apps only one word changed ("Details" on
 the home screen); the walk on the two phones shows it.
+
+## Hours for several days at once (plan 75, part 5a, 2 December 2026)
+
+A host who is free Monday to Friday from 9 to 5 had to fill in "Add hours" five times, once
+for each day. Now the form has a tick for each day, and the same hours are added on every
+ticked day in one go. The form also moved: it stands above the list of her hours, on the
+website and in the apps, so a new host meets it first.
+
+**The rule.** It is all or nothing (choice R). Mia ticks Monday to Friday, 9:00 to 17:00, and
+already has Wednesday 4 PM to 6 PM: nothing is saved for any day, and the sentence names the
+day, "Those hours overlap hours you already have on Wednesday. Nothing was saved." When all
+days fit, the sentence names them: "Those hours were added on Monday, Tuesday, Wednesday,
+Thursday and Friday." For one day it is the sentence as before. Several days can be ticked only
+when hours are added (choice Q); "Change these hours" stays one day at a time, because a change
+can take time away from members and has its own careful step.
+
+**What was built.** One new step in `src/lib/booking/calendar.ts` (`addWeeklyHoursOnDays`): it
+holds the calendar's lock and adds every day inside one step of the database, so one refused
+day undoes the others. It uses the very check a single day has always gone through. Adding
+hours never makes a week shorter, so no member is looked at. The website's form
+(`src/app/host/calendar/page.tsx`, `actions.ts`) sends every ticked day under the one name
+"weekday"; the action reads them as a list, so one day sent the old way is simply a list of
+one. The apps' step (`src/lib/app-door/calendar.ts`) takes `add.weekdays`, a list, and still
+takes `add.weekday`, one day, which an app that is already installed sends. The app's screen
+(`mobile/src/app/hosting/calendar.tsx`) shows a tick for each day with the day's full name, and
+`mobile/src/lib/calendar-rules.ts` builds what is sent. The new sentences are in
+`src/lib/booking/calendar-words.ts`. No change to the database.
+
+**Small things that differ from before.** The sentence about overlapping hours now always names
+the day and ends with "Nothing was saved.", also when one stretch is changed (it said "on that
+day"). No day is ticked to start with (the drop-down started on Monday); pressing "Add hours"
+with no day ticked answers "Choose a day of the week." On the website the days are written
+short ("Mon", "Tue"), each read out by its full name; the apps write them in full, one under
+the other.
+
+**How it was checked.** Unit tests: the sentences word for word, that the website's form sends
+a tick per day and the action reads a list (`calendar-words.test.ts`), and what the app sends
+(`mobile/src/lib/calendar-rules.test.ts`). `scripts/app-calendar-check.ts`, extended: hours
+added for five days are five stretches; if one day overlaps, nothing is saved and that day is
+named; a day that is none among the days saves nothing either; no day ticked is refused;
+"Members only" ticked for several days is refused for a host who may not keep such hours, as
+for one day; a day sent twice is one stretch; one day sent the old way still works; and a
+stretch cannot be changed onto several days. Its word-for-word sentence about overlapping
+hours was brought up to date. `scripts/membership-journey-check.ts` still passes: it presses
+the website's "Add hours" with one day sent the old way. The website's form with several days
+ticked was tried once by hand through the running site (five days added; one overlapping day
+refused with its name; no day ticked; two days for members only). Lint, typecheck, all unit
+tests of the website and the apps, and `npx expo export` pass.
+
+**What cannot be tested automatically.** How the seven ticks look in the apps, on the iPhone
+simulator and the Android test phone: five days added in one go, and the form standing above
+the list.

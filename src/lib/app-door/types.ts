@@ -1912,6 +1912,11 @@ export type AppCalendar = {
       /** Why this stretch cannot be changed or removed in the app as things stand, or null. */
       locked: string | null;
     }>;
+    /**
+     * The seven days by name, Monday first. Hours are added with a tick per day: the step takes `add.weekdays`, a list
+     * of 1 (Monday) to 7, and saves all of them or none. A stretch is changed one day at a time (`add.weekday`), and one
+     * day sent that way is still taken for hours that are added.
+     */
     days: string[];
     labels: { day: string; from: string; to: string; add: string; change: string; save: string; remove: string };
     midnight: string;

@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { breakChoice, CALENDAR_WORDS, clockText, CUT_WORDS, cutChange, cutInvitations, cutLeaving, cutMember, cutNeeded, cutOpenOffer, cutOwed, horizonChoice, hoursLine, noticeChoice, ownLine, zoneWords } from "./calendar-words";
+import { breakChoice, CALENDAR_WORDS, clockText, CUT_WORDS, cutChange, cutInvitations, cutLeaving, cutMember, cutNeeded, cutOpenOffer, cutOwed, horizonChoice, hoursAddedOn, hoursLine, hoursOverlap, noticeChoice, ownLine, zoneWords } from "./calendar-words";
 
 /** A page's source as its sentences read: line breaks and indentation gone, the two written-out signs put back. */
 const read = (path: string) => readFileSync(path, "utf8").replace(/&apos;/g, "'").replace(/&quot;/g, '"').replace(/\\"/g, '"').replace(/\s+/g, " ");
@@ -14,7 +14,9 @@ describe("a host's calendar, as the website and the app both say it", () => {
     for (const [key, sentence] of Object.entries(onThePage)) expect(page, key).toContain(sentence);
     // The forms' answers are read from the file by the website's own actions.
     const actions = readFileSync("src/app/host/calendar/actions.ts", "utf8");
-    for (const key of ["choicesSaved", "lengthsWrong", "hoursAdded", "hoursAddedMembers", "hoursRemoved", "hoursChanged", "hoursGone", "membersNotYetAdd", "membersNotYetKeep", "offAdded", "offRemoved", "cutSaved", "wentWrong"]) expect(actions, key).toContain(`CALENDAR_WORDS.${key}`);
+    // (The sentence for hours added is chosen by `hoursAddedOn`, by how many days were ticked.)
+    expect(actions).toContain("hoursAddedOn(");
+    for (const key of ["choicesSaved", "lengthsWrong", "hoursRemoved", "hoursChanged", "hoursGone", "membersNotYetAdd", "membersNotYetKeep", "offAdded", "offRemoved", "cutSaved", "wentWrong"]) expect(actions, key).toContain(`CALENDAR_WORDS.${key}`);
     expect([choicesSaved, lengthsWrong, hoursAdded, hoursAddedMembers, hoursRemoved, hoursChanged, hoursGone, membersNotYetAdd, membersNotYetKeep, offAdded, offRemoved, cutSaved, wentWrong, paused, wentWrongApp, touchesMembers, needsAll, changedMeanwhile].every((one) => one.length > 10)).toBe(true);
   });
 
@@ -25,6 +27,18 @@ describe("a host's calendar, as the website and the app both say it", () => {
     expect(CALENDAR_WORDS.offAdded).toBe("Your time off was added. Calls already booked in it still happen; cancel them yourself if you need to.");
     expect(CALENDAR_WORDS.cutSaved).toBe("Your hours were changed, and your members were told what you chose for them. Months that have started go on as they are.");
     expect(CALENDAR_WORDS.membersNotYetAdd).toBe("Hours for members only can be added once you can offer a membership. Nothing was added.");
+  });
+
+  it("hours for several days at once: the days are named, and so is the day that overlaps", () => {
+    expect(hoursAddedOn([3], false)).toBe("Those hours were added.");
+    expect(hoursAddedOn([3], true)).toBe("Those hours were added, for your members only.");
+    expect(hoursAddedOn([6, 7], false)).toBe("Those hours were added on Saturday and Sunday.");
+    expect(hoursAddedOn([1, 2, 3, 4, 5], false)).toBe("Those hours were added on Monday, Tuesday, Wednesday, Thursday and Friday.");
+    expect(hoursAddedOn([1, 3, 5], true)).toBe("Those hours were added on Monday, Wednesday and Friday, for your members only.");
+    expect(hoursOverlap(3)).toBe("Those hours overlap hours you already have on Wednesday. Nothing was saved.");
+    // The website's form: a tick for each day, all sent under one name, read as a list.
+    expect(page).toContain('<input name="weekday" type="checkbox" value={i + 1}');
+    expect(readFileSync("src/app/host/calendar/actions.ts", "utf8")).toContain('formData.getAll("weekday")');
   });
 
   it("the sentences the page writes around a value: the pieces are in its source", () => {

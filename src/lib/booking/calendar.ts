@@ -6,6 +6,7 @@ import { Temporal } from "@js-temporal/polyfill";
 import { and, asc, eq, gt } from "drizzle-orm";
 import { db, schema } from "@/db";
 import type { HostCalendar } from "@/db/schema";
+import { hoursOverlap } from "./calendar-words";
 import { BREAK_CHOICES_MINUTES, DEFAULT_LENGTHS, HORIZON_CHOICES_WEEKS, LENGTH_CHOICES_MINUTES, NOTICE_CHOICES_HOURS } from "./rules";
 import { isCalendarZone } from "./slots";
 import { randomUUID } from "node:crypto";
@@ -86,7 +87,7 @@ async function applyHoursChange(tx: Tx, userId: string, change: HoursChange): Pr
     const end = typedEnd === 0 ? 1440 : typedEnd;
     if (end <= start) throw new CalendarError("The end must be later than the start. To go past midnight, add the rest on the next day.");
     const sameDay = await tx.select().from(schema.weeklyHours).where(and(eq(schema.weeklyHours.hostId, userId), eq(schema.weeklyHours.weekday, weekday)));
-    if (sameDay.some((h) => start < h.endMinute && end > h.startMinute)) throw new CalendarError("Those hours overlap hours you already have on that day.");
+    if (sameDay.some((h) => start < h.endMinute && end > h.startMinute)) throw new CalendarError(hoursOverlap(weekday));
     if (sameDay.length >= 6) throw new CalendarError("That is a lot of separate hours for one day. Remove some first.");
     // The tick does not change the week's total, so it never starts the step for a cut in hours.
     await tx.insert(schema.weeklyHours).values({ hostId: userId, weekday, startMinute: start, endMinute: end, membersOnly: change.add.membersOnly === true });
@@ -234,6 +235,22 @@ async function saveCut(tx: Tx, userId: string, cut: Cut, choices: { mark: string
 /** Adds a stretch of weekly hours. */
 export async function addWeeklyHours(userId: string, input: HoursInput): Promise<void> {
   await changeWeeklyHours(userId, { add: input });
+}
+
+/**
+ * The same hours added on several days at once (plans/75-easier-to-use.md, Part 5a): one step under
+ * the calendar's lock, all or nothing. If one day is refused (it overlaps hours she already has,
+ * say), nothing is saved for any day. Adding hours never makes a week shorter, so no member is
+ * looked at. Answers with the days the hours were added on, each once, in the week's order.
+ */
+export async function addWeeklyHoursOnDays(userId: string, input: { weekdays: number[]; from: string; to: string; membersOnly?: boolean }): Promise<number[]> {
+  const weekdays = [...new Set(input.weekdays)].sort((a, b) => a - b);
+  if (weekdays.length === 0) throw new CalendarError("Choose a day of the week.");
+  await db.transaction(async (tx) => {
+    await lockCalendar(tx, userId);
+    for (const weekday of weekdays) await applyHoursChange(tx, userId, { add: { weekday, from: input.from, to: input.to, membersOnly: input.membersOnly } });
+  });
+  return weekdays;
 }
 
 /** Removes a stretch of weekly hours. Refused when the host's members would no longer fit and she has not chosen what happens to them. */

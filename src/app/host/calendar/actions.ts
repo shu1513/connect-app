@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { db } from "@/db";
 import {
   addTimeOff,
-  addWeeklyHours,
+  addWeeklyHoursOnDays,
   CalendarError,
   calendarOf,
   changeWeeklyHours,
@@ -16,7 +16,7 @@ import {
   type HoursChange,
   type MemberChoice,
 } from "@/lib/booking/calendar";
-import { CALENDAR_WORDS } from "@/lib/booking/calendar-words";
+import { CALENDAR_WORDS, hoursAddedOn } from "@/lib/booking/calendar-words";
 import { keepTime, removeKeptTime } from "@/lib/booking/kept-times";
 import { KEPT_WORDS } from "@/lib/booking/kept-words";
 import { hostMinutes } from "@/lib/membership/room";
@@ -63,8 +63,9 @@ export async function addHours(formData: FormData) {
     const membersOnly = formData.get("membersOnly") === "on";
     // The same rule the page shows the tick by. A tick that cannot be kept is refused, never saved as hours for everyone.
     if (membersOnly && !(await mayKeepMemberHours(user.id))) throw new CalendarError(CALENDAR_WORDS.membersNotYetAdd);
-    await addWeeklyHours(user.id, { weekday: Number(formData.get("weekday")), from: String(formData.get("from") ?? ""), to: String(formData.get("to") ?? ""), membersOnly });
-    notice = membersOnly ? CALENDAR_WORDS.hoursAddedMembers : CALENDAR_WORDS.hoursAdded;
+    // A tick for each day (plans/75-easier-to-use.md, Part 5a): every "weekday" the form sends. One day sent the old way is a list of one.
+    const weekdays = await addWeeklyHoursOnDays(user.id, { weekdays: formData.getAll("weekday").map(Number), from: String(formData.get("from") ?? ""), to: String(formData.get("to") ?? ""), membersOnly });
+    notice = hoursAddedOn(weekdays, membersOnly);
   } catch (error) {
     notice = problem(error);
   }

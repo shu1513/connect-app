@@ -11,7 +11,7 @@ import { CALENDAR_WORDS } from "@/lib/booking/calendar-words";
  * functions the website's forms call:
  *
  *   POST /api/app/hosting/calendar/choices     { timeZone, shortest, longest, noticeHours, horizonWeeks, breakMinutes }
- *   POST /api/app/hosting/calendar/hours       { add? { weekday, from, to, membersOnly? }, remove?, cut? { mark, members }, look? }
+ *   POST /api/app/hosting/calendar/hours       { add? { weekday | weekdays, from, to, membersOnly? }, remove?, cut? { mark, members }, look? }
  *   POST /api/app/hosting/calendar/off         { from, to }   ("2026-12-24T09:00", in the calendar's time zone)
  *   POST /api/app/hosting/calendar/off-remove  { id }
  *   POST /api/app/hosting/calendar/kept        { person, start, length }   (a time kept for one person, part 15b)
