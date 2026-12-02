@@ -1,5 +1,6 @@
 /**
- * The last step of signing up: "18 or older", the three general documents, and the time zone. One
+ * The last step of signing up: "18 or older" and the three general documents. The time zone is
+ * not asked for: the browser or the phone sends its own, and the step is never refused over it. One
  * function does it, for the website's form (src/app/welcome/actions.ts) and for the phone app's
  * address (src/app/api/app/welcome/route.ts), so the two can never come to differ
  * (plans/45-phone-apps/03-signing-in.md; plans/46-agreements-live.md, decisions 4 to 7).
@@ -13,7 +14,6 @@ import { eq } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { acceptGeneralAgreements, type Shown } from "@/legal/accept";
 import { agreementsToAccept, type AgreementToAccept } from "@/legal/versions";
-import { isTimeZone } from "@/lib/time-zones";
 
 export type WelcomeResult =
   /** Written now. */
@@ -22,8 +22,6 @@ export type WelcomeResult =
   | "already"
   /** The box "18 or older" is not ticked. */
   | "boxes"
-  /** The time zone is not one from the list. */
-  | "zone"
   /** The versions the step showed are not the ones in effect (or it named none): the step has to be shown again. */
   | "changed"
   /** Between being let in and the writing, the account was closed or its email address stopped being confirmed: nothing is written. */
@@ -32,7 +30,6 @@ export type WelcomeResult =
 /** The sentence for each thing that can be wrong, the same on the website and in the app. */
 export const WELCOME_PROBLEMS = {
   boxes: "Please tick the box to continue.",
-  zone: "Please choose your time zone from the list.",
   changed: "The documents changed while this page was open. Please read them again.",
 } as const;
 
@@ -45,7 +42,8 @@ export function welcomeAgreements(now: Date): AgreementToAccept[] {
  * Records that the person ticked "18 or older" and, by finishing the step, accepted the general
  * documents in the versions the step showed (`shown`). Written by the server only, with the
  * server's own clock. The caller has already made sure who the person is, and that the email
- * address is confirmed.
+ * address is confirmed. `timeZone` is what the browser or the phone sent as its own zone (an older
+ * copy of the app sends a chosen one); which zone is kept is decided in `zoneAtSignUp`.
  *
  * The writing itself asks once more, with the person's line locked, that the account is still
  * open, still confirmed, and still has the step to do. So two requests at the same moment write
@@ -55,7 +53,6 @@ export function welcomeAgreements(now: Date): AgreementToAccept[] {
 export async function finishSigningUp(person: { id: string; welcomed: boolean }, given: { adult: boolean; shown: Shown; timeZone: string }): Promise<WelcomeResult> {
   if (person.welcomed) return "already";
   if (!given.adult) return "boxes";
-  if (!isTimeZone(given.timeZone)) return "zone";
   return acceptGeneralAgreements({ userId: person.id, shown: given.shown, timeZone: given.timeZone });
 }
 

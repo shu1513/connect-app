@@ -41,8 +41,9 @@ const clock = (iso: string) => new Date(iso).toLocaleTimeString(undefined, { hou
  * they booked and the calls that are over each have their look, named in words underneath, each only
  * while a call of that kind is in view. Tapping
  * a call shows its row and brings it into view (`onShow`); the row leads to the call's own page ("Open"), or to its results once it is over. A time people have asked her for is a dashed block with how many asked,
- * never who. A line says what the calls she hosted in these days earned together; a red line marks
- * "now" in today's column.
+ * never who. A line says what the calls she hosted in these days earned together. A call that began
+ * the day before says when it began. (The red line for "now" was taken out, as the founder decided:
+ * plans/75-easier-to-use.md, part 8.)
  *
  * A request this person sent herself and that is still alive (plans/69-home-page-in-order.md,
  * choices F and F3) is a dashed block too, "Asked: Maria"; tapping it shows how it stands and the
@@ -60,8 +61,7 @@ const clock = (iso: string) => new Date(iso).toLocaleTimeString(undefined, { hou
  * note), a short grid is drawn (plans/76-empty-week-grid.md): the day names, the hours from 9 AM to
  * 5 PM in lower rows, today's column lightly shaded, and in the middle a small box, "Nothing booked
  * this week", with one button: "Share your link" for a host who has a link to share (`shareUrl`),
- * "Find a host", which opens the Search place, for everybody else. No "now" line, no key, no row
- * under it.
+ * "Find a host", which opens the Search place, for everybody else. No key, and no row under it.
  *
  * `day` is the day the server's answer is for, and the calendar shows those days and no others:
  * the calls it has are the calls around that day. While other days have been asked for and have
@@ -118,7 +118,7 @@ export function Calendar({
   const [removing, setRemoving] = useState(false);
   const [noteSaid, setNoteSaid] = useState<string | null>(null);
   const zone = phoneZone();
-  const { days, today, hours: usualHours, pieces, notesInView, empty, inView, firstDayOf, ownInView, firstDayOfOwn, ownElsewhere, nowMinute, total } = calendarView({ calls, asks, own, notes, kept, day, serverNow, zone });
+  const { days, today, hours: usualHours, pieces, notesInView, empty, inView, firstDayOf, ownInView, firstDayOfOwn, ownElsewhere, total } = calendarView({ calls, asks, own, notes, kept, day, serverNow, zone });
   const shown = day ?? today;
   // Days that hold nothing get the short grid (plans/76-empty-week-grid.md): daytime hours only, in lower rows.
   const hours = empty ? EMPTY_GRID.hours : usualHours;
@@ -274,12 +274,11 @@ export function Calendar({
               )}
             </View>
             {days.map((one) => (
-              // In the short grid today's column is lightly shaded: it says which day is today, in place of the "now" line.
+              // In the short grid today's column is lightly shaded: it says which day is today.
               <View key={one} style={[styles.column, { height, borderLeftColor: colors.line }, empty && one === today ? { backgroundColor: colors.notice } : null]}>
                 {Array.from({ length: hours.to - hours.from }, (_, index) => (
                   <View key={index} style={[styles.hourLine, { top: index * hourPixels, backgroundColor: colors.line }]} />
                 ))}
-                {!empty && one === today && nowMinute !== null ? <View style={[styles.now, { top: Math.min(((nowMinute - hours.from * 60) / 60) * CALENDAR.hourPixels, height - 2) }]} /> : null}
                 {pieces
                   .filter((piece) => piece.day === one)
                   .map((piece) => {
@@ -357,7 +356,8 @@ export function Calendar({
                               {call.earned.soFar ? " so far" : ""} {firstNameOf(call.name)}
                             </>
                           ) : (
-                            `${piece.from > 0 || dayOf(new Date(call.startsAt), zone) === one ? clock(call.startsAt) : "…"} ${firstNameOf(call.name)}`
+                            // When it began, also on the part of a call that began the day before.
+                            `${clock(call.startsAt)} ${firstNameOf(call.name)}`
                           )}
                         </Text>
                       </Pressable>
@@ -521,7 +521,6 @@ const styles = StyleSheet.create({
   hour: { position: "absolute", right: 6, fontSize: 11 },
   column: { flex: 1, borderLeftWidth: 1 },
   hourLine: { position: "absolute", left: 0, right: 0, height: 1 },
-  now: { position: "absolute", left: 0, right: 0, height: 2, backgroundColor: "#dc2626", zIndex: 2 },
   // Over the hours of the short grid, beside their names (the gutter's width).
   emptyOver: { position: "absolute", top: 0, bottom: 0, left: 52, right: 0, alignItems: "center", justifyContent: "center", paddingHorizontal: 8 },
   emptyBox: { maxWidth: "100%", borderWidth: 1, borderRadius: 10, padding: 12, gap: 8, alignItems: "center" },

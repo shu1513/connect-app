@@ -71,6 +71,10 @@ async function main() {
       const twice = await userNow(ann.id);
       check("pressing a second time answers \"already\", writes no new line, and leaves the first moment and the first time zone as they were", second === "already" && again.length === 3 && again.every((line) => line.acceptedAt.getTime() === now.getTime()) && twice.adultConfirmedAt?.getTime() === now.getTime() && twice.termsAcceptedAt?.getTime() === now.getTime() && twice.timeZone === "America/New_York");
 
+      // Nobody is asked for a time zone: the browser or the phone sends its own, and a bad one is no reason to refuse.
+      const nowhere = await person("nowhere");
+      check("a time zone that is no zone does not stop sign-up: the step is done, with its three lines, and no zone is saved", (await A.acceptGeneralAgreements({ userId: nowhere.id, shown: shownNow("sign_up"), timeZone: "Mars/Olympus", now })) === "done" && (await linesOf(nowhere.id)).length === 3 && (await userNow(nowhere.id)).timeZone === null);
+
       const unverified = await person("unverified", { emailVerified: false });
       const closed = await person("closed", { closedAt: new Date() });
       check("someone whose email address is not confirmed cannot accept, and neither can a closed account", (await A.acceptGeneralAgreements({ userId: unverified.id, shown: shownNow("sign_up"), timeZone: "UTC", now })) === "gone" && (await A.acceptGeneralAgreements({ userId: closed.id, shown: shownNow("sign_up"), timeZone: "UTC", now })) === "gone" && (await linesOf(unverified.id)).length + (await linesOf(closed.id)).length === 0);
@@ -98,12 +102,14 @@ async function main() {
         check("from its day the stamp is another one, so the person is asked again", R.generalStamp(now) !== before && (await userNow(bob.id)).termsVersion === before);
         check("the versions the old page showed are refused now", (await A.acceptGeneralAgreements({ userId: bob.id, shown: shownBefore, timeZone: "UTC", now })) === "changed");
         const later = new Date(now.getTime() + 60_000);
-        await A.acceptGeneralAgreements({ userId: bob.id, shown: shownNow("sign_up", later), timeZone: "UTC", now: later });
+        // The browser says another zone this time: the one already saved stays.
+        await A.acceptGeneralAgreements({ userId: bob.id, shown: shownNow("sign_up", later), timeZone: "Europe/London", now: later });
         const lines = await linesOf(bob.id);
         const added = lines.filter((line) => line.version === "2099-01-01");
         check("accepting it adds one line for the new version, as a new version, and keeps the three old lines with their moment", lines.length === 4 && added.length === 1 && added[0].document === "terms-of-service" && added[0].occasion === "new_version" && lines.filter((line) => line.version !== "2099-01-01").every((line) => line.acceptedAt.getTime() === now.getTime() && line.occasion === "sign_up"));
         const after = await userNow(bob.id);
         check("the stamp is the new one, and the day they first said 18 or older stays", after.termsVersion === R.generalStamp(later) && after.adultConfirmedAt?.getTime() === now.getTime() && after.termsAcceptedAt?.getTime() === later.getTime());
+        check("and so does the time zone they had saved, whatever the browser sent this time", after.timeZone === "UTC", String(after.timeZone));
       } finally {
         versions.pop();
         delete texts[next.version];

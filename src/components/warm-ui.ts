@@ -1,8 +1,7 @@
-import { Plus_Jakarta_Sans } from "next/font/google";
 import "./warm-ui.css";
 
-// One font instance and one stylesheet for the site's warm look (see warm-ui.css).
-export const warmFont = Plus_Jakarta_Sans({ subsets: ["latin"], display: "swap" });
+// One stylesheet for the site's warm look (see warm-ui.css). No font is loaded: the words are in the device's own
+// font, the one people read all day in their other apps (the list of fonts is in src/app/globals.css).
 
 /** The warm look's class names, as the pages use them. */
 export const warm = {
@@ -30,6 +29,7 @@ export const warm = {
   navLink: "warm-navLink",
   onlyWide: "warm-onlyWide",
   page: "warm-page",
+  quiet: "warm-quiet",
   root: "warm-root",
   searchInput: "warm-searchInput",
   searchPill: "warm-searchPill",

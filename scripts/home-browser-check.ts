@@ -11,6 +11,10 @@
  *   - plans/75-easier-to-use.md, part 4: on a computer a day's column is at least 100 pixels wide; a call that is
  *     pressed has its row brought into the window; a week with only a kept time or only a dated note keeps its hours;
  *     the key names a kind of call only when one is in view;
+ *   - plans/75-easier-to-use.md, part 8: the hours stand in a window about eight hours tall that scrolls inside itself,
+ *     under the day names, which stay where they are; it opens an hour before now in this week and at the first call in
+ *     another; a pressed call outside the window is brought into it; there is no red line; a block's words are at its
+ *     top; a call that began the day before says when it began, not "…".
  *   - plans/76-empty-week-grid.md: days that hold nothing are a short grid (the day names, the hours 9 to 17, about
  *     320 pixels high, today's column shaded) with a box in the middle, "Nothing booked this week" and one button:
  *     "Find a host" for someone whose calls are all over, "Share your link" for a host. The List view of such days
@@ -31,6 +35,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { and, desc, eq, inArray, like, or } from "drizzle-orm";
+import { addDays, minuteOfDay } from "../src/lib/home/calendar";
 import { dayOf } from "../src/lib/home/rules";
 import { TERMS_VERSION } from "../src/lib/terms";
 import { requireLocalDatabase } from "./local-only";
@@ -112,25 +117,25 @@ async function main() {
     await asHost(carla, "carla", "Carla Display");
 
     const at = (minutes: number) => new Date(Math.floor((Date.now() + minutes * MINUTE) / 1000) * 1000);
-    /** A call of 30 minutes that Maria hosts, with the request it came from. */
-    const call = async (customerId: string, startsInMinutes: number, words: string) => {
-      const startsAt = at(startsInMinutes);
-      const endsAt = new Date(startsAt.getTime() + 30 * MINUTE);
+    /** A call that Maria hosts, at a moment and so many minutes long, with the request it came from. */
+    const callAt = async (customerId: string, startsAt: Date, minutes: number, words: string) => {
+      const endsAt = new Date(startsAt.getTime() + minutes * MINUTE);
       const [row] = await db.insert(schema.calls).values({ hostId: maria.id, customerId, startsAt, endsAt, roomName: `homebrowser-${randomUUID()}` }).returning();
       callIds.push(row.id);
-      await db.insert(schema.bookings).values({ hostId: maria.id, customerId, startsAt, endsAt, lengthMinutes: 30, breakMinutes: 5, pricePer15Cents: 0, totalCents: 0, freeCancelMinutes: 0, note: words, stage: "accepted", requestKey: randomUUID(), requestedAt: now, decidedAt: now, callId: row.id });
+      await db.insert(schema.bookings).values({ hostId: maria.id, customerId, startsAt, endsAt, lengthMinutes: minutes, breakMinutes: 5, pricePer15Cents: 0, totalCents: 0, freeCancelMinutes: 0, note: words, stage: "accepted", requestKey: randomUUID(), requestedAt: now, decidedAt: now, callId: row.id });
       return row;
     };
+    /** A call of 30 minutes that Maria hosts, so many minutes from now. */
+    const call = (customerId: string, startsInMinutes: number, words: string) => callAt(customerId, at(startsInMinutes), 30, words);
     /** A request Maria sent to Carla that waits for Carla's answer. */
-    const ownRequest = async (startsInMinutes: number) => {
-      const startsAt = at(startsInMinutes);
+    const ownRequestAt = async (startsAt: Date) => {
       const [row] = await db.insert(schema.bookings).values({ hostId: carla, customerId: maria.id, startsAt, endsAt: new Date(startsAt.getTime() + 30 * MINUTE), lengthMinutes: 30, breakMinutes: 5, pricePer15Cents: 0, totalCents: 0, freeCancelMinutes: 0, stage: "waiting", requestKey: randomUUID(), requestedAt: now, respondBy: new Date(Date.now() + DAY) }).returning();
       return row;
     };
     const urgent = await call(ben, 12, `Urgent words ${RUN}`);
     const later = await call(sam, 100, `Later words ${RUN}`);
-    const ownSoon = await ownRequest(150);
-    const ownFar = await ownRequest(20 * 24 * 60);
+    const ownSoon = await ownRequestAt(at(150));
+    const ownFar = await ownRequestAt(at(20 * 24 * 60));
     // A time Maria proposed to Ben in place of a request (plans/69, part 4): a kept time that expires.
     const [keptTime] = await db.insert(schema.keptTimes).values({ hostId: maria.id, customerId: ben, startsAt: at(240), lengthMinutes: 30, expiresAt: at(24 * 60) }).returning();
 
@@ -338,15 +343,96 @@ async function main() {
     check("a click on the note brings its text into the window", (await until(async () => (await rowPlace()).inside)) && (await textOf("[data-calendar-chosen]")).includes(`Note words ${RUN}`));
 
     // ----------------------------------------------------------------------
-    console.log("\n8. Days that hold nothing: a short grid with a box in the middle (plans/76-empty-week-grid.md)");
+    console.log("\n8. The hours stand in a window that scrolls inside itself; no red line; words at the top; the real start time (plans/75, part 8)");
+    /** The window of hours: how tall it is, how tall the hours inside it are, how far it has scrolled, and which hours are inside. */
+    const hoursWindow = () =>
+      inPage<{ tall: number; inside: number; at: number; from: number; to: number }>(`(() => { const box = document.querySelector("[data-calendar-window]"); const [from, to] = box.getAttribute("data-calendar-hours").split("-").map(Number); return { tall: box.clientHeight, inside: box.scrollHeight, at: box.scrollTop, from, to }; })()`);
+    /** How far under the window's upper edge something begins, in pixels, and whether all of it is inside the window. */
+    const inWindow = (selector: string) =>
+      inPage<{ under: number; inside: boolean }>(`(() => { const box = document.querySelector("[data-calendar-window]").getBoundingClientRect(); const own = document.querySelector(${JSON.stringify(selector)}).getBoundingClientRect(); return { under: own.top - box.top, inside: own.top >= box.top && own.bottom <= box.bottom }; })()`);
+    /** How far under a block's upper edge its words begin, in pixels, and how tall the block is. */
+    const wordsIn = (selector: string) => inPage<{ under: number; tall: number }>(`(() => { const block = document.querySelector(${JSON.stringify(selector)}); const box = block.getBoundingClientRect(); return { under: block.querySelector("span").getBoundingClientRect().top - box.top, tall: box.height }; })()`);
+    const scrollWindowTo = (top: number) => inPage<number>(`(() => { const box = document.querySelector("[data-calendar-window]"); box.scrollTop = ${top}; return box.scrollTop; })()`);
+    const dayNamesTop = () => inPage<number>(`document.querySelector("[data-calendar-day]").getBoundingClientRect().top`);
+
+    // This week, in a window as tall as a laptop's. A note for today, so the week has its hours whenever this runs:
+    // late on a Saturday every call and request this tool made is in a later week.
+    await db.insert(schema.hostDatedNotes).values({ hostId: maria.id, customerId: sam, day: dayOf(new Date(), ZONE), text: `Today words ${RUN}` });
+    await open(1280, "/", 700);
+    const opened = await hoursWindow();
+    const nowMinute = minuteOfDay(new Date(), ZONE);
+    check("the window of hours is about eight hours tall (480 pixels), and the hours inside it are taller", opened.tall >= 440 && opened.tall <= 520 && opened.inside > opened.tall, `${opened.tall} pixels, ${opened.inside} inside`);
+    const near = Math.min(Math.max(nowMinute - 60 - opened.from * 60, 0), opened.inside - opened.tall);
+    check("in this week it opens an hour before now (or as near to that as the hours drawn allow)", Math.abs(opened.at - near) <= 3, `at ${opened.at}, expected ${near}; hours ${opened.from} to ${opened.to}`);
+    const namesBefore = await dayNamesTop();
+    const upper = await scrollWindowTo(0);
+    const lower = await scrollWindowTo(99_999);
+    check("it scrolls inside itself, from the first hour drawn to the last, and the day names stay where they are, outside it", upper === 0 && lower > 0 && Math.abs(lower - (opened.inside - opened.tall)) <= 1 && (await dayNamesTop()) === namesBefore && (await count("[data-calendar-window] [data-calendar-day]")) === 0, `${upper} to ${lower}`);
+    const astray = await inPage<number>(`Math.max(...[...document.querySelectorAll("[data-calendar-day]")].map((name) => { const column = document.querySelector('[data-calendar-column="' + name.getAttribute("data-calendar-day") + '"]').getBoundingClientRect(); const box = name.getBoundingClientRect(); return Math.max(Math.abs(box.left - column.left), Math.abs(box.right - column.right)); }))`);
+    check("every day's name stands exactly over its day", (await count("[data-calendar-column]")) === 7 && astray <= 1, `${astray} pixels off at most`);
+    const red = await inPage<number>(`[...document.querySelectorAll("[data-calendar] *")].filter((one) => { const look = getComputedStyle(one); return look.borderTopColor === "rgb(220, 38, 38)" || look.backgroundColor === "rgb(220, 38, 38)"; }).length`);
+    check('there is no red line for "now" in today\'s week', red === 0 && (await count("[data-calendar-now]")) === 0 && (await count(`[data-calendar-day="${dayOf(new Date(), ZONE)}"]`)) === 1, `${red} red things`);
+
+    // Another week, with a call at 1:00 PM and one at 10:00 PM on one day: the hours drawn are 9 AM to 11 PM.
+    const farDay = dayOf(new Date(Date.now() + 75 * DAY), ZONE);
+    const afternoon = await callAt(ben, momentIn(ZONE, `${farDay}T13:00`)!, 60, `Afternoon words ${RUN}`);
+    const night = await callAt(sam, momentIn(ZONE, `${farDay}T22:00`)!, 30, `Night words ${RUN}`);
+    // A request of her own at 3:00 PM that day: at a fixed time, so its block is always whole (one made "so many minutes from now" can be cut by midnight).
+    const ownDay = await ownRequestAt(momentIn(ZONE, `${farDay}T15:00`)!);
+    const block = (id: string) => `[data-calendar-call="${id}"]`;
+    await open(1280, `/?day=${farDay}`, 700);
+    const far = await hoursWindow();
+    const firstCall = await inWindow(block(afternoon.id));
+    check("in another week it opens at the first call: the 1:00 PM call begins at the window's upper edge", far.from === 9 && far.to === 23 && Math.abs(far.at - 4 * 60) <= 1 && firstCall.under >= 0 && firstCall.under <= 8 && firstCall.inside, `hours ${far.from} to ${far.to}, at ${far.at}, the call ${firstCall.under} pixels under the edge`);
+    const words = await wordsIn(block(afternoon.id));
+    check("a call's words are at the top of its block, not in its middle", words.tall >= 50 && words.under >= 0 && words.under <= 2, `${words.under} pixels under the top of a block ${words.tall} pixels tall`);
+    const nightBefore = await inWindow(block(night.id));
+    await tap(block(night.id));
+    const nightInside = await until(async () => (await inWindow(block(night.id))).inside);
+    check("the 10:00 PM call is outside the window; pressed, its block is brought into the window and its row into sight", !nightBefore.inside && nightInside && (await until(async () => (await rowPlace()).inside)) && (await count(`[data-calendar-chosen] [data-call="${night.id}"]`)) === 1, `before: ${JSON.stringify(nightBefore)}, after: ${JSON.stringify(await inWindow(block(night.id)))}`);
+    const ownWords = await wordsIn(own(ownDay.id));
+    check("her own request's words are at the top of its block too", ownWords.tall >= 25 && ownWords.under >= 0 && ownWords.under <= 2, `${ownWords.under} pixels under the top of a block ${ownWords.tall} pixels tall`);
+    // She is looking at 9 AM, the first hour drawn, when a call for 7 AM comes in and the page reads the server again by itself.
+    await scrollWindowTo(0);
+    const early = await callAt(ben, momentIn(ZONE, `${farDay}T07:00`)!, 30, `Early words ${RUN}`);
+    await inPage(`document.dispatchEvent(new Event("visibilitychange"))`);
+    const earlier = await until(async () => (await hoursWindow()).from === 7);
+    check("when the page's own refresh adds earlier hours on top, the window moves by as much: 9 AM is still at its upper edge", earlier && Math.abs((await hoursWindow()).at - 2 * 60) <= 1, `hours from ${(await hoursWindow()).from}, at ${(await hoursWindow()).at}`);
+
+    // The other way: she is at the last hour drawn when the 7 AM call goes, and two hours are taken off the top.
+    const lowest = await scrollWindowTo(99_999);
+    await pause(300);
+    await db.delete(schema.bookings).where(eq(schema.bookings.callId, early.id));
+    await db.delete(schema.calls).where(eq(schema.calls.id, early.id));
+    await inPage(`document.dispatchEvent(new Event("visibilitychange"))`);
+    const later9 = await until(async () => (await hoursWindow()).from === 9);
+    check("when the refresh takes hours off the top, the window moves by as much, not to the top: the last hour is still in sight", later9 && Math.abs((await hoursWindow()).at - (lowest - 2 * 60)) <= 1, `hours from ${(await hoursWindow()).from}, was at ${lowest}, now at ${(await hoursWindow()).at}`);
+
+    // A call from 11:30 PM to 12:30 AM: its part in the second day says when it began.
+    const lateDay = dayOf(new Date(Date.now() + 90 * DAY), ZONE);
+    const over = await callAt(ben, momentIn(ZONE, `${lateDay}T23:30`)!, 60, `Midnight words ${RUN}`);
+    const afterIt = await callAt(sam, momentIn(ZONE, `${addDays(lateDay, 1)}T13:00`)!, 30, `Day after words ${RUN}`);
+    const partsSay = () => inPage<string[]>(`[...document.querySelectorAll('${block(over.id)}')].map((one) => one.textContent.trim())`);
+    // Three days from the second day: only the part after midnight is in view.
+    await open(390, `/?day=${addDays(lateDay, 1)}`);
+    const alone = await partsSay();
+    check('phone-sized, from the day after: the part after midnight says "11:30 Ben", not "…", the window is there, and nothing is wider than the screen', alone.length === 1 && alone[0] === "11:30 Ben" && (await hoursWindow()).from === 0 && (await inPage<boolean>("document.documentElement.scrollWidth <= window.innerWidth + 1")), JSON.stringify(alone));
+    await open(1280, `/?day=${addDays(lateDay, 1)}`);
+    const parts = await partsSay();
+    check("in the week view every part of that call says when it began", parts.length >= 1 && parts.every((part) => part === "11:30 Ben") && !(await said("…")), JSON.stringify(parts));
+    const dayCall = await inWindow(block(afterIt.id));
+    check("the part after midnight does not count as the first call: the window opens at the 1:00 PM call, not at 12:00 AM", (await hoursWindow()).from === 0 && dayCall.under >= 0 && dayCall.under <= 8 && dayCall.inside, `at ${(await hoursWindow()).at}, the call ${dayCall.under} pixels under the edge`);
+
+    // ----------------------------------------------------------------------
+    console.log("\n9. Days that hold nothing: a short grid with a box in the middle (plans/76-empty-week-grid.md)");
     const calendarWords = async () => plain(await htmlOf("[data-calendar]"));
     const daysShown = () => inPage<string>(`document.querySelector("[data-calendar-days]").getAttribute("data-calendar-days")`);
-    /** The hours the grid says it draws, "9-17". */
-    const gridHours = async () => (await inPage<string>(`document.querySelector("[data-calendar-grid]")?.getAttribute("data-calendar-hours") ?? ""`)).split("-").map(Number);
+    /** The hours the grid says it draws, "9-17": on the window that scrolls, or on the short grid's own box, which has no window. */
+    const gridHours = async () => (await inPage<string>(`document.querySelector("[data-calendar-hours]")?.getAttribute("data-calendar-hours") ?? ""`)).split("-").map(Number);
     /** The days whose column is shaded. */
     const shaded = () => inPage<string>(`[...document.querySelectorAll("[data-calendar-column]")].filter((one) => getComputedStyle(one).backgroundColor === "rgb(255, 247, 237)").map((one) => one.getAttribute("data-calendar-column")).join(",")`);
     const heightOf = (selector: string) => inPage<number>(`Math.round(document.querySelector(${JSON.stringify(selector)}).getBoundingClientRect().height)`);
-    /** The short grid: so many day names, the hours 9 to 17 in 320 pixels, no key, no row under it, no block, no "now" line, and one box. The old line is nowhere. */
+    /** The short grid: so many day names, the hours 9 to 17 in 320 pixels and all in sight (no window that scrolls), no key, no row under it, no block, and one box. The old line is nowhere. */
     const shortGrid = async (days: number) =>
       (await count("[data-calendar-grid]")) === 1 &&
       (await count("[data-calendar-day]")) === days &&
@@ -354,9 +440,9 @@ async function main() {
       (await gridHours()).join("-") === "9-17" &&
       (await heightOf("[data-calendar-column]")) === 320 &&
       (await heightOf("[data-calendar-grid]")) < 360 &&
+      (await count("[data-calendar-window]")) === 0 &&
       (await count("[data-calendar-key]")) === 0 &&
       (await count("[data-calendar-chosen]")) === 0 &&
-      (await count("[data-calendar-now]")) === 0 &&
       (await count("[data-calendar-call], [data-calendar-ask], [data-calendar-own], [data-calendar-kept], [data-calendar-note]")) === 0 &&
       (await count("[data-calendar-empty]")) === 1 &&
       !(await calendarWords()).includes("No calls in these days.");
@@ -393,7 +479,7 @@ async function main() {
     };
     await open(1280);
     const today = dayOf(new Date(), ZONE);
-    check('this week: the short grid with seven day names and the hours 9 to 17, about 320 pixels high; no key, no block, no "now" line; "No calls in these days." is nowhere', await shortGrid(7), await seen());
+    check('this week: the short grid with seven day names and the hours 9 to 17, about 320 pixels high and all in sight; no key and no block; "No calls in these days." is nowhere', await shortGrid(7), await seen());
     check("today's column is shaded, and no other", (await shaded()) === today, `${(await shaded()) || "none"}, today is ${today}`);
     check('the box says "Nothing booked this week", and its "Find a host" leads to /search; "You host" and "You booked" are nowhere on the page', (await findHostBox()) && !(await said("You host")) && !(await said("You booked")), await textOf("[data-calendar-empty]"));
     const thisWeek = await textOf("[data-calendar-heading]");
@@ -415,7 +501,7 @@ async function main() {
       await until(async () => (await daysShown()) !== was);
     }
     const [fullFrom, fullTo] = await gridHours();
-    check('the arrow "The week before" leads to the week of his call: the full grid (the hours 9 to 18 or more) with the call and no box, and the key names only "Finished"', (await count("[data-calendar-grid]")) === 1 && fullFrom <= 9 && fullTo >= 18 && (await heightOf("[data-calendar-column]")) === (fullTo - fullFrom) * 60 && (await count("[data-calendar-empty]")) === 0 && (await shaded()) === "" && (await count(pastBlock)) >= 1 && (await textOf("[data-calendar-key]")) === "Finished" && /^[A-Z][a-z]+ \d{4}( – [A-Z][a-z]+ \d{4})?$/.test(await textOf("[data-calendar-heading]")), `${await daysShown()} / hours ${fullFrom}-${fullTo} / ${await textOf("[data-calendar-key]")} / ${await textOf("[data-calendar-heading]")}`);
+    check('the arrow "The week before" leads to the week of his call: the full grid (the hours 9 to 18 or more, in their window) with the call and no box, and the key names only "Finished"', (await count("[data-calendar-grid]")) === 1 && (await count("[data-calendar-window]")) === 1 && fullFrom <= 9 && fullTo >= 18 && (await heightOf("[data-calendar-column]")) === (fullTo - fullFrom) * 60 && (await count("[data-calendar-empty]")) === 0 && (await shaded()) === "" && (await count(pastBlock)) >= 1 && (await textOf("[data-calendar-key]")) === "Finished" && /^[A-Z][a-z]+ \d{4}( – [A-Z][a-z]+ \d{4})?$/.test(await textOf("[data-calendar-heading]")), `${await daysShown()} / hours ${fullFrom}-${fullTo} / ${await textOf("[data-calendar-key]")} / ${await textOf("[data-calendar-heading]")}`);
     await open(390);
     const fits = await inPage<boolean>(`(() => { const [grid, box] = ["[data-calendar-grid]", "[data-calendar-empty]"].map((one) => document.querySelector(one).getBoundingClientRect()); return grid.left >= 0 && grid.right <= window.innerWidth && box.left >= grid.left && box.right <= grid.right && document.documentElement.scrollWidth <= window.innerWidth + 1; })()`);
     check('phone-sized: three days, the same short grid and the same words "Nothing booked this week", and neither the grid nor the box is wider than the screen', (await inPage<string>("document.querySelector('[data-calendar-columns]').getAttribute('data-calendar-columns')")) === "3" && (await shortGrid(3)) && (await shaded()) === today && (await findHostBox()) && fits, await seen());

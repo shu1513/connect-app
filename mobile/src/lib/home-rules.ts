@@ -8,7 +8,7 @@
  * everything here turns them into days and hours in the phone's own zone.
  */
 import type { AppAsk, AppCall, AppDayNote, AppHome, AppKeptBlock, AppOwnAsk } from "../../../src/lib/app-door/types";
-import { CALENDAR, daysInView, hostedTotal, hoursToDraw, inLanes, minuteOfDay, parseDay, segmentsOf } from "../../../src/lib/home/calendar";
+import { CALENDAR, daysInView, hostedTotal, hoursToDraw, inLanes, parseDay, segmentsOf } from "../../../src/lib/home/calendar";
 import { agoWords, dayOf } from "../../../src/lib/home/rules";
 import { isHeading } from "./host-rules";
 import { isDisputeId } from "./phone-notice-rules";
@@ -95,8 +95,6 @@ export type CalendarView = {
   ownInView: AppOwnAsk[];
   firstDayOfOwn: Map<string, string>;
   ownElsewhere: AppOwnAsk[];
-  /** Minutes into today at which "now" is, when today and this hour are in view; else null. */
-  nowMinute: number | null;
   /** What the calls she hosted in these days earned together; null when she hosted none that is over. */
   total: { calls: number; cents: number; soFar: boolean } | null;
 };
@@ -144,8 +142,6 @@ export function calendarView(input: { calls: AppCall[]; asks: AppAsk[]; own: App
   const inView = input.calls.filter((call) => firstDayOf.has(call.id));
   const firstDayOfOwn = new Map<string, string>();
   for (const segment of [...ownSegments].sort(byDay)) if (!firstDayOfOwn.has(segment.call.ask.id)) firstDayOfOwn.set(segment.call.ask.id, segment.day);
-  const minute = minuteOfDay(now, input.zone);
-  const nowMinute = days.includes(today) && minute >= hours.from * 60 && minute < hours.to * 60 ? minute : null;
   const notesInView = (input.notes ?? []).filter((note) => days.includes(note.day));
   return {
     days,
@@ -159,7 +155,6 @@ export function calendarView(input: { calls: AppCall[]; asks: AppAsk[]; own: App
     ownInView: input.own.filter((ask) => firstDayOfOwn.has(ask.id)),
     firstDayOfOwn,
     ownElsewhere: input.own.filter((ask) => !firstDayOfOwn.has(ask.id)),
-    nowMinute,
     total: hostedTotal(inView),
   };
 }

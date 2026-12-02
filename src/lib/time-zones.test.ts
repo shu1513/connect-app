@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { isTimeZone, timeZones } from "./time-zones";
+import { isTimeZone, timeZones, zoneAtSignUp } from "./time-zones";
 
 describe("the time zones we accept", () => {
   it("has today's names, which phones report, also where the runtime lists only an older one", () => {
@@ -29,5 +29,22 @@ describe("the time zones we accept", () => {
     const zones = timeZones();
     expect(new Set(zones).size).toBe(zones.length);
     for (const zone of zones) expect(() => new Intl.DateTimeFormat("en", { timeZone: zone }), zone).not.toThrow();
+  });
+});
+
+describe("the time zone kept at the end of signing up", () => {
+  it("keeps the browser's or the phone's own zone for someone who has none", () => {
+    expect(zoneAtSignUp(null, "Europe/London")).toBe("Europe/London");
+    expect(zoneAtSignUp(null, "Asia/Kolkata")).toBe("Asia/Kolkata");
+  });
+
+  it("keeps a zone the person has saved already, whatever is sent", () => {
+    expect(zoneAtSignUp("America/New_York", "Europe/London")).toBe("America/New_York");
+    expect(zoneAtSignUp("America/New_York", "")).toBe("America/New_York");
+    expect(zoneAtSignUp("America/New_York", "Mars/Olympus")).toBe("America/New_York");
+  });
+
+  it("keeps none when nothing usable was sent, and never refuses", () => {
+    for (const sent of ["", "Mars/Olympus", "america/new_york ", "Etc/Unknown"]) expect(zoneAtSignUp(null, sent), sent).toBeNull();
   });
 });

@@ -11027,6 +11027,243 @@ thin, which needs the founder's eyes; and the cards on the apps' Search screen, 
 simulator and the Android test phone: there while the box is empty, gone at the first letter,
 back when it is emptied.
 
+## No time zone question at sign-up (2 December 2026)
+
+**What the founder asked.** "Instead of asking for the time zone during sign up, why not just
+use the autodetect one? and the user can change the time zone later in settings. to make sign
+up process as easy as possible." For the website and the phone apps.
+
+**What was built.** The last step of signing up no longer shows a time zone. On the website the
+list is gone from "One last step"; on the phone the "Your time zone" card is gone, and the
+button waits only for the "18 or older" tick. The browser, or the phone, sends its own time
+zone along without showing it. The tick, the sentence beside the button and its links are
+exactly as they were. The time zone can still be changed on the website's "Your account" page
+and on the apps' Account screen, and a host's calendar keeps its own list.
+
+**The rule on the server** (`zoneAtSignUp` in `src/lib/time-zones.ts`, used where the step is
+written, `src/legal/accept.ts`). A time zone the person has saved already stays. This also
+covers someone who comes back to accept new terms: until now that form wrote their zone again.
+Otherwise the zone that was sent is saved if it is on our list. Otherwise none is saved, and
+emails use New York time, as they already do for anyone without a zone. Sign-up is never
+refused over the time zone, so the sentence "Please choose your time zone from the list." is
+gone from this step (the account page keeps its own).
+
+**Older copies of the app** still show their list and send the chosen zone. They keep working:
+the server still sends them the list, and saves their choice for someone who has no zone yet.
+One difference: someone with an older copy who comes back to accept new terms and picks
+another zone on that screen keeps the zone they had. They can change it under Account.
+
+**Checked automatically.** A unit test of the rule (`src/lib/time-zones.test.ts`): the sent
+zone for someone with none, the saved zone whatever is sent, none when the sent one is empty
+or no zone. The apps' test of the helper that picked the first zone to offer went with the
+helper. Lint, typecheck and all unit tests of the website and the apps, and `npx expo export`,
+pass. Two check scripts were changed to fit and NOT run here (they need the shared test
+database): `scripts/app-door-check.ts` no longer expects a refusal for a bad zone; it expects
+the step to be done with no zone saved, and the saved zone to stay when new terms are accepted
+from a phone in another zone. `scripts/agreements-check.ts` got the same two checks.
+
+**What is not covered by automatic checks.** That a real browser fills in the hidden field
+before the button is pressed (someone who presses within the first instant, or has scripts
+switched off, gets no zone saved and New York time in emails until they choose one). That the
+phone's own name for its zone is one the server accepts, on a real iPhone and a real Android
+phone. And how the two shorter screens look.
+
+**Astra round 1: taken 1, not taken 0.** *1. If the browser's own time zone lookup fails with
+an error, the welcome form breaks as it loads and cannot be sent, also for someone who has a
+saved zone and only came to accept new terms.* Taken: the hidden field catches the error and
+sends nothing, as the phone app's helper already does. Rerun after: lint, typecheck and the
+unit tests of the website.
+
+**Review in CodeRabbit's place: taken 2, not taken 0** (CodeRabbit declined pull request 208;
+a fresh Fable review stood in, read the code only, and found nothing wrong). *1. The app still
+refused the server's answer for this step unless it carried the saved time zone and the list
+of zones, which the screen no longer reads. If the server ever stops sending them, the step
+would say "cannot reach Connect".* Taken: the app no longer asks for the two. *2. A comment
+and a test title said "every part the screen reads", which was no longer true.* Taken: true
+again with point 1. Rerun after: the apps' typecheck, lint and tests.
+
+## A calmer, more familiar look (2 December 2026)
+
+**What the founder asked.** "the user interface, I think it can be better in terms of how it
+looks. People are more used to Instagram so maybe we make the text, color, font more like
+Instagram". For the website and the phone apps.
+
+**What Fable and Astra advised.** Borrow Instagram's habits, not its look: the device's own
+font, calmer text sizes, one button that stands out, and the person first on her page. Never
+its brand: no logo, no rainbow, no Instagram blue, no Instagram font. The founder accepted
+this and said "Yes, keep cream": the cream page, the white cards, the near-black words,
+Connect's name and its orange all stay.
+
+**What was built.**
+
+1. *The font.* The website no longer loads a font of its own (Plus Jakarta Sans). Every page
+   is in the device's own font, the one people read all day in their other apps; the list is
+   in `src/app/globals.css`. The phone apps already did this.
+2. *Calmer text.* A page's title, and a host's name on her page, were 30 points and extra
+   bold. They are 26 and plain bold, on the website (`warm-ui.css`) and in the apps (`type`
+   in `mobile/src/ui/theme.ts`, and the screens that draw their own title). On the website's
+   host page and the page where a call is asked for or booked, ordinary sentences are 16
+   (they were 14) and captions stay 14, as the apps already had it.
+3. *One button stands out.* "Follow" and "Sign in to follow" are a quiet outline with nothing
+   inside, as wide as their words, and never turn orange: on the website wherever the Follow
+   button stands (a host's page, and the page after a call), and on the apps' host screen,
+   where it was a filled button as wide as the screen. "See open times" is the one filled
+   orange button at the top of a host's page.
+4. *The host first.* Her photo on her page is 80 across (it was 64), on the website and in
+   the apps. On a phone the website's host page starts 16 higher and the price box sits 8
+   closer under her photo; from 640 pixels wide the page is as it was. In the apps the price
+   card has less room around its lines and the cancelling rule sits right under the price.
+
+**Left as it was, on purpose.** The front page's big sentence "Go from following to talking."
+and the name "Connect" in the top bar stay extra bold. The countdown card keeps its big
+numbers. Other pages of the website keep their 14-point sentences: only the two pages a
+visitor walks through were changed. Links on the website stay near-black and underlined;
+in the apps they are orange, as before. Outlined buttons other than "Follow" still turn
+light orange under a mouse pointer. Dark mode in the apps uses the same colours as before.
+In the apps, "Follow" on the screen after a call stays the ordinary plain button: it stands
+inside a white card beside another plain button, and is not next to the page's main button.
+
+**Checked automatically.** Lint, typecheck and the unit tests of the website and of the apps.
+No check script compares a line that was changed, and none was run in the building step.
+`scripts/phone-size-check.ts` measures exactly these two pages at a phone's width (the price
+box inside the first 667 pixels, links 44 tall, the top bar on one line); it is for the
+coordinator to run before merging. The three folders the phone's bundler reads were not
+touched.
+
+**What automatic checks cannot see.** How any of this looks, which nothing here has looked
+at: the device's font on an iPhone, an Android phone, a Mac and a Windows computer (each has
+its own, and "Connect" in extra bold may come out a little different on each); whether a
+title of 26 and sentences of 16 feel right; whether the outlined "Follow" is still easy to
+find and to press; whether the bigger photo, the price and "See open times" are together on
+the first screen of a small phone, on the website and in both apps, in light and in dark;
+and whether a long host name still breaks well beside the bigger photo.
+
+**Astra round 1: taken 3, not taken 1.** *1. On the website, "Sign in to follow" could be
+less than 44 tall: a link is not a box by itself, so the least height did not hold for it.*
+Taken: the link is now a box, and at least 44 tall. *2. The outline of the website's "Follow"
+was too faint: about 2.5 to 1 against the page, and with nothing inside the button the line
+is all that shows it is a button.* Taken: the line is now the apps' own darker grey
+(#8f8883), a little over 3 to 1 against the cream page, a white card and the grey it turns
+under a pointer. *3. In the apps, a host's name that is a link to her account became less
+tall to press, because the title's line went from 36 to 32.* Taken: the link is now at least
+44 tall, like the links to her other accounts. *4. Someone the host keeps a time for still
+sees filled orange "Book" buttons above "See open times"; make them outlined while the
+calendar button is there.* Not taken: for that one person, booking the time she keeps for
+them is the main thing to do on the page, which is what the orange is for; the founder's
+wish was about "Follow". It would also add a rule of its own for a rare case. Rerun after
+points 2 and 3: lint, typecheck and the unit tests of the website and of the apps. Rerun
+after point 1, which was handed over later: the website's lint and typecheck (no unit test
+reads that button).
+
+**Review in CodeRabbit's place: taken 4, not taken 1** (CodeRabbit did not answer pull
+request 211; a fresh Fable review stood in, read the code only, and found nothing that blocks
+the merge). *1. In the apps, "Follow" on the screen after a call is still the plain button,
+while the website's page after a call got the quiet outline.* Not taken as a change, written
+down instead under "Left as it was": there the button is inside a white card, so it already
+looks like an outline, and it stands beside another plain button that would then look
+different from it; the founder's wish was the host's page. *2. The record said no check
+script compares a changed line, which is true, but `scripts/phone-size-check.ts` measures
+these two pages and nobody had run it.* Taken: the record now says so, and that the
+coordinator runs it before merging. *3. On the booking page the box to tick sat about 2
+pixels too high beside the bigger words.* Taken: it is a little lower. *4. A leftover
+wrapper in the front page's class name from removing the font.* Taken. *5. A comment in the
+apps' theme called 16 "the website's own", though most website pages keep 14.* Taken: the
+words are gone. Rerun after: lint and typecheck of the website; typecheck, lint and tests of
+the apps.
+
+## The calendar's hours in a window (plan 75, part 8, 2 December 2026)
+
+A follow-up the founder asked for after looking at the home page's calendar on the website:
+it was so long that they had to scroll the page, and they asked what the red line was. Every
+hour is 60 pixels tall and the calendar grows to hold every call of the week, so one call at
+night made it up to 24 hours tall, about two laptop screens. The founder decided: "Yes build
+it. we can remove the red line for now." (The word "Check" on the blocks is only the test
+customers' first name; nothing changed there.)
+
+- **The hours stand in a window** on the website: 480 pixels tall, which is eight hours. It
+  scrolls inside itself; the day names and the thin row of notes stay above it.
+- **Where it opens.** While today is in view, one hour before now. In other weeks at the first
+  call, or at the earliest thing drawn when there is no call.
+- **A pressed call** that is partly or wholly outside the window is brought into it; then its
+  row under the calendar is brought into view, as in part 4.
+- **The red line for "now" is gone**, on the website and in the apps (plan 43, decision 11,
+  is no longer drawn). No "Now" label replaces it.
+- **A block's words are at the top of the block** on the website, not in its middle.
+- **A call that began the day before says when it began** ("11:30 Ben"), not "… Ben". Website
+  and apps.
+
+The List view, the empty week (plan 76 will change it) and everything else are as they were.
+The apps do not have the window: that waits for a try on a real phone.
+
+**What was decided.** The six points are the founder's. Four smaller ones are the builder's.
+(1) "The first call" of a week is the earliest by the clock, so the calls later in the day
+are in sight under it. (2) The window opens once for the days in view: the page's own reading
+of the server never moves what she scrolled to, and neither does "Today" pressed in this
+week; another week, or coming back from the List view, opens it anew. (3) 4 pixels of room
+inside the window's edges, so the frame around a pressed block is not cut. (4) The website
+has the window at phone width too.
+
+**Where.** `src/components/calls-calendar.tsx` (the window, `HoursWindow`; where it opens;
+`intoWindow` for a pressed block; no line; the words; the start time);
+`mobile/src/home/calendar.tsx` (no line, the start time); `mobile/src/lib/home-rules.ts`
+(`calendarView` no longer returns `nowMinute`, which only the line used) with its test taken
+out of `home-rules.test.ts`; `plans/75-easier-to-use.md` (a "Part 8" section).
+`src/lib/home/calendar.ts` did not change, and nothing else in `src/lib`: nothing the server
+sends the apps changed. No database change, and nothing for the lawyer.
+
+**Different from the plan.** Nothing was left out. The day names and the hours are two boxes
+that keep the same room for a scroll bar (`scrollbar-gutter`), so each name stands over its
+day. A Safari older than 18.2 that always shows scroll bars does not know that rule: there
+the names can stand a few pixels beside their days.
+
+**How it was checked.** `scripts/home-browser-check.ts`, extended (a new section 8, eleven
+checks): the window is 480 pixels tall with taller hours inside; in this week it opens an
+hour before now; it scrolls from the first hour drawn to the last while the day names stay
+where they are, outside it, each exactly over its day (0 pixels off); nothing red is drawn in
+today's week; in a week with calls at 1:00 PM and 10:00 PM the hours are 9 AM to 11 PM and
+the window opens with the 1:00 PM call at its upper edge; that call's words begin at the top
+of its block; the 10:00 PM call is outside the window and, pressed, is brought into it, with
+its row in sight; her own request's words are at the top too; a call from 11:30 PM to
+12:30 AM says "11:30 Ben" in the part after midnight, at 390 pixels and in the week view.
+
+All of it ran on the private database `influencer_app_p75`, with the website on port 3330.
+Passed: `home-browser-check` (45 checks), `home-check`, lint, the type check and the unit
+tests of the website (1746) and of the apps (367), the apps' type check, and
+`npx expo export` for both phones. Not run: `app-home-check` (nothing the server sends
+changed) and `dated-notes-check` (its notes row is pressed in section 7 of
+`home-browser-check`).
+
+**Astra round 1: taken 4, not taken 1.** *1. With a call from 11:30 PM past midnight and a
+call at 1 PM the next day, the window opened at 12:00 AM: the part after midnight counted as
+the first call.* Taken: a call's start is what counts; the part after midnight counts only
+when no call starts in the days in view. *2. When the page's own refresh brings something
+earlier than the first hour drawn, hours are added on top and the window showed another
+hour.* Taken: the window moves by as much, so the hour she is looking at stays. *3. A finished
+call with earnings shows the amount and the name, no start time, also when it crosses
+midnight.* Not taken: such a block never showed a time or "…" on any day (plan 43), and a
+time only on calls across midnight is a new rule nobody asked for. *4. Late on a Saturday the
+check's own calls are all in a later week, this week is empty, and the check stopped.* Taken:
+the check writes a note for today first, so this week always has its hours. *5. The check of
+her own request's words used a request "150 minutes from now", whose block is cut short just
+before midnight.* Taken: it uses a request at 3:00 PM on a fixed day. Two checks were added
+(the 1 PM call after a call across midnight; 9 AM stays at the window's edge when a 7 AM call
+comes in). Rerun after: `home-browser-check` twice (47 checks, all passed), lint, the type
+check and the website's unit tests. The apps were not touched in this round.
+
+**CodeRabbit: taken 1, not taken 0** (pull request 210; one line comment, nothing else in the
+review's body). *When a refresh takes the earliest thing away, hours come off the top; the
+browser has by then pulled the window back to what still fits, and the window, counting on
+from that number, could jump to the top.* Taken: the window remembers how far she had
+scrolled and counts from that. `home-browser-check` has it (she is at the last hour drawn,
+the 7 AM call goes, the last hour is still in sight); without the fix that check fails. Rerun
+after: `home-browser-check` (48 checks, all passed), lint, the type check and the website's
+unit tests.
+
+**What cannot be tested automatically.** Whether eight hours is the right height and whether
+scrolling inside the calendar feels right, which needs the founder's eyes in a browser; and
+in the apps, on the two phones, that the red line is gone and that a call across midnight
+says when it began.
+
 ## An empty week still looks like a calendar (plan 76, 2 December 2026)
 
 Cory, a customer with nothing booked this week, saw only the dates, the arrows, "Calendar |
@@ -11065,19 +11302,25 @@ the hours) and takes one new input, `shareAddress`, which `src/app/page.tsx` han
 same hosts as the button at the top. `mobile/src/home/calendar.tsx` does the same with
 `shareUrl`, which the home screen hands it from what the server already sends; today's column
 has the theme's `notice` colour, which has a dark form. The app's rule (`calendarView`) and
-its tests did not change: the screen picks the short grid when the rule says "empty", and
-leaves the "now" line out.
+its tests did not change: the screen picks the short grid when the rule says "empty".
+
+**Put together with plan 75, part 8,** which was merged first: weeks that hold something have
+their hours in the window that scrolls, exactly as part 8 built it. The short grid is all in
+sight, so it stands in a plain box of its own with no window and nothing to scroll, under the
+same day names. The red "now" line is gone everywhere with part 8, so choice B no longer
+needs anything of its own. In `scripts/home-browser-check.ts` part 8's checks are section 8
+and this plan's are section 9.
 
 **How it was checked.** `src/lib/home/calendar.test.ts`: the short grid's numbers and the
 box's words. `mobile/src/lib/home-rules.test.ts` passes unchanged. Typecheck and lint of the
 website and of the apps, and all unit tests of both, pass. `scripts/home-browser-check.ts`,
-section 8, was rewritten for a hidden Chrome: for someone whose calls are all over, this week
-is one grid with seven day names and the hours 9 to 17 in 320 pixels, today's column shaded
-and no other, no key, no block and no "now" line, the box says "Nothing booked this week" and
+section 9, was rewritten for a hidden Chrome: for someone whose calls are all over, this week
+is one grid with seven day names and the hours 9 to 17 in 320 pixels, all in sight (no window
+that scrolls), today's column shaded and no other, no key and no block, the box says "Nothing booked this week" and
 its "Find a host" leads to `/search`, and "No calls in these days." is nowhere; the next week
 is the same with no shaded column and other days in the heading; the List view still says the
 one line, with no grid and no box; "The week before" leads to his call, with the full grid
-(the hours 9 to 18 or more) and no box; phone-sized there are three days and the same words,
+(the hours 9 to 18 or more, in their window) and no box; phone-sized there are three days and the same words,
 and neither the grid nor the box is wider than the screen; and the script's host, in a week
 far ahead that holds nothing, has "Share your link" in the box and no "Find a host", and a
 press copies her page's full address. The scripts that should pass unchanged are run once to

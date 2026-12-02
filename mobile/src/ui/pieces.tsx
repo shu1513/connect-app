@@ -108,10 +108,10 @@ export function Words({ children, soft = false }: { children: ReactNode; soft?: 
   return <Text style={[styles.words, { color: soft ? colors.soft : colors.text }]}>{children}</Text>;
 }
 
-export function Card({ children, onLayout }: { children: ReactNode; /** For a screen that needs to know where on the page the card begins. */ onLayout?: ViewProps["onLayout"] }) {
+export function Card({ children, onLayout, tight = false }: { children: ReactNode; /** For a screen that needs to know where on the page the card begins. */ onLayout?: ViewProps["onLayout"]; /** Less room around and between its lines, for a card that must sit close under what is above it. */ tight?: boolean }) {
   const colors = useColors();
   return (
-    <View onLayout={onLayout} style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.line }]}>
+    <View onLayout={onLayout} style={[styles.card, tight ? styles.cardTight : null, { backgroundColor: colors.surface, borderColor: colors.line }]}>
       {children}
     </View>
   );
@@ -251,11 +251,12 @@ export function Problem({ words, more, also, onRetry, onBack }: { words: string;
 const styles = StyleSheet.create({
   fill: { flex: 1 },
   page: { padding: shape.gap, gap: shape.gap, paddingBottom: 48 },
-  title: { fontSize: type.title, fontWeight: "800", letterSpacing: -0.6, lineHeight: 36 },
+  title: { fontSize: type.title, fontWeight: "700", letterSpacing: -0.3, lineHeight: 32 },
   heading: { fontSize: type.heading, fontWeight: "700", lineHeight: 28 },
   words: { fontSize: type.body, lineHeight: 26 },
   centred: { textAlign: "center" },
   card: { borderWidth: 1, borderRadius: shape.card, padding: shape.pad, gap: 12 },
+  cardTight: { padding: shape.gap, gap: 8 },
   button: { minHeight: shape.touch, minWidth: shape.touch, borderWidth: 1, borderRadius: shape.pill, paddingVertical: 12, paddingHorizontal: 24, alignItems: "center", justifyContent: "center" },
   buttonLabel: { fontSize: type.body, fontWeight: "700" },
   field: { gap: 6 },

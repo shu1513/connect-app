@@ -411,7 +411,7 @@ function When({ summary }: { summary: Ready }) {
 }
 
 const styles = StyleSheet.create({
-  title: { fontSize: type.title, fontWeight: "800", lineHeight: 36, letterSpacing: -0.6 },
+  title: { fontSize: type.title, fontWeight: "700", lineHeight: 32, letterSpacing: -0.3 },
   label: { fontSize: type.small, lineHeight: 20 },
   bold: { fontWeight: "700" },
   fold: { minHeight: 44, justifyContent: "center" },
