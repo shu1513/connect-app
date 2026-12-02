@@ -23,6 +23,9 @@ export const isHeading = (value: unknown): boolean => isThing(value) && isText(v
 /** Whether an answer really is a search result, with the parts the screen reads. */
 export function isSearch(data: unknown): data is AppSearch {
   if (!isThing(data) || !isText(data.typed) || typeof data.searched !== "boolean" || !isTextOrNull(data.hint) || !isTextOrNull(data.more)) return false;
+  // "Hosts to explore" (plans/75-easier-to-use.md, part 7): a server from before it sends none, and its answer is still taken.
+  const explore = data.explore;
+  if (explore !== undefined && explore !== null && !(isThing(explore) && isText(explore.title) && isText(explore.available) && isListOf(explore.hosts, (host) => isText(host.handle) && isText(host.name) && isHeading(host.heading) && isText(host.price) && isRating(host.rating) && isTextOrNull(host.photoId) && typeof host.availableNow === "boolean"))) return false;
   return isListOf(
     data.hosts,
     (host) => isText(host.handle) && isText(host.name) && isHeading(host.heading) && isText(host.about) && isText(host.price) && Array.isArray(host.languages) && host.languages.every(isText) && isListOf(host.socials, (social) => isText(social.label) && isText(social.name)) && isRating(host.rating) && isTextOrNull(host.photoId),

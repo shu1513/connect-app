@@ -6,6 +6,10 @@
  * waiting for approval; that nothing of a project is in any answer; and following, with the
  * choices about emails, which must leave the choice about diary emails exactly as it was.
  *
+ * And "Hosts to explore" (plans/75-easier-to-use.md, part 7): the short list is there while nothing
+ * is typed, a typed search answers exactly what it did before, and the list leaves out a blocked
+ * pair and the person's own page. (Who fits at all is checked by scripts/look-around-check.ts.)
+ *
  * It empties the table of attempt limits as it goes, so it only runs against a database made for
  * checking (its name must end in "_check"). It removes what it made.
  *
@@ -185,6 +189,10 @@ async function main() {
     const at = new Date();
     await db.update(schema.hostCalendars).set({ availableUntil: new Date(at.getTime() + 60 * MINUTE), availableSeenAt: at }).where(eq(schema.hostCalendars.userId, hostId));
   }
+  /** She is still there: her screen says so again, this very moment. */
+  const stillOnline = (hostId: string) => db.update(schema.hostCalendars).set({ availableSeenAt: new Date() }).where(eq(schema.hostCalendars.userId, hostId));
+  /** "Hosts to explore": the cards in the answer to a search with nothing typed. */
+  const explore = async (jar?: Jar) => (await search("", jar)).body?.explore?.hosts ?? [];
   const photoOf = async (userId: string) =>
     (await db.insert(schema.hostPhotos).values({ userId, network: "upload", width: 8, height: 8, byteLength: 5, sha256: randomUUID(), bytes: Buffer.from("photo"), takenAt: now, checkedBy: "apphomecheck", rulesVersion: "apphomecheck" }).returning({ id: schema.hostPhotos.id }))[0].id;
 
@@ -207,11 +215,23 @@ async function main() {
     {
       const one = await search("m");
       check("one letter is too little, and says so", one.body?.searched === false && one.body.hosts.length === 0 && one.body.hint === "Type at least 2 letters or numbers.", one.body?.hint ?? "");
+      // "Hosts to explore" (plans/75, part 7). The database may hold other hosts, so only Maya is looked for by name:
+      // she is available now, and whoever is available stands at the front.
+      await stillOnline(maya.id);
+      const nothing = await search("");
+      const cards = nothing.body?.explore?.hosts ?? [];
+      const mayaCard = cards.find((card) => card.handle === maya.handle);
+      check('with nothing typed the answer carries "Hosts to explore": up to six cards, no found hosts and no hint', nothing.reply.status === 200 && nothing.body?.searched === false && nothing.body.hosts.length === 0 && nothing.body.hint === null && nothing.body.explore?.title === "Hosts to explore" && nothing.body.explore.available === "Available now" && cards.length >= 1 && cards.length <= 6, `${nothing.reply.status}, ${cards.length} cards`);
+      check("a card is the short form: no about text, no languages, no social accounts, and no account id", cards.every((card) => Object.keys(card).sort().join(",") === "availableNow,handle,heading,name,photoId,price,rating") && !nothing.reply.text.includes(maya.id) && !nothing.reply.text.includes("I make things by hand."), Object.keys(cards[0] ?? {}).sort().join(","));
+      check("Maya, who is available now, is in it and marked so, with her heading, photo and price", mayaCard?.availableNow === true && mayaCard.heading.main === `Instagram @maya${RUN}` && mayaCard.heading.below === maya.displayName && mayaCard.photoId === mayaPhoto && mayaCard.price === "Free calls" && mayaCard.name === maya.displayName, JSON.stringify(mayaCard));
+      check("everyone available now stands before everyone who is not", cards.every((card, at) => at === 0 || !card.availableNow || cards[at - 1].availableNow), cards.map((card) => card.availableNow).join(","));
+      check("one letter typed carries no such part at all", one.body !== null && !("explore" in one.body));
       const none = await search(`nobody${RUN}xyz`);
       check("a search that finds nobody says so", none.body?.searched === true && none.body.hosts.length === 0 && none.body.hint === "Nobody found. Check the spelling, or try their handle or social media name.");
       const byName = await search(`Maya Makes ${RUN}`);
       const found = byName.body?.hosts.find((h) => h.handle === maya.handle);
       check("someone not signed in finds a host by her name", byName.reply.status === 200 && found !== undefined, `${byName.reply.status}`);
+      check("a typed search answers exactly the parts it did before, with no hosts to explore", Object.keys(byName.body ?? {}).sort().join(",") === "hint,hosts,more,searched,typed", Object.keys(byName.body ?? {}).sort().join(","));
       check("she is found by her confirmed social media name, and never by one she only claimed", (await search(`maya${RUN}`)).body?.hosts.some((h) => h.handle === maya.handle) === true && (await search(`unproven${RUN}`)).body?.hosts.length === 0);
       check("a result shows the confirmed account and not the other", found?.socials.length === 1 && found.socials[0].name === `maya${RUN}` && !byName.reply.text.includes(`unproven${RUN}`), JSON.stringify(found?.socials));
       check("a result is what a search result shows, and no account id", found !== undefined && Object.keys(found).sort().join(",") === "about,handle,heading,languages,name,photoId,price,rating,socials" && found.photoId === mayaPhoto && found.price === "Free calls" && found.about === "I make things by hand.");
@@ -247,9 +267,20 @@ async function main() {
       await db.insert(schema.blocks).values({ blockerId: maya.id, blockedId: cust.id });
       check("a host who blocked someone is not found by them", (await search(maya.handle, cust.jar)).body?.hosts.some((h) => h.handle === maya.handle) === false);
       check("and is still found by everyone else", (await search(maya.handle)).body?.hosts.some((h) => h.handle === maya.handle) === true);
+      await stillOnline(maya.id);
+      check('nor is she among the "Hosts to explore" for them, while a visitor has her there', !(await explore(cust.jar)).some((card) => card.handle === maya.handle) && (await explore()).some((card) => card.handle === maya.handle));
+      // Someone signed in who has new terms to accept counts as a guest for a typed search, as always. Not for the list:
+      // nobody asked for these hosts by name, so the block still holds there.
+      await db.update(schema.user).set({ termsVersion: "an-older-version" }).where(eq(schema.user.id, cust.id));
+      await stillOnline(maya.id);
+      const asGuest = (await search(maya.handle, cust.jar)).body?.hosts.some((h) => h.handle === maya.handle) === true;
+      check('with new terms still to accept, a typed search treats them as a guest, and "Hosts to explore" still leaves her out', asGuest && !(await explore(cust.jar)).some((card) => card.handle === maya.handle) && (await explore()).some((card) => card.handle === maya.handle), asGuest ? "" : "the typed search did not treat them as a guest");
+      await db.update(schema.user).set({ termsVersion: TERMS_VERSION }).where(eq(schema.user.id, cust.id));
       await db.delete(schema.blocks).where(eq(schema.blocks.blockerId, maya.id));
       await db.insert(schema.blocks).values({ blockerId: cust.id, blockedId: maya.id });
       check("nor is a host found by someone who blocked her", (await search(maya.handle, cust.jar)).body?.hosts.some((h) => h.handle === maya.handle) === false);
+      await stillOnline(maya.id);
+      check('nor is she among their "Hosts to explore"', !(await explore(cust.jar)).some((card) => card.handle === maya.handle) && (await explore()).some((card) => card.handle === maya.handle));
       await db.delete(schema.blocks).where(eq(schema.blocks.blockerId, cust.id));
     }
 
@@ -277,6 +308,9 @@ async function main() {
       await setSwitches({ appAvailableNow: false });
       const off = (await page(maya.handle)).body;
       check("with 'available now' switched off for the apps, nobody is shown as available, and she can still be asked for a time", off !== null && off.now === null && off.ask.closed === null && off.ask.title === "Ask for a call");
+      await stillOnline(maya.id);
+      const offCards = await explore();
+      check('and no card of "Hosts to explore" says "available now", though the list is still there', offCards.length >= 1 && offCards.every((card) => !card.availableNow), offCards.map((card) => card.availableNow).join(","));
       // (Back to "everything shown", where these checks start: memberships in the apps are born off.)
       await setSwitches({ appAvailableNow: true });
       const fifteen = (await page(maya.handle, undefined, "?length=15")).body;
@@ -292,6 +326,11 @@ async function main() {
       check("her own page says it is hers, and has no Follow button", own?.own === true && own.follow === null);
       check("anyone signed in can report a page that is not their own; a visitor and the host herself cannot", stranger?.report === "Report this page" && p?.report === null && own?.report === null);
       check("a host with no calendar is 'not taking calls at the moment'", own?.ask.closed === `${hostC.displayName} is not taking calls at the moment.` && own.ask.starts.length === 0 && own.ask.lengths.length === 0 && own.now === null);
+      // "Hosts to explore" never shows a person their own page. She goes online, so a visitor has her at the front.
+      await goOnline(hostC.id);
+      check('a host who is available now is among the "Hosts to explore" for a visitor, and never for herself', (await explore()).some((card) => card.handle === hostC.handle) && !(await explore(hostC.jar)).some((card) => card.handle === hostC.handle));
+      await db.delete(schema.weeklyHours).where(eq(schema.weeklyHours.hostId, hostC.id));
+      await db.delete(schema.hostCalendars).where(eq(schema.hostCalendars.userId, hostC.id));
     }
 
     // ----------------------------------------------------------------------

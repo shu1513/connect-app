@@ -10913,3 +10913,114 @@ export`.
 **What cannot be tested automatically.** In the apps, on the iPhone simulator and the Android
 test phone: that "Full details" opens and closes, and that the button is reached with less
 scrolling.
+
+## A few hosts to look at (plan 75, part 7, 2 December 2026)
+
+Someone who was not signed in saw a search box and nothing else: to look around, they had to
+know a name already (points 3.7 and 5.7 of the walk). The founder decided on 1 December 2026
+that such a visitor may see some hosts. Now up to six hosts stand under the search box, under
+the heading "Hosts to explore": on the website's front page, and on the apps' Search screen
+while nothing is typed. The search bar itself is unchanged.
+
+**The rules.** Which hosts and how many are the builder's choices (Y and Z). A host can be in
+the list only if the search can find her: her page is approved and not hidden, her account is
+neither paused nor closed, and there is no block in either direction with the person looking.
+That rule is now one piece of code that the search and the list both use, so the two can never
+differ. On top of it she has weekly hours that are open to everyone (hours for members only do
+not count), and if she charges she has getting paid set up. A signed-in person in the app is
+never shown their own page. Hosts who are available right now come first; the other places
+are filled by a draw that is the same all day and made anew the next day (the day of the
+world clock). Ratings, followers and price play no part, and nothing about the visitor is
+used. Nothing is stored: the list is worked out each time, so a host who is paused at noon is
+gone at noon. When no host fits there is no heading and no empty box.
+
+**What was built.** `src/lib/profiles/search.ts`: the rule for who can be found is taken out
+into `canBeFound`; `hostsWhoFit` reads every host who fits, in one question; `hostsToExplore`
+orders them and reads the cards of the six. "Available now" is asked the cheap way the
+Following page uses: one read of who has it switched on at this moment, and the full rule of
+the host's own page (`instantOffer`) only for those few, five at a time and only until six are
+found. The draw and the order are plain logic in `src/lib/profiles/search-rules.ts`
+(`dailyDraw`, `exploreOrder`; the number six is `SEARCH.explore`). The search's card moved
+into `src/components/host-card.tsx`, with one switch, "short", which leaves out the languages,
+the line of social accounts and the about text; the search page draws the full card exactly
+as before, and `src/app/page.tsx` draws the short ones, two across on a computer and one under
+the other on a phone. For the apps, the answer to a search with nothing typed carries a new
+part, `explore` (`src/lib/app-door/host-page.ts`, `types.ts`, `src/app/api/app/search/route.ts`),
+whose "Available now" follows the apps' own switch. `mobile/src/hosts/search.tsx` asks for it
+each time the Search screen comes in front, shows the cards while the box is empty, takes them
+away at the first letter and brings them back when the box is emptied. No change to the
+database.
+
+**Small things worth knowing.** An answer to a typed search, one letter included, has no
+`explore` part at all: it is exactly what it was. An app that is already installed never asks
+without typed text, so it stays as it is. The words "Available now" on an app's card are sent
+by the server, like the heading. If the app cannot read the list, it shows none, so an old
+"Available now" is never left standing. The question for the lawyer (must the terms
+describe this order?) was already in `docs/for-the-lawyer.md`, section 7; it now says "built".
+
+**How it was checked.** A unit test for the draw (`search-rules.test.ts`): the same day gives
+the same order whatever order the hosts came in, available hosts stand first, never more than
+six. The apps' check of the answer takes the new part, missing, empty or full, and refuses a
+broken one (`mobile/src/lib/host-rules.test.ts`). New: `scripts/look-around-check.ts`. A host
+whose page is hidden, waiting, declined or suspended, whose account is paused or closed, who
+has no weekly hours or only hours for members, or who charges without getting paid set up, is
+never in the list; a paused host is gone from the list and from the front page at once and is
+back when the pause is lifted; a host who stands behind the first six of the day's draw moves to
+the front when she switches "Available now" on; with the apps' switch off nobody is marked; never more than six; the
+front page draws exactly the hosts the reader gives, as short cards under the search box; a
+signed-in host is not shown her own page, the host she blocked or the host who blocked her.
+`scripts/phone-size-check.ts`, extended, in a hidden Chrome: the search box is still the first
+thing on the front page and on the first screen, the cards stand under it and its hint, one
+under the other on a phone and two across on a computer, and a press on a card leads to that
+host's page. `scripts/app-hosts-check.ts`, extended: the list is there while nothing is typed,
+as short cards with no account id; one letter still answers "too little"; a typed search
+answers exactly the parts it did before; a blocked pair and one's own page are left out; with
+the apps' switch off no card says "available now". `scripts/home-check.ts` still passes: it
+reads the search page's cards. Lint, typecheck, all unit tests of the website and the apps,
+and `npx expo export` pass.
+
+**Astra round 1: taken 6, not taken 1.** *1. In the app, someone signed in who still has new
+terms to accept was treated as a guest, so the list could show them a host with a block in
+either direction, or their own page.* Taken: the list goes by whoever the gate knows, "18 and
+terms" done or not. A typed search keeps its old rule. `app-hosts-check.ts` now tries exactly
+this. *2. The app could show an old list again (after the box was emptied, after coming back
+from the background, or for a moment after coming back to the screen), with a host who had
+been hidden, paused or blocked since.* Taken: the list is dropped at the first letter, when
+another screen comes in front and when the app goes to the background, and read anew each
+time the empty Search screen is in front. No timer. *3. Every visit reads every host who fits
+and sorts them, to show six.* Not taken: it is one small read of ids, and Connect will have
+few hosts for a long time; doing the draw inside the database would rewrite the part that was
+just tested and drop the unit test the plan asks for. Worth doing once there are thousands of
+hosts. *4. The front page said "Available now" while the founder has stopped new requests.*
+Taken: nobody is put forward as available then, as in the apps. `look-around-check.ts` tries
+it and puts the switch back. *5. A long account name ran out of its card on the front page.*
+Taken: it breaks onto a second line. `phone-size-check.ts` has a host with a 30-letter name,
+and fails without the fix. *6. A screen reader read only the name of a short card in the
+app.* Taken: it reads the rating and the price too. *7. The check of the apps' switch
+compared with a list read earlier.* Taken: it compares with the day's draw, worked out at that
+moment. `scripts/phone-size-check.ts` was merged by hand with part 6's: the booking page is
+its section 13, "Hosts to explore" its section 15. Rerun after: lint, typecheck and all unit
+tests of the website, the apps' typecheck, lint, tests and `npx expo export`,
+`scripts/look-around-check.ts`, `scripts/phone-size-check.ts` and `scripts/app-hosts-check.ts`.
+
+**Review in CodeRabbit's place: taken 2, not taken 1** (CodeRabbit was rate-limited on pull
+request 206; a fresh Fable review stood in, read the code only, and found that no hidden,
+paused, unapproved, closed or blocked host can appear). *1. In `app-door/types.ts` the
+comment of `AppSearch` had ended up above the new `AppExploreHost`.* Taken: it stands over
+`AppSearch` again. *2. A comment in `look-around-check.ts` said the list ends at the line
+"Every host's ID is checked…", while the code cuts at the end of the section.* Taken: the
+comment says what the code does. *3. Optional: if reading the list fails, a visitor gets the
+error page and not the search box.* Not taken, as the review itself advised: the search needs
+the same database, and hiding the error would hide a real fault. Only comments changed. Rerun
+after: lint and typecheck of the website, and the apps' typecheck.
+
+**One check that could not be run.** "With no host that fits, the front page has no heading
+and no empty box" needs a database in which no host fits. The private test database already
+held 58 such hosts, and a check script only touches hosts it made. `look-around-check.ts` runs
+that check when the database allows it and says "not checked here" otherwise. The page's code
+draws the section only when the list is not empty.
+
+**What cannot be tested automatically.** Whether six hosts make the front page look alive or
+thin, which needs the founder's eyes; and the cards on the apps' Search screen, on the iPhone
+simulator and the Android test phone: there while the box is empty, gone at the first letter,
+back when it is emptied.
