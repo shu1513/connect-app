@@ -19,11 +19,13 @@ import { CALL_WORDS } from "@/lib/call-page/words";
 import { CONVERSATION_WORDS } from "@/lib/conversations/words";
 import { currentSplit } from "@/lib/payments/actions";
 import { NOTE_MAX } from "@/lib/people/contacts";
+import { comingDatedNotes } from "@/lib/people/dated-notes";
 import { isBlockedEitherWay } from "@/lib/safety/block-check";
 import { BLOCK_WORDS } from "@/lib/safety/block-words";
 import { REPORT_WORDS } from "@/lib/safety/report-words";
 import { conversationsOn } from "@/lib/safety/switches";
 import { detailsRemoved } from "./calls";
+import { datedNotesPart } from "./dated-notes";
 import { named } from "./people";
 import type { AppReceipt, AppResults, AppSwitches } from "./types";
 
@@ -93,6 +95,8 @@ export async function resultsFor(person: { id: string }, callId: string, now: Da
                     ? { state: "never", words: RESULTS_WORDS.rateNever }
                     : null,
     note: results.note?.allowed ? { title: WAITING_WORDS.noteTitle(otherName), hint: WAITING_WORDS.noteHint, text: results.note.text, max: NOTE_MAX, save: WAITING_WORDS.noteSave, notSaved: WAITING_WORDS.noteNotSaved } : null,
+    // Her notes with a date about this customer, where the website's page has its small form: under the notepad, and only with it (plans/69, part 6).
+    datedNotes: results.note?.allowed ? datedNotesPart(otherName, (await comingDatedNotes(person.id, [call.customerId], now)).get(call.customerId) ?? []) : null,
     follow:
       follow && hostProfile
         ? {

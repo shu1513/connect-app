@@ -3,7 +3,7 @@ import { useCallback, useRef, useState, type ReactNode } from "react";
 import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
 import type { AppBlocked, AppFollowDone, AppRated, AppReceipt, AppRefund, AppResults } from "../../../src/lib/app-door/types";
 import { ask } from "@/lib/api";
-import { UNREACHABLE, type Answer } from "@/lib/api-rules";
+import { UNREACHABLE, whereNext, type Answer } from "@/lib/api-rules";
 import { sameId } from "@/lib/book-rules";
 import { useWatch } from "@/lib/here";
 import { useOpening } from "@/lib/opening";
@@ -11,6 +11,7 @@ import { isRefund } from "@/lib/refund-rules";
 import { isResults, isRated } from "@/lib/results-rules";
 import { isBlocked } from "@/lib/room-rules";
 import { WriteTo } from "@/messages/write-to";
+import { DatedNotes } from "@/requests/dated-notes";
 import { NoteBox } from "@/requests/note-box";
 import { RefundBox } from "@/results/refund-box";
 import { BackLink, Button, Card, Heading, Loading, Notice, Page, Problem, TextLink, Words } from "@/ui/pieces";
@@ -105,6 +106,22 @@ function Results({ id }: { id: string }) {
     setPulling(true);
     await load();
     setPulling(false);
+  }
+
+  /**
+   * After a step of the notepad or of the notes with a date. A refusal that says "this person may not be here" (the
+   * sign-in ran out, "18 and terms" is to do again, this copy is too old) takes the page, with her private notes, off
+   * the screen at once, as on "People you have talked to": it must not wait for a reading that may not get through.
+   * Anything else reads the page again.
+   */
+  function afterNote(answer: Answer<unknown>) {
+    if (answer.ok || whereNext(answer.code) === "stay") return void load();
+    // An answer still on its way no longer counts.
+    newest.current++;
+    setPage(null);
+    setRefund(null);
+    setProblem(answer.message);
+    void askOpening();
   }
 
   /**
@@ -211,7 +228,9 @@ function Results({ id }: { id: string }) {
         </Card>
       ) : null}
 
-      {page.note ? <NoteBox path={path} note={page.note} reading={reads} onSettled={() => void load()} /> : null}
+      {page.note ? <NoteBox path={path} note={page.note} reading={reads} onSettled={afterNote} /> : null}
+      {/* Her notes with a date about this customer, under the notepad as on the website (plans/69-home-page-in-order.md, decision 3). */}
+      {page.datedNotes ? <DatedNotes path={path} notes={page.datedNotes} onSettled={afterNote} /> : null}
 
       {follow ? (
         <Card>

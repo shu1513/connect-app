@@ -15,6 +15,8 @@ const isListOf = (value: unknown, each: (item: Record<string, unknown>) => boole
 const isRating = (value: unknown): boolean => value === null || (isThing(value) && typeof value.average === "number" && typeof value.count === "number");
 const isLengths = (value: unknown): boolean => isListOf(value, (length) => typeof length.minutes === "number" && isText(length.words));
 const isNumberOrNull = (value: unknown): boolean => value === null || typeof value === "number";
+/** "Kept for you until …": words, and the moment the phone writes in its own time zone. */
+const isUntil = (value: unknown): boolean => Array.isArray(value) && value.length > 0 && value.every((part) => isText(part) || (isThing(part) && isMoment(part.time)));
 /** A host's heading: the big line, and the typed name below it or nothing (plans/62-stand-in-hosts.md, decision 28). */
 export const isHeading = (value: unknown): boolean => isThing(value) && isText(value.main) && value.main !== "" && isTextOrNull(value.below);
 
@@ -40,7 +42,7 @@ export function isHostPage(data: unknown): data is AppHostPage {
   if (!Array.isArray(ask.starts) || !ask.starts.every(isMoment)) return false;
   // The times she keeps for the person looking (plans/45-phone-apps/15b): each with its id as the server writes ids.
   const kept = data.kept;
-  if (kept !== null && !(isThing(kept) && isText(kept.title) && isText(kept.words) && isText(kept.book) && isListOf(kept.list, (one) => isText(one.id) && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(one.id) && isMoment(one.startsAt) && isText(one.length)) && (kept.list as unknown[]).length > 0)) return false;
+  if (kept !== null && !(isThing(kept) && isText(kept.title) && isText(kept.words) && isText(kept.book) && isListOf(kept.list, (one) => isText(one.id) && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(one.id) && isMoment(one.startsAt) && isText(one.length) && (one.until === undefined || one.until === null || isUntil(one.until))) && (kept.list as unknown[]).length > 0)) return false;
   const membership = data.membership;
   if (membership === null) return true;
   if (!isThing(membership) || !(membership.invitedUntil === null || isMoment(membership.invitedUntil))) return false;

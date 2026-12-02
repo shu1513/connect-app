@@ -1,5 +1,5 @@
 import { addDatedNoteAction, removeDatedNoteAction } from "@/app/contacts/actions";
-import { dayWords } from "@/lib/people/note-rules";
+import { DATED_NOTE_WORDS, dayWords } from "@/lib/people/note-rules";
 
 /**
  * A host's notes with a date about one customer (plans/69-home-page-in-order.md, decision 3), under her notepad:
@@ -14,8 +14,8 @@ export function DatedNotes({ customerId, name, notes, back, max }: { customerId:
   const box = "mt-1 block w-full rounded border border-neutral-400 bg-transparent px-3 py-2";
   return (
     <div className="mt-4 text-sm" data-dated-notes={customerId}>
-      <p className="text-base font-semibold">Notes with a date</p>
-      <p className="opacity-70">A note shows on your calendar on its day. Only you can see it.</p>
+      <p className="text-base font-semibold">{DATED_NOTE_WORDS.title}</p>
+      <p className="opacity-70">{DATED_NOTE_WORDS.hint}</p>
       {notes.length > 0 && (
         <ul className="mt-2">
           {notes.map((note) => (
@@ -27,7 +27,7 @@ export function DatedNotes({ customerId, name, notes, back, max }: { customerId:
                 <input type="hidden" name="id" value={note.id} />
                 <input type="hidden" name="back" value={back} />
                 <button type="submit" className={button} aria-label={`Remove the note for ${dayWords(note.day)}`}>
-                  Remove
+                  {DATED_NOTE_WORDS.remove}
                 </button>
               </form>
             </li>
@@ -38,15 +38,15 @@ export function DatedNotes({ customerId, name, notes, back, max }: { customerId:
         <input type="hidden" name="customerId" value={customerId} />
         <input type="hidden" name="back" value={back} />
         <label className="block">
-          Day
+          {DATED_NOTE_WORDS.day}
           <input type="date" name="day" required className={`${box} sm:w-auto`} />
         </label>
         <label className="mt-2 block">
-          Note about {name} for that day
+          {DATED_NOTE_WORDS.text(name)}
           <input type="text" name="text" required maxLength={max} className={box} />
         </label>
         <button type="submit" className={`${button} mt-2`}>
-          Add note
+          {DATED_NOTE_WORDS.add}
         </button>
       </form>
     </div>

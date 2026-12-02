@@ -11,6 +11,7 @@ import { useOpening } from "@/lib/opening";
 import { OpenTimes } from "@/hosts/open-times";
 import { BackLink, Button, Card, Heading, Loading, Notice, Page, Problem, TextLink, Words } from "@/ui/pieces";
 import { Photo } from "@/ui/photo";
+import { Sentence } from "@/ui/sentence";
 import { type, useColors } from "@/ui/theme";
 
 /**
@@ -270,6 +271,8 @@ function OneHostPage({ handle }: { handle: string }) {
                 <Words>
                   {localTime(kept.startsAt)} ({kept.length})
                 </Words>
+                {/* A time she proposed in place of a request expires: the server's sentence about until when it is kept. */}
+                {kept.until ? <Sentence parts={kept.until} soft /> : null}
                 <Button label={page.kept!.book} onPress={() => router.push({ pathname: "/book/[handle]", params: { handle: page.handle, kept: kept.id } })} />
               </View>
             ))}

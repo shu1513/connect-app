@@ -14,6 +14,7 @@ import { blockSent } from "@/lib/requests-fresh";
 import { WriteTo } from "@/messages/write-to";
 import { Asker, askBeforeAccepting } from "@/requests/asker";
 import { NoteBox } from "@/requests/note-box";
+import { Propose } from "@/requests/propose";
 import { BookingHeading } from "@/hosts/heading";
 import { BackLink, Button, Card, Heading, Loading, Notice, Page, Problem, TextLink, Words } from "@/ui/pieces";
 import { Sentence } from "@/ui/sentence";
@@ -23,7 +24,7 @@ import { type, useColors } from "@/ui/theme";
  * One request for a call, for the customer who made it
  * (plans/45-phone-apps/06-asking-for-a-call.md): where it stands, the card step of a paid one, and
  * taking it back; and for the host it was sent to (07-a-hosts-requests.md): who is asking, as far
- * as she may know, Accept and Decline, and her private note. Either of them can block the other.
+ * as she may know, Accept and Decline, "Propose another time", and her private note. Either of them can block the other.
  * Which of the two is reading, and what they are shown, is decided on the server. The page asks
  * the server again by itself while the request waits, and after any answer it shows what really
  * happened, whichever answer won.
@@ -66,7 +67,7 @@ function OneRequest({ id }: { id: string }) {
    * confirmed yet" never stands under a request that has since been sent.
    */
   const [said, setSaid] = useState<{ words: string; stage: string | null } | null>(null);
-  const [busy, setBusy] = useState<"card" | "check" | "back" | "accept" | "decline" | "block" | "finish" | null>(null);
+  const [busy, setBusy] = useState<"card" | "check" | "back" | "accept" | "decline" | "propose" | "block" | "finish" | null>(null);
   /**
    * Stripe's sheet finished, and the server has not yet said that the card is saved (it could not be asked, or
    * could not tell yet). The card may well be saved: the screen then offers to ask the server again, without the
@@ -161,9 +162,9 @@ function OneRequest({ id }: { id: string }) {
 
   /** One question that is answered with the request's page. The number is taken before it is sent. */
   const asked = useCallback(
-    async (step: "" | "/card-saved" | "/take-back" | "/accept" | "/decline" | "/block" | "/finish"): Promise<AppBooking | null | undefined> => {
+    async (step: "" | "/card-saved" | "/take-back" | "/accept" | "/decline" | "/propose" | "/block" | "/finish", sent: Record<string, string> = {}): Promise<AppBooking | null | undefined> => {
       const mine = ++newest.current;
-      const answer = await ask<AppBooking>(`${path}${step}`, step === "" ? {} : { body: {} });
+      const answer = await ask<AppBooking>(`${path}${step}`, step === "" ? {} : { body: sent });
       return settle(answer, mine, step === "");
     },
     [path, settle],
@@ -299,8 +300,8 @@ function OneRequest({ id }: { id: string }) {
     if (!after) void look(false);
   }
 
-  /** A step that is answered with the page as it stands afterwards: taking back, accepting, declining, blocking. */
-  async function act(step: "back" | "accept" | "decline" | "block" | "finish") {
+  /** A step that is answered with the page as it stands afterwards: taking back, accepting, declining, proposing another time (`sent`: the day and time, and the time zone the form named), blocking. */
+  async function act(step: "back" | "accept" | "decline" | "propose" | "block" | "finish", sent: Record<string, string> = {}) {
     if (acting.current) return;
     acting.current = true;
     newest.current++;
@@ -308,7 +309,7 @@ function OneRequest({ id }: { id: string }) {
     setSaid(null);
     // A list of requests kept on its screen from before must not show this person again without a fresh reading.
     if (step === "block") blockSent();
-    const done = await asked(step === "back" ? "/take-back" : `/${step}`);
+    const done = await asked(step === "back" ? "/take-back" : `/${step}`, sent);
     acting.current = false;
     setBusy(null);
     // Refused (it was answered meanwhile, say), or a reading was asked for meanwhile (a note was saved): the page is
@@ -396,6 +397,8 @@ function OneRequest({ id }: { id: string }) {
               {/* Without "Accept", only declining is offered (a host whose own account is paused can still decline). */}
               {answer.accept !== null ? <Button label={answer.accept} busy={busy === "accept"} disabled={busy !== null} onPress={() => askBeforeAccepting(answer, watch(), () => void act("accept"))} /> : null}
               <Button label={answer.decline} kind="plain" busy={busy === "decline"} disabled={busy !== null} onPress={() => void act("decline")} />
+              {/* Another time for this person: their request ends at once, and the new time is kept for them (plans/69-home-page-in-order.md, decision 4). */}
+              {answer.propose ? <Propose key={answer.propose.zone} propose={answer.propose} busy={busy === "propose"} disabled={busy !== null} onSend={(sent) => void act("propose", sent)} /> : null}
             </>
           ) : answer?.elsewhere ? (
             <>

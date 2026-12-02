@@ -8,6 +8,7 @@
  * the server's.
  */
 import type { AppContacts, AppFollowing, AppPart } from "../../../src/lib/app-door/types";
+import { isDatedNotes } from "./book-rules";
 
 const isThing = (value: unknown): value is Record<string, unknown> => value !== null && typeof value === "object" && !Array.isArray(value);
 const isText = (value: unknown): value is string => typeof value === "string";
@@ -31,6 +32,8 @@ export function isContacts(value: unknown): value is AppContacts {
     const { page, membership, note } = one;
     if (page !== null && !hasLabels(page, ["handle", "label"])) return false;
     if (membership !== null && !(isThing(membership) && isSentence(membership.words) && (membership.takeBack === null || hasLabels(membership.takeBack, ["label", "invitation"])))) return false;
+    // Her notes with a date stand beside the notepad: with it, or not at all.
+    if (note === null ? one.datedNotes !== null : !isDatedNotes(one.datedNotes)) return false;
     // The note box is only drawn with everything it needs.
     return note === null || (hasLabels(note, ["title", "save", "notSaved"]) && isText(note.hint) && isTextOrNull(note.text) && typeof note.max === "number" && note.max > 0);
   });

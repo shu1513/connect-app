@@ -1,4 +1,4 @@
-import type { AppAsk, AppCall, AppHome, AppOwnAsk } from "../../../src/lib/app-door/types";
+import type { AppAsk, AppCall, AppDayNote, AppHome, AppKeptBlock, AppOwnAsk } from "../../../src/lib/app-door/types";
 import { byTimeAsked, calendarView, clockWords, isHome, placeOf, ratingWords, rowsInOrder, starsWords, startLine } from "./home-rules";
 
 const call = (id: string, startsAt: string, minutes: number, more: Partial<AppCall> = {}): AppCall => ({
@@ -22,7 +22,7 @@ const home: AppHome = {
   calls: [],
   next: null,
   noCall: "You have no call coming up. Find a host to ask for one.",
-  calendar: { shown: false, day: null, asks: [], own: [], cut: false, most: 500 },
+  calendar: { shown: false, day: null, asks: [], own: [], notes: [], kept: [], cut: false, most: 500 },
   toAnswer: { count: 0, times: 0, shown: [] },
   memberTime: [],
   followed: { total: 0, hosts: [] },
@@ -41,7 +41,7 @@ describe("the server's answer for the home page", () => {
         ...home,
         hosting: { page: "ada", shareUrl: "https://connect.example/h/ada" },
         calls: [call("c1", "2026-11-20T20:00:00.000Z", 30, { hosting: true, about: { words: "", idConfirmed: true, member: false, callsBefore: 2, lastCallAt: "2026-11-01T20:00:00.000Z", note: null } })],
-        calendar: { shown: true, day: "2026-11-20", asks: [{ startsAt: "2026-11-21T20:00:00.000Z", endsAt: "2026-11-21T20:30:00.000Z", count: 2 }], own: [{ id: "b2", name: "Maya", startsAt: "2026-11-22T20:00:00.000Z", endsAt: "2026-11-22T20:30:00.000Z", words: "waiting for the host's answer" }], cut: false, most: 500 },
+        calendar: { shown: true, day: "2026-11-20", asks: [{ startsAt: "2026-11-21T20:00:00.000Z", endsAt: "2026-11-21T20:30:00.000Z", count: 2 }], own: [{ id: "b2", name: "Maya", startsAt: "2026-11-22T20:00:00.000Z", endsAt: "2026-11-22T20:30:00.000Z", words: "waiting for the host's answer" }], notes: [{ id: "n1", day: "2026-11-21", name: "Sam Lee", text: "Exam today.", key: "mark-of-sam" }], kept: [{ id: "k1", name: "Ben", startsAt: "2026-11-22T18:00:00.000Z", endsAt: "2026-11-22T18:30:00.000Z" }], cut: false, most: 500 },
         memberTime: [{ name: "Maya", handle: "maya", left: "45 minutes left", until: "2026-12-14T20:00:00.000Z", book: true }],
         toAnswer: { count: 1, times: 1, shown: [{ id: "b1", startsAt: "2026-11-21T20:00:00.000Z", endsAt: "2026-11-21T20:30:00.000Z", minutes: 30, price: "free", name: "Ben", respondBy: null }] },
         followed: { total: 1, hosts: [{ name: "Maya", handle: null, available: false, photoId: null }] },
@@ -62,6 +62,12 @@ describe("the server's answer for the home page", () => {
       // Whether the next call is urgent is the server's to say: an answer without it is not taken.
       { ...home, next: { id: "c1", opensAt: "2026-11-20T19:50:00.000Z", notPaid: false } },
       { ...home, calendar: { ...home.calendar, own: undefined } },
+      // A host's dated notes and kept times (plans/69, part 6): each list must be there, a note on a real day with the mark "Remove" goes through.
+      { ...home, calendar: { ...home.calendar, notes: undefined } },
+      { ...home, calendar: { ...home.calendar, notes: [{ id: "n1", day: "2026-02-31", name: "Sam", text: "Exam today.", key: "mark" }] } },
+      { ...home, calendar: { ...home.calendar, notes: [{ id: "n1", day: "2026-12-12", name: "Sam", text: "Exam today." }] } },
+      { ...home, calendar: { ...home.calendar, kept: undefined } },
+      { ...home, calendar: { ...home.calendar, kept: [{ id: "k1", name: "Ben", startsAt: "soon", endsAt: "2026-11-22T20:30:00.000Z" }] } },
       { ...home, calendar: { ...home.calendar, own: [{ id: "b2", name: "Maya", startsAt: "2026-11-22T20:00:00.000Z" }] } },
       { ...home, memberTime: undefined },
       { ...home, memberTime: [{ name: "Maya", handle: "maya", left: "45 minutes left", until: "2026-12-14T20:00:00.000Z" }] },
@@ -161,6 +167,25 @@ describe("the calendar, laid out in the phone's own time zone", () => {
     const alone = calendarView({ calls: [], asks: [], own: [here], day: null, serverNow, zone: "America/Los_Angeles" });
     expect(alone.pieces.map((p) => [p.day, p.from, p.own?.id])).toEqual([["2026-11-20", 13 * 60, "b1"]]);
     expect(alone.inView).toEqual([]);
+  });
+
+  it("a host's dated note is in view on its own plain day in every time zone, and a time she keeps is a piece beside a call (plans/69, part 6)", () => {
+    const note: AppDayNote = { id: "n1", day: "2026-11-21", name: "Sam Lee", text: "Exam today, wish him luck.", key: "mark-of-sam" };
+    const far: AppDayNote = { id: "n2", day: "2026-12-24", name: "Sam Lee", text: "Later.", key: "mark-of-sam" };
+    // The first day in view is the 20th in Los Angeles and the 21st in Tokyo: the note is on the 21st in both, never moved by the zone.
+    for (const zone of ["America/Los_Angeles", "Asia/Tokyo", "Pacific/Kiritimati"]) expect(calendarView({ calls: [], asks: [], own: [], notes: [note, far], day: "2026-11-21", serverNow, zone }).notesInView).toEqual([note]);
+    expect(calendarView({ calls: [], asks: [], own: [], notes: [note], day: "2026-11-22", serverNow, zone: "America/Los_Angeles" }).notesInView).toEqual([]);
+    expect(isHome({ ...home, calendar: { ...home.calendar, shown: true, notes: [note] } })).toBe(true);
+
+    const kept: AppKeptBlock = { id: "k1", name: "Ben Ortiz", startsAt: "2026-11-20T21:00:00.000Z", endsAt: "2026-11-20T21:30:00.000Z" };
+    const view = calendarView({ calls: [call("c1", "2026-11-20T21:00:00.000Z", 30)], asks: [], own: [], kept: [kept], day: null, serverNow, zone: "America/Los_Angeles" });
+    expect(view.pieces.map((p) => [p.day, p.from, p.kept?.id ?? p.call?.id, p.lanes])).toEqual([
+      ["2026-11-20", 13 * 60, "c1", 2],
+      ["2026-11-20", 13 * 60, "k1", 2],
+    ]);
+    // A kept time is no call: it is not in the list of calls, and adds nothing to what was earned.
+    expect(view.inView.map((one) => one.id)).toEqual(["c1"]);
+    expect(isHome({ ...home, calendar: { ...home.calendar, shown: true, kept: [kept] } })).toBe(true);
   });
 
   it("lists calls and her own requests of a day as one list, by start time", () => {

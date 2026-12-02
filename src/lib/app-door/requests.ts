@@ -6,7 +6,10 @@
  * about a customer whose account is closed or who is across a block.
  */
 import "server-only";
+import { eq } from "drizzle-orm";
+import { db, schema } from "@/db";
 import { waitingForHost } from "@/lib/booking/bookings";
+import { KEPT_WORDS } from "@/lib/booking/kept-words";
 import { aboutWaiting, byTime, type Waiting, type WaitingAbout } from "@/lib/booking/waiting-list";
 import { WAITING_WORDS } from "@/lib/booking/waiting-words";
 import { formatMoney } from "@/lib/payments/access";
@@ -15,8 +18,18 @@ import type { AppAnswer, AppRequests, AppWaitingOne } from "./types";
 /** How often the app asks again while the list is in front: a request for a call right now needs its answer within minutes. */
 const LIST_REFRESH_SECONDS = 15;
 
-/** How a host answers a waiting request: the buttons, and the question the app asks before it accepts. */
-export function answerFor(booking: { source: string; lengthMinutes: number; startsAt: Date; totalCents: number }): AppAnswer {
+/** The time zone of a host's calendar, in which a day and time she proposes is read; null for someone with no calendar. */
+export async function calendarZoneOf(hostId: string): Promise<string | null> {
+  const [calendar] = await db.select({ timeZone: schema.hostCalendars.timeZone }).from(schema.hostCalendars).where(eq(schema.hostCalendars.userId, hostId));
+  return calendar?.timeZone ?? null;
+}
+
+/**
+ * How a host answers a waiting request: the buttons, and the question the app asks before it accepts. `zone`: her
+ * calendar's time zone, for "Propose another time" (plans/69, decision 4), which is on every waiting request but
+ * one for a call right now, as on the website.
+ */
+export function answerFor(booking: { source: string; lengthMinutes: number; startsAt: Date; totalCents: number }, zone: string | null): AppAnswer {
   const instant = booking.source === "now";
   const price = booking.totalCents > 0 ? formatMoney(booking.totalCents) : "free";
   return {
@@ -27,11 +40,12 @@ export function answerFor(booking: { source: string; lengthMinutes: number; star
     yes: WAITING_WORDS.acceptYes,
     no: WAITING_WORDS.acceptNo,
     elsewhere: instant ? WAITING_WORDS.nowElsewhere : null,
+    propose: !instant && zone ? { label: WAITING_WORDS.propose, start: KEPT_WORDS.start(zone), zone, send: WAITING_WORDS.proposeSend, hint: KEPT_WORDS.proposeHint } : null,
   };
 }
 
 /** One waiting request as the host's list shows it. */
-export function waitingOne(row: Waiting[number], about: WaitingAbout): AppWaitingOne {
+export function waitingOne(row: Waiting[number], about: WaitingAbout, zone: string | null): AppWaitingOne {
   const { booking } = row;
   return {
     id: booking.id,
@@ -47,7 +61,7 @@ export function waitingOne(row: Waiting[number], about: WaitingAbout): AppWaitin
     words: about.words,
     note: about.note,
     photoId: about.photoId,
-    answer: answerFor(booking),
+    answer: answerFor(booking, zone),
   };
 }
 
@@ -55,6 +69,7 @@ export function waitingOne(row: Waiting[number], about: WaitingAbout): AppWaitin
 export async function requestsFor(host: { id: string }, now: Date): Promise<AppRequests> {
   const waiting = await waitingForHost(host.id);
   const about = await aboutWaiting(host.id, waiting, now);
+  const zone = waiting.length > 0 ? await calendarZoneOf(host.id) : null;
   return {
     title: WAITING_WORDS.title(waiting.length),
     intro: [WAITING_WORDS.intro, `${WAITING_WORDS.nowBefore}${WAITING_WORDS.nowPage}${WAITING_WORDS.nowAfter}`],
@@ -62,7 +77,8 @@ export async function requestsFor(host: { id: string }, now: Date): Promise<AppR
     groups: byTime(waiting).map(([startsAt, rows]) => ({
       startsAt,
       many: rows.length > 1 ? WAITING_WORDS.many(rows.length) : null,
-      requests: rows.map((row) => waitingOne(row, about.get(row.booking.id)!)),
+      proposeFirst: rows.length > 1 ? WAITING_WORDS.proposeFirst : null,
+      requests: rows.map((row) => waitingOne(row, about.get(row.booking.id)!, zone)),
     })),
     refreshSeconds: LIST_REFRESH_SECONDS,
   };

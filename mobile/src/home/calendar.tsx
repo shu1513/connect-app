@@ -1,10 +1,14 @@
 import { router } from "expo-router";
 import { useState } from "react";
 import { Pressable, StyleSheet, Text, View, type DimensionValue } from "react-native";
-import type { AppAsk, AppCall, AppOwnAsk } from "../../../src/lib/app-door/types";
+import type { AppAsk, AppCall, AppDatedNoteDone, AppDayNote, AppKeptBlock, AppOwnAsk } from "../../../src/lib/app-door/types";
 import { CALENDAR, dayToMoveTo } from "../../../src/lib/home/calendar";
 import { dayAfter, dayOf } from "../../../src/lib/home/rules";
+import { ask } from "@/lib/api";
+import { UNREACHABLE, type Answer } from "@/lib/api-rules";
+import { isDatedNoteDone } from "@/lib/book-rules";
 import { calendarView, dayName, dollars, firstNameOf, localTime, monthsOf, phoneZone, placeOf, rowsInOrder, timeOnly } from "@/lib/home-rules";
+import { Button } from "@/ui/pieces";
 import { type, useColors } from "@/ui/theme";
 import { CallRow } from "./call-row";
 
@@ -16,6 +20,10 @@ const LOOK = {
 } as const;
 /** A request she sent herself: a dashed block in the colour of a call she booked, as on the website. */
 const OWN = { fill: "#ffffff", ink: "#134e4a", line: "#0f766e" } as const;
+/** A time she is keeping for one person: a dotted block, as on the website. */
+const KEPT = { fill: "#fff7ed", ink: "#7c2d12", line: "#9a3412" } as const;
+/** A note she wrote for a day: a thin, quiet mark at the top of that day, as on the website. */
+const NOTE = { fill: "#fafaf9", ink: "#44403c", line: "#a8a29e" } as const;
 /**
  * How far the words inside the grid grow with the phone's text size. The grid's hours and columns have a fixed
  * size, so at the largest text the hours wrapped ("1 A" / "M") and a call's words no longer fitted its block
@@ -41,23 +49,109 @@ const clock = (iso: string) => new Date(iso).toLocaleTimeString(undefined, { hou
  * one on a day that is not in view is named in a line under the calendar, so the way to it is
  * never out of sight.
  *
+ * A host's dated notes (plans/69-home-page-in-order.md, decision 3 and choice G) sit in a thin row
+ * at the top of their day and say only "Note: Sam": creators often show their screen. The text,
+ * and "Remove", appear right under that row when she taps one. The list view has them under the day's heading. A time
+ * she is keeping for one person, a proposed one included (choice H), is a dotted block, "Kept:
+ * Ben", which leads to her calendar screen, where she can remove it.
+ *
  * `day` is the day the server's answer is for, and the calendar shows those days and no others:
  * the calls it has are the calls around that day. While other days have been asked for and have
  * not come yet (`moving`), it says so, and still shows the days it has, so that it never says
  * "no calls" of days it has not been told about.
  *
- * It draws what it is given and decides nothing about who may see what.
+ * It draws what it is given and decides nothing about who may see what. Its one step is "Remove"
+ * on a note, which the server decides; the home screen is then read again (`onChanged`).
  */
-export function Calendar({ calls, asks, own, serverNow, day, moving, cut, most, nextId, onDay }: { calls: AppCall[]; asks: AppAsk[]; own: AppOwnAsk[]; serverNow: string; day: string | null; moving: boolean; cut: boolean; most: number; /** The call whose card is shown above, if one is. */ nextId: string | null; onDay: (day: string | null) => void }) {
+export function Calendar({
+  calls,
+  asks,
+  own,
+  notes,
+  kept,
+  serverNow,
+  day,
+  moving,
+  cut,
+  most,
+  nextId,
+  onDay,
+  onChanged,
+  refused,
+}: {
+  calls: AppCall[];
+  asks: AppAsk[];
+  own: AppOwnAsk[];
+  notes: AppDayNote[];
+  kept: AppKeptBlock[];
+  serverNow: string;
+  day: string | null;
+  moving: boolean;
+  cut: boolean;
+  most: number;
+  /** The call whose card is shown above, if one is. */
+  nextId: string | null;
+  onDay: (day: string | null) => void;
+  /** A note was removed, or could not be: the home screen reads the server again. */
+  onChanged: () => void;
+  /** The home page's own handler for a refusal that says "this person may not be here" (use-home.ts): it empties the page at once. True when the answer was one. */
+  refused: (answer: Answer<unknown>) => boolean;
+}) {
   const colors = useColors();
   const [chosen, setChosen] = useState<string | null>(null);
   const [view, setView] = useState<"calendar" | "list">("calendar");
+  /** "Remove" on a note is on its way; and what the server said about the last one. */
+  const [removing, setRemoving] = useState(false);
+  const [noteSaid, setNoteSaid] = useState<string | null>(null);
   const zone = phoneZone();
-  const { days, today, hours, pieces, inView, firstDayOf, ownInView, firstDayOfOwn, ownElsewhere, nowMinute, total } = calendarView({ calls, asks, own, day, serverNow, zone });
+  const { days, today, hours, pieces, notesInView, inView, firstDayOf, ownInView, firstDayOfOwn, ownElsewhere, nowMinute, total } = calendarView({ calls, asks, own, notes, kept, day, serverNow, zone });
   const shown = day ?? today;
   const height = (hours.to - hours.from) * CALENDAR.hourPixels;
   const chosenCall = inView.find((call) => call.id === chosen) ?? null;
   const chosenOwn = ownInView.find((ask) => ask.id === chosen) ?? null;
+  const chosenNote = notesInView.find((note) => note.id === chosen) ?? null;
+
+  /** She removes one of her notes: named by its id, through the mark of the person it is about. The server says what happened. */
+  async function removeNote(note: AppDayNote) {
+    // (While one is on its way the button is off, so a second press sends nothing.)
+    if (removing) return;
+    setRemoving(true);
+    setNoteSaid(null);
+    const answer = await ask<AppDatedNoteDone>(`/api/app/contacts/${note.key}/dated-note-remove`, { body: { id: note.id } });
+    setRemoving(false);
+    // The sign-in ran out, say: the page, with the open note, is taken off the screen at once, whatever becomes of the next reading.
+    if (refused(answer)) return;
+    const removed = answer.ok && isDatedNoteDone(answer.data) ? answer.data.said : null;
+    setNoteSaid(removed ?? (answer.ok ? UNREACHABLE : answer.message));
+    // Removed: the open note is closed at once. Until the page has been read again it would still stand there with its
+    // "Remove", and a second press would put "no longer there" over "was removed".
+    if (removed !== null) setChosen(null);
+    onChanged();
+  }
+  /** A note, folded: only whom it is about. A tap shows its text. */
+  const noteButton = (note: AppDayNote, inGrid: boolean) => (
+    <Pressable
+      key={note.id}
+      accessibilityRole="button"
+      accessibilityLabel={`Your note about ${note.name} for ${dayName(note.day, true)}`}
+      accessibilityState={{ expanded: chosen === note.id }}
+      onPress={() => {
+        setNoteSaid(null);
+        setChosen(chosen === note.id ? null : note.id);
+      }}
+      hitSlop={6}
+      style={inGrid ? [styles.note, { backgroundColor: NOTE.fill, borderColor: chosen === note.id ? colors.text : NOTE.line }, chosen === note.id ? { borderWidth: 2 } : null] : styles.noteInList}
+    >
+      {inGrid ? (
+        <Text numberOfLines={1} allowFontScaling={false} style={[styles.blockWords, { color: NOTE.ink }]}>
+          Note: {firstNameOf(note.name)}
+        </Text>
+      ) : (
+        <Text style={[styles.small, { color: colors.accent, textDecorationLine: "underline" }, chosen === note.id ? styles.bold : null]}>Note: {firstNameOf(note.name)}</Text>
+      )}
+    </Pressable>
+  );
+  const noteShown = (note: AppDayNote) => <NoteShown note={note} busy={removing} onRemove={() => void removeNote(note)} />;
   // A call's row leads on, as the website's does: to the call's own page (paying, cancelling, the room), or to the results of one that is over.
   const open = (call: AppCall) => () => (call.finished ? router.push({ pathname: "/results", params: { call: call.id } }) : router.push({ pathname: "/calls/[id]", params: { id: call.id } }));
   const said = (call: AppCall) =>
@@ -101,6 +195,12 @@ export function Calendar({ calls, asks, own, serverNow, day, moving, cut, most, 
         </Pressable>
       </View>
       {cut ? <Text style={[styles.small, { color: colors.accentDeep }]}>There are more calls around these days than can be shown at once. The {most} nearest to them are here.</Text> : null}
+      {/* What the server said about "Remove" on a note. */}
+      {noteSaid ? (
+        <Text accessibilityLiveRegion="polite" style={[styles.small, { color: colors.accentDeep }]}>
+          {noteSaid}
+        </Text>
+      ) : null}
 
       {view === "calendar" ? (
         <>
@@ -112,6 +212,19 @@ export function Calendar({ calls, asks, own, serverNow, day, moving, cut, most, 
               </Text>
             ))}
           </View>
+          {/* Her notes for these days: a thin row over the hours, only when there is one. */}
+          {notesInView.length > 0 ? (
+            <View style={styles.heads}>
+              <View style={styles.gutter} />
+              {days.map((one) => (
+                <View key={one} style={[styles.notes, { borderLeftColor: colors.line }]}>
+                  {notesInView.filter((note) => note.day === one).map((note) => noteButton(note, true))}
+                </View>
+              ))}
+            </View>
+          ) : null}
+          {/* The note she tapped, right under its row: under the hours it would be a screen away (the website has it under its calendar). */}
+          {chosenNote ? noteShown(chosenNote) : null}
           <View style={[styles.grid, { height }]}>
             <View style={[styles.gutter, { height }]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
               {Array.from({ length: hours.to - hours.from }, (_, index) =>
@@ -146,6 +259,24 @@ export function Calendar({ calls, asks, own, serverNow, day, moving, cut, most, 
                             {words}
                           </Text>
                         </View>
+                      );
+                    }
+                    if (piece.kept) {
+                      const time = piece.kept;
+                      return (
+                        // A time she is keeping for one person: a dotted block that leads to her calendar screen, where she can remove it.
+                        <Pressable
+                          key={piece.key}
+                          accessibilityRole="link"
+                          accessibilityLabel={`${dayName(dayOf(new Date(time.startsAt), zone), true)}, ${clock(time.startsAt)}, a time you are keeping for ${time.name}. Open your calendar.`}
+                          onPress={() => router.push("/hosting/calendar")}
+                          hitSlop={6}
+                          style={[styles.block, styles.kept, place, { borderColor: KEPT.line, backgroundColor: KEPT.fill }]}
+                        >
+                          <Text numberOfLines={1} allowFontScaling={false} style={[styles.blockWords, { color: KEPT.ink }]}>
+                            Kept: {firstNameOf(time.name)}
+                          </Text>
+                        </Pressable>
                       );
                     }
                     if (piece.own) {
@@ -202,6 +333,7 @@ export function Calendar({ calls, asks, own, serverNow, day, moving, cut, most, 
             <Key fill={LOOK.finished.fill} words="Finished" />
             {pieces.some((piece) => piece.ask) ? <Key fill={colors.surface} dashed words="Asked for, not answered" /> : null}
             {pieces.some((piece) => piece.own) ? <Key fill={OWN.fill} dashed line={OWN.line} words="You asked, not booked yet" /> : null}
+            {pieces.some((piece) => piece.kept) ? <Key fill={KEPT.fill} dashed dotted line={KEPT.line} words="Kept for one person" /> : null}
           </View>
           <View style={[styles.chosen, { borderTopColor: colors.line }]}>
             {chosenCall ? (
@@ -210,23 +342,27 @@ export function Calendar({ calls, asks, own, serverNow, day, moving, cut, most, 
             ) : chosenOwn ? (
               <OwnAskRow ask={chosenOwn} alone />
             ) : (
-              <Text style={[styles.small, { color: colors.soft }]}>{inView.length > 0 ? "Tap a call to see it." : ownInView.length > 0 ? "Tap your request to see it." : "No calls in these days."}</Text>
+              <Text style={[styles.small, { color: colors.soft }]}>{inView.length > 0 ? "Tap a call to see it." : ownInView.length > 0 ? "Tap your request to see it." : notesInView.length > 0 ? "Tap a note to read it." : "No calls in these days."}</Text>
             )}
           </View>
         </>
       ) : (
         <View>
-          {inView.length === 0 && ownInView.length === 0 ? <Text style={[styles.small, { color: colors.soft }]}>No calls in these days.</Text> : null}
+          {inView.length === 0 && ownInView.length === 0 && notesInView.length === 0 ? <Text style={[styles.small, { color: colors.soft }]}>No calls in these days.</Text> : null}
           {days.map((one) => {
             // A call that began the day before the first day in view is listed under that first day, with its own date.
             const starting = inView.filter((call) => firstDayOf.get(call.id) === one);
             const asked = ownInView.filter((ask) => firstDayOfOwn.get(ask.id) === one);
-            if (starting.length === 0 && asked.length === 0) return null;
+            const noted = notesInView.filter((note) => note.day === one);
+            if (starting.length === 0 && asked.length === 0 && noted.length === 0) return null;
             return (
               <View key={one} style={styles.listDay}>
                 <Text accessibilityRole="header" maxFontSizeMultiplier={1.5} style={[styles.small, styles.bold, { color: colors.accentDeep }]}>
                   {one === today ? "Today" : one === dayAfter(today) ? "Tomorrow" : dayName(one, true)}
                 </Text>
+                {/* Her notes for the day, folded as in the calendar: the text appears when she taps one. */}
+                {noted.length > 0 ? <View style={styles.notesInList}>{noted.map((note) => noteButton(note, false))}</View> : null}
+                {chosenNote && chosenNote.day === one ? noteShown(chosenNote) : null}
                 {/* Calls and her own requests as one list, by start time. */}
                 {rowsInOrder(starting, asked).map((row) =>
                   row.call ? (
@@ -279,11 +415,25 @@ function OwnAskRow({ ask, withTimeOnly = false, alone = false }: { ask: AppOwnAs
   );
 }
 
-function Key({ fill, words, dashed = false, line }: { fill: string; words: string; dashed?: boolean; line?: string }) {
+/** A dated note, opened: whom it is about, its day, its text, and "Remove". Only its own host is ever sent one. */
+function NoteShown({ note, busy, onRemove }: { note: AppDayNote; busy: boolean; onRemove: () => void }) {
+  const colors = useColors();
+  return (
+    <View style={styles.noteShown}>
+      <Text style={[styles.ownTitle, { color: colors.text }]}>
+        Note about {note.name} · {dayName(note.day, true)}
+      </Text>
+      <Text style={[styles.small, { color: colors.text }]}>{note.text}</Text>
+      <Button label="Remove" kind="plain" busy={busy} onPress={onRemove} />
+    </View>
+  );
+}
+
+function Key({ fill, words, dashed = false, dotted = false, line }: { fill: string; words: string; dashed?: boolean; dotted?: boolean; line?: string }) {
   const colors = useColors();
   return (
     <View style={styles.key}>
-      <View style={[styles.keyBox, { backgroundColor: fill }, dashed ? { borderWidth: 1, borderStyle: "dashed", borderColor: line ?? colors.soft } : null]} />
+      <View style={[styles.keyBox, { backgroundColor: fill }, dashed ? { borderWidth: 1, borderStyle: dotted ? "dotted" : "dashed", borderColor: line ?? colors.soft } : null]} />
       <Text style={[styles.tiny, { color: colors.soft }]}>{words}</Text>
     </View>
   );
@@ -313,6 +463,12 @@ const styles = StyleSheet.create({
   now: { position: "absolute", left: 0, right: 0, height: 2, backgroundColor: "#dc2626", zIndex: 2 },
   block: { position: "absolute", borderRadius: 6, paddingHorizontal: 3, overflow: "hidden", justifyContent: "flex-start" },
   ask: { borderWidth: 1, borderStyle: "dashed" },
+  kept: { borderWidth: 1, borderStyle: "dotted" },
+  notes: { flex: 1, borderLeftWidth: 1, paddingHorizontal: 1, paddingVertical: 3, gap: 2 },
+  note: { borderWidth: 1, borderRadius: 6, paddingHorizontal: 3 },
+  notesInList: { flexDirection: "row", flexWrap: "wrap", columnGap: 16 },
+  noteInList: { minHeight: 44, justifyContent: "center" },
+  noteShown: { paddingVertical: 8, gap: 6 },
   blockWords: { fontSize: 11, lineHeight: 14 },
   keys: { flexDirection: "row", flexWrap: "wrap", gap: 12 },
   key: { flexDirection: "row", alignItems: "center", gap: 6 },

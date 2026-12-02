@@ -14,10 +14,11 @@ import { queueConnectWrote } from "@/lib/notifications/phone-notices";
 import { contactsOf } from "@/lib/people/contacts";
 import { mayActWith, mayStillAct } from "@/lib/safety/may-act";
 import { endForProposal, keptOpenAt, keptTimeToBook, lockCalendars, offerOf, openKeptTimesOf, takenAsHost, type Offer } from "./bookings";
-import { CalendarError } from "./calendar";
+import { CalendarError, momentIn } from "./calendar";
 import { whenFor } from "./emails";
 import { KEPT_WORDS } from "./kept-words";
 import { isUuid, KEPT, keptBookableUntil, keptLeadHours, keptStartBookable, proposalExpiresAt, touches } from "./rules";
+import { WAITING_WORDS } from "./waiting-words";
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
@@ -115,6 +116,18 @@ export async function proposeTime(input: { hostId: string; bookingId: string; st
     if (!offer.lengths.includes(request.lengthMinutes)) throw new CalendarError(KEPT_WORDS.proposeLengthGone(request.lengthMinutes));
     return keepInStep(tx, { offer, customerId: request.customerId, startsAt, lengthMinutes: request.lengthMinutes, now, inPlaceOf: request });
   });
+}
+
+/**
+ * "Propose another time" as she sends it, from the website's form and from the phone app alike: the day and time she
+ * typed, read in her calendar's time zone, and the time zone her screen showed beside the field. If her calendar has
+ * another one by now, what she typed would be read as another hour, and proposing cannot be undone: nothing is
+ * proposed, and she is told.
+ */
+export async function proposeAsTyped(input: { hostId: string; bookingId: string; start: string; zone: string; now: Date }): Promise<KeptTime> {
+  const [calendar] = await db.select({ timeZone: schema.hostCalendars.timeZone }).from(schema.hostCalendars).where(eq(schema.hostCalendars.userId, input.hostId));
+  if (calendar && calendar.timeZone !== input.zone) throw new CalendarError(WAITING_WORDS.proposeZoneChanged);
+  return proposeTime({ bookingId: input.bookingId, hostId: input.hostId, startsAt: calendar ? momentIn(calendar.timeZone, input.start) : null, now: input.now });
 }
 
 /**

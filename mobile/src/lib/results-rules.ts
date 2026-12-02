@@ -6,7 +6,7 @@
  * in it, so it can be tested on its own.
  */
 import type { AppPart, AppRated, AppReceipt, AppResults } from "../../../src/lib/app-door/types";
-import { isId } from "./book-rules";
+import { isDatedNotes, isId } from "./book-rules";
 
 const isThing = (value: unknown): value is Record<string, unknown> => value !== null && typeof value === "object" && !Array.isArray(value);
 const isText = (value: unknown): value is string => typeof value === "string";
@@ -49,6 +49,8 @@ export function isResults(data: unknown): data is AppResults {
   if (!isRating(data.rating) || !isFollow(data.follow)) return false;
   const { note, bookAgain, afterEnd, report, block, record, periods } = data;
   if (note !== null && !(isThing(note) && said(note.title) && said(note.hint) && (note.text === null || isText(note.text)) && typeof note.max === "number" && note.max > 0 && said(note.save) && said(note.notSaved))) return false;
+  // Her notes with a date stand beside the notepad: with it, or not at all.
+  if (note === null ? data.datedNotes !== null : !isDatedNotes(data.datedNotes)) return false;
   // The host's note is the host's, and the follow box and "Book another call" the customer's: never the other way round.
   if ((note !== null && data.role !== "host") || ((data.follow !== null || bookAgain !== null) && data.role !== "customer")) return false;
   if (!(data.ended === null || isSentence(data.ended)) || !(data.cancelled === null || isSentence(data.cancelled))) return false;

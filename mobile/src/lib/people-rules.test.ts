@@ -2,6 +2,7 @@ import type { AppContact, AppContacts, AppFollowedHost, AppFollowing } from "../
 import { choicesBody, hourWords, isContacts, isFollowing, seeAllWords } from "./people-rules";
 
 const note = { title: "About Ben", hint: "Your private notes. Only you can see them.", text: "Likes mornings.", max: 5000, save: "Save", notSaved: "Nothing was saved. What you typed is still in the box." };
+const datedNotes = { title: "Notes with a date", hint: "A note shows on your calendar on its day. Only you can see it.", day: "Day", text: "Note about Ben for that day", add: "Add note", remove: "Remove", list: [{ id: "0b9c5a52-5a0e-4c0e-9d5e-3f1d2c4b6a71", day: "2026-12-12", dayWords: "Sat, Dec 12, 2026", text: "Exam today." }] };
 const person = (over: Partial<AppContact> = {}): AppContact => ({
   key: "mark-of-maya-and-ben",
   name: "Ben",
@@ -11,6 +12,7 @@ const person = (over: Partial<AppContact> = {}): AppContact => ({
   invite: "Invite Ben to your membership",
   write: "Write to Ben",
   note,
+  datedNotes,
   ...over,
 });
 const contacts = (over: Partial<AppContacts> = {}): AppContacts => ({ title: "People you have talked to", intro: "Everyone you have had a call with.", none: null, said: null, people: [person()], ...over });
@@ -33,7 +35,7 @@ const following = (over: Partial<AppFollowing> = {}): AppFollowing => ({
 describe("people you have talked to, in the app", () => {
   it("a whole answer is taken: a host's list, a customer's list, an empty list, and one that says what was just done", () => {
     expect(isContacts(contacts())).toBe(true);
-    expect(isContacts(contacts({ people: [person({ name: "Maya Hours", page: { handle: "maya", label: "Their page: book another call" }, invite: null, note: null })] }))).toBe(true);
+    expect(isContacts(contacts({ people: [person({ name: "Maya Hours", page: { handle: "maya", label: "Their page: book another call" }, invite: null, note: null, datedNotes: null })] }))).toBe(true);
     expect(isContacts(contacts({ people: [], none: "Nobody yet. People appear here after a call you were both in." }))).toBe(true);
     expect(isContacts(contacts({ said: "Invited. They have 24 hours to join.", people: [person({ invite: null, membership: { words: ["Invited to your membership. The invitation runs out on ", { time: "2026-12-01T18:00:00.000Z" }, ", and holds a place until then."], takeBack: { label: "Take the invitation back", invitation: "mark-of-that-invitation" } } })] }))).toBe(true);
     expect(isContacts(contacts({ people: [person({ invite: null, membership: { words: ["A member of yours."], takeBack: null }, note: { ...note, text: null } })] }))).toBe(true);

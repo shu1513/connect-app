@@ -886,7 +886,7 @@ async function main() {
       const contactsReply = await asApp("/api/app/contacts", { jar: hana.jar });
       const contacts = contactsReply.json as AppContacts;
       const entry = (name: string) => contacts.people.find((one) => one.name === name);
-      check("her Contacts list offers \"Write to\" beside each past customer, and not beside someone who was only her host", contactsReply.status === 200 && isContacts(contacts) && entry(kit.name)?.write === `Write to ${kit.name}` && entry(carl.name)?.write === `Write to ${carl.name}` && entry("A customer")?.write === "Write to this customer" && entry(ava.displayName)?.write === null && contacts.people.every((one) => keysOf(one) === "calls,invite,key,membership,name,note,page,write"));
+      check("her Contacts list offers \"Write to\" beside each past customer, and not beside someone who was only her host", contactsReply.status === 200 && isContacts(contacts) && entry(kit.name)?.write === `Write to ${kit.name}` && entry(carl.name)?.write === `Write to ${carl.name}` && entry("A customer")?.write === "Write to this customer" && entry(ava.displayName)?.write === null && contacts.people.every((one) => keysOf(one) === "calls,datedNotes,invite,key,membership,name,note,page,write"));
       check("a customer's own list has none", ((await asApp("/api/app/contacts", { jar: cory.jar })).json as AppContacts).people.every((one) => one.write === null));
       const between = async (hostId: string, customerId: string) => db.select({ id: conversations.id }).from(conversations).where(and(eq(conversations.hostId, hostId), eq(conversations.customerId, customerId)));
       const fromContact = await post(hana, "", { contact: entry(kit.name)?.key });

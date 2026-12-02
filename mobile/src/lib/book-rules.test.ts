@@ -1,4 +1,4 @@
-import { chosenTime, isBooking, isBookSummary, isCardStep, isId, isIdentity, isNoteSaved, isRequests, isStripeCheckPage, plainWords, requestScreen, sameId, tickedFor } from "./book-rules";
+import { chosenTime, isBooking, isBookSummary, isCardStep, isDatedNoteDone, isId, isIdentity, isNoteSaved, isRequests, isStripeCheckPage, plainWords, requestScreen, sameId, tickedFor } from "./book-rules";
 
 const ID = "157202f9-5fd5-49e8-a4b7-e80af19ab4e8";
 const summary = {
@@ -193,7 +193,7 @@ describe("a request's page for its host, and her list", () => {
     idConfirmed: true,
     words: { label: "Their note", text: "About my garden." },
     note: { title: "About Ann", hint: "Your private notes.", text: null, max: 5000, save: "Save", notSaved: "Nothing was saved." },
-    answer: { kind: "booked", accept: "Accept", decline: "Decline", sure: ["Accept a 30-minute call on ", { time: "2026-11-21T17:00:00.000Z" }, ", for free?"], yes: "Accept", no: "Not now", elsewhere: null },
+    answer: { kind: "booked", accept: "Accept", decline: "Decline", sure: ["Accept a 30-minute call on ", { time: "2026-11-21T17:00:00.000Z" }, ", for free?"], yes: "Accept", no: "Not now", elsewhere: null, propose: { label: "Propose another time", start: "Start (America/Chicago)", zone: "America/Chicago", send: "Propose this time", hint: "Their request for this time ends at once, and they are told." } },
   };
   const forHost = { ...booking, role: "host", stage: "waiting", card: null, host, block: { label: "Block Ann", sure: "Ann will not be able to ask you…", yes: "Block", no: "Not now" } };
   it("takes the host's page, with and without what she may know", () => {
@@ -211,24 +211,37 @@ describe("a request's page for its host, and her list", () => {
     expect(isBooking({ ...forHost, host: { ...host, answer: { ...host.answer, accept: null } } })).toBe(true);
     expect(isBooking({ ...forHost, host: { ...host, answer: { ...host.answer, accept: undefined } } })).toBe(false);
     expect(isBooking({ ...forHost, host: { ...host, answer: { ...host.answer, decline: null } } })).toBe(false);
+    // "Propose another time" (plans/69, decision 4) is not offered to a paused host, nor for a call right now: an answer
+    // without it is still an answer. With it, every word of the form is there, and the time zone that goes back with it.
+    expect(isBooking({ ...forHost, host: { ...host, answer: { ...host.answer, propose: null } } })).toBe(true);
+    expect(isBooking({ ...forHost, host: { ...host, answer: { ...host.answer, propose: undefined } } })).toBe(false);
+    expect(isBooking({ ...forHost, host: { ...host, answer: { ...host.answer, propose: { ...host.answer.propose, zone: "" } } } })).toBe(false);
+    expect(isBooking({ ...forHost, host: { ...host, answer: { ...host.answer, propose: { label: "Propose another time" } } } })).toBe(false);
     expect(isBooking({ ...forHost, host: { ...host, note: { title: "About Ann" } } })).toBe(false);
     expect(isBooking({ ...forHost, block: { label: "Block Ann" } })).toBe(false);
     expect(isBooking({ ...forHost, role: "admin" })).toBe(false);
   });
   const one = { id: ID, kind: "booked", name: "Ann", minutes: 30, price: "free", respondBy: "2026-11-21T14:18:00.913Z", known: true, rating: { average: 4.5, count: 6 }, ratingWords: null, idConfirmed: true, words: "", note: null, photoId: null, answer: host.answer };
-  const requests = { title: "Requests for calls (1)", intro: ["Several people may ask…"], empty: null, groups: [{ startsAt: "2026-11-21T17:00:00.000Z", many: null, requests: [one] }], refreshSeconds: 15 };
+  const requests = { title: "Requests for calls (1)", intro: ["Several people may ask…"], empty: null, groups: [{ startsAt: "2026-11-21T17:00:00.000Z", many: null, proposeFirst: null, requests: [one] }], refreshSeconds: 15 };
   it("takes the list, and refuses one with a part missing or of the wrong kind", () => {
     expect(isRequests(requests)).toBe(true);
     expect(isRequests({ ...requests, groups: [], empty: "Nothing is waiting for your answer." })).toBe(true);
     expect(isRequests({ ...requests, refreshSeconds: 0 })).toBe(false);
-    expect(isRequests({ ...requests, groups: [{ startsAt: "soon", many: null, requests: [one] }] })).toBe(false);
-    expect(isRequests({ ...requests, groups: [{ startsAt: "2026-11-21T17:00:00.000Z", many: null, requests: [{ ...one, id: "../start" }] }] })).toBe(false);
-    expect(isRequests({ ...requests, groups: [{ startsAt: "2026-11-21T17:00:00.000Z", many: null, requests: [{ ...one, kind: "else" }] }] })).toBe(false);
+    // Where several people asked for one time, the line "propose before you accept" comes with it; the part itself is always there.
+    expect(isRequests({ ...requests, groups: [{ startsAt: "2026-11-21T17:00:00.000Z", many: "2 people asked for this time. Choose one.", proposeFirst: "Accepting one ends the others.", requests: [one, one] }] })).toBe(true);
+    expect(isRequests({ ...requests, groups: [{ startsAt: "2026-11-21T17:00:00.000Z", many: null, requests: [one] }] })).toBe(false);
+    expect(isRequests({ ...requests, groups: [{ startsAt: "soon", many: null, proposeFirst: null, requests: [one] }] })).toBe(false);
+    expect(isRequests({ ...requests, groups: [{ startsAt: "2026-11-21T17:00:00.000Z", many: null, proposeFirst: null, requests: [{ ...one, id: "../start" }] }] })).toBe(false);
+    expect(isRequests({ ...requests, groups: [{ startsAt: "2026-11-21T17:00:00.000Z", many: null, proposeFirst: null, requests: [{ ...one, kind: "else" }] }] })).toBe(false);
   });
   it("a saved note, and a sentence in parts written out", () => {
     expect(isNoteSaved({ text: "Likes mornings.", words: "Saved." })).toBe(true);
     expect(isNoteSaved({ text: null, words: "Saved." })).toBe(true);
     expect(isNoteSaved({ words: "Saved." })).toBe(false);
+    // The answer to writing or removing a note with a date: the server's sentence, and never none.
+    expect(isDatedNoteDone({ said: "The note was removed." })).toBe(true);
+    expect(isDatedNoteDone({ said: "" })).toBe(false);
+    expect(isDatedNoteDone({})).toBe(false);
     expect(plainWords(host.answer.sure as never, () => "Saturday at 11:00 AM")).toBe("Accept a 30-minute call on Saturday at 11:00 AM, for free?");
   });
 });

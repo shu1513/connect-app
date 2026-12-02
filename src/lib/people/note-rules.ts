@@ -27,6 +27,25 @@ export function tidyNote(raw: string): string {
  */
 export const DATED_NOTE = { max: 300, most: 50 } as const;
 
+/**
+ * The words of a dated note's small form, and what its two steps answer: one place for the website
+ * (src/components/dated-notes.tsx, src/app/contacts/actions.ts) and the phone app (src/lib/app-door/dated-notes.ts),
+ * so the two never say it differently. A refusal is the rule's own sentence, followed by `notSaved`.
+ */
+export const DATED_NOTE_WORDS = {
+  title: "Notes with a date",
+  hint: "A note shows on your calendar on its day. Only you can see it.",
+  day: "Day",
+  text: (name: string) => `Note about ${name} for that day`,
+  add: "Add note",
+  remove: "Remove",
+  saved: "The note was saved. It will show on your calendar on that day.",
+  notSaved: "Nothing was saved.",
+  removed: "The note was removed.",
+  gone: "That note is no longer there.",
+  wrong: "Something went wrong. Please try again.",
+} as const;
+
 /** A dated note as its host's calendar is handed it: the day, the customer's name, the text, and the id "Remove" names. */
 export type DayNote = { id: string; day: string; name: string; text: string };
 

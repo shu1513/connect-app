@@ -7,6 +7,7 @@ import { withNotice } from "@/lib/notice";
 import type { NoteFormState } from "@/components/note-form-state";
 import { NoteError, saveHostNote } from "@/lib/people/contacts";
 import { removeDatedNote, writeDatedNote } from "@/lib/people/dated-notes";
+import { DATED_NOTE_WORDS } from "@/lib/people/note-rules";
 import { CONTACTS_WORDS } from "@/lib/people/people-words";
 import { safeNext } from "@/lib/safe-next";
 import { getUser, requireActiveUser, requireUser } from "@/lib/session";
@@ -51,15 +52,15 @@ export async function saveNoteAction(state: NoteFormState, formData: FormData): 
 export async function addDatedNoteAction(formData: FormData) {
   const user = await requireUser();
   const back = safeNext(String(formData.get("back") ?? "/contacts"));
-  let notice = "The note was saved. It will show on your calendar on that day.";
+  let notice: string = DATED_NOTE_WORDS.saved;
   try {
     await writeDatedNote({ hostId: user.id, customerId: String(formData.get("customerId") ?? ""), day: String(formData.get("day") ?? ""), text: String(formData.get("text") ?? ""), now: new Date() });
   } catch (error) {
-    if (error instanceof NoteError) notice = `${error.message} Nothing was saved.`;
+    if (error instanceof NoteError) notice = `${error.message} ${DATED_NOTE_WORDS.notSaved}`;
     else {
       // Never the error itself: a database error carries the statement's values, which here are the note that was typed.
       console.error(`[contacts] could not save a dated note (${error instanceof Error ? error.name : "unknown error"})`);
-      notice = "Something went wrong. Please try again.";
+      notice = DATED_NOTE_WORDS.wrong;
     }
   }
   redirect(withNotice(back, notice));
@@ -70,7 +71,7 @@ export async function removeDatedNoteAction(formData: FormData) {
   const user = await requireUser();
   const back = safeNext(String(formData.get("back") ?? "/contacts"));
   const removed = await removeDatedNote({ hostId: user.id, id: String(formData.get("id") ?? "") });
-  redirect(withNotice(back, removed ? "The note was removed." : "That note is no longer there."));
+  redirect(withNotice(back, removed ? DATED_NOTE_WORDS.removed : DATED_NOTE_WORDS.gone));
 }
 
 function membershipProblem(error: unknown): string {

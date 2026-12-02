@@ -10,13 +10,15 @@ import { localTime } from "@/lib/home-rules";
 import { useOpening } from "@/lib/opening";
 import { blocksSent } from "@/lib/requests-fresh";
 import { Asker, askBeforeAccepting } from "@/requests/asker";
+import { Propose } from "@/requests/propose";
 import { BackLink, Button, Card, Heading, Loading, Notice, Page, Problem, Title, Words } from "@/ui/pieces";
 import { type, useColors } from "@/ui/theme";
 
 /**
  * The requests a host has to answer (plans/45-phone-apps/07-a-hosts-requests.md): the website's
  * list on a phone. Requests for the same time sit together, so she can compare the people who
- * asked for it. Accept asks once more; Decline does not. After any answer the list is read again
+ * asked for it. Accept asks once more; Decline does not. "Propose another time" is a small form
+ * under the two (plans/69-home-page-in-order.md, decision 4). After any answer the list is read again
  * and shows what really happened, whichever answer won (the website and the phone, or two taps).
  *
  * What is shown about each person is decided on the server. The list asks again by itself while
@@ -30,6 +32,8 @@ export default function RequestsScreen() {
   const [list, setList] = useState<AppRequests | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [said, setSaid] = useState<string | null>(null);
+  /** The request whose "Propose another time" the sentence answers. While that request is still on the list (the proposal was refused), it is said beside its form, far down a long list, not at the top. */
+  const [saidAt, setSaidAt] = useState<string | null>(null);
   const [answering, setAnswering] = useState<string | null>(null);
   /** Requests answered from this screen: they offer nothing more, also when the list could not be read again yet. */
   const [answered, setAnswered] = useState<readonly string[]>([]);
@@ -91,15 +95,16 @@ export default function RequestsScreen() {
     setPulling(false);
   }
 
-  /** Accept or decline one request. Whatever the answer, the list is then read again. */
-  async function answer(request: AppWaitingOne, step: "accept" | "decline") {
+  /** Accept or decline one request, or propose another time for it (`sent`: the day and time, and the time zone the form named). Whatever the answer, the list is then read again. */
+  async function answer(request: AppWaitingOne, step: "accept" | "decline" | "propose", sent: Record<string, string> = {}) {
     if (acting.current) return;
     acting.current = true;
     // A reading that was still on its way no longer counts.
     newest.current++;
     setAnswering(`${request.id} ${step}`);
     setSaid(null);
-    const done = await ask<AppBooking>(`/api/app/bookings/${request.id}/${step}`, { body: {} });
+    setSaidAt(step === "propose" ? request.id : null);
+    const done = await ask<AppBooking>(`/api/app/bookings/${request.id}/${step}`, { body: sent });
     if (done.ok && isBooking(done.data)) {
       setSaid(done.data.notice);
       setAnswered((before) => [...before, request.id]);
@@ -115,6 +120,7 @@ export default function RequestsScreen() {
   }
 
   const back = () => (router.canGoBack() ? router.back() : router.replace("/"));
+  const atForm = said !== null && saidAt !== null && !answered.includes(saidAt) && Boolean(list?.groups.some((group) => group.requests.some((request) => request.id === saidAt)));
   if (!list) return problem ? <Problem words={problem} onRetry={() => void load()} onBack={back} /> : <Loading />;
   return (
     <Page refreshing={pulling} onRefresh={() => void pull()}>
@@ -126,12 +132,14 @@ export default function RequestsScreen() {
           {line}
         </Words>
       ))}
-      {said ? <Notice>{said}</Notice> : null}
+      {said && !atForm ? <Notice>{said}</Notice> : null}
       {list.empty ? <Words soft>{list.empty}</Words> : null}
       {list.groups.map((group) => (
         <Card key={group.startsAt}>
           <Heading>{localTime(group.startsAt)}</Heading>
           {group.many ? <Words soft>{group.many}</Words> : null}
+          {/* Accept ends the other requests for this time at once: so propose first, accept last (choice O3). */}
+          {group.proposeFirst ? <Words soft>{group.proposeFirst}</Words> : null}
           {group.requests.map((request) => (
             <View key={request.id} style={[styles.one, { borderTopColor: colors.line }]}>
               <Pressable accessibilityRole="link" accessibilityLabel={`${request.name}, ${request.minutes} minutes, ${request.price}. Open this request.`} onPress={() => router.push({ pathname: "/bookings/[id]", params: { id: request.id } })} style={styles.open}>
@@ -147,16 +155,21 @@ export default function RequestsScreen() {
               ) : null}
               {request.respondBy ? <Text style={[styles.small, { color: colors.accentDeep }]}>Answer by {localTime(request.respondBy)}</Text> : null}
               {answered.includes(request.id) ? null : request.answer.kind === "booked" ? (
-                <View style={styles.buttons}>
-                  {request.answer.accept !== null ? (
+                <>
+                  <View style={styles.buttons}>
+                    {request.answer.accept !== null ? (
+                      <View style={styles.button}>
+                        <Button label={request.answer.accept} busy={answering === `${request.id} accept`} disabled={answering !== null} onPress={() => askBeforeAccepting(request.answer, watch(), () => void answer(request, "accept"))} />
+                      </View>
+                    ) : null}
                     <View style={styles.button}>
-                      <Button label={request.answer.accept} busy={answering === `${request.id} accept`} disabled={answering !== null} onPress={() => askBeforeAccepting(request.answer, watch(), () => void answer(request, "accept"))} />
+                      <Button label={request.answer.decline} kind="plain" busy={answering === `${request.id} decline`} disabled={answering !== null} onPress={() => void answer(request, "decline")} />
                     </View>
-                  ) : null}
-                  <View style={styles.button}>
-                    <Button label={request.answer.decline} kind="plain" busy={answering === `${request.id} decline`} disabled={answering !== null} onPress={() => void answer(request, "decline")} />
                   </View>
-                </View>
+                  {/* (A form whose time zone has changed since she chose a time starts again, empty and folded: `key`.) */}
+                  {request.answer.propose ? <Propose key={request.answer.propose.zone} propose={request.answer.propose} busy={answering === `${request.id} propose`} disabled={answering !== null} onSend={(sent) => void answer(request, "propose", sent)} /> : null}
+                  {atForm && saidAt === request.id ? <Notice>{said}</Notice> : null}
+                </>
               ) : request.answer.elsewhere ? (
                 <>
                   <Text style={[styles.small, { color: colors.text }]}>{request.answer.elsewhere}</Text>

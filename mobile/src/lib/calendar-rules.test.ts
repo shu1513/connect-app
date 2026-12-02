@@ -1,5 +1,5 @@
 import type { AppCalendar, AppCalendarCut } from "../../../src/lib/app-door/types";
-import { choicesOf, clockDate, clockOf, clockRead, cutBody, dayWithClock, doneOf, hoursBody, isCalendar, stampDate, stampOf, stampWords, startPicks, wordsOf } from "./calendar-rules";
+import { choicesOf, clockDate, clockOf, clockRead, cutBody, dayRead, dayWithClock, doneOf, hoursBody, isCalendar, stampDate, stampOf, stampWords, startPicks, wordsOf } from "./calendar-rules";
 
 const choice = (value: number, words: string) => ({ value, words });
 const calendar: AppCalendar = {
@@ -116,6 +116,10 @@ describe("times are taken as the hands stand, whatever zone the phone is in", ()
     expect(stampWords("2026-12-24T09:00")).toBe("Thu, Dec 24, 2026, 9:00 AM");
     expect([clockRead("00:00"), clockRead("12:05"), clockRead("15:00"), clockRead("")]).toEqual(["12:00 AM", "12:05 PM", "3:00 PM", ""]);
     expect(stampWords("")).toBe("");
+    // A day alone, for a note with a date: its words, and nothing for what is no day.
+    expect(dayRead("2026-12-12")).toBe("Sat, Dec 12, 2026");
+    expect(dayRead("2026-12-12T09:00")).toBe("");
+    expect(dayRead("")).toBe("");
   });
 });
 
