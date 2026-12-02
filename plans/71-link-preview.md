@@ -10,8 +10,8 @@ database.
 ## For the founder: what this is
 
 Today Maya pastes her link into a WhatsApp chat and her fans see a bare address. If an app does
-make a card from it, the card says the same for every host: "Private one-to-one video calls."
-There is no picture.
+make a card from it, the card shows her heading and then the same sentence for every host,
+"Private one-to-one video calls.", with no picture.
 
 After this plan the link shows as a card. In WhatsApp, roughly:
 
@@ -101,6 +101,10 @@ line, the typed name stands below, and the Connect handle is never shown as "@ha
   still shows the full name, because the chat app writes that text itself in any script. The
   reason: the drawing tool would otherwise send the name's characters to Google's font service
   and fetch emoji from a public file server, on every card. No outside service is asked.
+  "Can be drawn" is a fixed list of letter ranges written into the rule, not a guess per name.
+  The builder settles the list against the built-in font with the network blocked: wide
+  enough that names like "Łukasz", "Nguyễn" and "Иван" stay in the picture if the font has
+  them (the stand-in review saw it draw them), and never so wide that Google is asked.
 - I. A very long account name or typed name is one line and is cut with "…".
 - J. The picture's address carries a short code made from the photo, the price and the names
   (`/h/maya_cooks/preview?v=3f9a1c20b7e4`). When Maya changes any of them the code changes, so
@@ -186,9 +190,10 @@ line, the typed name stands below, and the Connect handle is never shown as "@ha
 - For a page built fresh on each visit, the framework sends the head's tags late, inside the
   page body, except to visitors it knows as preview readers by their name. Its own list
   (`next/dist/shared/lib/router/utils/html-bots.js`) has Facebook's reader, WhatsApp, X, Slack,
-  Discord, LinkedIn and Apple. Telegram is not on it. Instagram and iMessage are not on it by
-  their own names; as far as the builder knows they call themselves Facebook's reader (and
-  iMessage X's as well), which is not checked here and belongs to the real try below.
+  Discord, LinkedIn and Apple. Telegram, Instagram and iMessage are not on it by their own
+  names. As far as the builder and the stand-in review know, Instagram and iMessage call
+  themselves Facebook's reader (iMessage X's as well) and Telegram's reader names X's too,
+  which the list would catch. None of that is checked here; it belongs to the real try below.
 - The drawing tool knows only flexbox layouts and has one built-in font, Geist Regular. For a
   character that font lacks it calls `fonts.googleapis.com`, and for an emoji
   `cdn.jsdelivr.net` (read in `next/dist/compiled/@vercel/og/index.node.js`). No option
@@ -205,8 +210,8 @@ line, the typed name stands below, and the Connect handle is never shown as "@ha
 ## It must prove
 
 **Tests of the plain rules:** the title and description with and without a confirmed account;
-"Maya", "José" and the price's own characters can be drawn; "마야" and "Maya ✨" cannot, and
-the line is then "Book a video call."; the first letter of "마야" cannot be drawn either; the
+"Maya", "José", "Łukasz" and the price's own characters can be drawn; "마야" and "Maya ✨"
+cannot, and the line is then "Book a video call."; the first letter of "마야" cannot be drawn either; the
 code changes when the photo, the price or a name
 changes and stays the same otherwise.
 
@@ -248,11 +253,13 @@ which do not change.
   each keeps it. They only read addresses on the open internet.
 - A real try needs the site on a public address. Before go-live that can be a temporary tunnel
   with a made-up host: `PUBLIC_APP_URL` is set to the tunnel's address (otherwise the card
-  points at "localhost"), and someone pastes the tunnel link into WhatsApp, iMessage and Slack
-  and looks. It shows the local test site to the outside for a few minutes, so it waits for the
-  founder's yes.
-- At go-live `PUBLIC_APP_URL` must be the real public address. If it is not, the card points
-  at a picture nobody can reach and the apps show no picture.
+  points at the sign-in address, or at "localhost" when that is not set either), and someone
+  pastes the tunnel link into WhatsApp, iMessage, Slack and Telegram and looks. It shows the
+  local test site to the outside for a few minutes, so it waits for the founder's yes.
+- At go-live `PUBLIC_APP_URL` must be the real public address. When it is not set, the
+  sign-in address (`BETTER_AUTH_URL`) stands in, and "localhost" when that is not set either.
+  If neither is the real public address, the card points at a picture nobody can reach and the
+  apps show no picture.
 
 ## For the lawyer (goes into `docs/for-the-lawyer.md` in the build)
 
@@ -277,8 +284,10 @@ which do not change.
   script shipped with the app. Also not built: keeping the Latin part of "Maya ✨".
 - A limit on how often the picture may be asked for, or keeping finished pictures for a few
   minutes. Each request draws one; if that becomes a load, this is the fix.
-- Telegram and other apps that are not on the framework's list. If their cards stay bare, one
-  setting adds them.
+- Anything for apps that the framework's list does not catch. If the real try shows a bare
+  card in one of them, one setting (`htmlLimitedBots`) fixes it. That setting replaces the
+  framework's list, so it must repeat the framework's own names and add the new one. Written
+  with only the new name, it would switch the card off for Facebook, WhatsApp, X and Slack.
 - A sentence for hosts beside "Copy your link" that says what the card shows.
 - A bolder font or a logo in the picture.
 
@@ -318,3 +327,20 @@ an unknown one stay alike. Seven points; the builder read the code behind each.
 - *7. WhatsApp's 300 kilobytes are for the page, its picture limit is 600.* Taken as Astra
   read it: the sentence in choice E is corrected and the check gains one line. The picture
   stays under 300 kilobytes.
+
+## What the stand-in review found, and what was taken (1 December 2026)
+
+CodeRabbit was at its limit, so a fresh Fable review read pull request 189 in its place. It
+found nothing that blocks the plan and no way for a hidden page to show through. Four points
+about wording, all true and all taken:
+
+- *1. "One setting adds them" was wrong:* the setting replaces the framework's list. Taken,
+  with the warning written out. Telegram may already be caught by the list; it joins the real
+  try, since nobody has confirmed what its reader calls itself.
+- *2. The rule for "can be drawn" was only given by examples.* Taken: it is a fixed list of
+  letter ranges, settled against the font with the network blocked, and "Łukasz" joins the
+  tests. Too narrow a list would drop names for no reason; too wide a one would call Google.
+- *3. "The card says the same for every host" overstated how bare today's card is.* Taken:
+  the heading is already hers; only the sentence is the same for everyone.
+- *4. The two "localhost" sentences skipped the sign-in address.* Taken: both now name it as
+  the stand-in before "localhost".
