@@ -422,9 +422,10 @@ async function removeInStep(tx: Tx, file: PersonFile, cases: OpenCase[], now: Da
   await tx.delete(s.timeOff).where(eq(s.timeOff.hostId, me));
   await tx.delete(s.hostCalendars).where(eq(s.hostCalendars.userId, me));
   await tx.delete(s.membershipOffers).where(eq(s.membershipOffers.hostId, me));
-  // Notes about customers, follows and suggestions, in both directions; blocks the person made (one made against
-  // them is another person's wish, and stays); request keys.
+  // Notes about customers (the notepad and the dated notes), follows and suggestions, in both directions; blocks the
+  // person made (one made against them is another person's wish, and stays); request keys.
   await tx.delete(s.hostNotes).where(or(eq(s.hostNotes.hostId, me), eq(s.hostNotes.customerId, me)));
+  await tx.delete(s.hostDatedNotes).where(or(eq(s.hostDatedNotes.hostId, me), eq(s.hostDatedNotes.customerId, me)));
   await tx.delete(s.follows).where(or(eq(s.follows.followerId, me), eq(s.follows.hostId, me)));
   await tx.delete(s.suggestionHides).where(or(eq(s.suggestionHides.viewerId, me), eq(s.suggestionHides.hostId, me)));
   await tx.delete(s.suggestionShows).where(or(eq(s.suggestionShows.viewerId, me), eq(s.suggestionShows.hostId, me)));

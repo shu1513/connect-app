@@ -120,6 +120,13 @@ company yet.
 - **A host's private notes about a customer.** In the UK and the EU a person can ask a company
   what it holds about them. Are these notes covered, and what should the rules tell hosts about
   writing them? (Plans 8, 32.)
+- **A host's notes with a date about a customer** (new, plan 69 part 3, 1 December 2026). Besides
+  the one notepad, a host can now write short notes about a customer with a day on them ("Sam
+  has an exam on 12 Dec, wish him luck"), up to 300 characters each. A note shows on her own
+  calendar on that day. Only she ever sees it: not the customer, not another host, not the
+  founder's pages; it is in no email. It is deleted with either person's account, as the notepad
+  is. This is more information a host keeps about a customer, and it can be personal (an exam,
+  an illness, a birthday). The notepad's two questions apply to it as well.
 - **A copy of a host's profile picture** from Instagram or TikTok, kept at the host's request.
   Meta's and TikTok's terms should be read with that use in mind. (Plans 29, 33.)
 - **Suggested hosts** (new, plan 37). To choose which hosts to suggest, the app uses who follows

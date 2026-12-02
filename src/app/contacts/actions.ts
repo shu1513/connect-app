@@ -6,8 +6,10 @@ import { MembershipError } from "@/lib/membership/rules";
 import { withNotice } from "@/lib/notice";
 import type { NoteFormState } from "@/components/note-form-state";
 import { NoteError, saveHostNote } from "@/lib/people/contacts";
+import { removeDatedNote, writeDatedNote } from "@/lib/people/dated-notes";
 import { CONTACTS_WORDS } from "@/lib/people/people-words";
-import { getUser, requireActiveUser } from "@/lib/session";
+import { safeNext } from "@/lib/safe-next";
+import { getUser, requireActiveUser, requireUser } from "@/lib/session";
 
 /**
  * A host saves their private note about a customer. Who may keep a note about whom is decided in
@@ -38,6 +40,37 @@ export async function saveNoteAction(state: NoteFormState, formData: FormData): 
     console.error(`[contacts] could not save a note (${error instanceof Error ? error.name : "unknown error"}${typeof code === "string" ? `, database code ${code}` : ""})`);
     return refused("Something went wrong. Please try again.");
   }
+}
+
+/**
+ * A host writes a note with a date about a customer (plans/69-home-page-in-order.md, decision 3). Who may keep one
+ * about whom, the day and the limits are decided in writeDatedNote, with the logged-in person as the host. A paused
+ * host can write one, as she can write her notepad. The browser goes back to the page the form was on, with a line
+ * that says what happened.
+ */
+export async function addDatedNoteAction(formData: FormData) {
+  const user = await requireUser();
+  const back = safeNext(String(formData.get("back") ?? "/contacts"));
+  let notice = "The note was saved. It will show on your calendar on that day.";
+  try {
+    await writeDatedNote({ hostId: user.id, customerId: String(formData.get("customerId") ?? ""), day: String(formData.get("day") ?? ""), text: String(formData.get("text") ?? ""), now: new Date() });
+  } catch (error) {
+    if (error instanceof NoteError) notice = `${error.message} Nothing was saved.`;
+    else {
+      // Never the error itself: a database error carries the statement's values, which here are the note that was typed.
+      console.error(`[contacts] could not save a dated note (${error instanceof Error ? error.name : "unknown error"})`);
+      notice = "Something went wrong. Please try again.";
+    }
+  }
+  redirect(withNotice(back, notice));
+}
+
+/** A host removes one of her dated notes: on the two pages with her notepad, and on her calendar. Only her own, and only one she may read right now (removeDatedNote). */
+export async function removeDatedNoteAction(formData: FormData) {
+  const user = await requireUser();
+  const back = safeNext(String(formData.get("back") ?? "/contacts"));
+  const removed = await removeDatedNote({ hostId: user.id, id: String(formData.get("id") ?? "") });
+  redirect(withNotice(back, removed ? "The note was removed." : "That note is no longer there."));
 }
 
 function membershipProblem(error: unknown): string {

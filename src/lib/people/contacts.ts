@@ -256,18 +256,26 @@ export async function saveHostNote(input: { hostId: string; customerId: string; 
   // Tidied like a stored note, so a note nobody changed always compares equal, whatever a browser did to its line breaks.
   const shown = tidyNote(input.shown ?? "") || null;
   if (text.length > NOTE_MAX) throw new NoteError(`A note can be at most ${NOTE_MAX.toLocaleString("en-US")} characters.`);
-  // Whether she may keep a note about this person, and the writing of it, are one step. A block between the two
-  // takes both calendars' locks, and closing an account changes the person's own row: this step holds both while it
-  // looks and writes, so neither can come in between "she may" and "it is saved".
+  // Whether she may keep a note about this person, and the writing of it, are one step.
   return db.transaction(async (tx) => {
-    await lockCalendars(tx, [input.hostId, input.customerId]);
-    const both = await tx.select({ id: schema.user.id, closedAt: schema.user.closedAt }).from(schema.user).where(inArray(schema.user.id, [input.hostId, input.customerId])).for("share");
-    // Both people must be there and neither account closed: the host's own too (hers may have been closed a moment
-    // after she pressed Save; a closed account keeps no notepad).
-    const open = both.length === 2 && both.every((person) => person.closedAt === null);
-    if (!open || !(await mayNote(input.hostId, input.customerId, tx))) throw new NoteError("You can keep a note only about someone who has asked you for a call.");
+    await holdForNote(tx, input.hostId, input.customerId);
     return writeNote(tx, { ...input, text, shown });
   });
+}
+
+/**
+ * The first thing in a step that writes something a host keeps about a customer (her notepad, a dated note): it
+ * refuses (NoteError) unless she may keep a note about this person right now. A block between the two takes both
+ * calendars' locks, and closing an account changes the person's own row: this holds both until the step is over,
+ * so neither can come in between "she may" and "it is saved".
+ */
+export async function holdForNote(tx: Parameters<typeof lockCalendars>[0], hostId: string, customerId: string): Promise<void> {
+  await lockCalendars(tx, [hostId, customerId]);
+  const both = await tx.select({ id: schema.user.id, closedAt: schema.user.closedAt }).from(schema.user).where(inArray(schema.user.id, [hostId, customerId])).for("share");
+  // Both people must be there and neither account closed: the host's own too (hers may have been closed a moment
+  // after she pressed Save; a closed account keeps no notepad).
+  const open = both.length === 2 && both.every((person) => person.closedAt === null);
+  if (!open || !(await mayNote(hostId, customerId, tx))) throw new NoteError("You can keep a note only about someone who has asked you for a call.");
 }
 
 /** The writing itself: only if the stored note is still the one the page was showing. */

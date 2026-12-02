@@ -1018,6 +1018,30 @@ export const hostNotes = pgTable(
 );
 
 /**
+ * A host's note about one customer with a day on it (plans/69-home-page-in-order.md, decision 3): "Sam has an exam
+ * on 12 Dec, wish him luck". It shows on her calendar that day and only she ever sees it. The day is a plain calendar
+ * day, with no clock time, so no time zone can move it. Who may keep one about whom is the notepad's own check
+ * (src/lib/people/dated-notes.ts).
+ */
+export const hostDatedNotes = pgTable(
+  "host_dated_notes",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    hostId: text("host_id")
+      .notNull()
+      .references(() => user.id),
+    customerId: text("customer_id")
+      .notNull()
+      .references(() => user.id),
+    /** "2026-12-12". */
+    day: text("day").notNull(),
+    text: text("text").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("host_dated_notes_host_day_idx").on(t.hostId, t.day), index("host_dated_notes_customer_idx").on(t.customerId)],
+);
+
+/**
  * One person follows a host (plans/30). One line per pair, for good: unfollowing fills
  * `unfollowedAt`, following again empties it. A line that is ended also means "never follow this
  * host for me by yourself": the automatic follow after a call only ever writes a new line.

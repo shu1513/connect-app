@@ -1,11 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { LocalTime } from "@/components/local-time";
+import { DatedNotes } from "@/components/dated-notes";
 import { NoteForm } from "@/components/note-form";
 import type { Membership as MembershipRow } from "@/db/schema";
 import { invitingFor } from "@/lib/membership/access";
 import { readNotice } from "@/lib/notice";
 import { contactsOf, NOTE_MAX } from "@/lib/people/contacts";
+import { comingDatedNotes } from "@/lib/people/dated-notes";
+import { DATED_NOTE } from "@/lib/people/note-rules";
 import { CONTACTS_WORDS, membershipStanding } from "@/lib/people/people-words";
 import { requireUser } from "@/lib/session";
 import { conversationsOn } from "@/lib/safety/switches";
@@ -25,6 +28,12 @@ export default async function ContactsPage(props: PageProps<"/contacts">) {
   const contacts = await contactsOf(user.id, now);
   // For a host: who she can invite to her membership, and where each invitation or membership stands. Only her own.
   const inviting = contacts.some((contact) => contact.wasMyCustomer) ? await invitingFor(user.id) : { canInvite: false, byCustomer: new Map<string, MembershipRow>() };
+  // A host's notes with a date about each customer (plans/69, decision 3): the ones that are not yet past.
+  const datedNotes = await comingDatedNotes(
+    user.id,
+    contacts.filter((contact) => contact.wasMyCustomer).map((contact) => contact.userId),
+    now,
+  );
   // A host can write to someone who was her customer (plans/49), while messages are switched on.
   const canWrite = contacts.some((contact) => contact.wasMyCustomer) && (await conversationsOn());
 
@@ -63,6 +72,7 @@ export default async function ContactsPage(props: PageProps<"/contacts">) {
               )}
               {contact.wasMyCustomer && <Membership link={inviting.byCustomer.get(contact.userId) ?? null} canInvite={inviting.canInvite} customerId={contact.userId} name={contact.name} now={now} />}
               {contact.wasMyCustomer && <NoteForm customerId={contact.userId} name={contact.name} text={contact.note} max={NOTE_MAX} />}
+              {contact.wasMyCustomer && <DatedNotes customerId={contact.userId} name={contact.name} notes={datedNotes.get(contact.userId) ?? []} back="/contacts" max={DATED_NOTE.max} />}
             </li>
           ))}
         </ul>

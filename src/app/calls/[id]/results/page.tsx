@@ -7,11 +7,14 @@ import type { Interval } from "@/lib/attendance/calc";
 import type { Part } from "@/lib/booking/book-words";
 import { currentSplit } from "@/lib/payments/actions";
 import { BlockButton } from "@/components/block-button";
+import { DatedNotes } from "@/components/dated-notes";
 import { NoteForm } from "@/components/note-form";
 import { FollowButton } from "@/components/follow-button";
 import { askOnlineAction, unfollowAction } from "@/app/following/actions";
 import { readNotice } from "@/lib/notice";
 import { NOTE_MAX } from "@/lib/people/contacts";
+import { comingDatedNotes } from "@/lib/people/dated-notes";
+import { DATED_NOTE } from "@/lib/people/note-rules";
 import { getSignedIn, isAdminSession } from "@/lib/session";
 import { requireUser } from "@/lib/session";
 import { askAfterCall } from "@/lib/projects/ask";
@@ -61,6 +64,8 @@ export default async function ResultsPage(props: PageProps<"/calls/[id]/results"
   // phone app (src/lib/call-page/refund.ts).
   const refund = await gatherRefund(results, now, { founder, asking: typeof query.ask === "string" ? query.ask : null });
   const { result, events } = attendance;
+  // The host's notes with a date about this customer (plans/69, decision 3), behind the notepad's own check.
+  const datedNotes = note?.allowed ? ((await comingDatedNotes(user.id, [call.customerId], now)).get(call.customerId) ?? []) : [];
   // The host's project, for a customer after a call that took place (plans/23, "After a call"). Asked of its own
   // function, which asks more than "Book another call" does. Only read: showing the box writes nothing.
   const ask = await askAfterCall({ role, call, attendance, hostPage: openPage });
@@ -127,6 +132,7 @@ export default async function ResultsPage(props: PageProps<"/calls/[id]/results"
       {note?.allowed && (
         <section className="mt-4 rounded border border-neutral-400 px-4 pb-4 pt-1" data-host-note>
           <NoteForm customerId={call.customerId} name={otherName} text={note.text} max={NOTE_MAX} />
+          <DatedNotes customerId={call.customerId} name={otherName} notes={datedNotes} back={`/calls/${call.id}/results`} max={DATED_NOTE.max} />
         </section>
       )}
 
