@@ -19,8 +19,9 @@ const isPart = (value: unknown): value is AppPart => isText(value) || (isThing(v
 const isSentences = (value: unknown): value is AppPart[][] => Array.isArray(value) && value.every((one) => Array.isArray(one) && one.every(isPart));
 
 /**
- * For the two fields of "Use as my heading": a server from before that choice sends neither, and its answer must
- * still be taken (the website put back to an earlier state while this app is out). The screen draws nothing for a missing one.
+ * For the two fields of "Use as my heading", and the address for "Share your link" (plans/70): a server from before
+ * them sends none, and its answer must still be taken (the website put back to an earlier state while this app is out).
+ * The screen draws nothing for a missing one.
  */
 const isTextOrAbsent = (value: unknown): boolean => value === undefined || isTextOrNull(value);
 
@@ -56,7 +57,7 @@ export function isHosting(value: unknown): value is AppHosting {
   if (box !== null && !(isThing(box) && isText(box.title) && isText(box.words))) return false;
   if (!isThing(seller) || !isText(seller.question) || !isChoices(seller.choices) || !isText(seller.hint) || !isTextOrNull(seller.chosen)) return false;
   if (profile !== null) {
-    if (!isThing(profile) || !isText(profile.status) || !isText(profile.words) || !isTextOrNull(profile.reason) || !isTextOrNull(profile.page)) return false;
+    if (!isThing(profile) || !isText(profile.status) || !isText(profile.words) || !isTextOrNull(profile.reason) || !isTextOrNull(profile.page) || !isTextOrAbsent(profile.shareUrl)) return false;
     if (!isText(profile.handle) || !isText(profile.country) || !isText(profile.displayName) || !isText(profile.about) || !isTexts(profile.languages) || !isTexts(profile.languageNames) || typeof profile.hidden !== "boolean" || !isText(profile.hide)) return false;
   }
   if (!isThing(form) || !isText(form.intro) || !isText(form.tick) || !isText(form.forGood) || !isChoices(form.countries) || !isText(form.countryHint) || !isChoices(form.languages) || !isLimit(form.languagesMost) || !isText(form.languagesNone)) return false;

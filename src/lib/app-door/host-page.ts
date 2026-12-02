@@ -16,7 +16,7 @@ import { MEMBER_WORDS } from "@/lib/membership/member-words";
 import { timeWords } from "@/lib/membership/rules";
 import { formatMoney } from "@/lib/payments/access";
 
-import { gatherHostPage, hostProfileFor } from "@/lib/profiles/host-page";
+import { gatherHostPage, hostPageAddress, hostProfileFor } from "@/lib/profiles/host-page";
 import { ASK_WORDS, askTitle, callWords, hostHeading, lengthChoice, membershipLinkWords, membershipStateWords, notTakingWords, priceWords } from "@/lib/profiles/host-page-words";
 import { languageNames } from "@/lib/profiles/languages";
 import { sellerLine } from "@/lib/profiles/profiles";
@@ -31,11 +31,6 @@ import type { AppHostPage, AppSearch, AppSwitches } from "./types";
  * of now. The app asks again well within this, and takes the words away when it could not.
  */
 const NOW_FRESH_SECONDS = 90;
-
-/** The website's own address, as the emails write it: a shared link leads to a host's page on the web. */
-function site(): string {
-  return (process.env.BETTER_AUTH_URL || "http://localhost:3000").replace(/\/$/, "");
-}
 
 /** The search, as the website's page does it: open to anyone; a pair with a block in either direction never find each other. */
 export async function searchFor(viewer: { id: string } | null, q: unknown): Promise<AppSearch> {
@@ -105,7 +100,8 @@ export async function hostPageFor(viewer: { id: string } | null, handle: string,
     // open: a report about a page is looked up as such a page, so for a hidden page the link would lead to a
     // form that cannot be sent.
     report: viewer && viewer.id !== profile.userId && profile.openToAll ? REPORT_WORDS.reportPage : null,
-    shareUrl: profile.openToAll ? `${site()}/h/${profile.handle}` : null,
+    // A shared link leads to her page on the web: the same address the website's "Copy your link" gives (plans/70, choice N2).
+    shareUrl: profile.openToAll ? hostPageAddress(profile.handle) : null,
     follow: page.follow,
     price: priceWords(profile.pricePer15Cents),
     seller: await sellerLine(profile.userId, profile.displayName),

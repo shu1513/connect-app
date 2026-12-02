@@ -268,7 +268,9 @@ async function main() {
       check("its heading is her confirmed account, which leads to that account, with the name she typed below it", p?.heading.main === `Instagram @maya${RUN}` && p.heading.below === maya.displayName && p.heading.url === `https://www.instagram.com/maya${RUN}/`, JSON.stringify(p?.heading));
       check("with her photo, her price and what a call is", p?.photoId === mayaPhoto && p.price === "Free private video call" && p.callWords === "A private one-to-one video call. Free to cancel any time before the call starts.");
       check("a visitor is offered to sign in to follow", p?.follow === "visitor" && p.own === false);
-      check("she can be shared, by her page's address on the web", p?.shareUrl === `${BASE}/h/${maya.handle}`);
+      // The site's public address, which need not be the one this script was started with (plans/70, choice N2).
+      const site = (process.env.PUBLIC_APP_URL || process.env.BETTER_AUTH_URL || "http://localhost:3000").replace(/\/$/, "");
+      check("she can be shared, by her page's address on the web", p?.shareUrl === `${site}/h/${maya.handle}`, String(p?.shareUrl));
       check("she can be asked for a call: the lengths, the one shown first, and its open times as moments on the world's clock", p?.ask.closed === null && p.ask.title === "Or ask for a call later" && p.ask.titleNotNow === "Ask for a call" && p.ask.lengths.map((l) => l.minutes).join(",") === "15,30" && p.ask.chosen === 30 && p.ask.starts.length > 0 && p.ask.starts.every((s) => /Z$/.test(s)), JSON.stringify(p?.ask).slice(0, 160));
       check("she is available now, with the lengths for that, and for how long that may be believed", p?.now !== null && p?.now?.answerMinutes === 2 && p.now.paid === false && p.now.lengths.length > 0 && p.now.freshSeconds > 0 && p.now.freshSeconds <= 120, JSON.stringify(p?.now));
       // The apps' own switch for "available now".

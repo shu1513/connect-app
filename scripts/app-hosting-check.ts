@@ -212,7 +212,7 @@ async function main() {
     check("applied: the website's sentence, a profile that is not live yet, the handle in small letters", said(applied) === HOSTING_WORDS.applied && written?.status === "pending" && written.handle === handle.toLowerCase() && written.pricePer15Cents === 2000 && written.country === "US" && written.sellerKind === "private");
     check("the Host Agreement is recorded as accepted, in the version the app was shown", accepted?.version === today && accepted.occasion === "host_application");
     const after = await read(hana);
-    check("the screen now shows the profile, not live yet, with step 1 done", after.profile?.status === "pending" && after.profile.words === HOSTING_WORDS.pending && after.profile.reason === null && after.profile.page === null && after.start?.steps[0].done === true && after.seller.chosen === "private" && after.box === null);
+    check("the screen now shows the profile, not live yet, with step 1 done", after.profile?.status === "pending" && after.profile.words === HOSTING_WORDS.pending && after.profile.reason === null && after.profile.page === null && after.profile.shareUrl === null && after.start?.steps[0].done === true && after.seller.chosen === "private" && after.box === null);
     // plans/62-stand-in-hosts.md, decision 27: no person approves a page, and the list says which of the two steps is missing.
     const fourth = after.start?.steps.find((one) => one.key === "approval");
     check("the fourth step is \"Your page goes live\", and says that both steps are still missing, never that someone will look", fourth?.words === "Your page goes live." && fourth.note === "It goes live by itself once you have confirmed who you are (step 2) and proven one Instagram, TikTok or YouTube account (step 3)." && !/approv|look at/i.test(`${HOSTING_WORDS.pending} ${HOSTING_WORDS.applied} ${fourth.note}`), fourth?.note ?? "");
@@ -227,6 +227,14 @@ async function main() {
     await db.update(schema.hostProfiles).set({ status: "approved" }).where(eq(schema.hostProfiles.userId, hana.id));
     const approved = await read(hana);
     check("approved: her page is named, and the button offers to hide it", approved.profile?.page === `/h/${handle.toLowerCase()}` && approved.profile.words === HOSTING_WORDS.approvedPublic && approved.profile.hide === HOSTING_WORDS.hide);
+    // "Share your link" (plans/70-open-times-calendar.md, part 3): the site's public address, which need not be the one this script was started with (choice N2).
+    // It is read from `.env.local`, as the server reads it: a server started with another PUBLIC_APP_URL fails this line though its answer is right.
+    const site = (process.env.PUBLIC_APP_URL || process.env.BETTER_AUTH_URL || "http://localhost:3000").replace(/\/$/, "");
+    check("approved: with her page's full address to share, the one the website's \"Copy your link\" gives", approved.profile?.shareUrl === `${site}/h/${handle.toLowerCase()}`, String(approved.profile?.shareUrl));
+    await db.update(schema.hostProfiles).set({ hidden: true }).where(eq(schema.hostProfiles.userId, hana.id));
+    const whileHidden = (await read(hana)).profile;
+    check("while her page is hidden there is no page named and no address to share", whileHidden?.page === null && whileHidden.shareUrl === null, `${whileHidden?.page} ${whileHidden?.shareUrl}`);
+    await db.update(schema.hostProfiles).set({ hidden: false }).where(eq(schema.hostProfiles.userId, hana.id));
     check("a change that keeps the name is saved and leaves an approved profile approved", said(await step(hana, "profile", { ...change, about: "Only the text changed." })) === HOSTING_WORDS.saved && (await profileOf(hana)).about === "Only the text changed." && (await profileOf(hana)).status === "approved");
     check("a change with a value of the wrong kind is refused, and wipes nothing", said(await step(hana, "profile", { ...change, about: 7 })) === `refused: ${HOSTING_WORDS.needsYesOrNo}` && said(await step(hana, "profile", { ...change, languages: "en" })) === `refused: ${HOSTING_WORDS.needsYesOrNo}` && (await profileOf(hana)).about === "Only the text changed." && (await profileOf(hana)).languages.join(",") === "en,fr");
     check("a price that is no plain amount is refused, never read as another number", said(await step(hana, "profile", { ...change, price: "0x20" })) === "refused: The price must be a whole number of cents." && said(await step(hana, "profile", { ...change, price: "20.000000001" })) === "refused: The price must be a whole number of cents." && (await profileOf(hana)).pricePer15Cents === 2550);
@@ -457,7 +465,8 @@ async function main() {
 
     // ----------------------------------------------------------------------
     console.log("\n9. What no answer holds");
-    const all = answered.map((one) => one.text).join("\n");
+    // Without the site's own address, which the answers carry since "Share your link": a word in the site's name is not a word about a project.
+    const all = answered.map((one) => one.text).join("\n").split(site).join("");
     check("no answer of this run, a refusal included, says anything about a project, a contribution, a diary or a tip", answered.length > 40 && !/project|contribut|diary|\btips?\b/i.test(all));
     check("and none has a field for earnings or for a membership", !/"(earnings|membership|memberships|collect[a-zA-Z]*|fee[a-zA-Z]*|statement)"\s*:/.test(all));
     check("and none says anything about a fee, a collection or a statement", !/4\.9%|25 cents|collect your earnings|yearly statement/i.test(all));

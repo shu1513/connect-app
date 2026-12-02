@@ -62,7 +62,8 @@ export function isHome(data: unknown): data is AppHome {
       typeof h.place === "number" && isText(h.handle) && isText(h.name) && isHeading(h.heading) && isText(h.price) && Array.isArray(h.languages) && h.languages.every(isText) && typeof h.seen === "boolean" && isTextOrNull(h.photoId) && typeof h.availableNow === "boolean" && (h.nextOpen === null || isMoment(h.nextOpen)) && (h.rating === null || (isThing(h.rating) && typeof h.rating.average === "number" && typeof h.rating.count === "number"));
     if (!isListOf(suggested.hosts, isHost)) return false;
   }
-  return data.hosting === null || (isThing(data.hosting) && isTextOrNull(data.hosting.page));
+  // (`shareUrl` came with "Share your link", plans/70: a server from before it sends none, and its answer is still taken. The screen then draws no button.)
+  return data.hosting === null || (isThing(data.hosting) && isTextOrNull(data.hosting.page) && (data.hosting.shareUrl === undefined || isTextOrNull(data.hosting.shareUrl)));
 }
 
 export type Piece = { key: string; day: string; from: number; to: number; lane: number; lanes: number; call: AppCall | null; ask: AppAsk | null };

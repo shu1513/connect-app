@@ -292,8 +292,11 @@ export type AppHome = {
   /** The server's clock when this was put together: what the countdown counts from. */
   serverNow: string;
   firstName: string;
-  /** Null for someone with no hosting to do. `page`: her page's handle while it is open to everyone. */
-  hosting: { page: string | null } | null;
+  /**
+   * Null for someone with no hosting to do. `page`: her page's handle while it is open to everyone. `shareUrl`: that
+   * page's full address on the web, for "Share your link" (plans/70-open-times-calendar.md, choice R); null with `page`.
+   */
+  hosting: { page: string | null; shareUrl: string | null } | null;
   /** Every call the page speaks of: the soonest few that are not over, and the ones around the day in view. */
   calls: AppCall[];
   /** The call the countdown is about (one of `calls`), or null. */
@@ -1479,6 +1482,8 @@ export type AppHostingProfile = {
   reason: string | null;
   /** Her public page, when it is public. */
   page: string | null;
+  /** That page's full address on the web, for "Share your link" (plans/70-open-times-calendar.md, choice R); null with `page`. */
+  shareUrl: string | null;
   handle: string;
   country: string;
   displayName: string;
