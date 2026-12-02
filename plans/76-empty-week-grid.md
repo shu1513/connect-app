@@ -26,6 +26,8 @@ down, today's column lightly shaded, and in the middle a small box:
   2 PM  ──────────└───────────────────────────┘────────────
 ```
 
+(A sketch, shortened: the real grid has eight rows, from 9 AM to 5 PM.)
+
 Maya, a host, sees the same grid and box with a "Share your link" button in place of "Find a
 host". A week that holds anything looks exactly as it does today.
 
@@ -66,8 +68,8 @@ host". A week that holds anything looks exactly as it does today.
   "Suggested hosts" are each shown only to some people, so neither can be the target for
   everyone.
 - G. **The line "No calls in these days." goes away only where the box replaces it.** The List
-  view keeps it (a list has no grid to draw), and so does the hint under a full grid that holds
-  only requests or kept times.
+  view keeps it (a list has no grid to draw). The hint under a full grid does not change its
+  words either: it says this line when the grid holds only requests to her or kept times.
 - H. **The heading over empty days stays as it is:** the first and the last day ("Nov 29 – Dec
   5, 2026"), in both views. The List view of empty days has no day names, so the heading is
   what shows that a press on an arrow did something.
@@ -125,8 +127,8 @@ over) is the only script that reads the old line. It is rewritten, with its head
 - phone-sized (390): three days, the same words "Nothing booked this week", and neither the
   grid nor the box is wider than the screen;
 - new: the script's host, in a week far ahead that holds nothing, has "Share your link" in the
-  box and no "Find a host"; a press copies her full address (the stand-in clipboard of
-  `scripts/share-link-check.ts`).
+  box and no "Find a host"; a press copies her full address (a stand-in clipboard written in
+  this script, like the one in `scripts/share-link-check.ts`, which cannot be borrowed).
 
 **Scripts that should pass unchanged** and are run once to prove it: `share-link-check`,
 `journey-check` and `visits-check` (their hosts have nothing on the calendar, so the page still
