@@ -9836,9 +9836,11 @@ changed. No migration.
 - **When the app sends it.** A host's page tells the app whether to (`tellVisit` in
   `src/lib/app-door/host-page.ts`): only while the switch is on, the page is open to all, and
   it is not her own page. The screen (`mobile/src/app/h/[handle].tsx`) sends the signal once,
-  with the first reading that brings the page, and not again by the reading every minute or on
-  coming back to the app. It is not tried again and nothing waits on it. Leaving the page and
-  opening it again sends it again; the server's mark stops the repeat.
+  with the first reading that brings the page in front of the person, and not again by the
+  reading every minute or on coming back to the app. A page that arrives after the person went
+  back, or while the app is not in front, sends nothing. It is not tried again and nothing
+  waits on it. Leaving the page and opening it again sends it again; the server's mark stops
+  the repeat.
 - **The lines.** The home answer carries them for a host whose page is open to all
   (`hosting.visits` in `src/lib/app-door/home.ts`), written by the same function as the
   website's (`visitLinesFor`); the app works nothing out and shows them as they are
@@ -9870,3 +9872,22 @@ Mia's own visit change nothing; Mia's home screen shows the three lines).
 
 Lawyer points: section 39 of `docs/for-the-lawyer.md` now says how the apps count, and its
 question 5 (the Apple and Google privacy forms) says that this is built.
+
+**Astra's review, and what was taken.** Four points. *1. The phone could count a page the
+visitor never saw: someone who went back, or left the app, while the page was still loading.*
+True. Taken: the signal is sent only when the page arrives while its screen is in front and the
+app is active; if the person comes back to it, the next reading sends it. *2. A host with new
+terms still to accept was told to send the signal on her own page.* True (her number stayed
+right, because the server drops her own signal). Taken: the page now compares the host with the
+login itself, as the counting does, and the check script has the case. *3. Nothing proves that
+the screen sends once per opening, since the server's mark hides a repeat.* True. Not taken as
+asked: a test that draws the screen. The app has no such tests and no tool for them, and
+building that for one line is more than this part needs. Instead the walk looks at the server's
+own list of requests while Cory stays on Mia's page for two minutes: exactly one
+`POST /api/app/hosts/<handle>/visit` must be there. *4. The check of what one visit from the
+app writes could pass without the host's number going up.* True. Taken: it now looks at the
+number itself.
+
+**Checked by the coordinator** on the private database `influencer_app_p72_check` (app on port
+3272), before Astra's fixes: `visits-check`, `app-home-check` and `app-hosts-check` all passed.
+They are run again after the fixes, before this is merged.

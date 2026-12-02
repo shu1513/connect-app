@@ -60,8 +60,10 @@ function OneHostPage({ handle }: { handle: string }) {
   /** The newest reading that got the page: an older reading's "not found" counts unless a newer one got it since. */
   const gotIt = useRef(0);
   const sending = useRef(false);
-  /** Whether the first reading that brought the page has been and gone: the signal "this page was opened" is its alone. */
+  /** Whether the first reading that brought the page in front of the person has been and gone: the signal "this page was opened" is its alone. */
   const opened = useRef(false);
+  /** Whether this screen is the one in front. Someone who went back while the page was still on its way never saw it. */
+  const inFront = useRef(false);
 
   const load = useCallback(async () => {
     const mine = ++newest.current;
@@ -78,9 +80,11 @@ function OneHostPage({ handle }: { handle: string }) {
     if (answer.ok && isHostPage(answer.data)) {
       gotIt.current = mine;
       // Counting visits (plans/72-page-visits.md, part 2): one small signal for this opening of the page, with the first
-      // reading that brings it, and only when the server says so. Never again by the reading every minute or on coming
-      // back to the app. Nothing waits on it and it is not tried again; whether it counts is the server's to say.
-      if (!opened.current) {
+      // reading that brings it in front of the person, and only when the server says so. A page that arrives after the
+      // person went back, or while the app is not in front, sends nothing (if they come back to it, the next reading
+      // does). Never again by the reading every minute or on coming back to the app. Nothing waits on it and it is not
+      // tried again; whether it counts is the server's to say.
+      if (!opened.current && inFront.current && AppState.currentState === "active") {
         opened.current = true;
         if (answer.data.tellVisit === true) void ask(`/api/app/hosts/${handle}/visit`, { body: {} });
       }
@@ -128,6 +132,7 @@ function OneHostPage({ handle }: { handle: string }) {
   // it says about "available now", an invitation, or whether the page is open at all, is never old for long.
   useFocusEffect(
     useCallback(() => {
+      inFront.current = true;
       setClock(Date.now());
       void load();
       // Also who is looking: a pause found out on the asking screen, or lifted meanwhile, shows in the line at the top.
@@ -143,6 +148,7 @@ function OneHostPage({ handle }: { handle: string }) {
         if (AppState.currentState === "active") void load();
       }, 60_000);
       return () => {
+        inFront.current = false;
         listener.remove();
         clearInterval(timer);
       };

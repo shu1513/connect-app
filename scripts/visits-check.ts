@@ -599,6 +599,11 @@ async function main() {
       check("Nia's page tells the app to send the signal: to Anna, signed in, and to someone who is not", told.page?.tellVisit === true && toldNobody.page?.tellVisit === true, `${String(told.page?.tellVisit)}, ${String(toldNobody.page?.tellVisit)}`);
       const own = await appPage(mia.handle, miaLogin.jar);
       check("Mia's own page does not", own.status === 200 && own.page?.own === true && own.page.tellVisit === false, `status ${own.status}, tellVisit ${String(own.page?.tellVisit)}`);
+      // New terms she has not accepted yet: she looks at pages as a guest, and is still the host of her own.
+      await db.update(schema.user).set({ termsVersion: "an-older-version" }).where(eq(schema.user.id, mia.id));
+      const ownAsGuest = await appPage(mia.handle, miaLogin.jar);
+      await db.update(schema.user).set({ termsVersion: generalStamp(new Date()) }).where(eq(schema.user.id, mia.id));
+      check("nor while she has new terms still to accept: the page reads as to a guest, and still does not tell the app to send the signal", ownAsGuest.status === 200 && ownAsGuest.page?.own === false && ownAsGuest.page.tellVisit === false, `status ${ownAsGuest.status}, own ${String(ownAsGuest.page?.own)}, tellVisit ${String(ownAsGuest.page?.tellVisit)}`);
       check("reading a host's page counts nothing: only the signal does", (await visitsOf(nia.id)) === 0, `${await visitsOf(nia.id)}`);
 
       const appAnswers: string[] = [];
@@ -632,9 +637,11 @@ async function main() {
 
       // What one visit from the app by a signed-in person writes.
       const before = await rowCounts();
+      const hanaBefore = await visitsOf(hana.id);
       await appSignal(hana.handle, { address: "203.0.113.130", jar: anna.jar });
       const after = await rowCounts();
-      check("one visit from the app by a signed-in person changes the two new tables and no other", changed(before, after) === "page_visit_marks +1" || changed(before, after) === "page_visit_days +1, page_visit_marks +1", changed(before, after));
+      // (Hana has a number for today already, so her row is changed, not added: the number itself is looked at.)
+      check("one visit from the app by a signed-in person raises the host's number by one, and changes the two new tables and no other", (await visitsOf(hana.id)) === hanaBefore + 1 && (changed(before, after) === "page_visit_marks +1" || changed(before, after) === "page_visit_days +1, page_visit_marks +1"), `${hanaBefore} to ${await visitsOf(hana.id)}; ${changed(before, after)}`);
       const kept = JSON.stringify([await db.select().from(marks), await db.select().from(days)]);
       check("and neither holds her account, her address or the app's name for itself", ![anna.id, "203.0.113.130", "Connect app", "android"].some((part) => kept.includes(part)));
     }
