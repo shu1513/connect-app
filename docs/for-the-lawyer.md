@@ -2091,9 +2091,11 @@ First, for every call a small program on Connect's server joins the call's room 
 service (LiveKit) as a hidden member. With Tom as the host and Maria as the customer: neither of
 them is shown this member, and the video service does not send its name to their browsers or
 phones. It sends no picture, sound or message. The video service tells it, every few seconds, how
-good Tom's connection is and how good Maria's is ("excellent", "good", "poor", "lost"), and
-Connect saves those grades with the call for 60 days. To be told the grades it has to be signed
-up for each person's sound; it signs up with the stream switched off. In the test of 3 December
+good Tom's connection is and how good Maria's is ("excellent", "good", "poor", "lost"), with a
+finer score from 1 to 4.5 beside each grade, and Connect saves the grades and the scores with
+the call for 60 days. To be told the grades it has to be signed up for one stream of each
+person: their sound, or their picture when they joined with the microphone off. It signs up
+with the stream switched off, so that neither sound nor picture is sent to it. In the test of 3 December
 2026 no sound of the call arrived: the video service sent 5 seconds of its own empty "silence"
 filler at the start and then nothing. One trace remains: the video service tells each person's
 browser that the call has 3 members, not 2. No screen of Connect shows that number.
@@ -2102,7 +2104,9 @@ Second, when Maria asks for a refund because of the connection and this record s
 connection was "poor" or "lost" for at least a quarter of the time the two were in the call
 (and never less than 2 minutes) while hers was fine, the app itself decides "charge nothing", at
 once, in Tom's place. This also holds when Maria ended the call early: without this plan she
-pays for the whole time she booked (section 25); with it, she pays nothing. Tom is told by email, with the record,
+pays for the whole time she booked (section 25); with it, she pays nothing. Plan 77 also lets
+a customer ask for a refund at once after "End call now"; today he can only ask from the booked
+end of the call (section 25). Tom is told by email, with the record,
 and can write to Connect. He has no button to object. The app never refuses a request by itself.
 
 **The questions.**

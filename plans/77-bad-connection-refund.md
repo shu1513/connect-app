@@ -3,8 +3,8 @@
 **Status:** A plan only. Nothing is built. Written 3 December 2026 by the planner (Fable), from
 the code as it is on `main` after pull request 212, from what the founder said that day, and from
 test runs the same day (what they showed is near the end). Astra (gpt-6.2-astra, high effort)
-checked it the same day: "ready with changes", nine points; what was taken and what was not is at
-the end. The founder agreed to the two numbers of "bad" the same day (decision 7).
+checked it the same day: "ready with changes", nine points; CodeRabbit read the pull request
+(four points). What was taken and what was not is at the end. The founder agreed to the two numbers of "bad" the same day (decision 7).
 
 It builds on plan 13 (refund requests), which left automatic refunds "for later". Plan 13's main
 limit for that later plan is kept: the app can say yes by itself, and it can never say no by
@@ -157,10 +157,19 @@ What it does, and nothing else:
    with the microphone off, **with the stream switched off before the sign-up is sent**. The
    video service only tells a member about the people it is signed up for; that is the only
    reason for the sign-up.
-4. **A guard for the founder's rule 3.** The program counts what arrives. The video service
-   sends 5 seconds of its own empty filler at the start and then nothing. If anything still
-   arrives 10 seconds after a sign-up, the program drops that sign-up at once and tells the
-   app. That call then simply has no record for that person. (Astra's point 1.)
+4. **Two safeguards for the founder's rule 3.**
+   - *Off first.* The switch-off is sent before the sign-up, on the same line, so the video
+     service knows the stream is off before the sign-up exists. If the program cannot send the
+     switch-off, it does not sign up: that person then has no record, and nothing else changes.
+   - *A guard behind it.* The program counts what arrives. The video service sends 5 seconds of
+     its own empty filler at the start and then nothing. If anything still arrives 10 seconds
+     after a sign-up, the program drops that sign-up at once and tells the app. Whatever
+     arrives is never opened, kept or passed on: the program has no part that could play or
+     save sound or picture.
+
+   Said plainly: the video service gives no confirmation that a stream is off, so these are
+   two safeguards and not a proof. In every test run no sound of a call arrived. How the
+   promise may be worded is the lawyer's question 2. (Astra's point 1; CodeRabbit's point 1.)
 5. Each time the video service tells it a grade, it passes "this call, this person, this grade,
    this time" to our app at a second private address, together with the finer score the video
    service sends along (a number from 1 to 4.5). The app saves both. Only the grade is used by
@@ -198,13 +207,13 @@ So two rules for the build, and for everything built later:
   in the room: each person sees exactly one other person, no third name, no third tile, no
   notice, nothing in the chat.
 
-## What changes in the rest of the app (kept to three small places)
+## What changes in the rest of the app (kept to four small places)
 
 Everything new lives in its own folders: the Go program in `quality-member/`, the app's side in
 `src/lib/quality-member/`, one new table for the grades, two private addresses. The grades are
 removed 60 days after the call, like the phones' notes today.
 
-The existing code is touched in three places only:
+The existing code is touched in four places only:
 
 1. **The attendance door** (`src/lib/attendance/save.ts`) does not keep the video service's
    messages about the hidden member. So the attendance log, the charge, the dispute evidence
@@ -219,6 +228,15 @@ The existing code is touched in three places only:
    payment's record of who lowered the charge says Connect too, not the host. (Astra's point 8:
    today the code would write the host there, and the column for the person only takes a real
    account.)
+
+4. **When a customer can ask after "End call now".** Today nobody can ask for a refund before
+   the booked end of the call (`askBy` in `src/lib/refunds/requests.ts`). So Maria, who ended
+   a 30-minute call after 5 minutes, would wait 25 minutes before she could ask, and decision 8
+   ("in the app, right after the call") could not happen. The change: when a call was ended
+   with "End call now", asking opens at that moment, for either reason, on the website and in
+   the phone apps. Nothing else about the time to ask changes: it still ends 24 hours after the
+   call's start. A call that was not ended with the button opens at its booked end, as today.
+   This is the one change that is also there with the switch off. (CodeRabbit's point 4.)
 
 The phones' own notes and the summary people see today stay as they are. On a request about the
 connection, the server's record is shown first, where there is one.
@@ -286,7 +304,7 @@ the hidden member in the room whose attendance, charge and closing are the same 
 
 **Part 2: the automatic answer.** The rule, the "on" position, the words and emails, the
 founder's list, a check script for the rule (clear case; not enough bad time; under 2 minutes;
-the customer left early; both bad at once; holes in the record; a charge already taken; a
+the customer left early and asks at once; both bad at once; holes in the record; a charge already taken; a
 frozen month; a block during the call; switch off). The agreements' new versions go in with
 this part, after the lawyer.
 
@@ -370,6 +388,21 @@ Verdict: "ready with changes". Nine points.
    (decision 6): Maria, who left a bad 30-minute call after 5 minutes, is refunded in full.
    The "never less than 2 minutes" is what stands against a customer who ends a
    call at the first stumble.
+
+## CodeRabbit's review of the pull request (3 December 2026)
+
+Four points, all taken, the first in part.
+
+1. *"Prevent call media from reaching the server"* (it asked for a design in which sound can
+   never arrive if the switch-off fails). Taken as far as the video service allows: off before
+   the sign-up, no sign-up when the switch-off cannot be sent, and the guard behind it. A
+   proof is not possible, and the plan now says so.
+2. The lawyer's section did not say that the picture is signed up for when a person's
+   microphone is off. Added.
+3. The lawyer's section did not say that the finer score is saved with each grade. Added.
+4. A customer who ends a call early cannot ask for a refund until the booked end, so "right
+   after the call" would not have worked. Read in the code and true: the fourth small place
+   above.
 
 ## Open points, for the builder and the founder
 
