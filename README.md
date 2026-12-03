@@ -21,6 +21,12 @@ npm run worker   # the helper that closes rooms at their end time
 The database is Postgres (database name `influencer_app`). Settings and secrets live in
 `.env.local`, which is never saved to version history.
 
+A third program, the hidden member (`quality-member/`, plan 77), is only needed to try the
+record of each person's connection during a call. It is switched off until the founder sets the
+switch at `/admin/connection` to "Record only", and it needs `QUALITY_MEMBER_SECRET` (32
+characters or more) in `.env.local`. `quality-member/README.md` says what it does and how to
+start it. Without it everything else works as before.
+
 Payments use a Stripe **sandbox**, so no real money moves. The app refuses to start with a live
 Stripe key. For Stripe to reach the app while developing, the app needs a public https address
 (a tunnel); after that address changes, run `npx tsx scripts/stripe-webhook-setup.ts https://the-address`.
@@ -162,6 +168,21 @@ Testing tools:
   (plans/62, part 2): who can add it, only one, only while the report is open, not for two reasons,
   who can load it, that it is gone 30 days after the report is closed, and the report's own page
   with the thank-you. Needs the app running and the test admin, as above; no Stripe.
+- `npx tsx scripts/quality-member-check.ts` runs the app's side of the hidden member (plan 77,
+  part 1): only the program's secret opens its two private addresses; with the switch "off" no
+  call is named and nothing is kept; which calls are named on "Record only"; the entry pass
+  (hidden, may send nothing, half a minute); which lines are kept; the attendance log never holds
+  the hidden member; the record worked out from the lines; removal after 60 days. It needs a
+  `_check` database and the app running on it with `QUALITY_MEMBER_SECRET`. No video service.
+- `npx tsx scripts/quality-member-real-check.ts` is the real run: two hidden Chromes are a host
+  and a customer on the real call screen, in a real room at the video service, and the real Go
+  program joins by itself. Nobody sees a third person, the video service never sends either
+  browser the hidden member's name, nothing arrives on the switched-off streams, a choppy host is
+  recorded as poor, the switch "off" makes it leave, the room closes as before, and a room closed
+  by "End call now" is not brought back. It needs the same as the script above, plus the video
+  service's keys, Go and Google Chrome. About five minutes. **Run both after any change to
+  `quality-member/`, `src/lib/quality-member/`, the entry pass in `src/lib/video/livekit.ts`, or
+  the call screen.**
 - `npx tsx scripts/accounts-check.ts` runs real sign-up and profile journeys against the app running
   on this computer: confirming an email, resetting and changing a password, attempt limits, handles,
   a host page going live by itself (plans/62, part 3), social media names, and closing an account.
@@ -213,6 +234,9 @@ Every major module follows the same steps:
 | The join check (hands out entry passes) | `src/app/api/calls/[id]/token/route.ts` |
 | The attendance log (receives LiveKit's messages) | `src/app/api/livekit/webhook/route.ts` |
 | The always-on helper (closes rooms, runs the payment jobs) | `worker/closer.ts`, `src/lib/video/closing.ts` |
+| The hidden member: the program that joins each call and is told each person's connection grade | `quality-member/main.go` |
+| The hidden member: its switch, which calls it may join, which lines are kept, the record | `src/lib/quality-member/` |
+| The hidden member: the founder's page (the switch and the latest records) | `src/app/admin/connection/page.tsx` |
 | The pricing rule (charge, fee split, refunds) | `src/lib/payments/pricing.ts` |
 | Payment stages and timing rules (cancelling, holds, paydays) | `src/lib/payments/rules.ts` |
 | How "never twice" is guaranteed | `src/lib/payments/operations.ts` |

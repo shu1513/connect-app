@@ -59,3 +59,24 @@ jobs:
       - run: npm run lint
       - run: npm run typecheck
       - run: npm test
+
+  # The hidden member (plans/77-bad-connection-refund.md) is a small Go program of its own in
+  # quality-member/. This job checks its code. It joins no call: that is tried on the builder's
+  # computer with scripts/quality-member-real-check.ts.
+  quality-member:
+    name: Hidden member, format, vet, tests, build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: quality-member
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: quality-member/go.mod
+          cache-dependency-path: quality-member/go.sum
+      - run: test -z "$(gofmt -l .)"
+      - run: go vet ./...
+      - run: go test ./...
+      - run: go build ./...

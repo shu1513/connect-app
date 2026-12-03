@@ -10,6 +10,7 @@ import {
   index,
   integer,
   jsonb,
+  real,
   pgTable,
   primaryKey,
   text,
@@ -623,6 +624,13 @@ export const siteSwitches = pgTable("site_switches", {
    * the switch goes from off to on (`setPageVisits` in safety/switches.ts): the first days' numbers start there.
    */
   pageVisitsOnAt: timestamp("page_visits_on_at", { withTimezone: true }),
+  /**
+   * The hidden member that is told each person's connection grade by the video service itself
+   * (plans/77-bad-connection-refund.md). "off": it joins no call and the app is as it was without it.
+   * "record": it joins calls and the grades are saved; nothing is decided by them. Born "off"; only the
+   * founder moves it. Read and set in src/lib/quality-member/switch.ts, and nowhere else.
+   */
+  qualityMember: text("quality_member").notNull().default("off"),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
@@ -1659,6 +1667,42 @@ export const qualityNotes = pgTable(
     receivedAt: timestamp("received_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [uniqueIndex("quality_notes_once_uq").on(t.callId, t.reporterId, t.connectionId, t.seq)],
+);
+
+/**
+ * The connection grades that the video service gave Connect's own server during a call
+ * (plans/77-bad-connection-refund.md). They come from the hidden member of the call, never through
+ * a person's browser or phone, so neither person can change them. One line each time a grade
+ * changes, and again every 30 seconds while it still holds. Removed 60 days after the call, like
+ * the notes above. No account id is kept here: only "host" or "customer".
+ */
+export const qualityMemberGrades = pgTable(
+  "quality_member_grades",
+  {
+    id: bigserial("id", { mode: "number" }).primaryKey(),
+    callId: uuid("call_id")
+      .notNull()
+      .references(() => calls.id),
+    /** Whose connection it is about: "host" or "customer", worked out on the server from the call. */
+    about: text("about").notNull(),
+    /** excellent, good, poor or lost. */
+    grade: text("grade").notNull(),
+    /** The video service's finer number beside the grade (1 to 4.5). Kept to judge the rule by real calls; no rule reads it. */
+    score: real("score"),
+    /** One connection of the hidden member to the room. A rejoin gets a new one. */
+    memberSession: text("member_session").notNull(),
+    /** The line's number in order within that connection, so a line sent twice is saved once. */
+    seq: integer("seq").notNull(),
+    /** When the hidden member was told, or confirmed, the grade. */
+    seenAt: timestamp("seen_at", { withTimezone: true }).notNull(),
+    /** When it arrived here. */
+    receivedAt: timestamp("received_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("quality_member_grades_once_uq").on(t.callId, t.about, t.memberSession, t.seq),
+    check("quality_member_grades_about", sql`${t.about} in ('host', 'customer')`),
+    check("quality_member_grades_grade", sql`${t.grade} in ('excellent', 'good', 'poor', 'lost')`),
+  ],
 );
 
 /**
@@ -3238,6 +3282,7 @@ export type Payment = typeof payments.$inferSelect;
 export type CallExtension = typeof callExtensions.$inferSelect;
 export type Refund = typeof refunds.$inferSelect;
 export type RefundRequest = typeof refundRequests.$inferSelect;
+export type QualityMemberGrade = typeof qualityMemberGrades.$inferSelect;
 export type MembershipOffer = typeof membershipOffers.$inferSelect;
 export type Membership = typeof memberships.$inferSelect;
 export type MembershipMonth = typeof membershipMonths.$inferSelect;

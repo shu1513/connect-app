@@ -1,9 +1,10 @@
 /**
- * The only file that talks to LiveKit. It does four things:
+ * The only file that talks to LiveKit. It does five things:
  *   1. hands out entry passes,
  *   2. closes rooms,
  *   3. translates LiveKit's messages into our own plain shape,
- *   4. makes the private one-person rooms of the connection check.
+ *   4. makes the private one-person rooms of the connection check,
+ *   5. hands the hidden member its pass (plans/77-bad-connection-refund.md).
  *
  * Swapping to another video service means rewriting this file (and the call
  * screen), not the time calculation.
@@ -51,6 +52,29 @@ export async function createEntryPass(input: {
     canPublish: true,
     canSubscribe: true,
   });
+  return token.toJwt();
+}
+
+/**
+ * What the hidden member is called at the video service (plans/77-bad-connection-refund.md). It
+ * holds a colon, which no account ID does, so it can never be taken for a person of a call.
+ */
+export const QUALITY_MEMBER_IDENTITY = "connect:quality-member";
+
+/** The hidden member joins right after it is handed a pass, so the pass lives this long and no longer. */
+export const MEMBER_PASS_SECONDS = 30;
+
+/**
+ * The hidden member's pass for one room. Hidden: the video service does not list it to the two
+ * people or send them its name. A helper program ("agent"), so the room closes by itself once the
+ * people have left. It may not send picture, sound or messages. It may sign up for streams, which
+ * is what makes the video service tell it the grades; the program signs up with the stream
+ * switched off (quality-member/main.go).
+ */
+export async function createMemberPass(roomName: string): Promise<string> {
+  const token = new AccessToken(env("LIVEKIT_API_KEY"), env("LIVEKIT_API_SECRET"), { identity: QUALITY_MEMBER_IDENTITY, ttl: MEMBER_PASS_SECONDS });
+  token.kind = "agent";
+  token.addGrant({ roomJoin: true, room: roomName, hidden: true, canPublish: false, canPublishData: false, canSubscribe: true });
   return token.toJwt();
 }
 
