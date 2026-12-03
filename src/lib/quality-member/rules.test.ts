@@ -43,7 +43,7 @@ describe("what the hidden member's program may send", () => {
   });
 
   it("refuses what is not a batch at all, or is too long", () => {
-    for (const body of [null, "text", 7, { grades: "many" }, { faults: {} }]) expect(readBatch(body)).toBeNull();
+    for (const body of [null, "text", 7, [], [good], { grades: "many" }, { faults: {} }]) expect(readBatch(body)).toBeNull();
     expect(readBatch({ grades: Array.from({ length: GRADES_PER_BATCH + 1 }, (_, seq) => ({ ...good, seq })) })).toBeNull();
     expect(readBatch({ grades: Array.from({ length: GRADES_PER_BATCH }, (_, seq) => ({ ...good, seq })) })?.grades).toHaveLength(GRADES_PER_BATCH);
   });

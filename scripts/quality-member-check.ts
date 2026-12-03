@@ -96,7 +96,8 @@ async function main() {
     console.log("\n1. Only the program's secret opens the two private addresses");
     {
       check("no secret: not found", (await asMember("/api/quality-member/calls", {}, null)).status === 404);
-      check("a wrong secret: not found", (await asMember("/api/quality-member/calls", {}, `${secret.slice(0, -1)}x`)).status === 404);
+      // (The last character is changed to one it is not, whatever it is.)
+      check("a wrong secret: not found", (await asMember("/api/quality-member/calls", {}, `${secret.slice(0, -1)}${secret.endsWith("x") ? "y" : "x"}`)).status === 404);
       check("a secret that is only the beginning of the right one: not found", (await asMember("/api/quality-member/calls", {}, secret.slice(0, 20))).status === 404);
       check("grades with no secret: not found", (await asMember("/api/quality-member/grades", { method: "POST", body: "{}" }, null)).status === 404);
       check("grades with a wrong secret: not found", (await asMember("/api/quality-member/grades", { method: "POST", body: "{}" }, "x".repeat(48))).status === 404);

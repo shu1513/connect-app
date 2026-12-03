@@ -93,12 +93,18 @@ async function startChrome(name: string) {
     target = await fetch(`http://127.0.0.1:${port}/json/new?about:blank`, { method: "PUT" }).then((reply) => reply.json() as Promise<{ webSocketDebuggerUrl: string }>).catch(() => null);
     if (!target) await pause(200);
   }
-  if (!target) throw new Error(`Chrome did not start (${CHROME}).`);
+  /** A Chrome that could not be reached is stopped and its profile removed before this gives up. */
+  const giveUp = (why: string): never => {
+    chrome.kill();
+    rmSync(profile, { recursive: true, force: true });
+    throw new Error(why);
+  };
+  if (!target) return giveUp(`Chrome did not start (${CHROME}).`);
   const socket = new WebSocket(target.webSocketDebuggerUrl);
   await new Promise((resolve, reject) => {
     socket.onopen = resolve;
     socket.onerror = reject;
-  });
+  }).catch(() => giveUp("The hidden Chrome could not be steered."));
   let sent = 0;
   const waiting = new Map<number, (value: Record<string, unknown>) => void>();
   const heard: string[] = [];
@@ -212,9 +218,11 @@ async function main() {
     const faultsOf = async (call: Call) => (await db.select().from(schema.emailOutbox).where(like(schema.emailOutbox.dedupeKey, `quality-member-fault:${call.id}:%`))).length;
     const programSaidOf = (call: Call, words: string) => programSaid.filter((line) => line.includes(`call ${call.id}: ${words}`)).length;
 
+    // Each Chrome is written down as soon as it runs, so that it is stopped whatever happens next.
     const tomChrome = await startChrome("host");
+    chromes.push(tomChrome);
     const mariaChrome = await startChrome("customer");
-    chromes.push(tomChrome, mariaChrome);
+    chromes.push(mariaChrome);
     for (const [who, chrome] of [[tom, tomChrome], [maria, mariaChrome]] as const) for (const [name, value] of who.jar) await chrome.chromeDo("Network.setCookie", { name, value, url: BASE });
 
     /** One person opens the call's page, passes the camera and microphone check, and is in the call. */

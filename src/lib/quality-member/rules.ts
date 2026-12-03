@@ -35,7 +35,7 @@ const text = (value: unknown, max: number): value is string => typeof value === 
  * time the room was open is asked later, with the database (save.ts).
  */
 export function readBatch(body: unknown): { grades: IncomingGrade[]; faults: IncomingFault[] } | null {
-  if (typeof body !== "object" || body === null) return null;
+  if (typeof body !== "object" || body === null || Array.isArray(body)) return null;
   // A list that is missing, or written as "nothing", is an empty list.
   const grades = (body as { grades?: unknown }).grades ?? [];
   const faults = (body as { faults?: unknown }).faults ?? [];

@@ -11459,6 +11459,22 @@ they are pointed at.* **Not taken:** they only run on a database made for checki
 tools of this kind empty the attempt limits too, and the removal uses the real date, so it
 removes only what the helper would remove anyway.
 
+**CodeRabbit's review of pull request 215: seven points, all marked minor; three taken, four
+not.** Taken: *a list sent in place of a batch was answered "0 saved" where it should be
+refused* (now refused); *the tool's "wrong secret" was the right one whenever the secret ended
+in "x"*, about 1 time in 64 (it now always differs); *a hidden Chrome that started was not
+stopped when the second one failed to start* (each is now written down as it starts, and one
+that cannot be steered is stopped). Not taken: *ask the video service who is really in the
+room before every entry pass, in case the message "Tom left" never arrives.* That is one more
+question to the video service for every call every 5 seconds. Without it, in that rare case
+the program joins the empty room, leaves after 20 seconds, stays away 20 seconds, and so on
+until the booked end, when the helper closes the room as always; nobody is in it and no line
+is saved. *A pass could work a few seconds past the booked end if signing it took seconds.*
+Signing takes a moment on our own server, and the case needs a delay of more than half a
+minute. *At the 20,000-line limit a line sent twice uses up a place, and two batches at the
+very same moment could save 20,001.* The limit is a safety line about fourteen times above
+what a six-hour call writes; one line more or less at that point does not matter.
+
 **What cannot be tested automatically, and is still open.**
 - The call screens of the two phone apps: nobody may see a third person there either. This has
   to be looked at on the iPhone simulator and the Android test phone before the switch leaves
