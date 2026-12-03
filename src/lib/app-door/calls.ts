@@ -17,6 +17,7 @@ import { CALL_WORDS, cancelRuleSentence, cancelWords, paidHowWords, payPoints } 
 import { roomOpensAt, roomState } from "@/lib/calls";
 import { comingCallRows, listCalls, pastCallRows } from "@/lib/home/list-calls";
 import { payOpensAt } from "@/lib/payments/rules";
+import { connectionLine } from "@/lib/quality-member/switch";
 import { ownRatingsOf } from "@/lib/ratings/ratings";
 import { mayStillAct } from "@/lib/safety/may-act";
 import { callFor } from "./home";
@@ -68,6 +69,8 @@ export async function callPageFor(person: { id: string }, callId: string, now: D
   // empty now): the page then says so and offers nothing more. (The website's page finds this out by its own clock.)
   const state = page.state !== "cancelled" && roomState(call, now) === "closed" ? "ended" : stopped ? "blocked" : page.state;
   const over = state === "cancelled" || state === "ended";
+  // The line about the connection being measured: only where a way into the room is offered, and only while the hidden member's switch is not "off".
+  const measured = state === "room" ? await connectionLine() : null;
   return {
     id: call.id,
     role,
@@ -91,7 +94,7 @@ export async function callPageFor(person: { id: string }, callId: string, now: D
             checkAgain: CALL_WORDS.payCheckAgain,
           }
         : null,
-    room: state === "room" ? { opensAt: roomOpensAt(call).toISOString(), open: roomState(call, now) === "open", enter: APP_ROOM_WORDS.goToCall } : null,
+    room: state === "room" ? { opensAt: roomOpensAt(call).toISOString(), open: roomState(call, now) === "open", enter: APP_ROOM_WORDS.goToCall, ...(measured ? { note: measured } : {}) } : null,
     // Only for the host, only when there is a note, and never once the call is over.
     about: role === "host" && !over && page.about?.text ? { title: CALL_WORDS.aboutTitle(page.otherName ?? "this customer"), text: page.about.text } : null,
     cancel:

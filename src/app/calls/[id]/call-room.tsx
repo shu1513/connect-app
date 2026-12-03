@@ -46,6 +46,12 @@ type Props = {
    * clock: a camera check left open past the start no longer says it.
    */
   heldWords?: string | null;
+  /**
+   * "During the call Connect measures how good each person's connection is. …" Shown in the camera check, the
+   * step from which a person enters the call. Null while the hidden member's switch is "off"
+   * (plans/77-bad-connection-refund.md, decision 15).
+   */
+  measuredWords?: string | null;
 };
 
 type Connection = { token: string; serverUrl: string };
@@ -566,6 +572,11 @@ export function CallRoom(props: Props) {
         {props.whileWaiting}
         <p className="mt-2 text-sm opacity-70">{ROOM_WORDS.check}</p>
         <Lobby userName={props.userName} joining={joining} onJoin={join} onProblem={setNotice} />
+        {props.measuredWords ? (
+          <p className="mt-3 max-w-xl text-sm opacity-70" data-connection-line>
+            {props.measuredWords}
+          </p>
+        ) : null}
       </section>
     );
   }

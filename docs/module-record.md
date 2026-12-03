@@ -11483,3 +11483,43 @@ what a six-hour call writes; one line more or less at that point does not matter
   the builder's computer the video service cannot reach the app, so the door was tried with
   messages shaped like the real ones.
 - Where the program runs when the app is live: a go-live step, like the always-on helper.
+
+## One line before a call says that the connection is measured (plan 77, part 1b, 3 December 2026)
+
+While the hidden member's switch is not "off", Tom and Maria each read one quiet line before
+they enter a call: "During the call Connect measures how good each person's connection is. No
+sound or picture of your call is sent to Connect." With the switch "off" nothing is measured
+and nothing is said: the line is not there, and what the phone app is sent is exactly what it
+was before.
+
+**What was decided.** The founder agreed to the line on 3 December 2026 (plan 77, decision 15).
+The words were proposed with the legal decisions the same day
+(`docs/legal/bad-connection-refund-proposed-wording.md`, point 5); they say "is sent", which
+is what the hidden member is set up for, and not "reaches". Fable's choices: on the website
+the line stands in the camera and microphone check, under the "Join" step; in the phone apps
+it stands on the call's page, under the box that says when the room opens and holds "Go to the
+call". It is small grey text in both, with no box and no button. The founder's page
+"Connection record" now quotes the line next to the switch, so that the founder knows what
+people read once the switch is moved.
+
+**How it was built.** The words and the question "is the switch off?" are in one place,
+`connectionLine` in `src/lib/quality-member/switch.ts`. The call's page on the website
+(`src/app/calls/[id]/page.tsx`) asks it and hands the words to the camera check
+(`call-room.tsx`). For the phone apps the server sends the words with the call's page
+(`src/lib/app-door/calls.ts`, a new optional `note` in `room`); the app shows whatever
+sentence it is sent (`mobile/src/app/calls/[id].tsx`) and refuses an answer whose `note` is
+not a sentence (`mobile/src/lib/call-rules.ts`). An app from before this change ignores the
+new part.
+
+**How it was checked.** `mobile/src/lib/call-rules.test.ts` (the note is a sentence or is left
+out). `scripts/quality-member-real-check.ts` got a part 0: with the switch "off" the camera
+check has no such line and the phone's answer has no `note` at all; on "Record only" the
+camera check shows the line word for word, and the host and the customer are both sent the
+same line for the phone. The rest of the real run passes as before (39 checks in all).
+`scripts/app-calls-check.ts`, the phone apps' own tool for the call's page, passes unchanged
+(100 checks, switch "off"). Typecheck, lint and all unit tests of the website and of the phone
+apps pass.
+
+**What cannot be tested automatically.** How the line looks on the two phones (light and
+dark, large text). It is one more `Words` line in the app's own soft style, like the line
+above it; it is to be looked at together with the call screens (see part 1a).

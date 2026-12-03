@@ -4,6 +4,8 @@
  * room at the video service, and the real program (quality-member/) joins by itself. It checks
  * what scripts/quality-member-check.ts cannot:
  *
+ *   - the one line "During the call Connect measures…" stands in the camera check and in what the
+ *     phone app is sent, and only while the switch is not "off";
  *   - the program joins a call the app names, and the video service tells our server both grades;
  *   - at the video service the member is hidden, a helper program, and sends nothing;
  *   - neither screen shows a third person, a notice or a chat line, and the video service never
@@ -34,10 +36,12 @@ config({ path: ".env.local", quiet: true });
 import { type ChildProcess, execFileSync, spawn } from "node:child_process";
 import { randomBytes, randomUUID } from "node:crypto";
 import { mkdtempSync, rmSync } from "node:fs";
+import http from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { and, asc, desc, eq, inArray, like, sql } from "drizzle-orm";
 import { RoomServiceClient } from "livekit-server-sdk";
+import { APP_HEADER, SIGN_IN_HEADER } from "../src/lib/app-door/rules";
 import { TERMS_VERSION } from "../src/lib/terms";
 import { requireLocalDatabase } from "./local-only";
 
@@ -76,6 +80,33 @@ async function send(path: string, options: { body?: unknown; jar?: Jar } = {}) {
     options.jar?.set(pair.slice(0, at).trim(), pair.slice(at + 1));
   }
   return response.status;
+}
+
+/**
+ * One question the way the phone app asks it: its own mark, and its sign-in in its own header. (This tool's usual
+ * `fetch` adds a browser's mark, which the app's door rightly refuses.)
+ */
+function asPhone(path: string, jar: Jar): Promise<{ status: number; json: unknown }> {
+  const headers = { [APP_HEADER]: "android 1.0.0", [SIGN_IN_HEADER]: [...jar].map(([k, v]) => `${k}=${v}`).join("; ") };
+  return new Promise((resolve, reject) => {
+    const request = http.request(new URL(`${BASE}${path}`), { method: "GET", headers }, (response) => {
+      const chunks: Buffer[] = [];
+      response.on("error", reject);
+      response.on("data", (chunk: Buffer) => chunks.push(chunk));
+      response.on("end", () => {
+        let json: unknown = null;
+        try {
+          json = JSON.parse(Buffer.concat(chunks).toString("utf8"));
+        } catch {
+          // not JSON
+        }
+        resolve({ status: response.statusCode ?? 0, json });
+      });
+    });
+    request.on("error", reject);
+    request.setTimeout(60_000, () => request.destroy(new Error(`no answer from ${path} within a minute`)));
+    request.end();
+  });
 }
 
 /**
@@ -162,7 +193,7 @@ async function main() {
   const { saveAttendance } = await import("../src/lib/attendance/save");
   const { removeTestsOf } = await import("../src/lib/connection/tests");
   const { QUALITY_MEMBER_IDENTITY, VIDEO_PROVIDER, videoServerUrl } = await import("../src/lib/video/livekit");
-  const { qualityMemberSwitch, setQualityMember } = await import("../src/lib/quality-member/switch");
+  const { CONNECTION_LINE, qualityMemberSwitch, setQualityMember } = await import("../src/lib/quality-member/switch");
 
   // The video service, asked directly: who is in a room, as the service itself sees it.
   const service = new RoomServiceClient(videoServerUrl().replace(/^ws/, "http"), process.env.LIVEKIT_API_KEY, process.env.LIVEKIT_API_SECRET);
@@ -225,10 +256,23 @@ async function main() {
     chromes.push(mariaChrome);
     for (const [who, chrome] of [[tom, tomChrome], [maria, mariaChrome]] as const) for (const [name, value] of who.jar) await chrome.chromeDo("Network.setCookie", { name, value, url: BASE });
 
-    /** One person opens the call's page, passes the camera and microphone check, and is in the call. */
-    const enter = async (who: typeof tom, chrome: Chrome, call: Call, micOff = false) => {
+    /** One person opens the call's page and stands in the camera and microphone check. */
+    const toLobby = async (who: typeof tom, chrome: Chrome, call: Call) => {
       await chrome.chromeDo("Page.navigate", { url: `${BASE}/calls/${call.id}` });
       if (!(await until(40, async () => (await chrome.count(".lk-prejoin .lk-join-button")) > 0))) throw new Error(`${who.name}: the camera and microphone check never appeared.`);
+    };
+    /** The quiet line about the connection being measured, as the camera check shows it; "" when it is not there. */
+    const lineIn = (chrome: Chrome) => chrome.inPage<string>(`document.querySelector("[data-connection-line]")?.textContent ?? ""`);
+    /** The same line in what the phone app is sent for the call's page: the line, "" when it is left out, or what went wrong. */
+    const lineForPhone = async (who: typeof tom, call: Call) => {
+      const reply = await asPhone(`/api/app/calls/${call.id}`, who.jar);
+      const room = (reply.json as { room?: { note?: unknown } | null } | null)?.room;
+      if (reply.status !== 200 || !room) return `no room in the answer (${reply.status})`;
+      return "note" in room ? String(room.note) : "";
+    };
+    /** One person opens the call's page, passes the camera and microphone check, and is in the call. */
+    const enter = async (who: typeof tom, chrome: Chrome, call: Call, micOff = false) => {
+      await toLobby(who, chrome, call);
       if (micOff) {
         await chrome.tap('.lk-prejoin button[data-lk-source="microphone"]');
         await pause(500);
@@ -262,9 +306,20 @@ async function main() {
       check(`the video service never sent ${who}'s browser the hidden member's name (${chrome.heard.length} messages read)`, named === 0 && chrome.heard.length > 0, String(named));
     };
 
+    // ----------------------------------------------------------------------
+    console.log("\n0. The line before a call, and only while the switch is not \"off\"");
+    await setQualityMember("off");
+    const first = await newCall();
+    await toLobby(tom, tomChrome, first);
+    check("with the switch \"off\" the camera check says nothing about the connection being measured", (await lineIn(tomChrome)) === "");
+    check("and the phone app is sent no such line: the answer has no place for it at all", (await lineForPhone(maria, first)) === "", await lineForPhone(maria, first));
+
     // The program itself, built from quality-member/ and told only the app's address and its secret.
     execFileSync("go", ["build", "-o", join(built, "quality-member"), "."], { cwd: "quality-member", stdio: "inherit" });
     await setQualityMember("record");
+    await toLobby(tom, tomChrome, first);
+    check("on \"record only\" the camera check shows the line, word for word", (await lineIn(tomChrome)) === CONNECTION_LINE, await lineIn(tomChrome));
+    check("and the phone app is sent the same line with the call's page, for the host and for the customer", (await lineForPhone(maria, first)) === CONNECTION_LINE && (await lineForPhone(tom, first)) === CONNECTION_LINE, await lineForPhone(maria, first));
     // (It is handed none of this script's other settings: no key of the video service and no database address.)
     const settings: NodeJS.ProcessEnv = { NODE_ENV: process.env.NODE_ENV, PATH: process.env.PATH, HOME: process.env.HOME, CONNECT_APP_URL: BASE, QUALITY_MEMBER_SECRET: secret };
     const started = spawn(join(built, "quality-member"), [], { env: settings, stdio: ["ignore", "pipe", "pipe"] });
@@ -273,7 +328,6 @@ async function main() {
 
     // ----------------------------------------------------------------------
     console.log("\n1. An ordinary call: the hidden member joins by itself, and nobody sees it");
-    const first = await newCall();
     const tomSession = await enter(tom, tomChrome, first);
     const mariaSession = await enter(maria, mariaChrome, first);
     say("both people are in the call");

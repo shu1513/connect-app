@@ -5,7 +5,7 @@ import { SitePage } from "@/components/site-page";
 import { readNotice } from "@/lib/notice";
 import type { ServerRecord } from "@/lib/quality-member/record";
 import { latestRecordedCalls } from "@/lib/quality-member/save";
-import { memberSecretSet, qualityMemberSwitch } from "@/lib/quality-member/switch";
+import { CONNECTION_LINE, memberSecretSet, qualityMemberSwitch } from "@/lib/quality-member/switch";
 import type { GradeTimes } from "@/lib/quality/summary";
 import { requireAdmin } from "@/lib/session";
 import { qualityMemberSwitchAction } from "./actions";
@@ -71,7 +71,7 @@ export default async function ConnectionRecordPage(props: PageProps<"/admin/conn
       <h2 className="mt-8 text-lg font-semibold">The switch</h2>
       <p className="mt-1 text-sm opacity-70">
         Off: the hidden member joins no call, and the app is as it was without it. Record only: it joins calls and the grades are saved for 60 days; nothing is
-        refunded by them, and hosts still decide every refund request. Keep this off for real calls until the new Privacy Policy and Terms of Service are in force
+        refunded by them, and hosts still decide every refund request. While it is not off, each person reads one line before entering a call: &quot;{CONNECTION_LINE}&quot; Keep this off for real calls until the new Privacy Policy and Terms of Service are in force
         and the lawyer has answered (docs/for-the-lawyer.md, section 42).
       </p>
       {!memberSecretSet() && (

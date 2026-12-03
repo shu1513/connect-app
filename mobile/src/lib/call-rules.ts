@@ -33,6 +33,8 @@ export function isCallPage(data: unknown): data is AppCallPage {
   // The confirm-and-pay step comes with the state "pay" and with no other; the room with "room" and with no other.
   if ((data.state === "pay") !== (pay !== null)) return false;
   if (room !== null && !(isThing(room) && isMoment(room.opensAt) && typeof room.open === "boolean" && isText(room.enter) && room.enter !== "")) return false;
+  // The quiet line under the room's box is there or it is not; when it is, it is a sentence.
+  if (room !== null && room.note !== undefined && !(isText(room.note) && room.note !== "")) return false;
   if ((data.state === "room") !== (room !== null)) return false;
   if (about !== null && !(isThing(about) && isText(about.title) && isText(about.text))) return false;
   return cancel === null || (isThing(cancel) && isText(cancel.words) && isText(cancel.button) && (cancel.shown === "free" || cancel.shown === "late_charge") && isText(cancel.yes) && isText(cancel.no));

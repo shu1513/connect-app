@@ -20,6 +20,18 @@ export async function qualityMemberSwitch(reader: Pick<typeof db, "select"> = db
   return row?.position === "record" ? "record" : "off";
 }
 
+/**
+ * The one line a person reads before entering a call, on the website and in the phone apps
+ * (plan 77, decision 15; the words are in docs/legal/bad-connection-refund-proposed-wording.md,
+ * point 5). It says "is sent", which is what the hidden member is set up for, and never "reaches".
+ */
+export const CONNECTION_LINE = "During the call Connect measures how good each person's connection is. No sound or picture of your call is sent to Connect.";
+
+/** The line, while the hidden member may join calls; null while the switch is "off", when nothing is measured and nothing is said. */
+export async function connectionLine(reader: Pick<typeof db, "select"> = db): Promise<string | null> {
+  return (await qualityMemberSwitch(reader)) === "off" ? null : CONNECTION_LINE;
+}
+
 export async function setQualityMember(position: QualityMemberSwitch): Promise<void> {
   const set = { qualityMember: position === "record" ? "record" : "off", updatedAt: new Date() };
   await db
