@@ -2106,8 +2106,9 @@ connection was "poor" or "lost" for at least a quarter of the time the two were 
 once, in Tom's place. This also holds when Maria ended the call early: without this plan she
 pays for the whole time she booked (section 25); with it, she pays nothing. Plan 77 also lets
 a customer ask for a refund at once after "End call now"; today he can only ask from the booked
-end of the call (section 25). Tom is told by email, with the record,
-and can write to Connect. He has no button to object. The app never refuses a request by itself.
+end of the call (section 25). Tom and Maria are both told in the app at once, with the record,
+and by email as a copy. Tom can write to Connect. He has no button to object. The app never
+refuses a request by itself.
 
 **The questions.**
 
@@ -2135,3 +2136,57 @@ and can write to Connect. He has no button to object. The app never refuses a re
 6. **A host in a place with weak internet.** A host whose connection is often poor would lose
    many calls this way. Is there any risk in that (unfair terms, or treating hosts in some
    countries worse), and should the agreements warn hosts?
+
+**What the planner decided meanwhile (3 December 2026).** The founder asked the planner to look
+the law up and decide, so that the plan does not wait. The planner is not a lawyer. The
+decisions are in plan 77, "The agreements and the law", and the proposed sentences are in
+`docs/legal/bad-connection-refund-proposed-wording.md`. In short, with the question each one
+answers:
+
+- *Question 1.* The connection is disclosed, never hidden from the reader: in the Privacy
+  Policy, in the Terms of Service ("by starting or joining a call you agree to this"), and in
+  one line on the page from which a person enters a call. Reasoning: the American wiretap law
+  and California's sections 631 and 632 are about the "contents" of a communication (its
+  substance, purport or meaning), and a connection grade is not that; but California's courts
+  are divided on where contents begin, so consent to the exact practice is taken as well.
+  California's section 638.51 (pen registers) lets a provider of a communication service work
+  with its user's consent, and since 30 September 2026 only the state's attorney general is
+  reported to be able to sue under it for what an app or website does (SB 690; reported by law
+  firms, not checked against the law's text).
+- *Question 2.* Not "no sound or picture ever reaches our server", but "set up so that the
+  video service sends it no sound and no picture of your call, and it has no means of playing
+  or keeping either", beside the existing "We do not record or listen to calls."
+- *Question 3.* No new consent. The row of purposes gains "to perform our contract with you
+  (working out what a call costs)"; the 60 days stay.
+- *Question 4.* Treated as a decision "based solely on automated processing" with a
+  significant effect (UK GDPR Articles 22A to 22D, as changed by the Data (Use and Access) Act
+  2025; EU GDPR Article 22). So: the notice says the app decided; the host can give his view
+  within 14 days; a person with the whole record answers within 30 days and can change the
+  outcome; when the record was wrong, Connect pays the host what he would have earned, from
+  its own money, and the customer is not charged again. The founder has not yet said yes to
+  that payment. The Privacy Policy describes the rule and its two numbers.
+- *Question 5.* The Host Agreement and the Payment Terms say that the video service's record,
+  as Connect received it, is what counts, and that the grade is the video service's own
+  measurement. The review of question 4 is the way out when the record was wrong.
+- *Question 6.* One rule for everybody, about a single call. The app takes no other step
+  against a host because of the grades (no ranking, warning or pause), and the Host Agreement
+  says that a good connection is the host's part.
+
+**What the planner could not settle, in addition to the six questions:**
+
+7. **Is consent through the agreements enough for people who signed up before the new
+   versions,** who are only told by email and by the welcome step, or does the line before a
+   call have to stay for that reason?
+8. **The European rules on the secrecy of communications.** Since December 2020 a video-call
+   service may count as a communication service under them. Are the connection grades "traffic
+   data" there, and is using them to work out what a call costs covered as billing?
+9. **Is a written assessment of the risks needed** before the switch leaves "off" (a "data
+   protection impact assessment" in the United Kingdom and the European Union), because the
+   app measures every call and decides about money by itself?
+10. **Are 14 days to ask and 30 days to answer acceptable** as limits on the host's right to
+    have a person look at the decision, and may the review end with "the record stands" when
+    the host only says his connection felt fine?
+11. **Does the European rule for platforms and their business users** (Regulation 2019/1150)
+    ask for more towards hosts than the notice with its reason and the 30 days' warning of new
+    terms? Connect is small enough today to be free of its duty to run a formal complaints
+    system.
