@@ -4,7 +4,9 @@
 the code as it is on `main` after pull request 212, from what the founder said that day, and from
 test runs the same day (what they showed is near the end). Astra (gpt-6.2-astra, high effort)
 checked it the same day: "ready with changes", nine points; CodeRabbit read the pull request
-(four points). What was taken and what was not is at the end. The founder agreed to the two numbers of "bad" the same day (decision 7).
+(four points). What was taken and what was not is at the end. The founder agreed to the two numbers of "bad" the same day (decision 7), then to the whole
+call, to "the host cannot undo it" and to the email copy (decisions 9 to 11), and left the legal
+points to the planner (decision 12; "The agreements and the law").
 
 It builds on plan 13 (refund requests), which left automatic refunds "for later". Plan 13's main
 limit for that later plan is kept: the app can say yes by itself, and it can never say no by
@@ -58,6 +60,20 @@ nothing" simply lets the hold go. No card fee is lost and no money has to be sen
    right away, what was decided, why, and what the record shows. The founder said this about
    the customer who left early ("in-app right after the call"); it holds for every automatic
    refund.
+9. **The whole call is given back, not only the bad minutes.** Every charge of it, including
+   time added during it and, when Maria ended early, the booked time she did not use. The
+   planner proposed it; the founder said "I agree" (3 December 2026).
+10. **Tom cannot undo it, and can write to Connect.** There is no button for him to object. The
+    planner proposed it; the founder agreed the same day. What "write to Connect" has to mean
+    is under "The agreements and the law" below.
+11. **An email copy goes out beside the notice in the app.** Agreed the same day.
+12. **The legal points were left to the planner:** "you can research and put your lawyer hat on
+    to make the best decision". The decisions are under "The agreements and the law" below.
+    They are the planner's, not a lawyer's.
+13. **When a person's review finds that an automatic refund was wrong, Connect pays the host
+    that call's earnings from its own money.** The planner asked, because it is the one legal
+    decision that can cost Connect money; the founder answered "Yes, Connect pays" (3 December
+    2026). The customer is not charged again.
 
 ## What "bad" means (the founder agreed, decision 7)
 
@@ -87,17 +103,12 @@ Moments when both were bad do not count against Tom, because then the trouble ma
 his. There are no real calls yet to set these two numbers by, so each is one number in one
 place, and the "record only" position below is there to look at real calls before money moves.
 
-## The choices that are still the planner's
+## The choice that is still the planner's
 
-These are not the founder's words. Each can be changed before anything is built.
-
-**Choice B: how much is given back.** The whole call: every charge of it, including time added
-during it and, when Maria ended early, the booked time she did not use. Not only the bad
-minutes.
-
-**Choice C: Tom cannot undo it.** He gets an email with the record and the reason. If he thinks
-it is wrong he writes to Connect, and the founder can look at the call. There is no button for
-him to object.
+The founder asked for a switch that turns the feature on or off (decision 5). Its middle
+position is the planner's addition, and so are the legal decisions further down. Each can be
+changed before anything is built. (Choices B and C of the first version, the whole call and
+"Tom cannot undo it", are now the founder's decisions 9 and 10.)
 
 **Choice D: a switch with three positions.**
 - *Off:* the hidden member joins no call. The app is exactly as it is today. This is where the
@@ -169,7 +180,8 @@ What it does, and nothing else:
 
    Said plainly: the video service gives no confirmation that a stream is off, so these are
    two safeguards and not a proof. In every test run no sound of a call arrived. How the
-   promise may be worded is the lawyer's question 2. (Astra's point 1; CodeRabbit's point 1.)
+   promise may be worded is the lawyer's question 2, and the planner's wording until then is under
+   "The agreements and the law", point 2. (Astra's point 1; CodeRabbit's point 1.)
 5. Each time the video service tells it a grade, it passes "this call, this person, this grade,
    this time" to our app at a second private address, together with the finer score the video
    service sends along (a number from 1 to 4.5). The app saves both. Only the grade is used by
@@ -252,7 +264,7 @@ normally right after the call, on the results screen she is already looking at. 
   refund is asked for), and it opens the call's results screen, where the whole notice stands.
   On the website the same notice is on the call's page.
 - The email that every refund answer already sends goes out too, with the same words, as a
-  written copy. (The email is the planner's addition, not the founder's: it can be left out.)
+  written copy (decision 11).
 
 Each notice has three parts: what was decided, the reason, and the evidence.
 
@@ -264,49 +276,139 @@ Each notice has three parts: what was decided, the reason, and the evidence.
 - one line saying where it comes from: "These grades were given by the video service itself
   during the call. They did not come from either person's phone or browser."
 
-**Maria, the customer:** "You will not be charged for this call. Reason: Tom's connection was
-bad for a large part of it. The record: you were in the call together for 5 minutes. For 2 of
+**Both notices say that the app decided, and how to have a person look at it.** The law in the
+United Kingdom and the European Union asks for both ("The agreements and the law", point 3).
+
+**Maria, the customer:** "You will not be charged for this call. Connect's app decided this by
+itself, from the video service's record. Reason: Tom's connection was bad for a large part of
+it. The record: you were in the call together for 5 minutes. For 2 of
 them, from minute 2 to minute 4, Tom's connection was poor while yours was good." When she
 ended the call early, one more sentence: "You ended the call before the booked 30 minutes were
 over. Because of Tom's connection you are not charged for the rest either."
 
-**Tom, the host:** "Maria asked for a refund because of the connection, and Connect has decided
-that this call is not charged. Reason: your connection was bad for a large part of it. The
+**Tom, the host:** "Maria asked for a refund because of the connection, and Connect's app has
+decided by itself, from the video service's record, that this call is not charged. Reason: your connection was bad for a large part of it. The
 record: you were in the call together for 5 minutes. For 2 of them, from minute 2 to minute 4,
 your connection was poor while hers was good. Maria ended the call after 5 of the booked 30
-minutes. If you think this is wrong, write to us." With a link to the connection check, so he
+minutes. If you think this is wrong, write to us within 14 days and tell us why. A person at
+Connect will look at the record and answer you." With a link to the connection check, so he
 can test his connection before the next call.
 
 **The founder's list** of requests shows which were answered by the app, with the same record.
 
-## The agreements
+## The agreements and the law: what the planner decided
 
-The switch cannot leave "off" before these are written, and they are for the lawyer first
-(`docs/for-the-lawyer.md`, section 42):
+The founder left these to the planner on 3 December 2026 (decision 12). **The planner is not a
+lawyer and this is not legal advice.** It is the planner's best reading after looking up the
+law that day, written so that a lawyer can say "yes" or correct it quickly. The questions stay
+in `docs/for-the-lawyer.md`, section 42, and the proposed sentences for the four documents are
+in `docs/legal/bad-connection-refund-proposed-wording.md`.
 
-- **Privacy policy:** a plain sentence that during a call Connect's server is connected to the
-  call's room to receive the video service's grades of each person's connection, that it
-  receives no sound and no picture of the call, and how long the grades are kept.
-- **Host agreement and payment terms:** that Connect may decide by itself that a call is not
-  charged when the video service's record shows the host's connection was bad, and that the
-  host is told with the record.
+**The short answer.** The hidden member is most likely lawful as planned, and it needs more
+than one sentence in the Privacy Policy, but not much more: it has to be said plainly in the
+agreements and in one line before a call, the promise about sound has to be worded as what
+Connect does and not as what can never happen, and Tom needs a real person to turn to. None of
+this changes the feature.
 
-New versions of agreements are told to people the way plan 46 part 2 built it.
+**1. The hidden member is never a secret.** It is not shown in the call, because it is not a
+person. But the Privacy Policy and the Terms of Service say plainly that Connect's server is
+connected to the call's room, what it receives and what it does not, and that joining a call
+means agreeing to this. One quiet line also stands on the page from which a person enters a
+call: "During the call Connect measures how good each person's connection is. No sound or
+picture of your call is sent to Connect."
+
+Why. The laws that forbid listening in on a call (the American federal one, California's and
+those of the other states that want every person's consent) are about the *contents* of a
+conversation: what was said and shown. The hidden member receives none of that, only a grade,
+so these laws most likely do not apply at all. But California's law is unsettled, people sue
+under it often, and it costs up to $5,000 for each breach. Consent ends that argument, and
+consent is only worth something when the person was told the exact thing. There is also the
+plain reason: someone technical can find the head count of 3 (see "What the two people can and
+cannot notice"). A connection that Connect described itself is harmless when found. One that
+Connect hid would do the very damage the founder's decision 4 is meant to prevent.
+
+The line before the call is the planner's addition and can be left out. Without it the consent
+rests on the agreements alone, which is weaker for people who signed up before the new
+versions.
+
+**2. The promise is worded as what Connect does.** Not "no sound or picture ever reaches our
+server", but: "It is set up so that the video service sends it no sound and no picture of your
+call, and it has no means of playing or keeping either", next to the sentence the Privacy
+Policy already has, "We do not record or listen to calls." This goes for the founder's own
+words to users and the press too.
+
+Why. Both sentences are true today and stay true if the video service or our program ever has
+a fault. An absolute promise would be broken by one fault, and the video service gives no
+confirmation that a stream is off (see "The hidden member", point 4). A company that makes an
+absolute privacy promise it cannot prove is the classic case for a regulator.
+
+**3. Tom can have a person look at it, and that has to be real.** Decision 10 stands: no
+button, the decision takes effect at once, Tom writes to Connect. What the law adds, in the
+United Kingdom and the European Union, where hosts can live, for a decision about a person's
+money that no person took part in:
+
+- the notice says that the app decided by itself (now in the wording above);
+- Tom can say why he thinks it is wrong, within 14 days, and a person at Connect with the
+  whole record in front of them answers within 30 days (the grades are kept for 60 days, so
+  the record is still there);
+- that person must be able to change the outcome. Maria's hold on her card is gone by then
+  and she is not charged again. So when the person finds that the record was wrong, **Connect
+  pays Tom what he would have earned from that call, from its own money.** Nothing is built
+  for this: the founder does it by hand, and with a strict rule and "record only" first it
+  should be rare. This is the one legal decision that can cost Connect money, and **the
+  founder said yes to it** (decision 13).
+
+The same route serves Maria if she ever wants a person to look at a decision.
+
+**4. The agreements say the rule, with its numbers, before it takes anybody's money.** The Host
+Agreement says that Connect may decide by itself that a call is not charged, when, that the
+whole call is then unpaid, that the video service's record as Connect received it is what
+counts, and how to ask for a person. The Payment Terms say the same to customers, with "may",
+because the feature has a switch. The Privacy Policy describes the rule in plain words, which
+the law asks for when a machine decides.
+
+**5. The grades are used for refund requests and disputes, and for nothing else by the app.**
+The app does not rank, warn or pause a host because of them. This keeps the feature inside
+what people were told, and it answers the worry about hosts in places with weak internet: the
+rule is the same for everybody, and it is about one call that the customer did not get, not
+about the host. The Host Agreement tells hosts that a good connection is their part and points
+to the connection check.
+
+**6. Nothing new about how long or where.** The grades from the server are kept 60 days, like
+the grades from the phones today, and the video service is already named in the Privacy Policy.
+
+**7. The order of going live.**
+- "Record only" needs points 1 and 2 in force: new versions of the Privacy Policy and the
+  Terms of Service, and the line before a call.
+- "On" needs points 3 and 4 as well: new versions of the Host Agreement and the Payment Terms,
+  and the two numbers in them as they stand after the "record only" time.
+- New versions are announced the way plan 46 part 2 built it, 30 days ahead. The European rule
+  for platforms asks for 15 days towards hosts, so 30 is enough.
+- A lawyer reads section 42 before the switch leaves "off". The planner's reading is good
+  enough to plan and build by. It is not good enough to switch on by.
+
+**What risk is left, said plainly.** In the United States: a small chance that someone sues in
+California anyway and Connect has to argue that a grade is not "contents" and that the person
+agreed. In the United Kingdom and the European Union: that a regulator finds the review of an
+automatic decision too thin. Both are far smaller with the points above than without them.
 
 ## How it is built: two parts, each its own pull request
 
 **Part 1: the record.** The Go program, the two private addresses, the table, the switch (born
 "off"; "record only" exists but is for the founder to choose once the agreements are in place),
 the attendance door, the founder's view of the record on a request. Nothing a customer or host
-can see. Before it merges: the check with the real call screen on the website and both phones
+can see in a call; the one thing they see is the line before a call ("The agreements and the
+law", point 1), which goes in with the new Privacy Policy and Terms of Service. Before it merges: the check with the real call screen on the website and both phones
 (nobody sees it), a person who joins with the microphone off, and a call played through with
 the hidden member in the room whose attendance, charge and closing are the same as without it.
 
 **Part 2: the automatic answer.** The rule, the "on" position, the words and emails, the
 founder's list, a check script for the rule (clear case; not enough bad time; under 2 minutes;
 the customer left early and asks at once; both bad at once; holes in the record; a charge already taken; a
-frozen month; a block during the call; switch off). The agreements' new versions go in with
-this part, after the lawyer.
+frozen month; a block during the call; switch off). The agreements' new versions go in as
+"The agreements and the law", point 7, says: the Privacy Policy, the Terms of Service and the
+line before a call with part 1, the Host Agreement and the Payment Terms with this part, all
+after the lawyer.
 
 ## What the tests of 3 December 2026 showed
 
@@ -406,8 +508,15 @@ Four points, all taken, the first in part.
 
 ## Open points, for the builder and the founder
 
-- **Where the Go program runs.** It needs to be always on, next to the helper. This is a
+- **Where the Go program runs.** A program only works while the computer it sits on is
+  switched on and online. For calls at any hour that computer has to be on day and night, so
+  it is one rented from a hosting company, the same one the always-on helper needs. No hosting
+  company is chosen yet, for the helper or for this, because the app is not live. This is a
   go-live step for the founder, like the helper itself.
+- **How Connect pays a host after a wrong automatic decision** (decision 13). Nothing is built
+  for it: the founder sends the money by hand. If it ever stops being rare, that is the sign
+  that the two numbers of "bad" are wrong.
+- **The line before a call** (point 1 there). The planner's addition; it can be left out.
 - **A host who loses many calls this way.** Not handled here. The founder's list shows them.
 - **A customer who gets many calls free this way.** Not handled here either; the founder's
   list shows them, and "record only" comes first.
