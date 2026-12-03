@@ -1,0 +1,415 @@
+# Plan 77: a bad connection on the host's side refunds itself
+
+**Status:** A plan only. Nothing is built. Written 3 December 2026 by the planner (Fable), from
+the code as it is on `main` after pull request 212, from what the founder said that day, and from
+test runs the same day (what they showed is near the end). Astra (gpt-6.2-astra, high effort)
+checked it the same day: "ready with changes", nine points; CodeRabbit read the pull request
+(four points). What was taken and what was not is at the end. The founder agreed to the two numbers of "bad" the same day (decision 7).
+
+It builds on plan 13 (refund requests), which left automatic refunds "for later". Plan 13's main
+limit for that later plan is kept: the app can say yes by itself, and it can never say no by
+itself.
+
+## For the founder: what this is
+
+Today Maria, a customer, can ask for a refund after a call and choose "The connection was bad".
+Tom, the host, then decides. Nothing is automatic, because the record of who had the bad
+connection reaches us through the two people's own phones, and a customer could change what her
+phone sends.
+
+After this plan:
+
+1. **Our own server is told the grades.** For every call, a small program on our server joins
+   the call as a hidden member. The video service tells it, every few seconds, how good Tom's
+   connection is and how good Maria's is. Nothing passes through anybody's phone, so neither of
+   them can change it.
+2. **A clear case refunds itself.** Maria asks for a refund and chooses "The connection was
+   bad". If our server's record shows that Tom's connection was bad for a large part of the time
+   they were in the call while Maria's was fine, the app answers in Tom's place, at once:
+   "charge nothing". Maria is told she will not be charged. Tom is told why, with the record.
+3. **Every other case stays as it is today.** If the record does not show that, or there is no
+   record, Tom decides, as today. The app never refuses a request by itself.
+
+Because the money for a call is only held on the card for the first day and not yet taken, "charge
+nothing" simply lets the hold go. No card fee is lost and no money has to be sent back.
+
+## What the founder decided (3 December 2026)
+
+1. When a customer asks for a refund because of the connection, and we know that the host's
+   connection was bad, the refund is automatic.
+2. "Know" means a record that our server gets straight from the video service through a hidden
+   member of the call, not a record that passes through a phone.
+3. **No sound and no picture of a call may reach our server.** The hidden member is signed up
+   with the stream switched off ("Way 2").
+4. **Neither person may ever see a third party anywhere in the call.** Seeing one would
+   discredit Connect.
+5. **The feature stands on its own.** It can be switched on or off without affecting the other
+   modules of the app.
+6. **A customer who leaves a bad call early is still refunded in full.** The founder's example:
+   Maria booked 30 minutes, was in the call for 5 minutes, ended it and asked for a refund
+   because Tom's connection was bad, "and it is true". She gets the full refund. Without this
+   plan she would pay for all 30 minutes, because a customer who ends a booked call pays for
+   the time he booked (plans 51 and 57).
+7. **What "bad" means: a quarter of the time together, and never less than 2 minutes.** The
+   planner proposed it; the founder said "I agree". It is spelled out under "What bad means"
+   below.
+8. **Both people are told in the app, at once, with the reason and the evidence clearly
+   given.** When the app refunds by itself, the host and the customer each see, in the app and
+   right away, what was decided, why, and what the record shows. The founder said this about
+   the customer who left early ("in-app right after the call"); it holds for every automatic
+   refund.
+
+## What "bad" means (the founder agreed, decision 7)
+
+Two numbers:
+
+- Tom's connection was "poor" or "lost" for **at least a quarter of the time the two were in
+  the call together**, counting only the moments when Maria's own connection was "good" or
+  "excellent";
+- and for **never less than 2 minutes** in all.
+
+Examples. In a 30-minute call, a quarter is 7 and a half minutes: with 8 bad minutes the refund
+is automatic, with 5 it is not and Tom decides as today. Maria booked 30 minutes and left after
+5: a quarter of 5 minutes is little more than 1 minute, so the 2 minutes count: if Tom was
+"poor" for 2 of those 5 minutes, she is refunded in full; if for 1 minute, Tom decides.
+
+Why a quarter. The video service's "poor" is a hard grade to get. Its own code puts "poor" at
+40 or less on a scale of 100, and by the international standard for call quality nearly all
+people are dissatisfied below 50. So a "poor" minute is a minute that was really broken, and a
+conversation broken for a quarter of its time was not the call Maria paid for.
+
+Why never less than 2 minutes. One short stumble of a few seconds shows as about half a minute
+of "poor", because the grade drops fast and climbs back slowly. Without the 2 minutes, a
+customer who wanted out of a booked call could wait for Tom's first stumble, end the call, and
+get the whole booking free.
+
+Moments when both were bad do not count against Tom, because then the trouble may not have been
+his. There are no real calls yet to set these two numbers by, so each is one number in one
+place, and the "record only" position below is there to look at real calls before money moves.
+
+## The choices that are still the planner's
+
+These are not the founder's words. Each can be changed before anything is built.
+
+**Choice B: how much is given back.** The whole call: every charge of it, including time added
+during it and, when Maria ended early, the booked time she did not use. Not only the bad
+minutes.
+
+**Choice C: Tom cannot undo it.** He gets an email with the record and the reason. If he thinks
+it is wrong he writes to Connect, and the founder can look at the call. There is no button for
+him to object.
+
+**Choice D: a switch with three positions.**
+- *Off:* the hidden member joins no call. The app is exactly as it is today. This is where the
+  switch stands when the code arrives, and where it stands if nobody ever set it.
+- *Record only:* the hidden member joins calls and the grades are saved. Nothing is refunded
+  automatically. The founder can see the record on a refund request.
+- *On:* as described above.
+
+The planner's advice: once the agreements are in place (see below), go live on "record only" and
+look at the records of real calls for a while before moving to "on". Plan 13 asked for exactly
+that: real calls first, then a rule.
+
+## The rule, exactly
+
+The app answers "charge nothing" in the host's place when **all** of this is true at the moment
+the customer sends the request:
+
+- The switch is "on".
+- The reason is "The connection was bad".
+- "Bad" as defined above is met, counted only over time in which the hidden member knew both people's grades
+  (see "A grade counts only while it is confirmed" below).
+- The grades of both people were known for at least nine tenths of the time the two were in the
+  call together. A record with big holes proves nothing.
+- **Every** charge of the call is still on hold with nothing written down for it: the call
+  itself and each addition of time. If any of them was already taken, is being taken, is under
+  the founder's review or is disputed with a bank, or the membership month that pays for the
+  call is frozen, the app does nothing and the host decides. (Astra's point 2: the present
+  answer step would otherwise waive one charge and call the whole request answered.)
+- Neither person blocked the other before the call ended. A block placed after the call does
+  not stop the automatic answer. (Astra's point 5: otherwise a host could block the customer
+  after a bad call and so take the decision back.)
+
+In every other case nothing new happens: the request goes to the host exactly as today.
+
+A member's call (paid with membership time) is treated the same way. "Charge nothing" does there
+what the host's own "charge nothing" does today.
+
+A safety report does not change any of this, in either direction: a report is about safety, not
+about money (plan 57).
+
+## The hidden member
+
+A small program of its own, not part of the website and not part of the helper. It is written
+with the video service's Go kit, because that kit has the "switch the stream off" button and the
+kit for our own language does not (checked 3 December 2026).
+
+What it does, and nothing else:
+
+1. Every few seconds it asks our app, at a private address, "which calls should I be in right
+   now?" The app answers with the calls that are open and have a real person in the room, and
+   an entry pass for each. With the switch "off" the answer is always "none". A call that the
+   app has closed is never listed again, so the member cannot bring a closed room back.
+2. It joins each of those calls with its pass. The pass says: hidden, a helper program (the
+   video service's "agent" kind), may not send picture, sound or messages. It joins with
+   "sign up for everything" turned off.
+3. For each person it signs up for **one** stream, their sound, or their picture if they joined
+   with the microphone off, **with the stream switched off before the sign-up is sent**. The
+   video service only tells a member about the people it is signed up for; that is the only
+   reason for the sign-up.
+4. **Two safeguards for the founder's rule 3.**
+   - *Off first.* The switch-off is sent before the sign-up, on the same line, so the video
+     service knows the stream is off before the sign-up exists. If the program cannot send the
+     switch-off, it does not sign up: that person then has no record, and nothing else changes.
+   - *A guard behind it.* The program counts what arrives. The video service sends 5 seconds of
+     its own empty filler at the start and then nothing. If anything still arrives 10 seconds
+     after a sign-up, the program drops that sign-up at once and tells the app. Whatever
+     arrives is never opened, kept or passed on: the program has no part that could play or
+     save sound or picture.
+
+   Said plainly: the video service gives no confirmation that a stream is off, so these are
+   two safeguards and not a proof. In every test run no sound of a call arrived. How the
+   promise may be worded is the lawyer's question 2. (Astra's point 1; CodeRabbit's point 1.)
+5. Each time the video service tells it a grade, it passes "this call, this person, this grade,
+   this time" to our app at a second private address, together with the finer score the video
+   service sends along (a number from 1 to 4.5). The app saves both. Only the grade is used by
+   the rule; the score is kept so that real calls can show whether the two numbers of "bad"
+   are right.
+6. **A grade counts only while it is confirmed.** The video service speaks only when a grade
+   changes. So the program repeats each person's current grade to the app every 30 seconds
+   while it is connected and signed up for that person, and stops when it is not. The app
+   counts a grade for as long as it keeps being confirmed and no longer, the same way the
+   phones' notes are counted today. A gap is "unknown", never filled in. (Astra's point 3.)
+7. It leaves when no real person is in the room any more, and when the app no longer lists the
+   call.
+
+It holds no key of the video service and no database password, only one secret of its own for
+the two private addresses. All rules stay in the app.
+
+If it is not running, or cannot join a call, that call has no record, so no automatic refund,
+and everything else works as today.
+
+## What the two people can and cannot notice
+
+From the tests (below): the two people's browsers never list the hidden member, get no "someone
+joined" message, and its name is never sent to them.
+
+**One trace.** The video service tells each browser how many members the call has, and that
+number is 3, not 2. Marking the member as a helper program did not change this on the video
+service's cloud (tested). The website and the phone apps do not show this number anywhere
+today.
+
+So two rules for the build, and for everything built later:
+
+- No screen of the website or the apps may show the video service's head count, or a list of
+  members that it did not build from the real people.
+- A check with the real call screen, on the website and on both phones, with the hidden member
+  in the room: each person sees exactly one other person, no third name, no third tile, no
+  notice, nothing in the chat.
+
+## What changes in the rest of the app (kept to four small places)
+
+Everything new lives in its own folders: the Go program in `quality-member/`, the app's side in
+`src/lib/quality-member/`, one new table for the grades, two private addresses. The grades are
+removed 60 days after the call, like the phones' notes today.
+
+The existing code is touched in four places only:
+
+1. **The attendance door** (`src/lib/attendance/save.ts`) does not keep the video service's
+   messages about the hidden member. So the attendance log, the charge, the dispute evidence
+   and the stand-in check see exactly what they see today.
+2. **Asking for a refund** (`askForRefund`) decides inside the step that saves the request, with
+   the locks it already holds: either the automatic answer and its two notices are saved, or
+   the ordinary request and its invitation to the host. Never both, so Tom is not first asked
+   to answer and then told the app did. The money is settled after that step, by the code that
+   settles a host's answer today. With the switch off or on "record only" nothing in this step
+   changes. (Astra's point 6.)
+3. **Who decided.** The request is saved as decided by Connect, with no person named, and the
+   payment's record of who lowered the charge says Connect too, not the host. (Astra's point 8:
+   today the code would write the host there, and the column for the person only takes a real
+   account.)
+
+4. **When a customer can ask after "End call now".** Today nobody can ask for a refund before
+   the booked end of the call (`askBy` in `src/lib/refunds/requests.ts`). So Maria, who ended
+   a 30-minute call after 5 minutes, would wait 25 minutes before she could ask, and decision 8
+   ("in the app, right after the call") could not happen. The change: when a call was ended
+   with "End call now", asking opens at that moment, for either reason, on the website and in
+   the phone apps. Nothing else about the time to ask changes: it still ends 24 hours after the
+   call's start. A call that was not ended with the button opens at its booked end, as today.
+   This is the one change that is also there with the switch off. (CodeRabbit's point 4.)
+
+The phones' own notes and the summary people see today stay as they are. On a request about the
+connection, the server's record is shown first, where there is one.
+
+## What both people are told (decision 8)
+
+**In the app, at once.** The app decides at the moment Maria sends her request, which is
+normally right after the call, on the results screen she is already looking at. So:
+
+- **Maria** sees the answer on that same screen as soon as she has pressed "Send request", on
+  the website and in the phone apps. She does not wait for anything.
+- **Tom** gets a notification on his phone at the same moment (the app already sends one when a
+  refund is asked for), and it opens the call's results screen, where the whole notice stands.
+  On the website the same notice is on the call's page.
+- The email that every refund answer already sends goes out too, with the same words, as a
+  written copy. (The email is the planner's addition, not the founder's: it can be left out.)
+
+Each notice has three parts: what was decided, the reason, and the evidence.
+
+**The evidence, the same for both:**
+- how long the two were in the call together;
+- for how long the host's connection was "poor" or "lost" while the customer's was fine, and
+  between which times of the call (for example "from minute 2 to minute 4");
+- how the customer's own connection was graded over the same time;
+- one line saying where it comes from: "These grades were given by the video service itself
+  during the call. They did not come from either person's phone or browser."
+
+**Maria, the customer:** "You will not be charged for this call. Reason: Tom's connection was
+bad for a large part of it. The record: you were in the call together for 5 minutes. For 2 of
+them, from minute 2 to minute 4, Tom's connection was poor while yours was good." When she
+ended the call early, one more sentence: "You ended the call before the booked 30 minutes were
+over. Because of Tom's connection you are not charged for the rest either."
+
+**Tom, the host:** "Maria asked for a refund because of the connection, and Connect has decided
+that this call is not charged. Reason: your connection was bad for a large part of it. The
+record: you were in the call together for 5 minutes. For 2 of them, from minute 2 to minute 4,
+your connection was poor while hers was good. Maria ended the call after 5 of the booked 30
+minutes. If you think this is wrong, write to us." With a link to the connection check, so he
+can test his connection before the next call.
+
+**The founder's list** of requests shows which were answered by the app, with the same record.
+
+## The agreements
+
+The switch cannot leave "off" before these are written, and they are for the lawyer first
+(`docs/for-the-lawyer.md`, section 42):
+
+- **Privacy policy:** a plain sentence that during a call Connect's server is connected to the
+  call's room to receive the video service's grades of each person's connection, that it
+  receives no sound and no picture of the call, and how long the grades are kept.
+- **Host agreement and payment terms:** that Connect may decide by itself that a call is not
+  charged when the video service's record shows the host's connection was bad, and that the
+  host is told with the record.
+
+New versions of agreements are told to people the way plan 46 part 2 built it.
+
+## How it is built: two parts, each its own pull request
+
+**Part 1: the record.** The Go program, the two private addresses, the table, the switch (born
+"off"; "record only" exists but is for the founder to choose once the agreements are in place),
+the attendance door, the founder's view of the record on a request. Nothing a customer or host
+can see. Before it merges: the check with the real call screen on the website and both phones
+(nobody sees it), a person who joins with the microphone off, and a call played through with
+the hidden member in the room whose attendance, charge and closing are the same as without it.
+
+**Part 2: the automatic answer.** The rule, the "on" position, the words and emails, the
+founder's list, a check script for the rule (clear case; not enough bad time; under 2 minutes;
+the customer left early and asks at once; both bad at once; holes in the record; a charge already taken; a
+frozen month; a block during the call; switch off). The agreements' new versions go in with
+this part, after the lawyer.
+
+## What the tests of 3 December 2026 showed
+
+Throwaway rooms on the video service's test account. Two hidden Chrome browsers with pretend
+cameras were Tom and Maria, with the same kit version as the website. No database and no app
+server were involved.
+
+- A hidden member that is signed up for nothing is told only its own grade. Signed up for each
+  person's sound, it is told both people's grades, at the same moments as their own browsers.
+- **With the Go kit and the stream switched off, no sound of the call arrived.** For the first
+  5 seconds the video service sent empty filler: 251 packets per person, every one of them the
+  same bytes, the video service's own "silence" frame. After that, nothing. The grades kept
+  coming. It made no difference whether the switch-off was sent just before or just after the
+  sign-up.
+- With each grade comes a finer score from 1 to 4.5. In the tests "excellent" was about 4 and
+  more, "poor" about 1.6, "lost" about 1.3.
+- Tom's connection made choppy: the hidden member recorded Tom "good", then "poor" about 15
+  seconds in, and Maria "excellent" throughout. It took about 20 to 30 seconds after the
+  trouble ended for Tom's grade to climb back.
+- Tom cut off for 8 seconds: "lost", then "poor", "good", "excellent", about 25 seconds in
+  all. Tom's own browser could report nothing during the cut.
+- The video service speaks only when a grade changes: while Tom stayed "poor" for 40 seconds,
+  nothing was sent.
+- Neither browser listed a third member or got any event about one, and the hidden member's
+  name never appeared in anything the video service sent them (searched byte for byte). The
+  head count they were told was 3, also with the member marked as a helper program.
+- **Marked as a helper program, the member does not keep a room open:** the room closed by
+  itself about 20 seconds after both people had left, and the member was put out. Without that
+  mark the room stayed open for as long as the member stayed.
+- The speed and smoothness of Tom's and Maria's video were the same with and without the
+  hidden member (a rough look, not a measurement).
+- The video service's own list of members, asked from a server, carries no grade. Its $500
+  plan gives one mixed quality line per call, not one per person. So there is no simpler way
+  to get these grades.
+
+**How the video service works out a grade** (read in its public code, `scorer.go`, on 3
+December 2026). It keeps a score from 0 to 100 for each stream a person sends and receives,
+from three things: how many packets are lost, how much less is arriving than expected, and
+whether the sharper versions of the picture are missing. Above 80 is "excellent", above 40
+"good", above 20 "poor", and "lost" is when nothing arrives at all. The score drops fast and
+climbs slowly. A person's grade covers both directions of their own connection.
+
+**Not proven yet:**
+- Real packet loss. The choppy connection was made by holding Tom's browser still in short
+  bursts; two ways of faking true packet loss in Chrome had no effect.
+- The real call screen and the phone apps. That is part 1's check.
+- A person who joins with the microphone off (the sign-up for the picture instead). Astra
+  read this in the code; it was not run.
+- What the video service charges for a hidden member. Its price list says $0.0005 a minute for
+  each member once the plan's monthly minutes are used up, which would be under one cent for a
+  15-minute call. Whether a hidden helper program counts, and as what, is not written there.
+- Grades also wobble between "excellent" and "good" on a healthy connection. Only "poor" and
+  "lost" count in this plan.
+
+## Astra's check (3 December 2026)
+
+Verdict: "ready with changes". Nine points.
+
+**Taken:**
+1. A switch-off that fails could let real sound in: sign up with the stream already off, and
+   drop the sign-up if anything keeps arriving (the guard above).
+2. The answer must cover every charge of the call or none; a frozen membership month counts as
+   "not open".
+3. Being in the room is not the same as knowing the grades: sign up for the picture when there
+   is no sound, repeat the grade every 30 seconds, count only confirmed time.
+5. A block placed after the call must not hand the decision back to the host. Taken in a
+   simpler form than Astra's (which sent such a request to the founder to decide by hand):
+   only a block placed before the call ended stops the automatic answer.
+6. Decide inside the step that saves the request, so one email goes out, not two.
+7. Mark the hidden member as a helper program. Tested the same day: the room then closes by
+   itself. Astra also expected the head count to stay at 2; on the video service's cloud it
+   stayed at 3.
+8. Save the decision as Connect's, with no person, also on the payment.
+9. The switch is born "off".
+
+**Not taken:**
+4. Astra wanted the quarter measured against the whole booked time when a customer ends a call
+   early, so that ending early cannot shorten it. The founder decided the opposite the same day
+   (decision 6): Maria, who left a bad 30-minute call after 5 minutes, is refunded in full.
+   The "never less than 2 minutes" is what stands against a customer who ends a
+   call at the first stumble.
+
+## CodeRabbit's review of the pull request (3 December 2026)
+
+Four points, all taken, the first in part.
+
+1. *"Prevent call media from reaching the server"* (it asked for a design in which sound can
+   never arrive if the switch-off fails). Taken as far as the video service allows: off before
+   the sign-up, no sign-up when the switch-off cannot be sent, and the guard behind it. A
+   proof is not possible, and the plan now says so.
+2. The lawyer's section did not say that the picture is signed up for when a person's
+   microphone is off. Added.
+3. The lawyer's section did not say that the finer score is saved with each grade. Added.
+4. A customer who ends a call early cannot ask for a refund until the booked end, so "right
+   after the call" would not have worked. Read in the code and true: the fourth small place
+   above.
+
+## Open points, for the builder and the founder
+
+- **Where the Go program runs.** It needs to be always on, next to the helper. This is a
+  go-live step for the founder, like the helper itself.
+- **A host who loses many calls this way.** Not handled here. The founder's list shows them.
+- **A customer who gets many calls free this way.** Not handled here either; the founder's
+  list shows them, and "record only" comes first.
+- **Showing the customer the outcome before she asks.** Not built: she sees the record as
+  today and learns the answer when she sends.
