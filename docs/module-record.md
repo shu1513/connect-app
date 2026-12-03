@@ -11415,7 +11415,7 @@ takes "nothing" as an empty list. This is why the real run exists.
 **How it was checked.**
 - Unit tests: `src/lib/quality-member/rules.test.ts` and `record.test.ts` (20 tests), and four
   tests of the Go program. Typecheck and lint pass.
-- `scripts/quality-member-check.ts`, the app's side, 41 checks in nine parts: the secret; the
+- `scripts/quality-member-check.ts`, the app's side, 43 checks in nine parts: the secret; the
   switch born "off"; which calls are named; which grades are kept; a given-up sign-up told
   once; the attendance door; the record; removal after 60 days; off again.
 - `scripts/quality-member-real-check.ts`, the real run, 35 checks: two hidden Chromes are Tom and Maria on
@@ -11431,6 +11431,33 @@ takes "nothing" as an empty list. This is why the real run exists.
   call now" the room is closed with the member in it and is not brought back.
 - How long a room takes to close after both people left was measured with and without the
   hidden member: about a minute both times (59 to 69 seconds with it, 66 without).
+
+**Astra round 1 (gpt-6.2-astra, high effort): "not ready", eight points; six taken, two not.**
+*1. The guard counted its 10 seconds from the first thing that arrived, not from the sign-up,
+so something that only began to arrive later had 10 more seconds.* Taken: the 10 seconds now
+count from the sign-up. *2. An entry pass handed to the program can still be used for half a
+minute. If the app closes the room in that half minute and the program joins only afterwards,
+the video service makes the room anew.* **Not taken.** The fix would add the hidden member to
+the app's room-closing code, which every call uses also with the switch "off"; that breaks
+the founder's rule that this feature can be off without touching the rest. What can happen
+without the fix: in the second in which a person presses "End call now" just as the program
+was handed its first pass, an empty room with only the hidden member exists for a few seconds.
+Tom and Maria cannot enter it (their passes are cancelled, and the app hands out no new one),
+the program leaves at its next question to the app (5 seconds), and the room goes by itself.
+*3. A sign-up that was given up was forgotten when that person left and came back, or when
+the program joined afresh.* Taken: given up stays given up for that person in that call.
+*4. The video kit has a second "my connection stumbled" signal, for the line the grades come
+over; the program did not listen to it and could have repeated an old grade meanwhile.*
+Taken: it leaves and joins afresh on that signal too, and repeats nothing once it has left.
+*5. A line timed after a call was ended early ("End call now") was still kept, up to the
+booked end.* Taken: the room's time ends when the call was cancelled, stopped or closed.
+*6. A time value too large to be a moment made the save fail, and the program would have sent
+that batch for ever.* Taken: such a batch is refused as unreadable. *7. A join that failed
+left a small worker of the video kit running each time.* Taken: a failed join is cleaned up.
+*8. The two tools empty the attempt limits and run the 60-day removal on the whole database
+they are pointed at.* **Not taken:** they only run on a database made for checking, the other
+tools of this kind empty the attempt limits too, and the removal uses the real date, so it
+removes only what the helper would remove anyway.
 
 **What cannot be tested automatically, and is still open.**
 - The call screens of the two phone apps: nobody may see a third person there either. This has

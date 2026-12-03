@@ -167,7 +167,11 @@ What it does, and nothing else:
 1. Every few seconds it asks our app, at a private address, "which calls should I be in right
    now?" The app answers with the calls that are open and have a real person in the room, and
    an entry pass for each. With the switch "off" the answer is always "none". A call that the
-   app has closed is never listed again, so the member cannot bring a closed room back.
+   app has closed is never listed again, so the member cannot bring a closed room back. (As
+   built, one narrow case remains: a pass lives half a minute, so a room closed in the very
+   second the program was handed its first pass can exist again, empty but for the hidden
+   member, for a few seconds. Nobody can enter it. `docs/module-record.md` says why it was
+   left.)
 2. It joins each of those calls with its pass. The pass says: hidden, a helper program (the
    video service's "agent" kind), may not send picture, sound or messages. It joins with
    "sign up for everything" turned off.

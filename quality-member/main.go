@@ -247,9 +247,15 @@ type person struct {
 	known bool
 	// taken: the number of the one stream we are signed up for, or "".
 	taken string
-	// dropped: a sign-up for this person was given up; there is no second one in this call.
-	dropped bool
+	// since: when the sign-up was sent. The guard counts its ten seconds from here.
+	since time.Time
 }
+
+// gaveUp holds "call|person" for every sign-up that was given up. There is no second sign-up for that person in
+// that call: not when they leave and come back, and not when this program joins the call afresh.
+var gaveUp sync.Map
+
+func gaveUpKey(call, identity string) string { return call + "|" + identity }
 
 type session struct {
 	call string
@@ -289,10 +295,14 @@ func join(url, pass, call string, out *outbox) (*session, error) {
 		},
 		OnParticipantDisconnected: func(rp *lksdk.RemoteParticipant) { s.forget(rp.Identity()) },
 		OnReconnecting:            func() { s.end(waitAfterStumble, "its own connection stumbled") },
-		OnDisconnectedWithReason:  func(reason lksdk.DisconnectionReason) { s.end(waitAfterEnd, string(reason)) },
+		// The grades come over the signal line. While only that line is down a change can be missed too.
+		OnSignalReconnecting:     func() { s.end(waitAfterStumble, "its own connection stumbled") },
+		OnDisconnectedWithReason: func(reason lksdk.DisconnectionReason) { s.end(waitAfterEnd, string(reason)) },
 	}
-	room, err := lksdk.ConnectToRoomWithToken(url, pass, callbacks, lksdk.WithAutoSubscribe(false), lksdk.WithConnectTimeout(10*time.Second))
-	if err != nil {
+	room := lksdk.NewRoom(callbacks)
+	if err := room.JoinWithToken(url, pass, lksdk.WithAutoSubscribe(false), lksdk.WithConnectTimeout(10*time.Second)); err != nil {
+		// A room that was never joined still has workers of the kit running: stop them.
+		room.Disconnect()
 		return nil, err
 	}
 	s.mu.Lock()
@@ -327,7 +337,7 @@ func (s *session) take(rp *lksdk.RemoteParticipant) {
 		who = &person{}
 		s.people[rp.Identity()] = who
 	}
-	if who.dropped || who.taken != "" {
+	if _, yes := gaveUp.Load(gaveUpKey(s.call, rp.Identity())); yes || who.taken != "" {
 		return
 	}
 	var chosen *lksdk.RemoteTrackPublication
@@ -355,7 +365,7 @@ func (s *session) take(rp *lksdk.RemoteParticipant) {
 		log.Printf("call %s: a sign-up could not be sent: %v", s.call, err)
 		return
 	}
-	who.taken = chosen.SID()
+	who.taken, who.since = chosen.SID(), time.Now()
 }
 
 // released: the stream we were signed up for is gone (the person switched it off). Their grade is no longer
@@ -377,7 +387,14 @@ func (s *session) released(pub *lksdk.RemoteTrackPublication, rp *lksdk.RemotePa
 // small buffer and is overwritten by the next. Anything that still arrives after the video service's own
 // filler means the stream is not off: the sign-up is dropped and the app is told.
 func (s *session) guard(track *webrtc.TrackRemote, pub *lksdk.RemoteTrackPublication, rp *lksdk.RemoteParticipant) {
+	// The ten seconds count from the sign-up, not from the first thing that arrives: something that only starts
+	// to arrive later is caught at once.
 	since := time.Now()
+	s.mu.Lock()
+	if who := s.people[rp.Identity()]; who != nil && who.taken == pub.SID() && !who.since.IsZero() {
+		since = who.since
+	}
+	s.mu.Unlock()
 	buffer := make([]byte, 1500)
 	for {
 		if _, _, err := track.Read(buffer); err != nil {
@@ -389,8 +406,9 @@ func (s *session) guard(track *webrtc.TrackRemote, pub *lksdk.RemoteTrackPublica
 	}
 	s.mu.Lock()
 	who := s.people[rp.Identity()]
+	gaveUp.Store(gaveUpKey(s.call, rp.Identity()), true)
 	if who != nil {
-		who.dropped, who.taken, who.known = true, "", false
+		who.taken, who.known = "", false
 	}
 	s.mu.Unlock()
 	if err := pub.SetSubscribed(false); err != nil {
@@ -456,6 +474,11 @@ func (s *session) run() {
 		case <-s.ended:
 			return
 		case <-confirm.C:
+			select {
+			case <-s.ended:
+				return
+			default:
+			}
 			s.mu.Lock()
 			for identity, who := range s.people {
 				if who.known && who.taken != "" {

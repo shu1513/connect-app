@@ -186,6 +186,14 @@ async function main() {
       check("what is not what the program sends is refused whole, and nothing of it is kept", answers.every((answer) => answer.status === 400) && (await gradesOf(call.id)).length === 2, answers.map((answer) => answer.status).join(" "));
       const notJson = await asMember("/api/quality-member/grades", { method: "POST", body: "not json" });
       check("something unreadable is refused", notJson.status === 400);
+      const notAMoment = await send({ grades: [lineFor(call.id, host, "good", 9, 9e15)] });
+      check("a time that is no moment at all is refused, not left to fail", notAMoment.status === 400, String(notAMoment.status));
+
+      // A call that was ended two minutes ago, before its booked end: what the program saw before that is kept, what it claims to have seen after is not.
+      const endedEarly = await newCall(-10, 30, { safetyEndedAt: new Date(Date.now() - 2 * MINUTE), closedAt: new Date(Date.now() - 2 * MINUTE) });
+      const late = await send({ grades: [lineFor(endedEarly.id, host, "good", 1, Date.now() - 3 * MINUTE), lineFor(endedEarly.id, host, "good", 2, Date.now() - MINUTE)] });
+      const keptOfEnded = await gradesOf(endedEarly.id);
+      check("of a call that ended early, a line from before the end is kept and a line from after it is not", late.saved === 1 && keptOfEnded.length === 1 && keptOfEnded[0].seq === 1, `${late.saved} ${keptOfEnded.map((row) => row.seq).join(",")}`);
     }
 
     console.log("\n5. A sign-up the program gave up is told to the founder, once");

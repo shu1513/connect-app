@@ -50,7 +50,8 @@ export function readBatch(body: unknown): { grades: IncomingGrade[]; faults: Inc
     if (typeof grade !== "string" || !(MEMBER_GRADES as readonly string[]).includes(grade)) return null;
     if (!text(session, 40) || !SESSION.test(session)) return null;
     if (typeof seq !== "number" || !Number.isInteger(seq) || seq < 0 || seq > 10_000_000) return null;
-    if (typeof at !== "number" || !Number.isFinite(at) || at <= 0) return null;
+    // (A number too large to be a moment is refused here: saving it would fail, and the program would send it for ever.)
+    if (typeof at !== "number" || !Number.isFinite(at) || at <= 0 || !Number.isFinite(new Date(at).getTime())) return null;
     // The finer number is kept when it is one; it is never a reason to refuse a line.
     const fine = typeof score === "number" && Number.isFinite(score) && score >= 0 && score <= 5 ? score : null;
     readGrades.push({ callId: call.toLowerCase(), identity: about, grade: grade as MemberGrade, score: fine, memberSession: session, seq, seenAt: new Date(at) });

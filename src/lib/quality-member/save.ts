@@ -28,7 +28,7 @@ export async function saveMemberBatch(batch: { grades: IncomingGrade[]; faults: 
   const callIds = [...new Set([...batch.grades, ...batch.faults].map((line) => line.callId))];
   if (callIds.length === 0) return { saved: 0 };
   const calls = await db
-    .select({ id: schema.calls.id, hostId: schema.calls.hostId, customerId: schema.calls.customerId, startsAt: schema.calls.startsAt, endsAt: schema.calls.endsAt })
+    .select({ id: schema.calls.id, hostId: schema.calls.hostId, customerId: schema.calls.customerId, startsAt: schema.calls.startsAt, endsAt: schema.calls.endsAt, cancelledAt: schema.calls.cancelledAt, safetyEndedAt: schema.calls.safetyEndedAt, closedAt: schema.calls.closedAt })
     .from(schema.calls)
     .where(inArray(schema.calls.id, callIds));
   const byId = new Map(calls.map((call) => [call.id, call]));
@@ -47,7 +47,9 @@ export async function saveMemberBatch(batch: { grades: IncomingGrade[]; faults: 
     const about = call && roleOf(call, line.identity);
     if (!call || !about) continue;
     const at = line.seenAt.getTime();
-    if (at < roomOpensAt(call).getTime() || at > Math.min(now.getTime() + CLOCK_SLACK_MS, roomClosesAt(call).getTime())) continue;
+    // The room's open time ends early when the call was cancelled, stopped or closed before its booked end.
+    const ended = [call.cancelledAt, call.safetyEndedAt, call.closedAt].flatMap((moment) => (moment ? [moment.getTime()] : []));
+    if (at < roomOpensAt(call).getTime() || at > Math.min(now.getTime() + CLOCK_SLACK_MS, roomClosesAt(call).getTime(), ...ended)) continue;
     const left = room.get(call.id) ?? 0;
     if (left <= 0) continue;
     room.set(call.id, left - 1);

@@ -34,6 +34,7 @@ describe("what the hidden member's program may send", () => {
       { ...good, seq: 1.5 },
       { ...good, at: "now" },
       { ...good, at: 0 },
+      { ...good, at: 9e15 },
       "a string",
       null,
     ];
