@@ -2163,8 +2163,8 @@ answers:
   2025; EU GDPR Article 22). So: the notice says the app decided; the host can give his view
   within 14 days; a person with the whole record answers within 30 days and can change the
   outcome; when the record was wrong, Connect pays the host what he would have earned, from
-  its own money, and the customer is not charged again. The founder has not yet said yes to
-  that payment. The Privacy Policy describes the rule and its two numbers.
+  its own money, and the customer is not charged again. The founder said yes to that
+  payment on 3 December 2026. The Privacy Policy describes the rule and its two numbers.
 - *Question 5.* The Host Agreement and the Payment Terms say that the video service's record,
   as Connect received it, is what counts, and that the grade is the video service's own
   measurement. The review of question 4 is the way out when the record was wrong.

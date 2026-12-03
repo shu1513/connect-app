@@ -70,6 +70,10 @@ nothing" simply lets the hold go. No card fee is lost and no money has to be sen
 12. **The legal points were left to the planner:** "you can research and put your lawyer hat on
     to make the best decision". The decisions are under "The agreements and the law" below.
     They are the planner's, not a lawyer's.
+13. **When a person's review finds that an automatic refund was wrong, Connect pays the host
+    that call's earnings from its own money.** The planner asked, because it is the one legal
+    decision that can cost Connect money; the founder answered "Yes, Connect pays" (3 December
+    2026). The customer is not charged again.
 
 ## What "bad" means (the founder agreed, decision 7)
 
@@ -351,8 +355,8 @@ money that no person took part in:
   and she is not charged again. So when the person finds that the record was wrong, **Connect
   pays Tom what he would have earned from that call, from its own money.** Nothing is built
   for this: the founder does it by hand, and with a strict rule and "record only" first it
-  should be rare. **This is the one legal decision that can cost Connect money, so it needs
-  the founder's yes** (see "Open points").
+  should be rare. This is the one legal decision that can cost Connect money, and **the
+  founder said yes to it** (decision 13).
 
 The same route serves Maria if she ever wants a person to look at a decision.
 
@@ -509,9 +513,9 @@ Four points, all taken, the first in part.
   it is one rented from a hosting company, the same one the always-on helper needs. No hosting
   company is chosen yet, for the helper or for this, because the app is not live. This is a
   go-live step for the founder, like the helper itself.
-- **Connect pays when its own automatic decision was wrong** ("The agreements and the law",
-  point 3). The planner's decision; it can cost Connect the host's earnings of one call each
-  time, so it waits for the founder's yes.
+- **How Connect pays a host after a wrong automatic decision** (decision 13). Nothing is built
+  for it: the founder sends the money by hand. If it ever stops being rare, that is the sign
+  that the two numbers of "bad" are wrong.
 - **The line before a call** (point 1 there). The planner's addition; it can be left out.
 - **A host who loses many calls this way.** Not handled here. The founder's list shows them.
 - **A customer who gets many calls free this way.** Not handled here either; the founder's
