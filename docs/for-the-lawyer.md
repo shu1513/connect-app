@@ -2082,7 +2082,17 @@ see and change it on their account page. Nothing else is read: no location, no I
    Should it move to what Connect collects automatically, or is the present wording enough? No
    legal text was changed for this.
 
-## 42. A hidden member in every call, and a refund the app decides by itself (new, plan 77, 3 December 2026; planned, not built)
+## 42. A hidden member in every call, and a refund the app decides by itself (new, plan 77, 3 December 2026; the record is built and switched off, the refund is not built)
+
+**Where it stands (3 December 2026).** The first half is built: the hidden member, and the
+saving of the grades. It is switched off, and nothing changes for anyone until the founder sets
+the switch to "Record only". The founder's page says, next to the switch, to keep it off for
+real calls until the new Privacy Policy and Terms of Service are in force and the questions
+below are answered. The second half, the refund the app decides by itself, is not built. One
+thing to know for question 2: the video service's kit does not confirm that a stream was
+switched off, so the program checks its own setting and then watches what arrives. In all test
+runs with real calls of 3 December 2026 its guard found nothing still arriving 10 seconds after
+a sign-up, also not after a microphone was switched off and on again.
 
 **What is planned.** Today a customer can ask for a refund after a call and give "The
 connection was bad" as the reason, and the host decides. Plan 77 adds two things.

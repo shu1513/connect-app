@@ -1,6 +1,8 @@
 # Plan 77: a bad connection on the host's side refunds itself
 
-**Status:** A plan only. Nothing is built. Written 3 December 2026 by the planner (Fable), from
+**Status:** Part 1a, the record, is built (3 December 2026); its switch is born "off", so the
+app behaves as before until the founder moves it. Part 1b (the line before a call) and part 2
+(the automatic answer) are not built. The plan was written 3 December 2026 by the planner (Fable), from
 the code as it is on `main` after pull request 212, from what the founder said that day, and from
 test runs the same day (what they showed is near the end). Astra (gpt-6.2-astra, high effort)
 checked it the same day: "ready with changes", nine points; CodeRabbit read the pull request
@@ -74,6 +76,11 @@ nothing" simply lets the hold go. No card fee is lost and no money has to be sen
     that call's earnings from its own money.** The planner asked, because it is the one legal
     decision that can cost Connect money; the founder answered "Yes, Connect pays" (3 December
     2026). The customer is not charged again.
+14. **The switch has three positions: off, record only, on.** The founder asked for a switch
+    (decision 5); the middle position was the planner's addition. The founder said "I agree
+    with both" (3 December 2026). The positions are described just below.
+15. **One quiet line before a call says that the connection is measured.** The second of the
+    "both" (3 December 2026). The words are under "The agreements and the law", point 1.
 
 ## What "bad" means (the founder agreed, decision 7)
 
@@ -103,14 +110,14 @@ Moments when both were bad do not count against Tom, because then the trouble ma
 his. There are no real calls yet to set these two numbers by, so each is one number in one
 place, and the "record only" position below is there to look at real calls before money moves.
 
-## The choice that is still the planner's
+## The switch (decision 14)
 
 The founder asked for a switch that turns the feature on or off (decision 5). Its middle
-position is the planner's addition, and so are the legal decisions further down. Each can be
-changed before anything is built. (Choices B and C of the first version, the whole call and
-"Tom cannot undo it", are now the founder's decisions 9 and 10.)
+position was the planner's addition, and the founder agreed to it (decision 14). The legal
+decisions further down are still the planner's. (Choices B and C of the first version, the
+whole call and "Tom cannot undo it", are the founder's decisions 9 and 10.)
 
-**Choice D: a switch with three positions.**
+**A switch with three positions.**
 - *Off:* the hidden member joins no call. The app is exactly as it is today. This is where the
   switch stands when the code arrives, and where it stands if nobody ever set it.
 - *Record only:* the hidden member joins calls and the grades are saved. Nothing is refunded
@@ -172,6 +179,12 @@ What it does, and nothing else:
    - *Off first.* The switch-off is sent before the sign-up, on the same line, so the video
      service knows the stream is off before the sign-up exists. If the program cannot send the
      switch-off, it does not sign up: that person then has no record, and nothing else changes.
+     *As built (part 1a):* the video service's Go kit does not report whether the switch-off
+     could be sent; it only writes a line in its own log. So the program sends "off", checks
+     that the kit itself now holds the stream as off, and only then signs up, on the same line
+     to the video service, where messages keep their order. It cannot know that the "off"
+     arrived. The guard behind it is what catches that case, and "switch-off could not be
+     sent" is never reported by the program.
    - *A guard behind it.* The program counts what arrives. The video service sends 5 seconds of
      its own empty filler at the start and then nothing. If anything still arrives 10 seconds
      after a sign-up, the program drops that sign-up at once and tells the app. Whatever
@@ -394,13 +407,22 @@ automatic decision too thin. Both are far smaller with the points above than wit
 
 ## How it is built: two parts, each its own pull request
 
-**Part 1: the record.** The Go program, the two private addresses, the table, the switch (born
-"off"; "record only" exists but is for the founder to choose once the agreements are in place),
-the attendance door, the founder's view of the record on a request. Nothing a customer or host
-can see in a call; the one thing they see is the line before a call ("The agreements and the
-law", point 1), which goes in with the new Privacy Policy and Terms of Service. Before it merges: the check with the real call screen on the website and both phones
-(nobody sees it), a person who joins with the microphone off, and a call played through with
-the hidden member in the room whose attendance, charge and closing are the same as without it.
+**Part 1: the record.** Built in two pull requests.
+
+*Part 1a (built 3 December 2026).* The Go program (`quality-member/`), the two private
+addresses, the table, the switch (born "off"; "record only" exists but is for the founder to
+choose once the agreements are in place), the attendance door, and a founder's page with the
+switch and the record of the latest calls (`/admin/connection`). Nothing a customer or host
+can see. Checked with the real call screen of the website: nobody sees it, a person who joins
+with the microphone off still gets a grade, and a call played through with the hidden member
+in the room closes as without it (`scripts/quality-member-real-check.ts`;
+`docs/module-record.md` has the results). The record on a refund request itself comes with
+part 2, where it is used. **Still to do before the switch leaves "off":** the same look on the
+call screens of the two phone apps.
+
+*Part 1b (not built).* The one line before a call (decision 15), on the website and in the
+phone apps, shown only while the switch is not "off". The new Privacy Policy and Terms of
+Service go in after the lawyer.
 
 **Part 2: the automatic answer.** The rule, the "on" position, the words and emails, the
 founder's list, a check script for the rule (clear case; not enough bad time; under 2 minutes;
@@ -516,7 +538,13 @@ Four points, all taken, the first in part.
 - **How Connect pays a host after a wrong automatic decision** (decision 13). Nothing is built
   for it: the founder sends the money by hand. If it ever stops being rare, that is the sign
   that the two numbers of "bad" are wrong.
-- **The line before a call** (point 1 there). The planner's addition; it can be left out.
+- **The line before a call** (point 1 there). The founder agreed (decision 15); it is part 1b.
+- **Attendance, with the video service's real messages.** On the builder's computer the video
+  service cannot reach the app, so the real run hands "joined" and "left" to the attendance
+  door itself. That the door drops every message about the hidden member is proven with
+  messages shaped like the real ones. The first call on a test address the video service can
+  reach should be looked at once: the attendance log must hold nothing about
+  `connect:quality-member`.
 - **A host who loses many calls this way.** Not handled here. The founder's list shows them.
 - **A customer who gets many calls free this way.** Not handled here either; the founder's
   list shows them, and "record only" comes first.

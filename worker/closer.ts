@@ -39,6 +39,7 @@ async function main() {
   const { deliverPhoneNotices, checkPhoneReceipts } = await import("../src/lib/notifications/phone-notices");
   const { recordBeat } = await import("../src/lib/health");
   const { removeOldNotes } = await import("../src/lib/quality/notes");
+  const { removeOldMemberGrades } = await import("../src/lib/quality-member/save");
   const { removeOldSuggestions } = await import("../src/lib/suggestions/suggestions");
   const { forgetOldRequests, writeAnswerReminders } = await import("../src/lib/refunds/requests");
   const { endOldTests } = await import("../src/lib/connection/tests");
@@ -154,6 +155,8 @@ async function main() {
     }
     // About once an hour: the notes about connection quality of calls that ended more than 60 days ago are removed.
     if (passes % 720 === 0) await removeOldNotes(now).catch((error) => console.error("[quality] removing old notes failed; will retry", error));
+    // The same for the grades the hidden member was given (plans/77-bad-connection-refund.md), whatever its switch says today.
+    if (passes % 720 === 0) await removeOldMemberGrades(now).catch((error) => console.error("[quality member] removing old grades failed; will retry", error));
     // The summary and the two short texts of a refund request are kept for one year.
     if (passes % 720 === 0) await forgetOldRequests(now).catch((error) => console.error("[refunds] forgetting old requests failed; will retry", error));
     // About once an hour: emails are emptied two years after they were sent, and login records deleted twelve months

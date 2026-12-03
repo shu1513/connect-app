@@ -11336,3 +11336,107 @@ changed.
 **What cannot be tested automatically.** The look in the phone apps: a customer and a host in
 empty days, in light and dark, and a tap on each button, on the iPhone simulator and the
 Android test phone.
+
+## A hidden member records each person's connection (plan 77, part 1a, 3 December 2026)
+
+Tom is a host and Maria is a customer. Until now the only record of how good their connection
+was during a call came from their own phones and browsers, and a phone can be made to say
+anything. Now a small program of Connect's own can join each call as a **hidden member**. The
+video service (LiveKit) then tells that program, every few seconds, how good Tom's connection
+is and how good Maria's is: excellent, good, poor or lost. The program passes each grade to the
+app, and the app saves it with the call. Tom and Maria do not see the hidden member, and it is
+set up so that no sound and no picture of their call is sent to it.
+
+**Nothing changes for anyone yet.** The switch is born "off": the hidden member joins no call
+and the app is as it was. The founder can set it to "Record only" at `/admin/connection`; then
+grades are saved and shown to the founder on that page, and nothing else happens. No refund is
+decided by them: that is part 2, which is not built. The founder's page says to keep the switch
+off for real calls until the new Privacy Policy and Terms of Service are in force
+(`docs/for-the-lawyer.md`, section 42).
+
+**What was decided.** The founder's decisions are in plan 77 (decisions 1 to 15); the two newest
+are of 3 December 2026: the switch has three positions (off, record only, on), and one quiet
+line before a call says that the connection is measured. Fable's choices while building:
+- Part 1 is two pull requests. This one (1a) is the record. The line before a call (1b) comes
+  next, shown only while the switch is not "off". The record on a refund request itself comes
+  with part 2, where it is used; until then the founder sees the latest 20 recorded calls on
+  the new page.
+- The numbers of the program: it asks the app every 5 seconds; repeats each grade every 30
+  seconds; gives a sign-up up when anything still arrives 10 seconds after it; leaves a room
+  where nobody real has been for 20 seconds; stays away from a call for 20 seconds after its
+  connection ended; leaves every room when the app has not answered for a minute.
+- The numbers of the app: the entry pass lives 30 seconds, and none is handed out in the last
+  30 seconds before a room closes; the program's secret must be 32 characters or more; at most
+  500 lines in one batch and 20,000 for one call; grades are removed 60 days after the call,
+  like the phones' own notes.
+- The table of grades holds "host" or "customer" beside each line and no account, so closing
+  an account needs no new step.
+- When the program gives up a sign-up, every admin gets one email about that call and person.
+
+**How it was built.**
+- *The program* is `quality-member/main.go`, in Go, with `quality-member/README.md` beside it.
+  It knows two things: the app's address and one secret. It holds no key of the video service
+  and no database password.
+- *The app's two private addresses* are `/api/quality-member/calls` ("which calls should I be
+  in?") and `/api/quality-member/grades` ("this call, this person, this grade, this time").
+  Only the program's secret (`QUALITY_MEMBER_SECRET`) opens them; everyone else gets "not found".
+- *Which calls are named* is in `src/lib/quality-member/calls.ts`: only with the switch on
+  "Record only", only a call that is not cancelled, not stopped and not closed, whose room is
+  open, and that has Tom or Maria in the room by the attendance log. This is what keeps the
+  hidden member from bringing a closed room back.
+- *The entry pass* is `createMemberPass` in `src/lib/video/livekit.ts`: hidden, a helper
+  program, may not send anything, for one room. `closeRoom` was not touched.
+- *Which lines are kept* is in `src/lib/quality-member/save.ts` and `rules.ts`: a real call, one
+  of its two people, a time while the room was open, each line once.
+- *The record* is worked out in `src/lib/quality-member/record.ts` with the phones' own
+  counting rule: a grade holds until the next line about that person and at most 45 seconds;
+  what is not confirmed is "not known" and is never filled in. It gives the time each person
+  spent in each grade, and the time Tom's connection was poor or lost while Maria's was good or
+  excellent.
+- *The attendance log* (`src/lib/attendance/save.ts`) drops every message about the hidden
+  member, so it can never count as a person in a call.
+- *The always-on helper* got one line: it removes old grades once an hour.
+- *The database* got one table, `quality_member_grades`, and one column for the switch
+  (`drizzle/0089_quality_member.sql`).
+- *GitHub* now also checks the Go program (format, vet, tests, build).
+
+**One place where the build differs from the plan.** The plan said: if the program cannot send
+"switch this stream off", it does not sign up. The video service's Go kit does not report
+whether that message could be sent. So the program sends "off", checks that the kit now holds
+the stream as off, and only then signs up, on the same line, where messages keep their order.
+The guard behind it catches the rest: anything still arriving 10 seconds after a sign-up makes
+the program drop the sign-up and tell the founder. The plan says so now.
+
+**A fault the real run found.** The app's test tool passed, and the first real call still saved
+nothing: the Go program wrote an empty list as "nothing" (`null`), and the app refused every
+batch as unreadable. The program now always writes a list, with a test for it, and the app
+takes "nothing" as an empty list. This is why the real run exists.
+
+**How it was checked.**
+- Unit tests: `src/lib/quality-member/rules.test.ts` and `record.test.ts` (20 tests), and four
+  tests of the Go program. Typecheck and lint pass.
+- `scripts/quality-member-check.ts`, the app's side, 41 checks in nine parts: the secret; the
+  switch born "off"; which calls are named; which grades are kept; a given-up sign-up told
+  once; the attendance door; the record; removal after 60 days; off again.
+- `scripts/quality-member-real-check.ts`, the real run, 35 checks: two hidden Chromes are Tom and Maria on
+  the real call screen, in a real room at the video service, and the real program joins by
+  itself. In order: both get a grade within seconds; at the video service the member is hidden,
+  a helper program, and sends nothing; each screen shows two people and no notice or chat line,
+  and the video service never sends either browser the hidden member's name; Tom's microphone
+  off for 15 seconds and on again does not trip the guard; Tom's browser held still 0.6 seconds
+  of every second for 40 seconds is recorded as "poor" (score 1.6) while Maria stays
+  "excellent"; the switch set to "off" makes the member leave within seconds while Tom and
+  Maria stay, and "Record only" brings it back; when both leave, the program leaves and the
+  room closes by itself; Maria joining with the microphone off still gets a grade; after "End
+  call now" the room is closed with the member in it and is not brought back.
+- How long a room takes to close after both people left was measured with and without the
+  hidden member: about a minute both times (59 to 69 seconds with it, 66 without).
+
+**What cannot be tested automatically, and is still open.**
+- The call screens of the two phone apps: nobody may see a third person there either. This has
+  to be looked at on the iPhone simulator and the Android test phone before the switch leaves
+  "off" for real calls.
+- The video service's real messages about the hidden member reaching the attendance door. On
+  the builder's computer the video service cannot reach the app, so the door was tried with
+  messages shaped like the real ones.
+- Where the program runs when the app is live: a go-live step, like the always-on helper.
