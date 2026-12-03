@@ -2081,3 +2081,53 @@ see and change it on their account page. Nothing else is read: no location, no I
    "your time zone". It is now taken from the device and not typed or chosen by the person.
    Should it move to what Connect collects automatically, or is the present wording enough? No
    legal text was changed for this.
+
+## 42. A hidden member in every call, and a refund the app decides by itself (new, plan 77, 3 December 2026; planned, not built)
+
+**What is planned.** Today a customer can ask for a refund after a call and give "The
+connection was bad" as the reason, and the host decides. Plan 77 adds two things.
+
+First, for every call a small program on Connect's server joins the call's room at the video
+service (LiveKit) as a hidden member. With Tom as the host and Maria as the customer: neither of
+them is shown this member, and the video service does not send its name to their browsers or
+phones. It sends no picture, sound or message. The video service tells it, every few seconds, how
+good Tom's connection is and how good Maria's is ("excellent", "good", "poor", "lost"), and
+Connect saves those grades with the call for 60 days. To be told the grades it has to be signed
+up for each person's sound; it signs up with the stream switched off. In the test of 3 December
+2026 no sound of the call arrived: the video service sent 5 seconds of its own empty "silence"
+filler at the start and then nothing. One trace remains: the video service tells each person's
+browser that the call has 3 members, not 2. No screen of Connect shows that number.
+
+Second, when Maria asks for a refund because of the connection and this record shows that Tom's
+connection was "poor" or "lost" for at least a quarter of the time the two were in the call
+(and never less than 2 minutes) while hers was fine, the app itself decides "charge nothing", at
+once, in Tom's place. This also holds when Maria ended the call early: without this plan she
+pays for the whole time she booked (section 25); with it, she pays nothing. Tom is told by email, with the record,
+and can write to Connect. He has no button to object. The app never refuses a request by itself.
+
+**The questions.**
+
+1. **Is a hidden member of a call lawful, and what must people be told?** The founder wants to
+   be able to say "no sound or video from your call ever reaches our server". Is one sentence in
+   the Privacy Policy enough, or does a hidden technical member of a private video call need
+   more: a notice at the start of a call, consent, or something under the wiretap and
+   eavesdropping laws of US states that require every party's consent, even though no sound or
+   picture is received?
+2. **Can that sentence be said as it stands?** The entry pass of the hidden member would let it
+   receive sound; it is Connect's own program that switches the stream off, and the video
+   service sends 5 seconds of empty filler. Is "receives no sound and no picture of your call"
+   accurate enough, or must the wording describe this?
+3. **The grades themselves.** The Privacy Policy already says Connect keeps connection grades
+   for refund requests and disputes (they come from the two people's own apps today). Does a
+   second copy, collected by Connect's server, need new wording or a new legal basis?
+4. **A decision about a host's earnings made by the app alone.** Tom loses the money of a call
+   without a person at Connect looking at it. Do the Host Agreement and the Payment Terms need
+   new words for this before it is switched on? Does Tom need a way to object that is more than
+   "write to us", for example under rules on automated decisions in the UK and the EU, where
+   hosts can live (section 6)?
+5. **The video service's grade as the proof.** The grade is LiveKit's own estimate, and Connect
+   cannot check how it is worked out. Is it safe to let money depend on it, and should the
+   agreements say that the video service's record is what counts?
+6. **A host in a place with weak internet.** A host whose connection is often poor would lose
+   many calls this way. Is there any risk in that (unfair terms, or treating hosts in some
+   countries worse), and should the agreements warn hosts?
