@@ -12,6 +12,11 @@ once, on purpose, together with the other changes that are waiting
 
 The open questions behind this wording are in `docs/for-the-lawyer.md`, section 42.
 
+**Which words are needed when** (plan 77, "The agreements and the law", point 7). Before the
+switch goes to "record only": sections 1 (a) and (b), 2 and 5 below, because from then on the
+connection exists. Before it goes to "on": sections 1 (c) and (d), 3 and 4 as well, because from
+then on the app decides about money.
+
 **Two rules for whoever writes about this feature, in these documents or anywhere else:**
 
 - Say what Connect does, never what can never happen. "It is set up so that no sound and no

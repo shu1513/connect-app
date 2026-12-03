@@ -393,7 +393,8 @@ automatic decision too thin. Both are far smaller with the points above than wit
 **Part 1: the record.** The Go program, the two private addresses, the table, the switch (born
 "off"; "record only" exists but is for the founder to choose once the agreements are in place),
 the attendance door, the founder's view of the record on a request. Nothing a customer or host
-can see. Before it merges: the check with the real call screen on the website and both phones
+can see in a call; the one thing they see is the line before a call ("The agreements and the
+law", point 1), which goes in with the new Privacy Policy and Terms of Service. Before it merges: the check with the real call screen on the website and both phones
 (nobody sees it), a person who joins with the microphone off, and a call played through with
 the hidden member in the room whose attendance, charge and closing are the same as without it.
 
