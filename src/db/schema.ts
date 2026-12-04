@@ -1311,12 +1311,17 @@ export const payments = pgTable(
      * src/lib/payments/host-side.ts), in the host's own money and its smallest unit (cents; whole yen). Read from
      * Stripe after the taking, so empty until then, and always empty for Connect's own way.
      * `hostArrivedAmount` is the whole payment as it arrived; `hostNetAmount` is what is the host's of it after the fee.
-     * `hostExchangeRate` is how many units of the host's money one dollar became.
+     * `hostExchangeRate` is how much of the host's money one US dollar became (1.5187 Australian dollars; 160.836 yen).
      */
     hostCurrency: text("host_currency"),
     hostArrivedAmount: integer("host_arrived_amount"),
     hostNetAmount: integer("host_net_amount"),
     hostExchangeRate: text("host_exchange_rate"),
+    /**
+     * From when Stripe counts this payment's money as available in the host's Stripe account, so that it can be
+     * paid to the host's bank (plans/78, piece 2d): Stripe's own date, read with the amounts above. Empty until then.
+     */
+    hostAvailableAt: timestamp("host_available_at", { withTimezone: true }),
     /**
      * For a payment made in the host's name that was refunded (plans/78, piece 2c): the total of `refundedCents`
      * up to which the host's own Stripe account has been set right: the fee given back to the cent, and

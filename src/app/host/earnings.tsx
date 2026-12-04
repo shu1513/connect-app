@@ -8,6 +8,7 @@ import { listEntryWords, OWED_WORDS } from "@/lib/disputes/owed-words";
 import { debtsOfHost } from "@/lib/disputes/takeback";
 import { DISPUTE_MESSAGE_WAITING, disputeMessageWaiting, lastCollectionOf, unsentEarnings, wouldCollect, type Earning } from "@/lib/payments/collect";
 import { callsPiece, collectWords, EARNINGS_WORDS, fromWords, lastCollectionWords, readyWords, waitingWords } from "@/lib/payments/earnings-words";
+import { ownMoneySum, withOwnMoney } from "@/lib/payments/own-money";
 import { STARTED_BY_CONNECT } from "@/lib/payments/uncollected-words";
 import { collectEarningsAction } from "./actions";
 
@@ -44,7 +45,7 @@ export async function Earnings({ hostId, payoutsReady, abroad, now }: { hostId: 
       <h3 className="text-base font-semibold">{EARNINGS_WORDS.title}</h3>
 
       <p className="mt-2">
-        <span className="font-medium">{readyWords(formatMoney(sum(ready)))}</span>
+        <span className="font-medium">{readyWords(withOwnMoney(formatMoney(sum(ready)), ownMoneySum(ready)))}</span>
         {fromWords(from)}
       </p>
       {ready.length > 0 && !would && <p className="mt-1 opacity-80">{EARNINGS_WORDS.tooLittle}</p>}
@@ -69,11 +70,11 @@ export async function Earnings({ hostId, payoutsReady, abroad, now }: { hostId: 
         // A busy host can have dozens of these. The total is always in sight; the list opens on request once it is long.
         <details className="mt-4" open={waiting.length <= 6}>
           <summary className="cursor-pointer">
-            <span className="font-medium">{waitingWords(formatMoney(sum(waiting)))}</span> (from {waiting.length}{" "}
+            <span className="font-medium">{waitingWords(withOwnMoney(formatMoney(sum(waiting)), ownMoneySum(waiting)))}</span> (from {waiting.length}{" "}
             {waiting.length === 1 ? "payment" : "payments"}; the reason is beside each)
           </summary>
           <ul className="mt-1 space-y-1">
-            {waiting.map(({ payment, call, month, project, tip, shareCents, heldBack }) => (
+            {waiting.map(({ payment, call, month, project, tip, shareCents, heldBack, own }) => (
               <li key={payment.id}>
                 {call ? (
                   <Link href={`/calls/${call.id}/results`} className="underline underline-offset-2">
@@ -101,7 +102,7 @@ export async function Earnings({ hostId, payoutsReady, abroad, now }: { hostId: 
                     ) : null}
                   </span>
                 )}
-                {payment.extensionId ? EARNINGS_WORDS.addedTime : ""}, {formatMoney(shareCents)}:{" "}
+                {payment.extensionId ? EARNINGS_WORDS.addedTime : ""}, {withOwnMoney(formatMoney(shareCents), own)}:{" "}
                 {heldBack === "dispute" ? (
                   disputePage.has(payment.id) ? (
                     <Link href={disputePage.get(payment.id)!.path} className="underline underline-offset-2" data-dispute-link>
@@ -120,6 +121,15 @@ export async function Earnings({ hostId, payoutsReady, abroad, now }: { hostId: 
                   EARNINGS_WORDS.answerApplying
                 ) : heldBack === "being_sent" ? (
                   EARNINGS_WORDS.beingSent
+                ) : heldBack === "at_stripe" ? (
+                  // Paid in the host's own name (plans/78): Connect's own wait is over, or ends sooner than Stripe's.
+                  payment.hostAvailableAt ? (
+                    <>
+                      {EARNINGS_WORDS.atStripeFrom} <LocalTime iso={payment.hostAvailableAt.toISOString()} />
+                    </>
+                  ) : (
+                    EARNINGS_WORDS.atStripe
+                  )
                 ) : payment.transferDueAt ? (
                   <>
                     {EARNINGS_WORDS.readyOn} <LocalTime iso={payment.transferDueAt.toISOString()} />

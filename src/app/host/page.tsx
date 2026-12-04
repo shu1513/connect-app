@@ -9,7 +9,7 @@ import { formatMoney } from "@/lib/payments/access";
 import { EARNINGS_WORDS, earningsRules } from "@/lib/payments/earnings-words";
 import { EXAMPLE_PRICE_PER_15_CENTS, feeExampleWords } from "@/lib/payments/fee-parts";
 import { getHostSettings, refreshPayoutsReady } from "@/lib/payments/hosts";
-import { feeWordsViewFor } from "@/lib/payments/pay-way";
+import { feeWordsViewFor, payWayOf } from "@/lib/payments/pay-way";
 import { PAYOUT_WORDS } from "@/lib/payments/payout-words";
 import { MAX_PRICE_PER_15_CENTS, topPriceOf } from "@/lib/payments/pricing";
 import { HOME_COUNTRY, HOST_COUNTRIES, hostCountryName } from "@/lib/profiles/countries";
@@ -656,11 +656,16 @@ export default async function HostPage(props: PageProps<"/host">) {
           <>
             <p className="mt-2 text-sm text-green-700">{PAYOUT_WORDS.ready}</p>
             <p className="mt-1 text-sm opacity-70">{earningsRules(feeWordsViewFor(profile.country))}</p>
-            {abroad && (
+            {payWayOf(profile.country) === "host" ? (
+              // Paid in the host's own name (plans/78): the money is in her own Stripe account, in her own money.
+              <p className="mt-1 text-sm opacity-70" data-paid-own-account>
+                {EARNINGS_WORDS.rulesOwnAccount}
+              </p>
+            ) : abroad ? (
               <p className="mt-1 text-sm opacity-70" data-paid-abroad>
                 {EARNINGS_WORDS.rulesAbroad}
               </p>
-            )}
+            ) : null}
             <form action={startPayoutSetup} className="mt-3">
               <button type="submit" className="text-sm underline underline-offset-2">
                 {PAYOUT_WORDS.update}

@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { feeWordsViewFor } from "./pay-way";
-import { callsPiece, COLLECT_REFUSALS, collectWords, earningsRules, EARNINGS_WORDS, fromWords, lastCollectionWords, readyWords, waitingWords, type CollectionFacts } from "./earnings-words";
+import { callsPiece, COLLECT_REFUSALS, collectWords, earningsRules, earningsRulesAbroad, EARNINGS_WORDS, fromWords, lastCollectionWords, readyWords, waitingWords, type CollectionFacts } from "./earnings-words";
 
 const money = (cents: number) => `$${(cents / 100).toFixed(2)}`;
 /** A collection in which nothing happened, to be changed case by case. */
@@ -86,6 +86,14 @@ describe("a host's earnings, as the website and the app both say them", () => {
     expect(readFileSync("src/lib/app-door/earnings.ts", "utf8")).toContain("earningsRules(feeWordsViewFor(profile.country))");
     expect(earningsRules()).toBe(EARNINGS_WORDS.rules);
     expect(earningsRules(feeWordsViewFor("DE"))).toBe(EARNINGS_WORDS.rules);
+    // A host who is paid in her own name (plans/78, piece 2d) reads that Stripe also has to make the money available,
+    // and, in place of the paragraph for abroad, where her money is and why each amount is shown twice.
+    expect(earningsRules(feeWordsViewFor("AU"))).toContain("and Stripe has made the money available in your Stripe account. That takes Stripe some days after the payment; the day is shown beside each payment that waits for it.");
+    expect(earningsRulesAbroad(true, feeWordsViewFor("AU"))).toBe(EARNINGS_WORDS.rulesOwnAccount);
+    expect(earningsRulesAbroad(true, feeWordsViewFor("DE"))).toBe(EARNINGS_WORDS.rulesAbroad);
+    expect(earningsRulesAbroad(false)).toBeNull();
+    expect(page).toContain("{EARNINGS_WORDS.rulesOwnAccount}");
+    for (const key of ["atStripeFrom", "atStripe"]) expect(box, key).toContain(`EARNINGS_WORDS.${key}`);
     expect(earningsRules(feeWordsViewFor("AU"))).toContain("You can collect once every 24 hours. The fee has two parts. Stripe's part, for the card payment: 3.65% plus 20 cents per paid call, and another 1.85% of the payment when the customer's card is from outside Australia.");
     const actions = readFileSync("src/app/host/actions.ts", "utf8");
     for (const key of ["accepted", "nothingSent", "notConfirmed"]) expect(actions, key).toContain(`EARNINGS_WORDS.${key}`);
