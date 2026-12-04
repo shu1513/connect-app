@@ -127,5 +127,9 @@ paragraphs after it:**
 Not a document, but part of the same decision (plan 77, "The agreements and the law", point 1).
 On the page from which a person enters a call, on the website and in the phone apps:
 
-> During the call Connect measures how good each person's connection is. No sound or picture of
-> your call is sent to Connect.
+> During the call Connect may measure how good each person's connection is. No sound or picture
+> of your call is sent to Connect.
+
+("May measure", since 3 December 2026; it first said "measures". The line is shown whenever the
+switch is not "off", also for a call during which the hidden member's program happens not to
+run; it has to be true then too. The founder left the choice to the builder.)

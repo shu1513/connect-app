@@ -146,9 +146,10 @@ from the start. What that asks for before real calls:
 - **The hidden member's program must run** on a computer that is on day and night (a go-live
   step, see "Open points"). While it does not run, no new grade is saved, and a call
   without a clear record goes to the host. (Grades saved before it stopped still count: a
-  request about such a call can still be answered by the app.) But the line before a call is shown
-  all the same ("During the call Connect measures how good each person's connection is"),
-  and that line is only true while the program runs.
+  request about such a call can still be answered by the app.) The line before a call is shown
+  all the same. For that reason it says "may measure" and not "measures" ("During the call
+  Connect may measure how good each person's connection is"): it is true with the program
+  running and without. The founder left that choice to the builder (3 December 2026).
 - **The new Privacy Policy, Terms of Service, Host Agreement and Payment Terms must be in
   force,** and a lawyer must have read section 42 of `docs/for-the-lawyer.md`. They are still
   drafts. The app is not live, so nothing is owed yet; it is a go-live step.
@@ -357,8 +358,8 @@ this changes the feature.
 person. But the Privacy Policy and the Terms of Service say plainly that Connect's server is
 connected to the call's room, what it receives and what it does not, and that joining a call
 means agreeing to this. One quiet line also stands on the page from which a person enters a
-call: "During the call Connect measures how good each person's connection is. No sound or
-picture of your call is sent to Connect."
+call: "During the call Connect may measure how good each person's connection is. No sound or
+picture of your call is sent to Connect." (It first said "measures"; see "The switch".)
 
 Why. The laws that forbid listening in on a call (the American federal one, California's and
 those of the other states that want every person's consent) are about the *contents* of a

@@ -47,7 +47,7 @@ type Props = {
    */
   heldWords?: string | null;
   /**
-   * "During the call Connect measures how good each person's connection is. …" Shown in the camera check, the
+   * "During the call Connect may measure how good each person's connection is. …" Shown in the camera check, the
    * step from which a person enters the call. Null while the hidden member's switch is "off"
    * (plans/77-bad-connection-refund.md, decision 15).
    */

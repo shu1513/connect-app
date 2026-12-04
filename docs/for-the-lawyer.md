@@ -2255,10 +2255,11 @@ Seven things differ from, or add to, what is written above:
     was Tom's connection, Connect's app answers by itself." Without it the page would say only
     "Tom decides", which would not be the whole truth. Is the sentence right as it stands, and
     is it enough as the notice, before the decision, that a program may decide?
-18. **The line before a call is shown whenever the switch is not "off", whether or not the
-    hidden member's program is running.** The switch starts on "On". If the program were ever
-    down, people would read "During the call Connect measures how good each person's
-    connection is" about a call that is not measured. Is that harmless (it promises less
-    privacy than is taken, not more), or must the line depend on the program really running?
-    (Astra proposed "may measure" instead of "measures". The words were agreed with the
-    founder as they stand, so they were not changed; it is one possible answer.)
+18. **The line before a call now says "may measure", not "measures".** It is shown whenever
+    the switch is not "off", whether or not the hidden member's program is running, and the
+    switch starts on "On". With "measures", people would have read about a measurement that
+    does not happen whenever the program is down. So the line reads: "During the call Connect
+    may measure how good each person's connection is. No sound or picture of your call is sent
+    to Connect." (Astra's proposal; the founder left the choice to the builder, 3 December
+    2026.) Is "may measure" enough as a notice, or does the law want the firmer "measures"
+    together with a line that only shows while the program really runs?
