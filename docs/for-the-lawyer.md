@@ -2638,7 +2638,8 @@ is settled.
 12. **Money that has waited 75 days is paid to the host's bank by the app (built, piece 2e,
     4 December 2026).** Stripe does not let money wait in such a host's own Stripe account for
     more than 90 days. So once a payment has waited there for 75 days, the app has everything
-    of that host's that is ready paid to the host's bank, without the 25 cents, and tells the
+    of that host's that is ready paid to the host's bank, less the usual 25 cents (the founder's
+    decision of 4 December 2026; until then this send was free), and tells the
     host by message and email. It does so whether the host uses the account or not. The Host
     Agreement (7.7) lets Connect send earnings sooner "where the law, Stripe or a bank requires
     it": is that sentence enough for this, or should the agreement name the 75 days for these

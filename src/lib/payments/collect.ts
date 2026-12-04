@@ -52,7 +52,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 /** Said for a collection's number that is not one, or that is another host's. */
 export const NOT_VALID = "This request is not valid. Reload the page and try again.";
 export const CLOSED_ACCOUNT = "This account is closed. The founder's final collection is for it.";
-export const CHARGE_APPLIES = "This collection takes the usual charge.";
+export const NO_WAITED_SHARE = "None of the earnings that are ready has waited 75 days.";
 export const HOST_COLLECTS = "This host's account is open, so they collect their earnings themselves.";
 export const DELETED_ACCOUNT = "This account was deleted by its owner. What is left is sent by Connect by itself.";
 export const DISPUTE_MESSAGE_WAITING =
@@ -175,13 +175,11 @@ export type CollectionInput = {
    */
   onlyIf?: (tx: Tx, now: Date) => Promise<string | null>;
   /**
-   * Every ready cent is sent, 25 cents or less too, and no collection charge is taken; the books show a charge
-   * of zero on each transfer. Only for the helper's send to a host who is paid in her own name once a share has
-   * waited 75 days (plans/78, piece 2e). Every other collection takes the usual charge: the helper's for a host who
-   * has given no sign of life for 90 days or who deleted her account, and the founder's final collection for a
-   * closed account (plans/79-silent-host-is-sent-her-earnings.md, decision 8).
+   * The helper's send to a host who is paid in her own name, once a share has waited 75 days in her own Stripe
+   * account (plans/78, piece 2e): it goes ahead only when such a share is among those sent now. It takes the usual
+   * charge, like every collection (the founder's decision of 4 December 2026; until then this one send was free).
    */
-  noCharge?: boolean;
+  onlyWithWaited?: boolean;
   /** Only the check scripts pass this, to pretend it is another day. */
   now?: Date;
 };
@@ -290,16 +288,6 @@ export async function acceptCollection(input: CollectionInput): Promise<{ existi
     // seen here or waits until the collection is accepted. Taken before the host's collection row: person rows
     // come first in the one order of locks (membership/locks.ts).
     const [person] = await tx.select({ closedAt: schema.user.closedAt, deletedAt: schema.user.deletedByOwnerAt }).from(schema.user).where(eq(schema.user.id, input.hostId)).for("share");
-    // Without the charge only for the helper's send to a host with an open account who is paid in her own name,
-    // silent or not, once a share has waited 75 days in her own Stripe account (plans/78, piece 2e). Only with the
-    // helper's own last question (`onlyIf`). The date a customer paid never changes, and that question asks it again
-    // below, with everything locked. (Whether such a share is really among those this collection sends is asked
-    // further down, once they are known.) Every other collection takes the usual charge, like a host's own press:
-    // the helper's for a silent host and for one who deleted her account, and the founder's for a closed account
-    // (plans/79, decision 8).
-    const byHelper = input.startedBy === null && input.onlyIf !== undefined;
-    const waited = byHelper && Boolean(input.noCharge) && !person?.closedAt && waitedLongEnough(await oldestOwnAccountShare(tx, input.hostId), input.now ?? new Date());
-    if (input.noCharge && !waited) throw new MoneyError(CHARGE_APPLIES);
     // An account its owner deleted is the helper's alone (uncollected.ts): it waits for every transfer without its
     // answer, and tells her by email. So her own press that arrives after she deleted
     // (Stripe was being asked meanwhile) is refused, and so is the founder's final collection.
@@ -389,18 +377,17 @@ export async function acceptCollection(input: CollectionInput): Promise<{ existi
       .map((payment) => ({ payment, shareCents: currentSplit(payment).hostShareCents }))
       .filter((share) => share.shareCents > 0);
 
-    // (Without the charge, any amount above nothing is collected, so "too little" is never the answer then. The
-    // same for a closed account: 25 cents or less is sent whole, with a charge of zero. Nobody can sign in to it
-    // and no new call adds to it, and a deleted account's wipe waits for every cent.)
-    const amounts = collectionAmounts(ready.map((share) => ({ id: share.payment.id, shareCents: share.shareCents })), { noCharge: input.noCharge, wholeIfSmall: Boolean(person?.closedAt) });
+    // (For a closed account, 25 cents or less is sent whole, with a charge of zero. Nobody can sign in to it and no
+    // new call adds to it, and a deleted account's wipe waits for every cent.)
+    const amounts = collectionAmounts(ready.map((share) => ({ id: share.payment.id, shareCents: share.shareCents })), { wholeIfSmall: Boolean(person?.closedAt) });
     if (!amounts) {
       throw new MoneyError(ready.length === 0 ? COLLECT_REFUSALS.nothing : COLLECT_REFUSALS.tooLittle);
     }
 
-    // Without the charge only because money has waited 75 days in her own Stripe account: then such a share must be
-    // among those that are sent now. One that is stuck (held back for a refund request, say) does not make her other
-    // earnings free of the charge, day after day.
-    if (waited && !ready.some((share) => share.payment.sellerCountry !== null && waitedLongEnough(share.payment.chargedAt, now))) throw new MoneyError(CHARGE_APPLIES);
+    // The helper's send because money has waited 75 days in her own Stripe account: such a share must be among those
+    // that are sent now. One that is stuck (held back for a refund request, say) does not start a collection of her
+    // other earnings, day after day, each with its charge.
+    if (input.onlyWithWaited && !ready.some((share) => share.payment.sellerCountry !== null && waitedLongEnough(share.payment.chargedAt, now))) throw new MoneyError(NO_WAITED_SHARE);
     // From the host's own Stripe account, one collection at a time: while an earlier one has a share without an
     // answer, its payment to the bank may already have left the account without the books saying so, and this one
     // would read that money as missing (own-account-collect.ts) and keep it back.
@@ -505,13 +492,13 @@ export async function sendCollection(started: StartedTransfer[], collectionId?: 
  * after the charge is less than the smallest amount Stripe pays to a bank in her country. Null for every other
  * host, and when nothing of that kind is ready (the collection itself then says what is the matter).
  */
-async function refusedAtStripe(hostId: string, now: Date, noCharge: boolean): Promise<string | null> {
+async function refusedAtStripe(hostId: string, now: Date): Promise<string | null> {
   const ready = (await unsentEarnings(now, hostId)).filter((share) => share.heldBack === null && share.payment.sellerCountry !== null && share.own !== null);
   if (ready.length === 0) return null;
   const [host] = await db.select({ accountId: schema.hostSettings.stripeAccountId }).from(schema.hostSettings).where(eq(schema.hostSettings.userId, hostId));
   if (!host?.accountId) return null;
   const total = ready.reduce((sum, share) => sum + share.own!.amount, 0);
-  const paid = noCharge ? total : (wouldCollect(ready)?.own?.paid.amount ?? total);
+  const paid = wouldCollect(ready)?.own?.paid.amount ?? total;
   // The same look the sending takes as its last (own-account-collect.ts), so both judge alike: also what is missing
   // in the account after a take-back, which these earnings fill first.
   const look = await lookAtOwnAccount({ hostId, account: host.accountId, currency: ready[0].own!.currency, country: ready[0].payment.sellerCountry, own: total, charge: total - paid });
@@ -534,7 +521,7 @@ export async function collectEarnings(input: CollectionInput): Promise<void> {
   // A host who is paid in the host's own name (plans/78, piece 2d): Stripe must have made the money available in
   // her own Stripe account. Asked before anything is accepted, so a "not yet" costs her nothing and no 24 hours.
   if (!known) {
-    const refusal = await refusedAtStripe(input.hostId, input.now ?? new Date(), input.noCharge ?? false);
+    const refusal = await refusedAtStripe(input.hostId, input.now ?? new Date());
     // (Unless this same press arrived twice and its other copy has made the collection meanwhile: then that one
     // may already have paid, which is what this look at Stripe's balance saw. The collection stands.)
     if (refusal && (await db.select({ id: schema.collections.id }).from(schema.collections).where(eq(schema.collections.id, input.collectionId))).length === 0) throw new MoneyError(refusal);

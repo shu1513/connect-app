@@ -771,7 +771,8 @@ member comes out of it first.
 
 21.7 **Money may not wait for long.** Stripe does not let money stay in your Stripe account for
 more than 90 days. Once money of yours has waited there for 75 days, we have what is ready paid
-to your bank ourselves, and for that send we keep no collection charge.
+to your bank ourselves. We keep the collection charge of section 6.4 for this send too, as for
+your own collection.
 
 21.8 **Money that goes back.** A refund under section 8, or money that goes back to a member
 under section 10, comes out of your Stripe account if you have not yet collected that payment,

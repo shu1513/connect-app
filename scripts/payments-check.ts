@@ -910,7 +910,6 @@ async function main() {
         console.log("\n29. A host who gives no sign of life for 90 days is sent her earnings; one who uses her account is not (plans/79, plans/59)");
         {
           const { claimTry, collectUncollected, followUpUncollected } = await import("../src/lib/payments/uncollected");
-          const { CHARGE_APPLIES } = await import("../src/lib/payments/collect");
           const MIN = 60_000;
           const triesOf = (hostId: string) => db.select().from(schema.uncollectedTries).where(eq(schema.uncollectedTries.hostId, hostId)).orderBy(schema.uncollectedTries.claimedAt);
           /** What Connect wrote to her: about a send ("uncollected") or about one that could not be made ("could-not-send"). */
@@ -936,11 +935,7 @@ async function main() {
           await round(N, tom);
           check("one minute before his 90 days are over nothing happens: no try, no collection, nothing sent", (await triesOf(tom)).length === 0 && (await collectionsOf(tom)).length === 0 && (await sent(k)).transfers.length === 0);
           check("a try cannot be written down for him yet", (await claimTry(tom, N)) === null);
-          const early = await collectEarnings({ collectionId: randomUUID(), hostId: tom, startedBy: null, noCharge: true, now: N }).then(() => null, (e: unknown) => e as Error);
-          check("and a collection without the charge is refused for him, whoever asks", early?.message === CHARGE_APPLIES && (await collectionsOf(tom)).length === 0, early?.message);
           await lastSeen(tom, N, 90);
-          const still = await collectEarnings({ collectionId: randomUUID(), hostId: tom, startedBy: null, noCharge: true, now: N, onlyIf: async () => null }).then(() => null, (e: unknown) => e as Error);
-          check("on day 90 too: this send takes the usual charge, so one without it is refused", still?.message === CHARGE_APPLIES && (await collectionsOf(tom)).length === 0, still?.message);
           const before = await lastActiveOf(tom);
           const phone = await phoneProbe(tom);
           await round(N, tom);

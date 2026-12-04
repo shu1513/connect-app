@@ -575,6 +575,10 @@ The code: the app's own daily round for hosts who deleted their account or are s
 its repeat, the telling and the collection itself are the ones that exist. `pay-way.ts` holds
 the 75 days, `uncollected-words.ts` the words.
 
+**Changed later, on 4 December 2026, by the founder's decision:** this send takes the usual
+25 cents, like every collection. What is said above and below about "without the collection
+charge" was true until then. See the end of `06-the-sign-up-list.md`.
+
 **Only my choices:** the 75 days (already named in the plan); that everything ready goes; that
 the count runs from the day the customer paid; a new try once a day; the words. **Known:** a
 host who never presses pays no collection charge, and waits 75 days for it.

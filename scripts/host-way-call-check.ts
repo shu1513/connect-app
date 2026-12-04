@@ -392,7 +392,7 @@ async function main() {
       check(`${country}: a collection that would pay the bank less than Stripe's smallest amount there is refused, and nothing is accepted or taken`, /smallest amount Stripe pays to a bank/.test(answer ?? "") && (await collectionRow(smallId)) === undefined && (await reload(small)).transferStatus !== "sent", { answer, own: (await reload(small)).hostNetAmount });
     }
     // Piece 2e: once a share has waited 75 days in the host's own Stripe account, the app has what is ready paid to
-    // the bank by itself, without the charge, and tells the host.
+    // the bank by itself, less the usual charge, and tells the host.
     const { collectUncollected, followUpUncollected } = await import("../src/lib/payments/uncollected");
     const triesOf = () => db.select().from(schema.uncollectedTries).where(eq(schema.uncollectedTries.hostId, host.id));
     const fourth = await quickCall();
@@ -407,15 +407,15 @@ async function main() {
     const day74 = new Date(paidAt.getTime() + 74 * DAY);
     await collectUncollected(day74, { hostIds: [host.id] });
     check(`${country}: 74 days after the newest payment the app starts nothing by itself`, (await triesOf()).length === 0 && (await reload(fourth)).transferStatus !== "sent");
-    // An old payment that is stuck (here: one Stripe still keeps pending, made to look 100 days older) does not make
-    // the host's other earnings free of the charge: the app tries, and sends nothing.
+    // An old payment that is stuck (here: one Stripe still keeps pending, made to look 100 days older) does not start
+    // a collection of the host's other earnings: the app tries, and sends nothing.
     if (pending.length > 0) {
       const stuck = await reload(pending[0]);
       await db.update(schema.payments).set({ chargedAt: new Date(paidAt.getTime() - 100 * DAY) }).where(eq(schema.payments.id, stuck.id));
       await collectUncollected(new Date(day74.getTime() + MIN), { hostIds: [host.id] });
       const stuckTries = await triesOf();
       check(
-        `${country}: an old payment that is held back does not make the newer earnings go out without the charge`,
+        `${country}: an old payment that is held back does not start a collection of the newer earnings`,
         stuckTries.length === 1 && stuckTries[0].outcome === "nothing" && (await payoutsOf(stuckTries[0].id)).length === 0 && (await reload(fourth)).transferStatus !== "sent",
         stuckTries.map((one) => [one.outcome, one.reason]),
       );
@@ -423,22 +423,31 @@ async function main() {
     }
     const day76 = new Date(paidAt.getTime() + 76 * DAY);
     let readyOwn = 0;
-    for (const share of (await unsentEarnings(day76, host.id)).filter((one) => one.heldBack === null)) readyOwn += (await reload(share.payment.id)).hostNetAmount ?? 0;
+    const readyIds: string[] = [];
+    for (const share of (await unsentEarnings(day76, host.id)).filter((one) => one.heldBack === null)) {
+      readyOwn += (await reload(share.payment.id)).hostNetAmount ?? 0;
+      readyIds.push(share.payment.id);
+    }
     const beforeSend = await inAccount();
     await collectUncollected(day76, { hostIds: [host.id] });
     const tries = (await triesOf()).filter((one) => one.outcome !== "nothing");
     const byItself = tries[0] ? await payoutsOf(tries[0].id) : [];
     const fourthNow = await reload(fourth);
+    // (The founder's decision of 4 December 2026: this send takes the usual charge, like every collection.)
+    const sentBySend = tries[0] ? await collectionRow(tries[0].id) : undefined;
+    const chargeOwn76 = sentBySend?.ownFeeAmount ?? 0;
+    let chargeInBooks76 = 0;
+    for (const id of readyIds) chargeInBooks76 += (await reload(id)).payoutFeeCents ?? 0;
     check(
-      `${country}: after 76 days the app has everything that is ready paid to the bank, in one payment, without the collection charge`,
-      tries.length === 1 && tries[0].outcome === "collected" && byItself.length === 1 && byItself[0].amount === readyOwn && readyOwn > 0 && fourthNow.transferStatus === "sent" && (fourthNow.payoutFeeCents ?? 0) === 0 && (await ledger(fourth, "payout_fee")) === 0 && (await collectionRow(tries[0].id))?.startedAs === "helper" && beforeSend.available - (await inAccount()).available === readyOwn,
-      { tries: tries.map((one) => [one.outcome, one.reason]), payouts: byItself.map((one) => one.amount), readyOwn, status: fourthNow.transferStatus },
+      `${country}: after 76 days the app has everything that is ready paid to the bank, in one payment, less the usual 25-cent collection charge`,
+      tries.length === 1 && tries[0].outcome === "collected" && byItself.length === 1 && chargeOwn76 > 0 && byItself[0].amount === readyOwn - chargeOwn76 && sentBySend?.ownAmount === byItself[0].amount && fourthNow.transferStatus === "sent" && chargeInBooks76 === 25 && sentBySend?.startedAs === "helper" && beforeSend.available - (await inAccount()).available === readyOwn,
+      { tries: tries.map((one) => [one.outcome, one.reason]), payouts: byItself.map((one) => one.amount), readyOwn, chargeOwn76, chargeInBooks76, status: fourthNow.transferStatus },
     );
     await followUpUncollected(new Date(day76.getTime() + 5 * MIN), { hostIds: [host.id] });
     const [toldHost] = await db.select().from(schema.messages).where(and(eq(schema.messages.userId, host.id), sql`${schema.messages.key} like 'uncollected:%'`));
     check(
       `${country}: the host is told why, and what was paid, in the host's own money`,
-      Boolean(toldHost) && toldHost.body.includes("had waited in your Stripe account for 75 days") && toldHost.body.includes(`Paid to your bank from your own Stripe account: ${ownMoneyText({ amount: readyOwn, currency: test.currency })}.`) && !/US dollars|payout account|collection charge that was taken/.test(toldHost.body),
+      Boolean(toldHost) && toldHost.body.includes("had waited in your Stripe account for 75 days") && toldHost.body.includes("less the usual collection charge.") && toldHost.body.includes(`Paid to your bank from your own Stripe account: ${ownMoneyText({ amount: readyOwn - chargeOwn76, currency: test.currency })}.`) && toldHost.body.includes("The collection charge that was taken: US$0.25.") && !/US dollars|payout account/.test(toldHost.body),
       toldHost?.body,
     );
     await collectUncollected(new Date(day76.getTime() + 60 * MIN), { hostIds: [host.id] });

@@ -174,9 +174,7 @@ and a paid call in Australia were run again.
 - Closing the six leaves hosts who are there already untouched.
 - A host for whom nothing has happened with money can change into or out of one of the six at
   once (plan 83, part 1, already allowed this between the 33).
-- The 75-day send from a host's own Stripe account takes no collection charge (built in piece
-  2e). Every other send for a host takes the usual 25 cents by your decision of 4 December.
-  Section 21.7 of the new draft says so. Tell me if this send should take the 25 cents too.
+- (Decided since: the 75-day send takes the usual 25 cents. See the end of this record.)
 
 ## Not built, and why
 
@@ -189,3 +187,39 @@ and a paid call in Australia were run again.
   Stripe (lawyer's file, section 44, point 18), not something I can decide.
 - **The customer's documents** do not yet say that for these hosts the seller on the card
   statement is the host. Lawyer's file, section 44, point 16.
+
+## Added the same day: the 75-day send takes the 25 cents
+
+**Your decision of 4 December 2026:** when the app pays Aiko's earnings to her bank by itself
+after 75 days, it takes the usual 25 cents, as when she presses "Collect" herself. Until now
+this one send was free, which was my choice in piece 2e.
+
+- **What changed for Aiko.** Of A$84.93 that is ready, she gets A$84.93 less 25 US cents in
+  her own money. The email that tells her about the send names the charge, and so do her
+  earnings page and section 21.7 of the Host Agreement's draft of 9 December (changed in
+  place: the form does not show that draft before 9 December, so nobody has accepted it).
+- **Everything that is ready goes,** in one payment to her bank, not only the old payment.
+  That was so before and stays.
+- **What stays as it was.** An old payment that is stuck (held back for a refund request, say)
+  does not start a collection of her newer earnings day after day.
+- **Not built, and why.** If 25 cents or less is all that is ready after 75 days, nothing is
+  sent, as for every collection; the app looks again the next day. The same already holds for
+  an amount below the smallest one Stripe pays to a bank in her country. What Stripe does
+  with such a small rest after 90 days is one of the questions to Stripe.
+- **In the code.** The option "without the charge" is gone from the collection
+  (`collect.ts`, `pricing.ts`); the helper's send only keeps its condition that a 75-day
+  share is among those sent.
+
+**Astra's check of this change:** five points. Taken: the email no longer names "25 cents" in
+its first sentence (when very little is ready the charge can be less, and the next line names
+the real amount); section 21.7 of the draft says in so many words that the charge of section
+6.4 is kept for this send too; two notes in the code and one small test still spoke of a free
+send. Not taken, because both are as old as the
+host's own press and only delay a payment in a rare case: when Stripe has a little less
+available than the books expect, the charge can be taken a day before the payment to the bank
+follows; and after a part refund the look at the bank's smallest amount can be a few cents too
+strict.
+
+**Tried for real:** a paid call in Australia in Stripe's test mode, 95 checks, all passed,
+before and after Astra's points. On day 76 the app paid the bank everything that was ready
+less the 25 cents, wrote the 25 cents into the books once, and told the host both amounts.
