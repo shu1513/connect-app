@@ -31,6 +31,10 @@ count), a call without a clear record goes to the host, and everything else work
 Payments use a Stripe **sandbox**, so no real money moves. The app refuses to start with a live
 Stripe key. For Stripe to reach the app while developing, the app needs a public https address
 (a tunnel); after that address changes, run `npx tsx scripts/stripe-webhook-setup.ts https://the-address`.
+That script asks Stripe for two kinds of messages, about Connect's own account and about hosts' payout
+accounts (a payment a host's bank sent back), and saves a signing secret for each. To try the second kind
+without a public address: `stripe listen --forward-connect-to localhost:3000/api/stripe/webhook`, with the
+secret it prints in `STRIPE_CONNECT_WEBHOOK_SECRET` (see `scripts/payout-came-back-check.ts`).
 
 ## Test accounts
 
