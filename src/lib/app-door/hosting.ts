@@ -20,11 +20,13 @@ import { topPriceOf } from "@/lib/payments/pricing";
 import { FREE_CANCEL_CHOICES_MINUTES } from "@/lib/payments/rules";
 import { stripeConfigured } from "@/lib/payments/stripe";
 import { HOST_COUNTRIES, hostCountryName } from "@/lib/profiles/countries";
+import { nothingWithMoney } from "@/lib/profiles/country-change";
+import { guessHostCountry } from "@/lib/profiles/country-guess";
 import { headingChoice } from "@/lib/profiles/heading";
 import { hostPageAddress } from "@/lib/profiles/host-page";
 import { HANDLE_MAX, HANDLE_MIN } from "@/lib/profiles/handles";
 import { bioSettings, isAutomatic } from "@/lib/profiles/bio-check";
-import { ACCOUNT_CODE_UNTIL, ACCOUNT_WORDS, accountPutCode, accountWaiting, CANCEL_RULE_LABEL, COMING_AGREEMENT_LINK, comingAgreementWords, gettingStarted, hostBoxWords, HOSTING_WORDS, topPriceWords } from "@/lib/profiles/hosting-words";
+import { ACCOUNT_CODE_UNTIL, ACCOUNT_WORDS, accountPutCode, accountWaiting, CANCEL_RULE_LABEL, COMING_AGREEMENT_LINK, comingAgreementWords, COUNTRY_WORDS, gettingStarted, hostBoxWords, HOSTING_WORDS, topPriceWords } from "@/lib/profiles/hosting-words";
 import { instagramSignInOn } from "@/lib/profiles/instagram";
 import { ownPhotoState } from "@/lib/profiles/photo";
 import { PHOTO_WORDS, photoIntro } from "@/lib/profiles/photo-words";
@@ -41,7 +43,7 @@ type SocialAccount = typeof schema.socialAccounts.$inferSelect;
 /** Where each step of "Getting started" is done from the app: its own screens ("website" is for a step whose screen is not built; none is left). */
 const WHERE: Record<string, AppHostingStep["where"]> = { profile: "profile", identity: "identity", account: "accounts", approval: null, payouts: "payouts", calendar: "calendar" };
 
-export async function hostingFor(person: { id: string; name: string; paused: boolean }, now: Date = new Date()): Promise<AppHosting> {
+export async function hostingFor(person: { id: string; name: string; paused: boolean; timeZone?: string | null }, now: Date = new Date(), network: string | null = null): Promise<AppHosting> {
   const [[profile], [settings], identity, socials, { hours }] = await Promise.all([
     db.select().from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, person.id)),
     db.select({ payoutsReady: schema.hostSettings.payoutsReady, freeCancelMinutes: schema.hostSettings.freeCancelMinutes, verifiedOnly: schema.hostSettings.verifiedOnly }).from(schema.hostSettings).where(eq(schema.hostSettings.userId, person.id)),
@@ -50,6 +52,8 @@ export async function hostingFor(person: { id: string; name: string; paused: boo
     hoursAndTimeOff(person.id, now),
   ]);
   const sellerKind = profile ? sellerKindOf(profile) : null;
+  // A host changes a wrong country herself while nothing has happened with money (plans/83, part 1), as on the website.
+  const mayChangeCountry = profile && !person.paused ? await nothingWithMoney(person.id) : false;
   const holdsAgreement = profile ? await holdsHostAgreement(person.id, now) : true;
   // What is accepted with a tick: by someone who applies, the Host Agreement; in a host's box, also the Identity
   // Check Notice in effect if she passed the check under an earlier one (plans/62-stand-in-hosts.md, decision 19).
@@ -65,6 +69,7 @@ export async function hostingFor(person: { id: string; name: string; paused: boo
     identityPassed: identity.passed,
     proven: socials.some(countsForLive),
     paused: person.paused,
+    underage: identity.underage,
     paid: profile ? profile.pricePer15Cents > 0 : false,
     payoutsReady: Boolean(settings?.payoutsReady) && stripeConfigured(),
     hasHours: hours.length > 0,
@@ -116,6 +121,10 @@ export async function hostingFor(person: { id: string; name: string; paused: boo
           shareUrl: profile.status === "approved" && !profile.hidden ? hostPageAddress(profile.handle) : null,
           handle: profile.handle,
           country: hostCountryName(profile.country),
+          countryChange: mayChangeCountry
+            ? { open: COUNTRY_WORDS.open, hint: COUNTRY_WORDS.hint, choose: COUNTRY_WORDS.choose, button: COUNTRY_WORDS.button, sure: COUNTRY_WORDS.sure, countries: HOST_COUNTRIES.filter((country) => country.code !== profile.country).map((country) => ({ value: country.code, label: country.name })) }
+            : null,
+          countryFixed: COUNTRY_WORDS.fixed,
           displayName: profile.displayName,
           about: profile.about,
           languages: profile.languages,
@@ -133,6 +142,9 @@ export async function hostingFor(person: { id: string; name: string; paused: boo
       about: { max: ABOUT_MAX },
       countries: HOST_COUNTRIES.map((country) => ({ value: country.code, label: country.name })),
       countryHint: HOSTING_WORDS.countryHint,
+      // Shown first to someone who applies: their own country, as far as it can be guessed. A host's country is on her profile.
+      countryStart: profile ? null : guessHostCountry({ timeZone: person.timeZone ?? null, network }),
+      countryStartNote: HOSTING_WORDS.countryGuessed,
       languages: HOST_LANGUAGES.map((language) => ({ value: language.code, label: language.name })),
       languagesMost: MAX_LANGUAGES,
       languagesNone: HOSTING_WORDS.languagesNone,

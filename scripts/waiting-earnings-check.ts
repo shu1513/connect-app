@@ -183,6 +183,8 @@ async function main() {
         return { status: response.status, text: await response.text(), location: (response.headers.get("location") ?? "").replace(BASE, ""), type: response.headers.get("content-type") ?? "", disposition: response.headers.get("content-disposition") ?? "" };
       };
       const tomId = ids[1];
+      // A payment Tom's bank sent back (plans/79, part 4): a line of its own on the same page. Pretended: a row.
+      await db.insert(schema.payoutReturns).values({ hostId: tomId, stripePayoutId: `po_waitearn${RUN}`, amount: 1000, currency: "usd", failureCode: "no_account", seenAt: real });
       for (const path of ["/admin/waiting-earnings", "/admin/waiting-earnings/csv"]) {
         const reply = await send(path);
         check(`${path}: a visitor who is not signed in is sent to the sign-in page and sees no name`, reply.status >= 300 && reply.status < 400 && reply.location.startsWith("/login") && !reply.text.includes(emailOf("tom")), `${reply.status} ${reply.location}`);
@@ -199,6 +201,7 @@ async function main() {
         const page = await send("/admin/waiting-earnings", { jar });
         check("the founder's page opens and shows Tom with his $40.00 and the reason", page.status === 200 && page.text.includes(`data-waiting-host="${tomId}"`) && page.text.includes("$40.00") && page.text.includes("Set up your payout account first."), page.status);
         check("it does not show Uma, who signed in last week", !page.text.includes(emailOf("uma")));
+        check("it also lists the payment Tom's bank sent back, with the amount and the bank's reason in plain words", page.text.includes(`data-came-back-host="${tomId}"`) && page.text.includes("$10.00") && page.text.includes("the bank could not find an account with these details"));
         check("it has the Download link", page.text.includes('href="/admin/waiting-earnings/csv"'));
         const file = await send("/admin/waiting-earnings/csv", { jar });
         check("the download is a file for a spreadsheet, with Tom's line", file.status === 200 && file.type.startsWith("text/csv") && /attachment; filename="connect-waiting-earnings-\d{4}-\d{2}-\d{2}\.csv"/.test(file.disposition) && file.text.includes(emailOf("tom")) && !file.text.includes(emailOf("uma")), `${file.status} ${file.type}`);
@@ -210,6 +213,7 @@ async function main() {
     await db.delete(schema.emailOutbox).where(like(schema.emailOutbox.to, `waitearn-${RUN}-%`));
     if (tryIds.length > 0) await db.delete(schema.uncollectedTries).where(inArray(schema.uncollectedTries.id, tryIds));
     if (ids.length > 0) {
+      await db.delete(schema.payoutReturns).where(inArray(schema.payoutReturns.hostId, ids));
       await db.delete(schema.hostDebts).where(inArray(schema.hostDebts.hostId, ids));
       await db.delete(schema.refunds).where(inArray(schema.refunds.decidedBy, ids));
     }

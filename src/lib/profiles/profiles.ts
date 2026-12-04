@@ -135,7 +135,7 @@ export function sellerKindOf(profile: { sellerKind: string | null }): SellerKind
 }
 
 /** Reads the person with their line locked and refuses a closed or paused account. For steps that write for a host. */
-async function openPersonIn(tx: Parameters<Parameters<typeof db.transaction>[0]>[0], userId: string, options: { alsoPaused?: boolean } = {}): Promise<void> {
+export async function openPersonIn(tx: Parameters<Parameters<typeof db.transaction>[0]>[0], userId: string, options: { alsoPaused?: boolean } = {}): Promise<void> {
   const [person] = await tx.select({ closedAt: schema.user.closedAt, pausedAt: schema.user.pausedAt }).from(schema.user).where(eq(schema.user.id, userId)).for("update");
   if (!person || person.closedAt || (person.pausedAt && !options.alsoPaused)) throw new ProfileError("Your account cannot do this at the moment.");
 }
@@ -155,17 +155,19 @@ export async function sellerLine(hostId: string, displayName: string): Promise<s
 }
 
 /**
- * A person applies to host. No person approves the profile: it goes live by itself once the identity check is
- * passed and one social media account is confirmed (`approveIfReadyIn`, asked here too, for someone who has both
- * already).
+ * A person applies to host. No person approves the profile: it goes live by itself once one social media account
+ * is confirmed (`approveIfReadyIn`, asked here too). The identity check comes before her first call, not before
+ * her page (plans/82-id-check-before-the-first-call.md).
  *
  * They accept the Host Agreement by a tick on the form: `agreements` names the version the form
  * showed, and the acceptance is written in the same database step as the profile, or neither is
  * (plans/46, part 1). They also say whether they host as a business or as a private person.
  *
  * `country` is where they say they are based: it must be given, and be one of the countries a
- * host can be paid in (countries.ts). It is never guessed, and the host cannot change it later:
- * their payout account at Stripe is opened for it (plans/27-hosts-abroad.md).
+ * host can be paid in (countries.ts). The form may show a guess first (country-guess.ts); what is saved is
+ * only what the host sent. Their payout account at Stripe is opened for it
+ * (plans/27-hosts-abroad.md), so it is changed only by the step in country-change.ts
+ * (plans/83-a-host-changes-her-country.md).
  *
  * `languages` are the ones they can hold a call in (plans/34-host-languages.md).
  */
@@ -344,11 +346,14 @@ export async function setProfileHidden(userId: string, hidden: boolean): Promise
 }
 
 /**
- * A page goes live by itself (plans/62-stand-in-hosts.md, decision 24): a "pending" page whose owner has passed
- * the identity check (a real person, 18 or older), has at least one account that was confirmed automatically
- * (`countsForLive`: Instagram, YouTube or TikTok, by sign-in or by Connect reading the bio), and whose account is
- * neither paused nor closed, becomes "approved", and the host gets the email that exists. No person looks, and no
- * name is compared with anything.
+ * A page goes live by itself (plans/62-stand-in-hosts.md, decision 24): a "pending" page whose owner has at least
+ * one account that was confirmed automatically (`countsForLive`: Instagram, YouTube or TikTok, by sign-in or by
+ * Connect reading the bio), and whose account is neither paused nor closed, becomes "approved", and the host gets
+ * the email that exists. No person looks, and no name is compared with anything.
+ *
+ * The identity check is no longer asked for here (plans/82-id-check-before-the-first-call.md, the founder's
+ * decision of 4 December 2026): a page may be live before it. What needs a passed check is every step that fixes
+ * a call or takes money for her: accepting a request, "available now", a membership, a kept or proposed time.
  *
  * Asked right after each step that can make it true, inside that step's own database step, so the two are there
  * together or not at all: an account is confirmed by sign-in or by Connect reading the bio, an adult identity
@@ -360,7 +365,11 @@ export async function setProfileHidden(userId: string, hidden: boolean): Promise
 export async function approveIfReadyIn(tx: Tx, userId: string): Promise<boolean> {
   const { closed, paused, profile } = await lockedProfile(tx, userId);
   if (profile?.status !== "pending" || closed || paused) return false;
-  if (!(await identityState(userId, tx)).passed || (await countingAccounts(tx, userId)) === 0) return false;
+  if ((await countingAccounts(tx, userId)) === 0) return false;
+  // A page may be live before the identity check, but never after a check that gave an age under 18: such a
+  // result pauses the account and takes the page down, and lifting that pause does not bring the page back.
+  // (Unless she has passed since: a wrong result that was put right with a new check.)
+  if ((await identityState(userId, tx)).underage) return false;
   const at = new Date();
   // Nobody decided: `decidedBy` stays empty, which is how a page that went live by itself is told from one staff approved.
   await tx.update(schema.hostProfiles).set({ status: "approved", decidedBy: null, decidedAt: at, decidedReason: null, updatedAt: at }).where(eq(schema.hostProfiles.userId, userId));

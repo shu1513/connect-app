@@ -88,7 +88,7 @@ export async function startContribution(input: { contributorId: string; projectI
       const [found] = await tx.select({ hostId: schema.projects.hostId }).from(schema.projects).where(eq(schema.projects.id, projectId));
       if (!found) throw new ContributionError(NOT_TAKING);
       // A host in one of the six countries where the card is charged in the host's own name (plans/78): nothing
-      // is built for a contribution there, so none can start. (A host's country never changes.)
+      // is built for a contribution there, so none can start. (A host's country changes only while nothing has happened with money: plan 83, part 1.)
       const [hostPage] = await tx.select({ country: schema.hostProfiles.country }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, found.hostId));
       if (hostPage && payWayOf(hostPage.country) === "host") throw new ContributionError(NOT_TAKING);
       // The two people's lines first, and read again below: closing or pausing an account cannot miss a contribution that starts at the same moment.

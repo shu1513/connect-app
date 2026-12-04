@@ -17,6 +17,7 @@ config({ path: ".env.local", quiet: true });
 import { randomBytes, randomUUID } from "node:crypto";
 import http from "node:http";
 import { and, desc, eq, inArray, like, or, sql } from "drizzle-orm";
+import { HOST_ID_WORDS } from "../src/lib/safety/identity-words";
 import { APP_ORIGIN } from "../src/lib/auth-rules";
 import { APP_HEADER, SIGN_IN_HEADER } from "../src/lib/app-door/rules";
 import type { AppBooking, AppNoteSaved, AppRequests, Refusal } from "../src/lib/app-door/types";
@@ -151,6 +152,8 @@ async function main() {
   async function asHost<T extends { id: string }>(who: T, name: string, displayName: string) {
     const handle = `ar${RUN}${name}`.toLowerCase();
     await db.insert(schema.hostProfiles).values({ userId: who.id, handle, handleKey: handle, displayName, pricePer15Cents: 0, status: "approved", usConfirmedAt: now });
+    // A host needs a passed ID check to accept a call or use "Available now", a membership, a kept time or a project (plans/82): pretended here.
+    await db.insert(schema.identityChecks).values({ userId: who.id, stripeSessionId: `vs_host_${who.id}`, status: "verified", adult: true, verifiedName: "Check Host", checkedAt: new Date() });
     await db.insert(schema.hostCalendars).values({ userId: who.id, timeZone: "America/Chicago", lengths: "15,30", noticeHours: 24, horizonWeeks: 2, breakMinutes: 5 });
     await db.insert(schema.weeklyHours).values([1, 2, 3, 4, 5, 6, 7].map((weekday) => ({ hostId: who.id, weekday, startMinute: 0, endMinute: 1440 })));
     await db.insert(schema.hostSettings).values({ userId: who.id });
@@ -262,6 +265,17 @@ async function main() {
     // ----------------------------------------------------------------------
     console.log("\n2. One request as the host sees it");
     {
+      // A host who has not passed the identity check (plans/82, part 2): the way to the check stands in Accept's
+      // place, on her list and on the request's own screen. Her check is taken away for these lines and put back.
+      await db.delete(schema.identityChecks).where(eq(schema.identityChecks.userId, hana.id));
+      const noIdList = (await list(hana.jar)).body?.groups.flatMap((group) => group.requests.map((request) => request.answer)) ?? [];
+      const noIdPage = (await requestPage(annAsk.id, hana.jar)).body?.host?.answer;
+      const inPlace = (answer: (typeof noIdList)[number] | null | undefined) => answer?.accept === null && answer.propose === null && answer.decline === "Decline" && answer.idNeeded?.line === HOST_ID_WORDS.toAccept && answer.idNeeded.button === HOST_ID_WORDS.button;
+      check("a host who has not passed the identity check is sent the line and the button in Accept's place, for every request on her list", noIdList.length > 0 && noIdList.every(inPlace), JSON.stringify(noIdList[0]).slice(0, 200));
+      check("and on a request's own screen; declining is still offered", inPlace(noIdPage), JSON.stringify(noIdPage).slice(0, 200));
+      await db.insert(schema.identityChecks).values({ userId: hana.id, stripeSessionId: `vs_host_${hana.id}`, status: "verified" as const, adult: true, verifiedName: "Check Host", checkedAt: new Date() });
+      const backList = (await list(hana.jar)).body?.groups.flatMap((group) => group.requests.map((request) => request.answer)) ?? [];
+      check("once she has passed, Accept is back and the line is gone", backList.length > 0 && backList.every((answer) => answer.accept === "Accept" && answer.idNeeded === null));
       const { reply, body } = await requestPage(annAsk.id, hana.jar);
       check("the host reads a request sent to her", reply.status === 200 && body?.role === "host" && body.title === `Request from ${ann.name}` && body.stage === "waiting" && body.stageWords === "Waiting for your answer.", reply.text.slice(0, 120));
       check("with when, the price, and by when she must answer", body?.startsAt === sameTime.toISOString() && body.minutes === 30 && body.price.words === "Free" && body.hearBy?.label === "Answer by" && body.hearBy.at === annAsk.respondBy?.toISOString());

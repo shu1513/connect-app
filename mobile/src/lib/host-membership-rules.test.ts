@@ -31,6 +31,7 @@ const change = {
 const page: AppHostMembership = {
   title: "Membership",
   closed: null,
+  idNeeded: null,
   lines: [{ words: [{ bold: "Your membership is on." }, " Members pay $60.00 a month for 2 hours."] }],
   change,
   members: { title: "Your members", none: null, rows: [row], small: "What the two buttons do." },
@@ -56,6 +57,10 @@ const ok: AppHostOfferChange = {
 describe("the server's answers about a host's membership", () => {
   it("are taken when they have what the screens read", () => {
     expect(isHostMembership(page)).toBe(true);
+    // For a host who has not passed the identity check: a line, and the button's words or none (plans/82, part 2).
+    expect(isHostMembership({ ...page, idNeeded: { line: "Confirm who you are to use this.", button: "Confirm who you are" } })).toBe(true);
+    expect(isHostMembership({ ...page, idNeeded: { line: "", button: null } })).toBe(false);
+    expect(isHostMembership({ ...page, idNeeded: undefined })).toBe(false);
     expect(isHostMembership(restricted)).toBe(true);
     expect(isHostMembership({ ...page, closed: "Memberships are not open yet.", lines: [], change: null, members: null })).toBe(true);
     expect(isHostMembership({ ...page, members: { title: "Your members", none: "No members yet.", rows: [], small: null }, notice: "The membership has ended." })).toBe(true);

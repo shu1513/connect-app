@@ -729,6 +729,20 @@
       "when": 1796405139346,
       "tag": "0103_pay_back_from_hosts_account",
       "breakpoints": true
+    },
+    {
+      "idx": 104,
+      "version": "7",
+      "when": 1796410571102,
+      "tag": "0104_payout_returns",
+      "breakpoints": true
+    },
+    {
+      "idx": 105,
+      "version": "7",
+      "when": 1796413039130,
+      "tag": "0105_host_country_changes",
+      "breakpoints": true
     }
   ]
 }

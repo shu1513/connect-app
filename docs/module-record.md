@@ -12777,3 +12777,521 @@ say the new sentences). Both run again after the changes from Astra's read.
    which the helper has made untrue. It is older than this change and was left.
 
 **In CodeRabbit's place.** CodeRabbit was asked for a full review of pull request 255 and was at its limit, so the builder read the whole change once more as the reviewer. Looked for: any other caller that starts a collection as somebody other than the host or the helper (none, so the new refusal for an open account stops only the founder's button), a closed account still sent more than 25 cents without the charge (none), and words that still call such a send free (none in the app or in the newest drafts). Nothing was changed after it.
+
+## A host's page goes live before the ID check; the check comes before her first call (plan 82, part 1, 4 December 2026)
+
+**What the founder asked for.** `plans/82-id-check-before-the-first-call.md`. Until now a new
+host's page stayed hidden until she had passed the ID check at Stripe and proven one Instagram,
+TikTok or YouTube account. The founder wants fewer people to give up on becoming a host: the
+page may go live before the ID check, and the check is needed before she accepts a call.
+"Available now" is only for hosts who have passed; the founder first thought of hiding it and
+then said "ok you can grey it".
+
+**What was changed.**
+
+- *The page goes live with a proven account alone.* The step that makes a waiting page live
+  (`approveIfReadyIn`) no longer asks for a passed check.
+- *A passed check is needed, on the server, for six things:* accepting a request (also the
+  answer to a request for a call right now, and a kept time someone books), switching on
+  "Available now", switching on a membership, keeping a time for one person, proposing another
+  time, and starting a project. Each refusal has its own sentence. Switching off always works.
+- *The screens of the website.* A host who has not passed sees Accept greyed, with "Confirm
+  who you are to accept this request." and a button to the check that brings her back to the
+  same page (the Requests list and a request's own page). "Propose another time", the
+  "Available now" switch and the membership form are greyed with "Confirm who you are to use
+  this." While her check is not finished the line says so; after three tries it says to write
+  to us.
+- *"Getting started"* is now: profile, proven account, "Your page goes live", "Confirm who you
+  are ... You need this to accept a call", then payouts and the calendar.
+- *The email about a new request* tells a host who has not passed to confirm who she is, with
+  the link.
+- *A result of "under 18"* pauses the account as before, and now also sets a live page back to
+  "not live" in the same step. A paused account's page is otherwise still shown, and before
+  this plan such a person never had a page. Lifting the pause does not bring the page back,
+  unless she has passed a new check since.
+- *Staff's People page* no longer lists the ID check as "missing" for a page that waits, and
+  says "ID check not done yet: she cannot accept a call." on a live page.
+- *The home page for visitors:* "Every host confirms their ID before a call."
+- *Three legal texts have a new draft*, because each said that every host had passed the check
+  before her page was shown: the Terms of Service (7 December 2026: 4.4 and one clause of
+  4.5), the Host Agreement (7 December 2026: the summary, 2.1 and 2.5) and the Identity Check
+  Notice (4 December 2026: sections 1 and 6). Nothing was in force. (The Host Agreement's
+  draft was first named for 5 December. Two other drafts took 5 and 6 December on the main
+  line while this was built, so it became the one of 7 December: the text of 6 December
+  with these sentences changed.)
+- *The test accounts.* `npm run seed` now gives the test host a passed check if she has none,
+  because the check scripts accept calls as her. **After this is merged, `npm run seed` must
+  be run once on the shared test database.**
+
+**The founder's decisions.** The page before the check; the check before a call; "Available
+now" greyed, not hidden. The founder was told the one real cost and went on: someone under 18
+who lies about her age now has a public page, and can be sent requests, until the check stops
+her. She is never on a call and never paid.
+
+**The builder's choices (the founder has not confirmed them).** A proven account is still
+needed for the page. Memberships, a kept time, "Propose another time" and projects need the
+check too (the builder read "ok you can grey it" as covering them). The customer is told
+nothing new: a request to a host who does not pass in time runs out like any unanswered
+request. Staff's "Approve" still needs a passed check. The wording of every sentence. All of
+it is in the file for the lawyer (section 46).
+
+**What Astra found** (gpt-6.2-astra, high effort, on the code). Its first sentence: no path
+lets a host who has never passed the check accept a call or be paid. Requests, answers to
+"Available now" and booked kept times all go through the one guarded step, also from the phone
+app; a member's booking needs a membership, which she cannot switch on.
+
+Taken:
+
+1. *A page could go live beside an under-18 result.* If Mia's YouTube account was confirmed at
+   the very moment Stripe's result arrived, the two steps did not see each other, and she could
+   end up paused with a live page. The under-18 step now takes the same locks, in the same
+   order, as the step that makes a page live.
+2. *Wrong words after an under-18 result.* Her "Getting started" list said the page goes live
+   when the pause ends; it now says the page is not shown because the check gave an age under
+   18. Staff's People page said "Nothing is missing, press Approve"; it now names the result as
+   what is missing. The founder's email for an account that was paused already said "nothing
+   was changed"; it now says that the pause stays and that her page is no longer shown.
+3. *The email about a new request* told every host who had not passed to take a photo and a
+   selfie, also one whose check was not finished or who had used all three tries. It now says
+   the right thing for each.
+4. *The words.* "People can ask you for a call once your page is live and your calendar is set
+   up" left out payouts for a host who charges; the list's first line is now "People can ask
+   you for a call once these steps are done. Confirming who you are can wait until your first
+   request." The new Host Agreement names "start a project" among the things that need the
+   check. The Identity Check Notice first did too and then lost it again: that notice is shown
+   inside the phone apps, which say nothing about projects, and the apps' own sweep script
+   caught it.
+5. *The check scripts.* The safety script's counts of the founder's emails; the phone apps'
+   scripts, whose own test hosts need a passed check now; the new script only runs on a
+   database made for checking, because it touches the founder's "no new requests" switch; the
+   seed can be run again after a check was set aside.
+
+Not taken, and why:
+
+- *A call that could not be cancelled when staff set a host's check aside can still be
+  entered.* As before this plan: staff are told on the spot which calls could not be ended.
+- *Two checks at once, one "adult" and a later one "under 18".* She is paused all the same, and
+  only a person on staff lifts that pause, after looking.
+- *An admin who also hosts and whose check says under 18.* Admins are Connect's own people;
+  the app already writes a line for a person to look at it.
+- *A membership stays "on" in the database after a check is set aside.* Her page is suspended
+  in the same press, so nothing is sold.
+- *"Available now" for a host with no hours yet shows the calendar step, not the greyed
+  switch.* One thing at a time: the greyed switch appears once she has hours.
+- *The new Terms and the new Host Agreement take effect on 7 December, the rule at once.* Every document is a draft and there are no hosts yet.
+- *A stricter membership line in the new script*, which depends on Stripe's test setup.
+
+### How it was checked
+
+- *The small tests:* 1,862 passed (125 files), and the type check is clean.
+- *The new script,* `npm run id-before-call-check`, on a database made for checking: a host
+  with a proven account and no ID check has a live page and can be asked; Accept, "Available
+  now", switching a membership on, keeping a time, proposing a time and starting a project
+  are each refused with their sentence; after a passed check each one works; an under-18
+  result takes her page down.
+- *The older scripts, all run on the builder's own copy of the test database.* Forty-one were
+  run. Twenty-two passed untouched. Seventeen failed for the one expected reason (their own
+  test host accepted a call, switched on a membership or went live in the old order) and were
+  changed: five to the new order (`verified-check`, `journey-check`, `accounts-check`,
+  `app-hosting-check`, `safety-check`, which also got a new part for the under-18 page), the
+  others by giving their own host a passed check. All of them pass now.
+- *Two that do not pass, for reasons that are not this change.* `agreements-check` fails ten
+  lines because it expects no real document with a coming day, and the Terms of 6 December
+  were already one before this plan. `tip-check` stops at its start where the projects
+  switch is off, as it is in the copy used here.
+- *The apps' sweep script found one thing:* the sentence about projects in the Identity Check
+  Notice (point 4 above).
+- *A look in the browser* as a host who has not passed: the "Getting started" list on
+  Hosting, a waiting request on the Requests page, on the home page and on its own page
+  (the line, the button to the check, "Accept" greyed, "Decline" as usual), "Available now"
+  (the three buttons greyed, with the line) and the membership box (greyed while it is off;
+  a membership that is already on can still be changed and switched off).
+- *After the main line was merged in again* (the two Host Agreement drafts above): the small
+  tests, 1,864 passed, and the scripts the merge touched were run again.
+
+### CodeRabbit
+
+Asked for a full review on pull request 258; it answered that it was at its limit ("Next
+included review available in 56 minutes"). As agreed for that case, nobody waited: Astra had
+read the whole change before, and what was changed after Astra's read (the under-18 lock and
+words, the request email, the two legal sentences, the Host Agreement's new date) was read
+again by hand. Nothing more was found.
+
+### Part 2: the phone apps (4 December 2026)
+
+**What was asked.** The same decision of the founder; part 1 made the rule hold on the server
+for the apps too (a press that is not allowed is answered with the server's sentence). Part 2
+makes the apps say so before the press.
+
+**What changed.**
+
+- *One rule for the words.* `hostIdNeededWords` in `src/lib/safety/identity-words.ts` gives the
+  line and the button's words for a host who has not passed (not started, not finished, all
+  tries used). The website's piece (`HostIdNeeded`) and the apps' door both use it.
+- *The door* (`src/lib/app-door`): a new small part, `idNeeded` (a line, and the button's words
+  or none), in three answers. A host's answer to a request (`AppAnswer`, on her list and on a
+  request's own screen): `accept` and `propose` are then empty. "Available now" (`AppNow`):
+  the three choices are still sent. Her membership (`AppHostMembership`): the form is still
+  sent, and `idNeeded` only when her membership is not on.
+- *The screens* (`mobile/src`): a small piece, `IdNeeded`, draws the line and a button to the
+  app's own "Confirm who you are" screen. Requests and a request's screen show it in Accept's
+  place; "Available now" greys its three buttons and shows it under them; the membership
+  screen greys its form and shows it above. Each screen reads the server again when she comes
+  back from the check, so the line goes away by itself.
+- "Keep a time for one person" has no change, as on the website.
+
+**The builder's choices.** On the phone no greyed "Accept" is drawn beside the button to the
+check: one button is clearer on a small screen. The apps' shape checks refuse an answer whose
+`idNeeded` is missing or has an empty line.
+
+**How it was checked.**
+
+- The website's small tests (1,864) and the phone's (365), both type checks and both style
+  checks.
+- `app-requests-check`, `app-now-check` and `app-host-membership-check` each got lines for a
+  host who has not passed (what she is sent, that a press is refused, and that it all goes
+  away once she has passed); they and `app-booking-check`, `app-hosting-check`,
+  `app-sweep-check`, `home-check` and `id-before-call-check` were run on the builder's own
+  test database.
+- The iPhone app bundles (`npx expo export --platform ios`).
+- *A look on the iPhone simulator* as a host who has not passed, with a waiting request: the
+  Requests screen (the line, "Confirm who you are" as the main button, "Decline" under it, no
+  "Accept" and no "Propose another time"), "Available now" (the three buttons faded, the line
+  and the button under them), and the membership screen (the line and the button above a
+  faded form). The button opens the app's "Confirm who you are" screen. The membership form
+  is only shown in the apps while the founder's switch for memberships in the apps is "on";
+  it is "off" today, so it was switched on for the look, in the builder's own test database,
+  and back afterwards.
+- Not done: a walk on a real phone, and the Android phone.
+
+**What Astra found in part 2, and what was done.** Two points, both taken.
+
+1. *"Available now" for a host who has finished neither the check nor her payouts.* The phone
+   showed only the sentence about payouts, with no way to the check; the website shows the
+   greyed choices and the way to the check. The phone now follows the website's order: no page
+   yet, then the check, then payouts. `app-now-check` has a line for it.
+2. *The greyed membership form could still be worked with a screen reader* (the last button
+   could not). It is now closed to a screen reader as well as to touch; the line above it says
+   why.
+
+After these two changes the four scripts they touch were run again (`app-now-check`,
+`app-requests-check`, `app-host-membership-check`, `app-sweep-check`): all pass.
+
+**In CodeRabbit's place: taken 0, not taken 0.** CodeRabbit was asked for a full review of pull
+request 260 and was at its limit ("Next included review available in 31 minutes"), so the
+builder read the whole change once more as the reviewer. Looked for: a place where the phone
+still draws "Accept", "Propose another time" or a live choice for a host who has not passed
+(none: all three screens take it from the server's one field); a paused host getting the way
+to the check where she should get nothing (she gets `null`); a call asked for "right now"
+(the line is only drawn for booked requests, and such a host cannot be "Available now"
+anyway); and an app from before this change (it does not know the new field, shows no
+"Accept" because the server sends none, and a press on "Available now" is refused in the
+server's own sentence). Nothing to change.
+
+## A payment the host's bank sends back (plan 79, part 4, 4 December 2026)
+
+**What the founder asked for.** The builder had reported: "Part 4 (a bank sends a payout back)
+is still not built. It needs a public address for Stripe's messages and a second test payout
+account from you." The founder: "whatever is not built because we can't build ... should be
+noted. also, can't we build the structure now? by public address, you meant a physical
+address?" The builder's sentence was wrong on both counts. "Public address" meant a web
+address, not a postal one, and nothing was needed from the founder: a test account at Stripe
+with a bank number that always fails, and Stripe's own command-line tool, make a real try
+possible on this computer. So part 4 is built, and the plan has a new section "What is not
+built, and why".
+
+**What happens now.** Tom is a host. Connect sent his $10.00 to his Stripe payout account.
+Stripe then paid it on to his bank, and his bank sent it back, because the account number is
+wrong. Until now nobody at Connect knew, and Tom got no word. Now:
+
+- Stripe tells the app ("payout.failed", for Tom's account). The app asks Stripe about that
+  payment itself, and only if Stripe says "failed" it writes one line: whose it is, how much,
+  Stripe's reason, when.
+- Tom gets one message in the app and one email, "A payment to your bank came back": the
+  amount, Stripe's reason in plain words where there is one (five of them, for example "the
+  bank account could not be found"), that nothing is lost and the money is in his Stripe
+  payout account again, and that he should check his bank details on his host page under
+  "Getting paid". He need not press "Collect earnings" again.
+- The founder's page "Waiting earnings" has a second list, "Payments a bank sent back", for
+  the last 12 months: host, amount, reason, date. This is the yearly list for the accountant
+  that the founder asked for.
+- A second message from Stripe about the same payment writes nothing and tells nobody.
+
+**The builder's choices (not the founder's).**
+
+- *Every host is told, not only a silent one.* Stripe's message does not say whether the money
+  came from the 90-day send or from Tom's own "Collect earnings", and Tom needs to know either
+  way.
+- *One notice, no reminder.* The same as the rest of plan 79's "at once" emails.
+- *The app does not pay again.* The money is already in Tom's own Stripe account. Stripe's
+  documentation says it pays again once his bank details there are right.
+- *A host who cannot sign in* (her account is closed) gets the email only, and it asks her to
+  write to us. A deleted account whose details are already removed gets nothing: the line is
+  still written for the accountant, attached to an account that has no name and no address
+  any more.
+- *Hosts in the six countries of plan 78* (whose calls are paid straight into their own Stripe
+  account) are left out: those payouts were never Connect's sends.
+- *12 months on the founder's list*, and no download, no "settled" tick.
+
+**Never asked for.** A postal address. Nothing in this part asks a host for one.
+
+**Stored.** One new table, `payout_returns` (migration 0104): the host, Stripe's number of the
+payment, the amount and currency, Stripe's short reason code, the time. No bank details. When
+a deleted account's details are removed, the email about a returned payment is emptied with
+her other emails; the line itself stays, like other money records.
+
+**Stripe's messages.** Until now the app listened only for messages about Connect's own
+account. A message about a host's account is a second kind at Stripe, with a secret of its
+own. The inbox (`/api/stripe/webhook`) now accepts either secret
+(`STRIPE_WEBHOOK_SECRET`, `STRIPE_CONNECT_WEBHOOK_SECRET`), and
+`scripts/stripe-webhook-setup.ts` sets up both.
+
+**For the lawyer.** `docs/for-the-lawyer.md`, section 32a, point 13a, with a question on
+whether the Privacy Policy needs a sentence of its own.
+
+**How it was checked.** The unit tests (1,868), the type check and lint here; the build runs
+with the automatic checks on GitHub. On a private test database (`influencer_app_p79_check`;
+the shared one was not touched), against Stripe's test mode:
+
+- `scripts/payout-came-back-check.ts`: it opens a test payout account with Stripe's failing
+  bank number, puts $10.00 in it, lets Stripe pay it to the bank, and waits until Stripe says
+  "failed". Then: the line is written, Tom has the message and the email, a repeat writes
+  nothing, the founder's list shows it, the money is back in the Stripe account, a closed host
+  gets the email only, a wiped host gets nothing.
+- The same with `--listen`: Stripe's own message, passed on by Stripe's command-line tool
+  (`stripe listen --forward-connect-to`), reached the running app, was accepted with the
+  second secret, and wrote the line. No tunnel and no public web address was needed.
+- `scripts/waiting-earnings-check.ts` in the running app: the founder's page lists the payment
+  Tom's bank sent back.
+- `scripts/app-delete-check.ts --payouts` in the running app: deleting an account and removing
+  its details works as before (246 points), after the small change in the removal's last step.
+
+All of these were run again after Astra's points were taken, on the change as it is merged
+with the newest main.
+
+**What is not built, and why.** It is in the plan itself, under that heading. In short:
+
+- *One step waits for the live site.* Stripe must be told the live site's web address for the
+  second kind of message, and the secret it gives goes into the live site's settings. This can
+  only be done when there is a live site, and by hand at Stripe: the plan says which two
+  entries. (`scripts/stripe-webhook-setup.ts` is for the test setup only and refuses a live
+  key.)
+- *Not tried: Stripe paying again by itself* after Tom corrects his bank details. Stripe's
+  documentation says so. A try would need a test account whose bank number is changed by hand
+  in Stripe's own form.
+- *Left out on purpose:* a second email, a download of the list, a "settled" tick.
+
+**What Astra found, and what was taken.** Astra read the change before it was opened.
+
+Taken:
+- *A message about a host's account can only ever start this one step.* Any other message
+  that carries a host's account is dropped before the steps for Connect's own payments.
+- *Only a real payment to her bank counts.* The undoing of a payment is filed at Stripe as a
+  payment of its own; one of those that fails writes nothing.
+- *The setup script saves the first secret at once*, so a failure in its second step cannot
+  leave the app with the secret of an entry that is already gone.
+- *A deleted account, in the very moment its details are removed.* A notice written in the
+  few seconds between the removal's two steps would have left one email with her real address
+  behind. The notice now waits for her row, and the removal's last step looks for such an
+  email and, if there is one, finishes a day later. This was reasoned, not tried: the moment
+  cannot be hit on purpose.
+- *A paused host cannot open Stripe's form from her host page.* The message now ends: "If you
+  cannot open the form, write to us at" the support address.
+- *Words.* "Stripe put the money back into your Stripe payout account" instead of "the money
+  is in your Stripe payout account again" (a late notice may arrive after Stripe has paid
+  again). The founder's page describes the list as history. The plan says exactly how the
+  check opens its test account.
+
+Not taken:
+- *Remembering which of the two secrets signed a message.* Only Stripe has either secret, and
+  the first point above already keeps the two kinds of message apart.
+- *Leaving out a failed payment to a debit card.* It is still her money coming back, and she
+  should hear of it.
+- *A new Privacy Policy version for one sentence.* It is a question for the lawyer instead.
+
+**What CodeRabbit found, and what was taken.** CodeRabbit read the pull request (257) and
+made five small points.
+
+Taken:
+- *A failed payment to a debit card is left out after all.* Astra had said the same, and it
+  was first not taken. The words to the host speak of a bank account, so for a card they would
+  be wrong. The app now writes nothing for it; the plan names it under "What is not built".
+- *A reason is only one of the five the app knows*, even if Stripe one day sent a code with an
+  odd name.
+- *"The last 12 months" is counted in months of the calendar*, not in 365 days.
+- *This record said the setup script does the live site's step.* It does not: it refuses a
+  live key. Corrected above.
+
+Not taken:
+- *A message of its own for a paused host.* The message already ends with "If you cannot open
+  the form, write to us", which is what she needs.
+
+## A host fixes a wrong country herself (plan 83, part 1, 4 December 2026)
+
+**What the founder asked for.** "What if a host picks the wrong country at sign-up?" The
+planner proposed that the host fixes it herself as long as no customer has booked or paid.
+The founder: "I agree". The founder also agreed to the order: this first, the real move (a
+host with earnings who moves abroad) right after.
+
+**What changed.** Mei lives in Toronto and picked "United States" by mistake. On her Hosting
+page, under "Based in: United States", she now sees "Change my country". She picks Canada and
+presses the button. Her profile says Canada at once. If she had started payout setup, that
+account is forgotten and closed at Stripe, and "Set up payouts" starts again for Canada. Her
+handle, her page, her ID check, her Instagram proof and her followers stay as they are.
+
+The box is there only **until her first request or booking.** After that the page says "(to
+change it, write to support)". Part 2 of the plan replaces that with "I have moved to another
+country".
+
+- *The exact rule (builder).* Nobody has ever sent her a request, whatever became of it; no
+  call, no member, no tip, no contribution, nothing collected, nothing owed back, no bank
+  dispute. A declined request counts too, so the rule fits in one sentence. A paid request
+  that was dropped because the customer never entered a card does not count: it never
+  reached her.
+- *A time she keeps for someone does not count (builder).* It is her own doing. Once that
+  person books it, it is a request.
+- *Stripe second (builder).* The app writes the new country first and asks Stripe to close
+  the old account after that. If Stripe does not answer, a helper asks again every hour. The
+  plan first said "nothing is changed, try again later"; that would hold a host up for
+  Stripe's bad minute, for the sake of an empty account.
+- *Going back to an earlier country gives a new account (builder).* Stripe refuses a second
+  account under the same label. The label now counts her changes of country.
+- *Left out: the "small gift" of the plan.* It was for someone with an unused account from
+  before she applied. Nobody can be in that place.
+
+**The words.** The sign-up form: "Choose carefully: your payout account is opened for this
+country, and you can change it yourself only until your first request or booking." The
+question before applying: "Your handle cannot be changed later, and your country only until
+your first request or booking." The Host Agreement, a new draft of 8 December 2026, section
+2.2: she can change her country herself until her first request or booking; after that a
+change needs a new payout account first; she must change it when she moves; and she cannot
+be paid in a country that is not on the list. The phone apps say that a wrong country is
+changed on the website.
+
+**For the lawyer.** `docs/for-the-lawyer.md`, section 47, point 4: are those the right
+promises?
+
+**Stored.** One new table, `host_country_changes`: who, from which country, to which, the
+payout account she left behind (if any) and when Stripe closed it. Rows are only added.
+Migration 0105.
+
+**What was tried at Stripe first** (test mode, every test account removed afterwards): a
+never-used payout account of the app's kind can be closed; Stripe then calls it closed and
+gives no setup link for it; the same label again is refused; a new label gives a new account.
+
+**How it was checked.** The unit tests, the type check and lint. `scripts/country-change-check.ts`
+on a private database and against Stripe's test mode, seven journeys: a change with no
+account; a change that closes the account at Stripe; back to the first country gives a new
+account; the refusals (a country not on the list, the same country, no host profile, a
+paused account); a declined request blocks it for good; Stripe unreachable once, and the helper
+closes the account an hour later; the helper never closes an account that is in use. A
+card step that ran out does not count, one that is still open does. In the
+browser, on that private database: applied as a host from the United States, changed to
+Canada and then to the United Kingdom, saw the notice and the new "Based in" line, and saved
+the profile afterwards: the country stayed, and the change of country is a form of its own.
+
+**What Astra found** (gpt-6.2-astra, high effort; eight points, five taken).
+
+1. Taken: Mei presses "Set up payouts" for the United States and changes to Canada in the same
+   moment. The account Stripe was just opening for the United States was then linked to her
+   Canadian profile, and she was told to write to support. Now an account is linked only if
+   her profile still names its country; otherwise it is closed and she presses again.
+2. Taken: a second tab that was asking Stripe about her old account could write "ready to be
+   paid" after the change had cleared the account. Stripe's answer is now written only while
+   that account is still hers.
+3. Not taken: Mei declines her only request, and later that customer deletes his account, so
+   the request is wiped and Mei may change her country again. Nothing depends on her country
+   then, so no harm.
+4. Taken in part: Maria reaches the card step for Mei's first paid call and leaves. That
+   dropped request never reached Mei, yet it fixed her country. It no longer counts. (A card
+   step that is still open counts: it can become a request any minute.) Not taken: the words
+   "until your first request or booking" leave out a contribution to a project. Projects are
+   switched off and hidden.
+5. Taken: the helper asked Stripe to close up to 20 accounts in a row, and its other work
+   waited behind that. Now the first one Stripe does not answer for ends the hour's look.
+6. Not taken: the check script's helper call could close an account of another run of the
+   same script. It runs on a private database of one's own.
+7. Not taken: with a key for the wrong Stripe sandbox, an account would be written down as
+   closed without being closed. The account is unused and empty.
+8. Taken: a paused host saw "Change my country" and was refused only on pressing. She no
+   longer sees it.
+
+The check script and the unit tests ran again after these changes.
+
+**In CodeRabbit's place.** CodeRabbit was asked for a full review of pull request 259 and was at its limit, so the builder read the whole change once more as the reviewer, after merging main (plan 82 had taken the Host Agreement of 7 December, so this draft is the one of 8 December, with plan 82's sentences in it). Looked for: any place that still links or trusts a payout account after it was cleared (none besides the two Astra found), a way to reach the change without the server's own check (none: the page only hides the box), and words that still say the country cannot be changed (the phone app's one sentence, corrected). Nothing more was changed. The check script ran again after the merge.
+
+
+## Her own country shown first, and a wrong country changed in the phone apps (plan 83, 4 December 2026)
+
+**What the founder asked for.** Two things, both on 4 December 2026, while part 1 of plan 83
+was being built for the website only. First: "don't forget that everything we make we should
+have them in mobile too". Second: "can we make the default country they see first in the drop
+down menu of countries ... their own country we get from either their browser, their phone, or
+the network".
+
+**What changed.**
+
+- *Her own country first.* Mei in Toronto opens the form to become a host, on the website or
+  in the app. "Canada" is already chosen, with the sentence "We guessed your country from your device's time zone or your network. Please check that the country shown is the one you live in." She
+  can choose another. Nothing is saved until she sends the form.
+- *A wrong country, changed in the app.* On the app's "Your host profile" screen a host sees a
+  card "Based in: United States". Until her first request or booking it holds "Change my
+  country": she picks from the list, presses the button, and is asked once more. It is the
+  same step as on the website, with the same rule. After her first request the card says
+  "(to change it, write to support)".
+
+**Choices of the builder.**
+
+- *The time zone first, the network second.* The time zone is what her own browser or phone
+  reported when she signed up; a VPN does not change it. The network's country is used only
+  when the time zone names no country of the list, and only where the hosting service tells
+  the server (three known services are read; on a developer's computer there is none).
+- *Not the language setting.* "English (United States)" is what many people everywhere have.
+- *Only a country hosts can be paid in is shown first.* Otherwise the list starts on "Choose
+  your country", as before.
+- *The sentence stays while the guessed country is the chosen one* (in the app; on the website
+  it is under the list of someone who was given a guess).
+
+**For the lawyer.** `docs/for-the-lawyer.md`, section 47, point 8: must the Privacy Policy name
+this use of the time zone and of the network's country?
+
+**Stored.** Nothing new, and no change to the database.
+
+**Not built.** Nothing was left out. An app older than this change would show the form
+without a country chosen and the profile without the card; the server's answer keeps both new
+parts optional for that reason.
+
+**Astra's review** (4 December 2026, three points, all taken). (1) In the app, the question
+"Change your country?" answers later than it was put, and the step behind it looked at an old
+"a sending is under way": two quick presses, or a "Save profile" in between, could send twice.
+Both sendings on that screen now ask a marker that is always of this moment. (2) With a server
+older than this change the card "Based in" would have shown an empty line; it now says that a
+wrong country can be changed on the website, as the screen said before. (3) On the website the
+sentence under the list stayed after she chose another country, and then said "we chose this
+country" about a country she had chosen herself. The sentence now reads "We guessed your
+country ... Please check that the country shown is the one you live in.", which stays true.
+
+**In CodeRabbit's place.** CodeRabbit was at its review limit when the pull request was opened
+(#261), so the builder read the whole change again, line by line, after Astra's fixes. Looked
+for: a country saved without her choosing (none: the guess only fills the list in, and the
+server saves what the form sends); a guess outside the list (none: only a country hosts can be
+paid in is given back); an app that refuses the answer of an older server, or an older app
+that refuses this one (neither: every new part is optional on both sides); the new step
+skipping what the other steps of that address ask (it does not: sign-in, a paused account and
+the body are asked before any step). Nothing further was found.
+
+**How it was checked.** The unit tests (a new one for the guess: every host country has at
+least one time zone that leads to it), the type check and lint, for the website and the app.
+`scripts/app-hosting-check.ts` against the app running on a private database, asking the way
+the phone does: the form starts on the United States, on Canada and on no country, by time
+zone; the change is offered with every country but her own; a country not on the list, her own
+country and no country are refused; changed to Canada and back; after a declined request it is
+no longer offered and the step is refused; a paused account neither sees nor can do it.
+`scripts/country-change-check.ts` again. In the browser: a person whose time zone is in Canada
+sees "Canada" chosen with the sentence; with a time zone in India, "Choose your country".
+On the iPhone simulator, with the test build and a private database: a person whose time zone
+is in Canada opens "Your host profile" and the card "Where are you based?" shows "Canada" with
+the sentence; as a host, the card "Based in: Canada" offers the list without Canada, she
+chooses Belgium, is asked "Change your country?", and the screen then says "Your country is
+now Belgium." and "Based in: Belgium". The Android phone was not looked at; the screen is the
+same code.

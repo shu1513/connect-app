@@ -1406,7 +1406,7 @@ for a long time" are the builder's.)
 - **Should a host be reminded** (once a year, say) that she has money waiting? Nobody asked
   for a reminder and none is built; the question is only whether the law expects one.
 
-## 32a. A silent host is sent her earnings after 90 days (new, plan 79, 3 December 2026; changed 4 December 2026 from 2 years and 5 months to 90 days; the new words are drafted; the reminders, the send and the founder's list are built, the bank's "payout failed" message is not)
+## 32a. A silent host is sent her earnings after 90 days (new, plan 79, 3 December 2026; changed 4 December 2026 from 2 years and 5 months to 90 days; the new words are drafted; everything is built: the reminders, the send, the founder's list, and the bank's "payout failed" message)
 
 From `plans/79-silent-host-is-sent-her-earnings.md`. The founder decided: when a host has given
 no sign of life for 90 days and has earnings waiting at Connect, the app sends them to her
@@ -1532,6 +1532,21 @@ Each point is a question for a licensed lawyer (and for an accountant where it s
       does the law still ask of Connect, given that there is no postal address?
     - Does an automatic transfer bring any duty to hold back tax (Host Agreement 16.2), and can
       Stripe's own records meet it without Connect asking for an address?
+13a. **A payment the host's bank sends back (part 4, built 4 December 2026).** Tom's earnings
+    are transferred to his Stripe payout account and Stripe pays his bank. His bank details are
+    wrong, and the bank sends the payment back. The money is then in Tom's own Stripe account,
+    not at Connect, and Stripe pays nothing more until he puts his bank details right. The app
+    tells Tom once, by a message and an email, and the founder's page lists it for 12 months.
+    The app does not ask Tom for an address and does not pay the money again itself.
+    Questions: does Connect still have a duty for money that sits in a host's own Stripe
+    account after a returned payment (it is the same question as point 1, one step later)? Is
+    one notice enough, or must Connect write again if he never corrects his bank details? And
+    whose report would such money stand on if it stays there for years: Connect's or Stripe's?
+    For the Privacy Policy: the app now keeps, for such a payment, Stripe's number for it, the
+    amount and Stripe's short reason (for example "the bank account is closed"), and no bank
+    details. The policy speaks of "records of ... payouts" and of "whether the payout account
+    can receive money". Is that enough, or does it need a sentence of its own? (No new version
+    was made for this.)
 14. **For the accountant:** on which day each year the list is looked at; which state gets a
     report and money, and from what amount; whether a report is owed in a year with nothing on
     the list; how long the list and the emails must be kept; and how the books show a host who
@@ -2803,3 +2818,102 @@ The questions:
     still appear inside a record we keep, such as a report or an email kept for a legal claim,
     a complaint or a request from an authority." Are these words enough, and is the last one
     acceptable to say to a person who asked to be deleted?
+
+## 46. A host's page is shown before the identity check; the check comes before her first call (new, plan 82, 4 December 2026)
+
+What changed, by the founder's decision: a host's page used to stay hidden until she had
+passed the identity check at Stripe (a real person, 18 or older) and proven one social
+account. Now the page is shown as soon as one social account is proven. She must pass the
+identity check before she can accept a request for a call, switch on "available now", offer a
+membership, or keep or propose a time for someone. So no call is ever held, and no money is
+ever taken, for a host who has not passed. The reason for the change: fewer people give up on
+becoming a host.
+
+- **A person under 18 who lies about her age can now have a public page.** She ticks "I am 18
+  or older" at sign-up and proves a social account. Her page, with her photo, her name and her
+  social account, is then public, and adults can send her requests for a call (a day, a time
+  and a short note), until she tries to accept one and the identity check pauses her account.
+  Before this change her page was never shown. She can never be on a call or be paid. Is the
+  tick enough for that stretch, in the United States, the United Kingdom and the European
+  Union (child-safety and online-safety law, and the app stores' rules)? Should a page whose
+  host has not passed the check show less (no photo, say), or carry a mark?
+- **The home page's sentence.** It said "Every host's ID is checked." It now says "Every host
+  confirms their ID before a call." Is that a safe thing to say?
+- **The new drafts.** The Terms of Service (draft of 7 December 2026, section 4.4), the Host
+  Agreement (draft of 7 December 2026, section 2.1) and the Identity Check Notice (draft of 4
+  December 2026, section 1) no longer say that every host has passed the check before her page
+  is shown. They say that a page may be shown before the check, that every host has passed it
+  before she takes a call, and what she cannot do until then. Are the new sentences right, and
+  does the Terms' sentence "its being shown does not mean that the host has passed the
+  identity check" protect Connect enough when a customer asks a host who never passes?
+- **A customer is not told** whether the host she asks has passed the check yet. Her request
+  is free to send and runs out unanswered if the host never passes. Must she be told?
+
+## 47. A host changes the country on her host profile (new, plan 83, 4 December 2026; decided by the founder; the wrong pick is built, the real move is not)
+
+From `plans/83-a-host-changes-her-country.md`. The planner's own research, with its sources, is
+in `docs/research/a-host-moves-country.md`; the founder asked for it ("you do the law
+research"). The planner is not a lawyer, so each finding below ends in a question.
+
+A host picks her country once, at sign-up, and her payout account at Stripe is opened for that
+country. Stripe never changes the country of an account: its own page says a new account must
+be opened. The founder decided that hosts do both of the following themselves, with nobody at
+Connect involved.
+
+The wrong pick. Mei lives in Toronto and picked "United States" by mistake. Nobody has booked
+or paid her yet. She changes the country herself; her unused Stripe account is closed and
+payout setup starts again for Canada.
+
+A real move. Tom is a host in London with earnings, booked calls and members. He moves to
+Berlin and presses "I have moved to another country". He sets up a second, German payout
+account at Stripe. From the moment Stripe says it is ready, his profile says Germany and his
+earnings go there. His UK account stays open and unused, so that his share of a late refund
+or a lost bank dispute can still be taken back from it. Maria, a customer, pays Connect as
+before and notices nothing.
+
+The questions:
+
+1. **Tax forms in the year of a move.** Found: the United Kingdom's tax office says in its
+   manual that a platform goes by the seller's most recent main address, the one at the end of
+   the year. The European rule (DAC7) counts a seller as living in the country of her main
+   address and also in the country that gave her tax number. The app keeps the old country,
+   the new country and the day of each move; the tax details are collected by Stripe's forms.
+   Is that enough, and is anything different for a host who moves into or out of the United
+   States (the 1099-K)? (See also sections 6 and 11, and
+   `docs/research/tax-forms-for-hosts.md`.)
+2. **Is Stripe's check enough as proof?** Connect asks for no document of its own. Tom is not
+   moved until Stripe has checked his address, ID, tax number and bank in the new country.
+   Found: the European rule lets a platform rely on a check for 36 months unless it has reason
+   to know the details became wrong; a host saying "I moved" is such a reason, and Stripe's
+   new form is the new check. Is that a fair reading?
+3. **Must a customer be told?** Maria booked a call, or pays for a membership, when Tom was a
+   seller in the United Kingdom. The call happens when he is a seller in Germany. The app
+   shows a host's country to nobody but the host, so nothing Maria was told becomes wrong. The
+   planner's understanding is that her rights follow, in the main, from where she lives. Is
+   that right, and does she have to be told anything?
+4. **The words.** The Host Agreement says today (section 2.2): "It cannot be changed later by
+   you. Your payout account must be in that country." The new draft (the Host Agreement of
+   2026-12-08, written with the wrong pick) says that a host can change her country herself
+   until her first request or booking, that after that a change needs a new payout account
+   first, that she must change it when she moves, and that she can no longer be paid if the
+   new country is not on the list. The sign-up form says "you can change it yourself only
+   until your first request or booking". Are those the right promises?
+5. **The old Stripe account stays open.** Tom's details stay at Stripe in an account he no
+   longer uses, with no end date, so that money can be taken back. The app closes no host's
+   Stripe account today either, not even after she deletes her Connect account. Is that
+   covered by the Privacy Policy, and should there be an end date after all?
+6. **A host who moves to a country that is not on the list.** She cannot be paid there, and
+   the app changes nothing for her. May she go on being paid through her old account and her
+   old bank, or must Connect stop paying her once it knows?
+7. **Two accounts at once (the six new countries, part 3 of the plan).** A host who moves
+   between a country where Connect takes the payment and one where the card is charged in her
+   own name has two accounts that both work for a while: old payments finish in the old one,
+   new payments go to the new one. For a few weeks customers of the same host have two
+   different sellers of record (Connect's way for an old booking, the host herself for a new
+   one). Does anything have to be said to them? (See section 44.)
+8. **The form shows her own country first** (added 4 December 2026, on the founder's wish). When
+   someone applies to host, the list of countries starts on a guess: from the time zone her
+   browser or phone reported at sign-up, and if that names no country of the list, from the
+   country the network says she connects from. Nothing is saved from the guess; she sees a
+   sentence that asks her to check it. Does the Privacy Policy have to name this use of the
+   time zone and of the network's country?

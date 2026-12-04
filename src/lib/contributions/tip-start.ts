@@ -49,7 +49,7 @@ export async function startTip(input: { customerId: string; callId: string; amou
   const [seen] = await db.select({ hostId: schema.calls.hostId, customerId: schema.calls.customerId }).from(schema.calls).where(eq(schema.calls.id, callId));
   if (!seen || seen.customerId !== customerId) throw new ContributionError(NO_TIP);
   // The card cost of the host's country, and whether the card is charged in the host's own name (plans/78, part 4).
-  // A host's country never changes, so this is read once, here.
+  // A host's country changes only while nothing has happened with money (plan 83, part 1), and a tip follows a call, so this is read once, here.
   const { terms, sellerCountry } = await tipTermsOfHost(db, seen.hostId);
   const tipCents = readTip(input.amount, terms);
   try {

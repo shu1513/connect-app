@@ -10,6 +10,7 @@ import { localTime } from "@/lib/home-rules";
 import { useOpening } from "@/lib/opening";
 import { blocksSent } from "@/lib/requests-fresh";
 import { Asker, askBeforeAccepting } from "@/requests/asker";
+import { IdNeeded } from "@/requests/id-needed";
 import { Propose } from "@/requests/propose";
 import { BackLink, Button, Card, Heading, Loading, Notice, Page, Problem, Title, Words } from "@/ui/pieces";
 import { type, useColors } from "@/ui/theme";
@@ -156,6 +157,8 @@ export default function RequestsScreen() {
               {request.respondBy ? <Text style={[styles.small, { color: colors.accentDeep }]}>Answer by {localTime(request.respondBy)}</Text> : null}
               {answered.includes(request.id) ? null : request.answer.kind === "booked" ? (
                 <>
+                  {/* In the place of Accept, for a host who has not passed the identity check (plans/82, part 2). */}
+                  {request.answer.idNeeded ? <IdNeeded needed={request.answer.idNeeded} main /> : null}
                   <View style={styles.buttons}>
                     {request.answer.accept !== null ? (
                       <View style={styles.button}>

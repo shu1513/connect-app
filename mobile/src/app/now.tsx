@@ -7,6 +7,7 @@ import { clockWords, localTime } from "@/lib/home-rules";
 import { useNow } from "@/lib/now";
 import { secondsLeft } from "@/lib/now-rules";
 import { Asker } from "@/requests/asker";
+import { IdNeeded } from "@/requests/id-needed";
 import { BackLink, Button, Card, Heading, Loading, Notice, Page, Problem, Title, Words } from "@/ui/pieces";
 import { type, useColors } from "@/ui/theme";
 
@@ -119,8 +120,10 @@ export default function AvailableNowScreen() {
           {lapsed ? <Notice>{now.lapsed}</Notice> : null}
           <Words soft>{now.off.words}</Words>
           {now.off.choices.map((choice) => (
-            <Button key={choice.minutes} label={choice.label} busy={busy === "switch"} disabled={busy !== null} onPress={() => void turn(choice.minutes)} />
+            <Button key={choice.minutes} label={choice.label} busy={busy === "switch"} disabled={busy !== null || now.idNeeded !== null} onPress={() => void turn(choice.minutes)} />
           ))}
+          {/* Greyed out for a host who has not passed the identity check, with the way to it (plans/82, part 2). */}
+          {now.idNeeded ? <IdNeeded needed={now.idNeeded} /> : null}
         </Card>
       )}
 

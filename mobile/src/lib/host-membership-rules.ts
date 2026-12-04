@@ -9,7 +9,7 @@
  */
 import type { AppHostAsk, AppHostMember, AppHostMembership, AppHostOfferChange, AppPart, RefusalCode } from "../../../src/lib/app-door/types";
 import type { Answer } from "./api-rules";
-import { isId } from "./book-rules";
+import { isId, isIdNeeded } from "./book-rules";
 import { isSure } from "./membership-rules";
 
 const isThing = (value: unknown): value is Record<string, unknown> => value !== null && typeof value === "object" && !Array.isArray(value);
@@ -47,6 +47,7 @@ export function isHostMembership(data: unknown): data is AppHostMembership {
   if (!isThing(data) || !isLabel(data.title) || !isTextOrNull(data.closed) || !isText(data.notKnown) || !isLabel(data.lookAgain) || !isTextOrNull(data.notice)) return false;
   if (!Array.isArray(data.lines) || !data.lines.every((line) => isThing(line) && isSentence(line.words) && (line.contacts === undefined || isLabel(line.contacts)))) return false;
   const { change, members } = data;
+  if (!isIdNeeded(data.idNeeded)) return false;
   if (change !== null) {
     if (!isThing(change) || !isLabel(change.button) || !isText(change.small)) return false;
     const { on, price, time } = change;

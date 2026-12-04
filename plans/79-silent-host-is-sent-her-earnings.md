@@ -330,20 +330,34 @@ Each point says whose it is.
   Tom with an open debt is not sent anything. A share under a bank dispute stays back and the
   rest goes. A paused Tom is sent his money.
 
-**Part 4: the bank sends it back.**
-- First a try in Stripe's test mode: does Connect receive Stripe's message "payout failed" for a
-  host's payout account of the kind the app opens? For the try to mean anything, Connect must
-  first ask Stripe for that message for hosts' accounts: `scripts/stripe-webhook-setup.ts` does
-  not ask for it today, so a try without that step would wrongly show "no". If yes:
-  `stripe-events.ts` handles it, and the host gets the email. If no: this part is dropped, and
-  the lawyer's answer about whose money it then is decides whether anything else is needed.
-- What a first look showed (4 December 2026, reading only, in Stripe's test mode): Connect can
-  list a host's payouts and can see Stripe's messages "payout created" and "payout paid" on a
-  host's account, so the answer is very likely yes. It is not proven: the one address Stripe
-  has for messages in test mode is switched off and is not one for hosts' accounts. A real try
-  needs two things from the founder: a public address where Stripe can reach the app (the
-  tunnel, or the live site), and a second test payout account set up with Stripe's test bank
-  number that fails, so that the shared test account stays whole.
+**Part 4: the bank sends it back. (built 4 December 2026)**
+- What happens: Tom's earnings are transferred to his Stripe payout account, and Stripe pays
+  his bank by itself, on its own daily schedule. If his bank details are wrong, the bank sends
+  that payment back. The money is then in Tom's Stripe account again, and Stripe pays his bank
+  nothing more until the bank details are right. Connect's books do not change: his shares
+  were sent, and they stay sent.
+- What the app does: Stripe sends the app a message "payout failed" for Tom's account. The app
+  asks Stripe whether that is so, and only then writes one line (`payout_returns`: Tom, the
+  payment, the amount, the bank's reason as Stripe gives it) and tells Tom once, by a message
+  and an email: the amount, the reason in plain words where the app knows it, that nothing is
+  lost, and where to put his bank details right ("Getting paid" on his host page). A host who
+  can no longer sign in is told by email only and sent to the support address. It asks for no
+  address. This is for every host, not only a silent one: Tom who pressed "Collect" himself
+  is told the same way.
+- Your page "Earnings that still wait" has a second list, "Payments a bank sent back", for the
+  last 12 months.
+- The app does not pay the money again: Stripe does, on one of its next payout days, once the
+  bank details are right. Hosts in plan 78's six countries are left out here: for them the
+  app makes the payment to the bank itself and already watches it (plan 78, piece 3c).
+- How it was tried (Stripe's test mode): the check script opens a test payout account without
+  Stripe's own pages (as all the check scripts do), gives it Stripe's test bank number for
+  "this account does not exist", puts $10 in it and asks Stripe for the payment to the bank
+  itself. Stripe turned that payment to "failed". Stripe's own message about it was passed to
+  the app on this computer by Stripe's command-line tool, and the app wrote the line. Looked
+  at separately: an account opened the way the app opens one for a host is paid out by Stripe
+  every day by itself.
+- `scripts/stripe-webhook-setup.ts` now asks Stripe for this message too. Stripe signs
+  messages about hosts' accounts with a secret of their own (`STRIPE_CONNECT_WEBHOOK_SECRET`).
 
 **Part 5: the yearly list.**
 - A page for the founder with the lines of decision 12 and a "Download" button.
@@ -377,6 +391,32 @@ Decisions 6 to 12 above, the two points marked "builder" under decision 5, and t
   words; it is built then.
 - A button of yours "this host wrote to us".
 - Hosts in the six new countries (plan 78), and the tip fee.
+
+## What is not built, and why (kept up to date: 4 December 2026)
+
+Parts 1 to 5 are all built. What is left:
+
+- **One step waits for the live site.** Stripe must be told the live site's web address for
+  its messages about hosts' accounts ("payout failed"). It cannot be done before the live site
+  exists. `scripts/stripe-webhook-setup.ts` does it for the test setup only (it refuses a live
+  key on purpose). For the live site: two entries at Stripe for `/api/stripe/webhook`, the
+  second one for "connected accounts" with the message "payout.failed", and its secret in
+  `STRIPE_CONNECT_WEBHOOK_SECRET`. Until that is done, a payment a bank sent back is not
+  noticed by the app; nothing else breaks.
+- **Not tried, because Stripe's daily payout cannot be hurried in test mode:** that Stripe pays
+  the money to the bank again by itself once the host has put her bank details right. Stripe's
+  own documentation says a failed bank account takes no payments until its details are
+  updated. The email's sentence "Stripe pays the money to your bank on one of its next payout
+  days" rests on that.
+- **Left out on purpose (no over-engineering):** a second email if the host does not put her
+  bank details right; a download of the list "Payments a bank sent back"; marking a line as
+  settled once a later payment went through; a failed payment to a debit card instead of a
+  bank account (the app writes nothing and tells nobody, because its words speak of a bank
+  account; hosts are paid to a bank account unless they themselves put a card in at Stripe).
+- **The reminder switch's label.** The earnings reminders follow the switch "Email me
+  reminders before my calls and about requests" on the account page. Its label does not name
+  them. A choice for the founder.
+- Everything under "Not in this plan" above.
 
 ## For the lawyer and the accountant
 

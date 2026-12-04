@@ -14,6 +14,8 @@ import { db, schema } from "@/db";
 import type { MembershipOffer } from "@/db/schema";
 import type { Tx } from "@/lib/payments/operations";
 import { stripeConfigured } from "@/lib/payments/stripe";
+import { identityState } from "@/lib/safety/identity";
+import { HOST_ID_WORDS } from "@/lib/safety/identity-words";
 import { membershipsOnFor } from "@/lib/safety/switches";
 import { giveUpInStep, letHoldGo } from "./charge";
 import { queueLowerPriceEmail, queueOfferOffEmail } from "./emails";
@@ -82,6 +84,9 @@ async function workOut(reader: Reader, hostId: string, input: OfferInput): Promi
     if (!problem && (!settings?.payoutsReady || !stripeConfigured())) problem = "Your payout account must be ready before you can offer a membership.";
     // Switching a membership on is for a host whose page is approved. (One that is already on can still be looked after while her page waits: a lower price, or switching it off.)
     if (!problem && (switchingOn || !current) && profile.status !== "approved") problem = "Your host page must be approved before you can offer a membership.";
+    // A member's booking is fixed with no yes from her, and a member pays every month: only a host who has passed the
+    // identity check switches a membership on (plans/82-id-check-before-the-first-call.md).
+    if (!problem && (switchingOn || !current) && !(await identityState(hostId, reader)).passed) problem = HOST_ID_WORDS.refusedMembership;
     // While memberships are not open for this host she can still look after what exists: lower her price, or switch her membership off.
     if (!problem && !open && !onlyLowersThePrice) problem = "Memberships are not open at the moment.";
     // An offer that does not fit even once is refused. A lower price can always be saved: it promises nobody a new place.

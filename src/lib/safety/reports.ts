@@ -14,7 +14,7 @@ import { lockMonthsOfCall } from "@/lib/membership/locks";
 import { RULES, SUPPORT_EMAIL } from "@/lib/terms";
 import { endRequestsAndCallsOf } from "@/lib/profiles/closing";
 import { photosOf } from "@/lib/profiles/photo";
-import { approveIfReadyIn, publicProfile } from "@/lib/profiles/profiles";
+import { approveIfReadyIn, lockedProfile, publicProfile } from "@/lib/profiles/profiles";
 import { liftSuspectedByReport, lockPost, markSuspectedByReport } from "@/lib/projects/picture-steps";
 import { picturesOf } from "@/lib/projects/pictures";
 import { publicPost } from "@/lib/projects/posts";
@@ -524,7 +524,17 @@ export async function pauseUnderage(input: {
   const rule = RULES.find((r) => r.key === "under18")!;
   const key = `paused:${input.userId}:underage:${input.checkId}`;
   const paused = await pause({
-    first: input.save,
+    // Since plans/82 a page can be live before the identity check, and a paused account's page is still shown. So
+    // the page of someone the check found to be under 18 is taken down here, in the same step as the result: back
+    // to "pending", which nobody can open. (Lifting the pause asks again whether it may go live.)
+    first: async (tx) => {
+      // The same locks, in the same order, as the step that makes a page live (`approveIfReadyIn`): whichever of
+      // the two comes second sees what the first did, so a page cannot go live beside this result.
+      await lockedProfile(tx, input.userId);
+      if (!(await input.save(tx))) return false;
+      await tx.update(schema.hostProfiles).set({ status: "pending", updatedAt: new Date() }).where(and(eq(schema.hostProfiles.userId, input.userId), eq(schema.hostProfiles.status, "approved")));
+      return true;
+    },
     person,
     reason: `${rule.title}. An identity check gave an age under 18.`,
     because: "because the identity check you took gave an age under 18, and Connect is for adults only.",
@@ -534,7 +544,7 @@ export async function pauseUnderage(input: {
     tellFounder: {
       subject: "An identity check gave an age under 18",
       text: `The identity check of ${person.name} (${person.email}) gave an age under 18. The app has paused the account by itself, and is now ending their waiting requests and cancelling their calls that have not started, at no charge. If a call could not be ended, a second email says so.\n\nPlease look at the account, and at any calls this person has already had. If the check was wrong, you can lift the pause on the same page:\n\n${appUrl()}/admin/reports`,
-      alreadyText: `The identity check of ${person.name} (${person.email}) gave an age under 18. The account was paused already, for another reason, so nothing was changed. Please look at it before lifting that pause:\n\n${appUrl()}/admin/reports`,
+      alreadyText: `The identity check of ${person.name} (${person.email}) gave an age under 18. The account was paused already, for another reason: that pause stays as it is. If they had a host page, it is no longer shown. Please look at it before lifting that pause:\n\n${appUrl()}/admin/reports`,
       key: `${key}:founder`,
     },
   });

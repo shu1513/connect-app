@@ -1,5 +1,6 @@
 import { eq } from "drizzle-orm";
 import { AboutCustomer } from "@/components/about-customer";
+import { HostIdNeeded } from "@/components/host-id-needed";
 import { HostPhoto } from "@/components/host-photo";
 import { LocalTime } from "@/components/local-time";
 import { Rating } from "@/components/rating";
@@ -8,6 +9,8 @@ import { KEPT_WORDS } from "@/lib/booking/kept-words";
 import { aboutWaiting, byTime, type Waiting } from "@/lib/booking/waiting-list";
 import { WAITING_WORDS } from "@/lib/booking/waiting-words";
 import { formatMoney } from "@/lib/payments/access";
+import { hostIdStand, identityState } from "@/lib/safety/identity";
+import { HOST_ID_WORDS } from "@/lib/safety/identity-words";
 import { acceptAction, declineAction, proposeAction } from "../../bookings/[id]/actions";
 
 /** How many different times a list of requests asks for: what `times` below counts. */
@@ -46,6 +49,9 @@ export async function RequestList({ hostId, waiting, from, times }: { hostId: st
   const about = await aboutWaiting(hostId, drawn, new Date());
   // The time zone her proposed day and time are read in: her calendar's.
   const [calendar] = await db.select({ timeZone: schema.hostCalendars.timeZone }).from(schema.hostCalendars).where(eq(schema.hostCalendars.userId, hostId));
+  // A host who has not passed the identity check can be asked, and can decline, but cannot accept or propose yet
+  // (plans/82-id-check-before-the-first-call.md): the line and the way to the check stand where Accept would be.
+  const idStand = hostIdStand(await identityState(hostId));
 
   return (
     <ul className="space-y-6" data-request-list={from}>
@@ -85,11 +91,16 @@ export async function RequestList({ hostId, waiting, from, times }: { hostId: st
                     Answer by <LocalTime iso={booking.respondBy.toISOString()} />
                   </p>
                 )}
+                {idStand !== "passed" && (
+                  <div className="mt-2">
+                    <HostIdNeeded stand={idStand} line={HOST_ID_WORDS.toAccept} next="/host/requests" />
+                  </div>
+                )}
                 <div className="mt-2 flex gap-3">
                   <form action={acceptAction}>
                     <input type="hidden" name="id" value={booking.id} />
                     <input type="hidden" name="from" value={from} />
-                    <button type="submit" className="min-h-11 rounded bg-blue-600 px-4 py-1.5 font-medium text-white">
+                    <button type="submit" disabled={idStand !== "passed"} className="min-h-11 rounded bg-blue-600 px-4 py-1.5 font-medium text-white disabled:opacity-40">
                       {WAITING_WORDS.accept}
                     </button>
                   </form>
@@ -101,7 +112,12 @@ export async function RequestList({ hostId, waiting, from, times }: { hostId: st
                     </button>
                   </form>
                 </div>
-                {calendar && booking.source !== "now" && (
+                {calendar && booking.source !== "now" && idStand !== "passed" && (
+                  <p className="mt-2 inline-flex min-h-11 items-center opacity-40" aria-disabled="true" data-propose-locked={booking.id}>
+                    {WAITING_WORDS.propose}
+                  </p>
+                )}
+                {calendar && booking.source !== "now" && idStand === "passed" && (
                   <details className="mt-2" data-propose={booking.id}>
                     <summary className="inline-flex min-h-11 cursor-pointer items-center underline underline-offset-2">{WAITING_WORDS.propose}</summary>
                     <form action={proposeAction} className="mt-1 flex flex-wrap items-end gap-2">

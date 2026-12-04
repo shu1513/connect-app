@@ -34,6 +34,7 @@ config({ path: ".env.local", quiet: true });
 import { randomBytes, randomUUID } from "node:crypto";
 import http from "node:http";
 import { and, desc, eq, gt, inArray, like, or, sql } from "drizzle-orm";
+import { HOST_ID_WORDS } from "../src/lib/safety/identity-words";
 import { APP_ORIGIN } from "../src/lib/auth-rules";
 import { APP_HEADER, SIGN_IN_HEADER } from "../src/lib/app-door/rules";
 import type { AppHostAsk, AppHostMember, AppHostMembership, AppHostOfferChange, AppHostPage, AppMemberBook, AppMemberBooked, AppPart, AppStart, Refusal } from "../src/lib/app-door/types";
@@ -324,6 +325,8 @@ async function main() {
     /** A host with a page, who can be paid (marked so: a payout account cannot be made ready from a script), a calendar, and a membership of 2 hours at $7.50 per 15 minutes. */
     async function hostOf(person: Person, page: { handle: string; name: string }, hours: Array<{ hostId: string; weekday: number; startMinute: number; endMinute: number }>) {
       await db.insert(schema.hostProfiles).values({ userId: person.id, handle: page.handle, handleKey: page.handle, displayName: page.name, pricePer15Cents: PRICE, status: "approved", usConfirmedAt: now });
+      // A host needs a passed ID check to accept a call or use "Available now", a membership, a kept time or a project (plans/82): pretended here.
+      await db.insert(schema.identityChecks).values({ userId: person.id, stripeSessionId: `vs_host_${person.id}`, status: "verified", adult: true, verifiedName: "Check Host", checkedAt: new Date() });
       await db.insert(schema.hostSettings).values({ userId: person.id, payoutsReady: true }).onConflictDoUpdate({ target: schema.hostSettings.userId, set: { payoutsReady: true } });
       await db.insert(schema.hostCalendars).values({ userId: person.id, timeZone: "America/New_York", lengths: "30", noticeHours: 24, horizonWeeks: 2, breakMinutes: 5 });
       await db.insert(schema.weeklyHours).values(hours);
@@ -442,6 +445,18 @@ async function main() {
     // ----------------------------------------------------------------------
     console.log("\n2. Reading, in \"on\": her offer, the room, and each kind of member, as the website's Hosting page says them");
     {
+      // A host who has not passed the identity check (plans/82, part 2). While her membership is on she can still
+      // change it and switch it off, so nothing stands beside the form. With it off, the form is still sent, to be
+      // drawn greyed out, with the line and the button. Her check and her offer are put back as they were.
+      await db.delete(schema.identityChecks).where(eq(schema.identityChecks.userId, maya.id));
+      const onNoId = pageOf(await get(maya));
+      check("a host who has not passed the identity check and whose membership is on is sent the form as usual", onNoId?.idNeeded === null && onNoId.change !== null);
+      await db.update(schema.membershipOffers).set({ on: false }).where(eq(schema.membershipOffers.hostId, maya.id));
+      const offNoId = pageOf(await get(maya));
+      check("with her membership off, she is sent the line and the button beside the form", offNoId?.idNeeded?.line === HOST_ID_WORDS.toUse && offNoId.idNeeded.button === HOST_ID_WORDS.button && offNoId.change !== null, JSON.stringify(offNoId?.idNeeded));
+      await db.insert(schema.identityChecks).values({ userId: maya.id, stripeSessionId: `vs_host_${maya.id}`, status: "verified" as const, adult: true, verifiedName: "Check Host", checkedAt: new Date() });
+      check("once she has passed, nothing stands beside the form", pageOf(await get(maya))?.idNeeded === null);
+      await db.update(schema.membershipOffers).set({ on: true }).where(eq(schema.membershipOffers.hostId, maya.id));
       const read = await get(maya);
       const page = pageOf(read);
       const web = await site("/host", maya.jar);
@@ -958,6 +973,7 @@ async function main() {
     await quietly(db.delete(schema.hostSettings).where(inArray(schema.hostSettings.userId, ids)));
     await quietly(db.delete(schema.hostProfiles).where(inArray(schema.hostProfiles.userId, ids)));
     await quietly(db.delete(schema.emailOutbox).where(like(schema.emailOutbox.to, `apphost-${RUN}-%`)));
+    await quietly(db.delete(schema.identityChecks).where(inArray(schema.identityChecks.userId, ids)));
     await quietly(db.delete(schema.user).where(inArray(schema.user.id, ids)));
     await db.delete(schema.rateLimit);
   }

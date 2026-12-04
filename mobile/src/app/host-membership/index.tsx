@@ -9,6 +9,7 @@ import { useWatch } from "@/lib/here";
 import { localTime } from "@/lib/home-rules";
 import { afterStep, formKey, isHostMembership, staysAfter, timeBeside, timeChosen, typedFrom, type Typed } from "@/lib/host-membership-rules";
 import { useOpening } from "@/lib/opening";
+import { IdNeeded } from "@/requests/id-needed";
 import { BackLink, Button, Card, Field, Heading, Loading, Notice, Page, Problem, TextLink, Tick, Title, Words } from "@/ui/pieces";
 import { Sentence } from "@/ui/sentence";
 
@@ -214,7 +215,11 @@ export default function HostMembershipScreen() {
         ),
       )}
 
+      {/* The form is greyed out for a host who has not passed the identity check, with the way to it above (plans/82, part 2). */}
+      {change && typed && page.idNeeded ? <IdNeeded needed={page.idNeeded} /> : null}
       {change && typed ? (
+        // Greyed out, it takes no touch and is not offered to a screen reader either: the line above says why.
+        <View style={page.idNeeded ? styles.locked : null} pointerEvents={page.idNeeded ? "none" : "auto"} accessibilityElementsHidden={page.idNeeded !== null} importantForAccessibility={page.idNeeded ? "no-hide-descendants" : "auto"}>
         <Card>
           <Tick label={change.on.label} checked={typed.on} onChange={(on) => setTyped({ ...typed, on })} />
           {/* The price as she types it. Nothing here judges it: the next screen says what the server makes of it. */}
@@ -226,9 +231,10 @@ export default function HostMembershipScreen() {
             <Button label="Less time" kind="plain" onPress={() => setTyped({ ...typed, minutes: timeBeside(change.time.choices, typed.minutes, -1) })} />
             <Button label="More time" kind="plain" onPress={() => setTyped({ ...typed, minutes: timeBeside(change.time.choices, typed.minutes, 1) })} />
           </View>
-          <Button label={change.button} disabled={!idle} onPress={() => router.push({ pathname: "/host-membership/change", params: { on: typed.on ? "1" : "0", price: typed.price, minutes: String(typed.minutes) } })} />
+          <Button label={change.button} disabled={!idle || page.idNeeded !== null} onPress={() => router.push({ pathname: "/host-membership/change", params: { on: typed.on ? "1" : "0", price: typed.price, minutes: String(typed.minutes) } })} />
           <Words soft>{change.small}</Words>
         </Card>
+        </View>
       ) : null}
 
       {members ? (
@@ -267,4 +273,5 @@ export default function HostMembershipScreen() {
 
 const styles = StyleSheet.create({
   row: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  locked: { opacity: 0.4 },
 });
