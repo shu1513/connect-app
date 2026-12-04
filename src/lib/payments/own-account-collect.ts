@@ -83,10 +83,24 @@ const hostOfPayment = sql<string>`coalesce(${schema.calls.hostId}, ${schema.memb
  * otherwise be read as a take-back, and kept back from other earnings for good. The collection then waits; these
  * are written down within minutes.
  */
-async function missingInOwnAccount(hostId: string, balance: { available: Array<{ amount: number; currency: string }>; pending: Array<{ amount: number; currency: string }> }, currency: string, alsoThere = 0): Promise<number | null> {
+async function missingInOwnAccount(hostId: string, account: string, currency: string, alsoThere = 0): Promise<{ missing: number | null; available: number }> {
+  // The books are read before and after Stripe is asked: a share that is written down, sent or changed while Stripe
+  // answers would be counted against a balance from another moment. Then nothing is judged, and it is asked again.
+  const before = await ownSharesInBooks(hostId);
+  const balance = await stripe().balance.retrieve({}, { stripeAccount: account, ...HELD });
+  const after = await ownSharesInBooks(hostId);
+  const of = (lines: Array<{ amount: number; currency: string }>) => lines.filter((line) => line.currency === currency).reduce((sum, line) => sum + line.amount, 0);
+  const available = of(balance.available);
+  if (before.unknown > 0 || after.unknown > 0 || before.total !== after.total || before.count !== after.count) return { missing: null, available };
+  // (`alsoThere`: money that should be in the account besides these shares, see goneOfReturned below.)
+  return { missing: Math.max(0, after.total + alsoThere - available - of(balance.pending)), available };
+}
+
+/** The books' side of that: what the host's uncollected shares come to in the host's money, and how many of them cannot be judged yet. */
+async function ownSharesInBooks(hostId: string): Promise<{ total: number; count: number; unknown: number }> {
   const behind = sql`${schema.payments.hostNetAmount} is null or ${schema.payments.refundedCents} > coalesce(${schema.payments.hostSideRefundedCents}, 0) or exists (select 1 from ${schema.refunds} where ${schema.refunds.paymentId} = ${schema.payments.id} and ${schema.refunds.status} = 'in_progress') or (${schema.payments.hostNetAmount} > 0 and exists (select 1 from ${schema.disputes} where ${schema.disputes.paymentId} = ${schema.payments.id} and ${schema.disputes.outcome} = 'lost' and not exists (select 1 from ${schema.hostDebts} where ${schema.hostDebts.disputeId} = ${schema.disputes.id} and ${schema.hostDebts.paymentId} = ${schema.payments.id})))`;
   const [row] = await db
-    .select({ total: sql<number>`coalesce(sum(${schema.payments.hostNetAmount}), 0)::int`, unknown: sql<number>`(count(*) filter (where ${behind}))::int` })
+    .select({ total: sql<number>`coalesce(sum(${schema.payments.hostNetAmount}), 0)::int`, count: sql<number>`count(*)::int`, unknown: sql<number>`(count(*) filter (where ${behind}))::int` })
     .from(schema.payments)
     .leftJoin(schema.calls, eq(schema.calls.id, schema.payments.callId))
     .leftJoin(schema.membershipMonths, eq(schema.membershipMonths.id, schema.payments.monthId))
@@ -94,11 +108,7 @@ async function missingInOwnAccount(hostId: string, balance: { available: Array<{
     .leftJoin(schema.contributionPayments, eq(schema.contributionPayments.id, schema.payments.contributionPaymentId))
     .leftJoin(schema.contributions, eq(schema.contributions.id, schema.contributionPayments.contributionId))
     .where(and(sql`${hostOfPayment} = ${hostId}`, eq(schema.payments.status, "charged"), inArray(schema.payments.transferStatus, ["not_due", "due"]), isNotNull(schema.payments.sellerCountry)));
-  if (!row) return 0;
-  if (row.unknown > 0) return null;
-  const of = (lines: Array<{ amount: number; currency: string }>) => lines.filter((line) => line.currency === currency).reduce((sum, line) => sum + line.amount, 0);
-  // (`alsoThere`: money that should be in the account besides these shares, see goneOfReturned below.)
-  return Math.max(0, row.total + alsoThere - of(balance.available) - of(balance.pending));
+  return row ?? { total: 0, count: 0, unknown: 0 };
 }
 
 /**
@@ -108,8 +118,7 @@ async function missingInOwnAccount(hostId: string, balance: { available: Array<{
  * Null when it cannot be judged at this moment (see missingInOwnAccount).
  */
 export async function goneOfReturned(input: { hostId: string; account: string; currency: string; returned: number }): Promise<number | null> {
-  const balance = await stripe().balance.retrieve({}, { stripeAccount: input.account, ...HELD });
-  const missing = await missingInOwnAccount(input.hostId, balance, input.currency, input.returned);
+  const { missing } = await missingInOwnAccount(input.hostId, input.account, input.currency, input.returned);
   return missing === null ? null : Math.min(input.returned, missing);
 }
 
@@ -122,9 +131,7 @@ export async function goneOfReturned(input: { hostId: string; account: string; c
  * judged ("not_settled").
  */
 export async function lookAtOwnAccount(input: { hostId: string; account: string; currency: string; country: string | null; own: number; charge: number }): Promise<{ no: "not_available" | "below_minimum" | "not_settled" | null; missing: number }> {
-  const balance = await stripe().balance.retrieve({}, { stripeAccount: input.account, ...HELD });
-  const available = balance.available.find((line) => line.currency === input.currency)?.amount ?? 0;
-  const missing = await missingInOwnAccount(input.hostId, balance, input.currency);
+  const { missing, available } = await missingInOwnAccount(input.hostId, input.account, input.currency);
   if (missing === null) return { no: "not_settled", missing: 0 };
   // (With money missing, the account may stand below zero: these shares' money is there when it fills that much.)
   if (available + missing < input.own - input.charge) return { no: "not_available", missing };

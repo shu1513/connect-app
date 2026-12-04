@@ -17,13 +17,15 @@
  * meanwhile (a refund, a lost dispute), that much is not there any more: it is written down as "covered money that
  * had been taken back" (`ownKeptAmount`), exactly as a collection does it, and the rest goes to the bank.
  *
- * A payment that a person cancelled at Stripe is not one that came back: it is left alone, with a line in the log.
+ * A payment that a person cancelled at Stripe is not one that came back: it is left alone, with a line in the log,
+ * and not asked about again.
  */
-import { and, eq, gt, isNull, like, lte, or, type SQL } from "drizzle-orm";
+import { and, eq, gt, isNull, like, lte, ne, or, type SQL } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { errorSummary, queueEmail } from "@/lib/email";
 import { tell } from "@/lib/messages/messages";
 import { SUPPORT_EMAIL } from "@/lib/terms";
+import { unansweredCollectionsOf } from "./collect";
 import { cameBackWords } from "./earnings-words";
 import { goneOfReturned, HELD, withTurn } from "./own-account-collect";
 import { ownMoneyText } from "./own-money";
@@ -39,11 +41,16 @@ export const WATCH_PAID_FOR_MS = 10 * 24 * 3_600_000;
 /** Stripe's clear "no" to a new payment (bank details still wrong, too little in the account): tried again a day later. */
 const clearNo = (error: unknown): boolean => ["StripeInvalidRequestError", "StripeCardError", "StripePermissionError"].includes((error as { type?: string } | null)?.type ?? "");
 
+/** Written in place of Stripe's reason on a payment that a person cancelled at Stripe: it is not asked about again. */
+const CANCELLED_BY_HAND = "cancelled at Stripe by a person";
+
 const dueAt = (now: Date): SQL =>
   and(
     like(collections.stripePayoutId, "po_%"),
-    or(isNull(collections.ownArrivedAt), gt(collections.ownArrivedAt, new Date(now.getTime() - WATCH_PAID_FOR_MS))),
+    // (One day more than the ten: looks are a day apart, so the last one falls on the tenth day or after it.)
+    or(isNull(collections.ownArrivedAt), gt(collections.ownArrivedAt, new Date(now.getTime() - WATCH_PAID_FOR_MS - LOOK_EVERY_MS))),
     or(isNull(collections.ownLookedAt), lte(collections.ownLookedAt, new Date(now.getTime() - LOOK_EVERY_MS))),
+    or(isNull(collections.ownCameBackWhy), ne(collections.ownCameBackWhy, CANCELLED_BY_HAND)),
   )!;
 
 /** The helper's look at every payment to a host's bank that is still watched and was not looked at today. */
@@ -69,8 +76,13 @@ async function lookAtOne(collectionId: string, now: Date, inTime: () => Promise<
   const account = settings.account;
   const payout = await stripe().payouts.retrieve(collection.stripePayoutId, {}, { stripeAccount: account, ...HELD });
   await inTime();
+  if (payout.status === "canceled") {
+    // Said once, and not asked about again: whoever cancelled it has to see to the money.
+    console.error(`[payments] collection ${collectionId}: its payment ${payout.id} to the host's bank was cancelled at Stripe by a person. The app leaves it alone; the money is in the host's Stripe account.`);
+    await db.update(collections).set({ ownLookedAt: now, ownArrivedAt: null, ownCameBackAt: null, ownCameBackWhy: CANCELLED_BY_HAND }).where(mine);
+    return;
+  }
   if (payout.status !== "failed") {
-    if (payout.status === "canceled") console.error(`[payments] collection ${collectionId}: its payment ${payout.id} to the host's bank was cancelled at Stripe by a person. The app leaves it alone.`);
     // The ten days count from the first look that found it paid.
     await db
       .update(collections)
@@ -114,6 +126,9 @@ async function lookAtOne(collectionId: string, now: Date, inTime: () => Promise<
   if (!again) {
     // How much of the returned money is no longer in the account. Not to be judged at this moment (a refund is
     // being written down, say): the next run of the helper looks again.
+    // Nor while another collection of this host is still being paid: its payment may have left the account already
+    // while its shares still count as uncollected, and the returned money would look gone.
+    if ((await unansweredCollectionsOf(db, collection.hostId)).length > 0) return;
     const gone = await goneOfReturned({ hostId: collection.hostId, account, currency: collection.ownCurrency, returned: collection.ownAmount });
     if (gone === null) return;
     const amount = collection.ownAmount - gone;

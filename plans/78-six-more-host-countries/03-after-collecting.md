@@ -329,19 +329,51 @@ Astra read the code and made six points. All six are taken, the fifth in part:
 
 Astra found no change for today's hosts.
 
+### CodeRabbit's review (pull request 247)
+
+CodeRabbit made seven points. Four are taken, and one of them is a correction of this record:
+
+1. **Two readings that are not of the same moment.** To see how much of the returned money is
+   still there, the app asks Stripe what is in Tom's account and reads its own books. If a new
+   payment for Tom was written down between the two, the app would have thought the returned
+   money was gone and written it off. Now the books are read before and after Stripe is asked;
+   if they changed in between, nothing is judged and the app asks again on its next round. The
+   same is now done when Tom presses "Collect earnings".
+2. **Another collection of Tom's that is being paid at that very moment.** Its money may have
+   left the account while its shares still count as not collected, which would again make the
+   returned money look gone. Now the second try waits until that collection is finished.
+3. **One more look on the tenth day.** Looks are a day apart, so the last one fell on about
+   the ninth day. Now there is one on the tenth day or just after it.
+4. **A payment cancelled by a person** was asked about again every day, for ever. Now it is
+   written down once and not asked about again.
+5. **The sentence "until Tom earns more"** in "Left out" was wrong: new earnings are paid out by
+   their own collections. Corrected below.
+
+Not taken:
+
+- After an error that is not a clear "no" from Stripe (an outage, say), the app tries again on
+  its next round and not a day later. That is wanted: the try carries the same label, so
+  Stripe never makes it twice, and trying again soon is how a lost answer is found.
+- The daily looks run in the same round as the app's other money work and could slow it.
+  That is one short question to Stripe for each payment of these hosts, once a day.
+
 ### Left out
 
 - A payment that a person at Connect cancels in Stripe's dashboard is left to that person.
   Nobody should do that for these hosts.
 - A host who never puts the bank details right: the app tries once a day for ever. The money
   stays in the host's own Stripe account.
-- If so much was taken back that the rest is below Stripe's smallest payment, Stripe refuses
-  the try every day until Tom earns more.
+- If so much was taken back that the rest is below Stripe's smallest payment (one pound in
+  Gibraltar, one Singapore dollar in Singapore; the other four countries have no floor to speak
+  of), Stripe refuses the try every day. New earnings do not change that: they are paid out by
+  their own collections. That rest, less than a pound or a Singapore dollar, stays in Tom's
+  Stripe account.
 
 ### What was run
 
 - The real check in Stripe's test mode, on a private database (`scripts/host-way-call-check.ts`):
-  341 checks passed for Australia, Japan, New Zealand, Hong Kong and Gibraltar. The new part
+  341 checks passed for Australia, Japan, New Zealand, Hong Kong and Gibraltar, run again
+  after Astra's points and again after CodeRabbit's. The new part
   runs for Australia, with Stripe's own test bank number for "this account does not exist":
   the payment comes back and Tom is told; an hour later nothing is tried; a day later the same
   amount is paid again and comes back again, and Tom is told again; A$5.00 is taken out of the
