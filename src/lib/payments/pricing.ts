@@ -169,13 +169,18 @@ export function splitAfterRefunds(input: {
  * share: it is never spread over several. Null when 25 cents or less is ready
  * in total, because then there is nothing worth collecting.
  *
- * `noCharge`, for a closed account (the Host Agreement, section 7.7: "we send what is due to your
- * payout account without the collection charge"): every share is sent whole, the charge on each
- * is zero, and any total above nothing counts.
+ * `noCharge`, for money that has waited 75 days in a host's own Stripe account (plans/78, piece
+ * 2e): every share is sent whole, the charge on each is zero, and any total above nothing counts.
+ *
+ * `wholeIfSmall`, for a closed account (the Host Agreement, section 7.7): above 25 cents the usual
+ * charge is taken (the founder's decision of 4 December 2026). 25 cents or less is sent whole, with
+ * a charge of zero: nobody can sign in to a closed account and no new call adds to it, so such an
+ * amount is not made to wait, and the wipe of a deleted account waits for every cent
+ * (src/lib/profiles/wiping.ts). (A share of hers that is not ready yet is a later send of its own.)
  */
 export function collectionAmounts(
   shares: Array<{ id: string; shareCents: number }>,
-  options: { noCharge?: boolean } = {},
+  options: { noCharge?: boolean; wholeIfSmall?: boolean } = {},
 ): Array<{ id: string; amountCents: number; payoutFeeCents: number }> | null {
   let total = 0;
   let largest: { id: string; shareCents: number } | undefined;
@@ -186,7 +191,7 @@ export function collectionAmounts(
     // what a page says before a press is what the collection then does.)
     if (!largest || share.shareCents > largest.shareCents || (share.shareCents === largest.shareCents && share.id < largest.id)) largest = share;
   }
-  if (options.noCharge) return total > 0 ? shares.map((share) => ({ id: share.id, amountCents: share.shareCents, payoutFeeCents: 0 })) : null;
+  if (options.noCharge || (options.wholeIfSmall && total <= PAYOUT_FEE_CENTS)) return total > 0 ? shares.map((share) => ({ id: share.id, amountCents: share.shareCents, payoutFeeCents: 0 })) : null;
   if (!largest || total <= PAYOUT_FEE_CENTS) return null;
   const carrier = largest;
   return shares.map((share) => {

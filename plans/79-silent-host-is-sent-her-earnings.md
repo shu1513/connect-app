@@ -182,10 +182,23 @@ Each point says whose it is.
    and it happens only when more than 25 cents is ready. Tom with $40 gets $39.75. Tom with 20
    cents ready gets nothing sent: his 20 cents stay his, wait at Connect, and stand on the
    founder's list. The Host Agreement says so in its short version and in sections 6.4 and 7.7
-   (draft of 5 December 2026). The send for a closed or deleted account stays without the
-   charge, as before. (The builder had first built this send without the charge, because laws
+   (draft of 5 December 2026). (The builder had first built this send without the charge, because laws
    on unclaimed property can limit charges on money that has gone quiet. That question is now
    one for the lawyer, `docs/for-the-lawyer.md`, section 32a, point 7.)
+   **A closed or deleted account pays the charge too. (founder, 4 December 2026, later the same
+   day)** Asked whether the send for a deleted account and for an account the founder closed
+   should also take the 25 cents, the founder said: "Yes, charge them too". Maya deletes her
+   account with $29.36 ready: $29.11 is sent. A share of hers that becomes ready two days later
+   is a send of its own and pays its own 25 cents. The same for your "final collection" on an
+   account you closed. *One exception (builder):* when 25 cents or less is all that is ready in
+   a closed or deleted account, it is sent whole. Nobody can sign in to such an account and no
+   new call adds to it, so the money could wait for ever, and the wipe of a deleted account's
+   details waits for every cent. This costs Connect Stripe's 25 cents in that rare
+   case. The Host Agreement's draft of 6 December 2026 says all of this (short version, 6.4,
+   7.7), and so do the page before deleting and the email after it. Still without the charge:
+   plan 78's send for hosts in the six countries, after 75 days in their own Stripe account.
+   *And no try for 25 cents or less (builder):* for a silent host with 25 cents or less ready
+   no try is written down, so she does not lose 30 days when more becomes ready the next day.
 9. **It is the same collection her own button makes. (builder)** The daily helper writes down a
    try and runs `collectEarnings` for her. So everything that keeps a share back today keeps it
    back here too, and nothing new decides about money. The helper asks one more thing at the
@@ -232,10 +245,12 @@ Each point says whose it is.
   Connect keep the waiting money against the debt? That is for the lawyer.
 - **An open bank dispute, an unanswered refund request, a hold.** That one share stays back, as
   today. Every other share is sent. When the share is free again, the next monthly try sends it.
-- **An account you closed.** Not touched by this rule: your "final collection" button is for it.
+- **An account you closed.** Not touched by this rule: your "final collection" button is for it,
+  and it takes the usual 25 cents too (decision 8).
   If money is still there, it shows on the yearly list.
-- **A host who deleted her account.** Unchanged: the app sends what she left at once (plan 45,
-  part 19b). What could not be sent shows on the yearly list.
+- **A host who deleted her account.** The app sends what she left at once (plan 45, part 19b),
+  now less the usual 25 cents for each send (decision 8). What could not be sent shows on the
+  yearly list.
 - **A host abroad.** The same rule and the same number. Stripe converts the money.
 - **Hosts in the six new countries (plan 78).** Their money would wait in their own Stripe
   account, not at Connect. Not part of this plan.

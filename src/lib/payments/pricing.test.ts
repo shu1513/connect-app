@@ -195,7 +195,7 @@ describe("the collection charge", () => {
     expect(collectionAmounts([{ id: "a", shareCents: 10 }, { id: "b", shareCents: 15 }])).toBeNull();
     expect(collectionAmounts([{ id: "a", shareCents: 26 }])).toEqual([{ id: "a", amountCents: 1, payoutFeeCents: 25 }]);
   });
-  it("for a closed account no charge is taken: every share is sent whole, 25 cents or less too", () => {
+  it("without the charge (money that waited 75 days in a host's own Stripe account): every share is sent whole, 25 cents or less too", () => {
     expect(collectionAmounts([{ id: "a", shareCents: 2936 }], { noCharge: true })).toEqual([{ id: "a", amountCents: 2936, payoutFeeCents: 0 }]);
     expect(collectionAmounts([{ id: "a", shareCents: 1872 }, { id: "b", shareCents: 7578 }], { noCharge: true })).toEqual([
       { id: "a", amountCents: 1872, payoutFeeCents: 0 },
@@ -207,6 +207,17 @@ describe("the collection charge", () => {
     expect(collectionAmounts([{ id: "a", shareCents: 0 }], { noCharge: true })).toBeNull();
     // And without being asked for, the charge is taken as always.
     expect(collectionAmounts([{ id: "a", shareCents: 20 }], {})).toBeNull();
+  });
+  it("for a closed account the usual charge is taken, and 25 cents or less is sent whole", () => {
+    expect(collectionAmounts([{ id: "a", shareCents: 2936 }], { wholeIfSmall: true })).toEqual([{ id: "a", amountCents: 2911, payoutFeeCents: 25 }]);
+    expect(collectionAmounts([{ id: "a", shareCents: 26 }], { wholeIfSmall: true })).toEqual([{ id: "a", amountCents: 1, payoutFeeCents: 25 }]);
+    expect(collectionAmounts([{ id: "a", shareCents: 25 }], { wholeIfSmall: true })).toEqual([{ id: "a", amountCents: 25, payoutFeeCents: 0 }]);
+    expect(collectionAmounts([{ id: "a", shareCents: 10 }, { id: "b", shareCents: 10 }], { wholeIfSmall: true })).toEqual([
+      { id: "a", amountCents: 10, payoutFeeCents: 0 },
+      { id: "b", amountCents: 10, payoutFeeCents: 0 },
+    ]);
+    expect(collectionAmounts([], { wholeIfSmall: true })).toBeNull();
+    expect(collectionAmounts([{ id: "a", shareCents: 0 }], { wholeIfSmall: true })).toBeNull();
   });
 });
 
