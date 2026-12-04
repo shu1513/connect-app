@@ -8,7 +8,7 @@ This box is a summary to help you. It is not the agreement; the numbered section
 
 - **You work for yourself.** You are not our employee. You choose your price, your hours and
   whom you talk to.
-- **You take every call yourself,** and you did the identity check yourself.
+- **You take every call yourself,** and you do the identity check yourself, before your first call.
 - **The call is your service to your customer.** We run the website and take the customer's
   payment for you.
 - **You are paid your price less our fee.** Today the fee is 4.9% plus 30 cents for each paid
@@ -41,21 +41,19 @@ ask you to accept a new version.
 
 ## 2. Becoming and staying a host
 
-2.1 **Applying.** To host you must: be 18 or over; pass the identity check; show that you
-control at least one social account of a kind the Service accepts (today Instagram, TikTok,
-YouTube or X); live in one of the countries where we can pay hosts; and give true information
-on your page. Once those steps are passed, the Service shows your page by itself. **Nobody at
-Connect looks at a page before it is shown, and showing it is not our approval of you or of
-anything on it.** We may refuse or take down a page, or take an account off it, at any time
+2.1 **Applying.** To host you must: be 18 or over; show that you control at least one social
+account of a kind the Service accepts (today Instagram, TikTok, YouTube or X); live in one of
+the countries where we can pay hosts; give true information on your page; and pass the
+identity check. Once you have shown that you control an Instagram, TikTok or YouTube account,
+the Service shows your page by itself. People can ask you for a call once your calendar is set
+up and, for paid calls, your payouts. **You must pass the identity check before you can accept
+a request for a call, switch on "available now", offer a membership, start a project, or keep
+or propose a time for someone.** **Nobody at Connect looks at a page before it is shown, and
+showing it is not our approval of you or of anything on it.** We may refuse or take down a page, or take an account off it, at any time
 under section 17, and we may ask you for more.
 
-2.2 **Your country.** You tell us the country you live in when you apply, and it must stay
-right: if you move to another country, you must change it. Your payout account must be in the
-country on your profile, and Stripe never changes the country of a payout account. So a change
-of country means a new payout account with Stripe. Until your first request or booking you can
-change your country yourself, at once, on the Service. After that a change needs a new payout
-account first; the Service or our support tells you how. If you move to a country where we
-cannot pay hosts, we can no longer pay you and you cannot take paid calls.
+2.2 **Your country.** You tell us the country you live in when you apply. It cannot be changed
+later by you. Your payout account must be in that country.
 
 2.3 **Your payout account.** To be paid you open a payout account with Stripe and accept
 Stripe's own agreement for connected accounts. Stripe, not Connect, checks the details it asks
@@ -70,7 +68,7 @@ account on your page, take it off your page at once.
 2.5 **One person.** A host page belongs to one real person: you. You take every call yourself
 and write your own messages. You may not let anyone else, or any program, take a call or write
 in your place, you may not use a program that changes your face or voice into another
-person's, and you may not host for someone else's name or account. **You did the identity
+person's, and you may not host for someone else's name or account. **You do the identity
 check yourself, with your own ID and your own face.** A page whose identity check was done by
 a manager or anyone else is not a page you may host on, and what was earned through it is not
 earned under this agreement. If a manager or an agency helps you, you remain the host, you remain

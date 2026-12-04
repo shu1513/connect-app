@@ -932,6 +932,9 @@ async function main() {
       } finally {
         switchOff();
       }
+      // (Her page went live with the sign-in: a proven account is all a page needs, plans/82. A live page must keep one
+      // such account, so it is set back to waiting here: this check is about typing a new name over a proven one.)
+      await db.update(schema.hostProfiles).set({ status: "pending" }).where(eq(schema.hostProfiles.userId, sam.id));
       await profiles.addSocialName(sam.id, "tiktok", `sam.new.${tag}`);
       const samTyped = await entryOf(sam.id);
       check("with the sign-in off again, typing a name works as before and clears TikTok's number with the old proof", samTyped.nameKey === `sam.new.${tag}` && samTyped.confirmedAt === null && samTyped.providerAccountId === null);
@@ -1264,7 +1267,8 @@ async function main() {
       const details = (name: string) => ({ displayName: name, about: "", pricePer15Cents: 500, languages: ["en"] });
       const reason = { ruleKey: "scam", note: "Made up for this check." };
 
-      // The two steps, in either order.
+      // An account that counts is what makes a page live; the identity check is not needed for it, and comes before
+      // the first call (plans/82-id-check-before-the-first-call.md). In either order.
       const idFirst = await newHost("gl1");
       await adultResult(idFirst);
       check("the identity check alone does not make a page live", (await statusOf(idFirst.id)) === "pending" && (await page(idFirst.handle)).status === 404);
@@ -1278,9 +1282,9 @@ async function main() {
 
       const accountFirst = await newHost("gl2");
       const early = await connectReads(accountFirst.id, `gl2-${RUN}`);
-      check("a confirmed account alone does not make a page live", early === "confirmed" && (await statusOf(accountFirst.id)) === "pending" && (await page(accountFirst.handle)).status === 404);
+      check("a confirmed account alone makes a page live: the identity check is not needed for that", early === "confirmed" && (await statusOf(accountFirst.id)) === "approved" && (await page(accountFirst.handle)).status === 200 && (await liveMails(accountFirst.email)) === 1 && !(await I.identityState(accountFirst.id)).passed);
       await adultResult(accountFirst);
-      check("the other order: the adult identity result is the second step, and the page is live in that same step", (await statusOf(accountFirst.id)) === "approved" && (await page(accountFirst.handle)).status === 200 && (await liveMails(accountFirst.email)) === 1);
+      check("the adult identity result afterwards changes nothing about the page, and sends no second email", (await statusOf(accountFirst.id)) === "approved" && (await page(accountFirst.handle)).status === 200 && (await liveMails(accountFirst.email)) === 1);
 
       // Each of the other ways an account is proven.
       const byBio = await newHost("gl3");
@@ -1304,12 +1308,12 @@ async function main() {
       await profiles.createHostProfile(both.id, { handle: `gl6_${RUN}`, country: "US", ...details("Check gl6"), ...consent });
       check("someone who has both when the profile is made is live at once", (await statusOf(both.id)) === "approved" && (await page(`gl6_${RUN}`)).status === 200);
 
-      // A paused account: her identity result arrives while she is paused, and lifting the pause is then the last step.
+      // A paused account: her account is proven while she is paused, and lifting the pause is then the last step.
       const paused = await newHost("gl7");
-      await connectReads(paused.id, `gl7-${RUN}`);
       await db.update(schema.user).set({ pausedAt: new Date(), pausedReason: "Made up for this check." }).where(eq(schema.user.id, paused.id));
+      await connectReads(paused.id, `gl7-${RUN}`);
       await adultResult(paused);
-      check("not for a paused account: both steps are done, and the page stays hidden", (await statusOf(paused.id)) === "pending" && (await page(paused.handle)).status === 404 && (await liveMails(paused.email)) === 0);
+      check("not for a paused account: her account is proven, and the page stays hidden", (await statusOf(paused.id)) === "pending" && (await page(paused.handle)).status === 404 && (await liveMails(paused.email)) === 0);
       const lifted = await R.liftPause({ adminId: host.id, userId: paused.id });
       check("lifting the pause is then the last step, and makes it live", lifted && (await statusOf(paused.id)) === "approved" && (await page(paused.handle)).status === 200 && (await liveMails(paused.email)) === 1);
 

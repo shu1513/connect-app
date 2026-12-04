@@ -11,7 +11,7 @@ import Stripe from "stripe";
 import { db, schema } from "@/db";
 import { stripe } from "@/lib/payments/stripe";
 import { recordAdminAction } from "./audit";
-import { adultAt, IDENTITY_TRIES } from "./identity-rules";
+import { adultAt, hostIdStand, IDENTITY_TRIES, type HostIdStand } from "./identity-rules";
 
 /**
  * The status of a passed check that staff set aside because someone else did it (plans/62-stand-in-hosts.md,
@@ -38,9 +38,19 @@ export function identityResults(): Stripe {
 
 export class IdentityError extends Error {}
 
-export { IDENTITY_TRIES };
+export { hostIdStand, IDENTITY_TRIES };
+export type { HostIdStand };
 
-export type IdentityState = { passed: boolean; adult: boolean | null; verifiedName: string | null; triesLeft: number; pending: boolean; checkId: string | null };
+export type IdentityState = {
+  passed: boolean;
+  adult: boolean | null;
+  verifiedName: string | null;
+  triesLeft: number;
+  pending: boolean;
+  checkId: string | null;
+  /** A check gave an age under 18, and the person has not passed one. Such a person's host page is never shown (plans/82). */
+  underage: boolean;
+};
 
 type Reader = Pick<typeof db, "select">;
 
@@ -51,6 +61,7 @@ export async function identityState(userId: string, reader: Reader = db): Promis
   const used = checks.filter((c) => c.status !== "canceled" && c.status !== SET_ASIDE).length;
   return {
     passed: Boolean(passed),
+    underage: !passed && checks.some((c) => c.status === "verified" && c.adult === false),
     checkId: passed?.id ?? null,
     adult: passed?.adult ?? null,
     verifiedName: passed?.verifiedName ?? null,
@@ -152,9 +163,9 @@ export async function refreshIdentity(userId: string): Promise<IdentityState> {
 export type IdentityResult = { status: string; adult: boolean | null; verifiedName: string | null; checkedAt: Date };
 
 /**
- * Writes the result "a real person, 18 or older". If this was the last thing a waiting host page needed, the page
- * goes live in the same database step (plans/62-stand-in-hosts.md, decision 24): the result and the page are there
- * together or not at all, so a page can never be left waiting for a step that has already happened.
+ * Writes the result "a real person, 18 or older". A waiting host page is asked about in the same database step
+ * (plans/62-stand-in-hosts.md, decision 24). Since plans/82 a page no longer waits for this result, so that
+ * only matters for a page that was still waiting from before: it goes live here if nothing else is missing.
  * (The profiles are loaded here and not at the top: they read this file.)
  */
 export async function saveAdultResult(userId: string, checkId: string, result: IdentityResult): Promise<void> {

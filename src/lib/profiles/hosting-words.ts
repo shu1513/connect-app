@@ -10,7 +10,7 @@
 
 export const HOSTING_WORDS = {
   startTitle: "Getting started",
-  startIntro: "People can ask you for a call once every step here is done.",
+  startIntro: "People can ask you for a call once these steps are done. Confirming who you are can wait until your first request.",
 
   // "Business or private" (plans/46, decision 10).
   sellerQuestion: "Do you offer calls as a business, or as a private person?",
@@ -19,7 +19,7 @@ export const HOSTING_WORDS = {
   sellerHint: "Your page shows this. In some countries a customer has more rights when buying from a business.",
 
   // The forms.
-  applyIntro: "Fill this in to become a host. Your page goes live by itself once you have confirmed who you are and proven one Instagram, TikTok or YouTube account. Nobody at Connect has to approve it.",
+  applyIntro: "Fill this in to become a host. Your page goes live by itself once you have proven one Instagram, TikTok or YouTube account. Nobody at Connect has to approve it. Before you accept your first call, you confirm who you are with a photo of your ID and a selfie.",
   handleHint: "3 to 30 letters, numbers and underscores. Choose carefully: only support can change it later.",
   countryHint:
     "For now, hosts can only be paid in these countries. Choose carefully: your payout account is opened for this country, and you can change it yourself only until your first request or booking. Outside the United States: your price and your earnings are in US dollars, and Stripe pays you in your own money at its exchange rate of that moment.",
@@ -31,7 +31,7 @@ export const HOSTING_WORDS = {
   stopHiding: "Stop hiding my profile",
 
   // Where a profile stands.
-  pending: "Your page is not public yet. It goes live by itself once you have confirmed who you are and proven one Instagram, TikTok or YouTube account.",
+  pending: "Your page is not public yet. It goes live by itself once you have proven one Instagram, TikTok or YouTube account.",
   // A declined page stays declined until staff change it: an edit no longer sends it back for another look (plans/62-stand-in-hosts.md, decision 26).
   declined: "Your profile was not approved and is not public. Contact support if you think this is a mistake.",
   suspended: "Your profile has been suspended and is not public. Contact support if you think this is a mistake.",
@@ -39,7 +39,7 @@ export const HOSTING_WORDS = {
   approvedPublic: "Your page is public:",
 
   // What each step answers with.
-  applied: "Your host profile is saved. Your page goes live by itself once you have confirmed who you are and proven one Instagram, TikTok or YouTube account.",
+  applied: "Your host profile is saved. Your page goes live by itself once you have proven one Instagram, TikTok or YouTube account.",
   saved: "Your host profile was saved.",
   boxSaved: "Thank you. That is saved.",
   nowHidden: "Your profile is now hidden. Calls already booked still happen.",
@@ -146,8 +146,10 @@ export type StartFacts = {
    * (`countsForLive` in profiles.ts). An X account, or one a person at Connect confirmed, is an extra and does not count.
    */
   proven: boolean;
-  /** Her account is paused: the one thing besides the two steps that keeps a page from going live. */
+  /** Her account is paused: the one thing besides the proven account that keeps a page from going live. */
   paused?: boolean;
+  /** Her ID check gave an age under 18 and she has not passed one: her page is not shown. */
+  underage?: boolean;
   /** Her price is above zero, so she needs a payout account. */
   paid: boolean;
   payoutsReady: boolean;
@@ -158,25 +160,25 @@ export type StartFacts = {
 export type StartStep = { key: "profile" | "identity" | "account" | "approval" | "payouts" | "calendar"; done: boolean; text: string; note?: string; go?: string };
 
 /**
- * "Getting started": what a new host has to do before anyone can ask for a call, in order.
+ * "Getting started": what a new host has to do before her first call, in order.
  *
- * No person approves a page (plans/62-stand-in-hosts.md, decisions 24 and 27): the fourth line says which of the
- * two steps is still missing. Its key stays "approval", which the phone app already knows.
+ * No person approves a page (plans/62-stand-in-hosts.md, decisions 24 and 27): it goes live once one account is
+ * proven, and the third line says so. Its key stays "approval", which the phone app already knows. The identity
+ * check comes after that (plans/82-id-check-before-the-first-call.md): her page may be live and people may ask
+ * her before it, and she needs it to accept a call.
  */
 export function gettingStarted(facts: StartFacts): StartStep[] {
   const has = facts.status !== null;
   const approvalNote = !has
-    ? "This happens by itself after steps 1, 2 and 3."
+    ? "This happens by itself after steps 1 and 2."
     : facts.status === "pending"
-      ? facts.identityPassed && facts.proven
+      ? facts.underage
+        ? "Your page is not shown, because your ID check gave an age under 18. Contact support if that is wrong."
+        : facts.proven
         ? facts.paused
-          ? "Steps 2 and 3 are done. Your page goes live when your account is no longer paused."
-          : "Steps 2 and 3 are done. If your page is not live in a few minutes, contact support."
-        : !facts.identityPassed && !facts.proven
-          ? "It goes live by itself once you have confirmed who you are (step 2) and proven one Instagram, TikTok or YouTube account (step 3)."
-          : !facts.identityPassed
-            ? "It goes live by itself once you have confirmed who you are (step 2)."
-            : "It goes live by itself once you have proven one Instagram, TikTok or YouTube account (step 3)."
+          ? "Step 2 is done. Your page goes live when your account is no longer paused."
+          : "Step 2 is done. If your page is not live in a few minutes, contact support."
+        : "It goes live by itself once you have proven one Instagram, TikTok or YouTube account (step 2)."
       : facts.status === "declined"
         ? "Your page was not approved. Contact support if you think this is a mistake."
         : facts.status === "suspended"
@@ -184,9 +186,9 @@ export function gettingStarted(facts: StartFacts): StartStep[] {
           : undefined;
   return [
     { key: "profile", done: has, text: "Fill in your profile.", go: "Your host profile" },
-    { key: "identity", done: facts.identityPassed, text: "Confirm who you are, with a photo of your ID and a selfie.", go: "Start the check" },
     { key: "account", done: facts.proven, text: "Prove one Instagram, TikTok or YouTube account.", ...(has ? { go: "Your social media accounts" } : { note: "You can do this once your profile is sent (step 1)." }) },
     { key: "approval", done: facts.status === "approved", text: "Your page goes live.", note: approvalNote },
+    { key: "identity", done: facts.identityPassed, text: "Confirm who you are, with a photo of your ID and a selfie. You need this to accept a call.", go: "Start the check", note: "You can do it now, so you can accept your first request right away." },
     ...(facts.paid ? [{ key: "payouts" as const, done: facts.payoutsReady, text: "Set up payouts, so you can be paid for calls.", go: "Getting paid" }] : []),
     { key: "calendar", done: facts.hasHours, text: "Set up your calendar: your time zone, the call lengths you offer, and your hours.", go: "Hours and time off" },
   ];

@@ -166,7 +166,7 @@ export default async function HostPage(props: PageProps<"/host">) {
   const photoFromTikTok = tiktokOn && socials.some((social) => social.network === "tiktok" && social.confirmedAt);
   // The list's own words are the app's too (src/lib/profiles/hosting-words.ts); where a line leads is this page's.
   const stepHref = { profile: "#profile", identity: "/identity?next=%2Fhost", account: "#social", approval: undefined, payouts: "#paid", calendar: "/host/calendar" } as const;
-  const steps = gettingStarted({ status: profile?.status ?? null, identityPassed: identity.passed, proven, paused: Boolean(user.paused), paid, payoutsReady: settings.payoutsReady, hasHours: hours.length > 0 }).map((step) => ({
+  const steps = gettingStarted({ status: profile?.status ?? null, identityPassed: identity.passed, proven, paused: Boolean(user.paused), underage: identity.underage, paid, payoutsReady: settings.payoutsReady, hasHours: hours.length > 0 }).map((step) => ({
     ...step,
     href: step.go ? stepHref[step.key] : undefined,
   }));
@@ -261,8 +261,8 @@ export default async function HostPage(props: PageProps<"/host">) {
           <p className="mt-2 text-sm text-green-700">Done. Your identity is confirmed.</p>
         ) : (
           <p className="mt-2 text-sm">
-            Before your page can go live, confirm that you are a real adult with a photo of your ID and a selfie, on Stripe&apos;s own
-            pages.{" "}
+            Before you can accept a call, confirm that you are a real adult with a photo of your ID and a selfie, on Stripe&apos;s own
+            pages. Your page can go live before that.{" "}
             <Link href="/identity?next=%2Fhost" className="underline underline-offset-2">
               Start here
             </Link>

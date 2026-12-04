@@ -10,6 +10,7 @@ import { db, schema } from "@/db";
 import type { Project } from "@/db/schema";
 import { ContributionError, readSuggested } from "@/lib/contributions/rules";
 import { publicProfile, type PublicProfile } from "@/lib/profiles/profiles";
+import { identityState } from "@/lib/safety/identity";
 import { projectsOnFor } from "@/lib/safety/switches";
 import { ProjectError, projectProblem, tidyName, tidyText } from "./rules";
 
@@ -61,6 +62,8 @@ export async function startProblem(hostId: string, reader: Reader = db): Promise
   if (row.status !== "approved") return "Your host page must be approved before you can start a project.";
   if (!row.payoutsReady) return "Your payout account must be ready before you can start a project.";
   if (!(await projectsOnFor(hostId, reader))) return PROJECTS_OFF;
+  // A project takes money with no call: only for a host who has passed the identity check (plans/82-id-check-before-the-first-call.md).
+  if (!(await identityState(hostId, reader)).passed) return "Confirm who you are before you start a project.";
   return null;
 }
 

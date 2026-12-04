@@ -82,6 +82,8 @@ async function main() {
   async function newHost(): Promise<Person> {
     const p = await person("host");
     await db.insert(schema.hostProfiles).values({ userId: p.id, handle: `ctb${RUN}${made}`, handleKey: `ctb${RUN}${made}`, displayName: `Host ${made}`, pricePer15Cents: 1000, status: "approved", usConfirmedAt: new Date() });
+    // A host needs a passed ID check to accept a call, offer a membership or start a project (plans/82): pretended here.
+    await db.insert(schema.identityChecks).values({ userId: p.id, stripeSessionId: `vs_ctb_${p.id}`, status: "verified", adult: true, verifiedName: "Check Host", checkedAt: new Date() });
     // (Marked as able to be paid: a payout account cannot be made ready from a script. Only the collecting journey sends money, and it borrows the real test account.)
     await db.insert(schema.hostSettings).values({ userId: p.id, payoutsReady: true }).onConflictDoNothing();
     await startProject({ hostId: p.id, name: "A film about the sea", description: "", now: new Date() });
@@ -228,6 +230,7 @@ async function main() {
     await db.delete(schema.stripeCustomers).where(inArray(schema.stripeCustomers.userId, ids));
     await db.delete(schema.hostSettings).where(inArray(schema.hostSettings.userId, ids));
     await db.delete(schema.hostProfiles).where(inArray(schema.hostProfiles.userId, ids));
+    await db.delete(schema.identityChecks).where(inArray(schema.identityChecks.userId, ids));
     await db.delete(schema.user).where(mine);
   }
 

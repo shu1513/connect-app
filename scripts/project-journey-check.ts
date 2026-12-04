@@ -190,6 +190,8 @@ async function main() {
     const handle = `pj${RUN}${name.toLowerCase()}`;
     const displayName = `${name} Journey ${RUN}`;
     await db.insert(schema.hostProfiles).values({ userId: person.id, handle, handleKey: handle, displayName, pricePer15Cents: 1000, status: "approved", usConfirmedAt: new Date() });
+    // A host needs a passed ID check to accept a call or use "Available now", a membership, a kept time or a project (plans/82): pretended here.
+    await db.insert(schema.identityChecks).values({ userId: person.id, stripeSessionId: `vs_host_${person.id}`, status: "verified", adult: true, verifiedName: "Check Host", checkedAt: new Date() });
     await db.insert(schema.hostSettings).values({ userId: person.id, payoutsReady: true }).onConflictDoNothing();
     await db.insert(schema.hostCalendars).values({ userId: person.id, timeZone: "America/New_York", lengths: "30", noticeHours: 24, horizonWeeks: 2, breakMinutes: 5 });
     return { ...person, handle, displayName };
@@ -386,6 +388,7 @@ async function main() {
       () => db.delete(schema.emailOutbox).where(like(schema.emailOutbox.to, "pjourney-%")),
       () => db.delete(schema.session).where(inArray(schema.session.userId, ids)),
       () => db.delete(schema.account).where(inArray(schema.account.userId, ids)),
+      () => db.delete(schema.identityChecks).where(inArray(schema.identityChecks.userId, ids)),
       () => db.delete(schema.user).where(inArray(schema.user.id, ids)),
     ];
     // A step that fails is a failed check: what it should have removed may still be there.

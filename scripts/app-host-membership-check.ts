@@ -324,6 +324,8 @@ async function main() {
     /** A host with a page, who can be paid (marked so: a payout account cannot be made ready from a script), a calendar, and a membership of 2 hours at $7.50 per 15 minutes. */
     async function hostOf(person: Person, page: { handle: string; name: string }, hours: Array<{ hostId: string; weekday: number; startMinute: number; endMinute: number }>) {
       await db.insert(schema.hostProfiles).values({ userId: person.id, handle: page.handle, handleKey: page.handle, displayName: page.name, pricePer15Cents: PRICE, status: "approved", usConfirmedAt: now });
+      // A host needs a passed ID check to accept a call or use "Available now", a membership, a kept time or a project (plans/82): pretended here.
+      await db.insert(schema.identityChecks).values({ userId: person.id, stripeSessionId: `vs_host_${person.id}`, status: "verified", adult: true, verifiedName: "Check Host", checkedAt: new Date() });
       await db.insert(schema.hostSettings).values({ userId: person.id, payoutsReady: true }).onConflictDoUpdate({ target: schema.hostSettings.userId, set: { payoutsReady: true } });
       await db.insert(schema.hostCalendars).values({ userId: person.id, timeZone: "America/New_York", lengths: "30", noticeHours: 24, horizonWeeks: 2, breakMinutes: 5 });
       await db.insert(schema.weeklyHours).values(hours);
@@ -958,6 +960,7 @@ async function main() {
     await quietly(db.delete(schema.hostSettings).where(inArray(schema.hostSettings.userId, ids)));
     await quietly(db.delete(schema.hostProfiles).where(inArray(schema.hostProfiles.userId, ids)));
     await quietly(db.delete(schema.emailOutbox).where(like(schema.emailOutbox.to, `apphost-${RUN}-%`)));
+    await quietly(db.delete(schema.identityChecks).where(inArray(schema.identityChecks.userId, ids)));
     await quietly(db.delete(schema.user).where(inArray(schema.user.id, ids)));
     await db.delete(schema.rateLimit);
   }

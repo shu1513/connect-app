@@ -349,6 +349,8 @@ async function main() {
     const handle = `sw${RUN}${name}`.toLowerCase();
     const displayName = `${name[0].toUpperCase()}${name.slice(1)} Sweeps ${RUN}`;
     await db.insert(schema.hostProfiles).values({ userId: who.id, handle, handleKey: handle, displayName, pricePer15Cents: options.price, status: "approved", usConfirmedAt: now, country: "US" });
+    // A host needs a passed ID check to accept a call or use "Available now", a membership, a kept time or a project (plans/82): pretended here.
+    await db.insert(schema.identityChecks).values({ userId: who.id, stripeSessionId: `vs_host_${who.id}`, status: "verified", adult: true, verifiedName: "Check Host", checkedAt: new Date() });
     await db.insert(schema.hostSettings).values({ userId: who.id, payoutsReady: true, ...(options.account ? { stripeAccountId: `acct_appsweep${RUN}${name}` } : {}) });
     await db.insert(schema.hostCalendars).values({ userId: who.id, timeZone: "America/New_York", lengths: "15,30", noticeHours: 24, horizonWeeks: 2, breakMinutes: 5 });
     await db.insert(schema.weeklyHours).values([1, 2, 3, 4, 5, 6, 7].map((weekday) => ({ hostId: who.id, weekday, startMinute: 0, endMinute: 1440 })));
@@ -818,6 +820,7 @@ async function main() {
       () => db.delete(schema.hostSettings).where(inArray(schema.hostSettings.userId, ids)),
       () => db.delete(schema.hostProfiles).where(inArray(schema.hostProfiles.userId, ids)),
       () => db.delete(schema.emailOutbox).where(like(schema.emailOutbox.to, `appsweep-${RUN}-%`)),
+      () => db.delete(schema.identityChecks).where(inArray(schema.identityChecks.userId, ids)),
       () => db.delete(schema.user).where(inArray(schema.user.id, ids)),
     ];
     // A step that fails is a failed check: what it should have removed may still be there.

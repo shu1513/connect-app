@@ -14,7 +14,8 @@ import { hostNotesAbout } from "@/lib/people/contacts";
 import { photosForHost } from "@/lib/profiles/photo";
 import { averagesFor } from "@/lib/ratings/ratings";
 import { averageText } from "@/lib/ratings/rules";
-import { verifiedAmong } from "@/lib/safety/identity";
+import { identityState, verifiedAmong } from "@/lib/safety/identity";
+import { HOST_ID_WORDS } from "@/lib/safety/identity-words";
 import { block } from "@/lib/safety/blocks";
 import { mayActWith } from "@/lib/safety/may-act";
 import { isAvailableNow, NOW, startedHere } from "./now-rules";
@@ -54,6 +55,8 @@ export async function setAvailableNow(input: { hostId: string; minutes: number |
     const offer = await offerOf(hostId);
     if (!offer) throw new BookingError("Your profile must be approved, with a calendar set up, before you can be available now.");
     if (!offer.canTakePaid) throw new BookingError("Finish your payout setup before you can be available now.");
+    // Two minutes to answer is too short for an identity check: only a host who has passed switches it on (plans/82).
+    if (!(await identityState(hostId)).passed) throw new BookingError(HOST_ID_WORDS.refusedNow);
     // Not while a call of hers is under way, as host or as customer: she would be told she is available, and nobody
     // would be offered "Call now" (plans/61-walk-findings.md). A call whose room is written down as closed is over,
     // also before its booked end (both left early): it does not stand in the way.

@@ -174,6 +174,8 @@ async function main() {
   async function asHost<T extends { id: string }>(who: T, name: string, displayName: string, options: { price?: number; freeCancel?: number; verifiedOnly?: boolean } = {}) {
     const handle = `ab${RUN}${name}`.toLowerCase();
     await db.insert(schema.hostProfiles).values({ userId: who.id, handle, handleKey: handle, displayName, pricePer15Cents: options.price ?? 0, status: "approved", usConfirmedAt: now });
+    // A host needs a passed ID check to accept a call or use "Available now", a membership, a kept time or a project (plans/82): pretended here.
+    await db.insert(schema.identityChecks).values({ userId: who.id, stripeSessionId: `vs_host_${who.id}`, status: "verified", adult: true, verifiedName: "Check Host", checkedAt: new Date() });
     await db.insert(schema.hostCalendars).values({ userId: who.id, timeZone: "America/Chicago", lengths: "15,30", noticeHours: 24, horizonWeeks: 2, breakMinutes: 5 });
     await db.insert(schema.weeklyHours).values([1, 2, 3, 4, 5, 6, 7].map((weekday) => ({ hostId: who.id, weekday, startMinute: 0, endMinute: 1440 })));
     await db.insert(schema.hostSettings).values({ userId: who.id, payoutsReady: (options.price ?? 0) > 0, freeCancelMinutes: options.freeCancel ?? 0, verifiedOnly: options.verifiedOnly ?? false });

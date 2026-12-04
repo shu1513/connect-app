@@ -165,22 +165,6 @@ const CLOSED_ACCOUNT_CHARGE: DocumentVersion = {
 };
 
 /**
- * A host can change the country on her profile herself until her first request or booking
- * (plans/83-a-host-changes-her-country.md, part 1; the founder's decision of 4 December 2026). Section 2.2 of the
- * Host Agreement said "It cannot be changed later by you". The new one says how it is changed, that a host must
- * change it when she moves, and that a new country means a new payout account. Named for the day after the draft
- * before, as above. A draft follows a draft: nothing was in force.
- */
-const OWN_COUNTRY_CHANGE: DocumentVersion = {
-  version: "2026-12-07",
-  effectiveFrom: "2026-12-07",
-  addedOn: "2026-12-04",
-  draft: true,
-  summary:
-    "Section 2.2: you can change the country on your profile yourself until your first request or booking; your payout setup then starts again for the new country. After that a change needs a new payout account first. You must change your country when you move. The draft before said you could not change it.",
-};
-
-/**
  * A record is not deleted while a case about it is open (plans/81-do-not-delete-yet.md; the founder asked for the
  * two rules on 3 December 2026). The timers and the wipe of a deleted account wait while something about the same
  * call is still open, or while staff keep a record for a case, and the two documents that give the times say so:
@@ -205,6 +189,55 @@ const OPEN_CASE_PRIVACY: DocumentVersion = {
     "Section 7: we keep the texts of a refund request, a picture added to a report and the emails that belong to them longer than their usual time in two cases: while something about the same call is still open with us (a refund request that still needs an answer, a report we have not closed, a bank dispute that has not been decided), and while we know of a legal claim, a complaint or a request from an authority that they are needed for. This also holds after you delete your account.",
 };
 
+/**
+ * A host's page goes live before the identity check, and the check comes before her first call
+ * (plans/82-id-check-before-the-first-call.md; the founder's decision of 4 December 2026). Three documents said
+ * that every host has passed the check before her page is shown; each now says that a page may be shown before
+ * the check and what a host cannot do until she has passed it. A document cannot have two versions that take
+ * effect on one day, so each new draft is named for, and takes effect on, the day after that document's last one.
+ * A draft follows a draft: nothing was in force.
+ */
+const ID_BEFORE_CALL_TERMS: DocumentVersion = {
+  version: "2026-12-07",
+  effectiveFrom: "2026-12-07",
+  addedOn: "2026-12-04",
+  draft: true,
+  summary:
+    "Section 4.4: a host's page may now be shown before that host has passed the identity check. Every host has passed it before they take a call: a host who has not cannot accept a request. A page is shown once one social account is confirmed, and its being shown does not mean that the host has passed the check. Section 4.5 says the same about a confirmed social account.",
+};
+const ID_BEFORE_CALL_HOST_AGREEMENT: DocumentVersion = {
+  version: "2026-12-07",
+  effectiveFrom: "2026-12-07",
+  addedOn: "2026-12-04",
+  draft: true,
+  summary:
+    "Section 2.1: your page is now shown once you have shown that you control an Instagram, TikTok or YouTube account, before the identity check. You must pass the identity check before you can accept a request for a call, switch on \"available now\", offer a membership, or keep or propose a time for someone. The summary and section 2.5 now say that you do the identity check yourself, before your first call.",
+};
+const ID_BEFORE_CALL_NOTICE: DocumentVersion = {
+  version: "2026-12-04",
+  effectiveFrom: "2026-12-04",
+  addedOn: "2026-12-04",
+  draft: true,
+  summary:
+    "Section 1: a host's page may be shown before the identity check. A host must pass the check before they can take a call: until then they cannot accept a request, switch on \"available now\", offer a membership, or keep or propose a time for someone. Section 6 says \"you cannot take calls as a host\" in place of \"you cannot host\".",
+};
+
+/**
+ * A host can change the country on her profile herself until her first request or booking
+ * (plans/83-a-host-changes-her-country.md, part 1; the founder's decision of 4 December 2026). Section 2.2 of the
+ * Host Agreement said "It cannot be changed later by you". The new one says how it is changed, that a host must
+ * change it when she moves, and that a new country means a new payout account. Named for the day after the draft
+ * before (plan 82's, of 7 December), as above. A draft follows a draft: nothing was in force.
+ */
+const OWN_COUNTRY_CHANGE: DocumentVersion = {
+  version: "2026-12-08",
+  effectiveFrom: "2026-12-08",
+  addedOn: "2026-12-04",
+  draft: true,
+  summary:
+    "Section 2.2: you can change the country on your profile yourself until your first request or booking; your payout setup then starts again for the new country. After that a change needs a new payout account first. You must change your country when you move. The draft before said you could not change it.",
+};
+
 export const DOCUMENTS: Record<DocumentName, { title: string; path: string; versions: DocumentVersion[] }> = {
   "terms-of-service": {
     title: "Terms of Service",
@@ -214,14 +247,15 @@ export const DOCUMENTS: Record<DocumentName, { title: string; path: string; vers
       review(REVIEW["terms-of-service"]),
       sixMonths("Section 7.2: a picture sent to us with a report is now deleted 6 months after the report is closed. It was 30 days."),
       OPEN_CASE_TERMS,
+      ID_BEFORE_CALL_TERMS,
     ],
   },
   "payment-terms": { title: "Payment Terms", path: "/payment-terms", versions: [...first(), review(REVIEW["payment-terms"])] },
   "community-rules": { title: "Community Rules", path: "/rules", versions: [...second(`Rule 7: ${ONE_PICTURE}`), review(REVIEW["community-rules"])] },
-  "host-agreement": { title: "Host Agreement", path: "/host-agreement", versions: [...second(`Section 4.8: ${ONE_PICTURE} A customer may send us such a picture of a call with you.`), review(REVIEW["host-agreement"]), SILENT_HOST_AGREEMENT, SILENT_HOST_CHARGE, CLOSED_ACCOUNT_CHARGE, OWN_COUNTRY_CHANGE] },
+  "host-agreement": { title: "Host Agreement", path: "/host-agreement", versions: [...second(`Section 4.8: ${ONE_PICTURE} A customer may send us such a picture of a call with you.`), review(REVIEW["host-agreement"]), SILENT_HOST_AGREEMENT, SILENT_HOST_CHARGE, CLOSED_ACCOUNT_CHARGE, ID_BEFORE_CALL_HOST_AGREEMENT, OWN_COUNTRY_CHANGE] },
   "privacy-policy": { title: "Privacy Policy", path: "/privacy", versions: [...third("A picture you add to a report: what it is, that only our staff see it, and that it is deleted 30 days after the report is closed. And that our staff may look at a host's ID picture at Stripe when a customer reports that someone else took that host's call.", "Section 4.2 and \"Face data\": a host about whom a report that someone else took a call is open is asked for a face check before each call. Amazon Web Services does it for us, with the host's consent, and nothing of it is kept but one line for each check. Section 4.3 names Amazon Web Services."), VISITS_DRAFT, review(REVIEW["privacy-policy"]), sixMonths("A picture you add to a report is now deleted 6 months after the report is closed. It was 30 days (the short version at the top, and section 7)."), SILENT_HOST_PRIVACY, OPEN_CASE_PRIVACY] },
   "copyright-policy": { title: "Copyright and Content Complaints Policy", path: "/copyright", versions: [...first(), review(REVIEW["copyright-policy"])] },
-  "identity-check-notice": { title: "Identity Check Notice", path: "/identity-notice", versions: [...third("Section 3: our staff may look at a host's ID pictures at Stripe when a customer reports that someone else took a call of that host. Section 6: before the check you tick a box that you are doing it yourself, with your own ID.", "New section 3a: the face check before a call, for a host about whom a report that someone else took a call is open. Amazon Web Services does it for us; nothing of it is kept but one line for each check. Section 5: our rule for destroying face data."), review(REVIEW["identity-check-notice"])] },
+  "identity-check-notice": { title: "Identity Check Notice", path: "/identity-notice", versions: [...third("Section 3: our staff may look at a host's ID pictures at Stripe when a customer reports that someone else took a call of that host. Section 6: before the check you tick a box that you are doing it yourself, with your own ID.", "New section 3a: the face check before a call, for a host about whom a report that someone else took a call is open. Amazon Web Services does it for us; nothing of it is kept but one line for each check. Section 5: our rule for destroying face data."), review(REVIEW["identity-check-notice"]), ID_BEFORE_CALL_NOTICE] },
   /** The short notice beside the box that is ticked before a face check (plans/62-stand-in-hosts.md, part 4, decision 34). The consent is a line for this document. */
   "face-check-notice": { title: "Face Check Notice", path: "/face-check-notice", versions: [{ version: "2026-11-30", effectiveFrom: "2026-11-30", addedOn: "2026-11-30", draft: true, summary: "" }, review(REVIEW["face-check-notice"])] },
 };

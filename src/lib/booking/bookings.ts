@@ -19,6 +19,7 @@ import { bookedTotalCents, MIN_CHARGE_CENTS } from "@/lib/payments/pricing";
 import { stripe, stripeConfigured } from "@/lib/payments/stripe";
 import { isBlockedEitherWay } from "@/lib/safety/block-check";
 import { identityState } from "@/lib/safety/identity";
+import { HOST_ID_WORDS } from "@/lib/safety/identity-words";
 import { mayActWith, mayStillAct } from "@/lib/safety/may-act";
 import { switches } from "@/lib/safety/switches";
 import { queueBookingEmails } from "./emails";
@@ -1113,6 +1114,9 @@ async function acceptInStep(tx: Tx, booking: Booking, at: Date): Promise<{ callI
   if (!parties || parties.hostClosed || parties.status !== "approved" || me?.pausedAt) throw new BookingError("Your host profile is not active, so you cannot accept requests.");
   if (!customer || customer.closedAt || customer.pausedAt) throw new BookingError("This customer's account is no longer active.");
   if (await isBlockedEitherWay(booking.hostId, booking.customerId, tx)) throw new BookingError("This request can no longer be accepted.");
+  // Her page may be live before the identity check, but no call is fixed for a host who has not passed it
+  // (plans/82-id-check-before-the-first-call.md). Asked here, in the step that makes the call.
+  if (!(await identityState(booking.hostId, tx)).passed) throw new BookingError(HOST_ID_WORDS.refusedAccept);
   const paid = booking.totalCents > 0;
   if (paid && !(stripeConfigured() && parties.payoutsReady)) {
     throw new BookingError("Your payout account is not ready, so you cannot accept paid requests yet. Finish the payout setup first.");

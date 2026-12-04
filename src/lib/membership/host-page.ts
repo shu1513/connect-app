@@ -19,6 +19,7 @@ import { commaAsPoint } from "@/lib/refunds/rules";
 import { membershipsOnFor } from "@/lib/safety/switches";
 import { membersOfHost } from "./access";
 import type { CannotOffer, ChangeKind, Renewal } from "./host-words";
+import { hostIdStand, identityState, type HostIdStand } from "@/lib/safety/identity";
 import { offerOfHost, previewOfferChange } from "./offers";
 import { hostMinutes, promisedMinutes } from "./room";
 import { ACCOUNT_PAUSE, MEMBERSHIP, minutesCovered, monthTotalCents } from "./rules";
@@ -101,6 +102,11 @@ export type HostMembershipPage =
       room: { hoursMinutes: number; promisedMinutes: number; placesLeft: number | null } | null;
       /** Why she cannot offer a membership, said where the form would be. Null also while her offer is on: that one she can always change or switch off. */
       cannotOffer: CannotOffer | null;
+      /**
+       * She has not passed the identity check, and her membership is not on (plans/82-id-check-before-the-first-call.md):
+       * the form is drawn greyed, with the way to the check. Null once she has passed, and while her offer is on.
+       */
+      idNeeded: Exclude<HostIdStand, "passed"> | null;
       /** The form that asks what a change would do, as it stands: the tick, the price as the field shows it, and the time. Null where there is no form. */
       form: { on: boolean; price: string; minutes: number } | null;
       /** Her open invitations, counted. (Seeing them and taking one back is on the Contacts page.) */
@@ -128,6 +134,7 @@ export async function gatherHostMembership(input: { hostId: string; regularPrice
   const roomFor = offer && offer.includedMinutes > 0 ? Math.max(0, Math.floor((hours - promised) / offer.includedMinutes)) : 0;
   const invitations = members.filter(({ membership }) => membership.status === "invited" && membership.inviteExpiresAt && membership.inviteExpiresAt > now);
   const listed = members.filter(({ membership }) => membership.status !== "invited");
+  const idStand = offer?.on ? "passed" : hostIdStand(await identityState(hostId));
   const cannotOffer: CannotOffer | null = offer?.on ? null : regular === null ? "no_page" : regular === 0 ? "free_calls" : !input.payoutsReady ? "payouts" : null;
 
   return {
@@ -138,6 +145,7 @@ export async function gatherHostMembership(input: { hostId: string; regularPrice
     regularMonthCents: offer && regular ? monthTotalCents(regular, offer.includedMinutes) : null,
     room: offer?.on || members.length > 0 ? { hoursMinutes: hours, promisedMinutes: promised, placesLeft: offer?.on ? roomFor : null } : null,
     cannotOffer,
+    idNeeded: idStand === "passed" ? null : idStand,
     form: !cannotOffer && (open || offer) ? { on: offer?.on ?? true, price: ((offer?.pricePer15Cents ?? regular ?? MEMBERSHIP.minPricePer15Cents) / 100).toFixed(2), minutes: offer?.includedMinutes ?? 120 } : null,
     invitations: invitations.length,
     // The member list is for a host who has, or has had, a membership: with memberships on for every host, someone who has not set one up yet is not shown an empty list.
