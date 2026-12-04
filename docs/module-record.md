@@ -13295,3 +13295,127 @@ the sentence; as a host, the card "Based in: Canada" offers the list without Can
 chooses Belgium, is asked "Change your country?", and the screen then says "Your country is
 now Belgium." and "Based in: Belgium". The Android phone was not looked at; the screen is the
 same code.
+
+## A host moves to another country (plan 83, part 2, 4 December 2026)
+
+**What the founder asked for** (4 December 2026): "I want minimize me doing anything. so this
+should be done by hosts themselves." Stripe's check of the new account is the proof of the
+move; the old account is left open; and "everything we make we should have them in mobile
+too".
+
+**What it does.** Tom is a host in London with earnings, booked calls and members. He moves to
+Berlin. On his Hosting page (or in the app, on "Your host profile") he presses "I have moved
+to another country", picks Germany and confirms. The app opens a second payout account for
+Germany and sends him to Stripe's form. Until Stripe has checked his German address, ID and
+bank, nothing changes: his page says United Kingdom, he can be booked, and "Collect earnings"
+pays his UK account. He can cancel; the unfinished account is then closed. The moment Stripe
+says the German account is ready, the app switches in one step: his profile says Germany, his
+earnings go to the new account, and the UK account is written down as his earlier account,
+kept open. Maria, his customer, notices nothing. Nobody at Connect does anything.
+
+**How it is made.**
+
+- `src/lib/profiles/move.ts` holds the whole move. `changeCountryFor` is the one step behind
+  the button on the website and in the apps: it changes the country at once for a host for
+  whom nothing has happened with money (part 1) or who has no payout account, and starts a
+  move for everyone else. `moveAccount` opens the new account under the move's own label, so
+  one move never opens two. `finishMove` asks Stripe whether the account is ready and switches
+  under the same locks that "Collect earnings" takes, so a collection never lands half-way.
+  `cancelMove` ends a move and closes its account. `lookAtMoves` is the helper's hourly look.
+- Two database changes (migration 0106): the table `host_moves`, one row per move, at most
+  one open per host; and `host_country_changes.from_account_kept`, which marks an earlier
+  account that the helper must never close.
+- The website: `src/app/host/page.tsx` (the button, the box while a move is under way, the
+  earlier account under "Getting paid"), `src/app/host/move-return/page.tsx` (where Stripe
+  sends him back), `src/app/host/statement/page.tsx` (the line "Based in ... until ..."),
+  `src/app/admin/people/page.tsx` (the earlier country, and a move under way).
+- The phone apps: the server's answers for the Hosting screens carry the move
+  (`src/lib/app-door/hosting.ts`, `payouts.ts`, the steps `country`, `move-link`,
+  `move-cancel`), and the screens `mobile/src/app/hosting/profile.tsx` and `payouts.tsx`
+  show it. Every new field is optional, so an older app and an older server still work
+  together.
+- A payment that a bank sends back on the earlier account is recognised as his
+  (`src/lib/payments/payout-came-back.ts`) and worded for it.
+
+**What is not built, and why** is in the plan, under "Part 2 as built": taking a debt out of
+later earnings, the six new countries (part 3), switching in the very second Stripe finishes,
+and a look on Android.
+
+### How it was checked
+
+- Unit tests: the words, the statement's "Based in" line, the email for a payment sent back
+  on an earlier account, and the phone app's check of the server's answer.
+- `scripts/country-change-check.ts` on a private test database, with Stripe's test accounts:
+  a move starts, a second press does not open a second account, a paused host can only
+  cancel, cancelling closes the new account, a closed owner's move is ended by the helper,
+  a host with a request but no payout account still changes at once, and an earlier account
+  that was kept is never closed.
+- `scripts/abroad-check.ts --move`, the whole story with real test money: Tom earns in the
+  United Kingdom and collects in pounds, moves to Germany, Stripe's account there is made
+  ready, he is switched, his next earnings arrive in euros, and a refund of the first call is
+  still taken back from the UK account.
+- `scripts/app-hosting-check.ts` against a running test server: every answer the phone apps
+  get for a move, start to cancel, and the earlier account's link.
+- By eye on the website: the fold "I have moved to another country", the way to Stripe's
+  test form and back, the box with "Continue at Stripe" and "Cancel the move", the earlier
+  account under "Getting paid", and the statement's line.
+- By eye on the iPhone simulator: the same road, with Stripe's page opening inside the app,
+  and the earlier account on "Getting paid". The line "I have moved to another country"
+  above the explanation was added after this look; it is one line of text.
+- Not looked at: Stripe's own form was not filled in by hand (the check scripts make the
+  account ready through Stripe's test tools); the People page for staff was not opened in
+  the browser (its new lines are two lines of text); Android was not looked at.
+
+### Astra's review (4 December 2026)
+
+Astra read the whole change and named seven points. The builder checked each against the code.
+
+Taken:
+
+- **Two tabs at the same moment.** Lin has a request but no payout account. In one tab she
+  presses "Set up payouts", in the other she changes her country. The new account for the old
+  country could be linked a moment after her country changed. Now her profile is held while
+  the account is linked, so one of the two always sees the other.
+- **An account whose ID was lost.** Stripe opens the account for a move, and the very next
+  question to Stripe fails. The ID is now written on the move the moment Stripe gives it, so
+  a cancel can always close it.
+- **The hourly helper** no longer stops at the first move it cannot look at; it goes on with
+  the others.
+
+Not taken, and why:
+
+- *Stripe's answer to "open an account" itself gets lost, and the host then cancels instead
+  of pressing again.* Pressing again finds the same account. What is left otherwise is an
+  empty account with no details and no money.
+- *The helper looks at 20 moves an hour, the newest first.* A host is switched when Stripe
+  sends her back and whenever she opens her Hosting page; the helper is only the back-up.
+- *A phone app from before this change shows "Start my move" and cannot continue.* The only
+  such app is this morning's test build; no app with part 1 alone was given to anyone.
+- *"Update its bank details at Stripe" opens Stripe's setup form.* The same form is behind
+  "Update" for the payout account a host has today (plan 79 uses it for the same purpose).
+  Whether Stripe's form lets her change the bank there is worth one look by hand in test
+  mode; it is a question for the whole app, not for this change.
+- *An old page on a laptop cancels a newer move.* She cancelled one move on her phone, began
+  another, and then pressed "Cancel" on the old page. Nothing is lost: she starts again.
+- *A paused host is told to press a button she does not have.* The message ends with "If you
+  cannot open the form, write to us", as it does for the payout account of today.
+
+### In CodeRabbit's place (4 December 2026)
+
+CodeRabbit was asked for a full review on pull request 263 and answered that its free reviews
+were used up for the next half hour. By the standing rule the builder did not wait and read
+the whole change again, file by file: the database change, the move itself, the helper, the
+server's answers for the phone apps, the website's pages and buttons, the statement, and the
+phone screens. Looked for: someone acting on another person's move or earlier account (each
+step finds the move or the account by the signed-in person, never by an ID alone), a paused
+or closed account (a paused host can only cancel; a closed account's move is ended), a
+sentence that is untrue in some case, and a field an older phone app would trip over. Nothing
+more was found to change. The three real checks were run after Astra's fixes and passed.
+
+### Part 3 waits (4 December 2026)
+
+The founder asked whether to wait with part 3 until the session that builds the six
+countries (plan 78) has finished. The builder's answer was yes: part 3 changes the same money
+code. A first draft of its short plan, with nine holes Astra found in it, is in
+`plans/83-a-host-changes-her-country/03-the-six-new-countries.md`. It is not ready to build
+from.

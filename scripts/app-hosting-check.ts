@@ -19,7 +19,7 @@ config({ path: ".env.local", quiet: true });
 
 import { randomBytes, randomUUID } from "node:crypto";
 import http from "node:http";
-import { and, desc, eq, inArray, like, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, isNull, like, sql } from "drizzle-orm";
 import { APP_ORIGIN } from "../src/lib/auth-rules";
 import { APP_HEADER, SIGN_IN_HEADER } from "../src/lib/app-door/rules";
 import type { AppHosting, AppHostingDone, AppHostPage, Refusal } from "../src/lib/app-door/types";
@@ -238,17 +238,18 @@ async function main() {
     check("someone with no host profile is refused", said(await step(other, "country", { country: "CA" })) === `refused: ${NO_PROFILE_WORDS}`);
     const toCanada = said(await step(hana, "country", { country: "CA" }));
     check("changed to Canada: the sentence, her profile, and the screen", toCanada === "Your country is now Canada." && (await profileOf(hana)).country === "CA" && (await read(hana)).profile?.country === "Canada", toCanada);
-    check("and back, so that the rest of this script finds her where it expects her", said(await step(hana, "country", { country: "US" })) === "Your country is now United States." && (await profileOf(hana)).country === "US");
+    check("and back, so that the rest of this script finds her where it expects her", said(await step(hana, "country", { country: "US" })) === "Your country is now the United States." && (await profileOf(hana)).country === "US");
     {
-      // Someone asked her for a call and she declined: from then on her country is fixed.
+      // Someone asked her for a call and she declined. She has no payout account yet, so there is no account to
+      // leave and nothing for Stripe to check: she can still change her country at once. (With a payout account
+      // it is a move: section 8b.)
       const start = new Date(Date.now() + 48 * 3_600_000);
       const [asked] = await db
         .insert(schema.bookings)
         .values({ hostId: hana.id, customerId: other.id, startsAt: start, endsAt: new Date(start.getTime() + 15 * 60_000), lengthMinutes: 15, breakMinutes: 0, pricePer15Cents: 2000, totalCents: 2000, freeCancelMinutes: 0, stage: "declined", requestedAt: new Date(), endedAt: new Date(), requestKey: `ah-${RUN}-country` })
         .returning({ id: schema.bookings.id });
-      const fixed = (await read(hana)).profile;
-      check("after her first request the screen no longer offers it, and says how it is changed", fixed?.countryChange === null && fixed.countryFixed === COUNTRY_WORDS.fixed);
-      check("and the step itself is refused, with nothing changed", said(await step(hana, "country", { country: "CA" })) === `refused: ${COUNTRY_WORDS.tooLate}` && (await profileOf(hana)).country === "US");
+      check("after her first request, with no payout account to leave, the screen still offers the change at once", (await read(hana)).profile?.countryChange?.open === COUNTRY_WORDS.open);
+      check("and the step changes it at once", said(await step(hana, "country", { country: "CA" })) === "Your country is now Canada." && (await profileOf(hana)).country === "CA" && said(await step(hana, "country", { country: "US" })) === "Your country is now the United States." && (await profileOf(hana)).country === "US");
       await db.delete(schema.bookings).where(eq(schema.bookings.id, asked.id));
     }
     check("a paused account is not offered it and cannot do it", await (async () => {
@@ -473,7 +474,7 @@ async function main() {
       if (!process.env.STRIPE_SECRET_KEY?.startsWith("sk_test_")) console.log("  SKIPPED: the rest needs a Stripe test key, and none is set here");
       else {
         const before = await payouts(hana);
-        check("a host with no payout account yet: the website's sentence and \"Set up payouts\"; no account was opened and no check was written down", (before.json as { words: string }).words === PAYOUT_WORDS.notStarted && (before.json as { button: string }).button === PAYOUT_WORDS.setUp && shape(before) === "button,lastKnown,paused,title,words" && (await settingsOf(hana)).stripeAccountId === null && (await settingsOf(hana)).payoutsCheckedAt === null);
+        check("a host with no payout account yet: the website's sentence and \"Set up payouts\"; no account was opened and no check was written down", (before.json as { words: string }).words === PAYOUT_WORDS.notStarted && (before.json as { button: string }).button === PAYOUT_WORDS.setUp && shape(before) === "button,earlier,lastKnown,paused,title,words" && (await settingsOf(hana)).stripeAccountId === null && (await settingsOf(hana)).payoutsCheckedAt === null);
         await db.update(schema.user).set({ pausedAt: new Date(), pausedReason: "a check" }).where(eq(schema.user.id, hana.id));
         const whilePaused = await view(hana);
         check("a paused account can look, is told so and gets no button, and cannot start", whilePaused.words === PAYOUT_WORDS.notStarted && whilePaused.paused === PAYOUT_WORDS.paused && whilePaused.button === null && refusal(await start(hana)) === "paused" && (await settingsOf(hana)).stripeAccountId === null);
@@ -494,6 +495,54 @@ async function main() {
         const pausedLater = await view(hana);
         check("paused with an account begun: where it stands is still shown, with the pause said and no button", pausedLater.words === PAYOUT_WORDS.notReady && pausedLater.paused === PAYOUT_WORDS.paused && pausedLater.button === null);
         await db.update(schema.user).set({ pausedAt: null, pausedReason: null }).where(eq(schema.user.id, hana.id));
+
+        // --------------------------------------------------------------------
+        // plans/83-a-host-changes-her-country.md, part 2: with a payout account and a first request, a change of country is a move.
+        console.log("\n8b. A move to another country (Stripe's test mode)");
+        const { MOVE_WORDS, moveAlready, moveUnderWay, earlierAccountWords } = await import("../src/lib/profiles/hosting-words");
+        const countryAtStripe = async (accountId: string) => {
+          const account = (await stripe().v2.core.accounts.retrieve(accountId, { include: ["identity"] } as never)) as unknown as { closed?: boolean; identity?: { country?: string | null } | null };
+          return { country: account.identity?.country?.toUpperCase() ?? null, closed: account.closed === true };
+        };
+        const begin = new Date(Date.now() + 48 * 3_600_000);
+        const [request] = await db
+          .insert(schema.bookings)
+          .values({ hostId: hana.id, customerId: other.id, startsAt: begin, endsAt: new Date(begin.getTime() + 15 * 60_000), lengthMinutes: 15, breakMinutes: 0, pricePer15Cents: 2000, totalCents: 2000, freeCancelMinutes: 0, stage: "declined", requestedAt: new Date(), endedAt: new Date(), requestKey: `apphosting-${RUN}-move` })
+          .returning({ id: schema.bookings.id });
+        const offered = (await read(hana)).profile;
+        check("the screen offers a move with the move's own words, to every country but her own", offered?.countryChange?.open === MOVE_WORDS.open && offered.countryChange.button === MOVE_WORDS.button && offered.countryChange.sure === MOVE_WORDS.sure && offered.countryChange.countries.some((one) => one.value === "CA") && !offered.countryChange.countries.some((one) => one.value === "US") && !offered.move, offered?.countryChange?.open);
+        const moved = await step(hana, "country", { country: "CA" });
+        const moveUrl = stripeUrl(moved);
+        check("\"Start my move\": answered with the move's sentence and Stripe's own page; nothing about her has changed", said(moved) === MOVE_WORDS.started && moveUrl !== "" && (await profileOf(hana)).country === "US" && (await settingsOf(hana)).stripeAccountId === linked.stripeAccountId, `${said(moved)} ${moveUrl.slice(0, 40)}`);
+        const [under] = await db.select().from(schema.hostMoves).where(eq(schema.hostMoves.userId, hana.id));
+        const second = under?.accountId ? await countryAtStripe(under.accountId) : null;
+        check("a second account was opened at Stripe, in Canada, and is written on her move", Boolean(under?.accountId?.startsWith("acct_")) && under.accountId !== linked.stripeAccountId && second?.country === "CA" && !second.closed, JSON.stringify(second));
+        const during = (await read(hana)).profile;
+        check("while it is under way the screen says so, and offers to continue at Stripe and to cancel", during?.countryChange === null && during.countryFixed === moveUnderWay("United States", "Canada") && during.move?.goOn === MOVE_WORDS.goOn && during.move.cancel === MOVE_WORDS.cancel && during.move.cancelSure === MOVE_WORDS.cancelSure, during?.countryFixed);
+        const linkAgain = await step(hana, "move-link", {});
+        check("\"Continue at Stripe\" gives a fresh link for the same account", stripeUrl(linkAgain) !== "" && stripeUrl(linkAgain) !== moveUrl && (await db.select().from(schema.hostMoves).where(eq(schema.hostMoves.userId, hana.id)))[0].accountId === under.accountId);
+        check("a move to yet another country meanwhile is refused; the same country again starts no second move", said(await step(hana, "country", { country: "GB" })) === `refused: ${moveAlready("Canada")}` && said(await step(hana, "country", { country: "CA" })) === MOVE_WORDS.started && (await db.select().from(schema.hostMoves).where(eq(schema.hostMoves.userId, hana.id))).length === 1);
+        check("someone else has no move to continue or cancel", said(await step(other, "move-link", {})) === `refused: ${MOVE_WORDS.noMove}` && said(await step(other, "move-cancel", {})) === MOVE_WORDS.noMove);
+        await db.update(schema.user).set({ pausedAt: new Date(), pausedReason: "a check" }).where(eq(schema.user.id, hana.id));
+        const pausedMove = (await read(hana)).profile?.move;
+        check("a paused account is offered only the cancel, cannot continue, and can cancel", pausedMove?.goOn === null && pausedMove.cancel === MOVE_WORDS.cancel && refusal(await step(hana, "move-link", {})) === "paused" && said(await step(hana, "move-cancel", {})) === MOVE_WORDS.cancelled);
+        await db.update(schema.user).set({ pausedAt: null, pausedReason: null }).where(eq(schema.user.id, hana.id));
+        const [ended] = await db.select().from(schema.hostMoves).where(eq(schema.hostMoves.userId, hana.id));
+        check("the move is cancelled and its account closed at Stripe; her own payout account and her country are untouched", ended.outcome === "cancelled" && ended.accountClosedAt !== null && (await countryAtStripe(ended.accountId!)).closed === true && (await settingsOf(hana)).stripeAccountId === linked.stripeAccountId && (await profileOf(hana)).country === "US" && !(await countryAtStripe(linked.stripeAccountId!)).closed);
+        const afterCancel = (await read(hana)).profile;
+        check("the screen offers a move again, and a second cancel says that none is under way", afterCancel?.countryChange?.open === MOVE_WORDS.open && !afterCancel.move && said(await step(hana, "move-cancel", {})) === MOVE_WORDS.noMove);
+
+        // An account she had before a move stays open, and its bank details are hers to keep right. (Pretended: the
+        // line a finished move writes; her own account stands in for the earlier one, so that Stripe has a form for it.)
+        const [kept] = await db.insert(schema.hostCountryChanges).values({ userId: hana.id, fromCountry: "GB", toCountry: "US", fromAccountId: linked.stripeAccountId, fromAccountKept: true }).returning({ id: schema.hostCountryChanges.id });
+        const withEarlier = (await payouts(hana)).json as { earlier?: { id: string; words: string; button: string }[] };
+        check("\"Getting paid\" lists her earlier payout account, with its country and its own button", withEarlier.earlier?.length === 1 && withEarlier.earlier[0].id === kept.id && withEarlier.earlier[0].words === earlierAccountWords("United Kingdom") && withEarlier.earlier[0].button === MOVE_WORDS.earlierButton, JSON.stringify(withEarlier.earlier));
+        const earlierStart = (who: Person, earlier: unknown) => asApp("/api/app/hosting/payouts/start", { jar: who.jar, body: { earlier } });
+        check("its button opens Stripe's own page for that account", stripeUrl(await earlierStart(hana, kept.id)) !== "");
+        check("an ID that is not hers, and her ID in someone else's hands, open nothing", said(await earlierStart(hana, randomUUID())) === `refused: ${MOVE_WORDS.notStarted}` && said(await earlierStart(other, kept.id)).startsWith("refused: "));
+        check("someone who never moved has no such list entry", (((await payouts(other)).json as { earlier?: unknown[] }).earlier ?? []).length === 0);
+        await db.delete(schema.hostCountryChanges).where(eq(schema.hostCountryChanges.id, kept.id));
+        await db.delete(schema.bookings).where(eq(schema.bookings.id, request.id));
       }
       const done = await asBrowser("/host/payouts-done", { jar: new Map() });
       const doneWith = await asBrowser("/host/payouts-done?again=1&next=https%3A%2F%2Fexample.test", { jar: new Map() });
@@ -518,7 +567,12 @@ async function main() {
     const mine = await db.select({ id: schema.user.id }).from(schema.user).where(like(schema.user.email, `apphosting-${RUN}-%`));
     const ids = [...new Set([...made, ...mine.map((one) => one.id), "-"])];
     // The test payout accounts this run opened at Stripe go too (test mode only).
-    for (const one of await db.select({ accountId: schema.hostSettings.stripeAccountId }).from(schema.hostSettings).where(inArray(schema.hostSettings.userId, ids))) {
+    const opened = [
+      ...(await db.select({ accountId: schema.hostSettings.stripeAccountId }).from(schema.hostSettings).where(inArray(schema.hostSettings.userId, ids))),
+      // (And the account of a move that this run did not get to cancel.)
+      ...(await db.select({ accountId: schema.hostMoves.accountId }).from(schema.hostMoves).where(and(inArray(schema.hostMoves.userId, ids), isNull(schema.hostMoves.accountClosedAt)))),
+    ];
+    for (const one of opened) {
       if (one.accountId && process.env.STRIPE_SECRET_KEY?.startsWith("sk_test_")) {
         const { stripe } = await import("../src/lib/payments/stripe");
         await stripe()
@@ -535,6 +589,8 @@ async function main() {
     await db.delete(schema.hostPhotos).where(inArray(schema.hostPhotos.userId, ids));
     await db.delete(schema.socialAccounts).where(inArray(schema.socialAccounts.userId, ids));
     await db.delete(schema.agreementAcceptances).where(inArray(schema.agreementAcceptances.userId, ids));
+    await db.delete(schema.bookings).where(like(schema.bookings.requestKey, `apphosting-${RUN}-%`));
+    await db.delete(schema.hostMoves).where(inArray(schema.hostMoves.userId, ids));
     await db.delete(schema.hostCountryChanges).where(inArray(schema.hostCountryChanges.userId, ids));
     await db.delete(schema.hostSettings).where(inArray(schema.hostSettings.userId, ids));
     await db.delete(schema.hostProfiles).where(inArray(schema.hostProfiles.userId, ids));

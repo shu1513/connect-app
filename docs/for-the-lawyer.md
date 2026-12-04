@@ -2866,7 +2866,7 @@ becoming a host.
 - **A customer is not told** whether the host she asks has passed the check yet. Her request
   is free to send and runs out unanswered if the host never passes. Must she be told?
 
-## 47. A host changes the country on her host profile (new, plan 83, 4 December 2026; decided by the founder; the wrong pick is built, the real move is not)
+## 47. A host changes the country on her host profile (new, plan 83, 4 December 2026; decided by the founder; the wrong pick and the real move between the 33 countries are built, moves into and out of the six new countries are not)
 
 From `plans/83-a-host-changes-her-country.md`. The planner's own research, with its sources, is
 in `docs/research/a-host-moves-country.md`; the founder asked for it ("you do the law
@@ -2934,3 +2934,13 @@ The questions:
    country the network says she connects from. Nothing is saved from the guess; she sees a
    sentence that asks her to check it. Does the Privacy Policy have to name this use of the
    time zone and of the network's country?
+9. **Three things the real move does, as built** (added 4 December 2026). (a) Tom cannot
+   start a move while he owes money back or a customer's bank dispute is open. If he has
+   really moved, the app goes on saying "United Kingdom" until that is settled. Is that a
+   problem for the tax forms of question 1? (b) His yearly statement says "Based in the
+   United Kingdom until 14 March, in Germany from then." The day is the day Stripe finished
+   checking his German account, not the day he moved house, and the statement is "a summary
+   for your own records, not a tax form". Should the line say so, or name the payout account
+   and not where he was "based"? (c) At the switch Tom is told in writing that his UK account
+   stays open, and his Hosting page offers a button to keep its bank details right. Is that
+   enough notice for question 5?

@@ -27,6 +27,13 @@ describe("what a host is told when her bank sends a payment back", () => {
     expect(told.text).not.toMatch(/host page|Getting paid|Collect earnings/);
   });
 
+  it("names the earlier payout account, and its own button, after a move to another country", () => {
+    const told = payoutCameBackWords({ amount: "£31.20", failureCode: "account_closed", earlier: true, supportEmail: "support@connect.example" });
+    expect(told.text).toContain("from the payout account you had before you moved");
+    expect(told.text).toContain(`press "Update its bank details at Stripe" below your earlier payout account`);
+    expect(told.text).toContain("Stripe put the money back into that Stripe payout account.");
+  });
+
   it("asks for no postal address", () => {
     for (const cannotSignIn of [false, true]) {
       expect(payoutCameBackWords({ amount: "$1.00", failureCode: null, cannotSignIn, supportEmail: "s@e.example" }).text).not.toMatch(/postal|street|home address|where you live/i);

@@ -13,7 +13,8 @@
  * cannot be reached the helper tries again every hour (`closeLeftAccounts`): an unused, empty account that stays
  * open a little longer harms nobody, and a host held up by Stripe's bad minute would be harmed.
  *
- * A host for whom something has happened with money is refused here. Her way is part 2 of the plan.
+ * A host for whom something has happened with money is refused here. Her way is a move (move.ts, part 2 of the
+ * plan); `changeCountryFor` there is the one step the website and the app call.
  */
 import { and, asc, eq, isNotNull, isNull, or } from "drizzle-orm";
 import Stripe from "stripe";
@@ -93,8 +94,9 @@ const goneAtStripe = (error: unknown): boolean => error instanceof Stripe.errors
  */
 async function closeLeftAccount(changeId: string, accountId: string): Promise<boolean> {
   const [inUse] = await db.select({ userId: schema.hostSettings.userId }).from(schema.hostSettings).where(eq(schema.hostSettings.stripeAccountId, accountId));
-  if (inUse) {
-    console.error(`[profiles] the account of country change ${changeId} is a payout account in use; it was not closed.`);
+  const [kept] = await db.select({ id: schema.hostCountryChanges.id }).from(schema.hostCountryChanges).where(and(eq(schema.hostCountryChanges.fromAccountId, accountId), eq(schema.hostCountryChanges.fromAccountKept, true)));
+  if (inUse || kept) {
+    console.error(`[profiles] the account of country change ${changeId} is a payout account in use, or one kept after a move; it was not closed.`);
     return false;
   }
   try {
@@ -115,7 +117,8 @@ export async function closeLeftAccounts(limit = 20): Promise<number> {
   const open = await db
     .select({ id: schema.hostCountryChanges.id, accountId: schema.hostCountryChanges.fromAccountId })
     .from(schema.hostCountryChanges)
-    .where(and(isNotNull(schema.hostCountryChanges.fromAccountId), isNull(schema.hostCountryChanges.fromAccountClosedAt)))
+    // (Never the earlier account of a host who moved: that one was used, and stays open for good. profiles/move.ts)
+    .where(and(isNotNull(schema.hostCountryChanges.fromAccountId), isNull(schema.hostCountryChanges.fromAccountClosedAt), eq(schema.hostCountryChanges.fromAccountKept, false)))
     .orderBy(asc(schema.hostCountryChanges.createdAt))
     .limit(limit);
   let closed = 0;

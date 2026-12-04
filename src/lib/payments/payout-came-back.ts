@@ -14,7 +14,7 @@
  * Not for a host who is paid in her own name (plans/78): there the app makes the payment to the bank itself and
  * watches it on the collection (own-account-came-back.ts), which also pays it again.
  */
-import { desc, eq, gte } from "drizzle-orm";
+import { and, desc, eq, gte } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { queueEmail } from "@/lib/email";
 import { monthsBefore } from "@/lib/retention";
@@ -34,7 +34,17 @@ export type CameBackOutcome = "written" | "known" | "not_ours" | "not_failed";
  */
 export async function payoutCameBack(accountId: string, payoutId: string, now: Date = new Date()): Promise<CameBackOutcome> {
   if (!accountId.startsWith("acct_") || !payoutId.startsWith("po_")) return "not_ours";
-  const [settings] = await db.select({ hostId: schema.hostSettings.userId }).from(schema.hostSettings).where(eq(schema.hostSettings.stripeAccountId, accountId));
+  const [linked] = await db.select({ hostId: schema.hostSettings.userId }).from(schema.hostSettings).where(eq(schema.hostSettings.stripeAccountId, accountId));
+  // Or the account a host had before she moved to another country (plans/83, part 2): it stays open, and a payment
+  // from it to her old bank can still come back.
+  const [before] = linked
+    ? []
+    : await db
+        .select({ hostId: schema.hostCountryChanges.userId })
+        .from(schema.hostCountryChanges)
+        .where(and(eq(schema.hostCountryChanges.fromAccountId, accountId), eq(schema.hostCountryChanges.fromAccountKept, true)));
+  const settings = linked ?? before;
+  const earlier = !linked && Boolean(before);
   if (!settings) return "not_ours";
   const [profile] = await db.select({ country: schema.hostProfiles.country }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, settings.hostId));
   // Paid in her own name: the collection's own watch handles a payment that comes back, and pays it again.
@@ -67,7 +77,7 @@ export async function payoutCameBack(accountId: string, payoutId: string, now: D
       .where(eq(schema.user.id, settings.hostId));
     if (!host) return "written";
     const cannotSignIn = host.closedAt !== null;
-    const told = payoutCameBackWords({ amount: ownMoneyText({ amount: payout.amount, currency: payout.currency }), failureCode: payout.failure_code ?? null, cannotSignIn, supportEmail: SUPPORT_EMAIL });
+    const told = payoutCameBackWords({ amount: ownMoneyText({ amount: payout.amount, currency: payout.currency }), failureCode: payout.failure_code ?? null, cannotSignIn, earlier, supportEmail: SUPPORT_EMAIL });
     const key = `payout-came-back:${line.id}`;
     if (cannotSignIn) {
       // By email only: she cannot read a message in the app. Once her details are removed (wiping.ts) the address on

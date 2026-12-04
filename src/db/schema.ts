@@ -1246,9 +1246,42 @@ export const hostCountryChanges = pgTable(
     fromAccountId: text("from_account_id"),
     /** When Stripe said that account is closed. Empty while it is still to close (the helper tries again), or when she had none. */
     fromAccountClosedAt: timestamp("from_account_closed_at", { withTimezone: true }),
+    /**
+     * Part 2 of the plan (a host who moves): the account she had was used, so it is kept open and never closed by
+     * the app. Money that was sent to it can only be taken back out of it (a refund or a lost bank dispute after
+     * she collected), and its bank still receives what was on its way.
+     */
+    fromAccountKept: boolean("from_account_kept").notNull().default(false),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [index("host_country_changes_user_idx").on(t.userId)],
+);
+
+/**
+ * A host's move to another country while she has customers and money (plans/83-a-host-changes-her-country.md,
+ * part 2). Tom in London moves to Berlin: the row is written when he starts, a second payout account is opened for
+ * Germany, and until Stripe says that account is ready nothing about him changes. Then the app switches in one
+ * step (profiles/move.ts) and writes a row into `host_country_changes`. A host has one move under way at most.
+ */
+export const hostMoves = pgTable(
+  "host_moves",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id),
+    fromCountry: text("from_country").notNull(),
+    toCountry: text("to_country").notNull(),
+    /** The payout account opened at Stripe for the new country. Empty until Stripe has opened it. */
+    accountId: text("account_id"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    /** How it ended: "switched" (she is in the new country now) or "cancelled". Empty while it is under way. */
+    outcome: text("outcome"),
+    endedAt: timestamp("ended_at", { withTimezone: true }),
+    /** For a cancelled move: when Stripe said the new account, which was never used, is closed. */
+    accountClosedAt: timestamp("account_closed_at", { withTimezone: true }),
+  },
+  (t) => [uniqueIndex("host_moves_one_open_uq").on(t.userId).where(sql`${t.endedAt} is null`), index("host_moves_user_idx").on(t.userId)],
 );
 
 /** People allowed to use the admin page. */
