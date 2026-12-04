@@ -25,6 +25,7 @@ import { lockContribution, lockContributionPayment, lockPair } from "@/lib/contr
 import { applyTransferSent, currentSplit, transferSteps, type TransferParams } from "./actions";
 import { requestHolds } from "@/lib/refunds/requests";
 import { COLLECT_REFUSALS } from "./earnings-words";
+import { noteHostActiveQuietly } from "@/lib/profiles/last-active";
 import { refreshPayoutsReady } from "./hosts";
 import { payWayOf } from "./pay-way";
 import {
@@ -442,6 +443,9 @@ export async function sendCollection(started: StartedTransfer[]): Promise<void> 
  */
 export async function collectEarnings(input: CollectionInput): Promise<void> {
   if (!UUID.test(input.collectionId)) throw new MoneyError(NOT_VALID);
+  // Her own press is a sign of life, whether or not anything can be collected (plans/79-silent-host-is-sent-her-earnings.md).
+  // A collection the founder or the helper starts is not.
+  if (input.startedBy === input.hostId) await noteHostActiveQuietly(input.hostId, input.now);
   const [known] = await db.select({ id: schema.collections.id }).from(schema.collections).where(eq(schema.collections.id, input.collectionId));
   // Never trust the saved "ready" flag when money is about to move: ask Stripe now.
   if (!known) await refreshPayoutsReady(input.hostId);
