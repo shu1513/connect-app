@@ -1483,12 +1483,27 @@ Each point is a question for a licensed lawyer (and for an accountant where it s
     opening it, as a sign of life: only what she does herself moves the date. Is that right in
     every state? The reminders of the last months fall inside the window read from California's
     rule (2 years to 2 years 6 months of silence): can one of them count as the letter the law
-    asks for, if it carries the words that letter needs? And is such an email, about her own
-    money and sent every month, one that may be sent although she switched off reminder emails,
-    and without a link to stop it?
-13. **For the accountant:** on which day each year the list is looked at; which state gets a
+    asks for, if it carries the words that letter needs? The plan treats the reminder like the
+    other reminders: it carries a link that stops it and is not sent to a host who switched
+    reminder emails off (Terms of Service 15.3). The automatic send and the "we could not send
+    it" email come all the same. Is that right, or must a host who stopped reminders still be
+    written to before the send?
+13. **Points from Astra's check of the plan.**
+    - The Host Agreement says a change "does not apply to calls already booked or membership
+      months already begun" (19.2). The plan therefore puts the new words of 7.1 and 7.7 into
+      the agreement before the app goes live. Is that enough, and what holds for a host who
+      accepted an older version?
+    - The Terms of Service (9.3a, 22.10) and the Privacy Policy list the steps the app takes
+      without a person. The plan adds this send to the Privacy Policy's list. Must it be in
+      the Terms' list too, although it only sends a person her own money?
+    - If the "we could not send it" email bounces or is held back by the sending service, what
+      does the law still ask of Connect, given that there is no postal address?
+    - Does an automatic transfer bring any duty to hold back tax (Host Agreement 16.2), and can
+      Stripe's own records meet it without Connect asking for an address?
+14. **For the accountant:** on which day each year the list is looked at; which state gets a
     report and money, and from what amount; whether a report is owed in a year with nothing on
-    the list; and how long the list and the emails must be kept.
+    the list; how long the list and the emails must be kept; and how the books show a host who
+    is paid after she was reported to a state and before the money was handed over.
 
 ## 33. A word filter that stops some messages before they are sent (new, plan 60, 30 November 2026)
 
