@@ -245,8 +245,9 @@ async function main() {
   /**
    * What a host who deleted her account left is sent to her without being asked (plans/45, part 19b), in a loop of
    * its own: it asks Stripe about each such host's payout account, and that must never delay closing a room or the
-   * money work. (A host with an open account is never sent anything this way: her earnings wait until she collects,
-   * plans/59.) Three loops, so that none of them keeps another waiting. About once a day, and when the
+   * money work. The same for a host with an open account who has given no sign of life for 90 days (plans/79); a
+   * host who uses her account is never sent anything this way: her earnings wait until she collects (plans/59).
+   * Three loops, so that none of them keeps another waiting. About once a day, and when the
    * helper starts: every such host gets a try. About once a minute: a try the helper stopped in the middle of is run
    * again (that asks Stripe too). About once a minute, on its own: a host whose transfers are all answered is told
    * what was sent (that asks only the database).

@@ -1,14 +1,16 @@
 /**
- * What a host who deleted her own account left behind is sent to her without being asked
- * (plans/45-phone-apps/19b-settling-money.md): she can no longer sign in, and nobody at Connect
- * should have to press for her.
+ * The earnings the helper sends to a host without being asked. Two kinds of host, and nobody else:
  *
- * Nobody else is sent anything by this file. A host with an OPEN account collects with her own
- * button, and her earnings wait until she does, however long
- * (plans/59-earnings-wait-for-the-host.md). Until 30 November 2026 the helper also collected for an
- * open account that had not collected for 12 months (plans/46-part-3-money-owed.md, decision 12);
- * the founder switched that off. An account the founder closed is never touched here either: the
- * founder's final collection exists for it.
+ *   - A host who deleted her own account (plans/45-phone-apps/19b-settling-money.md): she can no
+ *     longer sign in, and nobody at Connect should have to press for her.
+ *   - A host with an open account who has given no sign of life for 90 days
+ *     (plans/79-silent-host-is-sent-her-earnings.md; the number is the founder's). Her silence is
+ *     counted from the one date src/lib/profiles/last-active.ts keeps. While she uses her account,
+ *     her earnings wait until she collects them (plans/59-earnings-wait-for-the-host.md). Left out:
+ *     a host who owes Connect money, and a host whose customers are charged in her own name
+ *     (plans/78), whose money is not at Connect.
+ *
+ * An account the founder closed is never touched here: the founder's final collection exists for it.
  *
  * The helper does it, in a loop of its own. For each such host it first writes its try down, under
  * the host's lock. Then it runs the whole of what a host's own button runs (collectEarnings: ask
@@ -18,38 +20,46 @@
  * ready cent is sent (the Host Agreement, section 7.7).
  *
  * What decides is asked last, inside the step that accepts the collection, with her row, her
- * account and every share locked: the try is still open, and no collection of hers is without its
+ * account and every share locked: the try is still open, she is still one of the two kinds (a host
+ * who signed in that morning is no longer silent), and no collection of hers is without its
  * answer. The try gets its outcome "collected" in that same step, so a collection and its try can
  * never say different things.
  *
  * A try that makes no collection (the account is not ready, nothing can be collected) is written
- * down with the reason, and the next try is a day later.
+ * down with the reason. The next try is a day later for a host who deleted her account, and 30
+ * days later for a silent host.
  *
  * She is told once every transfer has its answer, or, from 26 hours after the collection was
- * accepted, with what is known by then. By email only.
+ * accepted, with what is known by then. A host who deleted her account by email only; a silent
+ * host by a message, an email and her phone, as for any message from Connect.
  *
- * What is left of the 12-month collection: a collection it started before it was switched off is
- * still told to its host (by message, email and phone, as it always was), and a try it had written
- * down and not run ends with "nothing".
+ * A silent host whose payout account is not ready is told so once for each silence, by message and
+ * email (decision 11). After that the helper tries again every 30 days without writing again.
  */
-import { and, asc, desc, eq, inArray, isNotNull, isNull, lte } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNotNull, isNull, lte, or } from "drizzle-orm";
 import { db, schema } from "@/db";
 import type { UncollectedTry } from "@/db/schema";
 import { errorSummary, queueEmail } from "@/lib/email";
+import { RESERVED } from "@/lib/disputes/takeback-rules";
 import { tell } from "@/lib/messages/messages";
 import { HOME_COUNTRY } from "@/lib/profiles/countries";
 import { SUPPORT_EMAIL } from "@/lib/terms";
 import { formatMoney } from "./access";
-import { collectEarnings, hostsWithDatedShares, lastAcceptedAt, lastCollectionThrough, oldestDatedShare, unansweredCollectionsOf, viewOfCollection } from "./collect";
+import { collectEarnings, disputeMessageWaiting, hostsWithDatedShares, lastAcceptedAt, lastCollectionThrough, oldestDatedShare, unansweredCollectionsOf, unsentEarnings, viewOfCollection } from "./collect";
+import { SEND_AFTER_DAYS, silentLongEnough } from "./earnings-reminder-rules";
+import { COLLECT_REFUSALS } from "./earnings-words";
 import { mayWriteAboutCollection, queueConnectWrote } from "@/lib/notifications/phone-notices";
 import { getHostSettings } from "./hosts";
 import { MoneyError, type Tx } from "./operations";
+import { payWayOf } from "./pay-way";
 import { canCollectAgainAt } from "./rules";
-import { uncollectedWords } from "./uncollected-words";
+import { couldNotSendWords, uncollectedWords } from "./uncollected-words";
 
 const DAY_MS = 24 * 3_600_000;
 /** After a try, the next try of the same host is no sooner than this. */
 export const TRY_AGAIN_AFTER_MS = DAY_MS;
+/** For a host with an open account who is silent: a try once a month (plans/79, decision 11). */
+export const SILENT_TRY_AGAIN_AFTER_MS = 30 * DAY_MS;
 /** A try with no outcome written is run again once it is this old: by then the helper that wrote it has usually stopped. */
 export const RUN_AGAIN_AFTER_MS = 2 * 60_000;
 /** A try that still cannot be run after this long is written down as "nothing", so that the next one comes a day later. */
@@ -64,7 +74,7 @@ export const TELL_ANYWAY_AFTER_MS = 26 * 3_600_000;
 
 const TRY_OVER = "This try has already ended.";
 const NOT_ANSWERED = "A collection of hers has no answer from Stripe yet. Nothing new is sent until it has.";
-const NO_LONGER = "Connect no longer starts a collection for an open account: her earnings wait until she collects them.";
+const NOT_SILENT = "She is not one of the hosts Connect sends earnings to by itself (any more): her earnings wait until she collects them.";
 
 type Reader = Pick<Tx, "select">;
 /** Only the check scripts pass this: only these hosts are looked at. */
@@ -77,15 +87,30 @@ export type OnlyHosts = { hostIds: string[] };
  */
 const unansweredStops = async (reader: Reader, hostId: string): Promise<boolean> => (await unansweredCollectionsOf(reader, hostId)).length > 0;
 
-/** When the next try of a host may be written down, given her latest one: a day later. */
-export function nextTryAt(lastClaimedAt: Date | null): Date | null {
-  return lastClaimedAt ? new Date(lastClaimedAt.getTime() + TRY_AGAIN_AFTER_MS) : null;
+/** Why the helper sends a host her earnings: she deleted her account, or she has been silent for 90 days. */
+export type Why = "deleted" | "silent";
+
+/** When the next try of a host may be written down, given her latest one: a day later, or 30 days later for a silent host. */
+export function nextTryAt(lastClaimedAt: Date | null, why: Why = "deleted"): Date | null {
+  return lastClaimedAt ? new Date(lastClaimedAt.getTime() + (why === "silent" ? SILENT_TRY_AGAIN_AFTER_MS : TRY_AGAIN_AFTER_MS)) : null;
 }
 
-/** Whether this account carries the mark "deleted by its owner". The mark never comes off, so it can be read without a lock. */
-async function deletedByOwner(reader: Reader, hostId: string): Promise<boolean> {
-  const [person] = await reader.select({ deletedAt: schema.user.deletedByOwnerAt }).from(schema.user).where(eq(schema.user.id, hostId));
-  return Boolean(person?.deletedAt);
+/**
+ * Whether the helper may send this host her earnings at this moment, and why. Null: it may not, and her earnings
+ * wait for her own press (or, for an account the founder closed, for the founder's).
+ */
+export async function whySend(reader: Reader, hostId: string, now: Date): Promise<Why | null> {
+  const [person] = await reader.select({ deletedAt: schema.user.deletedByOwnerAt, closedAt: schema.user.closedAt, lastActiveAt: schema.user.hostLastActiveAt }).from(schema.user).where(eq(schema.user.id, hostId));
+  if (!person) return null;
+  // (The mark "deleted by its owner" never comes off.)
+  if (person.deletedAt) return "deleted";
+  if (person.closedAt || !silentLongEnough(person.lastActiveAt, now)) return null;
+  // Her customers' cards are charged in her own name (plans/78): her money is in her own Stripe account, not here.
+  const [profile] = await reader.select({ country: schema.hostProfiles.country }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, hostId));
+  if (!profile || payWayOf(profile.country) === "host") return null;
+  // The send waits while she owes Connect money that is not yet taken, called off or settled (plans/79, the cases).
+  const [owed] = await reader.select({ id: schema.hostDebts.id }).from(schema.hostDebts).where(and(eq(schema.hostDebts.hostId, hostId), inArray(schema.hostDebts.status, [...RESERVED, "taking"]))).limit(1);
+  return owed ? null : "silent";
 }
 
 /**
@@ -101,13 +126,15 @@ export async function uncollectedSince(reader: Reader, hostId: string, now: Date
 }
 
 /**
- * What decides, asked inside the step that accepts the collection: the try is still open, and no collection of
- * hers is without its answer. Then the try is marked "collected" in that same step. Gives back words of refusal,
- * or null.
+ * What decides, asked inside the step that accepts the collection: the try is still open, she is still a host the
+ * helper sends to (a silent host who has signed in since is not: her row is held by this step, so her date cannot
+ * move under it), and no collection of hers is without its answer. Then the try is marked "collected" in that same
+ * step. Gives back words of refusal, or null.
  */
 async function mayCollect(tx: Tx, tryId: string, hostId: string, now: Date): Promise<string | null> {
   const [tried] = await tx.select().from(schema.uncollectedTries).where(eq(schema.uncollectedTries.id, tryId)).for("update");
   if (!tried || tried.hostId !== hostId || tried.outcome !== null) return TRY_OVER;
+  if (!(await whySend(tx, hostId, now))) return NOT_SILENT;
   // A press of hers from before she deleted may have gone through at Stripe with its answer lost: no second
   // collection on top of one that is not answered.
   if (await unansweredStops(tx, hostId)) return NOT_ANSWERED;
@@ -116,9 +143,9 @@ async function mayCollect(tx: Tx, tryId: string, hostId: string, now: Date): Pro
 }
 
 /**
- * Writes a try down for this host, with her row locked, if one is due: she deleted her account, a share's date
- * has come, no collection of hers is without its answer, her 24 hours are over, her last try is a day old and
- * none is still running. Gives back the try, or null.
+ * Writes a try down for this host, with her row locked, if one is due: she deleted her account or has been silent
+ * for 90 days, a share's date has come, no collection of hers is without its answer, her 24 hours are over, her last
+ * try is old enough (a day; 30 days for a silent host) and none is still running. Gives back the try, or null.
  */
 export async function claimTry(hostId: string, at?: Date): Promise<UncollectedTry | null> {
   // Her settings row is the lock every collection of hers takes. It is made on first use.
@@ -126,9 +153,13 @@ export async function claimTry(hostId: string, at?: Date): Promise<UncollectedTr
   return db.transaction(async (tx) => {
     await tx.select({ userId: schema.hostSettings.userId }).from(schema.hostSettings).where(eq(schema.hostSettings.userId, hostId)).for("update");
     const now = at ?? new Date();
-    // Only for an account its owner deleted. An open account's earnings wait for her own press, and an account the
-    // founder closed is the founder's to collect for.
-    if (!(await deletedByOwner(tx, hostId))) return null;
+    // Only for an account its owner deleted, and for a host who has been silent for 90 days. Any other open
+    // account's earnings wait for her own press, and an account the founder closed is the founder's to collect for.
+    const why = await whySend(tx, hostId, now);
+    if (!why) return null;
+    // While a bank's message about a dispute waits to be handled, every collection is refused. For a silent host
+    // that refusal would cost her 30 days, so no try is written and the next round looks again.
+    if (why === "silent" && (await disputeMessageWaiting(tx))) return null;
     const since = await uncollectedSince(tx, hostId, now);
     if (!since) return null;
     // A collection without its answer: no try is written, and the next round looks again (by then the money
@@ -138,7 +169,7 @@ export async function claimTry(hostId: string, at?: Date): Promise<UncollectedTr
     const again = canCollectAgainAt(await lastAcceptedAt(tx, hostId));
     if (again && now < again) return null;
     const [last] = await tx.select().from(schema.uncollectedTries).where(eq(schema.uncollectedTries.hostId, hostId)).orderBy(desc(schema.uncollectedTries.claimedAt)).limit(1);
-    if (last && (last.outcome === null || now < nextTryAt(last.claimedAt)!)) return null;
+    if (last && (last.outcome === null || now < nextTryAt(last.claimedAt, why)!)) return null;
     const [made] = await tx.insert(schema.uncollectedTries).values({ hostId, claimedAt: now, uncollectedSince: since }).returning();
     return made;
   });
@@ -166,9 +197,10 @@ async function endWithNothing(tryId: string, reason: string): Promise<void> {
  * and only if `mayCollect` says so at the last moment.
  */
 export async function runTry(tried: Pick<UncollectedTry, "id" | "hostId" | "claimedAt">, at?: Date): Promise<void> {
-  // A try that was written down for an open account, before the 12-month collection was switched off: nothing is
-  // started for it. (If its collection was accepted back then, the try says "collected", and she is told.)
-  if (!(await deletedByOwner(db, tried.hostId))) return endWithNothing(tried.id, NO_LONGER);
+  // She is no longer a host the helper sends to (a silent host signed in between the try and its run, say):
+  // nothing is started. (If this try's collection was accepted before that, the try says "collected", and she is told.)
+  const why = await whySend(db, tried.hostId, at ?? new Date());
+  if (!why) return endWithNothing(tried.id, NOT_SILENT);
   try {
     await collectEarnings({
       collectionId: tried.id,
@@ -181,7 +213,15 @@ export async function runTry(tried: Pick<UncollectedTry, "id" | "hostId" | "clai
   } catch (error) {
     // A refusal before anything was accepted: nothing was sent. (If this try's collection is there all the same,
     // another runner made it, and the try says so.)
-    if (error instanceof MoneyError) return endWithNothing(tried.id, error.message);
+    if (error instanceof MoneyError) {
+      // A silent host whose payout account is not ready is told so, once for each silence (plans/79, decision 11).
+      // Before the try is ended: if the helper stops in between, the try is run again and she is still told.
+      if (why === "silent" && error.message === COLLECT_REFUSALS.payout) {
+        await tellCouldNotSend(tried.id, tried.hostId, at ?? new Date()).catch((failed) => console.error(`[uncollected] telling host ${tried.hostId} that her earnings could not be sent failed: ${errorSummary(failed)}`));
+      }
+      await endWithNothing(tried.id, error.message);
+      return;
+    }
     // Anything else (Stripe did not answer, say): the try stays as it is and is run again. Not for ever.
     console.error(`[uncollected] the try ${tried.id} for host ${tried.hostId} could not be run; it will be run again`, error);
     if ((at ?? new Date()).getTime() - tried.claimedAt.getTime() > GIVE_UP_AFTER_MS) await endWithNothing(tried.id, `It could not be run for a day: ${errorSummary(error)}`);
@@ -193,14 +233,46 @@ export async function runTry(tried: Pick<UncollectedTry, "id" | "hostId" | "clai
 }
 
 /**
- * The daily round: every host who deleted her account and has a share whose date has come gets a try, and it is
- * run. Nobody else: a host with an open account is never looked at here. One host's failure never stops the others.
+ * A silent host's payout account was not ready: she is told once for each silence, with the amount and what the
+ * app knows of the reason. The key carries the date her silence is counted from, so the tries that follow every
+ * 30 days write nothing more, and a new silence after she came back is told again. Nothing is written when the try
+ * has ended or made a collection after all (another runner's), when nothing is ready, or when she has given a sign
+ * of life meanwhile.
+ */
+async function tellCouldNotSend(tryId: string, hostId: string, now: Date): Promise<void> {
+  const readyCents = (await unsentEarnings(now, hostId)).filter((earning) => earning.heldBack === null).reduce((sum, earning) => sum + earning.shareCents, 0);
+  if (readyCents <= 0) return;
+  await db.transaction(async (tx) => {
+    const [tried] = await tx.select({ outcome: schema.uncollectedTries.outcome }).from(schema.uncollectedTries).where(eq(schema.uncollectedTries.id, tryId)).for("update");
+    if (!tried || tried.outcome !== null) return;
+    const [made] = await tx.select({ id: schema.collections.id }).from(schema.collections).where(eq(schema.collections.id, tryId));
+    if (made) return;
+    const [host] = await tx.select({ id: schema.user.id, email: schema.user.email, lastActiveAt: schema.user.hostLastActiveAt }).from(schema.user).where(eq(schema.user.id, hostId));
+    // (The key below must carry the date of THIS silence: a host who signed in a moment ago is not told.)
+    if (!host?.lastActiveAt || !silentLongEnough(host.lastActiveAt, now)) return;
+    const [settings] = await tx.select({ account: schema.hostSettings.stripeAccountId }).from(schema.hostSettings).where(eq(schema.hostSettings.userId, hostId));
+    const told = couldNotSendWords({ amount: formatMoney(readyCents), reason: settings?.account ? "not_ready" : "no_account" });
+    // (Written once for this key: a second writing is left out by `tell` itself.)
+    await tell(tx, { to: host, key: `could-not-send:${hostId}:${host.lastActiveAt.getTime()}`, subject: told.subject, text: told.text, path: "/host" });
+  });
+}
+
+/**
+ * The daily round: every host who deleted her account, and every host with an open account who has been silent for
+ * 90 days, gets a try if she has a share whose date has come, and it is run. Nobody else: a host who uses her
+ * account is never looked at here. One host's failure never stops the others.
  */
 export async function collectUncollected(at?: Date, only?: OnlyHosts): Promise<void> {
-  const withShares = (await hostsWithDatedShares(at ?? new Date())).filter((id) => !only || only.hostIds.includes(id));
+  const now = at ?? new Date();
+  const withShares = (await hostsWithDatedShares(now)).filter((id) => !only || only.hostIds.includes(id));
   if (withShares.length === 0) return;
-  const deleted = await db.select({ id: schema.user.id }).from(schema.user).where(and(inArray(schema.user.id, withShares), isNotNull(schema.user.deletedByOwnerAt)));
-  for (const { id: hostId } of deleted) {
+  // (Whether she really is one of the two kinds is asked again under her lock, in claimTry.)
+  const silentSince = new Date(now.getTime() - SEND_AFTER_DAYS * DAY_MS);
+  const due = await db
+    .select({ id: schema.user.id })
+    .from(schema.user)
+    .where(and(inArray(schema.user.id, withShares), or(isNotNull(schema.user.deletedByOwnerAt), and(isNull(schema.user.closedAt), lte(schema.user.hostLastActiveAt, silentSince)))));
+  for (const { id: hostId } of due) {
     try {
       const tried = await claimTry(hostId, at);
       if (tried) await runTry(tried, at);
@@ -253,7 +325,7 @@ export async function followUpUncollected(at?: Date, only?: OnlyHosts): Promise<
  *
  * A host who deleted her account is told by email only, straight to her address (the usual wrapper writes a message
  * for a page she can no longer open): no entry under "Messages", no link into the app, nothing to a phone. A host
- * with an open account can only be told here of a collection the helper started before 30 November 2026.
+ * with an open account (one who was silent for 90 days) is told by a message, an email and her phone.
  */
 export async function tellOfTry(tryId: string, now: Date = new Date()): Promise<boolean> {
   return db.transaction(async (tx) => {

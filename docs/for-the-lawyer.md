@@ -1404,7 +1404,7 @@ for a long time" are the builder's.)
 - **Should a host be reminded** (once a year, say) that she has money waiting? Nobody asked
   for a reminder and none is built; the question is only whether the law expects one.
 
-## 32a. A silent host is sent her earnings after 90 days (new, plan 79, 3 December 2026; changed 4 December 2026 from 2 years and 5 months to 90 days; the new words are drafted, the reminders and the send are not built)
+## 32a. A silent host is sent her earnings after 90 days (new, plan 79, 3 December 2026; changed 4 December 2026 from 2 years and 5 months to 90 days; the new words are drafted; the reminders and the send are built, the yearly list and the bank's "payout failed" message are not)
 
 From `plans/79-silent-host-is-sent-her-earnings.md`. The founder decided: when a host has given
 no sign of life for 90 days and has earnings waiting at Connect, the app sends them to her

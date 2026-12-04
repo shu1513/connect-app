@@ -904,76 +904,152 @@ async function main() {
           }
         }
 
-        console.log("\n29. Earnings wait for the host: nothing is sent to an open account without her press (plans/59; before it, the helper collected after 12 months)");
+        console.log("\n29. A host who gives no sign of life for 90 days is sent her earnings; one who uses her account is not (plans/79, plans/59)");
         {
           const { claimTry, collectUncollected, followUpUncollected } = await import("../src/lib/payments/uncollected");
+          const { OPEN_ACCOUNT } = await import("../src/lib/payments/collect");
           const MIN = 60_000;
           const triesOf = (hostId: string) => db.select().from(schema.uncollectedTries).where(eq(schema.uncollectedTries.hostId, hostId)).orderBy(schema.uncollectedTries.claimedAt);
-          const toldOf = (hostId: string) => db.select().from(schema.messages).where(and(eq(schema.messages.userId, hostId), sql`${schema.messages.key} like 'uncollected:%'`));
-          /** More than 12 months after this moment, whatever the year. */
-          const yearAfter = (from: Date) => new Date(from.getTime() + 367 * DAY);
+          /** What Connect wrote to her: about a send ("uncollected") or about one that could not be made ("could-not-send"). */
+          const toldOf = (hostId: string, about = "uncollected") => db.select().from(schema.messages).where(and(eq(schema.messages.userId, hostId), sql`${schema.messages.key} like ${`${about}:%`}`));
           const round = (now: Date, ...hostIds: string[]) => collectUncollected(now, { hostIds });
           const followUp = (now: Date, ...hostIds: string[]) => followUpUncollected(now, { hostIds });
+          /** A new host with a page (never shown: it is not live). The date of a last sign of life is kept only for people who host. */
+          const hostWithPage = async (): Promise<string> => {
+            const id = await freshHost();
+            const handle = `cc${RUN}h${made}`.toLowerCase().replace(/[^a-z0-9]/g, "");
+            await db.insert(schema.hostProfiles).values({ userId: id, handle, handleKey: handle, displayName: `Collect check ${made}`, pricePer15Cents: 2000, status: "pending", usConfirmedAt: new Date() });
+            return id;
+          };
+          /** Her last sign of life was this many days before `now`. */
+          const lastSeen = (hostId: string, now: Date, days: number, extraMs = 0) => db.update(schema.user).set({ hostLastActiveAt: new Date(now.getTime() - days * DAY + extraMs) }).where(eq(schema.user.id, hostId));
+          const lastActiveOf = async (hostId: string) => (await db.select({ at: schema.user.hostLastActiveAt }).from(schema.user).where(eq(schema.user.id, hostId)))[0].at;
 
-          console.log("   …a host with an open account who never collects");
-          const h1 = await freshHost();
-          const k = await chargedCall(h1);
-          const R = await readyAt(k);
-          const N1 = yearAfter(R);
-          const threeYears = new Date(R.getTime() + 3 * 367 * DAY);
-          await round(N1, h1);
-          await followUp(new Date(N1.getTime() + 2 * DAY), h1);
-          check("after 12 months she is left alone: no try, no collection, nothing sent, no message", (await triesOf(h1)).length === 0 && (await collectionsOf(h1)).length === 0 && (await sent(k)).transfers.length === 0 && (await toldOf(h1)).length === 0);
-          await round(threeYears, h1);
-          await followUp(new Date(threeYears.getTime() + 2 * DAY), h1);
-          check("and after three years: the same", (await triesOf(h1)).length === 0 && (await collectionsOf(h1)).length === 0 && (await sent(k)).transfers.length === 0 && (await toldOf(h1)).length === 0);
-          check("a try cannot be written down for an open account at all", (await claimTry(h1, threeYears)) === null && (await triesOf(h1)).length === 0);
-          const own = await press(h1, new Date(threeYears.getTime() + 3 * DAY));
+          console.log("   …Tom, silent for 89 days and then for 90");
+          const tom = await hostWithPage();
+          const k = await chargedCall(tom);
+          const N = new Date((await readyAt(k)).getTime() + DAY);
+          await lastSeen(tom, N, 90, MIN);
+          await round(N, tom);
+          check("one minute before his 90 days are over nothing happens: no try, no collection, nothing sent", (await triesOf(tom)).length === 0 && (await collectionsOf(tom)).length === 0 && (await sent(k)).transfers.length === 0);
+          check("a try cannot be written down for him yet", (await claimTry(tom, N)) === null);
+          const early = await collectEarnings({ collectionId: randomUUID(), hostId: tom, startedBy: null, noCharge: true, now: N }).then(() => null, (e: unknown) => e as Error);
+          check("and a collection without the charge is refused for him, whoever asks", early?.message === OPEN_ACCOUNT && (await collectionsOf(tom)).length === 0, early?.message);
+          await lastSeen(tom, N, 90);
+          const before = await lastActiveOf(tom);
+          const phone = await phoneProbe(tom);
+          await round(N, tom);
+          await followUp(new Date(N.getTime() + 3 * MIN), tom);
           const pk = await sent(k);
-          const made1 = await collectionsOf(h1);
-          check("her money waited: three years on her own press collects it, with the usual charge", own === null && pk.status === "sent" && pk.cents === 1238 - 25 && pk.fee === 25 && pk.transfers.length === 1 && pk.transfers[0]?.destination === account && made1.length === 1 && made1[0]?.startedAs === "host", `${own?.message} ${pk.status} ${pk.cents} ${pk.fee} ${made1.length}`);
+          const [try1] = await triesOf(tom);
+          const made1 = await collectionsOf(tom);
+          check("on day 90 everything that is ready is sent to his payout account, without the charge", pk.status === "sent" && pk.cents === 1238 && pk.fee === 0 && pk.transfers.length === 1 && pk.transfers[0]?.destination === account && pk.transfers[0]?.amount === 1238, `${pk.status} ${pk.cents} ${pk.fee}`);
+          check("it is one collection, started by nobody, under the try's own id", made1.length === 1 && made1[0]?.startedAs === "helper" && made1[0].id === try1?.id && try1.outcome === "collected");
+          const [told1] = await toldOf(tom);
+          check("he is told why and what was sent", (await toldOf(tom)).length === 1 && told1?.subject === "We sent you your earnings: $12.38" && Boolean(told1.body.includes("You have not used your Connect account for 90 days.")) && Boolean(told1.body.includes("Sent to your Stripe payout account: $12.38, in US dollars.")) && !/collection charge that was taken|address/i.test(told1.body), told1?.body);
+          const wrote = await phone.wrote();
+          check("by a message, an email with the same words, and one notification on his phone", (await db.select().from(schema.emailOutbox).where(eq(schema.emailOutbox.dedupeKey, told1?.key ?? ""))).length === 1 && wrote.length === 1 && wrote[0].variant === "collection");
+          check("the send is not a sign of life: his date did not move", (await lastActiveOf(tom))?.getTime() === before?.getTime());
+          check("his Hosting page is told who started it", (await lastCollectionOf(tom))?.last.startedAs === "helper");
+
+          console.log("   …more money becomes his while he stays away: the next try is 30 days later");
+          const k2 = await chargedCall(tom);
+          const N2 = new Date(Math.max(N.getTime() + 2 * DAY, (await readyAt(k2)).getTime() + DAY));
+          await round(N2, tom);
+          check("a few days later nothing new is sent, and no new try is written", (await triesOf(tom)).length === 1 && (await sent(k2)).transfers.length === 0);
+          const N3 = new Date(N.getTime() + 30 * DAY + MIN);
+          await round(N3, tom);
+          await followUp(new Date(N3.getTime() + 3 * MIN), tom);
+          const pk2 = await sent(k2);
+          check("30 days after the first try the new share is sent, without the charge, and he is told again", pk2.status === "sent" && pk2.cents === 1238 && pk2.fee === 0 && (await triesOf(tom)).length === 2 && (await toldOf(tom)).length === 2 && (await phone.wrote()).length === 2, `${pk2.status} ${(await triesOf(tom)).length}`);
+          await phone.remove();
+
+          console.log("   …a host who signed in last week");
+          const uma = await hostWithPage();
+          const u = await chargedCall(uma);
+          const NU = new Date((await readyAt(u)).getTime() + 400 * DAY);
+          await lastSeen(uma, NU, 7);
+          await round(NU, uma);
+          check("she is left alone, however old her money is: no try, no collection, nothing sent, no message", (await triesOf(uma)).length === 0 && (await collectionsOf(uma)).length === 0 && (await sent(u)).transfers.length === 0 && (await toldOf(uma)).length === 0);
+          const own = await press(uma, new Date(NU.getTime() + MIN));
+          const pu = await sent(u);
+          check("her own press collects it, with the usual charge", own === null && pu.status === "sent" && pu.cents === 1238 - 25 && pu.fee === 25, `${own?.message} ${pu.cents}`);
+
+          console.log("   …a host who comes back between the try and its run");
+          const vic = await hostWithPage();
+          const v = await chargedCall(vic);
+          const NV = new Date((await readyAt(v)).getTime() + DAY);
+          await lastSeen(vic, NV, 120);
+          const tryV = await claimTry(vic, NV);
+          // He signs in after the helper wrote its try down and before it runs it.
+          await lastSeen(vic, NV, 0, -MIN);
+          await followUp(new Date(NV.getTime() + 3 * MIN), vic);
+          const [leftV] = await triesOf(vic);
+          check("a try was written for a host silent for 120 days", tryV !== null);
+          check("he signed in before it ran: it ends with nothing, nothing is sent, and he is told nothing", leftV?.outcome === "nothing" && (await collectionsOf(vic)).length === 0 && (await sent(v)).transfers.length === 0 && (await toldOf(vic)).length === 0 && (await toldOf(vic, "could-not-send")).length === 0, `${leftV?.outcome} ${leftV?.reason}`);
+
+          console.log("   …a paused host, and a share under a bank dispute");
+          const pat = await hostWithPage();
+          const p1 = await chargedCall(pat);
+          const p2 = await chargedCall(pat);
+          const NP = new Date((await readyAt(p1, p2)).getTime() + DAY);
+          await db.update(schema.user).set({ pausedAt: new Date() }).where(eq(schema.user.id, pat));
+          await db.update(schema.payments).set({ disputeOpen: true }).where(eq(schema.payments.id, p2.payment.id));
+          await lastSeen(pat, NP, 95);
+          await round(NP, pat);
+          await followUp(new Date(NP.getTime() + 3 * MIN), pat);
+          const sp1 = await sent(p1);
+          check("a pause does not keep back money already earned: the free share is sent", sp1.status === "sent" && sp1.cents === 1238 && sp1.fee === 0, `${sp1.status} ${sp1.cents}`);
+          check("the share under a bank dispute stays back", (await sent(p2)).transfers.length === 0 && (await toldOf(pat)).length === 1);
+          await db.update(schema.payments).set({ disputeOpen: false }).where(eq(schema.payments.id, p2.payment.id));
+          const NP2 = new Date(NP.getTime() + 30 * DAY + MIN);
+          await round(NP2, pat);
+          const sp2 = await sent(p2);
+          check("once the dispute is over, the next monthly try sends it", sp2.status === "sent" && sp2.cents === 1238 && sp2.fee === 0, `${sp2.status} ${sp2.cents}`);
+
+          console.log("   …a host who owes Connect money");
+          const dan = await hostWithPage();
+          const d1 = await chargedCall(dan);
+          const ND = new Date((await readyAt(d1)).getTime() + DAY);
+          await lastSeen(dan, ND, 95);
+          const [refund] = await db.insert(schema.refunds).values({ paymentId: d1.payment.id, amountCents: 100, decidedBy: dan, decidedAs: "host", status: "done", finishedAt: new Date(), debtLookedAt: new Date() }).returning({ id: schema.refunds.id });
+          const [debt] = await db.insert(schema.hostDebts).values({ refundId: refund.id, paymentId: d1.payment.id, hostId: dan, stripeTransferId: `tr_check${randomUUID().replace(/-/g, "")}`, amountCents: 100, status: "told", toldAt: new Date() }).returning({ id: schema.hostDebts.id });
+          await round(ND, dan);
+          check("while the debt is open the send waits: no try, no collection, nothing sent", (await triesOf(dan)).length === 0 && (await collectionsOf(dan)).length === 0 && (await sent(d1)).transfers.length === 0);
+          await db.update(schema.hostDebts).set({ status: "settled", settledAt: new Date(), repaidCents: 100 }).where(eq(schema.hostDebts.id, debt.id));
+          await round(new Date(ND.getTime() + DAY), dan);
+          check("once it is settled, the next round sends his money", (await sent(d1)).status === "sent" && (await triesOf(dan)).length === 1, (await sent(d1)).status);
 
           console.log("   …an account the founder closed is left to the founder's final collection");
-          const h7 = await freshHost();
+          const h7 = await hostWithPage();
           const g = await chargedCall(h7);
-          const N7 = yearAfter(await readyAt(g));
+          const N7 = new Date((await readyAt(g)).getTime() + DAY);
+          await lastSeen(h7, N7, 200);
           await db.update(schema.user).set({ closedAt: new Date() }).where(eq(schema.user.id, h7));
           await round(N7, h7);
           check("a closed account is not touched: no try, no collection", (await triesOf(h7)).length === 0 && (await collectionsOf(h7)).length === 0 && (await sent(g)).transfers.length === 0);
 
-          console.log("   …a try the helper had written down for an open account before this change, and never ran");
-          const h5 = await freshHost();
-          const e = await chargedCall(h5);
-          const N5 = yearAfter(await readyAt(e));
-          await db.insert(schema.uncollectedTries).values({ hostId: h5, claimedAt: N5, uncollectedSince: await readyAt(e) });
-          await followUp(new Date(N5.getTime() + 3 * MIN), h5);
-          const [left5] = await triesOf(h5);
-          check("it ends with nothing, and says why: no collection, nothing sent, no message", left5?.outcome === "nothing" && /no longer/.test(left5?.reason ?? "") && (await collectionsOf(h5)).length === 0 && (await sent(e)).transfers.length === 0 && (await toldOf(h5)).length === 0, `${left5?.outcome} ${left5?.reason}`);
-          await round(new Date(N5.getTime() + 8 * DAY), h5);
-          check("and no new try follows it", (await triesOf(h5)).length === 1 && (await collectionsOf(h5)).length === 0);
-
-          console.log("   …a collection the helper had started before this change is still told to her, once");
-          const h9 = await freshHost();
-          const c9 = await chargedCall(h9);
-          const N9 = yearAfter(await readyAt(c9));
-          const [try9] = await db.insert(schema.uncollectedTries).values({ hostId: h9, claimedAt: N9, uncollectedSince: await readyAt(c9) }).returning();
-          // The collection as the helper made it then: under the try's own id, started by nobody, with the charge.
-          const accepted9 = await acceptCollection({ collectionId: try9.id, hostId: h9, startedBy: null, now: N9 });
-          await sendCollection(accepted9.started);
-          // She has a phone with the app on it (plans/45-phone-apps/12-notifications.md, decision 2a).
-          const phone9 = await phoneProbe(h9);
-          await followUp(new Date(N9.getTime() + 3 * MIN), h9);
-          const [told9] = await toldOf(h9);
-          const wrote9 = await phone9.wrote();
-          check("the try is known as a collection, and nothing is sent twice", (await triesOf(h9))[0]?.outcome === "collected" && (await collectionsOf(h9)).length === 1 && (await sent(c9)).transfers.length === 1, `${(await triesOf(h9))[0]?.outcome} ${(await triesOf(h9))[0]?.reason}`);
-          check("she is told what really went: the amount in US dollars, and the charge", (await toldOf(h9)).length === 1 && Boolean(told9?.body.includes("Sent to your Stripe payout account: $12.13, in US dollars.")) && Boolean(told9?.body.includes("The collection charge that was taken: $0.25.")) && told9?.path === "/host", told9?.body);
-          check("the message promises no such collection again", Boolean(told9?.body.includes("Connect no longer does this: your earnings now wait until you collect them.")) && !/When that happens/.test(told9?.body ?? "When that happens"), told9?.body);
-          check("an email with the same words is written, and her phone gets one notification", (await db.select().from(schema.emailOutbox).where(eq(schema.emailOutbox.dedupeKey, told9?.key ?? ""))).length === 1 && wrote9.length === 1 && wrote9[0].variant === "collection" && wrote9[0].aboutId === try9.id, JSON.stringify(wrote9).slice(0, 200));
-          await followUp(new Date(N9.getTime() + 2 * DAY), h9);
-          await round(new Date(N9.getTime() + 8 * DAY), h9);
-          check("once: later rounds make no second try, collection, message or notification", (await triesOf(h9)).length === 1 && (await collectionsOf(h9)).length === 1 && (await toldOf(h9)).length === 1 && (await phone9.wrote()).length === 1);
-          await phone9.remove();
-          check("her Hosting page is told who started it", (await lastCollectionOf(h9))?.last.startedAs === "helper");
+          console.log("   …a host whose payout account is not ready");
+          const nia = await hostWithPage();
+          const n1 = await chargedCall(nia);
+          const NN = new Date((await readyAt(n1)).getTime() + DAY);
+          await lastSeen(nia, NN, 90);
+          // Her payout account is taken away: she never finished setting one up.
+          await db.update(schema.hostSettings).set({ stripeAccountId: null, payoutsReady: false }).where(eq(schema.hostSettings.userId, nia));
+          await round(NN, nia);
+          await followUp(new Date(NN.getTime() + 3 * MIN), nia);
+          const [tryN] = await triesOf(nia);
+          const [toldN] = await toldOf(nia, "could-not-send");
+          check("the try ends before anything moves, with the reason", tryN?.outcome === "nothing" && /payout account/.test(tryN.reason ?? "") && (await collectionsOf(nia)).length === 0 && (await sent(n1)).transfers.length === 0, `${tryN?.outcome} ${tryN?.reason}`);
+          check("she gets one message and email: the amount, the reason, that the money stays hers, and no word about an address", (await toldOf(nia, "could-not-send")).length === 1 && toldN?.subject === "We could not send you your earnings" && Boolean(toldN.body.includes("You have $12.38 waiting at Connect.")) && Boolean(toldN.body.includes("You have not set up a payout account yet.")) && Boolean(toldN.body.includes("The money stays yours.")) && !/address/i.test(toldN.body) && (await db.select().from(schema.emailOutbox).where(eq(schema.emailOutbox.dedupeKey, toldN.key))).length === 1, toldN?.body);
+          await round(new Date(NN.getTime() + 2 * DAY), nia);
+          check("the next day there is no new try", (await triesOf(nia)).length === 1);
+          await round(new Date(NN.getTime() + 30 * DAY + MIN), nia);
+          check("30 days later the helper tries again, and writes nothing more", (await triesOf(nia)).length === 2 && (await toldOf(nia, "could-not-send")).length === 1 && (await sent(n1)).transfers.length === 0);
+          // The account is given back, so the lines below run as they did (the next new host takes it over from her).
+          await db.update(schema.hostSettings).set({ stripeAccountId: account, payoutsReady: true }).where(eq(schema.hostSettings.userId, nia));
+          await round(new Date(NN.getTime() + 60 * DAY + 2 * MIN), nia);
+          check("once her payout account is ready, the next monthly try sends the money", (await sent(n1)).status === "sent" && (await sent(n1)).fee === 0, (await sent(n1)).status);
         }
       } finally {
         // Give the test payout account back to host@test.local, whatever happened above.
