@@ -147,7 +147,7 @@ export default function Welcome() {
           <TextLink label={coming.link} onPress={() => void openWebsite(coming.href)} />
         </Card>
       ))}
-      <Words>{step.returning ? "By pressing the button you agree to the updated:" : "By finishing sign-up you agree to the:"}</Words>
+      <Words>{step.returning ? 'By pressing "Accept the updated terms" you agree to the updated:' : 'By pressing "Finish sign-up" you agree to the:'}</Words>
       {step.agreements.map((agreement) => (
         <TextLink key={agreement.name} label={agreement.title} onPress={() => void openWebsite(agreement.href)} />
       ))}

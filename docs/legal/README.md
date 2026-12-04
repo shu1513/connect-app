@@ -12,6 +12,11 @@ behind these drafts are in `docs/for-the-lawyer.md`.
 force yet." A version that has been merged is never edited: a change is a new version. This
 folder keeps the map (this file) and Astra's own drafts.
 
+**The review of 3 December 2026.** Seven documents have a new version, 2026-12-03 (still
+drafts): section 10 below says what changed and why. The answers to every point of
+`docs/for-the-lawyer.md` are in `lawyer-review-2026-12-03.md`; Astra's own answers are in
+`astra-review-2026-12-03.md`.
+
 ## 1. The documents
 
 One set of terms for everyone, plus one more agreement for hosts. A person who is both a
@@ -244,3 +249,27 @@ Two statements still describe the app as it would have to be, not as it is: thir
 of new terms (point 5) and the periods for keeping records (point 7). The law itself was written from the builder's knowledge and not looked up
 again for this draft: the statute names, the 48-hour rule for intimate pictures, the 14-day
 rule and its exception, and the notice periods all need a lawyer's eye.
+
+## 10. The review of 3 December 2026
+
+At the founder's request the builder went through every point of `docs/for-the-lawyer.md` "as
+the lawyer", looked up the law, and changed the documents. Astra did the same on its own, and
+the builder decided what to take from it.
+
+- **New versions.** All eight documents have a version 2026-12-03, still a draft. The three
+  files of proposed wording (`end-call-now-`, `bad-connection-refund-` and
+  `messages-proposed-wording.md`) are now in the documents. The list "To carry into the first
+  published version" in section 7 is carried.
+- **What changed, in one line each.** The summaries are in `src/legal/versions.ts` (`REVIEW`),
+  and the site shows them on each document's page.
+- **Why.** `lawyer-review-2026-12-03.md`: an answer to each of the 42 sections, what the
+  founder must do, what the app still needs, the open choices, and the cases and laws.
+- **Astra's review** is kept whole in `astra-review-2026-12-03.md`. What was taken from it and
+  what was not is the last section of the builder's review. Astra's eight documents of that day
+  are not kept.
+- **Outside the documents, one change to the app:** the sentence beside the sign-up button now
+  names the button ("By pressing "Finish sign-up" you agree to the ..."), and its links are blue
+  and underlined, on the website and in the phone apps.
+- **Still true:** nothing here is in force, the blanks in section 5 are still blanks, and no
+  licensed lawyer has read any of it.
+

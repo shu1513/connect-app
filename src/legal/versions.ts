@@ -71,17 +71,42 @@ const VISITS_DRAFT: DocumentVersion = {
     "We count visits to host pages ourselves, without cookies and without any other company's tool, so that a host can see how many visits their page had (sections 2.2, 2.4, 3, 4.1, 7 and 12). A scrambled mark made from your internet address and your browser's name is kept until the next day; after that only a number for each host and each day. The count keeps no record of who opened which page.",
 };
 const ONE_PICTURE = "You may now take one still picture of a call and send it only to Connect with a report.";
+/**
+ * The legal review of 3 December 2026 (docs/legal/lawyer-review-2026-12-03.md): seven documents were brought up to
+ * what the app does today ("End call now", messages, the steps the Service takes by itself, the refund for a bad
+ * connection, memberships paused with an account, the phone apps) and made firmer. A draft follows a draft, so each
+ * takes effect on the day it is added: nothing was in force.
+ */
+const review = (summary: string): DocumentVersion => ({ version: "2026-12-03", effectiveFrom: "2026-12-03", addedOn: "2026-12-03", draft: true, summary });
+const REVIEW: Record<DocumentName, string> = {
+  "terms-of-service":
+    "The Terms now describe \"End call now\" (section 7.5), messages between a host and a customer (new section 7a), the steps the Service takes by itself and how to have a person look (new section 9.3a), the measuring of each person's connection during a call (7.3), and the Connect apps for phones (new section 13a). Sections 4, 16 and 17 say more plainly what \"ID confirmed\" and \"account confirmed\" do and do not mean and what we do not promise. Section 20 (arbitration) and section 21 were made more exact, and section 22 adds two rights for people in the United Kingdom and Europe.",
+  "payment-terms":
+    "Section 8 is new: what is charged when one of you ends a call with \"End call now\" (a customer who ends a booked call pays the whole booked time), and that a report does not change a charge. Section 9 adds the refund the Service decides by itself when the host's connection was clearly bad, and what happens while a bank dispute is open. Section 10 lets every member cancel a first membership within 14 days and says what happens to a membership when an account is paused. New sections 1.5 and 1.6 say what a booking buys and that charges are made without asking again.",
+  "community-rules":
+    "The rules now also hold in messages. Rule 2 names child sexual abuse and exploitation in every form. Rule 3 forbids letting another person or a program take your call, and programs that change your face or voice. A new rule 13: report only what happened. \"End call now\" replaces \"End call and report\", and the page says which steps the Service takes by itself.",
+  "host-agreement":
+    "Your page is shown by the Service itself, without anyone at Connect approving it (2.1), and you must do the identity check and take every call yourself (2.5, 2.7). New: \"End call now\" (4.7, 8.6), times you keep or propose (4.10), messages (4.11), the highest price (6.1), a refund the Service decides by itself when your connection was clearly bad (8.3), your choice in a bank dispute (9.1), how money you owe is taken back (9.4), memberships paused with an account (10.7), and the pauses the Service makes by itself (17.2).",
+  "privacy-policy":
+    "New: messages between a host and a customer (kept 12 months, read by staff only when reported), how connection grades reach us during a call, the Connect apps and their notifications, and a full list of the steps the Service takes without a person, with your right to have a person look (section 3). The periods for emails and sign-in records are now the real ones (section 7).",
+  "copyright-policy":
+    "Section 7 now says what records we hold, which legal process the authorities need for each (a search warrant for the contents of messages), and how emergencies and requests to keep records are handled. Section 5 names our process for intimate pictures shared without consent under the United States Take It Down Act.",
+  "identity-check-notice":
+    "A new section 6a for people in Washington and Nevada (consumer health data). Section 2 says what a passed check does not mean, section 1 that we may ask anyone for the check, and section 5 names the shorter time Texas sets for destroying face data.",
+  "face-check-notice":
+    "Section 7: your written agreement now also names that Connect fetches the picture of your face from your identity check at Stripe and gives it to Amazon Web Services for the comparison. Section 2 says that both pictures pass through our server's memory for a moment and are not saved. New: whom to write to when a disability or a technical problem keeps you from doing the check.",
+};
 
 export const DOCUMENTS: Record<DocumentName, { title: string; path: string; versions: DocumentVersion[] }> = {
-  "terms-of-service": { title: "Terms of Service", path: "/terms", versions: second(`Section 7.2: ${ONE_PICTURE} Not for a report about someone under 18 or about nudity or sexual content. Only our staff see it, and it is deleted 30 days after the report is closed.`) },
-  "payment-terms": { title: "Payment Terms", path: "/payment-terms", versions: first() },
-  "community-rules": { title: "Community Rules", path: "/rules", versions: second(`Rule 7: ${ONE_PICTURE}`) },
-  "host-agreement": { title: "Host Agreement", path: "/host-agreement", versions: second(`Section 4.8: ${ONE_PICTURE} A customer may send us such a picture of a call with you.`) },
-  "privacy-policy": { title: "Privacy Policy", path: "/privacy", versions: [...third("A picture you add to a report: what it is, that only our staff see it, and that it is deleted 30 days after the report is closed. And that our staff may look at a host's ID picture at Stripe when a customer reports that someone else took that host's call.", "Section 4.2 and \"Face data\": a host about whom a report that someone else took a call is open is asked for a face check before each call. Amazon Web Services does it for us, with the host's consent, and nothing of it is kept but one line for each check. Section 4.3 names Amazon Web Services."), VISITS_DRAFT] },
-  "copyright-policy": { title: "Copyright and Content Complaints Policy", path: "/copyright", versions: first() },
-  "identity-check-notice": { title: "Identity Check Notice", path: "/identity-notice", versions: third("Section 3: our staff may look at a host's ID pictures at Stripe when a customer reports that someone else took a call of that host. Section 6: before the check you tick a box that you are doing it yourself, with your own ID.", "New section 3a: the face check before a call, for a host about whom a report that someone else took a call is open. Amazon Web Services does it for us; nothing of it is kept but one line for each check. Section 5: our rule for destroying face data.") },
+  "terms-of-service": { title: "Terms of Service", path: "/terms", versions: [...second(`Section 7.2: ${ONE_PICTURE} Not for a report about someone under 18 or about nudity or sexual content. Only our staff see it, and it is deleted 30 days after the report is closed.`), review(REVIEW["terms-of-service"])] },
+  "payment-terms": { title: "Payment Terms", path: "/payment-terms", versions: [...first(), review(REVIEW["payment-terms"])] },
+  "community-rules": { title: "Community Rules", path: "/rules", versions: [...second(`Rule 7: ${ONE_PICTURE}`), review(REVIEW["community-rules"])] },
+  "host-agreement": { title: "Host Agreement", path: "/host-agreement", versions: [...second(`Section 4.8: ${ONE_PICTURE} A customer may send us such a picture of a call with you.`), review(REVIEW["host-agreement"])] },
+  "privacy-policy": { title: "Privacy Policy", path: "/privacy", versions: [...third("A picture you add to a report: what it is, that only our staff see it, and that it is deleted 30 days after the report is closed. And that our staff may look at a host's ID picture at Stripe when a customer reports that someone else took that host's call.", "Section 4.2 and \"Face data\": a host about whom a report that someone else took a call is open is asked for a face check before each call. Amazon Web Services does it for us, with the host's consent, and nothing of it is kept but one line for each check. Section 4.3 names Amazon Web Services."), VISITS_DRAFT, review(REVIEW["privacy-policy"])] },
+  "copyright-policy": { title: "Copyright and Content Complaints Policy", path: "/copyright", versions: [...first(), review(REVIEW["copyright-policy"])] },
+  "identity-check-notice": { title: "Identity Check Notice", path: "/identity-notice", versions: [...third("Section 3: our staff may look at a host's ID pictures at Stripe when a customer reports that someone else took a call of that host. Section 6: before the check you tick a box that you are doing it yourself, with your own ID.", "New section 3a: the face check before a call, for a host about whom a report that someone else took a call is open. Amazon Web Services does it for us; nothing of it is kept but one line for each check. Section 5: our rule for destroying face data."), review(REVIEW["identity-check-notice"])] },
   /** The short notice beside the box that is ticked before a face check (plans/62-stand-in-hosts.md, part 4, decision 34). The consent is a line for this document. */
-  "face-check-notice": { title: "Face Check Notice", path: "/face-check-notice", versions: [{ version: "2026-11-30", effectiveFrom: "2026-11-30", addedOn: "2026-11-30", draft: true, summary: "" }] },
+  "face-check-notice": { title: "Face Check Notice", path: "/face-check-notice", versions: [{ version: "2026-11-30", effectiveFrom: "2026-11-30", addedOn: "2026-11-30", draft: true, summary: "" }, review(REVIEW["face-check-notice"])] },
 };
 
 export function isDocumentName(name: string): name is DocumentName {

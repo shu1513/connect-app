@@ -1,5 +1,10 @@
 # Messages between hosts and customers: proposed wording
 
+**Taken into the documents on 3 December 2026.** The versions 2026-12-03 of the documents in
+`src/legal/documents/` now carry this wording, reworked in places (see
+`docs/legal/lawyer-review-2026-12-03.md`). This file is kept as the record of what was proposed;
+where the two differ, the document is right.
+
 Written on 26 November 2026 by the builder, for plan 49 (`plans/49-messaging.md`, decision 32).
 **Nothing here is in force, and none of it was written or checked by a lawyer.** It is proposed
 wording for three of the documents in `src/legal/documents/`, for a lawyer to read and correct.
