@@ -10,7 +10,7 @@
  * only reads. A host whose customers' cards are charged in her own name (plans/78) is not on it: her money is in
  * her own Stripe account.
  */
-import { and, desc, inArray, like } from "drizzle-orm";
+import { and, desc, eq, inArray, like, or } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { RESERVED } from "@/lib/disputes/takeback-rules";
 import { unsentEarnings } from "./collect";
@@ -20,14 +20,27 @@ import { whyStillHere, type WaitingLine } from "./waiting-earnings-rules";
 
 /** The list, oldest money first. */
 export async function waitingEarningsList(now: Date): Promise<WaitingLine[]> {
-  const earnings = await unsentEarnings(now);
+  const unsent = await unsentEarnings(now);
+  // Money a bank took back for good (a lost dispute) is not at Connect any more. Its share is never sent, and it is
+  // not on this list. (A dispute that is still open keeps its share on the list, as held back.)
+  const ids = (pick: (earning: (typeof unsent)[number]) => string | null) => [...new Set(unsent.flatMap((earning) => pick(earning) ?? []))];
+  const [paymentIds, monthIds, contributionIds] = [ids((e) => e.payment.id), ids((e) => e.payment.monthId), ids((e) => e.payment.contributionPaymentId)];
+  const lost =
+    paymentIds.length === 0
+      ? []
+      : await db
+          .select({ paymentId: schema.disputes.paymentId, monthId: schema.disputes.monthId, contributionPaymentId: schema.disputes.contributionPaymentId })
+          .from(schema.disputes)
+          .where(and(eq(schema.disputes.outcome, "lost"), or(inArray(schema.disputes.paymentId, paymentIds), monthIds.length > 0 ? inArray(schema.disputes.monthId, monthIds) : undefined, contributionIds.length > 0 ? inArray(schema.disputes.contributionPaymentId, contributionIds) : undefined)));
+  const gone = new Set(lost.flatMap((dispute) => [dispute.paymentId, dispute.monthId, dispute.contributionPaymentId]).filter((id): id is string => id !== null));
+  const earnings = unsent.filter(({ payment }) => !gone.has(payment.id) && !(payment.monthId !== null && gone.has(payment.monthId)) && !(payment.contributionPaymentId !== null && gone.has(payment.contributionPaymentId)));
   const byHost = new Map<string, { waitingCents: number; readyCents: number; oldestAt: Date | null }>();
   for (const earning of earnings) {
     if (!earning.hostId || earning.shareCents <= 0) continue;
     const sums = byHost.get(earning.hostId) ?? { waitingCents: 0, readyCents: 0, oldestAt: null };
     sums.waitingCents += earning.shareCents;
     if (earning.heldBack === null) sums.readyCents += earning.shareCents;
-    const dated = earning.payment.transferDueAt;
+    const dated = earning.payment.chargedAt;
     if (dated && (!sums.oldestAt || dated < sums.oldestAt)) sums.oldestAt = dated;
     byHost.set(earning.hostId, sums);
   }
@@ -62,7 +75,7 @@ export async function waitingEarningsList(now: Date): Promise<WaitingLine[]> {
       account,
       lastActiveAt: person.lastActiveAt,
       ...sums,
-      why: whyStillHere({ account, owes: owes.has(person.id), readyCents: sums.readyCents, lastTry: lastTry ? { outcome: lastTry.outcome, reason: lastTry.reason } : null }),
+      why: whyStillHere({ account, owes: owes.has(person.id), lastTry: lastTry ? { outcome: lastTry.outcome, reason: lastTry.reason } : null }),
       notice: mail ? { sentAt: mail.sentAt, report: mail.bouncedAt ? "bounced" : mail.deliveredAt ? "delivered" : "no report yet" } : null,
       hasPayoutAccount: Boolean(accountOf.get(person.id)),
     });

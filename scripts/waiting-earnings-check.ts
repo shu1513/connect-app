@@ -79,8 +79,8 @@ async function main() {
       check("one minute before the 90 days are over he is not on the list", (await lineOf(tom, dayBefore)) === undefined);
       const line = await lineOf(tom);
       check("once they are over he is on it, as an open account without a sign of life", line?.account === "silent", line?.account);
-      check("with what waits, what is ready, and since when", line?.waitingCents === 4000 && line.readyCents === 4000 && line.oldestAt !== null && Math.abs(line.oldestAt.getTime() - (real.getTime() - 193 * DAY)) < DAY, `${line?.waitingCents} ${line?.readyCents} ${line?.oldestAt?.toISOString()}`);
-      check("no try was made yet, and the list says so", line?.why === "No try yet. The helper's next daily round makes one.", line?.why);
+      check("with what waits, what is ready, and since when", line?.waitingCents === 4000 && line.readyCents === 4000 && line.oldestAt !== null && Math.abs(line.oldestAt.getTime() - (real.getTime() - 200 * DAY)) < DAY, `${line?.waitingCents} ${line?.readyCents} ${line?.oldestAt?.toISOString()}`);
+      check("no try was made yet, and the list says so", line?.why === "No try is on record.", line?.why);
       check("no email was written, and he has no payout account", line?.notice === null && line.hasPayoutAccount === false);
     }
 
@@ -127,8 +127,23 @@ async function main() {
       const [refund] = await db.insert(schema.refunds).values({ paymentId: owed, amountCents: 100, decidedBy: owen, decidedAs: "host", status: "done", finishedAt: real, debtLookedAt: real }).returning({ id: schema.refunds.id });
       await db.insert(schema.hostDebts).values({ refundId: refund.id, paymentId: owed, hostId: owen, stripeTransferId: `tr_check${randomUUID().replace(/-/g, "")}`, amountCents: 100, status: "told", toldAt: real });
 
+      // A bank took Lena's only charge back for good (a lost dispute): that money is not at Connect any more.
+      const lena = await person("lena", true);
+      const taken = await earned(lena, maria, 4000, 500);
+      await silentFor(lena, 120);
+      await db.update(schema.payments).set({ disputeOpen: true }).where(eq(schema.payments.id, taken));
+      await db.insert(schema.disputes).values({ id: `dp_check${RUN}lost`, paymentId: taken, hostId: lena, customerId: maria, amountCents: 4026, reason: "fraudulent", stage: "chargeback", status: "lost", openedAt: real, outcome: "lost", endedAt: real });
+      // A bank's dispute over Nick's only charge is still open: the money is here, held back.
+      const nick = await person("nick", true);
+      const disputed = await earned(nick, maria, 4000, 50);
+      await silentFor(nick, 120);
+      await db.update(schema.payments).set({ disputeOpen: true }).where(eq(schema.payments.id, disputed));
+      await db.insert(schema.disputes).values({ id: `dp_check${RUN}open`, paymentId: disputed, hostId: nick, customerId: maria, amountCents: 4026, reason: "fraudulent", stage: "chargeback", status: "needs_response", openedAt: real });
+
       const lines = await mine();
       const of = (id: string) => lines.find((line) => line.hostId === id);
+      check("a bank took Lena's only charge back for good: she is not on it", of(lena) === undefined);
+      check("a bank's dispute over Nick's charge is still open: he is on it, with $40.00 waiting and nothing ready", of(nick)?.waitingCents === 4000 && of(nick)?.readyCents === 0, `${of(nick)?.waitingCents} ${of(nick)?.readyCents}`);
       check("Uma signed in last week: she is not on it", of(uma) === undefined);
       check("Quinn's account was closed by the founder: he is on it, and it says who sends his money", of(quinn)?.account === "closed" && /founder's final collection/.test(of(quinn)?.why ?? ""), of(quinn)?.why);
       check("Dora deleted her account: she is on it as deleted", of(dora)?.account === "deleted", of(dora)?.account);
@@ -136,10 +151,10 @@ async function main() {
       check("Pete is silent and has nothing waiting: he is not on it", of(pete) === undefined);
       check("Maria only books calls: she is not on it", of(maria) === undefined);
       check("Owen owes Connect money: he is on it, and it says the send waits for that", of(owen)?.account === "silent" && /^The host owes Connect money/.test(of(owen)?.why ?? ""), of(owen)?.why);
-      check("the oldest money comes first: Dora, Quinn, Tom, Owen", lines.map((line) => line.hostId).join(" ") === [dora, quinn, tom, owen].join(" "), lines.map((line) => line.name).join(" "));
+      check("the oldest money comes first: Dora, Quinn, Tom, Owen, Nick", lines.map((line) => line.hostId).join(" ") === [dora, quinn, tom, owen, nick].join(" "), lines.map((line) => line.name).join(" "));
 
       const rows = waitingEarningsCsv(lines, real).split("\r\n");
-      check("the file has its two top lines and one line for each of the four", rows.length === 7 && rows[2].startsWith('"Dora"') && rows[5].startsWith('"Owen"'), rows.length);
+      check("the file has its two top lines and one line for each of the five", rows.length === 8 && rows[2].startsWith('"Dora"') && rows[6].startsWith('"Nick"'), rows.length);
       check("Tom's line in the file: $40.00, the reason, the email that came back, a payout account", rows[4].includes('"40.00","40.00"') && rows[4].includes("Set up your payout account first.") && rows[4].includes('"bounced","yes"'), rows[4]);
     }
 

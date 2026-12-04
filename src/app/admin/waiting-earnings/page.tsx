@@ -33,21 +33,17 @@ export default async function WaitingEarningsPage() {
         The oldest come first. The app pays nothing to any state by itself. When this list is looked at, and what goes to which state, is for your accountant to say.
       </p>
       <p className="mt-2 text-sm opacity-80">
-        Where a Stripe payout account exists, Stripe holds an address for that host. You can read it in Stripe&apos;s dashboard if the accountant ever needs it. The app never asks a host for an address.
+        Where a Stripe payout account exists, Stripe may hold an address for that host. You can read it in Stripe&apos;s dashboard if the accountant ever needs it. The app never asks a host for an address.
       </p>
-      {lines.length === 0 ? (
-        <p className="mt-6 text-sm" data-waiting-none>
-          Nothing is waiting.
-        </p>
-      ) : (
+      <p className="mt-6 text-sm" data-waiting-total>
+        {lines.length === 0 ? "Nothing is waiting." : `${lines.length} ${lines.length === 1 ? "host" : "hosts"}, ${formatMoney(total)} in all.`}{" "}
+        {/* A file, not a page: a plain link, so the browser downloads it. Also for an empty list, as a record of the day. */}
+        <a href="/admin/waiting-earnings/csv" className="inline-flex min-h-11 items-center font-medium underline underline-offset-2" data-waiting-download>
+          Download
+        </a>
+      </p>
+      {lines.length > 0 && (
         <>
-          <p className="mt-6 text-sm" data-waiting-total>
-            {lines.length} {lines.length === 1 ? "host" : "hosts"}, {formatMoney(total)} in all.{" "}
-            {/* A file, not a page: a plain link, so the browser downloads it. */}
-            <a href="/admin/waiting-earnings/csv" className="inline-flex min-h-11 items-center font-medium underline underline-offset-2" data-waiting-download>
-              Download
-            </a>
-          </p>
           <div className="mt-2 overflow-x-auto">
             <table className="w-full text-left text-sm">
               <thead>
@@ -76,7 +72,7 @@ export default async function WaitingEarningsPage() {
                       <span className="block opacity-70">ready now: {formatMoney(line.readyCents)}</span>
                       {line.oldestAt && (
                         <span className="block opacity-70">
-                          oldest since <LocalTime iso={line.oldestAt.toISOString()} />
+                          oldest charge <LocalTime iso={line.oldestAt.toISOString()} />
                         </span>
                       )}
                     </td>
@@ -84,7 +80,7 @@ export default async function WaitingEarningsPage() {
                     <td className="py-1.5">
                       {line.notice ? (
                         <>
-                          &quot;We could not send it&quot;: {line.notice.sentAt ? <LocalTime iso={line.notice.sentAt.toISOString()} /> : "written, not sent yet"} ({line.notice.report})
+                          &quot;We could not send it&quot;: {line.notice.sentAt ? <LocalTime iso={line.notice.sentAt.toISOString()} /> : "no send date on record"} ({line.notice.report})
                         </>
                       ) : (
                         "No such email."
