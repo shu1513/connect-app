@@ -4,7 +4,7 @@ import { Alert } from "react-native";
 import type { AppChoice, AppHosting, AppHostingDone } from "../../../../src/lib/app-door/types";
 import { ask } from "@/lib/api";
 import { UNREACHABLE } from "@/lib/api-rules";
-import { applyBody, changeBody, isHosting, startOf, tickLanguage, tickWords, type ProfileForm } from "@/lib/hosting-rules";
+import { applyBody, changeBody, countryStartOf, isHosting, startOf, tickLanguage, tickWords, type ProfileForm } from "@/lib/hosting-rules";
 import { useOpening } from "@/lib/opening";
 import { openWebsite } from "@/lib/website";
 import { BackLink, Button, Card, Field, Heading, Loading, Notice, Page, Problem, TextLink, Tick, Title, Words } from "@/ui/pieces";
@@ -180,6 +180,7 @@ export default function HostProfileScreen() {
                 />
               ))
             : null}
+          {form.country !== "" && form.country === countryStartOf(page) && rules.countryStartNote ? <Words>{rules.countryStartNote}</Words> : null}
           <Words soft>{rules.countryHint}</Words>
         </Card>
       ) : null}

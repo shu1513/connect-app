@@ -1628,6 +1628,13 @@ export type AppHosting = {
     about: { max: number };
     countries: AppChoice[];
     countryHint: string;
+    /**
+     * The country the form shows first for someone who applies: a guess from their time zone or their network
+     * (profiles/country-guess.ts), or null. And the sentence shown while that guess is still the chosen one.
+     * Absent from a server older than this.
+     */
+    countryStart?: string | null;
+    countryStartNote?: string;
     languages: AppChoice[];
     languagesMost: number;
     languagesNone: string;

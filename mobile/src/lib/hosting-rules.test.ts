@@ -1,5 +1,5 @@
 import type { AppHosting } from "../../../src/lib/app-door/types";
-import { applyBody, bytesOf, changeBody, consentKey, isHosting, isPayouts, isStripePayoutPage, kindOfPicture, pictureForm, saidYes, shownOf, startOf, tickLanguage, tickWords, type ProfileForm } from "./hosting-rules";
+import { applyBody, bytesOf, changeBody, consentKey, countryStartOf, isHosting, isPayouts, isStripePayoutPage, kindOfPicture, pictureForm, saidYes, shownOf, startOf, tickLanguage, tickWords, type ProfileForm } from "./hosting-rules";
 
 const hosting = (over: Partial<AppHosting> = {}): AppHosting => ({
   paused: null,
@@ -74,6 +74,19 @@ describe("the server's answer for the Hosting screens", () => {
 describe("the form", () => {
   it("starts empty for someone who applies, with the server's start values", () => {
     expect(startOf(hosting())).toEqual({ displayName: "Hana", handle: "", about: "", price: "20.00", country: "", languages: [], sellerKind: null, agreed: false });
+  });
+  it("starts on the country the server guessed for someone who applies, if it is in the list; never for a host", () => {
+    const guessed = (countryStart: unknown, more: object = {}) => hosting({ ...more, form: { ...hosting().form, countryStart } });
+    const listed = hosting().form.countries[0].value;
+    expect(startOf(guessed(listed)).country).toBe(listed);
+    expect(countryStartOf(guessed(listed))).toBe(listed);
+    expect(startOf(guessed("ZZ")).country).toBe("");
+    expect(startOf(guessed(null)).country).toBe("");
+    expect(startOf(guessed(listed, { profile })).country).toBe("");
+    // (An answer from a server older than the guess has no such field, and is still whole.)
+    expect(isHosting(hosting())).toBe(true);
+    expect(isHosting(guessed(listed))).toBe(true);
+    expect(isHosting(guessed(7))).toBe(false);
   });
   it("starts as the profile stands for a host, and never with the tick set", () => {
     const start = startOf(hosting({ profile, seller: { ...hosting().seller, chosen: "business" }, form: { ...hosting().form, name: { ...hosting().form.name, start: "Hana H" }, price: { ...hosting().form.price, start: "25.50" } } }));

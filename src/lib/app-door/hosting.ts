@@ -20,6 +20,7 @@ import { topPriceOf } from "@/lib/payments/pricing";
 import { FREE_CANCEL_CHOICES_MINUTES } from "@/lib/payments/rules";
 import { stripeConfigured } from "@/lib/payments/stripe";
 import { HOST_COUNTRIES, hostCountryName } from "@/lib/profiles/countries";
+import { guessHostCountry } from "@/lib/profiles/country-guess";
 import { headingChoice } from "@/lib/profiles/heading";
 import { hostPageAddress } from "@/lib/profiles/host-page";
 import { HANDLE_MAX, HANDLE_MIN } from "@/lib/profiles/handles";
@@ -41,7 +42,7 @@ type SocialAccount = typeof schema.socialAccounts.$inferSelect;
 /** Where each step of "Getting started" is done from the app: its own screens ("website" is for a step whose screen is not built; none is left). */
 const WHERE: Record<string, AppHostingStep["where"]> = { profile: "profile", identity: "identity", account: "accounts", approval: null, payouts: "payouts", calendar: "calendar" };
 
-export async function hostingFor(person: { id: string; name: string; paused: boolean }, now: Date = new Date()): Promise<AppHosting> {
+export async function hostingFor(person: { id: string; name: string; paused: boolean; timeZone?: string | null }, now: Date = new Date(), network: string | null = null): Promise<AppHosting> {
   const [[profile], [settings], identity, socials, { hours }] = await Promise.all([
     db.select().from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, person.id)),
     db.select({ payoutsReady: schema.hostSettings.payoutsReady, freeCancelMinutes: schema.hostSettings.freeCancelMinutes, verifiedOnly: schema.hostSettings.verifiedOnly }).from(schema.hostSettings).where(eq(schema.hostSettings.userId, person.id)),
@@ -134,6 +135,9 @@ export async function hostingFor(person: { id: string; name: string; paused: boo
       about: { max: ABOUT_MAX },
       countries: HOST_COUNTRIES.map((country) => ({ value: country.code, label: country.name })),
       countryHint: HOSTING_WORDS.countryHint,
+      // Shown first to someone who applies: their own country, as far as it can be guessed. A host's country is on her profile.
+      countryStart: profile ? null : guessHostCountry({ timeZone: person.timeZone ?? null, network }),
+      countryStartNote: HOSTING_WORDS.countryGuessed,
       languages: HOST_LANGUAGES.map((language) => ({ value: language.code, label: language.name })),
       languagesMost: MAX_LANGUAGES,
       languagesNone: HOSTING_WORDS.languagesNone,
