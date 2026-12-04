@@ -11835,3 +11835,82 @@ sends, so no new build of the apps is needed. The real run's pinned copy of the 
 comments, one sample in a test of the phone app, the proposed wording
 (`docs/legal/bad-connection-refund-proposed-wording.md`, point 5), the plan and the lawyer
 file (section 42, point 18) say the same now.
+
+## The picture sent with a report is kept 6 months, not 30 days (plan 80, 3 December 2026)
+
+Maria, a customer, reports a call with Tom, a host, and adds one still picture of the call.
+Staff look and close the report. Until now the picture was deleted 30 days after that. From
+now on it is deleted **6 months after the report is closed**. The plan is
+`plans/80-report-picture-six-months.md`.
+
+**Why.** Maria's bank can still dispute the payment for that call for about four months. With
+30 days the picture that shows what happened was gone before such a dispute could arrive. The
+founder first asked about one year. The advice was 6 months: it covers the bank's time with
+room to spare and has a reason that can be named, while one year was thought harder to defend
+in the United Kingdom and the European Union, because the picture can show a person who never
+agreed to it. The founder chose 6 months on 3 December 2026.
+
+**What was changed.**
+
+- The clean-up (`deleteOldReportPictures` in `src/lib/safety/report-picture.ts`) deletes a
+  picture when its report was closed six calendar months ago or longer. The number is
+  `REPORT_PICTURE_MONTHS = 6` in `src/lib/safety/report-words.ts`; it was
+  `REPORT_PICTURE_DAYS = 30`. The database counts the months forward from the day and time
+  of the closing, in UTC.
+- The reporter's page of the report says "It is deleted 6 months after we close the report.",
+  before a picture is added and after. Staff's card of the report says "It is deleted 6 months
+  after the report is closed". Both sentences are built from the number. The phone apps name
+  no time: their button leads to the website's page.
+- New draft versions 2026-12-04 of the Privacy Policy (the short version at the top and the
+  table in section 7) and of the Terms of Service (section 7.2). The versions of 3 December
+  stay readable as they were. A new version of the Terms asks everyone to accept the Terms
+  again, as each one does.
+- `docs/for-the-lawyer.md`: a new point (section 43, point 18) and a note under the older
+  question about 30 days. `docs/legal/lawyer-review-2026-12-03.md`: a dated note under the
+  sentence that called 30 days defensible, which says that the sentence did not judge 6 months.
+
+**Choices that are the builder's, not the founder's.**
+
+- "6 months" is six calendar months, not 180 days: a report closed on 1 March loses its
+  picture on 1 September, and one closed on 31 August on 28 February.
+- Pictures that are there today follow the new time too.
+- The documents state the time and no reason. They say that only Connect's staff see the
+  picture, and nothing sends it to a bank; whether it ever may be is a question for the lawyer.
+- The new versions are named 2026-12-04, because a document cannot have two versions that
+  take effect on one day and the review's versions took 3 December. The versions' days are
+  counted in UTC, where it was already 4 December, so they are in effect at once.
+
+**One point of the task that was not done, and why.** The task also asked that the copy of
+messages kept with a report (`report_conversations`) follow the same 6 months, thinking it was
+deleted after 30 days like the picture. It never was: it is kept as long as the report itself,
+and the Privacy Policy says so. So it already outlasts the picture. Giving it a deletion after
+6 months would have been a new, shorter rule that nobody chose, so it was left as it is.
+
+**What this makes more pressing, and is not built.** Staff still cannot delete one picture
+early, and there is no "remove and report" step for a report's picture. A picture that should
+not be kept now stays six months, not 30 days. The "keep this, there is a case" mark of the
+review is not built either. The founder has asked for none of these.
+
+**What Astra found** (gpt-6.2-astra, high effort; three points, all taken). The first build
+counted six months back from "now", which at the end of a month ran a day or more late: a
+report closed on 31 August would have lost its picture on 1 March. The months are now counted
+forward from the closing. The check script had used the same counting as the code, so it could
+not have seen that; it now uses fixed days. And a sentence in the lawyer file that said "six
+times as long" was made exact. The fix was checked with the real run again; Astra was not
+asked a second time, because the fix is the one it proposed and the run proves it.
+
+**How it was checked.** The unit tests, the type check and lint here; the build runs with
+the automatic checks on GitHub. `scripts/report-picture-check.ts` against the running app,
+on a private test database (`influencer_app_p80_check`; the shared one is behind `main` and
+was not touched), with fixed days: 31 days after the closing the picture is still there; a
+minute short of six months it is still there and staff can load it; at six months to the
+minute it is gone and the report stays; a report closed on 31 August loses its picture at the
+same hour on 28 February, not a day later. The pages `/privacy` and `/terms` show 6
+months, and the versions of 3 December still show 30 days at their own addresses.
+
+**The review of the pull request (223).** CodeRabbit was asked and answered that its review
+limit was reached. As agreed for that case, the builder did not wait and read the whole
+change line by line in its place. Nothing more was found: the new documents differ from the
+versions of 3 December in the three sentences that name the time and in nothing else, no
+place still uses 30 days for this picture, and a closed report without a closing date keeps
+its picture, as before.

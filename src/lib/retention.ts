@@ -161,6 +161,6 @@ export async function runRetention(now: Date): Promise<void> {
   await deleteOldConversationMessages(now).catch((error) => console.error(`[retention] deleting old messages between hosts and customers failed; will retry (${error instanceof Error ? error.name : "unknown error"})`));
   // The privacy text says a visit's mark is "deleted the next day": this round must be kept running for that.
   await deleteOldVisitMarks(now).catch((error) => console.error(`[retention] deleting old marks of page visits failed; will retry (${error instanceof Error ? error.name : "unknown error"})`));
-  // The picture a reporter added to a report, 30 days after the report was closed (plans/62-stand-in-hosts.md, decision 16).
+  // The picture a reporter added to a report, 6 months after the report was closed (plans/62-stand-in-hosts.md, decision 16; plans/80-report-picture-six-months.md).
   await deleteOldReportPictures(now).catch((error) => console.error(`[retention] deleting old report pictures failed; will retry (${error instanceof Error ? error.name : "unknown error"})`));
 }

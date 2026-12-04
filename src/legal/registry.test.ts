@@ -71,7 +71,11 @@ describe("the list of legal documents", () => {
     expect(textNow("terms-of-service")).toContain("you may take one still picture of a call, without sound, and send it only to Connect with a report.");
     expect(textNow("community-rules")).toContain("you may take one still picture of a call and send it only to Connect with a report.");
     expect(textNow("host-agreement")).toContain("except one still picture that you send only to Connect with a report");
-    expect(textNow("privacy-policy")).toContain("| A picture you added to a report | Deleted 30 days after the report is closed |");
+    // plans/80-report-picture-six-months.md: the two documents that name how long that picture is kept say 6 months, as the clean-up does.
+    expect(textNow("privacy-policy")).toContain("| A picture you added to a report | Deleted 6 months after the report is closed |");
+    expect(textNow("privacy-policy")).toContain("Only our staff see it, and we delete it 6 months after the report is closed.");
+    expect(textNow("terms-of-service")).toContain("we delete it 6 months after the report is closed.");
+    for (const name of ["terms-of-service", "privacy-policy"] as const) expect(textNow(name)).not.toContain("30 days after the report is closed");
     expect(textNow("privacy-policy")).not.toContain("We never see or keep your ID document");
   });
 
@@ -95,12 +99,14 @@ describe("which version is in effect", () => {
 
   it("is the first one from the start", () => {
     expect(currentVersion("terms-of-service", at("2026-11-20T00:00:00Z")).version).toBe("2026-11-20");
-    expect(comingVersion("terms-of-service", at("2026-12-03T00:00:00Z"))).toBeNull();
+    // (On 3 December 2026 the draft of 4 December was still coming: plans/80-report-picture-six-months.md.)
+    expect(comingVersion("terms-of-service", at("2026-12-03T00:00:00Z"))?.version).toBe("2026-12-04");
+    expect(comingVersion("terms-of-service", at("2026-12-04T00:00:00Z"))).toBeNull();
   });
 
   it("a version whose day has not come is coming, and becomes the current one on its day, at the start of the day in UTC", () => {
     withExtra(extra({}), () => {
-      expect(currentVersion("terms-of-service", at("2027-04-14T23:59:59Z")).version).toBe("2026-12-03");
+      expect(currentVersion("terms-of-service", at("2027-04-14T23:59:59Z")).version).toBe("2026-12-04");
       expect(comingVersion("terms-of-service", at("2027-04-14T23:59:59Z"))?.version).toBe("2027-03-01");
       expect(currentVersion("terms-of-service", at("2027-04-15T00:00:00Z")).version).toBe("2027-03-01");
       expect(comingVersion("terms-of-service", at("2027-04-15T00:00:00Z"))).toBeNull();
@@ -115,14 +121,17 @@ describe("which version is in effect", () => {
     // (All three have a draft of 3 December 2026: the legal review, docs/legal/lawyer-review-2026-12-03.md.)
     const reviewed = generalStamp(at("2026-12-03T00:00:00Z"));
     expect(reviewed).toBe("terms-of-service@2026-12-03|payment-terms@2026-12-03|community-rules@2026-12-03");
+    // (The Terms have a draft of 4 December 2026: plans/80-report-picture-six-months.md.)
+    const latest = generalStamp(at("2026-12-04T00:00:00Z"));
+    expect(latest).toBe("terms-of-service@2026-12-04|payment-terms@2026-12-03|community-rules@2026-12-03");
     withExtra(extra({}), () => {
-      expect(generalStamp(at("2027-04-14T12:00:00Z"))).toBe(reviewed);
+      expect(generalStamp(at("2027-04-14T12:00:00Z"))).toBe(latest);
       expect(generalStamp(at("2027-04-15T12:00:00Z"))).toBe("terms-of-service@2027-03-01|payment-terms@2026-12-03|community-rules@2026-12-03");
     });
     // A new Host Agreement sends nobody back to the welcome step.
     DOCUMENTS["host-agreement"].versions.push(extra({}));
     try {
-      expect(generalStamp(at("2027-05-01T00:00:00Z"))).toBe(reviewed);
+      expect(generalStamp(at("2027-05-01T00:00:00Z"))).toBe(latest);
     } finally {
       DOCUMENTS["host-agreement"].versions.pop();
     }

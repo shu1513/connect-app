@@ -7,7 +7,7 @@
  * What it proves: only the reporter can add a picture, only one, only while the report is open;
  * a report for "Someone under 18" or "Nudity or sexual content" takes none; what is kept is
  * Connect's own clean copy; a stranger, the reported person and the reporter cannot load it, and
- * staff can; it is gone 30 days after the report is closed; the website's thank-you is on the
+ * staff can; it is gone 6 months after the report is closed; the website's thank-you is on the
  * report's own page, with the picture form; and the phone app's thank-you has the button that
  * leads there.
  *
@@ -190,26 +190,37 @@ async function main() {
     }
 
     // ----------------------------------------------------------------------
-    console.log("\n3. Gone 30 days after the report is closed");
+    console.log("\n3. Gone 6 months after the report is closed (plans/80-report-picture-six-months.md)");
     {
+      // Fixed days, so that the count of months is proven on its own and not with the code that is being checked.
+      // (The step is handed the moment "now", and only looks at this run's own reports.)
+      const at = (iso: string) => new Date(iso);
       const one = await report(fan.id, host.id, "threats");
       await P.addReportPicture({ reporterId: fan.id, reference: one.reference, read: file });
       const only = { reportIds: [one.id] };
       // An open report keeps its picture however old it is.
       await db.update(schema.reportPictures).set({ createdAt: new Date(Date.now() - 400 * DAY) }).where(eq(schema.reportPictures.reportId, one.id));
-      check("while the report is open the picture stays, however long", (await P.deleteOldReportPictures(new Date(), only)) === 0 && Boolean(await pictureOf(one.id)));
-      await db.update(schema.reports).set({ status: "closed", closedAt: new Date(Date.now() - 29 * DAY) }).where(eq(schema.reports.id, one.id));
-      check("29 days after the report was closed it is still there", (await P.deleteOldReportPictures(new Date(), only)) === 0 && Boolean(await pictureOf(one.id)));
+      check("while the report is open the picture stays, however long", (await P.deleteOldReportPictures(at("2030-01-01T00:00:00Z"), only)) === 0 && Boolean(await pictureOf(one.id)));
+      // Closed on 1 March 2027 at 10:00 (UTC): due on 1 September 2027 at 10:00.
+      await db.update(schema.reports).set({ status: "closed", closedAt: at("2027-03-01T10:00:00Z") }).where(eq(schema.reports.id, one.id));
+      check("31 days after the report was closed it is still there: 30 days no longer end it", (await P.deleteOldReportPictures(at("2027-04-01T10:00:00Z"), only)) === 0 && Boolean(await pictureOf(one.id)));
+      check("a minute short of 6 months after the closing it is still there", (await P.deleteOldReportPictures(at("2027-09-01T09:59:00Z"), only)) === 0 && Boolean(await pictureOf(one.id)));
       check("staff can still load it then", (await P.reportPictureForStaff(one.reference)) !== null);
-      await db.update(schema.reports).set({ closedAt: new Date(Date.now() - 30 * DAY - 60_000) }).where(eq(schema.reports.id, one.id));
-      check("30 days after, it is deleted, and the report itself stays", (await P.deleteOldReportPictures(new Date(), only)) === 1 && !(await pictureOf(one.id)) && (await db.select().from(schema.reports).where(eq(schema.reports.id, one.id))).length === 1);
+      check("6 months after the closing, to the minute, it is deleted, and the report itself stays", (await P.deleteOldReportPictures(at("2027-09-01T10:00:00Z"), only)) === 1 && !(await pictureOf(one.id)) && (await db.select().from(schema.reports).where(eq(schema.reports.id, one.id))).length === 1);
       check("staff are then handed nothing", (await P.reportPictureForStaff(one.reference)) === null);
+
+      // The end of a month: closed on 31 August 2026 at 10:00, and February has no 31st. The time ends on February's last day.
+      const monthEnd = await report(fan.id, host.id, "other");
+      await P.addReportPicture({ reporterId: fan.id, reference: monthEnd.reference, read: file });
+      await db.update(schema.reports).set({ status: "closed", closedAt: at("2026-08-31T10:00:00Z") }).where(eq(schema.reports.id, monthEnd.id));
+      check("a report closed on 31 August: a minute before 10:00 on 28 February its picture is still there", (await P.deleteOldReportPictures(at("2027-02-28T09:59:00Z"), { reportIds: [monthEnd.id] })) === 0 && Boolean(await pictureOf(monthEnd.id)));
+      check("and at 10:00 on 28 February it is deleted, not a day later", (await P.deleteOldReportPictures(at("2027-02-28T10:00:00Z"), { reportIds: [monthEnd.id] })) === 1 && !(await pictureOf(monthEnd.id)));
 
       // (That the hourly clean-up calls this step is a unit test, src/lib/retention.test.ts: the clean-up itself is
       // not run here, because it would go through everybody's rows.)
       const two = await report(fan.id, host.id, "other");
       await P.addReportPicture({ reporterId: fan.id, reference: two.reference, read: file });
-      await db.update(schema.reports).set({ status: "closed", closedAt: new Date(Date.now() - 31 * DAY) }).where(eq(schema.reports.id, two.id));
+      await db.update(schema.reports).set({ status: "closed", closedAt: at("2020-01-01T00:00:00Z") }).where(eq(schema.reports.id, two.id));
       const three = await report(fan.id, host.id, "other");
       await P.addReportPicture({ reporterId: fan.id, reference: three.reference, read: file });
       check("with two of this run's reports named, only the one that is due goes: the picture of an open report stays", (await P.deleteOldReportPictures(new Date(), { reportIds: [two.id, three.id] })) === 1 && !(await pictureOf(two.id)) && Boolean(await pictureOf(three.id)));
@@ -278,7 +289,7 @@ async function main() {
       check("for a report without a picture staff get \"not found\"", (await send("/api/report/999999999/picture", { jar: adminJar })).status === 404);
       const list = await send("/admin/reports", { jar: adminJar });
       const card = list.text.slice(list.text.indexOf(`id="R-${reference}"`)).split("</li>")[0];
-      check("staff's card of the report shows the picture, and says that only staff see it", card.includes(`src="/api/report/${reference}/picture"`) && words(card).includes(`It is deleted ${P.REPORT_PICTURE_DAYS} days after the report is closed`));
+      check("staff's card of the report shows the picture, and says that only staff see it", card.includes(`src="/api/report/${reference}/picture"`) && words(card).includes(`It is deleted ${P.REPORT_PICTURE_MONTHS} months after the report is closed`));
     }
 
     // ----------------------------------------------------------------------
