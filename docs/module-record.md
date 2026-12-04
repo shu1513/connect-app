@@ -12444,3 +12444,11 @@ After the fixes the unit tests, the type check, lint, `report-picture-check`,
 again, and both new versions were opened in the test app again; all pass. Astra was not asked a
 second time.
 
+
+**The review of the pull request (241).** CodeRabbit was asked at once and answered that its
+review limit was reached, with the next review 46 minutes away. As agreed for that case, the
+builder did not wait and read the whole change line by line in its place. Nothing more was
+found. What was looked at in particular: each new document differs from the version before it
+only in the intended sentences; both drafts carry the same day and are named in both lists;
+the tests that read "the version in effect today" hold on 4, 5 and 6 December; and every
+sentence on a screen or in an email matches the one the tests pin.
