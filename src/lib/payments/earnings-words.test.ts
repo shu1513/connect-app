@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { feeWordsViewFor } from "./pay-way";
-import { callsPiece, COLLECT_REFUSALS, collectWords, earningsRules, earningsRulesAbroad, EARNINGS_WORDS, fromWords, lastCollectionWords, readyWords, waitingWords, type CollectionFacts } from "./earnings-words";
+import { callsPiece, COLLECT_REFUSALS, collectWords, collectWordsOwnAccount, earningsRules, earningsRulesAbroad, EARNINGS_WORDS, fromWords, lastCollectionWords, readyWords, waitingWords, type CollectionFacts } from "./earnings-words";
 
 const money = (cents: number) => `$${(cents / 100).toFixed(2)}`;
 /** A collection in which nothing happened, to be changed case by case. */
@@ -41,6 +41,8 @@ describe("a host's earnings, as the website and the app both say them", () => {
       tooSoon: "Earnings were already collected in the last 24 hours.",
       nothing: "Nothing is ready to collect right now.",
       tooLittle: "What is ready is not more than the 25-cent collection charge, so there is nothing to collect yet.",
+      notAvailable: "Stripe has not made all of this money available yet. Please try again in a few hours.",
+      belowBankMinimum: "What is ready is less than the smallest amount Stripe pays to a bank in your country, so there is nothing to collect yet.",
     });
   });
 
@@ -94,6 +96,16 @@ describe("a host's earnings, as the website and the app both say them", () => {
     expect(earningsRulesAbroad(false)).toBeNull();
     expect(page).toContain("{EARNINGS_WORDS.rulesOwnAccount}");
     for (const key of ["atStripeFrom", "atStripe"]) expect(box, key).toContain(`EARNINGS_WORDS.${key}`);
+    // The second half of piece 2d: the sentence beside her button, the one under the box, and her last collection.
+    expect(collectWordsOwnAccount({ ready: "$56.16 (A$84.93)", charge: "$0.25", chargeOwn: "A$0.38", paidOwn: "A$84.55" })).toBe("$56.16 (A$84.93), less the $0.25 collection charge (about A$0.38): about A$84.55 will be paid to your bank from your own Stripe account.");
+    expect(box).toContain("collectWordsOwnAccount(");
+    expect(box).toContain("EARNINGS_WORDS.afterOwnAccount");
+    expect(readFileSync("src/lib/app-door/earnings.ts", "utf8")).toContain("collectWordsOwnAccount(");
+    const usd = (cents: number) => "$" + (cents / 100).toFixed(2);
+    const paid = { sentCents: 5591, feeCents: 25, checkingCents: 0, checkingFeeCents: 0, unanswered: 0, refusedCents: 0, startedAs: "host" };
+    expect(lastCollectionWords({ ...paid, paidOwn: "A$84.55" }, usd)).toBe("A$84.55 paid to your bank from your own Stripe account ($55.91, after the $0.25 collection charge).");
+    expect(lastCollectionWords({ ...paid, paidOwn: null }, usd)).toBe("$55.91 sent to your Stripe payout account, after the $0.25 collection charge.");
+    expect(COLLECT_REFUSALS.notAvailable).toBe("Stripe has not made all of this money available yet. Please try again in a few hours.");
     expect(earningsRules(feeWordsViewFor("AU"))).toContain("You can collect once every 24 hours. The fee has two parts. Stripe's part, for the card payment: 3.65% plus 20 cents per paid call, and another 1.85% of the payment when the customer's card is from outside Australia.");
     const actions = readFileSync("src/app/host/actions.ts", "utf8");
     for (const key of ["accepted", "nothingSent", "notConfirmed"]) expect(actions, key).toContain(`EARNINGS_WORDS.${key}`);

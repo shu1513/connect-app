@@ -42,6 +42,18 @@ const HOST_WAY: Record<string, { name: string; homeBps: number; otherBps: number
   SG: { name: "Singapore", homeBps: 540, otherBps: 590, fixedCents: 39 },
 };
 
+/**
+ * The smallest amount Stripe pays to a bank in a host-way country, in the smallest unit of that country's money
+ * (Stripe's page "Minimum payout amounts per country", read on 4 December 2026): 1 pound in Gibraltar, 1 Singapore
+ * dollar in Singapore, and one unit (a cent, a yen) in the other four.
+ */
+const SMALLEST_PAYOUT: Record<string, number> = { GI: 100, SG: 100 };
+
+/** The smallest amount Stripe pays to a bank for a host in this country, in the smallest unit of the host's money. */
+export function smallestPayoutOf(hostCountry: string): number {
+  return SMALLEST_PAYOUT[hostCountry] ?? 1;
+}
+
 /** The countries whose hosts are paid the host's way, as two capital letters. */
 export const HOST_WAY_COUNTRIES: readonly string[] = Object.keys(HOST_WAY);
 

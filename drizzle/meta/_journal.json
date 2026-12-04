@@ -687,6 +687,13 @@
       "when": 1796372598848,
       "tag": "0097_host_available_at",
       "breakpoints": true
+    },
+    {
+      "idx": 98,
+      "version": "7",
+      "when": 1796374577900,
+      "tag": "0098_collection_paid_from_own_account",
+      "breakpoints": true
     }
   ]
 }

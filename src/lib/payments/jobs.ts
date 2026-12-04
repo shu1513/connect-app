@@ -37,6 +37,7 @@ import {
 import { settleCancelledCall } from "./cancel";
 import { settleEmptyShare } from "./collect";
 import { noteHostSides, settleHostSidesAfterRefunds } from "./host-side";
+import { sendFromOwnAccount } from "./own-account-collect";
 import { failOperation, failOwnedOperation, finishOperation, lockPayment, MoneyError, OutcomeUnknownError, RECONCILE_AFTER_MS, refusedRecently, SEARCH_WITHIN_MS, SETTLED_AFTER_MS } from "./operations";
 import { owedFor } from "./owed";
 import { countedSeconds } from "./pricing";
@@ -320,6 +321,14 @@ export async function reconcileOperations(now: Date, only?: OnlyThese): Promise<
         // A share a host's collection wrote down. Whether Stripe's answer was lost or the request
         // never left, the same request under the same label finishes it without the host pressing again
         // (unless it is too old to repeat: see below).
+        if (params.fromOwnAccount) {
+          // A share that is in the host's own Stripe account already (plans/78, piece 2d): its collection is paid from
+          // there to the host's bank in one payment, by a step that does only what is still to do. A "no" from Stripe
+          // ends nothing here: the collection charge may be taken already, so the step is tried again next pass.
+          const [item] = await db.select({ collectionId: schema.collectionItems.collectionId }).from(schema.collectionItems).where(eq(schema.collectionItems.operationId, operation.id));
+          if (item) await sendFromOwnAccount(item.collectionId).catch((error) => log(`collection ${item.collectionId}: could not be paid from the host's own Stripe account yet; tried again next pass`, error));
+          continue;
+        }
         if (params.amountCents < 1) {
           // Nothing goes to Stripe for this one; it follows the rest of its collection.
           if (!(await settleEmptyShare({ id: operation.id, paymentId }, params))) continue; // the rest is not known yet: look again next pass

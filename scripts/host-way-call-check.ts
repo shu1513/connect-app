@@ -17,8 +17,13 @@
  * call, given the usual way, and the whole first call, whose request is left unanswered as by a
  * helper that died, so that the helper's own repeat makes it. Each must take the host's part back
  * out of the host's Stripe account and give the fee back to the cent; afterwards the host's Stripe
- * balance is again exactly what the app wrote down. Last, that "Collect earnings" is refused for
- * now (piece 2d, second half).
+ * balance is again exactly what the app wrote down.
+ *
+ * Last (piece 2d, second half), "Collect earnings": refused while Stripe has not made the money
+ * available; then, for calls paid with Stripe's test card whose money is available at once, one
+ * payment from the host's Stripe account to the host's bank, after the collection charge was taken
+ * there in the host's own money; the same press twice pays once; and a collection whose sending
+ * never began is paid by the helper, once.
  *
  * Between the takings and the refunds (piece 2d, first half): the day from which Stripe counts the
  * money as available is written down, the share waits for the later of Connect's own rule and
@@ -72,7 +77,7 @@ async function main() {
   const { payoutAccountRequest, HOST_WAY_STATEMENT_NAME, statementSuffix } = await import("../src/lib/payments/host-account");
   const { noteHostSide, readHostSide } = await import("../src/lib/payments/host-side");
   const { placesOf } = await import("../src/lib/payments/own-money");
-  const { feeTermsOnCard, paymentTermsFor } = await import("../src/lib/payments/pay-way");
+  const { feeTermsOnCard, paymentTermsFor, smallestPayoutOf } = await import("../src/lib/payments/pay-way");
   const { splitCharge } = await import("../src/lib/payments/pricing");
 
   const countries = process.argv.find((arg) => arg.startsWith("--only="))?.slice("--only=".length).split(",") ?? ["AU", "JP"];
@@ -288,7 +293,87 @@ async function main() {
 
     const afterLetGo = await balances();
     check(`${country}: the hold that was let go left nothing in the host's Stripe account`, afterLetGo.inAccount === afterRefunds.inAccount, afterLetGo);
-    check(`${country}: "Collect earnings" is refused for now, and nothing is sent`, /not ready yet for hosts in your country/.test((await refused(collectEarnings({ collectionId: randomUUID(), hostId: host.id, startedBy: host.id, now: new Date(Date.now() + 3 * 24 * 60 * MIN) }))) ?? ""));
+    // Piece 2d, second half: "Collect earnings" is one payment from the host's own Stripe account to the host's bank.
+    const DAY = 24 * 60 * MIN;
+    const inAccount = async () => {
+      const balance = await stripe().balance.retrieve({}, { stripeAccount: accountId });
+      const of = (lines: Array<{ amount: number; currency: string }>) => lines.filter((line) => line.currency === test.currency).reduce((sum, line) => sum + line.amount, 0);
+      return { available: of(balance.available), pending: of(balance.pending) };
+    };
+    const payoutsOf = async (collectionId: string) => (await stripe().payouts.list({ limit: 20 }, { stripeAccount: accountId })).data.filter((one) => one.metadata?.collectionId === collectionId);
+    const collectionRow = async (id: string) => (await db.select().from(schema.collections).where(eq(schema.collections.id, id)))[0];
+    /** A call paid with Stripe's test card whose money is available at once, taken, and what arrived written down. */
+    const quickCall = async (): Promise<string> => {
+      const { call, payment, startsAt } = await heldCall(host, customer, "pm_card_bypassPending");
+      await take(call.id, startsAt, host.id, customer.id);
+      for (let i = 0; i < 10 && !(await noteHostSide(payment.id)); i++) await new Promise((resolve) => setTimeout(resolve, 1500));
+      return payment.id;
+    };
+
+    // Stripe has not made the money of the calls so far available (it does after some days). With the app's own two
+    // waits over, a press is refused before anything is accepted: nothing is taken, and no 24 hours are used up.
+    const early = randomUUID();
+    const earlyAnswer = await refused(collectEarnings({ collectionId: early, hostId: host.id, startedBy: host.id, now: new Date(Date.now() + 8 * DAY) }));
+    check(`${country}: while Stripe has not made the money available, "Collect earnings" is refused and nothing is accepted`, /Stripe has not made all of this money available yet/.test(earlyAnswer ?? "") && (await collectionRow(early)) === undefined, earlyAnswer);
+
+    // Two calls whose money Stripe makes available at once. Two days on they are ready, and the earlier calls still wait for Stripe.
+    const first = await quickCall();
+    const second = await quickCall();
+    const clock = new Date(Date.now() + 2 * DAY);
+    const readyNow = (await unsentEarnings(clock, host.id)).filter((share) => share.heldBack === null);
+    check(`${country}: two days on, the two new calls are ready and nothing else is`, readyNow.length === 2 && readyNow.every((share) => [first, second].includes(share.payment.id)), readyNow.map((share) => share.payment.id));
+    const { wouldCollect } = await import("../src/lib/payments/collect");
+    const { inOwnMoney, ownMoneyText } = await import("../src/lib/payments/own-money");
+    const would = wouldCollect(readyNow);
+    const before = await inAccount();
+    const ownBefore = ((await reload(first)).hostNetAmount ?? 0) + ((await reload(second)).hostNetAmount ?? 0);
+    const collectionId = randomUUID();
+    const pressed = await refused(collectEarnings({ collectionId, hostId: host.id, startedBy: host.id, now: clock }));
+    const made = await collectionRow(collectionId);
+    const paid = await payoutsOf(collectionId);
+    const carrier = [await reload(first), await reload(second)].find((row) => (row.payoutFeeCents ?? 0) > 0);
+    const chargeOwn = carrier ? inOwnMoney(25, { chargedCents: carrier.chargedCents!, arrivedAmount: carrier.hostArrivedAmount! }) : -1;
+    check(`${country}: "Collect earnings" is accepted`, pressed === null && made !== undefined, pressed);
+    check(`${country}: the 25-cent collection charge was taken from the host's Stripe account in the host's own money (${ownMoneyText({ amount: chargeOwn, currency: test.currency })})`, made?.ownFeeAmount === chargeOwn && chargeOwn > 0, { taken: made?.ownFeeAmount, chargeOwn });
+    check(`${country}: Stripe made one payment to the host's bank, for the two shares less the charge, in ${test.currency}`, paid.length === 1 && paid[0].amount === ownBefore - chargeOwn && paid[0].currency === test.currency && made?.stripePayoutId === paid[0].id && made?.ownAmount === paid[0].amount, { payouts: paid.map((one) => one.amount), ownBefore, chargeOwn, written: made?.ownAmount });
+    check(`${country}: that is the amount the page named beside the button beforehand`, would?.own?.paid.amount === paid[0]?.amount && would?.own?.fee.amount === chargeOwn, would?.own);
+    const after = await inAccount();
+    check(`${country}: exactly that much left the host's Stripe account, and what is still there is the money of the calls not collected`, before.available + before.pending - (after.available + after.pending) === ownBefore, { before, after, ownBefore });
+    const sent = [await reload(first), await reload(second)];
+    const sharesInBooks = sent.reduce((sum, row) => sum + currentSplit(row).hostShareCents, 0);
+    check(`${country}: in the books both shares are sent, $0.25 of them as the collection charge`, sent.every((row) => row.transferStatus === "sent" && row.stripeTransferId === null) && sent.reduce((sum, row) => sum + (row.transferCents ?? 0), 0) === sharesInBooks - 25 && sent.reduce((sum, row) => sum + (row.payoutFeeCents ?? 0), 0) === 25, sent.map((row) => ({ status: row.transferStatus, sent: row.transferCents, charge: row.payoutFeeCents })));
+    check(`${country}: the books carry the same`, (await ledger(first, "host_transfer")) + (await ledger(second, "host_transfer")) === -(sharesInBooks - 25) && (await ledger(first, "payout_fee")) + (await ledger(second, "payout_fee")) === 25);
+    await collectEarnings({ collectionId, hostId: host.id, startedBy: host.id, now: clock });
+    check(`${country}: the same press arriving twice pays nothing a second time`, (await payoutsOf(collectionId)).length === 1 && (await inAccount()).available === after.available);
+    check(`${country}: a new collection within 24 hours is refused`, /already collected in the last 24 hours/.test((await refused(collectEarnings({ collectionId: randomUUID(), hostId: host.id, startedBy: host.id, now: new Date(clock.getTime() + 60 * MIN) }))) ?? ""));
+
+    // A collection whose sending never began, as by a server that died: the helper pays it, once.
+    const third = await quickCall();
+    const { acceptCollection } = await import("../src/lib/payments/collect");
+    const later = new Date(clock.getTime() + 25 * 60 * MIN);
+    const lost = randomUUID();
+    const accepted = await acceptCollection({ collectionId: lost, hostId: host.id, startedBy: host.id, now: later });
+    check(`${country}: a second collection a day later is accepted, for the third call only`, accepted.started.length === 1 && accepted.started[0].paymentId === third && (await payoutsOf(lost)).length === 0, accepted.started.map((one) => one.paymentId));
+    await reconcileOperations(new Date(Date.now() + 5 * MIN), { operationIds: accepted.started.map((one) => one.operationId) });
+    const thirdNow = await reload(third);
+    const lostPaid = await payoutsOf(lost);
+    check(`${country}: the helper's repeat makes the payment to the bank, for what is the host's of that call after the charge`, lostPaid.length === 1 && lostPaid[0].amount === thirdNow.hostNetAmount && thirdNow.transferStatus === "sent" && (await collectionRow(lost))?.stripePayoutId === lostPaid[0].id, { payouts: lostPaid.map((one) => one.amount), own: thirdNow.hostNetAmount, status: thirdNow.transferStatus });
+    await reconcileOperations(new Date(Date.now() + 5 * MIN), { operationIds: accepted.started.map((one) => one.operationId) });
+    check(`${country}: asked again, the helper pays nothing more`, (await payoutsOf(lost)).length === 1);
+    // Where Stripe pays a bank no less than a whole pound (Gibraltar): a collection that would come to less is
+    // refused before anything is accepted, so the charge is never taken for a payment Stripe would then refuse.
+    if (smallestPayoutOf(country) > 1) {
+      const small = await quickCall();
+      await refundPayment({ paymentId: small, amountCents: 1250, decidedBy: host.id, decidedAs: "host", reason: "check", requestId: randomUUID() });
+      await settleHostSideAfterRefund(small);
+      const smallId = randomUUID();
+      const answer = await refused(collectEarnings({ collectionId: smallId, hostId: host.id, startedBy: host.id, now: new Date(later.getTime() + 25 * 60 * MIN) }));
+      check(`${country}: a collection that would pay the bank less than Stripe's smallest amount there is refused, and nothing is accepted or taken`, /smallest amount Stripe pays to a bank/.test(answer ?? "") && (await collectionRow(smallId)) === undefined && (await reload(small)).transferStatus !== "sent", { answer, own: (await reload(small)).hostNetAmount });
+    }
+    const atEnd = await inAccount();
+    let unsentOwn = 0;
+    for (const share of await unsentEarnings(later, host.id)) unsentOwn += (await reload(share.payment.id)).hostNetAmount ?? 0;
+    check(`${country}: at the end the host's Stripe account holds exactly the money of the calls that were not collected`, atEnd.available + atEnd.pending === unsentOwn, { atEnd, unsentOwn });
   }
 
   try {
@@ -323,6 +408,9 @@ async function main() {
         if (shares.length > 0) {
           await tx.delete(schema.refunds).where(inArray(schema.refunds.paymentId, shares));
           await tx.delete(schema.ledgerEntries).where(inArray(schema.ledgerEntries.paymentId, shares));
+          // (This run's hosts' own collections, and their lines.)
+          await tx.delete(schema.collectionItems).where(inArray(schema.collectionItems.paymentId, shares));
+          await tx.delete(schema.collections).where(inArray(schema.collections.hostId, ids));
           await tx.delete(schema.moneyOperations).where(inArray(schema.moneyOperations.paymentId, shares));
           await tx.delete(schema.payments).where(inArray(schema.payments.id, shares));
         }

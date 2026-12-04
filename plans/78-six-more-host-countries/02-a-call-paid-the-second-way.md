@@ -421,3 +421,103 @@ particular: that a host of today is given none of the new reasons, sentences or 
 that a share never reads as ready before both waits are over. Nothing further was found. While
 the pull request was open, main gained two database changes from other work, so this one's was
 numbered anew (0097) and all checks were run again on the merged code.
+
+## Piece 2d, second half, as built (4 December 2026): "Collect earnings" pays Tom's bank
+
+Tom is a host in Australia. His money for a call is already in his own Stripe account, in
+Australian dollars. When he presses "Collect earnings", the app no longer sends anything from
+Connect: it asks Stripe to pay Tom's bank from Tom's own Stripe account.
+
+**What happens on a press, in this order:**
+
+1. The press is accepted as for every host: the same waits, the same 24 hours between two
+   collections, the same reasons that hold a share back.
+2. Before anything is accepted, the app asks Stripe whether all of the money that is ready has
+   become available in Tom's account. If not, Tom reads "Stripe has not made all of this money
+   available yet. Please try again in a few hours." Nothing is taken, and his 24 hours are not
+   used up.
+3. The 25-cent collection charge is taken out of Tom's Stripe account.
+4. Stripe makes **one payment** to Tom's bank, for everything of this collection that is his.
+5. Each share is marked as sent.
+
+**What the try at Stripe showed (test mode), and what follows from it:**
+
+- **Stripe counts everything about such a payment in Tom's money**, also on Connect's side. So
+  the 25 cents cannot be taken as "25": that would be 25 Australian cents, or 25 yen. The app
+  works out what 25 US cents are in Tom's money at the rate of one of his payments (38
+  Australian cents, 40 yen in the test) and takes that. Tom reads beside the button: "$56.16
+  (A$84.93), less the $0.25 collection charge (about A$0.38): about A$84.55 will be paid to
+  your bank from your own Stripe account." In the test the amount the page named beforehand
+  was the amount his bank was paid.
+- **Connect's own part of the fee also arrives in Tom's money.** Connect's Stripe balance gets
+  Australian dollars, yen and so on, not US dollars, and Stripe's own bill is taken from it in
+  that money too. What it costs Connect to have Stripe turn that into US dollars, and when
+  that happens, is one more question for Stripe (the eleventh). The big plan said Connect's
+  fee "reached Connect in US dollars": the fee's own record says dollars, but the money on
+  Connect's balance is the host's.
+- Stripe paid out any amount in the test, down to one cent and one yen, and refused a payment
+  of one unit more than was available.
+- Asked twice under the same label, Stripe made the payment once.
+
+**So that nothing is taken or paid twice:** from the moment the charge is taken, the app does
+not give a collection up. If a step does not go through (Stripe does not answer, say), the
+helper tries again later, and each step first asks Stripe whether it was already done: the
+charge is found by the collection's number on it, and so is the payment to the bank. Only one
+runner works on a collection at a time: the press and the helper take turns, by a note on the
+collection itself that runs out after ten minutes. (The automatic security check of the commit
+asked for that: without it, one of two runners could have written "nothing was paid" over a
+payment the other had just made.)
+
+**The helper's collections** (for a host who deleted her account, and the founder's final
+collection for a closed account) go the same way, without the charge.
+
+**In the books** a share collected this way has no transfer of Connect's, on purpose: the code
+that takes a share back after a lost bank dispute counts in US dollars and must not touch such
+a share before part 3 teaches it the host's money.
+
+**Known and left, each to be built before a host in the six countries can apply (part 6):**
+
+- **A payment Tom's bank sends back.** If Tom's bank details are wrong, Stripe accepts the
+  payment and the bank returns it days later. The money is then back in Tom's Stripe account,
+  and the app still says "sent". Nothing notices that yet. For today's hosts Stripe tries
+  again by itself; for these hosts the app has to. It needs Stripe's message about a failed
+  payout and a way to pay again. It goes with part 3.
+- Tips (part 4) and memberships (part 5) of such a host are still written the old way, and a
+  collection of those would be refused by Stripe.
+
+The code: `own-account-collect.ts` (new: the step above), `collect.ts` (the question to Stripe
+before a press is accepted; such a share is marked when the collection is accepted),
+`jobs.ts` (the helper's repeat), five new fields on a collection (Stripe's payment to the
+bank, its amount and money, what the charge came to, and until when a runner has it),
+`earnings-words.ts` and the two places that draw the box.
+
+**Only my choices:** one payment for a whole collection (not one for each call); that the
+charge is worked out at the rate of the share that carries it; that after the charge is taken
+a collection is tried again and never given up; the words of the new sentences.
+
+**What was run:** the type check, the lint, all unit tests (1,839). In Stripe's test mode, on a
+private test database, `scripts/host-way-call-check.ts` for Australia, Japan, New Zealand, Hong
+Kong and Gibraltar: all 254 checks passed (run again after Astra's points). For today's hosts,
+whose collections must be as before: `scripts/payments-check.ts` and `scripts/abroad-check.ts`,
+all passed. New in it: a press is refused while Stripe has not
+made the money available; a collection of two calls is one payment to the bank, for the two
+shares less the charge, to the unit; exactly that much left Tom's Stripe account; the same
+press twice pays once; a collection whose sending never began is paid by the helper, once; and
+at the end Tom's Stripe account holds exactly the money of the calls not collected.
+
+**Astra's check of the code (second half of 2d):** "not ready", four points, all taken.
+
+1. **Stripe pays a bank no less than 1 pound in Gibraltar and 1 Singapore dollar in Singapore**
+   (one cent or one yen in the other four; read on Stripe's own page). A small collection there
+   could have had the charge taken and then been refused by Stripe for ever. Now such a press
+   is refused before anything is accepted: "What is ready is less than the smallest amount
+   Stripe pays to a bank in your country, so there is nothing to collect yet." Shown in the
+   check for Gibraltar.
+2. Taking turns held a database connection while Stripe was asked; many collections at the same
+   moment could have blocked each other. The turn is now a note on the collection, and no
+   connection is held.
+3. The same press arriving twice at the same moment could have told Tom "Stripe has not made
+   the money available" although the other copy had just paid him. If the collection exists by
+   then, it stands and he is shown it.
+4. What the charge came to is now written on Stripe's payment too, so it is not lost if
+   Stripe's answer is.
