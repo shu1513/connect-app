@@ -329,3 +329,11 @@ back. Stripe accepted it, with money that was still pending and with money that 
 the host's account stood 1.72 Australian dollars below zero for a moment and was at zero again
 once the fee had come back. Whether a real account may dip like that is one more question for
 Stripe (it joins the nine in the big plan).
+
+**The review in CodeRabbit's place (pull request 233):** CodeRabbit was asked for a full review and
+answered "Review rate limited". By the standing rule nobody waited: the working code of the
+change was read again line by line (by Claude, the builder, so it is not an independent reading;
+Astra's reading above is the independent one). Looked at in particular: that the writer and the
+helper send Stripe the same refund request, from what was written down with the action; that
+the fee is given back from totals, under a label that names the total, so a repeat gives nothing
+twice; and that a payment of today's hosts takes none of the new steps. Nothing further was found.
