@@ -33,6 +33,7 @@ import { tell } from "@/lib/messages/messages";
 import { accountReadyIn, openAccountIn, payoutSetupLink } from "@/lib/payments/hosts";
 import type { HostUser } from "@/lib/payments/host-account";
 import { payWayOf } from "@/lib/payments/pay-way";
+import { sixCountriesOpen } from "@/lib/safety/switches";
 import { stripe, stripeConfigured } from "@/lib/payments/stripe";
 import { HOST_COUNTRIES, hostCountryName, isHostCountry } from "./countries";
 import { changeOwnCountry, nothingWithMoney } from "./country-change";
@@ -78,7 +79,7 @@ export const moveCountries = (country: string) => HOST_COUNTRIES.filter((one) =>
  * - `none`: nothing is offered (a paused account).
  */
 export type CountryWay =
-  | { is: "at_once" }
+  | { is: "at_once"; anyWay: boolean }
   | { is: "move" }
   | { is: "moving"; toCountry: string }
   | { is: "refused"; words: string }
@@ -88,11 +89,15 @@ export async function countryWayOf(host: { id: string; paused: boolean }, countr
   const open = await openMoveOf(host.id, reader);
   if (open) return { is: "moving", toCountry: open.toCountry };
   if (host.paused) return { is: "none" };
-  if (await nothingWithMoney(host.id, reader)) return { is: "at_once" };
+  // Nothing has happened with money: any country of the list, also one that is paid the other way (`anyWay`).
+  if (await nothingWithMoney(host.id, reader)) return { is: "at_once", anyWay: true };
+  // Something has happened with money. Between the 33 countries and the six of plans/78 the way of paying is
+  // different, and what was written one way cannot be paid the other (`startMove`): a host in the six cannot
+  // change for now, and a host in the 33 is offered the 33 only.
+  if (payWayOf(country) !== "connect") return { is: "refused", words: MOVE_WORDS.notYet };
   // Someone has asked her for a call, but she never opened a payout account: there is none to leave (`startMove`).
   const [settings] = await reader.select({ accountId: schema.hostSettings.stripeAccountId }).from(schema.hostSettings).where(eq(schema.hostSettings.userId, host.id));
-  if (!settings?.accountId) return { is: "at_once" };
-  if (payWayOf(country) !== "connect") return { is: "refused", words: MOVE_WORDS.notYet };
+  if (!settings?.accountId) return { is: "at_once", anyWay: false };
   if (await owesOrDisputed(host.id, reader)) return { is: "refused", words: MOVE_WORDS.owes };
   return { is: "move" };
 }
@@ -105,7 +110,7 @@ export type CountryChange = { is: "changed"; country: string; hadAccount: boolea
  * money is changed at once; every other host starts a move. A refusal is a ProfileError she can read.
  */
 export async function changeCountryFor(userId: string, toCountry: string): Promise<CountryChange> {
-  if (!isHostCountry(toCountry)) throw new ProfileError(COUNTRY_WORDS.notInList);
+  if (!isHostCountry(toCountry, await sixCountriesOpen())) throw new ProfileError(COUNTRY_WORDS.notInList);
   if (!(await openMoveOf(userId)) && (await nothingWithMoney(userId))) {
     const changed = await changeOwnCountry(userId, toCountry);
     return { is: "changed", ...changed };
@@ -119,7 +124,7 @@ export async function changeCountryFor(userId: string, toCountry: string): Promi
  * Pressing again for the same country gives the move that is under way.
  */
 export async function startMove(userId: string, toCountry: string): Promise<CountryChange> {
-  if (!isHostCountry(toCountry)) throw new ProfileError(COUNTRY_WORDS.notInList);
+  if (!isHostCountry(toCountry, await sixCountriesOpen())) throw new ProfileError(COUNTRY_WORDS.notInList);
   return db.transaction(async (tx) => {
     // The order of locks everywhere: the person, then her profile, then her settings.
     await openPersonIn(tx, userId);
@@ -132,13 +137,17 @@ export async function startMove(userId: string, toCountry: string): Promise<Coun
       throw new ProfileError(moveAlready(hostCountryName(open.toCountry)));
     }
     if (profile.country === toCountry) throw new ProfileError(COUNTRY_WORDS.same);
+    // A host who comes here has had something with money (changeCountryFor). Between the 33 countries and the six
+    // of plans/78 the way of paying is different, and what was written one way cannot be paid the other (a tip
+    // taken Connect's way cannot be sent to an account in Australia). So this is asked first, also of a host who
+    // has no payout account yet. (Part 3 of plans/83.)
+    if (payWayOf(profile.country) !== "connect" || payWayOf(toCountry) !== "connect") throw new ProfileError(MOVE_WORDS.notYet);
     if (!settings?.accountId) {
       const now = new Date();
       await tx.update(schema.hostProfiles).set({ country: toCountry, usConfirmedAt: now, updatedAt: now }).where(eq(schema.hostProfiles.userId, userId));
       await tx.insert(schema.hostCountryChanges).values({ userId, fromCountry: profile.country, toCountry, fromAccountId: null });
       return { is: "changed", country: hostCountryName(toCountry), hadAccount: false };
     }
-    if (payWayOf(profile.country) !== "connect" || payWayOf(toCountry) !== "connect") throw new ProfileError(MOVE_WORDS.notYet);
     if (await owesOrDisputed(userId, tx)) throw new ProfileError(MOVE_WORDS.owes);
     await tx.insert(moves).values({ userId, fromCountry: profile.country, toCountry });
     return { is: "moving", country: hostCountryName(toCountry) };

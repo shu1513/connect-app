@@ -21,6 +21,7 @@ import Stripe from "stripe";
 import { db, schema } from "@/db";
 import { lockCalendar } from "@/lib/membership/locks";
 import { stripe } from "@/lib/payments/stripe";
+import { sixCountriesOpen } from "@/lib/safety/switches";
 import { hostCountryName, isHostCountry } from "./countries";
 import { ACCOUNT_WORDS, COUNTRY_WORDS } from "./hosting-words";
 import { openPersonIn, ProfileError } from "./profiles";
@@ -58,7 +59,7 @@ export async function nothingWithMoney(hostId: string, reader: Reader = db): Pro
  * country's name and whether she had started payout setup, for the sentence she is shown.
  */
 export async function changeOwnCountry(userId: string, toCountry: string): Promise<{ country: string; hadAccount: boolean }> {
-  if (!isHostCountry(toCountry)) throw new ProfileError(COUNTRY_WORDS.notInList);
+  if (!isHostCountry(toCountry, await sixCountriesOpen())) throw new ProfileError(COUNTRY_WORDS.notInList);
   const left = await db.transaction(async (tx) => {
     // The order of locks everywhere: the host's calendar (the lock a request and a membership take, so neither
     // can be made beside this step), then the person, then her profile, then her settings.

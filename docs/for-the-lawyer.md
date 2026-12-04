@@ -2531,7 +2531,7 @@ the wording named here; each point is a question for a licensed lawyer.
       picture that shows something illegal. Does the longer time make that step, and a "keep
       this, there is a case" mark, necessary before launch? Neither is built.
 
-## 44. Hosts in six more countries, paid a second way, and a fee shown in two parts (new, plan 78, 3 December 2026; being built in parts, and no host from these countries can apply yet)
+## 44. Hosts in six more countries, paid a second way, and a fee shown in two parts (new, plan 78, 3 December 2026; all six parts are built, and people can apply from these countries: the founder's decision of 4 December 2026, see point 18)
 
 From `plans/78-six-more-host-countries.md`. The founder wants hosts in Australia, Singapore, New
 Zealand, Japan, Hong Kong and Gibraltar. Stripe refuses the way Connect pays a host today for
@@ -2688,8 +2688,8 @@ is settled.
     host's Stripe account at once, without notice.
 16. **Memberships for these hosts (built, plan 78, part 5, 4 December 2026; the founder chose
     this way), and still no project contributions.** A host in the six countries can offer a
-    membership like any other host. No such host exists yet: the sign-up list is not open
-    (part 6). A contribution to a project is still refused for them, and the documents must
+    membership like any other host. (The sign-up list is open since part 6, point 18.) A
+    contribution to a project is still refused for them, and the documents must
     not promise one. How a membership works for them: Maria pays Tom, a host in Australia,
     60 dollars for a month. The whole amount, less the fee, is in Tom's own Stripe account
     from the day it is taken, before Maria has used a minute. Tom cannot collect it until
@@ -2722,6 +2722,40 @@ is settled.
     with the notice and the 14 days. The questions of points 13 and 14 are the same here. One
     more: a month can be much more money than one call. Does that change anything about
     taking it at once, without notice?
+
+18. **The sign-up list is open for the six countries** (plan 78, part 6, built 4 December
+    2026). The founder decided on 4 December 2026 that people can apply from the six countries
+    from the day this part is merged; a switch on the founder's page closes them again. The
+    builder's own advice had been to wait for Stripe's written yes, and it is written here so
+    the lawyer knows what is and is not settled:
+    - **Stripe has not said yes in writing.** The nine questions of the plan (who is the seller
+      on the card statement, how Stripe's fees in the host's money are settled, the 90 days, an
+      account below zero, Japan's notice for a seller, and the others) are still open. Should
+      the six be closed until Stripe has answered?
+    - **A new draft of the Host Agreement, version 2026-12-09, has a section 21** for these
+      hosts: the customer's card is charged in the host's own name; the rates by country; the
+      share waits in the host's own Stripe account; "Collect" pays from there; a member's month
+      is collected once the month is over; money that waits 75 days is paid out; refunds and a
+      lost bank dispute come out of that account. It was written by the builder, not by a
+      lawyer. Is it sound, and is "this section applies where it differs" enough, or must
+      sections 5 to 9 be rewritten for these hosts? Does such a host need her own agreement?
+    - **Section 5 calls Connect the host's agent for taking payment.** For these hosts the
+      charge is made in the host's own name. Is "agent" still the right word, and who is the
+      seller in law: the host alone?
+    - **What the sign-up form says before she applies.** As soon as she picks one of the six,
+      the form shows her country's fee with an example in cents, that her name stands on the
+      customer's card statement after "CONNECT*", and that her earnings wait in her own Stripe
+      account. Is that enough notice before she accepts the agreement?
+    - **Japan.** A seller in Japan may have to publish a notice under the law on specified
+      commercial transactions (name, address, phone). Nothing in the app asks a host in Japan
+      for it or shows it. Must it, before a host from Japan takes a call?
+    - **The customer's documents** (Terms of Service, Payment Terms) still do not say that for
+      these hosts the seller on the card statement is the host (see point 16). No customer has
+      been asked to accept words about it.
+    - **Tax.** The six countries have their own rules for a person who sells a service there
+      (GST in Australia, New Zealand and Singapore, consumption tax in Japan). Section 16 of
+      the Host Agreement leaves taxes to the host. Does Connect owe anything itself, as the
+      platform, in any of the six?
 
 ## 45. A record is not deleted while a case about it is open (new, plan 81, 3 December 2026; built in four parts, 3 and 4 December 2026: the timers, the button for staff, the wipe of a deleted account, and the words in the documents and on the screens)
 

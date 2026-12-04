@@ -88,6 +88,14 @@ describe("the form", () => {
     expect(isHosting(guessed(listed))).toBe(true);
     expect(isHosting(guessed(7))).toBe(false);
   });
+  it("takes the fee sentences for a picked country, by country, and an answer without them (plans/78, part 6)", () => {
+    const withFees = (countryFees: unknown) => hosting({ form: { ...hosting().form, countryFees } as AppHosting["form"] });
+    expect(isHosting(withFees({ JP: "For hosts in Japan the fee is different." }))).toBe(true);
+    expect(isHosting(withFees({}))).toBe(true);
+    expect(isHosting(withFees({ JP: 7 }))).toBe(false);
+    expect(isHosting(withFees("JP"))).toBe(false);
+    expect(isHosting(withFees(null))).toBe(false);
+  });
   it("a host's answer may carry the change of country, whole or not at all", () => {
     const change = { open: "Change my country", hint: "…", choose: "Choose your country", button: "Change my country", sure: "Change your country?", countries: [{ value: "CA", label: "Canada" }] };
     expect(isHosting(hosting({ profile: { ...profile, countryChange: change, countryFixed: "(to change it, write to support)" } }))).toBe(true);

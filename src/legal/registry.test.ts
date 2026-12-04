@@ -52,10 +52,11 @@ describe("the list of legal documents", () => {
   // send for a closed account. The Host Agreement says so wherever it speaks of the charge. (The draft of
   // 4 December said "without the collection charge" for both, the one of 5 December still for a closed account.
   // The draft of 6 December said it first; the one of 7 December, plans/82, changed only the identity check's sentences,
-  // and the one of 8 December, plans/83, only section 2.2 on the host's country.)
+  // the one of 8 December, plans/83, only section 2.2 on the host's country, and the one of 9 December, plans/78,
+  // added section 21 for hosts in six more countries.)
   it("the newest Host Agreement says that the send after 90 days and the send for a closed account take the collection charge", () => {
     const newest = DOCUMENTS["host-agreement"].versions.at(-1)!;
-    expect(newest.version).toBe("2026-12-08");
+    expect(newest.version).toBe("2026-12-09");
     const text = textOf("host-agreement", newest.version)!.replace(/\s+/g, " ");
     const section = text.slice(text.indexOf("7.7 **"), text.indexOf("## 8."));
     expect(section).toContain("we send what is ready to your payout account ourselves, less the collection charge of 25 cents (section 6.4), and tell you by email what we sent and what was kept. We do this only when more than 25 cents is ready.");

@@ -639,6 +639,13 @@ export const siteSwitches = pgTable("site_switches", {
    */
   faceCheckOff: boolean("face_check_off").notNull().default(false),
   /**
+   * Hosts in the six countries of plans/78 (Australia, Gibraltar, Hong Kong, Japan, New Zealand, Singapore), whose
+   * customers' cards are charged in the host's own name. People can apply from them from the day part 6 is merged
+   * (the founder's decision of 4 December 2026), so this is false unless the founder set it. While it is true
+   * nobody can apply from these countries or change to one; a host who is there already goes on as before.
+   */
+  sixCountriesOff: boolean("six_countries_off").notNull().default(false),
+  /**
    * Counting visits to host pages (plans/72-page-visits.md, choice A). Born off: empty means off, and nothing is
    * counted, no signal is sent and no host sees the line. A moment means on since then. It is written only when
    * the switch goes from off to on (`setPageVisits` in safety/switches.ts): the first days' numbers start there.

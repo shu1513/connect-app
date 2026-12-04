@@ -15,11 +15,12 @@ import { agreementsToAccept, versionHref } from "@/legal/versions";
 import { hoursAndTimeOff } from "@/lib/booking/calendar";
 import { formatMoney } from "@/lib/payments/access";
 import { EXAMPLE_PRICE_PER_15_CENTS, feeExampleWords } from "@/lib/payments/fee-parts";
-import { feeWordsViewFor } from "@/lib/payments/pay-way";
+import { feeWordsViewFor, signUpFeeNotes } from "@/lib/payments/pay-way";
 import { topPriceOf } from "@/lib/payments/pricing";
 import { FREE_CANCEL_CHOICES_MINUTES } from "@/lib/payments/rules";
 import { stripeConfigured } from "@/lib/payments/stripe";
-import { HOST_COUNTRIES, hostCountryName } from "@/lib/profiles/countries";
+import { hostCountries, hostCountryName } from "@/lib/profiles/countries";
+import { sixCountriesOpen } from "@/lib/safety/switches";
 import { guessHostCountry } from "@/lib/profiles/country-guess";
 import { headingChoice } from "@/lib/profiles/heading";
 import { hostPageAddress } from "@/lib/profiles/host-page";
@@ -55,6 +56,8 @@ export async function hostingFor(person: { id: string; name: string; paused: boo
     hoursAndTimeOff(person.id, now),
   ]);
   const sellerKind = profile ? sellerKindOf(profile) : null;
+  // The six countries of plans/78 are on the list unless the founder closed them (safety/switches.ts).
+  const sixOpen = await sixCountriesOpen();
   // How she can change her country, as on the website (plans/83): at once while nothing has happened with money
   // (part 1), by a move after that (part 2), or not at the moment.
   const countryWay: CountryWay = profile ? await countryWayOf(person, profile.country) : { is: "none" };
@@ -128,7 +131,7 @@ export async function hostingFor(person: { id: string; name: string; paused: boo
           country: hostCountryName(profile.country),
           countryChange:
             countryWay.is === "at_once"
-              ? { open: COUNTRY_WORDS.open, hint: COUNTRY_WORDS.hint, choose: COUNTRY_WORDS.choose, button: COUNTRY_WORDS.button, sure: COUNTRY_WORDS.sure, countries: toChoices(HOST_COUNTRIES.filter((country) => country.code !== profile.country)) }
+              ? { open: COUNTRY_WORDS.open, hint: COUNTRY_WORDS.hint, choose: COUNTRY_WORDS.choose, button: COUNTRY_WORDS.button, sure: COUNTRY_WORDS.sure, countries: toChoices(hostCountries(sixOpen && countryWay.anyWay).filter((country) => country.code !== profile.country)) }
               : countryWay.is === "move"
                 ? { open: MOVE_WORDS.open, hint: MOVE_WORDS.hint, choose: COUNTRY_WORDS.choose, button: MOVE_WORDS.button, sure: MOVE_WORDS.sure, countries: toChoices(moveCountries(profile.country)) }
                 : null,
@@ -149,10 +152,12 @@ export async function hostingFor(person: { id: string; name: string; paused: boo
       name: { min: NAME_MIN, max: NAME_MAX, hint: HOSTING_WORDS.displayNameHint, start: profile ? profile.displayName : person.name },
       handle: { min: HANDLE_MIN, max: HANDLE_MAX, hint: HOSTING_WORDS.handleHint },
       about: { max: ABOUT_MAX },
-      countries: HOST_COUNTRIES.map((country) => ({ value: country.code, label: country.name })),
+      countries: hostCountries(sixOpen).map((country) => ({ value: country.code, label: country.name })),
+      // A country with a fee of its own (the six of plans/78, part 6): shown as soon as it is picked, before she applies.
+      countryFees: sixOpen ? signUpFeeNotes() : {},
       countryHint: HOSTING_WORDS.countryHint,
       // Shown first to someone who applies: their own country, as far as it can be guessed. A host's country is on her profile.
-      countryStart: profile ? null : guessHostCountry({ timeZone: person.timeZone ?? null, network }),
+      countryStart: profile ? null : guessHostCountry({ timeZone: person.timeZone ?? null, network, sixOpen }),
       countryStartNote: HOSTING_WORDS.countryGuessed,
       languages: HOST_LANGUAGES.map((language) => ({ value: language.code, label: language.name })),
       languagesMost: MAX_LANGUAGES,

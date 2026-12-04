@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { HOST_COUNTRIES } from "@/lib/profiles/countries";
+import { HOST_COUNTRIES, SIX_HOST_COUNTRIES } from "@/lib/profiles/countries";
 import { feeExampleWords, feeParts, feeRuleWords } from "./fee-parts";
-import { feeTermsOnCard, feeWordsViewFor, homeCardCountry, homeCardCountryName, HOST_WAY_COUNTRIES, hostWayFeeCents, paymentTermsFor, payWayOf, OWN_ACCOUNT_SEND_AFTER_DAYS, smallestPayoutOf, waitedLongEnough } from "./pay-way";
+import { feeTermsOnCard, feeWordsViewFor, homeCardCountry, homeCardCountryName, HOST_WAY_COUNTRIES, hostWayFeeCents, paymentTermsFor, payWayOf, OWN_ACCOUNT_SEND_AFTER_DAYS, signUpFeeNotes, smallestPayoutOf, waitedLongEnough } from "./pay-way";
 import { DEFAULT_FEE_TERMS, splitCharge } from "./pricing";
 
 describe("which way a host is paid", () => {
@@ -10,6 +10,30 @@ describe("which way a host is paid", () => {
     for (const country of HOST_WAY_COUNTRIES) expect(payWayOf(country)).toBe("host");
     for (const { code } of HOST_COUNTRIES) expect(payWayOf(code)).toBe("connect");
     expect(payWayOf("XX")).toBe("connect");
+  });
+
+  it("the six on the sign-up list are exactly the six that are paid the host's way, under the same names (part 6)", () => {
+    expect(SIX_HOST_COUNTRIES.map((country) => country.code).sort()).toEqual([...HOST_WAY_COUNTRIES].sort());
+    for (const { code, name } of SIX_HOST_COUNTRIES) expect(homeCardCountryName({ sellerCountry: code })).toBe(name);
+  });
+
+  it("the sign-up form tells someone who picks one of the six her own country's fee, with an example in cents, before she applies", () => {
+    const notes = signUpFeeNotes();
+    expect(Object.keys(notes).sort()).toEqual(["AU", "GI", "HK", "JP", "NZ", "SG"]);
+    // Aiko in Japan: 5.6% for Stripe and 2% for Connect, with every card, and no fixed piece. Of $20.00 she gets $18.48.
+    expect(notes.JP).toBe(
+      "For hosts in Japan the fee is different. The customer's card is charged in your own name, through your own Stripe account, so Stripe's part is Stripe's price in Japan. " +
+        feeExampleWords(2000, { example: true, view: feeWordsViewFor("JP") }) +
+        " On the customer's card statement your display name stands in short after \"CONNECT*\", for example \"CONNECT* TOM T\" (in Latin letters; \"CALL\" if your name has none)." +
+        " Your earnings wait in your own Stripe account, in your own money, until you collect them; once money has waited there 75 days, what is ready is paid to your bank without your asking.",
+    );
+    expect(notes.JP).toContain("you get $18.48 (92.4%)");
+    // Tom in Australia: with an Australian card and with any other, both in cents.
+    expect(notes.AU).toContain("paid with a card from Australia, you get $18.67");
+    expect(notes.AU).toContain("With a card from outside Australia");
+    for (const { code, name } of SIX_HOST_COUNTRIES) expect(notes[code]).toContain(`For hosts in ${name} the fee is different.`);
+    // Nothing for a host of today: the example beside the price field is hers.
+    expect(notes.US).toBeUndefined();
   });
 
   it("a payment for a host of today is written exactly as it always was", () => {

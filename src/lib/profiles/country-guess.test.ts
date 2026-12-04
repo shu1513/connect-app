@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { HOST_COUNTRIES } from "./countries";
+import { hostCountries } from "./countries";
 import { countryOfZone, guessHostCountry, networkCountry } from "./country-guess";
 
 const headers = (values: Record<string, string>) => ({ get: (name: string) => values[name] ?? null });
@@ -21,20 +21,26 @@ describe("the country shown first on the host form", () => {
 
   it("every time zone this computer knows leads to one of the listed countries or to none, and every host country has a zone", () => {
     const found = new Set(Intl.supportedValuesOf("timeZone").map((zone) => countryOfZone(zone)));
-    for (const country of HOST_COUNTRIES) expect(found.has(country.code), country.name).toBe(true);
+    for (const country of hostCountries(true)) expect(found.has(country.code), country.name).toBe(true);
   });
 
   it("the time zone comes first, the network second", () => {
-    expect(guessHostCountry({ timeZone: "America/Toronto", network: "US" })).toBe("CA");
-    expect(guessHostCountry({ timeZone: null, network: "DE" })).toBe("DE");
-    expect(guessHostCountry({ timeZone: "UTC", network: "FR" })).toBe("FR");
+    expect(guessHostCountry({ timeZone: "America/Toronto", network: "US", sixOpen: true })).toBe("CA");
+    expect(guessHostCountry({ timeZone: null, network: "DE", sixOpen: true })).toBe("DE");
+    expect(guessHostCountry({ timeZone: "UTC", network: "FR", sixOpen: true })).toBe("FR");
   });
 
   it("never guesses a country hosts cannot be paid in", () => {
-    // (Brazil by the network; Australia by the time zone, one of the six countries that are not open yet.)
-    expect(guessHostCountry({ timeZone: "America/Sao_Paulo", network: "BR" })).toBeNull();
-    expect(guessHostCountry({ timeZone: "Australia/Sydney", network: null })).toBeNull();
-    expect(guessHostCountry({ timeZone: null, network: null })).toBeNull();
+    expect(guessHostCountry({ timeZone: "America/Sao_Paulo", network: "BR", sixOpen: true })).toBeNull();
+    expect(guessHostCountry({ timeZone: null, network: null, sixOpen: true })).toBeNull();
+  });
+
+  it("guesses one of the six countries of plans/78 only while they are open", () => {
+    expect(guessHostCountry({ timeZone: "Australia/Sydney", network: null, sixOpen: true })).toBe("AU");
+    expect(guessHostCountry({ timeZone: null, network: "JP", sixOpen: true })).toBe("JP");
+    expect(guessHostCountry({ timeZone: "Australia/Sydney", network: null, sixOpen: false })).toBeNull();
+    // (Closed: the time zone's country is not on the list, so the network's is looked at next.)
+    expect(guessHostCountry({ timeZone: "Asia/Tokyo", network: "US", sixOpen: false })).toBe("US");
   });
 
   it("reads the network's country from the header a hosting service adds, and from nothing else", () => {
@@ -42,7 +48,7 @@ describe("the country shown first on the host form", () => {
     expect(networkCountry(headers({ "cf-ipcountry": "GB" }))).toBe("GB");
     expect(networkCountry(headers({ "cloudfront-viewer-country": " ie " }))).toBe("IE");
     // (Cloudflare says "XX" when it does not know, and "T1" for Tor: neither is a country of the list.)
-    expect(guessHostCountry({ timeZone: null, network: networkCountry(headers({ "cf-ipcountry": "XX" })) })).toBeNull();
+    expect(guessHostCountry({ timeZone: null, network: networkCountry(headers({ "cf-ipcountry": "XX" })), sixOpen: true })).toBeNull();
     expect(networkCountry(headers({ "cf-ipcountry": "T1" }))).toBeNull();
     expect(networkCountry(headers({ "x-country": "CA" }))).toBeNull();
     expect(networkCountry(headers({}))).toBeNull();

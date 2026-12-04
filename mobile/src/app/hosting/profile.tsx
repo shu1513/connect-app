@@ -61,7 +61,7 @@ export default function HostProfileScreen() {
           setSaid(fresh.profile.words);
           setForm(startOf(fresh));
           void askOpening();
-        } else setForm((now) => (keep && now ? { ...now, agreed: false } : startOf(fresh)));
+        } else setForm((now) => (keep && now ? { ...now, agreed: false, country: fresh.form.countries.some((one) => one.value === now.country) ? now.country : "" } : startOf(fresh)));
         setPage(fresh);
         setProblem(null);
         return true;
@@ -302,6 +302,8 @@ export default function HostProfileScreen() {
               ))
             : null}
           {form.country !== "" && form.country === countryStartOf(page) && rules.countryStartNote ? <Words>{rules.countryStartNote}</Words> : null}
+          {/* A country whose hosts have a fee of their own: shown as soon as it is picked, before she applies (plans/78, part 6). */}
+          {form.country !== "" && rules.countryFees?.[form.country] ? <Words>{rules.countryFees[form.country]}</Words> : null}
           <Words soft>{rules.countryHint}</Words>
         </Card>
       ) : null}

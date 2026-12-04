@@ -90,9 +90,9 @@ export function networkCountry(headers: { get(name: string): string | null }): s
   return null;
 }
 
-/** The country to show first on the form, or null when nothing points to a country hosts can be paid in. */
-export function guessHostCountry(input: { timeZone: string | null; network: string | null }): string | null {
+/** The country to show first on the form, or null when nothing points to a country hosts can be paid in. `sixOpen`: whether the six countries of plans/78 are on the list. */
+export function guessHostCountry(input: { timeZone: string | null; network: string | null; sixOpen: boolean }): string | null {
   const fromZone = countryOfZone(input.timeZone);
-  if (fromZone && isHostCountry(fromZone)) return fromZone;
-  return input.network && isHostCountry(input.network) ? input.network : null;
+  if (fromZone && isHostCountry(fromZone, input.sixOpen)) return fromZone;
+  return input.network && isHostCountry(input.network, input.sixOpen) ? input.network : null;
 }

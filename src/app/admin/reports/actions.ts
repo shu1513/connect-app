@@ -171,6 +171,19 @@ export async function faceCheckSwitchAction(formData: FormData) {
   back(on ? "The face check is switched on." : "The face check is switched off. No host is asked for one, and nobody is kept out of a call because of one.");
 }
 
+/**
+ * Hosts in the six countries of plans/78 (part 6): people can apply from them from the day it was merged (the
+ * founder's decision of 4 December 2026). This is the founder's stop: while it is off, nobody can apply from
+ * these countries or change to one. A host who is there already goes on as before.
+ */
+export async function sixCountriesSwitchAction(formData: FormData) {
+  const admin = await requireAdmin();
+  const on = formData.get("sixCountries") === "on";
+  await setSwitches({ sixCountriesOff: !on });
+  await recordAdminAction({ adminId: admin.id, action: "six countries switch set", detail: on ? "open" : "closed" });
+  back(on ? "People can apply as hosts from the six countries." : "Nobody can apply as a host from the six countries now. Hosts who are there already go on as before.");
+}
+
 /** The memberships switch: off, on for the hosts named by their handle, or on for everyone. */
 /**
  * The switches for the phone apps (plans/45-phone-apps/01-the-door.md). The server reads them for
