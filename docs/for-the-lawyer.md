@@ -2649,6 +2649,14 @@ is settled.
     gives back after the host collected it is taken back with the notice and the 14 days; a
     tip whose bank dispute is lost before the host collected it is taken back out of the
     host's Stripe account at once, without notice.
+16. **No memberships and no project contributions for these hosts, for now** (plan 78, part 5,
+    4 December 2026). A host in the six countries cannot offer a membership or take a
+    contribution to a project; the app refuses both. The documents such a host and their
+    customers agree to must not promise either. If memberships are built for them later, the
+    whole month's money will sit in the host's own Stripe account from the day it is taken,
+    before any time is used: is that a prepayment the host holds for the member, and does
+    the law of any of the six countries ask something for it (a trust account, a refund
+    right, a limit)?
 
 ## 45. A record is not deleted while a case about it is open (new, plan 81, 3 December 2026; built in four parts, 3 and 4 December 2026: the timers, the button for staff, the wipe of a deleted account, and the words in the documents and on the screens)
 

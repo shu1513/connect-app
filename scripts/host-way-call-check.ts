@@ -936,6 +936,11 @@ async function main() {
     const notReady = await tipRefused(startTip({ customerId: giver.id, callId: await hadCall(), amount: "5.00", requestKey: randomUUID(), wordingVersion: TIP_WORDING_VERSION, now: new Date() }));
     await db.update(schema.hostSettings).set({ payoutsReady: true }).where(eq(schema.hostSettings.userId, host.id));
     check(`${country}: while the host's payout account is not ready, no tip can be started`, notReady === NO_TIP, notReady);
+
+    // Part 5 is not built: a host in the six countries cannot offer a membership. Memberships count as switched off
+    // for such a host, whatever the founder's switch says, so nothing can be offered, joined or renewed.
+    const { membershipsOnFor, switches: switchesNow } = await import("../src/lib/safety/switches");
+    check(`${country}: memberships count as switched off for a host here, while the founder's switch has them on`, (await switchesNow()).memberships === "everyone" && !(await membershipsOnFor(host.id)) && (await membershipsOnFor(admin.id)), (await switchesNow()).memberships);
   }
 
   try {
