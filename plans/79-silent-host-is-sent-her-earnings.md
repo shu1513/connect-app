@@ -1,0 +1,274 @@
+# A silent host is sent her earnings after 2 years and 5 months (a change to plan 59)
+
+**Status:** a plan only, nothing is built. Written 3 December 2026 by the builder from the
+founder's decision of that day. It changes one rule of plan 59
+(`plans/59-earnings-wait-for-the-host.md`) for one kind of host: a host who has given no sign of
+life for a long time. For every other host plan 59 stays as it is.
+
+## For the founder: what this is
+
+Since plan 59 a host's earnings wait at Connect until she presses "Collect earnings", with no
+end date. The legal review of 3 December 2026 named that the largest money risk: in the United
+States a state takes over money whose owner has been silent for some years (three in California
+and Texas, five in New York and Delaware), and before that Connect would have to write to the
+owner and report to the state.
+
+You decided on 3 December 2026:
+
+1. When a host has given no sign of life for **2 years and 5 months** and has earnings waiting
+   at Connect, the app sends that money to the host's bank by itself, through the host's Stripe
+   payout account.
+2. If the send fails, the host gets an email at once: "we tried to send your $40, please check
+   your bank details".
+3. Whatever still cannot be sent goes on a yearly list for the accountant.
+
+Your reason, in your words: "I don't want to ask for the host's address if it is not absolutely
+necessary. so we can just do an automatic attempt of transfer money to the host from the last
+active date." **So nothing in this plan asks a host for an address.**
+
+An example. Tom is a host. Maria pays him $40 for a call in January 2027. Tom signs in for the
+last time on 10 January 2027 and never presses "Collect earnings".
+
+- **Tom has a working payout account.** On 10 June 2029 the app sends his $40 to his Stripe
+  payout account, and Stripe pays his bank. No 25-cent charge is taken. Tom gets an email
+  saying what was sent.
+- **Tom never set up a payout account** (or Stripe wants him to confirm his details). There is
+  nowhere to send the money. On 10 June 2029 Tom gets an email: "We tried to send you your $40
+  and could not, because you have no payout account. Sign in and set one up. The money stays
+  yours." If Tom signs in, that is a sign of life: he is no longer silent, and his money waits
+  for his own press again, as under plan 59. If he does nothing, the app tries again once a
+  month, and his $40 stands on the list for the accountant.
+
+Why 2 years and 5 months: California asks the holder to write to the owner between 2 years and
+2 years 6 months of silence. Your number leaves one month of that window, so the "we could not
+send it" email can count as that letter. (As read from the California Code of Civil Procedure,
+section 1520. The lawyer has to confirm it.)
+
+A host who signs in at least once in any 2 years and 5 months will never notice this rule.
+
+**Only one piece is urgent.** Nobody can be silent for 2 years and 5 months before the app has
+been live that long. But the app must write down, from the first day, when each host was last
+active, because the sign-in records it has today are deleted after about a year. So part 1
+below should be built before the app goes live. The rest can follow at any time in the first
+two years.
+
+## What is there today (read in the code on 3 December 2026)
+
+- **Earnings wait.** A host's share of each payment stays at Connect (in Connect's own Stripe
+  balance) until she presses "Collect earnings". Then `collectEarnings`
+  (`src/lib/payments/collect.ts`) asks Stripe whether her payout account is ready, takes 25
+  cents, and sends the rest to her Stripe payout account; Stripe then pays her bank.
+- **The helper that sends by itself still exists, for one kind of host only.**
+  `src/lib/payments/uncollected.ts` runs once a day (started in `worker/closer.ts`). Since plan
+  59 it sends only for a host who deleted her own account: it writes its try down in the table
+  `uncollected_tries`, runs the very same collection her own button runs, without the 25 cents,
+  and tells her by email what was sent (`src/lib/payments/uncollected-words.ts`). The old
+  12-month send for an open account went through this same file before plan 59 took it out.
+- **A collection without the charge is refused for an open account** (`collect.ts`, the words
+  "This account is open, so a collection for it takes the usual charge").
+- **There is no "last active" date.** The person's row (`user` in `src/db/schema.ts`) has none.
+  What exists are the sign-in records (`session`): one for each device, valid for 30 days from
+  its last use, and moved forward at most once a day. `deleteOldLogins`
+  (`src/lib/retention.ts`) deletes each one 12 months after it ran out. So about 13 months after
+  Tom's last visit the app no longer knows when it was. The phone apps use the same sign-in
+  records as the website (`src/lib/auth.ts`).
+- **"Payout account ready" already means the bank can be paid.** `refreshPayoutsReady`
+  (`src/lib/payments/hosts.ts`) asks Stripe two things: can the account receive Connect's
+  transfer, and can it pay out to the host's bank. A host with no payout account, or one Stripe
+  wants more details from, is "not ready", and a collection is refused before anything is sent.
+- **The app does not hear when a bank sends money back.** `src/lib/payments/stripe-events.ts`
+  listens to Stripe's messages about card payments, refunds, bank disputes and reversed
+  transfers. It has nothing about a payout from a host's Stripe account to her bank. Once a
+  transfer has reached her Stripe account, the money is in her own Stripe balance, not at
+  Connect, and Stripe itself writes to her if her bank refuses it.
+- **A paused host may collect** (`src/app/host/actions.ts`: "pausing stops new requests and
+  calls, it does not keep back money already earned").
+- **A share under a bank dispute, an open refund request or a hold is kept back by the
+  collection itself** (`heldBackNow` in `collect.ts`), share by share. The other shares go.
+- **Money a host owes Connect** is in the table `host_debts`. It is taken back by asking Stripe
+  to reverse part of a transfer already sent (plans 46 part 3 and 47). A collection today does
+  not look at debts.
+- **The agreements.**
+  - Host Agreement, version 2026-12-03, section 7.1: "Your share is not sent by itself."
+    Section 7.7: "While your account is open, we do not send them to you ourselves: they wait
+    until you collect them. We may still send them to your payout account sooner where the law,
+    Stripe or a bank requires it." And: "Each time you sign in, take a call or collect, you show
+    that you know of the money that waits for you."
+  - Terms of Service, version 2026-12-03, section 15.1, which every host has accepted: "You
+    agree to hear from us electronically. We send agreements, receipts, notices and other
+    information by email and on the Service, and you agree that this meets any legal requirement
+    that such things be in writing".
+  - Privacy Policy, version 2026-12-03: sign-in records are "Deleted 12 months after the sign-in
+    ran out". It names no date that is kept longer.
+
+## What is decided
+
+Each point says whose it is.
+
+1. **The rule. (founder)** A host with an open account who has given no sign of life for 2
+   years and 5 months, and has earnings that are ready, is sent them by the app.
+2. **No address is asked for. (founder)** Not at sign-up, not later, not in the email.
+3. **A failed send is told by email at once. (founder)**
+4. **What cannot be sent goes on a yearly list for the accountant. (founder)**
+5. **"Last active" is one new date on the person's row. (builder)** It moves forward when the
+   person signs in or uses a sign-in that is still valid (website or phone app), joins a call,
+   or presses "Collect earnings". These are the signs of life the Host Agreement names. It is
+   never deleted while the account exists. Nothing Connect does moves it: not an email from
+   Connect, not this automatic send, not a customer's booking or a membership that renews.
+   For accounts that exist on the day part 1 is built, the date starts at the latest sign-in
+   record still stored, or else at the day the account was made.
+6. **The time is counted from that one date, for all of her money. (builder)** If a share
+   became hers after her last sign of life (expired member time, say), it is sent on the same
+   day as the rest. That is sooner than any law asks, and it is her own money going to her own
+   bank.
+7. **No 25-cent charge on this send, and small amounts go too. (builder)** Her own press costs
+   25 cents and needs more than 25 cents to be ready. This send takes nothing and sends every
+   ready cent, as the send for a closed account already does. Reasons: laws on unclaimed
+   property are strict about taking a charge from money that has gone quiet, and 20 cents would
+   otherwise stay at Connect for ever. You may decide the other way; the old 12-month send took
+   the charge.
+8. **It is the same collection her own button makes. (builder)** The daily helper writes down a
+   try and runs `collectEarnings` for her. So everything that keeps a share back today keeps it
+   back here too, and nothing new decides about money. The helper asks one more thing at the
+   last moment, with her records locked: is she still silent? If Tom signs in that morning,
+   nothing is sent.
+9. **After a send, Tom is told what was really sent. (builder)** By email, and by a message in
+   the app in case he comes back. The words say why: "You have not used your account for a long
+   time, so we sent your earnings to your payout account."
+10. **A failed try: one email, then a quiet try once a month. (builder)** The email goes at the
+    first failed try. It names the amount and the reason in plain words (no payout account, or
+    Stripe needs him to confirm his details), says the money stays his, and says what to do:
+    sign in and set up or update the payout details at Stripe. It asks for no address. After
+    that the helper tries again every 30 days without writing again. You dropped an extra
+    reminder at 2 years as unnecessary, so no other reminder is planned.
+11. **The yearly list is a page of yours with a download. (builder)** It shows every host whose
+    send was tried and whose money still waits at Connect: name, email, the country on the host
+    profile, the last active date, the amount, why it could not be sent, when the email was
+    sent and whether it was reported as delivered, and whether a Stripe payout account exists.
+    The last point matters because Stripe holds an address for such a host, and you could read
+    it there by hand if the accountant ever needs it. The app pays nothing to any state by
+    itself. When the list is looked at each year, and what goes to which state, is the
+    accountant's to say.
+
+## The cases you asked about
+
+- **A host who never set up a payout account.** There is nowhere to send the money. The try
+  ends before anything moves, Tom gets the email of decision 10, the helper tries again each
+  month, and his money stands on the yearly list until he sets up an account or the accountant
+  says it must go to a state.
+- **Stripe wants details confirmed.** The same: Stripe says "not ready", nothing is sent, the
+  email, the monthly try, the list.
+- **The bank sends it back.** Today the app cannot see this (see above). Part 3 adds it: when
+  Stripe reports that a payout to Tom's bank failed, Tom gets the same kind of email. The money
+  is then in Tom's own Stripe account, not at Connect. Whether Connect still has any duty for
+  it then is a question for the lawyer.
+- **A paused account.** The send goes ahead, exactly as Tom's own press would. A pause does not
+  keep back money already earned.
+- **A host who owes Connect money.** The send waits while a debt of his is open (told,
+  objected to, being taken). He stands on the yearly list with that reason. (builder) May
+  Connect keep the waiting money against the debt? That is for the lawyer.
+- **An open bank dispute, an unanswered refund request, a hold.** That one share stays back, as
+  today. Every other share is sent. When the share is free again, the next monthly try sends it.
+- **An account you closed.** Not touched by this rule: your "final collection" button is for it.
+  If money is still there, it shows on the yearly list.
+- **A host who deleted her account.** Unchanged: the app sends what she left at once (plan 45,
+  part 19b). What could not be sent shows on the yearly list.
+- **A host abroad.** The same rule and the same number. Stripe converts the money.
+- **Hosts in the six new countries (plan 78).** Their money would wait in their own Stripe
+  account, not at Connect. Not part of this plan.
+
+## The agreements
+
+- **Notices by email: no new words are needed.** Terms of Service 15.1 already has every user
+  agree to notices by email. The lawyer confirms that this is enough for California's letter.
+- **Sending by itself: the Host Agreement needs a new version.** Sections 7.1 and 7.7 say today
+  that an open account's earnings are never sent without a press, except "where the law, Stripe
+  or a bank requires it". This send is Connect's own choice, made so that the law never has to
+  step in, and the agreement should say so plainly. Merged versions are never edited, so part 2
+  adds a new version of the Host Agreement. Proposed words for the lawyer:
+  - 7.1, first sentence: "Your share is not sent by itself, except as section 7.7 says."
+  - 7.7, in place of the two sentences quoted above: "While your account is open and you use
+    it, we do not send them to you ourselves: they wait until you collect them. If you have
+    given no sign of life for 2 years and 5 months (you have not signed in, taken a call or
+    collected), we send what is ready to your payout account ourselves, without the collection
+    charge. If it cannot be sent, we tell you by email at the address on your account, and you
+    agree that this email is the notice the law on unclaimed property asks for. We may also
+    send your earnings sooner where the law, Stripe or a bank requires it."
+- **The Privacy Policy needs a new version too, for one line. (builder)** It should name the
+  date of last use and say it is kept for as long as the account exists.
+- **Payment Terms and Terms of Service: no change.**
+
+## How it is built
+
+**Part 1: the "last active" date. Before the app goes live.**
+- `src/db/schema.ts` and one migration: a new date on `user`.
+- `src/lib/auth.ts`: the date is written when a sign-in is made and when one is moved forward.
+  The builder reads the login library's guide for the exact place.
+- The places where a host joins a call and presses "Collect earnings" write it too.
+- The founder's page for a person shows it.
+- Privacy Policy: a new version with the one line.
+- Tests: the date moves on each of the signs of life, and on nothing Connect does. It is still
+  there after `deleteOldLogins` has removed the sign-in records.
+
+**Part 2: the send and the email.**
+- `src/lib/payments/uncollected.ts`: the daily round also takes a host with an open account
+  whose last active date is more than 2 years and 5 months old. The check "still silent" is
+  asked at the last moment. A failed try for such a host waits 30 days, not one.
+- `src/lib/payments/collect.ts`: a collection without the charge is allowed for this one case.
+- `src/db/schema.ts`: `uncollected_tries` gets a mark saying which kind of try it is, and when
+  the "could not send" email was written.
+- `src/lib/payments/uncollected-words.ts`: the words for decisions 9 and 10. The sentence
+  "Connect no longer does this: your earnings now wait until you collect them" is corrected.
+- Host Agreement: a new version with sections 7.1 and 7.7.
+- `scripts/payments-check.ts`, journey 29 (today it proves that nothing is sent after three
+  years): rewritten. Tom with a ready payout account is sent everything after 2 years and 5
+  months, without the charge, and is told. Tom is sent nothing one day earlier. Tom who signed
+  in last week is sent nothing. Tom without a payout account gets one email and no money moves.
+  Tom with an open debt is not sent anything. A share under a bank dispute stays back and the
+  rest goes. A paused Tom is sent his money.
+
+**Part 3: the bank sends it back.**
+- First a try in Stripe's test mode: does Connect receive Stripe's message "payout failed" for a
+  host's payout account of the kind the app opens? If yes: `stripe-events.ts` handles it, and
+  the host gets the email. If no: this part is dropped, and the lawyer's answer about whose
+  money it then is decides whether anything else is needed.
+
+**Part 4: the yearly list.**
+- A page for the founder with the lines of decision 11 and a "Download" button.
+
+Parts 2 to 4 are not urgent (see above). No part touches the phone apps' own code: the apps
+show what the server sends.
+
+## Choices that are the builder's, not the founder's
+
+Decisions 5 to 11 above, and these:
+
+- **An email from a host is not counted as a sign of life by the app.** The legal review says
+  most states would count it, but the app cannot see your inbox. Leaving it out can only mean
+  that a host's own money reaches her own bank sooner. If a host on the yearly list wrote to
+  you, you tell the accountant.
+- **The send waits while the host owes Connect money.**
+- **The Privacy Policy gets a new version for one line.**
+- **Part 3 is tried in Stripe's test mode before it is built.**
+
+## Not in this plan
+
+- Paying money to a state, or marking in the books that it was paid. The first case cannot come
+  before the app has been live for about three years. The accountant and the lawyer say first
+  what is owed.
+- A letter by post, or anything that needs an address.
+- A reminder before the 2 years and 5 months are over. You dropped it.
+- A button of yours "this host wrote to us".
+- Hosts in the six new countries (plan 78), and the tip fee.
+
+## For the lawyer and the accountant
+
+Every point is in `docs/for-the-lawyer.md`, section 32a. The main ones:
+
+- **Lawyer:** Does the send end Connect's duty once the money is in the host's own Stripe
+  account? Is 2 years and 5 months safe for every state, or does any state count a host's
+  earnings like wages, with a shorter time? Does an email count as the letter when Connect has
+  no postal address, and does it matter that Stripe has one? What must the email say? Are the
+  new words of the Host Agreement right?
+- **Accountant:** On which day each year the list is looked at, which state gets what, from
+  what amount, and how long the records must be kept.
