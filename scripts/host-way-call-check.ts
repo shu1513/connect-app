@@ -160,6 +160,14 @@ async function main() {
     }
   };
 
+  // For part 3a: a person at Connect who refunds, and a published Host Agreement made up for this run and known to
+  // this process only (the real one is still a draft; a take-back gets its notice only under a published version).
+  let admin!: Person;
+  const { DOCUMENTS } = await import("../src/legal/versions");
+  const today = new Date().toISOString().slice(0, 10);
+  const published = { version: `check-${RUN}`, effectiveFrom: today, addedOn: today, draft: false, summary: "" };
+  DOCUMENTS["host-agreement"].versions.push(published);
+
   async function oneCountry(country: string) {
     const test = TEST_HOSTS[country];
     const displayName = country === "JP" ? "山田 太郎" : "Tom Tester";
@@ -265,6 +273,15 @@ async function main() {
     check(`${country}: what is the host's of that payment, in the host's own money, is written anew`, (partAfter.row.hostNetAmount ?? 0) < (partBefore.hostNetAmount ?? 0) && Math.abs((partAfter.row.hostNetAmount ?? 0) - partByShare) <= 2, { before: partBefore.hostNetAmount, after: partAfter.row.hostNetAmount, partByShare });
     await settleHostSideAfterRefund(part);
     check(`${country}: asked again, nothing more is given back`, (await atStripeAfterRefund(part)).feeBack === partAfter.feeBack && (await reload(part)).hostNetAmount === partAfter.row.hostNetAmount);
+    // (Part 3a.) While a refund's part in the host's account is not written down, the account is not judged: the
+    // money that refund took out of it must not be read as "taken back" and kept back from other earnings.
+    const { lookAtOwnAccount } = await import("../src/lib/payments/own-account-collect");
+    const lookNow = () => lookAtOwnAccount({ hostId: host.id, account: accountId, currency: test.currency, country, own: 1, charge: 0 });
+    await db.update(schema.payments).set({ hostSideRefundedCents: 0 }).where(eq(schema.payments.id, part));
+    const lookBehind = await lookNow();
+    await db.update(schema.payments).set({ hostSideRefundedCents: 400 }).where(eq(schema.payments.id, part));
+    const lookSettled = await lookNow();
+    check(`${country}: while a refund's part in the host's account is not written down yet, a collection waits; once it is, nothing is missing in the account`, lookBehind.no === "not_settled" && lookSettled.no !== "not_settled" && lookSettled.missing === 0, { lookBehind, lookSettled });
 
     // A refund whose answer was lost: written down, never sent, and then made by the helper's own repeat. The whole first call.
     const whole = taken[0];
@@ -324,6 +341,7 @@ async function main() {
     check(`${country}: two days on, the two new calls are ready and nothing else is`, readyNow.length === 2 && readyNow.every((share) => [first, second].includes(share.payment.id)), readyNow.map((share) => share.payment.id));
     const { wouldCollect } = await import("../src/lib/payments/collect");
     const { inOwnMoney, ownMoneyText } = await import("../src/lib/payments/own-money");
+    // (For part 3a, further down.)
     const would = wouldCollect(readyNow);
     const before = await inAccount();
     const ownBefore = ((await reload(first)).hostNetAmount ?? 0) + ((await reload(second)).hostNetAmount ?? 0);
@@ -422,6 +440,71 @@ async function main() {
     );
     await collectUncollected(new Date(day76.getTime() + 60 * MIN), { hostIds: [host.id] });
     check(`${country}: an hour later nothing more is started or paid`, (await triesOf()).filter((one) => one.outcome !== "nothing").length === 1 && (await payoutsOf(tries[0]?.id ?? "")).length === 1);
+    // Part 3a: Connect refunds a customer after the host has collected. Connect pays the refund alone; the host gets
+    // the notice; 14 days after it arrived the amount is taken back out of the host's own Stripe account, in the
+    // host's own money; and the host's next collection first fills what is then missing in that account.
+    const { takeBackPass } = await import("../src/lib/disputes/takeback");
+    const collected = [await reload(first), await reload(second)];
+    const wholeShare = collected.find((row) => (row.payoutFeeCents ?? 0) === 0)!;
+    await db.insert(schema.agreementAcceptances).values({ userId: host.id, document: "host-agreement", version: published.version, occasion: "host_application", acceptedAt: new Date(wholeShare.chargedAt!.getTime() - 60 * MIN) });
+    const beforeRefund = await inAccount();
+    const refundId = randomUUID();
+    await refundPayment({ paymentId: wholeShare.id, amountCents: wholeShare.chargedCents!, decidedBy: admin.id, decidedAs: "admin", reason: "A check: refunded by Connect after the host had collected.", afterCollection: true, requestId: refundId });
+    await settleHostSideAfterRefund(wholeShare.id);
+    const [refunded] = await db.select().from(schema.refunds).where(eq(schema.refunds.paymentId, wholeShare.id));
+    const afterRefund = await inAccount();
+    check(
+      `${country}: Connect refunds the customer after the host collected, alone: nothing moves in the host's Stripe account that day`,
+      refunded?.status === "done" && refunded.afterCollection === true && refunded.hostOwesCents === wholeShare.transferCents && afterRefund.available === beforeRefund.available && afterRefund.pending === beforeRefund.pending && (await reload(wholeShare.id)).hostNetAmount === wholeShare.hostNetAmount,
+      { status: refunded?.status, owes: refunded?.hostOwesCents, sent: wholeShare.transferCents, beforeRefund, afterRefund },
+    );
+    const only = { disputeIds: [], refundIds: [refunded.id] };
+    await takeBackPass(new Date(), only);
+    const debtOf = async () => (await db.select().from(schema.hostDebts).where(eq(schema.hostDebts.refundId, refunded.id)))[0];
+    const told = await debtOf();
+    const [notice] = told ? await db.select().from(schema.messages).where(and(eq(schema.messages.userId, host.id), sql`${schema.messages.key} like ${`takeback:${told.id}:%`}`)) : [];
+    const aboutOwn = ownMoneyText({ amount: inOwnMoney(wholeShare.transferCents!, { chargedCents: wholeShare.chargedCents!, arrivedAmount: wholeShare.hostArrivedAmount! }), currency: test.currency });
+    check(
+      `${country}: the host gets the notice, for what was sent for that call, in US dollars and about what that is in the host's own money`,
+      told?.status === "told" && told.amountCents === wholeShare.transferCents && Boolean(notice?.body.includes(`(about ${aboutOwn})`)),
+      { status: told?.status, amount: told?.amountCents, body: notice?.body?.slice(0, 400) },
+    );
+    // In the place of the sending service: the notice is reported as delivered, and the take-back gets its day.
+    if (told?.noticeEmailId) await db.update(schema.emailOutbox).set({ status: "sent", sentAt: told.toldAt, deliveredAt: told.toldAt }).where(eq(schema.emailOutbox.id, told.noticeEmailId));
+    await takeBackPass(new Date(0), only);
+    const dated = await debtOf();
+    await takeBackPass(new Date((dated?.dueAt?.getTime() ?? Date.now()) - DAY), only);
+    check(`${country}: nothing is taken before the 14 days are over`, (await debtOf())?.status === "told" && (await inAccount()).available === afterRefund.available, (await debtOf())?.status);
+    await takeBackPass(new Date((dated?.dueAt?.getTime() ?? Date.now()) + MIN), only);
+    const debtTaken = await debtOf();
+    const afterTake = await inAccount();
+    const { transferId: wholeTransfer } = await (async () => {
+      const charge = await stripe().charges.retrieve(wholeShare.stripeChargeId!, { expand: ["transfer"] });
+      return { transferId: typeof charge.transfer === "string" ? charge.transfer : charge.transfer!.id };
+    })();
+    const reversals = (await stripe().transfers.listReversals(wholeTransfer, { limit: 100 })).data.filter((one) => one.metadata?.debtId === debtTaken?.id);
+    check(
+      `${country}: after the 14 days exactly what the host's bank got for that call is taken back out of the host's Stripe account, in the host's own money`,
+      debtTaken?.status === "taken" && reversals.length === 1 && reversals[0].amount === wholeShare.hostNetAmount && afterRefund.available - afterTake.available === wholeShare.hostNetAmount && (await reload(wholeShare.id)).hostNetAmount === 0 && (await ledger(wholeShare.id, "host_takeback")) === wholeShare.transferCents,
+      { status: debtTaken?.status, refusal: debtTaken?.refusal, reversals: reversals.map((one) => one.amount), own: wholeShare.hostNetAmount, afterRefund, afterTake },
+    );
+    await takeBackPass(new Date((dated?.dueAt?.getTime() ?? Date.now()) + 2 * DAY), only);
+    check(`${country}: asked again, nothing more is taken`, (await stripe().transfers.listReversals(wholeTransfer, { limit: 100 })).data.filter((one) => one.metadata?.debtId === debtTaken?.id).length === 1 && (await inAccount()).available === afterTake.available);
+    // The account now holds less than the earnings in it that are not collected. The next collection fills that first.
+    const fifth = await quickCall();
+    const sixth = await quickCall();
+    const fillId = randomUUID();
+    const fillAt = new Date(day76.getTime() + 3 * DAY);
+    const fillWould = wouldCollect((await unsentEarnings(fillAt, host.id)).filter((one) => one.heldBack === null));
+    await collectEarnings({ collectionId: fillId, hostId: host.id, startedBy: host.id, now: fillAt });
+    const fill = await collectionRow(fillId);
+    const fillPaid = await payoutsOf(fillId);
+    const fillOwn = ((await reload(fifth)).hostNetAmount ?? 0) + ((await reload(sixth)).hostNetAmount ?? 0);
+    check(
+      `${country}: the host's next collection first fills what was taken back, and only the rest goes to the bank`,
+      fill?.ownKeptAmount === wholeShare.hostNetAmount && fillPaid.length === 1 && fillPaid[0].amount === fillOwn - wholeShare.hostNetAmount! && fill.ownAmount === fillPaid[0].amount && fillWould?.own?.paid.amount === fillOwn && (await reload(fifth)).transferStatus === "sent" && (await reload(sixth)).transferStatus === "sent",
+      { kept: fill?.ownKeptAmount, paid: fillPaid.map((one) => one.amount), fillOwn, taken: wholeShare.hostNetAmount },
+    );
     const atEnd = await inAccount();
     let unsentOwn = 0;
     for (const share of await unsentEarnings(later, host.id)) unsentOwn += (await reload(share.payment.id)).hostNetAmount ?? 0;
@@ -429,6 +512,8 @@ async function main() {
   }
 
   try {
+    admin = await person("admin", "Admin Check");
+    await db.insert(schema.admins).values({ userId: admin.id });
     // Side by side: Stripe takes about a minute to check each test account.
     const results = await Promise.allSettled(countries.map((country) => oneCountry(country)));
     results.forEach((result, i) => {
@@ -458,6 +543,7 @@ async function main() {
       const shares = callIds.length > 0 ? (await db.select({ id: schema.payments.id }).from(schema.payments).where(inArray(schema.payments.callId, callIds))).map((row) => row.id) : [];
       await db.transaction(async (tx) => {
         if (shares.length > 0) {
+          await tx.delete(schema.hostDebts).where(inArray(schema.hostDebts.paymentId, shares));
           await tx.delete(schema.refunds).where(inArray(schema.refunds.paymentId, shares));
           await tx.delete(schema.ledgerEntries).where(inArray(schema.ledgerEntries.paymentId, shares));
           // (This run's hosts' own collections, and their lines.)
@@ -471,6 +557,9 @@ async function main() {
           await tx.delete(schema.calls).where(inArray(schema.calls.id, callIds));
         }
         await tx.delete(schema.uncollectedTries).where(inArray(schema.uncollectedTries.hostId, ids));
+        await tx.delete(schema.agreementAcceptances).where(inArray(schema.agreementAcceptances.userId, ids));
+        await tx.delete(schema.adminActions).where(inArray(schema.adminActions.adminId, ids));
+        await tx.delete(schema.admins).where(inArray(schema.admins.userId, ids));
         await tx.delete(schema.hostSettings).where(inArray(schema.hostSettings.userId, ids));
         await tx.delete(schema.hostProfiles).where(inArray(schema.hostProfiles.userId, ids));
         await tx.delete(schema.stripeCustomers).where(inArray(schema.stripeCustomers.userId, ids));

@@ -22,7 +22,7 @@
  * helper, and each step first asks Stripe whether it was already done, so nothing is taken or
  * paid twice.
  */
-import { and, eq, isNull, lt, or, sql } from "drizzle-orm";
+import { and, eq, inArray, isNotNull, isNull, lt, or, sql, type SQL } from "drizzle-orm";
 import { db, schema } from "@/db";
 import type { Payment } from "@/db/schema";
 import { applyTransferSent, type TransferParams } from "./actions";
@@ -66,20 +66,64 @@ async function atStripe(payment: Payment) {
   return { transferId: transfer.id, ownNow };
 }
 
+/** A host's shares that are not collected yet, with their host. (The same joins collect.ts reads them with.) */
+const hostOfPayment = sql<string>`coalesce(${schema.calls.hostId}, ${schema.memberships.hostId}, ${schema.contributions.hostId})`;
+
 /**
- * Whether Stripe could not pay these shares to the bank right now, and why: it has not made all of the money
- * available, or what would be paid after the charge is less than the smallest amount it pays to a bank in the
- * host's country. Null when it can. Asked before anything of a collection has moved.
+ * What is missing in a host's own Stripe account (plans/78, part 3a): how much less it holds than the earnings in
+ * it that the host has not collected yet. As a rule nothing is: every unit in that account belongs to a share that
+ * is not collected. After a take-back (disputes/takeback.ts) took money out of the account, it holds less, and the
+ * next collection fills that first. It is worked out at this moment, from Stripe's balance and the books, and never
+ * kept as a number of the app's own: if the account is made whole in another way, nothing is missing any more.
+ *
+ * Null when it cannot be judged at this moment, because the books are behind Stripe for one of these shares: its
+ * arrival is not written down yet, or a refund of it is with Stripe, or a refund's part in the host's account is
+ * not written down yet. Money that such a refund took out of the account would otherwise be read as a take-back,
+ * and kept back from other earnings for good. The collection then waits; these are written down within minutes.
  */
-async function cannotPay(account: string, currency: string, shares: Share[], chargeAmount: number): Promise<string | null> {
-  const needed = shares.reduce((sum, share) => sum + share.payment.hostNetAmount!, 0);
-  const balance = await stripe().balance.retrieve({}, { stripeAccount: account, ...HELD });
-  const available = balance.available.find((line) => line.currency === currency)?.amount ?? 0;
-  if (available < needed) return "Stripe had not made all of this money available.";
-  const country = shares[0].payment.sellerCountry;
-  if (country && needed - chargeAmount < smallestPayoutOf(country)) return "What was ready was less than the smallest amount Stripe pays to a bank in the host's country.";
-  return null;
+async function missingInOwnAccount(hostId: string, balance: { available: Array<{ amount: number; currency: string }>; pending: Array<{ amount: number; currency: string }> }, currency: string): Promise<number | null> {
+  const behind = sql`${schema.payments.hostNetAmount} is null or ${schema.payments.refundedCents} > coalesce(${schema.payments.hostSideRefundedCents}, 0) or exists (select 1 from ${schema.refunds} where ${schema.refunds.paymentId} = ${schema.payments.id} and ${schema.refunds.status} = 'in_progress')`;
+  const [row] = await db
+    .select({ total: sql<number>`coalesce(sum(${schema.payments.hostNetAmount}), 0)::int`, unknown: sql<number>`(count(*) filter (where ${behind}))::int` })
+    .from(schema.payments)
+    .leftJoin(schema.calls, eq(schema.calls.id, schema.payments.callId))
+    .leftJoin(schema.membershipMonths, eq(schema.membershipMonths.id, schema.payments.monthId))
+    .leftJoin(schema.memberships, eq(schema.memberships.id, schema.membershipMonths.membershipId))
+    .leftJoin(schema.contributionPayments, eq(schema.contributionPayments.id, schema.payments.contributionPaymentId))
+    .leftJoin(schema.contributions, eq(schema.contributions.id, schema.contributionPayments.contributionId))
+    .where(and(sql`${hostOfPayment} = ${hostId}`, eq(schema.payments.status, "charged"), inArray(schema.payments.transferStatus, ["not_due", "due"]), isNotNull(schema.payments.sellerCountry)));
+  if (!row) return 0;
+  if (row.unknown > 0) return null;
+  const of = (lines: Array<{ amount: number; currency: string }>) => lines.filter((line) => line.currency === currency).reduce((sum, line) => sum + line.amount, 0);
+  return Math.max(0, row.total - of(balance.available) - of(balance.pending));
 }
+
+/**
+ * A look at a host's own Stripe account before a collection: can Stripe pay these earnings to the bank right now?
+ * No, when it has not made all of this money available, or when what would go to the bank is less than the
+ * smallest amount it pays to a bank in the host's country. `own` is what the shares come to in the host's money,
+ * `charge` the collection charge in it. What is missing in the account (above) is filled first: only the rest goes
+ * to the bank, and when everything fills it, nothing does. And no, for the moment, while what is missing cannot be
+ * judged ("not_settled").
+ */
+export async function lookAtOwnAccount(input: { hostId: string; account: string; currency: string; country: string | null; own: number; charge: number }): Promise<{ no: "not_available" | "below_minimum" | "not_settled" | null; missing: number }> {
+  const balance = await stripe().balance.retrieve({}, { stripeAccount: input.account, ...HELD });
+  const available = balance.available.find((line) => line.currency === input.currency)?.amount ?? 0;
+  const missing = await missingInOwnAccount(input.hostId, balance, input.currency);
+  if (missing === null) return { no: "not_settled", missing: 0 };
+  // (With money missing, the account may stand below zero: these shares' money is there when it fills that much.)
+  if (available + missing < input.own - input.charge) return { no: "not_available", missing };
+  const toBank = Math.max(0, input.own - input.charge - missing);
+  if (toBank > 0 && input.country && toBank < smallestPayoutOf(input.country)) return { no: "below_minimum", missing };
+  return { no: null, missing };
+}
+
+/** What a share's action says when the last look refused the collection. */
+const REFUSED = {
+  not_available: "Stripe had not made all of this money available.",
+  below_minimum: "What was ready was less than the smallest amount Stripe pays to a bank in the host's country.",
+  not_settled: "A payment or a refund in the host's Stripe account was not written down yet.",
+} as const;
 
 /**
  * Pays the shares of one accepted collection from the host's own Stripe account to the host's
@@ -93,9 +137,10 @@ async function cannotPay(account: string, currency: string, shares: Share[], cha
  * helper comes back in any case, also after a runner that died: its time runs out.
  *
  * A runner that is slow must never work past its time, when the next one may have begun: it gives
- * itself less time than it took the collection for, looks at the clock before every step that
- * changes anything, and stops when that time is over (the helper then goes on from what is
- * written down). And it lets go only of its own taking, never of the next runner's.
+ * itself less time than it took the collection for. Before every step that changes anything it
+ * looks at the clock and asks the database whether the turn is still its own, and stops if not
+ * (the helper then goes on from what is written down). And it lets go only of its own taking,
+ * never of the next runner's.
  */
 export async function sendFromOwnAccount(collectionId: string): Promise<void> {
   const [mine] = await db
@@ -105,11 +150,15 @@ export async function sendFromOwnAccount(collectionId: string): Promise<void> {
     .returning({ until: schema.collections.ownSendingUntil });
   if (!mine?.until) return;
   const stopAt = Date.now() + WORK_FOR_MS;
-  const inTime = () => {
+  const until = mine.until.getTime();
+  const inTime = async () => {
     if (Date.now() > stopAt) throw new Error(`Collection ${collectionId}: paying it from the host's own account took too long, so this runner stops; the helper goes on.`);
+    // And the turn is still this runner's own, as the database has it now (not taken over by the next one).
+    const [now] = await db.select({ until: schema.collections.ownSendingUntil }).from(schema.collections).where(eq(schema.collections.id, collectionId));
+    if (now?.until?.getTime() !== until) throw new Error(`Collection ${collectionId}: another runner has taken it over, so this one stops.`);
   };
   try {
-    await payFromOwnAccount(collectionId, inTime);
+    await payFromOwnAccount(collectionId, inTime, eq(schema.collections.ownSendingUntil, mine.until));
   } finally {
     await db.update(schema.collections).set({ ownSendingUntil: null }).where(and(eq(schema.collections.id, collectionId), eq(schema.collections.ownSendingUntil, mine.until)));
   }
@@ -121,7 +170,7 @@ const WORK_FOR_MS = 7 * 60_000;
 /** A request made while the collection is taken: Stripe gets a limited time to answer. */
 const HELD = { timeout: 20_000, maxNetworkRetries: 1 };
 
-async function payFromOwnAccount(collectionId: string, inTime: () => void): Promise<void> {
+async function payFromOwnAccount(collectionId: string, inTime: () => Promise<void>, stillMine: SQL): Promise<void> {
   const shares = await openShares(collectionId);
   if (shares.length === 0) return;
   const [collection] = await db.select().from(schema.collections).where(eq(schema.collections.id, collectionId));
@@ -142,9 +191,10 @@ async function payFromOwnAccount(collectionId: string, inTime: () => void): Prom
         payoutId = made.id;
         // (What the charge came to is written on the payment at Stripe, for exactly this case.)
         const fee = Number(made.metadata.feeAmount);
+        const kept = Number(made.metadata.keptAmount);
         await db
           .update(schema.collections)
-          .set({ stripePayoutId: made.id, ownAmount: made.amount, ownCurrency: made.currency, ownFeeAmount: Number.isFinite(fee) ? fee : null })
+          .set({ stripePayoutId: made.id, ownAmount: made.amount, ownCurrency: made.currency, ownFeeAmount: Number.isFinite(fee) ? fee : null, ownKeptAmount: Number.isFinite(kept) ? kept : null })
           .where(and(eq(schema.collections.id, collectionId), isNull(schema.collections.stripePayoutId)));
         break;
       }
@@ -154,6 +204,9 @@ async function payFromOwnAccount(collectionId: string, inTime: () => void): Prom
   if (!payoutId) {
     // The collection charge: carried by one share (pricing.ts), and taken from the host's account in the host's money.
     const carrier = shares.find((share) => share.params.payoutFeeCents > 0);
+    const look = (charge: number) => lookAtOwnAccount({ hostId: collection.hostId, account, currency, country: shares[0].payment.sellerCountry, own: shares.reduce((sum, share) => sum + share.payment.hostNetAmount!, 0), charge });
+    // What is missing in the account (after a take-back): known from the last look when this run made it.
+    let missing: number | null = null;
     let feeAmount = 0;
     let carrierOwn: number | null = null;
     if (carrier) {
@@ -165,45 +218,70 @@ async function payFromOwnAccount(collectionId: string, inTime: () => void): Prom
       if (taken === null) {
         // Nothing of this collection has moved yet. A last look, before the charge is taken: can Stripe pay this?
         const amount = Math.min(inOwnMoney(carrier.params.payoutFeeCents, { chargedCents: carrier.payment.chargedCents!, arrivedAmount: carrier.payment.hostArrivedAmount! }), carrier.payment.hostNetAmount!);
-        const no = await cannotPay(account, currency, shares, amount);
-        inTime();
-        if (no) {
-          for (const share of shares) await failOperation(share.operationId, share.payment.id, `${no} Nothing was paid and no charge was taken.`);
+        const seenNow = await look(amount);
+        await inTime();
+        if (seenNow.no) {
+          for (const share of shares) {
+            await inTime();
+            await failOperation(share.operationId, share.payment.id, `${REFUSED[seenNow.no]} Nothing was paid and no charge was taken.`);
+          }
           return;
         }
+        // (The charge takes the same amount out of the account and off the carrying share: what is missing stays the same.)
+        missing = seenNow.missing;
         const reversal = await stripe().transfers.createReversal(seen.transferId, { amount, metadata: { collectionId, paymentId: carrier.payment.id, what: "collection charge" } }, { idempotencyKey: `collectfee:${collectionId}`, ...HELD });
         taken = reversal.amount;
       }
       feeAmount = taken;
       // What is the host's of the carrying share now, after the charge: Stripe's own number, written down anew.
       carrierOwn = await seen.ownNow();
-      inTime();
+      await inTime();
       await db.update(schema.payments).set({ hostNetAmount: carrierOwn, updatedAt: new Date() }).where(eq(schema.payments.id, carrier.payment.id));
     } else {
       // (A collection without the charge, for a closed account.) The same last look.
-      const no = await cannotPay(account, currency, shares, 0);
-      inTime();
-      if (no) {
-        for (const share of shares) await failOperation(share.operationId, share.payment.id, `${no} Nothing was paid.`);
+      const seenNow = await look(0);
+      await inTime();
+      if (seenNow.no) {
+        for (const share of shares) {
+          await inTime();
+          await failOperation(share.operationId, share.payment.id, `${REFUSED[seenNow.no]} Nothing was paid.`);
+        }
         return;
       }
+      missing = seenNow.missing;
     }
-    const amount = shares.reduce((sum, share) => sum + (share === carrier ? carrierOwn! : share.payment.hostNetAmount!), 0);
-    inTime();
+    const total = shares.reduce((sum, share) => sum + (share === carrier ? carrierOwn! : share.payment.hostNetAmount!), 0);
+    // (A run that only goes on after the charge was taken looks at the account now.)
+    if (missing === null) {
+      const seenNow = await look(0);
+      if (seenNow.no === "not_settled") throw new Error(`Collection ${collectionId}: ${REFUSED.not_settled} The helper goes on later.`);
+      missing = seenNow.missing;
+    }
+    // What is missing in the account is filled first, out of these earnings; the rest goes to the bank.
+    const kept = Math.min(missing, total);
+    const amount = total - kept;
+    await inTime();
     if (amount > 0) {
-      const payout = await stripe().payouts.create({ amount, currency, metadata: { collectionId, feeAmount: String(feeAmount) } }, { stripeAccount: account, idempotencyKey: `payout:${collectionId}`, ...HELD });
+      const payout = await stripe().payouts.create({ amount, currency, metadata: { collectionId, feeAmount: String(feeAmount), keptAmount: String(kept) } }, { stripeAccount: account, idempotencyKey: `payout:${collectionId}`, ...HELD });
       payoutId = payout.id;
     } else {
-      // (The charge took everything there was: nothing goes to the bank.)
+      // (The charge, or what was missing in the account, took everything there was: nothing goes to the bank.)
       payoutId = "nothing-to-pay";
     }
-    await db.update(schema.collections).set({ stripePayoutId: payoutId, ownAmount: amount, ownCurrency: currency, ownFeeAmount: feeAmount }).where(eq(schema.collections.id, collectionId));
+    // Written only by the runner whose turn it still is, and only where nothing is written: a runner that stood
+    // still here must never write "nothing was paid" over the payment the next runner made.
+    const written = await db
+      .update(schema.collections)
+      .set({ stripePayoutId: payoutId, ownAmount: amount, ownCurrency: currency, ownFeeAmount: feeAmount, ownKeptAmount: kept })
+      .where(and(eq(schema.collections.id, collectionId), isNull(schema.collections.stripePayoutId), stillMine))
+      .returning({ id: schema.collections.id });
+    if (written.length === 0) throw new Error(`Collection ${collectionId}: another runner has taken it over, so this one writes nothing; the helper goes on.`);
   }
 
   // Every share is marked as sent. (It carries no transfer of Connect's: the books point at Stripe's payment to the bank.)
   const ref = payoutId;
   for (const share of shares) {
-    inTime();
+    await inTime();
     await finishOperation(share.operationId, share.payment.id, ref, (payment, tx) => applyTransferSent(payment, share.params, null, tx, ref));
   }
 }

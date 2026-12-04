@@ -30,9 +30,8 @@ import { COLLECT_REFUSALS } from "./earnings-words";
 import { noteHostActiveQuietly } from "@/lib/profiles/last-active";
 import { refreshPayoutsReady } from "./hosts";
 import { silentLongEnough } from "./earnings-reminder-rules";
-import { sendFromOwnAccount } from "./own-account-collect";
-import { smallestPayoutOf, waitedLongEnough } from "./pay-way";
-import { stripe } from "./stripe";
+import { lookAtOwnAccount, sendFromOwnAccount } from "./own-account-collect";
+import { waitedLongEnough } from "./pay-way";
 import {
   completeMoneyOperation,
   failOperation,
@@ -371,6 +370,10 @@ export async function acceptCollection(input: CollectionInput): Promise<{ existi
     // among those that are sent now. One that is stuck (held back for a refund request, say) does not make her other
     // earnings free of the charge, day after day.
     if (waited && !ready.some((share) => share.payment.sellerCountry !== null && waitedLongEnough(share.payment.chargedAt, now))) throw new MoneyError(OPEN_ACCOUNT);
+    // From the host's own Stripe account, one collection at a time: while an earlier one has a share without an
+    // answer, its payment to the bank may already have left the account without the books saying so, and this one
+    // would read that money as missing (own-account-collect.ts) and keep it back.
+    if (ready.some((share) => share.payment.sellerCountry !== null) && (await unansweredCollectionsOf(tx, input.hostId)).length > 0) throw new MoneyError(COLLECT_REFUSALS.earlierUnfinished);
 
     // What only this starter asks for, now that it is known that something would be sent: the helper asks here
     // that its try is still open and that she is still a host it sends to (silent for 90 days, or deleted).
@@ -476,14 +479,12 @@ async function refusedAtStripe(hostId: string, now: Date, noCharge: boolean): Pr
   if (ready.length === 0) return null;
   const [host] = await db.select({ accountId: schema.hostSettings.stripeAccountId }).from(schema.hostSettings).where(eq(schema.hostSettings.userId, hostId));
   if (!host?.accountId) return null;
-  const balance = await stripe().balance.retrieve({}, { stripeAccount: host.accountId });
-  const currency = ready[0].own!.currency;
-  const available = balance.available.find((line) => line.currency === currency)?.amount ?? 0;
   const total = ready.reduce((sum, share) => sum + share.own!.amount, 0);
-  if (available < total) return COLLECT_REFUSALS.notAvailable;
-  const paid = noCharge ? total : (wouldCollect(ready)?.own?.paid.amount ?? null);
-  if (paid !== null && paid < smallestPayoutOf(ready[0].payment.sellerCountry!)) return COLLECT_REFUSALS.belowBankMinimum;
-  return null;
+  const paid = noCharge ? total : (wouldCollect(ready)?.own?.paid.amount ?? total);
+  // The same look the sending takes as its last (own-account-collect.ts), so both judge alike: also what is missing
+  // in the account after a take-back, which these earnings fill first.
+  const look = await lookAtOwnAccount({ hostId, account: host.accountId, currency: ready[0].own!.currency, country: ready[0].payment.sellerCountry, own: total, charge: total - paid });
+  return look.no === "not_available" ? COLLECT_REFUSALS.notAvailable : look.no === "below_minimum" ? COLLECT_REFUSALS.belowBankMinimum : look.no === "not_settled" ? COLLECT_REFUSALS.notSettled : null;
 }
 
 /**
@@ -616,17 +617,20 @@ export type CollectionView = {
   startedAs: Collection["startedAs"];
   /** For a collection paid from the host's own Stripe account (plans/78, piece 2d), once Stripe accepted the payment to her bank: its amount in her own money, written out. */
   paidOwn: string | null;
+  /** For such a collection: what did not go to her bank because it filled what was missing in her own Stripe account after a take-back (plans/78, part 3a), written out. Null when nothing did. */
+  keptOwn: string | null;
 };
 
 /** One collection as it stands now: what was sent, what is being checked, what Stripe refused. */
-export async function viewOfCollection(collection: Pick<Collection, "id" | "acceptedAt" | "startedAs"> & Partial<Pick<Collection, "ownAmount" | "ownCurrency">>, reader: Reader = db): Promise<CollectionView> {
+export async function viewOfCollection(collection: Pick<Collection, "id" | "acceptedAt" | "startedAs"> & Partial<Pick<Collection, "ownAmount" | "ownCurrency" | "ownKeptAmount">>, reader: Reader = db): Promise<CollectionView> {
   const items = await reader
     .select({ amountCents: schema.collectionItems.amountCents, payoutFeeCents: schema.collectionItems.payoutFeeCents, status: schema.moneyOperations.status })
     .from(schema.collectionItems)
     .innerJoin(schema.moneyOperations, eq(schema.moneyOperations.id, schema.collectionItems.operationId))
     .where(eq(schema.collectionItems.collectionId, collection.id));
   const paidOwn = collection.ownAmount != null && collection.ownCurrency != null ? ownMoneyText({ amount: collection.ownAmount, currency: collection.ownCurrency }) : null;
-  const view: CollectionView = { id: collection.id, acceptedAt: collection.acceptedAt, sentCents: 0, feeCents: 0, checkingCents: 0, checkingFeeCents: 0, unanswered: 0, refusedCents: 0, startedAs: collection.startedAs, paidOwn };
+  const keptOwn = collection.ownKeptAmount && collection.ownCurrency != null ? ownMoneyText({ amount: collection.ownKeptAmount, currency: collection.ownCurrency }) : null;
+  const view: CollectionView = { id: collection.id, acceptedAt: collection.acceptedAt, sentCents: 0, feeCents: 0, checkingCents: 0, checkingFeeCents: 0, unanswered: 0, refusedCents: 0, startedAs: collection.startedAs, paidOwn, keptOwn };
   for (const item of items) {
     if (item.status === "succeeded") {
       view.sentCents += item.amountCents;

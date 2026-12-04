@@ -488,9 +488,9 @@ export function refundPlan(input: RefundInput, refundId: string): OperationPlan<
       cardPayment(payment);
       if (payment.status !== "charged" || payment.chargedCents === null) throw new MoneyError("Nothing has been charged for this call.");
       const collected = payment.transferStatus === "sent";
-      // A payment made in the host's name whose share has left for the host's bank: giving money back then means
-      // taking it out of an account that may hold nothing. That is part 3 of plans/78; until it is built it is refused.
-      if (collected && payment.sellerCountry) throw new MoneyError("This payment was made in the host's name and its share was collected, so it cannot be refunded here yet.");
+      // (A payment made in the host's name whose share has left for the host's bank is refunded as every collected
+      // payment is: by Connect alone, and the host's part is taken back later, with a notice, in the host's own
+      // money. plans/78, part 3a; disputes/takeback.ts.)
       if (collected) {
         if (!(input.afterCollection && input.decidedAs === "admin")) throw new MoneyError(COLLECTED_WORDS.card);
         if (!input.reason?.trim()) throw new MoneyError("Say why Connect refunds this in the host's place: the host is told the reason.");
@@ -519,7 +519,7 @@ export function refundPlan(input: RefundInput, refundId: string): OperationPlan<
       if (!payment.stripePaymentIntentId) throw new MoneyError("This payment has nothing to refund from.");
       // The database's time for this step: the very moment the action's own line will carry as "written down at".
       const [{ writtenAt }] = await tx.select({ writtenAt: sql<string>`(extract(epoch from now()) * 1000)::bigint` }).from(schema.payments).where(eq(schema.payments.id, payment.id));
-      return { refundId, amountCents: input.amountCents, sendByMs: Number(writtenAt) + REFUND_SEND_WITHIN_MS, intentId: payment.stripePaymentIntentId, ...(payment.sellerCountry ? { fromHostsAccount: true as const } : {}) };
+      return { refundId, amountCents: input.amountCents, sendByMs: Number(writtenAt) + REFUND_SEND_WITHIN_MS, intentId: payment.stripePaymentIntentId, ...(payment.sellerCountry && !collected ? { fromHostsAccount: true as const } : {}) };
     },
     execute: async (params, label) => {
       // (An action written down before the PaymentIntent was kept with it is looked up, before the clock is read.)
