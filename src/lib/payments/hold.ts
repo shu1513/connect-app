@@ -12,6 +12,7 @@ import { applyCaptured, applyReleased, type CaptureParams } from "./actions";
 import type Stripe from "stripe";
 import { lockPayment, MayNotActError, MoneyError, OutcomeUnknownError, runMoneyOperation, type Tx } from "./operations";
 import { CALL_WORDS } from "@/lib/call-page/words";
+import { hostWayHold } from "./host-side";
 import { cardPayment } from "./own";
 import { paymentTermsFor, type PaymentTerms } from "./pay-way";
 import { bookedTotalCents } from "./pricing";
@@ -139,8 +140,12 @@ async function holdIntentFor(input: {
   }
 
   const stripeCustomerId = await stripeCustomerFor(customer);
+  // A payment made in the host's name (plans/78, piece 2c) names the host's Stripe account as the seller and as
+  // where the money goes. Nothing more for every other payment.
+  const inHostsName = await hostWayHold(payment, call.hostId);
   const intent = await stripe().paymentIntents.create(
     {
+      ...(inHostsName ?? {}),
       amount: payment.bookedCents,
       currency: payment.currency,
       customer: stripeCustomerId,

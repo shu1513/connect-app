@@ -1,0 +1,266 @@
+/**
+ * Testing tool: a call paid by card in the host's own name
+ * (plans/78-six-more-host-countries/02-a-call-paid-the-second-way.md, piece 2c, first half),
+ * against Stripe's test mode and this computer's test database. No real money moves.
+ *
+ * For a host in Australia and one in Japan it makes three calls with the app's own functions:
+ *   1. paid with a card from the host's own country, and taken;
+ *   2. paid with a card from the United States, and taken (the fee is the one for a card from
+ *      elsewhere);
+ *   3. held and then let go.
+ * and shows, for each: what the hold tells Stripe (the host's account as the seller and as where
+ * the money goes, Connect's name with the host's short name for the card statement), that the fee
+ * Stripe gave Connect is to the cent the fee in the app's books, what arrived in the host's own
+ * money, and that the host's Stripe balance is exactly what the app wrote down. Then, that a refund
+ * of such a payment and "Collect earnings" are refused for now (they come in later pieces).
+ *
+ * What is real and what is pretended:
+ *   real       the hold, the taking and the letting go (the app's own functions, at Stripe);
+ *              every question to Stripe.
+ *   pretended  that someone could apply from these countries (part 6); the host's typing on
+ *              Stripe's form (the account is opened without a dashboard and filled in with
+ *              Stripe's test values, as in host-way-account-check.ts); that the two were in the
+ *              call; the waiting (a later clock is handed to the functions).
+ *
+ * It only ever acts on its own records: its people's ids start "hc-<run>-", their email is
+ * "hostwaycall-<run>-<number>@example.com". At the end it removes exactly what it made here and,
+ * at Stripe, its test accounts and test customers, each by its exact id. The test payments stay at
+ * Stripe as history, as for every check script, and so would a test customer whose id Stripe gave
+ * and that never got written down here.
+ *
+ * Usage: npx tsx scripts/host-way-call-check.ts            (Australia and Japan)
+ *        npx tsx scripts/host-way-call-check.ts --only=NZ
+ */
+import { config } from "dotenv";
+config({ path: ".env.local", quiet: true });
+
+import { randomUUID } from "node:crypto";
+import { eq, inArray, sql } from "drizzle-orm";
+import { requireLocalDatabase } from "./local-only";
+import { hostsTyping, TEST_HOSTS } from "./host-way-test-hosts";
+
+let failures = 0;
+function check(label: string, ok: boolean, detail: unknown = "") {
+  console.log(`${ok ? "  ok  " : " FAIL "} ${label}${!ok && detail !== "" ? `  (${(typeof detail === "string" ? detail : JSON.stringify(detail)).slice(0, 500)})` : ""}`);
+  if (!ok) failures++;
+}
+
+async function main() {
+  if (!process.env.STRIPE_SECRET_KEY?.startsWith("sk_test_")) throw new Error("This script only runs with a Stripe test key.");
+  requireLocalDatabase();
+  const { db, schema } = await import("../src/db");
+  const { stripe } = await import("../src/lib/payments/stripe");
+  const { createPaymentForCall, startHold, syncHold } = await import("../src/lib/payments/hold");
+  const { settleOrdinaryCharges } = await import("../src/lib/payments/take");
+  const { releasePayment, refundPayment } = await import("../src/lib/payments/actions");
+  const { collectEarnings } = await import("../src/lib/payments/collect");
+  const { MoneyError } = await import("../src/lib/payments/operations");
+  const { refreshPayoutsReady } = await import("../src/lib/payments/hosts");
+  const { payoutAccountRequest, HOST_WAY_STATEMENT_NAME, statementSuffix } = await import("../src/lib/payments/host-account");
+  const { noteHostSide } = await import("../src/lib/payments/host-side");
+  const { feeTermsOnCard, paymentTermsFor } = await import("../src/lib/payments/pay-way");
+  const { splitCharge } = await import("../src/lib/payments/pricing");
+
+  const countries = process.argv.find((arg) => arg.startsWith("--only="))?.slice("--only=".length).split(",") ?? ["AU", "JP"];
+  for (const country of countries) if (!TEST_HOSTS[country] || TEST_HOSTS[country].bankOnlyByForm) throw new Error(`A script cannot make a test account ready in ${country}.`);
+
+  const MIN = 60_000;
+  const RUN = randomUUID().slice(0, 8);
+  const RETURN = "https://example.com/return";
+  type Person = { id: string; name: string; email: string };
+  let made = 0;
+  /** Every person, test account and call this run made, noted the moment it exists: only these are removed. */
+  const people: Person[] = [];
+  const atStripe = new Set<string>();
+  const callIds: string[] = [];
+
+  async function person(kind: string, name: string): Promise<Person> {
+    const n = ++made;
+    const stamp = new Date();
+    const row = { id: `hc-${RUN}-${n}-${kind}`, name, email: `hostwaycall-${RUN}-${n}@example.com` };
+    await db.insert(schema.user).values({ ...row, emailVerified: true, adultConfirmedAt: stamp, termsAcceptedAt: stamp, termsVersion: "check", timeZone: "America/New_York" });
+    people.push(row);
+    return row;
+  }
+  /** A page address of the host's own: its number in this run (two hosts are made side by side). */
+  const handleOf = (host: Person) => `hc${RUN}${host.id.split("-")[2]}`;
+  /** A host with an approved profile in that country and a payout account Stripe has activated, written down as payout setup would. */
+  async function readyHost(country: string, displayName: string): Promise<{ host: Person; accountId: string }> {
+    const host = await person("host", displayName);
+    const stamp = new Date();
+    await db.insert(schema.hostProfiles).values({ userId: host.id, handle: handleOf(host), handleKey: handleOf(host), displayName, pricePer15Cents: 2000, status: "approved", sellerKind: "private", country, languages: ["en"], usConfirmedAt: stamp });
+    const account = (await stripe().v2.core.accounts.create({ ...payoutAccountRequest(host, country, "https://accessible.stripe.com").params, dashboard: "none" } as never)) as unknown as { id: string };
+    atStripe.add(account.id);
+    await stripe().accounts.update(account.id, hostsTyping(country, host.email) as never);
+    await db.insert(schema.hostSettings).values({ userId: host.id, stripeAccountId: account.id });
+    let ready = false;
+    for (let i = 0; i < 60 && !ready; i++) {
+      if (i > 0) await new Promise((resolve) => setTimeout(resolve, 4000));
+      ready = await refreshPayoutsReady(host.id);
+    }
+    if (!ready) throw new Error(`Stripe did not make the test account in ${country} ready within four minutes.`);
+    return { host, accountId: account.id };
+  }
+  const reload = async (paymentId: string) => (await db.select().from(schema.payments).where(eq(schema.payments.id, paymentId)))[0];
+  const ledger = async (paymentId: string, kind: string) =>
+    (await db.select({ total: sql<number>`coalesce(sum(${schema.ledgerEntries.amountCents}), 0)::int` }).from(schema.ledgerEntries).where(sql`${schema.ledgerEntries.paymentId} = ${paymentId} and ${schema.ledgerEntries.kind} = ${kind}`))[0].total;
+
+  /** A paid call of ten minutes with this host, held on a test card. */
+  async function heldCall(host: Person, customer: Person, card: string) {
+    const startsAt = new Date(Math.ceil((Date.now() + 10 * MIN) / 1000) * 1000);
+    const { call, payment } = await db.transaction(async (tx) => {
+      const [newCall] = await tx.insert(schema.calls).values({ hostId: host.id, customerId: customer.id, startsAt, endsAt: new Date(startsAt.getTime() + 10 * MIN), roomName: `hostwaycall-${randomUUID()}`, pricePer15Cents: 2000 }).returning();
+      callIds.push(newCall.id);
+      await createPaymentForCall(tx, newCall);
+      const [own] = await tx.select().from(schema.payments).where(eq(schema.payments.callId, newCall.id));
+      return { call: newCall, payment: own };
+    });
+    await startHold({ payment, call, customer, now: new Date() });
+    const withIntent = await reload(payment.id);
+    await stripe().paymentIntents.confirm(withIntent.stripePaymentIntentId!, { payment_method: card, return_url: RETURN });
+    const held = await syncHold(payment.id, new Date());
+    if (held.status !== "held") throw new Error(`The test call's payment was not held (it is "${held.status}").`);
+    return { call, payment: held, startsAt };
+  }
+  /** Both were there the whole ten minutes, and the call's moment to be charged has come: only this call is settled. */
+  async function take(callId: string, startsAt: Date, hostId: string, customerId: string) {
+    for (const who of [hostId, customerId]) {
+      const event = (type: string, seconds: number) => ({ provider: "livekit", providerEventId: `EV_${randomUUID()}`, callId, type, roomSessionId: "RM_hostwaycall", participantIdentity: who, participantSessionId: `PA_${who.slice(-6)}_${callId.slice(0, 6)}`, providerTime: new Date(startsAt.getTime() + seconds * 1000), payload: "{}" });
+      await db.insert(schema.attendanceEvents).values([event("participant_joined", 0), event("participant_left", 600)]);
+    }
+    await db.update(schema.calls).set({ closedAt: new Date(startsAt.getTime() + 11 * MIN) }).where(eq(schema.calls.id, callId));
+    await settleOrdinaryCharges(callId, new Date(startsAt.getTime() + (24 * 60 + 3) * MIN));
+  }
+  const refused = async (work: Promise<unknown>): Promise<string | null> => {
+    try {
+      await work;
+      return null;
+    } catch (error) {
+      if (error instanceof MoneyError) return error.message;
+      throw error;
+    }
+  };
+
+  async function oneCountry(country: string) {
+    const test = TEST_HOSTS[country];
+    const displayName = country === "JP" ? "山田 太郎" : "Tom Tester";
+    const { host, accountId } = await readyHost(country, displayName);
+    const customer = await person("customer", "Maria Test");
+    const terms = paymentTermsFor(country);
+    const wantedText = `${HOST_WAY_STATEMENT_NAME.prefix}* ${statementSuffix(displayName)}`;
+    check(`${country}: the host's short name for the card statement is "${statementSuffix(displayName)}"`, statementSuffix(displayName) === (country === "JP" ? "CALL" : "TOM T"));
+
+    let expectedBalance = 0;
+    for (const [what, card, from] of [
+      // (Stripe has no test card from Gibraltar: there only the second call is made.)
+      ...(test.homeCard ? ([["a card from the host's own country", test.homeCard, country]] as const) : []),
+      ["a card from the United States", "pm_card_visa", "US"],
+    ] as const) {
+      const { call, payment, startsAt } = await heldCall(host, customer, card);
+      check(`${country}, ${what}: the payment is written as made in the host's name, with the terms of ${country}`, payment.sellerCountry === country && payment.feePercentBps === terms.feePercentBps && payment.feeFixedCents === terms.feeFixedCents && payment.feeForeignCardBps === terms.feeForeignCardBps, payment);
+      check(`${country}, ${what}: the card's country is written down as ${from}`, payment.cardCountry === from, payment.cardCountry);
+      const intent = await stripe().paymentIntents.retrieve(payment.stripePaymentIntentId!, { expand: ["latest_charge"] });
+      const seller = typeof intent.on_behalf_of === "string" ? intent.on_behalf_of : intent.on_behalf_of?.id;
+      const goesTo = typeof intent.transfer_data?.destination === "string" ? intent.transfer_data.destination : intent.transfer_data?.destination?.id;
+      check(`${country}, ${what}: the hold names the host's account as the seller and as where the money goes`, seller === accountId && goesTo === accountId && intent.status === "requires_capture", { seller, goesTo, status: intent.status });
+      const heldCharge = typeof intent.latest_charge === "object" ? intent.latest_charge : null;
+      check(`${country}, ${what}: Stripe's text for the card statement is "${wantedText}"`, heldCharge?.calculated_statement_descriptor === wantedText, heldCharge?.calculated_statement_descriptor);
+
+      await take(call.id, startsAt, host.id, customer.id);
+      const charged = await reload(payment.id);
+      const onCard = feeTermsOnCard(charged);
+      const split = splitCharge(charged.chargedCents ?? 0, onCard.terms, onCard.foreignCard);
+      check(`${country}, ${what}: the call is charged $13.33, and the fee is the one for ${from === country ? "a card from home" : "a card from elsewhere"}`, charged.status === "charged" && charged.chargedCents === 1333 && onCard.foreignCard === (from !== country) && charged.originalFeeCents === split.feeCents && charged.originalHostShareCents === split.hostShareCents, { status: charged.status, charged: charged.chargedCents, fee: charged.originalFeeCents, share: charged.originalHostShareCents, split });
+      const charge = await stripe().charges.retrieve(charged.stripeChargeId!, { expand: ["application_fee"] });
+      const fee = charge.application_fee && typeof charge.application_fee === "object" ? charge.application_fee : null;
+      check(`${country}, ${what}: Stripe gave Connect exactly that fee out of the payment, in dollars`, charge.amount_captured === 1333 && fee?.amount === charged.originalFeeCents && fee?.currency === "usd", { captured: charge.amount_captured, fee: fee?.amount, currency: fee?.currency, books: charged.originalFeeCents });
+      check(`${country}, ${what}: the books carry the same fee and share`, (await ledger(payment.id, "platform_fee")) === charged.originalFeeCents && (await ledger(payment.id, "host_share")) === charged.originalHostShareCents);
+
+      let noted = false;
+      for (let i = 0; i < 10 && !noted; i++) {
+        if (i > 0) await new Promise((resolve) => setTimeout(resolve, 1500));
+        noted = await noteHostSide(payment.id);
+      }
+      const arrived = await reload(payment.id);
+      check(`${country}, ${what}: what arrived in the host's account is written down, in ${test.currency}`, noted && arrived.hostCurrency === test.currency && (arrived.hostArrivedAmount ?? 0) > 0 && (arrived.hostNetAmount ?? 0) > 0 && (arrived.hostNetAmount ?? 0) < (arrived.hostArrivedAmount ?? 0) && Number(arrived.hostExchangeRate) > 0, { noted, currency: arrived.hostCurrency, arrived: arrived.hostArrivedAmount, net: arrived.hostNetAmount, rate: arrived.hostExchangeRate });
+      // The host's part of the arrival is the same share of it as the host's share is of the dollars (to a unit or two of rounding).
+      const byShare = ((arrived.hostArrivedAmount ?? 0) * (charged.originalHostShareCents ?? 0)) / 1333;
+      check(`${country}, ${what}: the host's part of it is the host's share of the payment`, Math.abs((arrived.hostNetAmount ?? 0) - byShare) <= 2, { net: arrived.hostNetAmount, byShare });
+      check(`${country}, ${what}: asked a second time, nothing is written again`, (await noteHostSide(payment.id)) === false && (await reload(payment.id)).hostNetAmount === arrived.hostNetAmount);
+      expectedBalance += arrived.hostNetAmount ?? 0;
+
+      if (from !== country) {
+        check(`${country}: a refund of such a payment is refused for now`, /cannot be refunded here yet/.test((await refused(refundPayment({ paymentId: payment.id, amountCents: 100, decidedBy: host.id, decidedAs: "host", reason: "check" }))) ?? ""));
+        check(`${country}: and nothing was given back`, (await reload(payment.id)).refundedCents === 0 && (await stripe().charges.retrieve(charged.stripeChargeId!)).amount_refunded === 0);
+      }
+    }
+
+    // 3. Held and let go.
+    const let_go = await heldCall(host, customer, "pm_card_visa");
+    await releasePayment({ paymentId: let_go.payment.id, note: "check: the hold is let go" });
+    const closed = await reload(let_go.payment.id);
+    const gone = await stripe().paymentIntents.retrieve(let_go.payment.stripePaymentIntentId!);
+    check(`${country}: a hold that is let go is cancelled at Stripe, and nothing is charged`, closed.status === "closed_uncharged" && gone.status === "canceled" && closed.hostNetAmount === null, { status: closed.status, stripe: gone.status });
+
+    const balance = await stripe().balance.retrieve({}, { stripeAccount: accountId });
+    const inAccount = [...balance.available, ...balance.pending].filter((line) => line.currency === test.currency).reduce((sum, line) => sum + line.amount, 0);
+    check(`${country}: the host's Stripe account holds exactly what the app wrote down for the calls that were taken`, inAccount === expectedBalance && expectedBalance > 0, { inAccount, expectedBalance });
+    check(`${country}: "Collect earnings" is refused for now, and nothing is sent`, /not ready yet for hosts in your country/.test((await refused(collectEarnings({ collectionId: randomUUID(), hostId: host.id, startedBy: host.id, now: new Date(Date.now() + 3 * 24 * 60 * MIN) }))) ?? ""));
+  }
+
+  try {
+    // Side by side: Stripe takes about a minute to check each test account.
+    const results = await Promise.allSettled(countries.map((country) => oneCountry(country)));
+    results.forEach((result, i) => {
+      if (result.status === "rejected") check(`${countries[i]}: the checks could be run to their end`, false, String((result.reason as Error)?.stack ?? result.reason));
+    });
+  } finally {
+    const ids = people.map((one) => one.id);
+    // A test account whose id never came back is found by its email address: exactly one of this run's own.
+    const emails = new Set(people.map((one) => one.email));
+    await (async () => {
+      for await (const account of stripe().accounts.list({ limit: 100 })) if (account.email && emails.has(account.email)) atStripe.add(account.id);
+    })().catch((error) => check("clean-up: Stripe's list of test accounts could be read", false, String((error as Error).message)));
+    for (const id of [...atStripe]) {
+      await stripe()
+        .accounts.del(id)
+        .then(
+          () => atStripe.delete(id),
+          (error: unknown) => check(`clean-up: the test account ${id} at Stripe could be removed`, false, String((error as Error).message)),
+        );
+    }
+    if (ids.length > 0) {
+      for (const row of await db.select({ id: schema.stripeCustomers.stripeCustomerId }).from(schema.stripeCustomers).where(inArray(schema.stripeCustomers.userId, ids))) {
+        await stripe()
+          .customers.del(row.id)
+          .catch((error: unknown) => check(`clean-up: the test customer ${row.id} at Stripe could be removed`, false, String((error as Error).message)));
+      }
+      const shares = callIds.length > 0 ? (await db.select({ id: schema.payments.id }).from(schema.payments).where(inArray(schema.payments.callId, callIds))).map((row) => row.id) : [];
+      await db.transaction(async (tx) => {
+        if (shares.length > 0) {
+          await tx.delete(schema.ledgerEntries).where(inArray(schema.ledgerEntries.paymentId, shares));
+          await tx.delete(schema.moneyOperations).where(inArray(schema.moneyOperations.paymentId, shares));
+          await tx.delete(schema.payments).where(inArray(schema.payments.id, shares));
+        }
+        if (callIds.length > 0) {
+          await tx.delete(schema.attendanceEvents).where(inArray(schema.attendanceEvents.callId, callIds));
+          await tx.delete(schema.calls).where(inArray(schema.calls.id, callIds));
+        }
+        await tx.delete(schema.hostSettings).where(inArray(schema.hostSettings.userId, ids));
+        await tx.delete(schema.hostProfiles).where(inArray(schema.hostProfiles.userId, ids));
+        await tx.delete(schema.stripeCustomers).where(inArray(schema.stripeCustomers.userId, ids));
+        await tx.delete(schema.emailOutbox).where(inArray(schema.emailOutbox.to, people.map((one) => one.email)));
+        await tx.delete(schema.user).where(inArray(schema.user.id, ids));
+      });
+    }
+    const left = ids.length > 0 ? await db.select({ id: schema.user.id }).from(schema.user).where(inArray(schema.user.id, ids)) : [];
+    check("afterwards: none of this run's people is left here, and none of its test accounts at Stripe", left.length === 0 && atStripe.size === 0, { people: left.length, accounts: [...atStripe] });
+  }
+  console.log(failures === 0 ? "\nAll checks passed." : `\n${failures} check(s) FAILED.`);
+  process.exit(failures === 0 ? 0 : 1);
+}
+
+main().catch((error) => {
+  console.error(error);
+  process.exit(1);
+});

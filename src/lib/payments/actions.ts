@@ -16,7 +16,7 @@ import { keepTypedCardForCall } from "@/lib/membership/cards";
 import type Stripe from "stripe";
 import { addLedgerEntry, MoneyError, NotSentError, RECONCILE_AFTER_MS, runMoneyOperation, type OperationPlan, type Tx } from "./operations";
 import { cardPayment } from "./own";
-import { feeTermsOnCard } from "./pay-way";
+import { feeTermsOnCard, hostWayFeeCents } from "./pay-way";
 import { MIN_CHARGE_CENTS, splitAfterRefunds, splitCharge } from "./pricing";
 import { canMovePayment, COLLECTED_WORDS, decisionDeadline, readyToCollectAt } from "./rules";
 import { stripe } from "./stripe";
@@ -54,6 +54,11 @@ export type CaptureParams = {
   pricedThroughEventId: number | null;
   /** When an answer to a refund request made this charge lower than the call's record gave. */
   lowered?: Lowered;
+  /**
+   * Only for a payment made in the host's name (plans/78, piece 2c): the fee Stripe is told to give Connect out of
+   * this taking. Written down with the amount, so every repeat of the request says the same.
+   */
+  applicationFeeCents?: number;
 };
 
 /** A charge lowered (or dropped) by an answer to a refund request: what the record gave, and who lowered it. */
@@ -74,7 +79,11 @@ export async function applyCaptured(
   const card = cardPayment(payment);
   // The terms written on the payment, for the card that paid: from home or not is judged by the payment's own way (plans/78, piece 2a).
   const onCard = feeTermsOnCard(payment);
-  const { feeCents, hostShareCents } = splitCharge(amountCents, onCard.terms, onCard.foreignCard);
+  const worked = splitCharge(amountCents, onCard.terms, onCard.foreignCard);
+  // For a payment made in the host's name the fee is what Stripe was told to give Connect at this taking, so the
+  // books and the host's own Stripe account cannot differ. (It is the same sum: both come from `splitCharge`.)
+  const feeCents = params.applicationFeeCents !== undefined && params.amountCents === amountCents ? params.applicationFeeCents : worked.feeCents;
+  const hostShareCents = amountCents - feeCents;
   // One moment for "charged at" and for the date the host's share becomes ready.
   const chargedAt = new Date();
   // Without a refund request the host's share is ready a day after the call; with one, two days (rules.ts).
@@ -116,10 +125,12 @@ export async function captureAtStripe(
   intentId: string,
   amountCents: number,
   label: string,
+  /** Only for a payment made in the host's name: the fee Stripe gives Connect out of this taking. */
+  applicationFeeCents?: number,
 ): Promise<{ stripeId: string; result: { chargeId: string | null; amountReceived: number } }> {
   let intent;
   try {
-    intent = await stripe().paymentIntents.capture(intentId, { amount_to_capture: amountCents }, { idempotencyKey: label });
+    intent = await stripe().paymentIntents.capture(intentId, { amount_to_capture: amountCents, ...(applicationFeeCents !== undefined ? { application_fee_amount: applicationFeeCents } : {}) }, { idempotencyKey: label });
   } catch (error) {
     const current = await stripe().paymentIntents.retrieve(intentId);
     if (current.status !== "succeeded") throw error;
@@ -197,11 +208,12 @@ export function capturePlan(input: CaptureInput): OperationPlan<CaptureParams, {
         callEndsAt: input.callEndsAt.toISOString(),
         pricedThroughEventId: input.pricedThroughEventId ?? null,
         ...(input.lowered ? { lowered: input.lowered } : {}),
+        ...(payment.sellerCountry ? { applicationFeeCents: hostWayFeeCents(payment, input.amountCents) } : {}),
       };
     },
     execute: async (params, label) => {
       const [payment] = await paymentById(input.paymentId);
-      return captureAtStripe(payment.stripePaymentIntentId!, params.amountCents, label);
+      return captureAtStripe(payment.stripePaymentIntentId!, params.amountCents, label, params.applicationFeeCents);
     },
     apply: (payment, params, outcome, tx) =>
       applyCaptured(payment, params, outcome.result.amountReceived, outcome.result.chargeId, tx),
@@ -444,6 +456,10 @@ export function refundPlan(input: RefundInput, refundId: string): OperationPlan<
     labelBase: `refund:${refundId}`,
     prepare: async (payment, tx) => {
       cardPayment(payment);
+      // A payment made in the host's name: giving money back also takes the host's part back out of the host's own
+      // Stripe account and gives the fee back. That is the second half of piece 2c (plans/78); until it is built
+      // such a payment is not refunded here, so that no refund leaves the host's account untouched.
+      if (payment.sellerCountry) throw new MoneyError("A payment made in the host's name cannot be refunded here yet.");
       if (payment.status !== "charged" || payment.chargedCents === null) throw new MoneyError("Nothing has been charged for this call.");
       const collected = payment.transferStatus === "sent";
       if (collected) {

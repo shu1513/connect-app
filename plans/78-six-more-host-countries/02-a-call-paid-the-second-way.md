@@ -1,8 +1,8 @@
 # Plan 78, part 2: a call paid by card, the second way
 
 Status: a short plan for part 2 of `plans/78-six-more-host-countries.md` ("The order of work"),
-cut into five small pieces. Written 3 December 2026. Pieces 2a and 2b are built (see "as built"
-below); 2c, 2d and 2e are not.
+cut into five small pieces. Written 3 December 2026. Pieces 2a, 2b and the first half of 2c are
+built (see "as built" below); the second half of 2c, 2d and 2e are not.
 
 ## For the founder
 
@@ -230,3 +230,58 @@ app can read what arrived in Tom's own money (22.79 Australian dollars for $15, 
 fee) and the exchange rate. Each step of a refund says in its own answer how much left Tom's
 account or came back to it, so the app can keep "what is Tom's of this payment, in his own
 money" right without asking again later.
+
+## Piece 2c, first half, as built (3 December 2026): the hold and the taking
+
+Maria books Tom in Sydney for ten minutes at $20 per 15 minutes, so $13.33.
+
+- **The hold.** It names Tom's Stripe account as the seller and as where the money goes, and
+  carries Tom's short name for the card statement: the first word of the name on his page and
+  the first letter of the second, "CONNECT* TOM T". A name with no Latin letter (one written in
+  Japanese, say) becomes "CONNECT* CALL".
+- **The taking.** Stripe is told the fee at that moment: the whole fee by the terms written on
+  the payment and the card that paid. With Maria's American card that is $1.20 of the $13.33;
+  with an Australian card 95 cents. Stripe gives it to Connect in dollars and puts the rest in
+  Tom's account in Australian dollars. The fee is written down with the taking, so a repeat of
+  the request after a lost answer says the same.
+- **What arrived.** On its next round (usually within a minute) the helper asks Stripe what the
+  payment became in Tom's account and, once Stripe has it, writes it beside the payment: the whole amount as it arrived, what is Tom's
+  after the fee, and the exchange rate. Nothing shows it to Tom yet: his earnings page is 2d.
+- **More time, "Call now", a late cancellation, a payment settled after a review, and the
+  helper's repeats** use the same hold and the same taking, so they follow. Letting a hold go is
+  unchanged.
+- **Refused for now, on purpose:** a refund of such a payment (second half of 2c) and "Collect
+  earnings" for such a host (2d). Without these two refusals a refund would leave Tom's account
+  untouched, and a collection would send him from Connect's money what he already has.
+- Nothing changes for a payment of today: no new field is sent to Stripe for it.
+
+The code: `src/lib/payments/host-side.ts` (new), the hold in `hold.ts`, the taking in
+`actions.ts`, the helper in `jobs.ts`, four new fields on a payment (`host_currency`,
+`host_arrived_amount`, `host_net_amount`, `host_exchange_rate`). A new check script,
+`scripts/host-way-call-check.ts`.
+
+**What was run:** the type check, the lint, all unit tests. In Stripe's test mode, on a private
+test database: the new script for Australia and Japan (three calls each: a card from home, a
+card from the United States, a hold let go; all passed, and each host's Stripe balance was
+exactly what the app wrote down), and `scripts/payments-check.ts` for today's hosts (all
+passed).
+
+**Astra's check of the code (first half of 2c):** "ready with changes", six points. Five taken:
+what arrived is written down only once Stripe also has the exchange rate; a name like "24 7
+Fitness" no longer gives a short name without a letter (Stripe refuses those); the check script
+finds a test account whose number never came back; it no longer expects a card "from Gibraltar"
+(Stripe has no such test card); and two sentences of this record were set right. **Not taken:**
+if the answer to a first hold is lost and the host changes the name on her page before the
+repeat, Stripe refuses the repeat for a day, because the short name differs. That needs two
+rare things at once, and the customer can pay again the next day; writing the short name down
+at booking would cost a new field for it.
+
+**Not looked at by eye yet:** a payment that Maria's bank asks her to approve, in the browser
+and on a phone's payment sheet. The pages and the apps are not changed by this piece (they
+confirm the same kind of payment with the same key), and no test host in these countries can be
+made through the app's own form before part 6. So the look is moved to part 6's try in the
+browser, where a test host applies for real.
+
+**Known and left for part 3:** a bank dispute on such a payment is still handled as for
+Connect's own way, which is wrong for it (the money is already in the host's account). No such
+payment can exist outside the check scripts before part 6, and part 6 comes after part 3.
