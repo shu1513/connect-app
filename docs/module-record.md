@@ -12977,6 +12977,17 @@ check: one button is clearer on a small screen. The apps' shape checks refuse an
 After these two changes the four scripts they touch were run again (`app-now-check`,
 `app-requests-check`, `app-host-membership-check`, `app-sweep-check`): all pass.
 
+**In CodeRabbit's place: taken 0, not taken 0.** CodeRabbit was asked for a full review of pull
+request 260 and was at its limit ("Next included review available in 31 minutes"), so the
+builder read the whole change once more as the reviewer. Looked for: a place where the phone
+still draws "Accept", "Propose another time" or a live choice for a host who has not passed
+(none: all three screens take it from the server's one field); a paused host getting the way
+to the check where she should get nothing (she gets `null`); a call asked for "right now"
+(the line is only drawn for booked requests, and such a host cannot be "Available now"
+anyway); and an app from before this change (it does not know the new field, shows no
+"Accept" because the server sends none, and a press on "Available now" is refused in the
+server's own sentence). Nothing to change.
+
 ## A payment the host's bank sends back (plan 79, part 4, 4 December 2026)
 
 **What the founder asked for.** The builder had reported: "Part 4 (a bank sends a payout back)
