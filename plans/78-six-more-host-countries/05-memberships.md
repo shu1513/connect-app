@@ -342,6 +342,13 @@ the fee with it); the five pieces.
   5. Not taken: the form "Give back to the member" says the fee is returned in the same
      proportion. When the time is simply booked again nothing goes back, so no fee does either.
      Nothing is taken from Tom in that case, so he loses nothing by the sentence.
+- **CodeRabbit's review (pull request 264): two small points about words, both taken.** It was
+  at its limit at first, so I re-read the whole change myself (nothing to change); asked again
+  a few minutes later, it did review. A member call whose time was all given back afterwards
+  keeps the line "part of the member's month" (it had fallen back to a fee and a share of
+  $0.00). The rules above the earnings now say that a member's month has one fee, taken once
+  on the month, and that a call paid from the membership has none of its own. The Australian
+  membership check was run again after these two changes.
 - **Not done, on purpose:** a member whose renewal waits because Tom's Stripe account cannot be
   paid at that moment is not told; the renewal is tried again every hour. Contributions to a
   project stay off for these hosts.

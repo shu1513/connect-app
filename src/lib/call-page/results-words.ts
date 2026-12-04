@@ -234,7 +234,8 @@ export function receiptWords(input: ReceiptInput): ReceiptWords {
     // The fee in its two parts (plans/78, part 1), the host's share and whether it has been paid out: the host's (and the founder's) to see, never the customer's.
     // A member call of a month that was charged in the host's name (plans/78, part 5): the month is ONE earning, and
     // its fee was taken once, on the month. This call has no fee, no share and no payout of its own, so none is shown.
-    const partOfOwnMonth = fromMembership && paid > 0 && payment.originalFeeCents === 0 && payment.originalHostShareCents === 0;
+    // (Asked of what was used, not of what is left of it: a call whose time was all given back afterwards still says so.)
+    const partOfOwnMonth = fromMembership && (payment.chargedCents ?? 0) > 0 && payment.originalFeeCents === 0 && payment.originalHostShareCents === 0;
     if (role !== "customer" && partOfOwnMonth) {
       row(role === "host" ? "Your share" : "Host's share", RESULTS_WORDS.partOfOwnMonth);
     } else if (role !== "customer") {

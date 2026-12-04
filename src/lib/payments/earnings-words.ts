@@ -19,7 +19,7 @@ const RULES_HEAD =
  * Stripe account from the moment the call is paid, and Stripe makes it available there some days later.
  */
 const RULES_HEAD_OWN_ACCOUNT =
-  "You collect your earnings yourself, with the button below. The money for a call is ready 24 hours after the call ends, once the customer's payment has gone through and Stripe has made the money available in your Stripe account. That takes Stripe some days after the payment; the day is shown beside each payment that waits for it. If the customer asks for a refund, it is ready 2 days after the call at the earliest, and only once you have answered them. The money for a member's month is one earning: it is ready one day after the month ends at the earliest, and not while anything of that month is still open or owed back to the member. You can collect once every 24 hours. ";
+  "You collect your earnings yourself, with the button below. The money for a call is ready 24 hours after the call ends, once the customer's payment has gone through and Stripe has made the money available in your Stripe account. That takes Stripe some days after the payment; the day is shown beside each payment that waits for it. If the customer asks for a refund, it is ready 2 days after the call at the earliest, and only once you have answered them. The money for a member's month is one earning: it is ready one day after the month ends at the earliest, and not while anything of that month is still open or owed back to the member. The fee is taken once, on the month's payment; a call paid from the membership has no fee of its own. You can collect once every 24 hours. ";
 
 export const EARNINGS_WORDS = {
   title: "Your earnings",

@@ -214,6 +214,8 @@ describe("a payment made in the host's name (plans/78, piece 2a)", () => {
     const words = receiptWords(input({ split: { feeCents: 0, hostShareCents: 0 } }, call));
     expect(labels(words)).toEqual(["Price", "Why this amount", "Time together", "Time the host waited", "Paid from the membership", "Your share"]);
     expect(words.rows.find((row) => row.label === "Your share")?.value).toEqual([RESULTS_WORDS.partOfOwnMonth]);
+    // Also once all of its time was given back afterwards: it never gets a fee, a share or a payout of its own.
+    expect(labels(receiptWords(input({ split: { feeCents: 0, hostShareCents: 0 } }, { ...call, refundedCents: 1500 })))).toEqual(["Price", "Why this amount", "Time together", "Time the host waited", "Given back afterwards", "Paid from the membership", "Your share"]);
     // The member reads what she always reads.
     expect(labels(receiptWords(input({ role: "customer", split: { feeCents: 0, hostShareCents: 0 } }, call)))).toEqual(["Price", "Why this amount", "Time together", "Time the host waited", "Paid from the membership"]);
   });
