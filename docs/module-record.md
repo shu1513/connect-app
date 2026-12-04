@@ -11559,3 +11559,97 @@ host answers as today.
 **What cannot be tested automatically.** How the line looks on the two phones (light and
 dark, large text). It is one more `Words` line in the app's own soft style, like the line
 above it; it is to be looked at together with the call screens (see part 1a).
+
+## A refund the app decides by itself (plan 77, part 2, 3 December 2026)
+
+With Tom as the host and Maria as the customer. Maria asks for a refund after a call and says
+"The connection was bad". If the hidden member's record shows that Tom's connection was "poor"
+or "lost" while hers was fine, for at least a quarter of the time the two were in the call
+together and never less than 2 minutes, the app answers "charge nothing" by itself, at the
+moment she sends. Tom is not asked. Both are told at once, with the record, on the call's page
+and by email; Tom's phone gets a notification. In every other case nothing new happens: the
+request goes to Tom as it always did. The app never refuses a request by itself.
+
+It only works on the switch's third position, "On" (`/admin/connection`). The switch is born
+"off", and the founder's page says to leave "On" alone until the lawyer has answered and the
+new Host Agreement and Payment Terms are in force.
+
+**What was decided, and by whom.** The founder's decisions are in plan 77 (3 December 2026):
+the two numbers, the whole call, "the host cannot undo it", the email copy, both people told
+with the reason and the evidence, the three-position switch. Fable's choices in this part:
+
+- *The answer is saved inside the step that saves the request,* with the locks that step
+  already holds. So there is never a moment in which Tom is asked and then told the app
+  answered.
+- *The record the app decided by is saved with the request* (time together, bad time, between
+  which minutes, the grades, how the call ended). The notices are written from it, so they
+  read the same after the grades are removed at 60 days. It is removed with the request after
+  a year.
+- *"Write to" is Connect's support address,* in both notices. Nothing is built behind it; a
+  person answers by hand. The 14 days for Tom are words in his notice.
+- *Maria's notice offers the same way,* without a limit of days.
+- *Minutes in the notice are counted from the first moment the two were together,* and more
+  than four bad pieces are not read out one by one ("... and at 3 other times").
+- *Tom's phone notification names nobody and no amount.*
+- *The founder's page of waiting requests shows the server's record* on a request about the
+  connection that the app left to the host, so the founder sees why.
+- *The app decides once, when Maria sends.* It does not look again later.
+
+**What was built.**
+
+- `src/lib/quality-member/decide.ts`: the rule, with no reading in it; 9 tests.
+- `src/lib/quality-member/words.ts`: what was saved and every sentence of the two notices, for
+  the website, the phone apps and the emails alike; tests.
+- `src/lib/quality-member/auto-answer.ts`: the other conditions (the switch is "on", every
+  charge still open, no frozen membership month, no block before the call's end, the
+  attendance final), and the founder's list of requests the app answered.
+- `src/lib/refunds/requests.ts`: `askForRefund` answers "sent", "changed" or "answered"; with
+  "answered" it saves the request as decided by Connect with no person named, "charge nothing"
+  for every charge and the record, queues both notices, and then lets the code that settles a
+  host's answer settle the money. Asking opens right after "End call now" (plan 77, place 4).
+- `src/lib/refunds/emails.ts`, `src/lib/notifications/phone-words.ts` and `phone-notices.ts`:
+  the two emails and Tom's phone notification (kind `refund_decided`).
+- `src/lib/call-page/refund-words.ts`, `refund.ts`, the website's action and the phone apps'
+  address: the page says "Your request was answered at once..." and shows the notice. The
+  phone apps need no new build: they show the sentences they are sent.
+- `src/lib/call-page/results.ts` and `ended.ts`: on a call ended with "End call now" that the
+  app answered by itself, the sentence "Because you ended it, your whole booked time is
+  charged" is left out, and the screen after ending says that the call is not charged.
+- `src/app/admin/connection`: the third position, the rule in words, the list.
+  `src/app/admin/reports`: the server's record on a waiting request.
+- One new column, `refund_requests.auto_record` (migration 0090).
+
+**How it was checked.**
+
+- `scripts/auto-refund-check.ts`, new, 51 checks with real holds on a test card in Stripe's
+  sandbox: all passed. It plays the clear case (both emails, both phones, the page's words for
+  each of them, the founder's list, Tom's own answer refused, the hold let go at Stripe); a
+  call Maria ended after 5 minutes and asked about 30 seconds later; a call with time added
+  (every charge is answered, or none); every case in which nothing new happens (too little bad
+  time, under 2 minutes, both bad at once, holes in the record, a charge under review, a block
+  during the call, somebody still connected, the other reason, "Record only", "Off"); and a
+  block placed after the call, which does not stop it.
+- A real look in the browser as both test people: Maria ended a call early, asked 5 minutes
+  later, 25 minutes before the booked end, and read the answer at once; Tom read his notice
+  and was offered no form. The look found one thing: the older sentence "your whole booked
+  time is charged" still stood above "You will not be charged". Fixed (see above) and read
+  again through the page's and the after-ending screen's own code on a played call.
+- `scripts/refunds-check.ts`, `scripts/app-refunds-check.ts`, `scripts/quality-member-check.ts`
+  and the real run `scripts/quality-member-real-check.ts`: all passed after the change. Unit
+  tests: 1788 pass; the type check and the linter are clean.
+
+**What is not covered, said plainly.**
+
+- A member's call and a membership month frozen by a bank dispute are not played through in
+  the new script. The code asks for them; "charge nothing" on a member's call is the host's
+  own path, which `scripts/member-calls-check.ts` plays.
+- If Tom is still connected when Maria asks (his phone never told the video service that he
+  left), the attendance is not final, the app decides nothing, and Tom answers as today.
+- The grades in the script are written in by the script. That the real program saves real
+  grades of a real call is what the real run of part 1 shows.
+- The two phone apps' screens were not looked at on a phone in this part. They show the
+  sentences the server sends; the look belongs to the look at the call screens (part 1a).
+
+**A note on part 1b's review.** CodeRabbit was at its hourly limit when part 1b's pull request
+(216) was opened, so the change was read once more by the builder instead, and nothing was
+found to take. That is said in a comment on the pull request.

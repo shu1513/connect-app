@@ -174,6 +174,11 @@ Testing tools:
   (hidden, may send nothing, half a minute); which lines are kept; the attendance log never holds
   the hidden member; the record worked out from the lines; removal after 60 days. It needs a
   `_check` database and the app running on it with `QUALITY_MEMBER_SECRET`. No video service.
+- `npx tsx scripts/auto-refund-check.ts` runs the refund the app decides by itself (plan 77,
+  part 2), with real holds on a test card in Stripe's sandbox: the clear case and what both
+  people are told, a call ended early, a call with time added, and every case in which nothing
+  new happens and the host decides. It needs a `_check` database and a Stripe test key; the app
+  does not have to run. A member's call is not played here (`scripts/member-calls-check.ts`).
 - `npx tsx scripts/quality-member-real-check.ts` is the real run: two hidden Chromes are a host
   and a customer on the real call screen, in a real room at the video service, and the real Go
   program joins by itself. Nobody sees a third person, the video service never sends either

@@ -7,7 +7,7 @@
  */
 
 /** The kinds of notification there are. Each is written at one fixed list of places (phone-notices.ts). */
-export const NOTICE_KINDS = ["now_request", "requests_waiting", "request_expiring", "request_answered", "reminder", "card_failed", "refund_asked", "refund_answered", "membership_needs_you", "connect_wrote", "kept_booked", "new_message"] as const;
+export const NOTICE_KINDS = ["now_request", "requests_waiting", "request_expiring", "request_answered", "reminder", "card_failed", "refund_asked", "refund_answered", "refund_decided", "membership_needs_you", "connect_wrote", "kept_booked", "new_message"] as const;
 export type NoticeKind = (typeof NOTICE_KINDS)[number];
 
 export function isNoticeKind(value: unknown): value is NoticeKind {
@@ -43,6 +43,8 @@ const WORDS: Record<NoticeKind, Words> = {
   card_failed: { title: "Connect", body: "Your card needs your attention for a call you booked.", urgent: false },
   refund_asked: { title: "Connect", body: "A refund was asked for after one of your calls.", urgent: false },
   refund_answered: { title: "Connect", body: "Your refund request has an answer.", urgent: false },
+  // The app answered a request by itself (plans/77-bad-connection-refund.md): the host is told, though nothing waits for her.
+  refund_decided: { title: "Connect", body: "A refund request on one of your calls was decided by Connect's app.", urgent: false },
   // Which of the three it is (a payment, resuming, an offer to answer) is said in the app.
   membership_needs_you: { title: "Connect", body: "A membership of yours needs your attention.", urgent: false },
   // What the message is about is never said here: it is read in the email, or on the website.

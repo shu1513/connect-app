@@ -125,7 +125,10 @@ export async function gatherResults(userId: string, callId: string, now: Date, o
   // button, "End call and report", keeps its own line: its charge is the founder's to decide.
   const oldStop = call.safetyEndedAt !== null && call.endedNowBy === null;
   const endedBy = call.safetyEndedAt && call.endedNowBy ? (call.safetyEndedBy === userId && role !== "admin" ? "You" : (nameOf.get(call.safetyEndedBy ?? "") ?? (call.endedNowBy === "host" ? "The host" : "The customer"))) : null;
-  const endMoney = call.endedNowBy ? END_WORDS.money(role, endMoneyFor(call), { host: nameOf.get(call.hostId) ?? "the host", customer: nameOf.get(call.customerId) ?? "the customer" }) : null;
+  // (A refund request the app answered by itself, plans/77, says in its own notice that nothing is charged: the rule
+  // for a call somebody ended is then not said beside it, since it no longer holds for this call.)
+  const answeredByItself = request?.request.status === "answered" && Boolean(request.request.autoRecord);
+  const endMoney = call.endedNowBy && !answeredByItself ? END_WORDS.money(role, endMoneyFor(call), { host: nameOf.get(call.hostId) ?? "the host", customer: nameOf.get(call.customerId) ?? "the customer" }) : null;
   // For a customer, the way back to the host's page: only while that page can really be opened
   // (approved, not hidden, account open), and never across a block in either direction. Never after the earlier button.
   const openPage = hostProfile ? await publicProfile(hostProfile.handle) : null;

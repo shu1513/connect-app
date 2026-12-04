@@ -93,7 +93,7 @@ export async function POST(request: Request, ctx: RouteContext<"/api/app/calls/[
       // Only the call's customer can ask, once, and only while the server's own time for it runs.
       const outcome = await askForRefund({ callId: id, customerId: me.id, reason: text(sent.reason), note: text(sent.note), seen: text(sent.seen) || null });
       // What is sent is what was seen: with a record that changed meanwhile nothing was sent, and the app shows it again.
-      const done: AppRefundAsked = outcome === "changed" ? { state: "changed", notice: REFUND_WORDS.recordChanged } : { state: "sent", notice: REFUND_WORDS.sent };
+      const done: AppRefundAsked = outcome === "changed" ? { state: "changed", notice: REFUND_WORDS.recordChanged } : { state: "sent", notice: outcome === "answered" ? REFUND_WORDS.answeredAtOnce : REFUND_WORDS.sent };
       return answer(done);
     } catch (error) {
       if (error instanceof RequestError) return refusalOf(error);

@@ -216,6 +216,11 @@ async function stillSo(row: Pick<PhoneNotice, "kind" | "userId" | "aboutId" | "v
       const found = await refundRequestOf(row.aboutId);
       return Boolean(found) && found!.request.customerId === row.userId && (await isAnswered(found!.request));
     }
+    case "refund_decided": {
+      // A request on one of her calls that the app answered by itself (plans/77-bad-connection-refund.md).
+      const found = await refundRequestOf(row.aboutId);
+      return Boolean(found) && found!.hostId === row.userId && found!.request.autoRecord !== null;
+    }
     case "membership_needs_you": {
       // Only while memberships are fully on for the apps, for the member's own membership, and while the very
       // thing that was asked of them is still open.
@@ -642,7 +647,8 @@ export async function noticeFor(person: { id: string; sessionId: string }, phone
     case "reminder":
       return { screen: "call", id: found.notice.aboutId! };
     case "refund_asked":
-    case "refund_answered": {
+    case "refund_answered":
+    case "refund_decided": {
       // The call's results screen, where a refund is asked for and answered.
       const request = await refundRequestOf(found.notice.aboutId!);
       return request ? { screen: "results", id: request.request.callId } : null;

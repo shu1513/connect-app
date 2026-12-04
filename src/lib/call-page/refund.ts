@@ -14,6 +14,7 @@ import "server-only";
 import type { QualitySummary } from "@/lib/quality/summary";
 import { askBy, loadSummary } from "@/lib/refunds/requests";
 import { recordVisibleTo } from "@/lib/refunds/rules";
+import { SUPPORT_EMAIL } from "@/lib/terms";
 import { askWords, giveBackWords, recordWords, REFUND_WORDS, requestWords, type AskWords, type GiveBackWords, type Names, type RecordWords, type RequestWords } from "./refund-words";
 import type { CallResults } from "./results";
 
@@ -79,6 +80,7 @@ export async function gatherRefund(results: CallResults, now: Date, options: { f
     monthFrozen: Boolean(payment?.monthId && results.frozenMonths.has(payment.monthId)),
     deciding: role === "host" || options.founder,
     app: options.app,
+    writeTo: SUPPORT_EMAIL,
   });
   return { names, ask: null, request: { status: request.status, words, record: saved ? recordWords(saved, names) : null, recordGone: mayOpenRecord && !saved ? REFUND_WORDS.recordGone : null }, giveBack };
 }

@@ -631,6 +631,13 @@
       "when": 1796337293685,
       "tag": "0089_quality_member",
       "breakpoints": true
+    },
+    {
+      "idx": 90,
+      "version": "7",
+      "when": 1796343409797,
+      "tag": "0090_auto_answer",
+      "breakpoints": true
     }
   ]
 }

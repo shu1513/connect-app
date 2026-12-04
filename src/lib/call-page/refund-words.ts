@@ -19,6 +19,7 @@ import type { Part } from "@/lib/booking/book-words";
 import { formatDuration } from "@/lib/format";
 import { formatMoney } from "@/lib/payments/access";
 import { COLLECTED_WORDS } from "@/lib/payments/rules";
+import { AUTO_WORDS, autoFacts, autoNotice, readAutoAnswer } from "@/lib/quality-member/words";
 import { ENDED_WORDS, type GradeTimes, type PersonQuality, type QualitySummary } from "@/lib/quality/summary";
 import { paidCents } from "./results-words";
 
@@ -35,6 +36,8 @@ export const REFUND_WORDS = {
 
   /** What the customer is told after sending a request. */
   sent: "Your request was sent. The host has been told and decides. You will get an email with the answer.",
+  /** The app answered it in the same moment (plans/77-bad-connection-refund.md). */
+  answeredAtOnce: "Your request was answered at once. What was decided, and why, is written below. You will get it by email too.",
   /** The record is no longer the one the customer was shown: nothing was sent. */
   recordChanged:
     "The connection record changed while you were looking at it (a late message from the video service). Nothing was sent. Here it is as it stands now: please look again and send your request if you still want to.",
@@ -172,7 +175,7 @@ export function askWords(names: Names, until: Date): AskWords {
 export type RequestInput = {
   role: Role;
   names: Names;
-  request: { status: string; reason: string; note: string; askedAt: Date; decidedAt: Date | null; decidedAs: string | null; message: string | null };
+  request: { status: string; reason: string; note: string; askedAt: Date; decidedAt: Date | null; decidedAs: string | null; message: string | null; /** Only on a request the app answered by itself: what it decided by. */ autoRecord?: string | null };
   /** The answers given before the money was taken, one for each charge. */
   answers: Array<{ choice: string; maxCents: number | null }>;
   /** Answered, declined or closed, or a refund started after the request went through. */
@@ -191,6 +194,8 @@ export type RequestInput = {
   deciding: boolean;
   /** For the phone app: words a person at Connect typed are not sent, and the form to give back is not inside a payment's own box. */
   app?: boolean;
+  /** Where a person writes to have somebody at Connect look at a decision the app took by itself. */
+  writeTo?: string;
 };
 
 export type RequestWords = {
@@ -229,6 +234,9 @@ export function requestWords(input: RequestInput): RequestWords {
   const answeredBy = role === "host" && request.decidedAs !== "admin" ? "You" : decidedBy;
   const when: Part = { time: (request.decidedAt ?? request.askedAt).toISOString() };
   const waiting = request.status === "asked" && !input.answered;
+  // The app answered by itself (plans/77-bad-connection-refund.md): what was decided, the reason and the record, in
+  // place of the line for each charge. The founder, who is neither of the two, reads the facts with nobody addressed.
+  const byItself = request.status === "answered" ? readAutoAnswer(request.autoRecord) : null;
   const open = waiting && !input.nothingAtStake && !input.beingDecided;
   // Said to the host only: the founder, answering in her place, collects nothing.
   const collectAfter = role === "host" ? "You cannot collect the money for this call until you have answered." : "";
@@ -278,7 +286,13 @@ export function requestWords(input: RequestInput): RequestWords {
     asked: [`${role === "customer" ? "You" : names.customer} asked for a refund on `, { time: request.askedAt.toISOString() }, `. Reason: ${REFUND_WORDS.reasons[request.reason] ?? request.reason}`],
     note: request.note ? `"${request.note}"` : null,
     decided:
-      request.status === "answered"
+      byItself
+        ? {
+            head: [AUTO_WORDS.head, when, ":"],
+            lines: role === "admin" ? [autoFacts(byItself)] : autoNotice({ role, names, saved: byItself, membership: input.fromMembership, writeTo: input.writeTo ?? "Connect" }),
+            small: 'The payment below shows it. While it still says "held", the answer is being applied.',
+          }
+        : request.status === "answered"
         ? {
             head: [`${answeredBy} answered on `, when, ":"],
             lines: input.answers.map((a, index) => `${input.answers.length > 1 ? `Charge ${index + 1}: ` : ""}${REFUND_WORDS.answerLine(a.choice, a.maxCents)}`),

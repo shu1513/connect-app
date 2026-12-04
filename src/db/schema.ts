@@ -627,8 +627,9 @@ export const siteSwitches = pgTable("site_switches", {
   /**
    * The hidden member that is told each person's connection grade by the video service itself
    * (plans/77-bad-connection-refund.md). "off": it joins no call and the app is as it was without it.
-   * "record": it joins calls and the grades are saved; nothing is decided by them. Born "off"; only the
-   * founder moves it. Read and set in src/lib/quality-member/switch.ts, and nowhere else.
+   * "record": it joins calls and the grades are saved; nothing is decided by them. "on": a clear case of a
+   * bad connection on the host's side also refunds itself. Born "off"; only the founder moves it. Read and
+   * set in src/lib/quality-member/switch.ts, and nowhere else.
    */
   qualityMember: text("quality_member").notNull().default("off"),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
@@ -1613,6 +1614,13 @@ export const refundRequests = pgTable("refund_requests", {
   decidedAt: timestamp("decided_at", { withTimezone: true }),
   /** The message to the customer that came with the answer. */
   message: text("message"),
+  /**
+   * Only on a request the app answered by itself (plans/77-bad-connection-refund.md): the record it decided
+   * by and how the call ended, as JSON (src/lib/quality-member/words.ts). Such a request is "answered",
+   * decided as "admin" (shown as "Connect") with no person named. What both people are told is written
+   * from this, so it does not change when the grades themselves are removed after 60 days.
+   */
+  autoRecord: text("auto_record"),
 });
 
 /** The answer for one charge of a call, given before its money was taken. The amount itself is worked out from the call's record when the money is taken. */

@@ -1,8 +1,9 @@
 # Plan 77: a bad connection on the host's side refunds itself
 
 **Status:** Part 1, the record, is built (1a and 1b, 3 December 2026); its switch is born "off",
-so the app behaves as before until the founder moves it. Part 2 (the automatic answer) is not
-built. The plan was written 3 December 2026 by the planner (Fable), from
+so the app behaves as before until the founder moves it. Part 2, the automatic answer, is
+built too (3 December 2026): it only works on the switch's third position, "On", which is for
+the founder to choose after the lawyer ("Part 2 as built", below). The plan was written 3 December 2026 by the planner (Fable), from
 the code as it is on `main` after pull request 212, from what the founder said that day, and from
 test runs the same day (what they showed is near the end). Astra (gpt-6.2-astra, high effort)
 checked it the same day: "ready with changes", nine points; CodeRabbit read the pull request
@@ -430,13 +431,64 @@ on the call's page, under the box with "Go to the call". The words are the ones 
 `docs/legal/bad-connection-refund-proposed-wording.md`, point 5. The new Privacy Policy and
 Terms of Service go in after the lawyer.
 
-**Part 2: the automatic answer.** The rule, the "on" position, the words and emails, the
+**Part 2: the automatic answer (built 3 December 2026; "Part 2 as built" says how).** The rule, the "on" position, the words and emails, the
 founder's list, a check script for the rule (clear case; not enough bad time; under 2 minutes;
 the customer left early and asks at once; both bad at once; holes in the record; a charge already taken; a
 frozen month; a block during the call; switch off). The agreements' new versions go in as
 "The agreements and the law", point 7, says: the Privacy Policy, the Terms of Service and the
 line before a call with part 1, the Host Agreement and the Payment Terms with this part, all
 after the lawyer.
+
+## Part 2 as built (3 December 2026)
+
+With Tom as the host and Maria as the customer.
+
+- **The switch has a third position, "On"** (`/admin/connection`). On "Off" and on "Record
+  only" the app answers nothing by itself. The page says the rule with its numbers and lists
+  the requests the app answered by itself, each with its record in one line.
+- **The rule** is one small file with no reading in it (`src/lib/quality-member/decide.ts`,
+  with tests): a quarter of the time together and at least 2 minutes, both grades known for
+  nine tenths of the time together, counted only inside the times the attendance log says the
+  two were together. The other conditions (every charge still open, no frozen month, no block
+  before the call's end, the attendance final) are asked in
+  `src/lib/quality-member/auto-answer.ts`, inside the locked step that saves the request.
+- **What is saved.** The request is saved as answered by Connect with no person named, with
+  "charge nothing" for every charge, and with the record the app decided by (time together,
+  bad time, between which minutes, the grades, and how the call ended). The notices are
+  written from that saved record, so they read the same after the grades themselves are
+  removed at 60 days. The saved record is removed with the rest of the request after a year.
+- **What Maria sees.** On the call's page, at once: "Your request was answered at once. What
+  was decided, and why, is written below. You will get it by email too.", then the notice as
+  in "What both people are told". The phone apps are sent the same sentences.
+- **What Tom sees.** The same notice in his words on the call's page, an email, and a
+  notification on his phone ("A refund request on one of your calls was decided by Connect's
+  app.") that opens the call's page. He is never shown the form to answer, and an answer of
+  his is refused. His notice ends with the page "Test your connection".
+- **"Write to".** Both notices name Connect's support address. Nothing is built behind it: a
+  person reads the email, looks at the record on the founder's page and answers by hand. The
+  14 days for Tom are words in the notice; no code counts them.
+- **After "End call now"** asking opens at once, with the switch in any position. And when
+  the app answered by itself, the call's page no longer says "Because you ended it, your whole
+  booked time is charged": that rule does not hold for this call, and the notice says what
+  does. (Found in the real look in the browser: the two sentences stood one above the other.)
+- **The founder's list of waiting requests** (`/admin/reports`) shows the server's own record
+  on a request about the connection that the app left to the host.
+- **Checked** with `scripts/auto-refund-check.ts` (51 checks, real holds on a test card in
+  Stripe's sandbox): the clear case with both emails, both phones, the page's words, the
+  founder's list, Tom unable to undo it, and the hold let go at Stripe; ended early and asked
+  at once; time added (every charge or none); every case where nothing new happens (too little
+  bad time, under 2 minutes, both bad, holes, a charge under review, a block during the call,
+  somebody still connected, the other reason, "Record only", "Off"); a block after the call.
+
+**Limits, said plainly.**
+
+- A member's call and a frozen membership month are not played through in that script. The
+  code asks for them, and "charge nothing" for a member's call is the host's own path, which
+  `scripts/member-calls-check.ts` plays.
+- If Tom is still connected when Maria asks (his phone never told the video service that he
+  left), the attendance is not final, so the app decides nothing and Tom answers as today.
+- The app decides at the moment Maria sends. It does not look again later: a request it left
+  to the host stays with the host, also when the last grades arrive a moment after.
 
 ## What the tests of 3 December 2026 showed
 
@@ -556,3 +608,7 @@ Four points, all taken, the first in part.
   list shows them, and "record only" comes first.
 - **Showing the customer the outcome before she asks.** Not built: she sees the record as
   today and learns the answer when she sends.
+- **Mail to the support address about a decision.** Handled by hand (see "Part 2 as built").
+  If it ever stops being rare, a button and a list would be the next step.
+- **The Host Agreement and the Payment Terms** still have their old words. Their new versions
+  go in after the lawyer, and the switch stays off "On" until then.

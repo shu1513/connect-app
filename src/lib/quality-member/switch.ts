@@ -5,19 +5,23 @@
  *   "off"    the hidden member joins no call, nothing is saved, and the app is as it was without it.
  *            This is where the switch is born, and where it stands when nobody ever set it.
  *   "record" the hidden member joins calls and the grades are saved. Nothing is decided by them.
- *
- * The third position of the plan, "on" (a clear case refunds itself), comes with part 2.
+ *   "on"     as "record", and a refund request about the connection is answered by the app itself when
+ *            the record is clear (src/lib/quality-member/auto-answer.ts). In every other case the host
+ *            decides, as always.
  */
 import { createHash, timingSafeEqual } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { db, schema } from "@/db";
 
-export type QualityMemberSwitch = "off" | "record";
+export type QualityMemberSwitch = "off" | "record" | "on";
 
-/** Read strictly: anything that is not the word "record" counts as "off", the safe side. */
+/** Any word that is sent or stored, read strictly: anything that is not "record" or "on" counts as "off", the safe side. */
+export const readPosition = (word: unknown): QualityMemberSwitch => (word === "record" || word === "on" ? word : "off");
+
+/** Read strictly: anything that is not the word "record" or "on" counts as "off", the safe side. */
 export async function qualityMemberSwitch(reader: Pick<typeof db, "select"> = db): Promise<QualityMemberSwitch> {
   const [row] = await reader.select({ position: schema.siteSwitches.qualityMember }).from(schema.siteSwitches).where(eq(schema.siteSwitches.id, 1));
-  return row?.position === "record" ? "record" : "off";
+  return readPosition(row?.position);
 }
 
 /**
@@ -33,7 +37,7 @@ export async function connectionLine(reader: Pick<typeof db, "select"> = db): Pr
 }
 
 export async function setQualityMember(position: QualityMemberSwitch): Promise<void> {
-  const set = { qualityMember: position === "record" ? "record" : "off", updatedAt: new Date() };
+  const set = { qualityMember: readPosition(position), updatedAt: new Date() };
   await db
     .insert(schema.siteSwitches)
     .values({ id: 1, ...set })

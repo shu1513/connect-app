@@ -15,6 +15,7 @@ import { myRating, ratingStateOf } from "@/lib/ratings/ratings";
 import { BLOCK_WORDS } from "@/lib/safety/block-words";
 import { REPORT_WORDS } from "@/lib/safety/report-words";
 import { mayReportStandIn } from "@/lib/safety/stand-in";
+import { AUTO_WORDS } from "@/lib/quality-member/words";
 import { END_WORDS, endMoneyFor, reportIsNotMoneyFor } from "./end-words";
 
 export type EndedScreen = {
@@ -78,15 +79,18 @@ export async function endedScreenFor(userId: string, callId: string, now: Date, 
       // Ended with the earlier button: its money waits for the founder, as it always did.
       if (call.pricePer15Cents > 0) lines.push("The charge for this call is decided by a person at Connect.");
     } else {
-      const money = END_WORDS.money(role, endMoneyFor(call), names);
+      // (A refund request the app answered by itself, plans/77: the call is not charged, whoever ended it.)
+      const [request] = await db.select({ status: schema.refundRequests.status, autoRecord: schema.refundRequests.autoRecord }).from(schema.refundRequests).where(eq(schema.refundRequests.callId, call.id));
+      const byItself = request?.status === "answered" && Boolean(request.autoRecord);
+      const money = byItself ? AUTO_WORDS.afterEnd : END_WORDS.money(role, endMoneyFor(call), names);
       // While the call's own money is still to be taken, when that happens; once it is settled, where to read it.
       // (Every charge of the call counts: its own, and each stretch of added time the host accepted.)
       const settled = !(await ordinaryPayments(db, call.id)).some((payment) => payment.status === "held" || payment.status === "awaiting_payment");
       const kind = endMoneyFor(call);
       // (Where nothing is charged there is nothing to wait for.)
-      if (money) lines.push(...(kind === "free_early" ? [money] : [money, settled ? END_WORDS.moneyDone : END_WORDS.moneyWhen]));
+      if (money) lines.push(...(kind === "free_early" || byItself ? [money] : [money, settled ? END_WORDS.moneyDone : END_WORDS.moneyWhen]));
       // For the customer of a call that is charged: a report does not change the charge (plans/57-a-report-is-not-about-money.md).
-      if (reportIsNotMoneyFor(role, call)) reportMoney = END_WORDS.reportNoMoney;
+      if (reportIsNotMoneyFor(role, call) && !byItself) reportMoney = END_WORDS.reportNoMoney;
     }
   }
   // The one exception (plans/62-stand-in-hosts.md, part 1, decision 10): the customer of a call with a price, who may

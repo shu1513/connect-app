@@ -2082,13 +2082,15 @@ see and change it on their account page. Nothing else is read: no location, no I
    Should it move to what Connect collects automatically, or is the present wording enough? No
    legal text was changed for this.
 
-## 42. A hidden member in every call, and a refund the app decides by itself (new, plan 77, 3 December 2026; the record is built and switched off, the refund is not built)
+## 42. A hidden member in every call, and a refund the app decides by itself (new, plan 77, 3 December 2026; both halves are built and switched off)
 
 **Where it stands (3 December 2026).** The first half is built: the hidden member, and the
 saving of the grades. It is switched off, and nothing changes for anyone until the founder sets
 the switch to "Record only". The founder's page says, next to the switch, to keep it off for
 real calls until the new Privacy Policy and Terms of Service are in force and the questions
-below are answered. The second half, the refund the app decides by itself, is not built. One
+below are answered. The second half, the refund the app decides by itself, is built as well
+(3 December 2026). It only works on the switch's third position, "On", which nobody has chosen;
+"As it was built", at the end of this section, says what a lawyer should know about it. One
 thing to know for question 2: the video service's kit does not confirm that a stream was
 switched off, so the program checks its own setting and then watches what arrives. In all test
 runs with real calls of 3 December 2026 its guard found nothing still arriving 10 seconds after
@@ -2200,3 +2202,48 @@ answers:
     ask for more towards hosts than the notice with its reason and the 30 days' warning of new
     terms? Connect is small enough today to be free of its duty to run a formal complaints
     system.
+
+**As it was built (part 2, 3 December 2026).** With Tom as the host and Maria as the customer.
+What the two are told, word for word, is in `src/lib/quality-member/words.ts`; the example
+below is a call Maria ended after 5 of 30 booked minutes.
+
+- *Maria reads, on the call's page and in an email:* "You will not be charged for this call.
+  Connect's app decided this by itself, from the video service's record. Reason: Tom's
+  connection was bad for a large part of the call. The record: you were in the call together
+  for 5 minutes. For 2 minutes of that, from minute 2 to minute 4, Tom's connection was poor
+  while yours was good. You ended the call before the booked 30 minutes were over. Because of
+  Tom's connection you are not charged for the rest either. These grades were given by the
+  video service itself during the call. They did not come from either person's phone or
+  browser. If you think something about this is wrong, write to [the support address]. A
+  person at Connect will look at it."
+- *Tom reads, on the call's page and in an email:* "Maria asked for a refund because of the
+  connection, and Connect's app has decided by itself, from the video service's record, that
+  this call is not charged. Reason: your connection was bad for a large part of the call. The
+  record: [the same]. Maria ended the call after 5 minutes. It was booked for 30 minutes.
+  [Where the grades come from.] If you think this is wrong, write to [the support address]
+  within 14 days and tell us why. A person at Connect will look at the record and answer you.
+  You can test your connection before your next call on the page "Test your connection"."
+  His phone shows only: "A refund request on one of your calls was decided by Connect's app."
+
+Five things differ from, or add to, what is written above:
+
+12. **The way to have a person look is an email address, and nothing more.** Both notices name
+    Connect's support address. No button, no form and no list is built: a person reads the
+    email, looks at the record and answers by hand. The 14 days for Tom and the 30 days for
+    Connect's answer are words only; no program counts them or reminds anybody. Is an email
+    address enough as the "way to contest" of question 4, and must the 30 days be in the
+    notice itself? (Today the notice does not say them.)
+13. **Maria is offered the same way, with no time limit.** She would write if she thinks the
+    record leaves something out. Is that right, or should her notice say less?
+14. **The record the app decided by is kept longer than the grades.** The grades of a call
+    are removed after 60 days. The short record a decision was made from (how long together,
+    how long bad, between which minutes, which grades, how the call ended) is saved with the
+    refund request and removed with it after one year, like the rest of a refund request
+    today. The proposed Privacy Policy wording says 60 days for the grades; it should say this
+    too.
+15. **Asking for a refund right after "End call now" is open to everybody already,** with the
+    switch in any position, for either reason. It is a small change to section 25: before, a
+    customer could only ask from the booked end of the call.
+16. **The agreements' words are not changed yet.** The Host Agreement and the Payment Terms
+    still say nothing about a decision by the app. The switch must not be set to "On" before
+    their new versions are in force (plan 77, "The agreements and the law", point 7).
