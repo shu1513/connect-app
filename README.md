@@ -174,13 +174,19 @@ Testing tools:
   (hidden, may send nothing, half a minute); which lines are kept; the attendance log never holds
   the hidden member; the record worked out from the lines; removal after 60 days. It needs a
   `_check` database and the app running on it with `QUALITY_MEMBER_SECRET`. No video service.
+- `npx tsx scripts/auto-refund-check.ts` runs the refund the app decides by itself (plan 77,
+  part 2), with real holds on a test card in Stripe's sandbox: the clear case and what both
+  people are told, a call ended early, a call with time added, and every case in which nothing
+  new happens and the host decides. It needs a `_check` database and a Stripe test key; the app
+  does not have to run. A member's call is not played here (`scripts/member-calls-check.ts`).
 - `npx tsx scripts/quality-member-real-check.ts` is the real run: two hidden Chromes are a host
   and a customer on the real call screen, in a real room at the video service, and the real Go
   program joins by itself. Nobody sees a third person, the video service never sends either
   browser the hidden member's name, nothing arrives on the switched-off streams, a choppy host is
   recorded as poor, the switch "off" makes it leave, the room closes as before, and a room closed
-  by "End call now" is not brought back. It needs the same as the script above, plus the video
-  service's keys, Go and Google Chrome. About five minutes. **Run both after any change to
+  by "End call now" is not brought back. It needs the same as `quality-member-check.ts`, plus the
+  video service's keys, Go and Google Chrome. About five minutes. **Run it and
+  `quality-member-check.ts` after any change to
   `quality-member/`, `src/lib/quality-member/`, the entry pass in `src/lib/video/livekit.ts`, or
   the call screen.**
 - `npx tsx scripts/accounts-check.ts` runs real sign-up and profile journeys against the app running

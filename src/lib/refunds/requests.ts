@@ -17,9 +17,11 @@ import { db, schema } from "@/db";
 import type { Call, Payment, RefundRequest } from "@/db/schema";
 import { lockPayment, type Tx } from "@/lib/payments/operations";
 import { ASK_WINDOW_MS, COLLECT_AFTER_REQUEST_MS, DEADLINE_CUSHION_MS } from "@/lib/payments/rules";
-import { heldOrdinary, isDecided, settleOrdinaryCharges, timingOfCall } from "@/lib/payments/take";
+import { heldOrdinary, isDecided, ordinaryPayments, settleOrdinaryCharges, timingOfCall } from "@/lib/payments/take";
+import { lockMonthsOfCall } from "@/lib/membership/locks";
+import { automaticAnswer } from "@/lib/quality-member/auto-answer";
 import { summarise, type QualitySummary } from "@/lib/quality/summary";
-import { queueAnswerEmail, queueClosedEmail, queueRequestEmail, queueRequestReminder, type AnswerLine } from "./emails";
+import { queueAnswerEmail, queueAutoAnswer, queueClosedEmail, queueRequestEmail, queueRequestReminder, type AnswerLine } from "./emails";
 import { checkedAnswer, RequestError, typedCents, type Choice, type GivenAnswer } from "./rules";
 
 const REMOVED = "(Removed: the texts of a refund request are kept for one year.)";
@@ -170,9 +172,14 @@ export async function requestHolds(reader: Reader, callIds: string[]): Promise<M
  * more): a paid call that took place, not cancelled, no request yet, inside
  * the 24 hours counted from its start. `now` may be up to 3 minutes past the moment shown, so a
  * request sent in the last seconds still counts.
+ *
+ * Asking opens at the booked end. A call that was ended with "End call now" is over at that moment,
+ * so asking opens then, for either reason (plans/77-bad-connection-refund.md): a customer who left
+ * a broken call after 5 of 30 minutes does not wait 25 minutes to say so.
  */
 export async function askBy(call: Call, now: Date, reader: Reader = db): Promise<Date | null> {
-  if (call.cancelledAt || now < call.endsAt) return null;
+  const opensAt = call.endedNowBy && call.safetyEndedAt && call.safetyEndedAt < call.endsAt ? call.safetyEndedAt : call.endsAt;
+  if (call.cancelledAt || now < opensAt) return null;
   const [existing] = await reader.select({ id: schema.refundRequests.id }).from(schema.refundRequests).where(eq(schema.refundRequests.callId, call.id));
   if (existing) return null;
   // Something must be at stake: money on hold or money taken.
@@ -189,13 +196,22 @@ const clean = (text: string | null | undefined, max: number) => (text ?? "").rep
  * the call's quality record first: `seen` is the mark of the summary their
  * page showed. If the record is no longer that one, nothing is sent and
  * "changed" comes back, so the page can show it as it now is and ask again.
+ *
+ * With the hidden member's switch "on", a request about the connection whose record is clear is
+ * answered by the app itself in this same step (plans/77-bad-connection-refund.md): the request is
+ * saved as answered by Connect with "charge nothing" for every charge, and both people are told
+ * ("answered" comes back). Either that, or the ordinary request and its invitation to the host
+ * ("sent"). Never both.
  */
-export async function askForRefund(input: { callId: string; customerId: string; reason: string; note: string; seen: string | null; now?: Date }): Promise<"sent" | "changed"> {
+export async function askForRefund(input: { callId: string; customerId: string; reason: string; note: string; seen: string | null; now?: Date }): Promise<"sent" | "changed" | "answered"> {
   if (input.reason !== "connection" && input.reason !== "other") throw new RequestError("Choose a reason.");
   const note = clean(input.note, NOTE_MAX);
   if (input.reason === "other" && note.length === 0) throw new RequestError("Please write a sentence about what went wrong.");
 
-  return db.transaction(async (tx) => {
+  const outcome = await db.transaction(async (tx): Promise<"sent" | "changed" | "answered"> => {
+    // A member's call: its months first, in the order every step that settles a call uses. So a bank inquiry
+    // about the month cannot freeze it between the look below and the answer the app may save. (Nothing for a call paid by card.)
+    await lockMonthsOfCall(tx, input.callId);
     const [call] = await tx.select().from(schema.calls).where(eq(schema.calls.id, input.callId)).for("update");
     if (!call || call.customerId !== input.customerId) throw new RequestError("Call not found.");
     // Then the call's payments, in the order every other step uses. A charge that is being recorded at this very
@@ -210,10 +226,30 @@ export async function askForRefund(input: { callId: string; customerId: string; 
     const record = await loadSummary(call, tx);
     if (input.reason === "connection" && input.seen !== record.seen) return "changed";
 
+    // A clear case answers itself. Decided here, with the locks this step already holds.
+    const open = await openCharges(tx, call.id);
+    const auto = input.reason === "connection" ? await automaticAnswer(tx, { call, now, all: await ordinaryPayments(tx, call.id), open }) : null;
+
     const [request] = await tx
       .insert(schema.refundRequests)
-      .values({ callId: call.id, customerId: input.customerId, reason: input.reason, note, summary: record.json, askedAt: now })
+      .values({
+        callId: call.id,
+        customerId: input.customerId,
+        reason: input.reason,
+        note,
+        summary: record.json,
+        askedAt: now,
+        // Decided by Connect, with no person named: nobody at Connect took part.
+        ...(auto ? { status: "answered", decidedAs: "admin", decidedAt: now, autoRecord: JSON.stringify(auto) } : {}),
+      })
       .returning();
+    if (auto) {
+      // Every charge of the call was open (the rule asks for that): "charge nothing" for each. The money is let go
+      // right after this step, by the code that carries out a host's own answer.
+      for (const payment of open) await tx.insert(schema.refundRequestAnswers).values({ requestId: request.id, paymentId: payment.id, choice: "nothing", maxCents: null });
+      await queueAutoAnswer(tx, call, request, auto);
+      return "answered";
+    }
     // Money of this call that was already taken (a charge the founder made after a review) had been given the
     // date of a call nobody asked about. Now somebody has asked: it waits the 2 days of a call with a request,
     // like a charge taken after the request. The date only ever moves later, and nothing of this call can have
@@ -223,10 +259,15 @@ export async function askForRefund(input: { callId: string; customerId: string; 
       .update(schema.payments)
       .set({ transferDueAt: withRequest })
       .where(and(eq(schema.payments.callId, call.id), eq(schema.payments.status, "charged"), inArray(schema.payments.transferStatus, ["not_due", "due"]), lt(schema.payments.transferDueAt, withRequest)));
-    const answerBy = (await openCharges(tx, call.id)).length > 0 ? ((await timingOfCall(tx, call, now))?.answerBy ?? null) : null;
+    const answerBy = open.length > 0 ? ((await timingOfCall(tx, call, now))?.answerBy ?? null) : null;
     await queueRequestEmail(tx, call, request, answerBy ? { answerBy } : (await anyOnHold(tx, call.id)) ? "being_decided" : "taken");
     return "sent";
   });
+  // Carried out at once, as a host's answer is. If this fails or the app stops here, the helper carries the saved answer out.
+  if (outcome === "answered") {
+    await settleOrdinaryCharges(input.callId, input.now ?? new Date()).catch((error) => console.error(`[refunds] could not apply the app's own answer on call ${input.callId} yet; the helper will`, error));
+  }
+  return outcome;
 }
 
 // ---------------------------------------------------------------------------
@@ -364,11 +405,11 @@ export async function forgetOldRequests(now: Date): Promise<void> {
   await db.transaction(async (tx) => {
     const old = await tx
       .update(schema.refundRequests)
-      .set({ summary: null, note: "", message: null })
+      .set({ summary: null, note: "", message: null, autoRecord: null })
       .where(
         and(
           lt(schema.refundRequests.askedAt, new Date(now.getTime() - 365 * 24 * 3_600_000)),
-          or(sql`${schema.refundRequests.summary} is not null`, ne(schema.refundRequests.note, ""), sql`${schema.refundRequests.message} is not null`),
+          or(sql`${schema.refundRequests.summary} is not null`, ne(schema.refundRequests.note, ""), sql`${schema.refundRequests.message} is not null`, sql`${schema.refundRequests.autoRecord} is not null`),
         ),
       )
       .returning({ id: schema.refundRequests.id });

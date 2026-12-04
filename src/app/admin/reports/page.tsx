@@ -8,6 +8,8 @@ import { formatDuration } from "@/lib/format";
 import { formatMoney } from "@/lib/payments/access";
 import { readNotice } from "@/lib/notice";
 import { photoStates } from "@/lib/profiles/photo";
+import { loadServerRecord } from "@/lib/quality-member/save";
+import { spanWords } from "@/lib/quality-member/words";
 import { unansweredRequests } from "@/lib/refunds/requests";
 import { AUTO_PAUSE } from "@/lib/safety/auto-pause-rules";
 import { REPORT_PICTURE_DAYS, reportsWithPicture } from "@/lib/safety/report-picture";
@@ -71,6 +73,8 @@ export default async function AdminReportsPage(props: PageProps<"/admin/reports"
   // number, and nothing is sorted, coloured, held or paused by them.
   const records = new Map(await Promise.all(reports.filter(({ report }) => report.reason === STAND_IN).map(async ({ report }) => [report.id, await standInRecord(report, opened)] as const)));
   const requests = await unansweredRequests();
+  // Our server's own record of the connection (plans/77-bad-connection-refund.md), for a request about the connection, where there is one.
+  const serverRecords = new Map(await Promise.all(requests.filter(({ request }) => request.reason === "connection").map(async ({ request, call }) => [request.id, await loadServerRecord(call)] as const)));
   const people = requests.length > 0 ? await db.select({ id: schema.user.id, name: schema.user.name }).from(schema.user) : [];
   const nameOf = new Map(people.map((person) => [person.id, person.name]));
   const field = "mt-1 rounded border border-neutral-400 bg-transparent px-2 py-1";
@@ -117,6 +121,13 @@ export default async function AdminReportsPage(props: PageProps<"/admin/reports"
                 Reason: {request.reason === "connection" ? "the connection was bad" : "something else"}
                 {request.note ? `. "${request.note}"` : "."}
               </p>
+              {serverRecords.get(request.id)?.any ? (
+                <p className="mt-1" data-server-record>
+                  Our server&apos;s own record, from the video service: the host&apos;s connection was poor or lost, while the customer&apos;s was good or excellent,
+                  for {spanWords(serverRecords.get(request.id)!.hostBadCustomerFineSeconds)}. Both grades were known for {spanWords(serverRecords.get(request.id)!.bothKnownSeconds)} of the
+                  call&apos;s {spanWords(serverRecords.get(request.id)!.callSeconds)}. The whole record is under Admin, Connection record.
+                </p>
+              ) : null}
               <p className="mt-1">
                 {view.answerBy ? (
                   <>

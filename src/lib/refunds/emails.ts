@@ -10,6 +10,8 @@ import { whenFor } from "@/lib/booking/emails";
 import { queueEmail } from "@/lib/email";
 import { isAnswered } from "./requests";
 import { moneyText } from "@/lib/format";
+import { autoNotice, type AutoAnswer } from "@/lib/quality-member/words";
+import { SUPPORT_EMAIL } from "@/lib/terms";
 
 type Writer = Pick<typeof db, "insert" | "select">;
 type Person = { id: string; name: string; email: string; timeZone: string | null };
@@ -147,6 +149,35 @@ export async function queueAnswerEmail(tx: Writer, call: CallRef, request: { id:
     text: `${who} answered your refund request for the call on ${whenFor(found.customer, call.startsAt)}.\n\n${lines}\n${membership}${quoted(`Message from ${who}:`, input.message)}\nThe exact amount is on the call's page:\n${results(call)}\n`,
   });
   if (told) await answeredNotice(tx, found.customer.id, request.id);
+}
+
+/**
+ * The app answered a request by itself (plans/77-bad-connection-refund.md, decision 8): both people are
+ * told at once, with the reason and the record, in the same words as on the call's page. To the customer
+ * under the key of an answer, to the host under the key of the invitation to answer, so that neither can
+ * also be sent for this request. On their phones too: the customer's "your request has an answer", and
+ * for the host a notice of its own, since nothing waits for her answer.
+ */
+export async function queueAutoAnswer(tx: Writer, call: CallRef, request: { id: string }, saved: AutoAnswer): Promise<void> {
+  const found = await peopleOf(tx, call);
+  if (!found) return;
+  const { host, customer } = found;
+  const membership = (await paidHow(tx, call.id)) !== "card";
+  const lines = (role: "host" | "customer") => autoNotice({ role, names: { host: role === "customer" ? found.hostName : host.name, customer: customer.name }, saved, membership, writeTo: SUPPORT_EMAIL }).join("\n\n");
+  const told = await queueEmail(tx, {
+    to: customer.email,
+    key: `refund-request:${request.id}:answer`,
+    subject: "Your refund request was answered: this call is not charged",
+    text: `About your call with ${found.hostName} on ${whenFor(customer, call.startsAt)}.\n\n${lines("customer")}\n\nThe call's page:\n${results(call)}\n`,
+  });
+  if (told) await answeredNotice(tx, customer.id, request.id);
+  const toldHost = await queueEmail(tx, {
+    to: host.email,
+    key: `refund-request:${request.id}:host`,
+    subject: `Connect's app decided a refund request: your call with ${customer.name} is not charged`,
+    text: `About your call with ${customer.name} on ${whenFor(host, call.startsAt)}.\n\n${lines("host")}\n\nThe call's page:\n${results(call)}\n\nTest your connection:\n${appUrl()}/connection-test\n`,
+  });
+  if (toldHost) await queueNotice(tx, { to: host.id, kind: "refund_decided", key: `refund-decided:${request.id}:host`, aboutId: request.id });
 }
 
 /** To the customer: a "no" given after the money was taken, or the request closed by Connect. */

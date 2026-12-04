@@ -4,7 +4,10 @@ import { LocalTime } from "@/components/local-time";
 import { SitePage } from "@/components/site-page";
 import { readNotice } from "@/lib/notice";
 import type { ServerRecord } from "@/lib/quality-member/record";
+import { latestAutoAnswers } from "@/lib/quality-member/auto-answer";
+import { BAD_MIN_SECONDS } from "@/lib/quality-member/decide";
 import { latestRecordedCalls } from "@/lib/quality-member/save";
+import { autoFacts } from "@/lib/quality-member/words";
 import { CONNECTION_LINE, memberSecretSet, qualityMemberSwitch } from "@/lib/quality-member/switch";
 import type { GradeTimes } from "@/lib/quality/summary";
 import { requireAdmin } from "@/lib/session";
@@ -47,6 +50,7 @@ export default async function ConnectionRecordPage(props: PageProps<"/admin/conn
   const notice = readNotice("/admin/connection", await props.searchParams);
   const position = await qualityMemberSwitch();
   const recorded = await latestRecordedCalls(SHOWN);
+  const byItself = await latestAutoAnswers(SHOWN);
   const button = "rounded border border-neutral-500 px-4 py-2 font-medium";
 
   return (
@@ -71,8 +75,11 @@ export default async function ConnectionRecordPage(props: PageProps<"/admin/conn
       <h2 className="mt-8 text-lg font-semibold">The switch</h2>
       <p className="mt-1 text-sm opacity-70">
         Off: the hidden member joins no call, and the app is as it was without it. Record only: it joins calls and the grades are saved for 60 days; nothing is
-        refunded by them, and hosts still decide every refund request. While it is not off, each person reads one line before entering a call: &quot;{CONNECTION_LINE}&quot; Keep this off for real calls until the new Privacy Policy and Terms of Service are in force
-        and the lawyer has answered (docs/for-the-lawyer.md, section 42).
+        refunded by them, and hosts still decide every refund request. On: as &quot;Record only&quot;, and when a customer asks for a refund because of the
+        connection, the app answers &quot;charge nothing&quot; by itself if the record is clear: the host&apos;s connection was poor or lost, while the
+        customer&apos;s own was fine, for at least a quarter of their time together and never less than {BAD_MIN_SECONDS / 60} minutes, with both grades known
+        for nine tenths of that time. In every other case the host decides, as today. Both people are told at once, with the record. While it is not off, each person reads one line before entering a call: &quot;{CONNECTION_LINE}&quot; Keep this off for real calls until the new Privacy Policy and Terms of Service are in force
+        and the lawyer has answered (docs/for-the-lawyer.md, section 42). &quot;On&quot; also needs the new Host Agreement and Payment Terms in force.
       </p>
       {!memberSecretSet() && (
         <p className="mt-2 text-sm" data-secret-missing>
@@ -87,10 +94,32 @@ export default async function ConnectionRecordPage(props: PageProps<"/admin/conn
         <label className="flex items-center gap-2">
           <input type="radio" name="position" value="record" defaultChecked={position === "record"} /> Record only
         </label>
+        <label className="flex items-center gap-2">
+          <input type="radio" name="position" value="on" defaultChecked={position === "on"} /> On
+        </label>
         <button type="submit" className={button}>
           Save
         </button>
       </form>
+
+      <h2 className="mt-10 text-lg font-semibold">Refund requests the app answered by itself</h2>
+      {byItself.length === 0 ? (
+        <p className="mt-2 text-sm">None yet.</p>
+      ) : (
+        <ul className="mt-2 space-y-4 text-sm" data-answered-by-itself>
+          {byItself.map(({ callId, decidedAt, saved }) => (
+            <li key={callId} className="rounded border border-neutral-400 p-4">
+              <p className="font-medium">
+                {decidedAt ? <LocalTime iso={decidedAt.toISOString()} /> : null}{" "}
+                <Link href={`/calls/${callId}/results`} className="font-normal underline underline-offset-2">
+                  The call
+                </Link>
+              </p>
+              <p className="mt-1">Nothing is charged. {autoFacts(saved)}</p>
+            </li>
+          ))}
+        </ul>
+      )}
 
       <h2 className="mt-10 text-lg font-semibold">The latest calls with a record</h2>
       {recorded.length === 0 ? (

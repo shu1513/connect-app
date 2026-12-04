@@ -1,0 +1,1 @@
+ALTER TABLE "refund_requests" ADD COLUMN "auto_record" text;

@@ -34,6 +34,10 @@ describe("asking for a refund", () => {
   it("says until when, who decides, and offers the two reasons", () => {
     const words = askWords(names, BY);
     expect(said(words.intro)).toBe(`If something went wrong on this call, you can ask Maya for a refund until <${BY.toISOString()}>. Maya decides. One request per call.`);
+    // While the app may answer a clear case by itself (plans/77), "Maya decides" alone would not be true.
+    expect(said(askWords(names, BY, true).intro)).toBe(
+      `If something went wrong on this call, you can ask Maya for a refund until <${BY.toISOString()}>. Maya decides. If you say the connection was bad and the video service's record clearly shows that it was Maya's connection, Connect's app answers by itself. One request per call.`,
+    );
     expect(words.reasons.map((one) => `${one.reason}: ${one.label} / ${one.noteLabel}`)).toEqual(["connection: The connection was bad / What went wrong? (optional, one or two sentences)", "other: Something else / What went wrong? (one or two sentences)"]);
   });
 });

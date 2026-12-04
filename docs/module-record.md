@@ -11559,3 +11559,180 @@ host answers as today.
 **What cannot be tested automatically.** How the line looks on the two phones (light and
 dark, large text). It is one more `Words` line in the app's own soft style, like the line
 above it; it is to be looked at together with the call screens (see part 1a).
+
+## A refund the app decides by itself (plan 77, part 2, 3 December 2026)
+
+With Tom as the host and Maria as the customer. Maria asks for a refund after a call and says
+"The connection was bad". If the hidden member's record shows that Tom's connection was "poor"
+or "lost" while hers was fine, for at least a quarter of the time the two were in the call
+together and never less than 2 minutes, the app answers "charge nothing" by itself, at the
+moment she sends. Tom is not asked. Both are told at once, with the record, on the call's page
+and by email; Tom's phone gets a notification. In every other case nothing new happens: the
+request goes to Tom as it always did. The app never refuses a request by itself.
+
+It only works on the switch's third position, "On" (`/admin/connection`). The switch is born
+"off", and the founder's page says to leave "On" alone until the lawyer has answered and the
+new Host Agreement and Payment Terms are in force.
+
+**What was decided, and by whom.** The founder's decisions are in plan 77 (3 December 2026):
+the two numbers, the whole call, "the host cannot undo it", the email copy, both people told
+with the reason and the evidence, the three-position switch. Fable's choices in this part:
+
+- *The answer is saved inside the step that saves the request,* with the locks that step
+  already holds. So there is never a moment in which Tom is asked and then told the app
+  answered.
+- *The record the app decided by is saved with the request* (time together, bad time, between
+  which minutes, the grades, how the call ended). The notices are written from it, so they
+  read the same after the grades are removed at 60 days. It is removed with the request after
+  a year.
+- *"Write to" is Connect's support address,* in both notices. Nothing is built behind it; a
+  person answers by hand. The 14 days for Tom are words in his notice.
+- *Maria's notice offers the same way,* without a limit of days.
+- *Minutes in the notice are counted from the booked start of the call,* and more than four
+  bad pieces are not read out one by one ("... and at 3 other times").
+- *Tom's phone notification names nobody and no amount.*
+- *The founder's page of waiting requests shows the server's record* on a request about the
+  connection that the app left to the host, so the founder sees why.
+- *The app decides once, when Maria sends.* It does not look again later.
+
+**What was built.**
+
+- `src/lib/quality-member/decide.ts`: the rule, with no reading in it; 9 tests.
+- `src/lib/quality-member/words.ts`: what was saved and every sentence of the two notices, for
+  the website, the phone apps and the emails alike; tests.
+- `src/lib/quality-member/auto-answer.ts`: the other conditions (the switch is "on", every
+  charge still open, no frozen membership month, no block before the call's end, the
+  attendance final), and the founder's list of requests the app answered.
+- `src/lib/refunds/requests.ts`: `askForRefund` answers "sent", "changed" or "answered"; with
+  "answered" it saves the request as decided by Connect with no person named, "charge nothing"
+  for every charge and the record, queues both notices, and then lets the code that settles a
+  host's answer settle the money. Asking opens right after "End call now" (plan 77, place 4).
+- `src/lib/refunds/emails.ts`, `src/lib/notifications/phone-words.ts` and `phone-notices.ts`:
+  the two emails and Tom's phone notification (kind `refund_decided`).
+- `src/lib/call-page/refund-words.ts`, `refund.ts`, the website's action and the phone apps'
+  address: the page says "Your request was answered at once..." and shows the notice. The
+  phone apps need no new build: they show the sentences they are sent.
+- `src/lib/call-page/results.ts` and `ended.ts`: on a call ended with "End call now" that the
+  app answered by itself, the sentence "Because you ended it, your whole booked time is
+  charged" is left out, and the screen after ending says that the call is not charged.
+- `src/app/admin/connection`: the third position, the rule in words, the list.
+  `src/app/admin/reports`: the server's record on a waiting request.
+- One new column, `refund_requests.auto_record` (migration 0090).
+
+**How it was checked.**
+
+- `scripts/auto-refund-check.ts`, new, 52 checks with real holds on a test card in Stripe's
+  sandbox: all passed. It plays the clear case (both emails, both phones, the page's words for
+  each of them, the founder's list, Tom's own answer refused, the hold let go at Stripe); a
+  call Maria ended after 5 minutes and asked about 30 seconds later; a call with time added
+  (every charge is answered, or none); every case in which nothing new happens (too little bad
+  time, under 2 minutes, both bad at once, holes in the record, a charge under review, a block
+  during the call, somebody still connected, the other reason, "Record only", "Off"); and a
+  block placed after the call, which does not stop it.
+- A real look in the browser as both test people: Maria ended a call early, asked 5 minutes
+  later, 25 minutes before the booked end, and read the answer at once; Tom read his notice
+  and was offered no form. The look found one thing: the older sentence "your whole booked
+  time is charged" still stood above "You will not be charged". Fixed (see above) and read
+  again through the page's and the after-ending screen's own code on a played call.
+- `scripts/refunds-check.ts`, `scripts/app-refunds-check.ts`, `scripts/quality-member-check.ts`
+  and the real run `scripts/quality-member-real-check.ts`: all passed after the change. Unit
+  tests: 1792 pass; the type check and the linter are clean.
+
+**What is not covered, said plainly.**
+
+- A member's call and a membership month frozen by a bank dispute are not played through in
+  the new script. The code asks for them; "charge nothing" on a member's call is the host's
+  own path, which `scripts/member-calls-check.ts` plays.
+- If Tom is still connected when Maria asks (his phone never told the video service that he
+  left), the attendance is not final, the app decides nothing, and Tom answers as today.
+- The grades in the script are written in by the script. That the real program saves real
+  grades of a real call is what the real run of part 1 shows.
+- The two phone apps' screens were not looked at on a phone in this part. They show the
+  sentences the server sends; the look belongs to the look at the call screens (part 1a).
+
+**Astra's check (3 December 2026): "not ready", six points; four taken, two not.** Astra
+found no path on which Maria is charged or Tom is paid after the app's answer was saved.
+
+Taken:
+
+1. *A grade ended only at the next grade, not when the person left.* Tom is poor for 100
+   seconds, drops out, is back 5 seconds later, and the first grade of his new connection
+   arrives 30 seconds after that: the old "poor" was carried into the new connection and the
+   rule counted 130 bad seconds, over the line of 2 minutes. Now each person's grades are
+   counted stay by stay: a grade ends when the person leaves, and after coming back nothing is
+   known until the new connection's own first grade (`gradesWhileThere` in `decide.ts`, two new
+   tests; a person who was in the room before the other came keeps the grade they had).
+2. *A membership month could be frozen by a bank inquiry in the instant between the app's
+   look at it and the saving of the answer.* The request's step now locks the call's months
+   first, in the order every step that settles a call uses (one line; nothing for a call paid
+   by card).
+3. *When Tom himself ended the call, Maria's notice still said "Because of Tom's connection
+   you are not charged for the rest either".* The rest of a call the host ended was never hers
+   to pay. The sentence is now only said when she ended it.
+4. *After a year the saved record is removed, and the call's page would again have said "your
+   whole booked time is charged".* The pages now know such a request by who decided it
+   (answered as Connect, no person named), which stays.
+
+Not taken, with the reason:
+
+- *A late message from the video service could add time together after Maria asked,* so that
+  2 bad minutes of 8 turn out to be 2 of 9. For that, both the "joined" and the "left" of a
+  later stay must arrive after she has sent her request, while everything before arrived in
+  time; when only one of the two is late, somebody counts as still connected and Tom decides.
+  Astra's remedy (measure against the whole booked time until the record is final) would send
+  most honest cases to the host for the first minutes. The cost of the rare case is one call
+  given free, which the founder accepted for a wrong decision (decision 13).
+- *Tom blocks Maria during the call and takes the block back afterwards:* the app then answers
+  by itself. That is Tom's own doing and costs nobody but him; a mark on the call for a block
+  that no longer exists is more machinery than the case is worth.
+
+After the fixes: 1792 unit tests pass, and `scripts/auto-refund-check.ts`,
+`scripts/refunds-check.ts`, `scripts/app-refunds-check.ts` and
+`scripts/quality-member-check.ts` were run again and passed.
+
+**CodeRabbit's review of pull request 217 (3 December 2026): ten points; six taken, four
+not.** Both the line comments and the body of the review were read.
+
+Taken:
+
+1. *A grade seen between two stays was counted for the new stay.* Tom drops out, the video
+   service says "lost" about him a second later, and he comes back: that "lost" was carried
+   into his new connection. What is seen between two stays is now left out (it is about the
+   connection that had ended); the test of Astra's point 1 has such a line now.
+2. *The notice had two clocks.* The bad minutes were counted from the first moment the two
+   were together, and "ended the call after 5 minutes" from the booked start. If Tom came 5
+   minutes late, bad time in minutes 5 to 7 of the call read "from the start to minute 2".
+   Now every minute in a notice is counted from the booked start of the call.
+3. *Before sending, the page said only "Tom decides".* While the switch is "On" that is not
+   the whole truth. Then, and only then, the sentence before the form goes on: "If you say the
+   connection was bad and the video service's record clearly shows that it was Tom's
+   connection, Connect's app answers by itself." (The words are Fable's; lawyer file, section
+   42, point 17.)
+4. *A saved record with a grade that is no grade* is read as no record, like every other
+   damaged record, so it cannot stop the founder's page from showing.
+5. *A test that would have passed with the earlier grade thrown away* now needs it.
+6. *The README said "the same as the script above"* about a script that the new entry had
+   moved away from; it names the script now.
+
+Not taken, with the reason:
+
+- *After "End call now", a request can miss the automatic answer while a connection is still
+  written down as open.* True, and safe: Tom then decides, as the rule says for anything
+  unclear. Closing the room makes the video service send "left" for everybody, normally within
+  a second or two, which cannot be watched on this computer (the video service cannot reach
+  it). It is an open point in the plan: look at it on the first test address the video
+  service can reach.
+- *Bad periods shorter than a second can be saved with no length.* Only the list of minutes
+  in the notice is touched, never the decision; a piece that short reads "right at the start"
+  or "around minute 3".
+- *Two points about the check script's clean-up* (when making a test phone fails, or when
+  putting the switch back fails): more machinery in a testing tool for failures that have not
+  happened; it only runs on a database made for checking.
+
+After the fixes: 1792 unit tests pass, and all five scripts were run again
+(`auto-refund-check`, `refunds-check`, `app-refunds-check`, `quality-member-check`, and the
+real run with two browsers).
+
+**A note on part 1b's review.** CodeRabbit was at its hourly limit when part 1b's pull request
+(216) was opened, so the change was read once more by the builder instead, and nothing was
+found to take. That is said in a comment on the pull request.

@@ -130,7 +130,7 @@ export async function askRefundAction(formData: FormData) {
       // What is sent is what was seen: the record is shown again as it now stands.
       to = `${page}?ask=connection`;
       notice = REFUND_WORDS.recordChanged;
-    } else notice = REFUND_WORDS.sent;
+    } else notice = outcome === "answered" ? REFUND_WORDS.answeredAtOnce : REFUND_WORDS.sent;
   } catch (error) {
     notice = requestProblem(error);
   }
