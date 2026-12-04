@@ -20,12 +20,13 @@ import { topPriceOf } from "@/lib/payments/pricing";
 import { FREE_CANCEL_CHOICES_MINUTES } from "@/lib/payments/rules";
 import { stripeConfigured } from "@/lib/payments/stripe";
 import { HOST_COUNTRIES, hostCountryName } from "@/lib/profiles/countries";
+import { nothingWithMoney } from "@/lib/profiles/country-change";
 import { guessHostCountry } from "@/lib/profiles/country-guess";
 import { headingChoice } from "@/lib/profiles/heading";
 import { hostPageAddress } from "@/lib/profiles/host-page";
 import { HANDLE_MAX, HANDLE_MIN } from "@/lib/profiles/handles";
 import { bioSettings, isAutomatic } from "@/lib/profiles/bio-check";
-import { ACCOUNT_CODE_UNTIL, ACCOUNT_WORDS, accountPutCode, accountWaiting, CANCEL_RULE_LABEL, COMING_AGREEMENT_LINK, comingAgreementWords, gettingStarted, hostBoxWords, HOSTING_WORDS, topPriceWords } from "@/lib/profiles/hosting-words";
+import { ACCOUNT_CODE_UNTIL, ACCOUNT_WORDS, accountPutCode, accountWaiting, CANCEL_RULE_LABEL, COMING_AGREEMENT_LINK, comingAgreementWords, COUNTRY_WORDS, gettingStarted, hostBoxWords, HOSTING_WORDS, topPriceWords } from "@/lib/profiles/hosting-words";
 import { instagramSignInOn } from "@/lib/profiles/instagram";
 import { ownPhotoState } from "@/lib/profiles/photo";
 import { PHOTO_WORDS, photoIntro } from "@/lib/profiles/photo-words";
@@ -51,6 +52,8 @@ export async function hostingFor(person: { id: string; name: string; paused: boo
     hoursAndTimeOff(person.id, now),
   ]);
   const sellerKind = profile ? sellerKindOf(profile) : null;
+  // A host changes a wrong country herself while nothing has happened with money (plans/83, part 1), as on the website.
+  const mayChangeCountry = profile && !person.paused ? await nothingWithMoney(person.id) : false;
   const holdsAgreement = profile ? await holdsHostAgreement(person.id, now) : true;
   // What is accepted with a tick: by someone who applies, the Host Agreement; in a host's box, also the Identity
   // Check Notice in effect if she passed the check under an earlier one (plans/62-stand-in-hosts.md, decision 19).
@@ -118,6 +121,10 @@ export async function hostingFor(person: { id: string; name: string; paused: boo
           shareUrl: profile.status === "approved" && !profile.hidden ? hostPageAddress(profile.handle) : null,
           handle: profile.handle,
           country: hostCountryName(profile.country),
+          countryChange: mayChangeCountry
+            ? { open: COUNTRY_WORDS.open, hint: COUNTRY_WORDS.hint, choose: COUNTRY_WORDS.choose, button: COUNTRY_WORDS.button, sure: COUNTRY_WORDS.sure, countries: HOST_COUNTRIES.filter((country) => country.code !== profile.country).map((country) => ({ value: country.code, label: country.name })) }
+            : null,
+          countryFixed: COUNTRY_WORDS.fixed,
           displayName: profile.displayName,
           about: profile.about,
           languages: profile.languages,

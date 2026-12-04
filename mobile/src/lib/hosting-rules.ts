@@ -42,6 +42,12 @@ export function isPhoto(value: unknown): value is AppHostingPhoto {
   return isTextOrNull(value.instagram) && isTextOrNull(value.remove) && isTextOrNull(value.after) && isTexts(value.elsewhere);
 }
 
+/** What a host who may still change her country is shown; null or absent when she may not. */
+function isCountryChange(value: unknown): boolean {
+  if (value === undefined || value === null) return true;
+  return isThing(value) && isText(value.open) && isText(value.hint) && isText(value.choose) && isText(value.button) && isText(value.sure) && isChoices(value.countries);
+}
+
 /** Whether the server's answer for the Hosting screens is whole. Anything else is treated as not reached. */
 export function isHosting(value: unknown): value is AppHosting {
   if (!isThing(value) || !isTextOrNull(value.paused)) return false;
@@ -58,6 +64,7 @@ export function isHosting(value: unknown): value is AppHosting {
   if (!isThing(seller) || !isText(seller.question) || !isChoices(seller.choices) || !isText(seller.hint) || !isTextOrNull(seller.chosen)) return false;
   if (profile !== null) {
     if (!isThing(profile) || !isText(profile.status) || !isText(profile.words) || !isTextOrNull(profile.reason) || !isTextOrNull(profile.page) || !isTextOrAbsent(profile.shareUrl)) return false;
+    if (!isCountryChange(profile.countryChange) || !(profile.countryFixed === undefined || isText(profile.countryFixed))) return false;
     if (!isText(profile.handle) || !isText(profile.country) || !isText(profile.displayName) || !isText(profile.about) || !isTexts(profile.languages) || !isTexts(profile.languageNames) || typeof profile.hidden !== "boolean" || !isText(profile.hide)) return false;
   }
   if (!isThing(form) || !isText(form.intro) || !isText(form.tick) || !isText(form.forGood) || !isChoices(form.countries) || !isText(form.countryHint) || !isTextOrAbsent(form.countryStart) || !(form.countryStartNote === undefined || isText(form.countryStartNote)) || !isChoices(form.languages) || !isLimit(form.languagesMost) || !isText(form.languagesNone)) return false;

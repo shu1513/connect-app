@@ -76,7 +76,7 @@ describe("the form", () => {
     expect(startOf(hosting())).toEqual({ displayName: "Hana", handle: "", about: "", price: "20.00", country: "", languages: [], sellerKind: null, agreed: false });
   });
   it("starts on the country the server guessed for someone who applies, if it is in the list; never for a host", () => {
-    const guessed = (countryStart: unknown, more: object = {}) => hosting({ ...more, form: { ...hosting().form, countryStart } });
+    const guessed = (countryStart: unknown, more: object = {}) => hosting({ ...more, form: { ...hosting().form, countryStart } as AppHosting["form"] });
     const listed = hosting().form.countries[0].value;
     expect(startOf(guessed(listed)).country).toBe(listed);
     expect(countryStartOf(guessed(listed))).toBe(listed);
@@ -87,6 +87,15 @@ describe("the form", () => {
     expect(isHosting(hosting())).toBe(true);
     expect(isHosting(guessed(listed))).toBe(true);
     expect(isHosting(guessed(7))).toBe(false);
+  });
+  it("a host's answer may carry the change of country, whole or not at all", () => {
+    const change = { open: "Change my country", hint: "…", choose: "Choose your country", button: "Change my country", sure: "Change your country?", countries: [{ value: "CA", label: "Canada" }] };
+    expect(isHosting(hosting({ profile: { ...profile, countryChange: change, countryFixed: "(to change it, write to support)" } }))).toBe(true);
+    expect(isHosting(hosting({ profile: { ...profile, countryChange: null } }))).toBe(true);
+    // (A server older than the change sends neither.)
+    expect(isHosting(hosting({ profile }))).toBe(true);
+    expect(isHosting(hosting({ profile: { ...profile, countryChange: { ...change, countries: "CA" } as never } }))).toBe(false);
+    expect(isHosting(hosting({ profile: { ...profile, countryFixed: 7 as never } }))).toBe(false);
   });
   it("starts as the profile stands for a host, and never with the tick set", () => {
     const start = startOf(hosting({ profile, seller: { ...hosting().seller, chosen: "business" }, form: { ...hosting().form, name: { ...hosting().form.name, start: "Hana H" }, price: { ...hosting().form.price, start: "25.50" } } }));

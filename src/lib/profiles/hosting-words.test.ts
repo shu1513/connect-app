@@ -40,6 +40,9 @@ describe("the words of the Hosting page, as the website and the app both say the
     expect(HOSTING_WORDS.handleForGood).toBe("Your handle cannot be changed later, and your country only until your first request or booking.");
     for (const words of [HOSTING_WORDS.countryHint, HOSTING_WORDS.handleForGood]) expect(words).toContain("only until your first request or booking");
     expect(countryChanged("Canada", false)).toBe("Your country is now Canada.");
+    // (The phone app has no "below": its payout setup is a step of "Getting started".)
+    expect(countryChanged("Canada", true, "app")).toBe('Your country is now Canada. Your payout setup starts again for it, under "Getting started".');
+    expect(countryChanged("Canada", false, "app")).toBe("Your country is now Canada.");
     expect(countryChanged("Canada", true)).toBe('Your country is now Canada. Your payout setup starts again for it: press "Set up payouts" below.');
     // A refusal says that nothing was changed.
     for (const words of [COUNTRY_WORDS.same, COUNTRY_WORDS.tooLate]) expect(words).toContain("Nothing was changed.");

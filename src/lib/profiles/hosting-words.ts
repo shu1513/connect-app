@@ -79,7 +79,7 @@ export const HOSTING_WORDS = {
 
 /**
  * A host changes her country herself while nobody has asked her for a call or paid her
- * (plans/83-a-host-changes-her-country.md, part 1). On the website only; the app shows her country and no more.
+ * (plans/83-a-host-changes-her-country.md, part 1). On the website and, through the app's door, in the phone apps.
  */
 export const COUNTRY_WORDS = {
   basedIn: "Based in:",
@@ -88,6 +88,8 @@ export const COUNTRY_WORDS = {
   label: "The country you are based in",
   choose: "Choose your country",
   button: "Change my country",
+  /** The phone app asks once more before it sends. */
+  sure: "Change your country?",
   /** In place of the link, once someone has asked her for a call or paid her. */
   fixed: "(to change it, write to support)",
   notInList: "Choose the country you are based in from the list. For now, hosts can only be paid in those countries.",
@@ -96,8 +98,8 @@ export const COUNTRY_WORDS = {
 } as const;
 
 /** What she is told after the change. */
-export const countryChanged = (country: string, hadAccount: boolean) =>
-  `Your country is now ${country}.${hadAccount ? " Your payout setup starts again for it: press \"Set up payouts\" below." : ""}`;
+export const countryChanged = (country: string, hadAccount: boolean, where: "website" | "app" = "website") =>
+  `Your country is now ${country}.${hadAccount ? (where === "app" ? " Your payout setup starts again for it, under \"Getting started\"." : " Your payout setup starts again for it: press \"Set up payouts\" below.") : ""}`;
 
 /** The cancelling rule's choices, in words. */
 export const CANCEL_RULE_LABEL: Record<number, string> = {

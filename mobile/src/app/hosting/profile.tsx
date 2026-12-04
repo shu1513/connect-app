@@ -14,7 +14,8 @@ import { BackLink, Button, Card, Field, Heading, Loading, Notice, Page, Problem,
  * changing a profile there is. One form for both; what it asks, allows and says is the server's.
  *
  * Applying asks once more before it sends, because the handle cannot be changed afterwards, and the
- * country only on the website and only until the first request or booking (plan 83). The Host Agreement is opened on the website, in the phone's browser, and the name
+ * country only until the first request or booking (plan 83). Until then a host changes a wrong country
+ * here, in a card of its own, with one more question before it is sent. The Host Agreement is opened on the website, in the phone's browser, and the name
  * and version the server gave go back with the tick. If the server says that the documents have
  * changed, they are read again and the tick is cleared.
  */
@@ -26,7 +27,9 @@ export default function HostProfileScreen() {
   const [said, setSaid] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
-  const [open, setOpen] = useState<"countries" | "languages" | null>(null);
+  const [open, setOpen] = useState<"countries" | "languages" | "newCountry" | null>(null);
+  /** The country a host has chosen in "Change my country", not sent yet. */
+  const [newCountry, setNewCountry] = useState("");
   const newest = useRef(0);
   /** The form and the documents as they are at this moment: what a press sends, however long ago its question was put. */
   const latest = useRef<{ form: ProfileForm | null; page: AppHosting | null }>({ form: null, page: null });
@@ -92,6 +95,7 @@ export default function HostProfileScreen() {
   }
 
   const applying = page.profile === null;
+  const countryChange = page.profile?.countryChange ?? null;
   const { form: rules, agreements, seller } = page;
   // Nothing is typed or ticked while a sending is under way: what goes to the server is what is on the screen.
   const change = (part: Partial<ProfileForm>) => (sending ? undefined : setForm((now) => (now ? { ...now, ...part } : now)));
@@ -115,6 +119,21 @@ export default function HostProfileScreen() {
       setForm((now) => (now ? { ...now, agreed: false } : now));
       if (!(await read(true))) setPage(null);
     }
+    setSending(false);
+  }
+
+  /** A host changes a wrong country (plans/83, part 1). The server decides whether she still may. */
+  async function sendCountry(country: string) {
+    if (sending) return;
+    setSending(true);
+    setSaid(null);
+    const answer = await ask<AppHostingDone>("/api/app/hosting/country", { body: { country } });
+    setSaid(answer.ok && typeof answer.data?.said === "string" ? answer.data.said : answer.ok ? UNREACHABLE : answer.message);
+    setNewCountry("");
+    setOpen(null);
+    // Her country, and with it her payout setup, may have changed: this screen and the rest of the app read again.
+    void askOpening();
+    if (!(await read(true))) setPage(null);
     setSending(false);
   }
 
@@ -143,9 +162,46 @@ export default function HostProfileScreen() {
           <Words soft>{rules.handle.hint}</Words>
         </>
       ) : (
-        <Words soft>
-          Your Connect address: /h/{page.profile?.handle} · Based in: {page.profile?.country}. Your address cannot be changed. A wrong country can be changed on the Connect website, until your first request or booking.
-        </Words>
+        <>
+          <Words soft>Your Connect address: /h/{page.profile?.handle}. It cannot be changed.</Words>
+          <Card>
+            <Heading>Based in: {page.profile?.country}</Heading>
+            {countryChange ? (
+              <>
+                <Words soft>{countryChange.hint}</Words>
+                <Words>{newCountry ? labelOf(countryChange.countries, newCountry) : countryChange.choose}</Words>
+                <TextLink label={open === "newCountry" ? "Close the list" : "Choose"} onPress={() => setOpen(open === "newCountry" ? null : "newCountry")} />
+                {open === "newCountry"
+                  ? countryChange.countries.map((one) => (
+                      <Tick
+                        key={one.value}
+                        label={one.label}
+                        checked={newCountry === one.value}
+                        onChange={() => {
+                          if (sending) return;
+                          setNewCountry(one.value);
+                          setOpen(null);
+                        }}
+                      />
+                    ))
+                  : null}
+                <Button
+                  label={countryChange.button}
+                  kind="plain"
+                  disabled={sending || newCountry === ""}
+                  onPress={() =>
+                    Alert.alert(countryChange.sure, `${labelOf(countryChange.countries, newCountry)}. ${countryChange.hint}`, [
+                      { text: "Not yet", style: "cancel" },
+                      { text: countryChange.button, onPress: () => void sendCountry(newCountry) },
+                    ])
+                  }
+                />
+              </>
+            ) : (
+              <Words soft>{page.profile?.countryFixed ?? ""}</Words>
+            )}
+          </Card>
+        </>
       )}
 
       <Field label={`About you (up to ${rules.about.max} characters)`} value={form.about} onChangeText={(about) => change({ about })} editable={!sending} maxLength={rules.about.max} multiline />
