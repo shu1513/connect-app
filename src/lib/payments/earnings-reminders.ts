@@ -16,6 +16,7 @@ import { errorSummary, queueEmail } from "@/lib/email";
 import { reminderFooter, unsubscribeHeaders, unsubscribeTokenFor } from "@/lib/notifications/unsubscribe";
 import { formatMoney } from "./access";
 import { hostsWithDatedShares, unsentEarnings, wouldCollect } from "./collect";
+import { payWayOf } from "./pay-way";
 import { earningsReminderExpiresAt, earningsReminderKey, FIRST_REMINDER_AFTER_DAYS, reminderDue, SEND_AFTER_DAYS } from "./earnings-reminder-rules";
 import { earningsReminderWords } from "./uncollected-words";
 
@@ -46,12 +47,16 @@ export async function writeEarningsReminders(now: Date, only?: { hostIds: string
     return kind && found.hostLastActiveAt ? [{ found, kind, lastActiveAt: found.hostLastActiveAt, key: earningsReminderKey(found.id, found.hostLastActiveAt, kind) }] : [];
   });
   if (due.length === 0) return 0;
+  // A host whose customers' cards are charged in her own name (plans/78) has her money in her own Stripe account,
+  // not at Connect, and cannot collect here yet: no "sign in to collect it" for her.
+  const profiles = await db.select({ userId: schema.hostProfiles.userId, country: schema.hostProfiles.country }).from(schema.hostProfiles).where(inArray(schema.hostProfiles.userId, due.map(({ found }) => found.id)));
+  const paidAtConnect = new Set(profiles.filter((profile) => payWayOf(profile.country) === "connect").map((profile) => profile.userId));
   // Most rounds find every due reminder already written: one read says which.
   const keys = due.map(({ key }) => key);
   const alreadyWritten = new Set((await db.select({ key: schema.emailOutbox.dedupeKey }).from(schema.emailOutbox).where(inArray(schema.emailOutbox.dedupeKey, keys))).map((row) => row.key));
   let written = 0;
   for (const { found, kind, lastActiveAt, key } of due) {
-    if (alreadyWritten.has(key)) continue;
+    if (alreadyWritten.has(key) || !paidAtConnect.has(found.id)) continue;
     try {
       // The same sum her Hosting page shows as ready, and the same test her own button makes.
       const ready = (await unsentEarnings(now, found.id)).filter((earning) => earning.heldBack === null);

@@ -117,7 +117,11 @@ async function main() {
       const pete = await person("pete", true);
       const rita = await person("rita", true);
       await earned(rita, maria, 4000);
-      for (const id of [nora, olga, quinn, pete]) await noteHostActive(id, last);
+      // Jun hosts from Japan: her customers' cards are charged in her own name, so her money is not at Connect (plans/78).
+      const jun = await person("jun", true);
+      await earned(jun, maria, 4000);
+      await db.update(schema.hostProfiles).set({ country: "JP" }).where(eq(schema.hostProfiles.userId, jun));
+      for (const id of [nora, olga, quinn, pete, jun]) await noteHostActive(id, last);
       // (Rita's date was never written. It cannot happen for a host, but then nothing may be sent either.)
       const written = await round(after(45));
       check("a host with 20 cents ready gets none: her own press could not collect it", (await mailsTo("nora")).length === 0);
@@ -125,6 +129,7 @@ async function main() {
       check("a host whose account is closed gets none", (await mailsTo("quinn")).length === 0);
       check("a host with nothing ready gets none", (await mailsTo("pete")).length === 0);
       check("a host without a date gets none", (await mailsTo("rita")).length === 0);
+      check("a host whose money is not at Connect gets none", (await mailsTo("jun")).length === 0);
       check("Maria, who only books calls, gets none", (await mailsTo("maria")).length === 0 && written === 0, written);
       await db.update(schema.user).set({ reminderEmails: true }).where(eq(schema.user.id, olga));
       check("once reminder emails are on again, she gets the one that is due", (await round(after(45, MIN))) === 1 && (await mailsTo("olga")).length === 1);

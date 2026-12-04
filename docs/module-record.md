@@ -12240,8 +12240,9 @@ reminder is ever written for this silence.
 - The email asks for no address.
 
 **Who gets none.** A host with 25 cents or less ready (his own press could not collect it), a
-host who switched "reminder emails" off, a closed account, a host with nothing ready, and a
-person who only books calls. When the reason goes away inside the 30 or 60 day window (reminder
+host who switched "reminder emails" off, a closed account, a host with nothing ready, a host in
+one of the six countries where the customer's card is charged in the host's own name (plan 78:
+that money is not at Connect), and a person who only books calls. When the reason goes away inside the 30 or 60 day window (reminder
 emails switched on again, more money ready), the reminder that is due then is written.
 
 **Stored.** Nothing new, and no change to the database. The plan spoke of a small record of how
@@ -12284,3 +12285,10 @@ one is held back because the host came back, one because reminders were switched
    sees no button. The sentence was dropped.
 4. Taken: two comments said more than was true.
 5. Taken: the check wrote the date by hand. It now uses the app's own writer.
+
+**The review of the pull request (237).** CodeRabbit was asked at once and answered that its
+review limit was reached. As agreed for that case, the builder did not wait and read the whole
+change line by line in its place. One thing was found and fixed: a host in one of plan 78's six
+countries would have been told "You have $40.00 waiting at Connect. Sign in to collect it",
+although her money is in her own Stripe account and she cannot collect here yet. Such a host
+now gets no reminder, and the check proves it with a host from Japan.
