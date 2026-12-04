@@ -12084,3 +12084,11 @@ before it runs; every check that logs in does, and says so at its top.
 
 After the fixes the new check and the older ones were run again on a freshly made private
 database; all pass. Astra was not asked a second time.
+
+**The review of the pull request (234).** CodeRabbit was asked at once and answered that its
+review limit was reached. As agreed for that case, the builder did not wait and read the whole
+change line by line in its place. Nothing more was found. What was looked at in particular:
+both buttons ask who is signed in before anything else; where staff land after a press is
+worked out from the record, never from what the form sent; a press and its line in the record
+of staff actions are written in one step, so there is never one without the other; and a
+number typed into "Find a report by its number" can only ever be read as a number.
