@@ -18,6 +18,7 @@ config({ path: ".env.local", quiet: true });
 import { randomBytes, randomUUID } from "node:crypto";
 import http from "node:http";
 import { and, desc, eq, inArray, isNotNull, like, or, sql } from "drizzle-orm";
+import { HOST_ID_WORDS } from "../src/lib/safety/identity-words";
 import { APP_ORIGIN } from "../src/lib/auth-rules";
 import { APP_HEADER, SIGN_IN_HEADER } from "../src/lib/app-door/rules";
 import type { AppBookSent, AppBooking, AppBookSummary, AppHostPage, AppNow, AppNowAnswered, AppRequests, AppStart, Refusal } from "../src/lib/app-door/types";
@@ -270,7 +271,21 @@ async function main() {
       check("nobody signed in, and a browser, get nothing", refusal((await nowOf()).reply) === "not_signed_in" && refusal(await asBrowser(`/api/app/now?place=${PHONE}`, { jar: hana.jar })) === "not_the_app" && refusal((await nowStep("on", undefined, { minutes: 60 })).reply) === "not_signed_in");
       const off = await nowOf(hana.jar);
       check("off to begin with: the words for switching on, and the three lengths of time", off.reply.status === 200 && off.body?.on === null && off.body.cannot === null && off.body.off.heading === NOW_WORDS.offHeading && off.body.off.choices.map((choice) => choice.minutes).join() === NOW.durations.join() && off.body.off.choices[1].label === "Available for 1 hour" && off.body.requests.list.length === 0 && off.body.requests.empty === NOW_WORDS.switchOnFirst, off.reply.text.slice(0, 200));
-      check("the answer has exactly the parts the app knows, is not kept on the way, and carries the server's own clock", keys(off.body) === "arrived,cannot,hereSeconds,intro,lapsed,off,on,refreshSeconds,requests,serverNow,title,words" && String(off.reply.headers["cache-control"]).includes("no-store") && Math.abs(Date.parse(off.body?.serverNow ?? "") - Date.now()) < 10_000 && off.body?.hereSeconds === NOW.heartbeatSeconds, keys(off.body));
+      check("the answer has exactly the parts the app knows, is not kept on the way, and carries the server's own clock", keys(off.body) === "arrived,cannot,hereSeconds,idNeeded,intro,lapsed,off,on,refreshSeconds,requests,serverNow,title,words" && String(off.reply.headers["cache-control"]).includes("no-store") && Math.abs(Date.parse(off.body?.serverNow ?? "") - Date.now()) < 10_000 && off.body?.hereSeconds === NOW.heartbeatSeconds, keys(off.body));
+      // A host who has not passed the identity check (plans/82, part 2): the three choices are still sent, to be
+      // drawn greyed out, with the line and the button; a press is refused. Her check is taken away and put back.
+      await db.delete(schema.identityChecks).where(eq(schema.identityChecks.userId, hana.id));
+      const noId = await nowOf(hana.jar);
+      check("a host who has not passed the identity check is sent the line and the button, beside the choices", noId.body?.cannot === null && noId.body.idNeeded?.line === HOST_ID_WORDS.toUse && noId.body.idNeeded.button === HOST_ID_WORDS.button && noId.body.off.choices.length === 3, JSON.stringify(noId.body?.idNeeded));
+      // In the website's order: the identity check comes before payouts. (She charges for this one line, with no payout account.)
+      await db.update(schema.hostProfiles).set({ pricePer15Cents: 2000 }).where(eq(schema.hostProfiles.userId, hana.id));
+      const neither = await nowOf(hana.jar);
+      check("a host who has finished neither the check nor her payouts is shown the way to the check, not the sentence about payouts", neither.body?.cannot === null && neither.body.idNeeded?.line === HOST_ID_WORDS.toUse, JSON.stringify([neither.body?.cannot, neither.body?.idNeeded]));
+      await db.update(schema.hostProfiles).set({ pricePer15Cents: 0 }).where(eq(schema.hostProfiles.userId, hana.id));
+      const pressed = await nowStep("on", hana.jar, { minutes: 60 });
+      check("a press all the same is refused in the server's sentence, and she is not available", (pressed.reply.json as Refusal | null)?.error?.message === HOST_ID_WORDS.refusedNow && !(await calendarOf(hana.id))?.availableUntil, pressed.reply.text.slice(0, 160));
+      await db.insert(schema.identityChecks).values({ userId: hana.id, stripeSessionId: `vs_host_${hana.id}`, status: "verified" as const, adult: true, verifiedName: "Check Host", checkedAt: new Date() });
+      check("once she has passed, nothing stands beside the choices", (await nowOf(hana.jar)).body?.idNeeded === null);
       const notHost = await nowOf(cust.jar);
       check("someone who is no host is shown why, and no switch works for them", notHost.body?.cannot === NOW_WORDS.notApproved && refusal((await nowStep("on", cust.jar, { minutes: 60 })).reply) === "not_valid" && (await calendarOf(cust.id)) === undefined);
       check("without the phone's own name nothing is done", refusal((await nowStep("on", hana.jar, { minutes: 60 }, null)).reply) === "not_valid" && refusal((await nowStep("on", hana.jar, { minutes: 60 }, "x y")).reply) === "not_valid" && (await calendarOf(hana.id)).availableUntil === null);

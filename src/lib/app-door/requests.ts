@@ -13,7 +13,9 @@ import { KEPT_WORDS } from "@/lib/booking/kept-words";
 import { aboutWaiting, byTime, type Waiting, type WaitingAbout } from "@/lib/booking/waiting-list";
 import { WAITING_WORDS } from "@/lib/booking/waiting-words";
 import { formatMoney } from "@/lib/payments/access";
-import type { AppAnswer, AppRequests, AppWaitingOne } from "./types";
+import { hostIdStand, identityState } from "@/lib/safety/identity";
+import { HOST_ID_WORDS, hostIdNeededWords } from "@/lib/safety/identity-words";
+import type { AppAnswer, AppIdNeeded, AppRequests, AppWaitingOne } from "./types";
 
 /** How often the app asks again while the list is in front: a request for a call right now needs its answer within minutes. */
 const LIST_REFRESH_SECONDS = 15;
@@ -27,25 +29,32 @@ export async function calendarZoneOf(hostId: string): Promise<string | null> {
 /**
  * How a host answers a waiting request: the buttons, and the question the app asks before it accepts. `zone`: her
  * calendar's time zone, for "Propose another time" (plans/69, decision 4), which is on every waiting request but
- * one for a call right now, as on the website.
+ * one for a call right now, as on the website. `idNeeded`: for a host who has not passed the identity check
+ * (`acceptNeeds`), who is offered neither Accept nor another time, as on the website (plans/82, part 2).
  */
-export function answerFor(booking: { source: string; lengthMinutes: number; startsAt: Date; totalCents: number }, zone: string | null): AppAnswer {
+export function answerFor(booking: { source: string; lengthMinutes: number; startsAt: Date; totalCents: number }, zone: string | null, idNeeded: AppIdNeeded | null): AppAnswer {
   const instant = booking.source === "now";
   const price = booking.totalCents > 0 ? formatMoney(booking.totalCents) : "free";
   return {
     kind: instant ? "now" : "booked",
-    accept: WAITING_WORDS.accept,
+    accept: idNeeded ? null : WAITING_WORDS.accept,
     decline: WAITING_WORDS.decline,
     sure: [WAITING_WORDS.acceptSureBefore(booking.lengthMinutes), { time: booking.startsAt.toISOString() }, WAITING_WORDS.acceptSureAfter(price)],
     yes: WAITING_WORDS.acceptYes,
     no: WAITING_WORDS.acceptNo,
     elsewhere: instant ? WAITING_WORDS.nowElsewhere : null,
-    propose: !instant && zone ? { label: WAITING_WORDS.propose, start: KEPT_WORDS.start(zone), zone, send: WAITING_WORDS.proposeSend, hint: KEPT_WORDS.proposeHint } : null,
+    propose: !instant && zone && !idNeeded ? { label: WAITING_WORDS.propose, start: KEPT_WORDS.start(zone), zone, send: WAITING_WORDS.proposeSend, hint: KEPT_WORDS.proposeHint } : null,
+    idNeeded,
   };
 }
 
+/** What stands in the place of Accept for this host: null once she has passed the identity check. */
+export async function acceptNeeds(hostId: string): Promise<AppIdNeeded | null> {
+  return hostIdNeededWords(hostIdStand(await identityState(hostId)), HOST_ID_WORDS.toAccept);
+}
+
 /** One waiting request as the host's list shows it. */
-export function waitingOne(row: Waiting[number], about: WaitingAbout, zone: string | null): AppWaitingOne {
+export function waitingOne(row: Waiting[number], about: WaitingAbout, zone: string | null, idNeeded: AppIdNeeded | null): AppWaitingOne {
   const { booking } = row;
   return {
     id: booking.id,
@@ -61,7 +70,7 @@ export function waitingOne(row: Waiting[number], about: WaitingAbout, zone: stri
     words: about.words,
     note: about.note,
     photoId: about.photoId,
-    answer: answerFor(booking, zone),
+    answer: answerFor(booking, zone, idNeeded),
   };
 }
 
@@ -70,6 +79,7 @@ export async function requestsFor(host: { id: string }, now: Date): Promise<AppR
   const waiting = await waitingForHost(host.id);
   const about = await aboutWaiting(host.id, waiting, now);
   const zone = waiting.length > 0 ? await calendarZoneOf(host.id) : null;
+  const idNeeded = waiting.length > 0 ? await acceptNeeds(host.id) : null;
   return {
     title: WAITING_WORDS.title(waiting.length),
     intro: [WAITING_WORDS.intro, `${WAITING_WORDS.nowBefore}${WAITING_WORDS.nowPage}${WAITING_WORDS.nowAfter}`],
@@ -78,7 +88,7 @@ export async function requestsFor(host: { id: string }, now: Date): Promise<AppR
       startsAt,
       many: rows.length > 1 ? WAITING_WORDS.many(rows.length) : null,
       proposeFirst: rows.length > 1 ? WAITING_WORDS.proposeFirst : null,
-      requests: rows.map((row) => waitingOne(row, about.get(row.booking.id)!, zone)),
+      requests: rows.map((row) => waitingOne(row, about.get(row.booking.id)!, zone, idNeeded)),
     })),
     refreshSeconds: LIST_REFRESH_SECONDS,
   };

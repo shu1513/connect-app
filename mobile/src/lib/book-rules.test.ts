@@ -219,7 +219,7 @@ describe("a request's page for its host, and her list", () => {
     idConfirmed: true,
     words: { label: "Their note", text: "About my garden." },
     note: { title: "About Ann", hint: "Your private notes.", text: null, max: 5000, save: "Save", notSaved: "Nothing was saved." },
-    answer: { kind: "booked", accept: "Accept", decline: "Decline", sure: ["Accept a 30-minute call on ", { time: "2026-11-21T17:00:00.000Z" }, ", for free?"], yes: "Accept", no: "Not now", elsewhere: null, propose: { label: "Propose another time", start: "Start (America/Chicago)", zone: "America/Chicago", send: "Propose this time", hint: "Their request for this time ends at once, and they are told." } },
+    answer: { kind: "booked", accept: "Accept", decline: "Decline", idNeeded: null, sure: ["Accept a 30-minute call on ", { time: "2026-11-21T17:00:00.000Z" }, ", for free?"], yes: "Accept", no: "Not now", elsewhere: null, propose: { label: "Propose another time", start: "Start (America/Chicago)", zone: "America/Chicago", send: "Propose this time", hint: "Their request for this time ends at once, and they are told." } },
   };
   const forHost = { ...booking, role: "host", stage: "waiting", card: null, host, block: { label: "Block Ann", sure: "Ann will not be able to ask you…", yes: "Block", no: "Not now" } };
   it("takes the host's page, with and without what she may know", () => {
@@ -243,6 +243,14 @@ describe("a request's page for its host, and her list", () => {
     expect(isBooking({ ...forHost, host: { ...host, answer: { ...host.answer, propose: undefined } } })).toBe(false);
     expect(isBooking({ ...forHost, host: { ...host, answer: { ...host.answer, propose: { ...host.answer.propose, zone: "" } } } })).toBe(false);
     expect(isBooking({ ...forHost, host: { ...host, answer: { ...host.answer, propose: { label: "Propose another time" } } } })).toBe(false);
+    // A host who has not passed the identity check gets a line and the way to the check in Accept's place (plans/82,
+    // part 2): the line is never empty, and the button may be missing only as a plain "none".
+    const needed = { ...host.answer, accept: null, propose: null };
+    expect(isBooking({ ...forHost, host: { ...host, answer: { ...needed, idNeeded: { line: "Confirm who you are to accept this request.", button: "Confirm who you are" } } } })).toBe(true);
+    expect(isBooking({ ...forHost, host: { ...host, answer: { ...needed, idNeeded: { line: "You have used all 3 tries of the ID check. Please write to us.", button: null } } } })).toBe(true);
+    expect(isBooking({ ...forHost, host: { ...host, answer: { ...needed, idNeeded: { line: "", button: "Confirm who you are" } } } })).toBe(false);
+    expect(isBooking({ ...forHost, host: { ...host, answer: { ...needed, idNeeded: { line: "Confirm who you are to accept this request." } } } })).toBe(false);
+    expect(isBooking({ ...forHost, host: { ...host, answer: { ...needed, idNeeded: undefined } } })).toBe(false);
     expect(isBooking({ ...forHost, host: { ...host, note: { title: "About Ann" } } })).toBe(false);
     expect(isBooking({ ...forHost, block: { label: "Block Ann" } })).toBe(false);
     expect(isBooking({ ...forHost, role: "admin" })).toBe(false);
