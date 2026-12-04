@@ -1,8 +1,8 @@
 # Plan 78, part 3: after Tom has collected
 
 Status: a short plan for part 3 of `plans/78-six-more-host-countries.md` ("The order of work",
-places 5 and 6), cut into three small pieces. Written 4 December 2026. Piece 3a is built (see
-"Piece 3a as built" at the end); 3b and 3c are not. No host from the six countries can apply
+places 5 and 6), cut into three small pieces. Written 4 December 2026. Pieces 3a and 3b are built
+(see "Piece 3a as built" and "Piece 3b as built" at the end); 3c is not. No host from the six countries can apply
 before part 6, so there is no real money here.
 
 ## For the founder
@@ -185,3 +185,86 @@ not yet fully written down, the collection waits.
 CodeRabbit was at its limit for pull request 244 (it said to wait 31 minutes). As agreed for
 that case, the change was merged after Astra's check and my own read of the whole diff; my read
 found nothing more to change.
+
+## Piece 3b as built (4 December 2026)
+
+Tom is a host in Australia. Maria's bank disputes the payment for a call and decides for
+Maria: the dispute is lost. The bank takes the money from Connect, not from Tom.
+
+- **Lost after Tom collected.** Exactly as for a host in the United States, and as in piece
+  3a: Tom gets the notice (the amount in US dollars and about what that is in Australian
+  dollars), and 14 days after it arrived the amount is taken back out of his Stripe account,
+  in Australian dollars.
+- **Lost before Tom collected.** For a host in the United States the share would still be with
+  Connect and would simply stay there. Tom's share is already in his own Stripe account. So
+  the app takes it back out of that account at once, without the notice and the 14 days, and
+  tells Tom in a message and an email: "You had not collected your share of this payment yet,
+  so it was still in your Stripe account. It had not gone to your bank, and nothing is taken
+  from your bank." The founders get an email too, with nothing to do.
+- **It is written down as a take-back that is already taken.** So Tom sees it on his earnings
+  page and on the dispute's page. If the bank decides the other way after all, the app puts
+  the amount on the founder's list "Owed by hand", as it does for every host, and Connect
+  pays Tom by bank transfer.
+- **That share stays held back for good**, as a lost dispute's share does for every host.
+- Only the card payment of a call for now. Memberships and tips come with parts 4 and 5.
+
+### Only my choices
+
+- That the "at once" taking is written down as a take-back row, so the pages and "Owed by
+  hand" work without new screens.
+- The words of the two new messages and of the two page sentences.
+- The general message "the dispute is lost" still says the money "stays held back"; the new
+  message right after it says that it was taken out of Tom's Stripe account.
+
+### Astra's check
+
+Astra read the code and made five points. Four are taken:
+
+1. **Two disputes over parts of one payment.** The second one now counts from what the first
+   one left, so together they take all of Tom's part and not less.
+2. **A collection in the very moment of the taking** could have read the money that had just
+   left Tom's account as "missing" and kept it back from his other earnings. Now a collection
+   waits while a lost dispute's taking is not written down yet (the same rule as for a refund
+   in piece 3a).
+3. **A dispute that is lost, taken, and then won after all.** The share became collectible
+   again although nothing of it was left in Tom's account, which could have stopped his next
+   collection. Now such a share stays held back; Tom gets that money by hand.
+4. **The pages said "you had collected your share"** about a part that was taken before
+   collecting. They now say what happened.
+
+Not taken: Stripe takes the money, the app fails before writing it down, and the bank
+overturns its decision before the app's next look (about an hour). Three rare things would
+have to meet; the money would show in Stripe's own records and a person would have to put it
+right.
+
+Astra found no change for today's hosts.
+
+### After Astra: CodeRabbit was at its limit (pull request 246)
+
+CodeRabbit said its limit was reached and to wait 27 minutes. As agreed for that case, I did
+not wait and read the whole change again myself. One point was taken, and it came from the
+automatic security check of the commit:
+
+- **When nothing can be taken, that is now written down too.** Example: two disputes over
+  parts of one of Tom's payments, and the first one already took all of his part. The second
+  one found nothing to take and wrote nothing down. The app would then have looked at it again
+  on every pass, for ever, and Tom's collections would have waited for it, for ever. Now it is
+  written down as "nothing is owed", as it is for every other host.
+
+My own read found nothing more to change.
+
+### What was run
+
+- The real check in Stripe's test mode, on a private database, for Australia, Japan, New
+  Zealand, Hong Kong and Gibraltar (`scripts/host-way-call-check.ts`): 334 checks passed,
+  run again after the point above.
+  It makes two real disputes per country with Stripe's dispute test card, loses them at
+  Stripe, and looks at Stripe's reversals and the balance of the host's account. One
+  stand-in: for "lost after collecting" the script writes the share down as collected
+  itself, because Stripe's dispute card does not make its money available at once.
+- For today's hosts: `scripts/dispute-takeback-check.ts` (124 checks), `scripts/owed-check.ts`
+  (158 checks) and `scripts/payments-check.ts` passed on the same private database.
+- 1,859 unit tests, the type check and the lint pass.
+- **Not looked at by eye:** the two messages and the dispute's page in a browser. A dispute
+  over only a part of a payment cannot be made in Stripe's test mode; its sums are covered by
+  unit tests only.

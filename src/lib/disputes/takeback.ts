@@ -86,6 +86,8 @@ import {
   refusedWords,
   settledWords,
   shareRestoredWords,
+  takenAtOnceWords,
+  takenAtOnceWordsForFounder,
   takenWords,
   type DebtFacts,
 } from "./takeback-words";
@@ -356,7 +358,9 @@ async function refundUnderWay(reader: Reader, paymentId: string): Promise<boolea
  * through later, is found on a later pass.
  */
 async function sharesWithoutRow(only?: Only): Promise<Array<{ dispute: Dispute; paymentId: string }>> {
-  const missing = (under: SQL) =>
+  // (`ownName`: a call's payment made in the host's name counts too. It has no transfer of Connect's; its money went
+  // to the host's bank from the host's own Stripe account, and is taken back out of the payment's own transfer.)
+  const missing = (under: SQL, ownName = false) =>
     db
       .select({ dispute: schema.disputes, paymentId: schema.payments.id })
       .from(schema.disputes)
@@ -366,7 +370,7 @@ async function sharesWithoutRow(only?: Only): Promise<Array<{ dispute: Dispute; 
           eq(schema.disputes.outcome, "lost"),
           eq(schema.payments.transferStatus, "sent"),
           gt(schema.payments.transferCents, 0),
-          isNotNull(schema.payments.stripeTransferId),
+          ownName ? or(isNotNull(schema.payments.stripeTransferId), isNotNull(schema.payments.sellerCountry)) : isNotNull(schema.payments.stripeTransferId),
           notExists(db.select({ one: sql`1` }).from(debts).where(and(eq(debts.disputeId, schema.disputes.id), eq(debts.paymentId, schema.payments.id)))),
           only ? inArray(schema.disputes.id, only.disputeIds) : undefined,
         ),
@@ -374,7 +378,7 @@ async function sharesWithoutRow(only?: Only): Promise<Array<{ dispute: Dispute; 
   // A call's card payment is its own share; a membership's month and a contribution's payment reach the host
   // through the payments under them.
   return [
-    ...(await missing(eq(schema.payments.id, schema.disputes.paymentId))),
+    ...(await missing(eq(schema.payments.id, schema.disputes.paymentId), true)),
     ...(await missing(eq(schema.payments.monthId, schema.disputes.monthId))),
     ...(await missing(eq(schema.payments.contributionPaymentId, schema.disputes.contributionPaymentId))),
   ];
@@ -394,7 +398,10 @@ async function writeDebt(dispute: Dispute, paymentId: string, now: Date): Promis
     // one after the other, never at the same moment: each must see what the others already owe. Taken after the
     // share's payment, and never the other way round, so two helpers on two shares cannot wait for each other.
     await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`takeback-dispute:${dispute.id}`}))`);
-    if (share.transferStatus !== "sent" || !share.stripeTransferId || (share.transferCents ?? 0) <= 0) return false;
+    if (share.transferStatus !== "sent" || (!share.sellerCountry && !share.stripeTransferId) || (share.transferCents ?? 0) <= 0) return false;
+    // A payment made in the host's name (plans/78, part 3b): only a call's own payment for now, and only once what
+    // went to the host's bank for it is written down.
+    if (share.sellerCountry && (dispute.paymentId !== paymentId || share.hostNetAmount === null)) return false;
     const [current] = await tx.select({ outcome: schema.disputes.outcome }).from(schema.disputes).where(eq(schema.disputes.id, dispute.id));
     if (current?.outcome !== "lost") return false;
     const others = await tx.select().from(debts).where(eq(debts.paymentId, paymentId));
@@ -408,13 +415,20 @@ async function writeDebt(dispute: Dispute, paymentId: string, now: Date): Promis
 
     // Both reads at once, one try each, under one limit of time: the share's payment is held meanwhile.
     const [atStripe, transfer] = await inTime(
-      Promise.all([stripe().disputes.retrieve(dispute.id, { expand: ["charge"] }, { maxNetworkRetries: 0 }), stripe().transfers.retrieve(share.stripeTransferId, {}, { maxNetworkRetries: 0 })]),
+      Promise.all([
+        stripe().disputes.retrieve(dispute.id, { expand: ["charge"] }, { maxNetworkRetries: 0 }),
+        // (A payment made in the host's name has no transfer of Connect's: its transfer is the payment's own, named on the charge.)
+        share.sellerCountry ? Promise.resolve(null) : stripe().transfers.retrieve(share.stripeTransferId!, {}, { maxNetworkRetries: 0 }),
+      ]),
     );
     // Not lost at Stripe (an appeal, or decided the other way): nothing is written, and the record is read again.
     if (outcomeOf(atStripe.status) !== "lost") return true;
     // Without the charge, what was left of it is not known: nothing is worked out on a guess. The next pass asks again.
     const charge = typeof atStripe.charge === "string" ? null : atStripe.charge;
     if (!charge) return false;
+    // For a payment made in the host's name: the transfer the amount is taken out of. Not shown yet: the next pass asks again.
+    const ownTransfer = share.sellerCountry && charge.transfer ? (typeof charge.transfer === "string" ? charge.transfer : charge.transfer.id) : null;
+    if (share.sellerCountry && !ownTransfer) return false;
     // For a call's own payment: Stripe's total of refunds on the charge has to be the app's. If Stripe knows of a
     // refund the app has not confirmed yet, the look waits for the app's record to catch up.
     if (dispute.paymentId === paymentId && charge.amount_refunded !== share.refundedCents) {
@@ -442,7 +456,9 @@ async function writeDebt(dispute: Dispute, paymentId: string, now: Date): Promis
       disputedCents: atStripe.amount,
       // What was left of the charge: what was taken, less what had been refunded.
       chargeLeftCents: charge.amount_captured - charge.amount_refunded,
-      transferLeftCents: await leftOnTransfer(tx, paymentId, transfer.amount, others),
+      // (Counted in US cents from the books for a payment made in the host's name: Stripe's own number for that
+      // transfer is in the host's money.)
+      transferLeftCents: await leftOnTransfer(tx, paymentId, transfer ? transfer.amount : share.transferCents!, others),
       // Everything still set aside on this share (open or waiting for the founder), and what she paid back outside Stripe.
       othersOpenCents: others.filter((other) => RESERVED.includes(other.status)).reduce((sum, other) => sum + other.amountCents, 0) + settledOutside,
       sameDisputeCents: sameDispute.reduce((sum, other) => sum + againstBank(other), 0),
@@ -453,7 +469,7 @@ async function writeDebt(dispute: Dispute, paymentId: string, now: Date): Promis
     const toldAt = now.getTime() > Date.now() ? now : new Date();
     const [debt] = await tx
       .insert(debts)
-      .values({ disputeId: dispute.id, paymentId, hostId: dispute.hostId, stripeTransferId: share.stripeTransferId, amountCents, currency: share.currency, basis: JSON.stringify(basis), status: amountCents > 0 ? "told" : "nothing", toldAt, dueAt: null })
+      .values({ disputeId: dispute.id, paymentId, hostId: dispute.hostId, stripeTransferId: ownTransfer ?? share.stripeTransferId!, amountCents, currency: share.currency, basis: JSON.stringify(basis), status: amountCents > 0 ? "told" : "nothing", toldAt, dueAt: null })
       .onConflictDoNothing()
       .returning();
     if (!debt || amountCents === 0) return false;
@@ -463,6 +479,108 @@ async function writeDebt(dispute: Dispute, paymentId: string, now: Date): Promis
     return false;
   });
   // Written after the share's payment is let go: a dispute's row is never asked for while a payment is held.
+  if (notLostAtStripe) await db.update(schema.disputes).set({ lookAgain: true }).where(eq(schema.disputes.id, dispute.id));
+}
+
+/**
+ * A call's payment made in the host's name (plans/78, part 3b), whose dispute is lost while the host has NOT
+ * collected it: the host's part is still in the host's own Stripe account. (For every other host it would still be
+ * at Connect, and simply stays there.) Each such payment that has no row yet.
+ */
+async function lostBeforeCollecting(only?: Only): Promise<Array<{ dispute: Dispute; paymentId: string }>> {
+  return db
+    .select({ dispute: schema.disputes, paymentId: schema.payments.id })
+    .from(schema.disputes)
+    .innerJoin(schema.payments, eq(schema.payments.id, schema.disputes.paymentId))
+    .where(
+      and(
+        eq(schema.disputes.outcome, "lost"),
+        isNotNull(schema.payments.sellerCountry),
+        eq(schema.payments.status, "charged"),
+        ne(schema.payments.transferStatus, "sent"),
+        gt(schema.payments.hostNetAmount, 0),
+        notExists(db.select({ one: sql`1` }).from(debts).where(and(eq(debts.disputeId, schema.disputes.id), eq(debts.paymentId, schema.payments.id)))),
+        only ? inArray(schema.disputes.id, only.disputeIds) : undefined,
+      ),
+    );
+}
+
+/**
+ * Takes the host's part of such a payment back out of the host's own Stripe account, at once: there is no notice and
+ * no 14 days, because those are for money that already went to the host's bank. Stripe is asked once more whether
+ * the dispute is lost. The reversal carries the dispute's number, so a run whose answer was lost finds it again and
+ * never asks twice. What was taken is written down as a take-back that is already taken: the host sees it on the
+ * earnings page, and if the bank decides the other way after all it goes onto "Owed by hand" like any other
+ * (settleChanged). With the share's payment held.
+ */
+async function takeLostBeforeCollecting(dispute: Dispute, paymentId: string, now: Date): Promise<void> {
+  const notLostAtStripe = await db.transaction(async (tx) => {
+    const share = await lockPayment(tx, paymentId);
+    if (!share.sellerCountry || share.status !== "charged" || share.transferStatus === "sent" || (share.hostNetAmount ?? 0) <= 0) return false;
+    // While a refund of this payment is under way, or its part in the host's account is not written down: later.
+    if (share.refundedCents > (share.hostSideRefundedCents ?? 0) || (await refundUnderWay(tx, paymentId))) return false;
+    const [current] = await tx.select({ outcome: schema.disputes.outcome }).from(schema.disputes).where(eq(schema.disputes.id, dispute.id));
+    if (current?.outcome !== "lost") return false;
+    const others = await tx.select().from(debts).where(eq(debts.paymentId, paymentId));
+    if (others.some((other) => other.disputeId === dispute.id)) return false;
+    // (What an earlier dispute over a part of the same payment has already taken.)
+    const takenBefore = others.filter((other) => other.status === "taken").reduce((sum, other) => sum + other.amountCents, 0);
+    const atStripe = await inTime(stripe().disputes.retrieve(dispute.id, { expand: ["charge"] }, { maxNetworkRetries: 0 }));
+    if (outcomeOf(atStripe.status) !== "lost") return true;
+    const charge = typeof atStripe.charge === "string" ? null : atStripe.charge;
+    const transferId = charge?.transfer ? (typeof charge.transfer === "string" ? charge.transfer : charge.transfer.id) : null;
+    if (!charge || !transferId) return false;
+    if (charge.amount_refunded !== share.refundedCents) {
+      await tellOfRefundTotals(tx, paymentId, charge.amount_refunded, share.refundedCents);
+      return false;
+    }
+    // The host's share of the payment as it stands, in US cents; the part of it the bank took back (all of it, as a
+    // rule); and the same part of what is in the host's account for it, in the host's own money.
+    const shareCents = currentSplit(share).hostShareCents;
+    const chargeLeftCents = charge.amount_captured - charge.amount_refunded;
+    const leftCents = Math.max(0, shareCents - takenBefore);
+    const basis: Basis = { sentCents: shareCents, transferCents: shareCents, refundsTookCents: 0, disputedCents: atStripe.amount, chargeLeftCents, transferLeftCents: leftCents, othersOpenCents: 0, sameDisputeCents: 0 };
+    const amountCents = owedCents(basis);
+    const ownAmount = ownAmountToTake({ owedCents: amountCents, leftCents, ownLeft: share.hostNetAmount ?? 0 });
+    if (amountCents <= 0 || ownAmount === null) {
+      // Nothing can be taken (an earlier dispute over the same payment took it all, say). Written down as "nothing
+      // is owed", as for every other host, so this dispute is not looked at again and the host's collections do
+      // not wait for it (own-account-collect.ts).
+      const at = now.getTime() > Date.now() ? now : new Date();
+      await tx
+        .insert(debts)
+        .values({ disputeId: dispute.id, paymentId, hostId: dispute.hostId, stripeTransferId: transferId, amountCents: 0, currency: share.currency, basis: JSON.stringify(basis), status: "nothing", toldAt: at, dueAt: null })
+        .onConflictDoNothing();
+      return false;
+    }
+    // Made already, by a run whose answer was lost? Otherwise it is made now, once, under the dispute's own label.
+    let reversal: { id: string; amount: number } | null = null;
+    await inTime(
+      (async () => {
+        for await (const one of stripe().transfers.listReversals(transferId, { limit: 100 }, { maxNetworkRetries: 0 })) {
+          if (one.metadata?.disputeId === dispute.id && one.metadata?.what === "lost dispute") reversal = { id: one.id, amount: one.amount };
+        }
+      })(),
+    );
+    reversal ??= await inTime(
+      stripe().transfers.createReversal(transferId, { amount: ownAmount, metadata: { disputeId: dispute.id, paymentId, what: "lost dispute" } }, { idempotencyKey: `lostdispute:${dispute.id}:${paymentId}`, maxNetworkRetries: 0 }),
+    );
+    const at = now.getTime() > Date.now() ? now : new Date();
+    const [debt] = await tx
+      .insert(debts)
+      .values({ disputeId: dispute.id, paymentId, hostId: dispute.hostId, stripeTransferId: transferId, amountCents, currency: share.currency, basis: JSON.stringify(basis), status: "taken", toldAt: at, dueAt: null, stripeReversalId: reversal.id, takenAt: at })
+      .onConflictDoNothing()
+      .returning();
+    if (!debt) return false;
+    await tx
+      .update(schema.payments)
+      .set({ hostNetAmount: sql`greatest(0, coalesce(${schema.payments.hostNetAmount}, 0) - ${reversal.amount})`, updatedAt: at })
+      .where(eq(schema.payments.id, paymentId));
+    await addLedgerEntry(tx, { paymentId, kind: "host_takeback", amountCents, stripeRef: reversal.id, note: `Taken back out of the host's own Stripe account after a lost bank dispute (${dispute.id}), before the host had collected it.` });
+    await tellHost(tx, debt, dispute, "taken-at-once", takenAtOnceWords);
+    await tellFounders(tx, debt, dispute, "taken-at-once", takenAtOnceWordsForFounder);
+    return false;
+  });
   if (notLostAtStripe) await db.update(schema.disputes).set({ lookAgain: true }).where(eq(schema.disputes.id, dispute.id));
 }
 
@@ -1972,6 +2090,9 @@ export async function countHandReversal(input: { debtId: string; adminId: string
 export async function takeBackPass(now: Date, only?: Only): Promise<void> {
   for (const { dispute, paymentId } of await sharesWithoutRow(only)) {
     await writeDebt(dispute, paymentId, now).catch((error) => log(`could not work out what is owed for dispute ${dispute.id}`, error));
+  }
+  for (const { dispute, paymentId } of await lostBeforeCollecting(only)) {
+    await takeLostBeforeCollecting(dispute, paymentId, now).catch((error) => log(`could not take back the host's part of a payment whose dispute ${dispute.id} was lost before it was collected`, error));
   }
   for (const refundId of await refundsWithoutRow(only)) {
     // First whether the refund still stands at Stripe (one that failed after all is undone there, and owes nothing).

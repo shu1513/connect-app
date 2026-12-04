@@ -228,6 +228,14 @@ export const repaidOutsideStanding = (rows: Array<{ status: string; repaidCents:
   rows.filter((row) => row.status === "settled" && row.leftoverToldAt === null).reduce((sum, row) => sum + (row.repaidCents ?? 0), 0);
 
 /**
+ * A take-back that was taken at once, without a notice (plans/78, part 3b): the dispute was lost before a host who
+ * is paid in the host's own name had collected, and the host's part was taken out of the host's own Stripe account.
+ * Such a row never had a notice or a due day; every other row that is "taken" had both.
+ */
+export const takenAtOnce = (debt: { status: string; dueAt: Date | null; noticeEmailId: string | null; refundId: string | null }): boolean =>
+  debt.refundId === null && debt.status === "taken" && debt.dueAt === null && debt.noticeEmailId === null;
+
+/**
  * For a payment made in the host's name (plans/78, part 3a): how much of the host's own money a take-back takes.
  * Stripe counts such a payment in the host's money. So the cents owed become the same part of what is left of this
  * payment in the host's money (what went to the host's bank for it, less what was taken back since) as they are of

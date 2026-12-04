@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { AFTER_ANSWER_MS, againstBank, ownAmountToTake, paidBackCents, repaidOutsideStanding, toGiveBackCents, canAnswer, canCancel, canHold, canObject, canSettle, objectedInTime, objectionOpen, takenWhileObjected, dueDay, dueToTake, leftAfterRefunds, NOTICE_MS, OPEN, owedCents, refundOwes, RESERVED, RETRY_MS, roomOn, stateBeforeTaking, TAKEABLE, takebackLabel, TELL_FOUNDER_AFTER_MS, tellFounderOfRefusals } from "./takeback-rules";
+import { AFTER_ANSWER_MS, againstBank, ownAmountToTake, paidBackCents, repaidOutsideStanding, toGiveBackCents, canAnswer, canCancel, canHold, canObject, canSettle, objectedInTime, objectionOpen, takenWhileObjected, dueDay, dueToTake, leftAfterRefunds, NOTICE_MS, OPEN, owedCents, refundOwes, RESERVED, RETRY_MS, roomOn, stateBeforeTaking, TAKEABLE, takebackLabel, TELL_FOUNDER_AFTER_MS, tellFounderOfRefusals, takenAtOnce } from "./takeback-rules";
 
 const at = (iso: string) => new Date(iso);
 const NOW = at("2027-02-01T12:00:00Z");
@@ -329,5 +329,18 @@ describe("a take-back in the host's own money", () => {
     expect(ownAmountToTake({ owedCents: 500, leftCents: 1847, ownLeft: 0 })).toBeNull();
     expect(ownAmountToTake({ owedCents: 500, leftCents: 0, ownLeft: 2801 })).toBeNull();
     expect(ownAmountToTake({ owedCents: 0, leftCents: 1847, ownLeft: 2801 })).toBeNull();
+  });
+});
+
+describe("a take-back taken at once (plans/78, part 3b)", () => {
+  const row = { status: "taken", dueAt: null, noticeEmailId: null, refundId: null };
+  it("is a taken row of a dispute that never had a notice or a due day", () => {
+    expect(takenAtOnce(row)).toBe(true);
+  });
+  it("is no other row: one with a notice or a due day, one not taken, one that comes from a refund", () => {
+    expect(takenAtOnce({ ...row, dueAt: new Date() })).toBe(false);
+    expect(takenAtOnce({ ...row, noticeEmailId: "e" })).toBe(false);
+    expect(takenAtOnce({ ...row, status: "told" })).toBe(false);
+    expect(takenAtOnce({ ...row, refundId: "r" })).toBe(false);
   });
 });

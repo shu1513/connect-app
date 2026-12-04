@@ -14,7 +14,7 @@ import { disputeForViewer } from "@/lib/disputes/pages";
 import { aboutOwner, ownerOf } from "@/lib/disputes/record";
 import { canChoose, planFor, stopsPaying } from "@/lib/disputes/rules";
 import { debtsOfDispute, isGiftDebt } from "@/lib/disputes/takeback";
-import { canHold, toGiveBackCents } from "@/lib/disputes/takeback-rules";
+import { canHold, takenAtOnce, toGiveBackCents } from "@/lib/disputes/takeback-rules";
 import { isAppeal, reasonWords, standingOf } from "@/lib/disputes/status";
 import { readNotice } from "@/lib/notice";
 import { formatMoney } from "@/lib/payments/access";
@@ -290,9 +290,13 @@ export default async function DisputePage(props: PageProps<"/disputes/[id]">) {
         <div className="mt-6 rounded border border-neutral-400 p-4 text-sm" data-take-backs>
           <h2 className="text-base font-semibold">{asHost ? DISPUTE_WORDS.takeBacksHead : "Taken back from the host"}</h2>
           <p className="mt-2 opacity-80">
-            {asHost
-              ? DISPUTE_WORDS.takeBacksWords
-              : "The host had collected their share of this payment before the dispute was lost."}
+            {takeBacks.every(takenAtOnce)
+              ? asHost
+                ? DISPUTE_WORDS.takeBacksWordsAtOnce
+                : "The host had not collected their share of this payment when the dispute was lost. It was still in the host's own Stripe account, and the app took it back out of it at once."
+              : asHost
+                ? DISPUTE_WORDS.takeBacksWords
+                : "The host had collected their share of this payment before the dispute was lost."}
           </p>
           <ul className="mt-3 space-y-3">
             {takeBacks.map((debt) => (

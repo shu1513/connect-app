@@ -95,6 +95,30 @@ export function owedWordsForFounder(facts: DebtFacts): Told {
 }
 
 /** To the host, when Stripe has done it. */
+/**
+ * For a host who is paid in the host's own name (plans/78, part 3b): the dispute was lost before the host had
+ * collected, so the host's part was still in the host's own Stripe account and was taken out of it at once.
+ */
+export function takenAtOnceWords(facts: DebtFacts): Told {
+  return {
+    subject: `Connect has taken back ${facts.amount}`,
+    text:
+      `Stripe has taken ${facts.amount} back out of your Stripe account, for ${facts.what}: the dispute ${facts.customerName}'s bank had opened over it was lost, and the bank gave the money back to ${facts.customerName}.\n\n` +
+      `You had not collected your share of this payment yet, so it was still in your Stripe account. It had not gone to your bank, and nothing is taken from your bank.\n\n` +
+      `Nothing more is owed for this. If you think this is wrong, write to us at ${facts.supportEmail}.`,
+  };
+}
+
+export function takenAtOnceWordsForFounder(facts: DebtFacts): Told {
+  return {
+    subject: `Taken back at once after a lost dispute: ${facts.amount} from ${facts.hostName}`,
+    text:
+      `The dispute over ${facts.what} was lost before ${facts.hostName} had collected the share. ${facts.hostName} is paid in the host's own name, so the share was in the host's own Stripe account: ` +
+      `the app has taken ${facts.amount} back out of it at once, without the notice and the 14 days (those are for money that already went to a host's bank). ${facts.hostName} was told.\n\n` +
+      `There is nothing for you to do.`,
+  };
+}
+
 export function takenWords(facts: DebtFacts): Told {
   return {
     subject: `Connect has taken back ${facts.amount}`,

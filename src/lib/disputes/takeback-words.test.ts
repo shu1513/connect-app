@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { answeredWords, cancelledWords, handCountedWords, handHeldWordsForFounder, handTwiceWords, heldNotice, objectionInTimeWordsForFounder, leftoverWords, loweredWords, noRoomWordsForFounder, refundFellAwayWords, refundTotalsWordsForFounder, shareRestoredWords, refundFellAwayWordsForFounder, settledWords, notDeliveredWords, noticeAgainWords, objectedWords, refundCancelledWords, refundOwedWords, refundOwedWordsForFounder, refundRefusedWords, refundSettledWords, refundTakenWords, refundWaitingWords, refundWaitingWordsForFounder, objectedWordsForFounder, owedWords, owedWordsForFounder, refusedWords, takenWords, type DebtFacts } from "./takeback-words";
+import { answeredWords, cancelledWords, handCountedWords, handHeldWordsForFounder, handTwiceWords, heldNotice, objectionInTimeWordsForFounder, leftoverWords, loweredWords, noRoomWordsForFounder, refundFellAwayWords, refundTotalsWordsForFounder, shareRestoredWords, refundFellAwayWordsForFounder, settledWords, notDeliveredWords, noticeAgainWords, objectedWords, refundCancelledWords, refundOwedWords, refundOwedWordsForFounder, refundRefusedWords, refundSettledWords, refundTakenWords, refundWaitingWords, refundWaitingWordsForFounder, objectedWordsForFounder, owedWords, owedWordsForFounder, refusedWords, takenAtOnceWords, takenAtOnceWordsForFounder, takenWords, type DebtFacts } from "./takeback-words";
 
 const facts: DebtFacts = {
   what: "the payment for your call with Ben on Monday",
@@ -74,6 +74,18 @@ describe("the other messages", () => {
     expect(told).toContain("The host can object with a button; you are then told, and nothing is taken until you have decided.");
     expect(told).toContain('If the host objects by email instead, press "Hold it: the host objected" on the dispute\'s page at once: an email alone stops nothing.');
     expect(told).toContain("You can also cancel the take-back on the dispute's page until the app starts it.");
+  });
+
+  it("a host paid in the host's own name, whose dispute was lost before collecting: taken at once, and said so", () => {
+    const told = takenAtOnceWords(facts);
+    expect(told.subject).toBe("Connect has taken back $12.38");
+    expect(told.text).toContain("Stripe has taken $12.38 back out of your Stripe account");
+    expect(told.text).toContain("You had not collected your share of this payment yet, so it was still in your Stripe account.");
+    expect(told.text).toContain("nothing is taken from your bank");
+    // No notice and no days are promised for it: they are for money that already went to a bank.
+    expect(told.text).not.toMatch(/14 days|object/);
+    expect(takenAtOnceWordsForFounder(facts).text).toContain("without the notice and the 14 days");
+    expect(takenAtOnceWordsForFounder(facts).text).toContain("There is nothing for you to do.");
   });
 
   it("tells the host when it is done, and when it is called off and why", () => {
