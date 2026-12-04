@@ -157,13 +157,16 @@ Each point says whose it is.
      and the "we could not send it" email come all the same. (builder)
    - Plan 59 left out "a reminder to a host who has not collected for a long time. Nobody asked
      for one." It is asked for now.
-6. **"Last active" is one new date on the person's row. (builder)** It moves forward when the
-   person signs in or uses a sign-in that is still valid (website or phone app), joins a call,
-   or presses "Collect earnings". These are the signs of life the Host Agreement names. It is
+6. **"Last active" is one new date, kept only for people who host. (builder: the date; founder:
+   "only people who host")** It is written for a person who has a host profile, and for nobody
+   else. Maria, who only books calls, has no such date: she has no earnings waiting, so there
+   is no need for it. If Maria becomes a host later, her date starts on that day. The date
+   moves forward when the host signs in or uses a sign-in that is still valid (website or
+   phone app), joins a call, or presses "Collect earnings". These are the signs of life the Host Agreement names. It is
    never deleted while the account exists. Nothing Connect does moves it: not an email from
    Connect (the reminder included), not this automatic send, not a customer's booking or a
-   membership that renews. For accounts that exist on the day part 1 is built, the date starts
-   at the latest sign-in record still stored, or else at the day the account was made.
+   membership that renews. For hosts who exist on the day part 1 is built, the date starts at
+   the latest sign-in record still stored, or else at the day the account was made.
 7. **The time is counted from that one date, for all of her money. (builder)** If a share
    became hers after her last sign of life (expired member time, say), it is sent on the same
    day as the rest. That is sooner than any law asks, and it is her own money going to her own
@@ -248,23 +251,28 @@ Each point says whose it is.
     charge. If it cannot be sent, we tell you by email at the address on your account, and you
     agree that this email is the notice the law on unclaimed property asks for. We may also
     send your earnings sooner where the law, Stripe or a bank requires it."
-- **The Privacy Policy needs a new version too, for two lines. (builder)** It should name the
-  date of last use and say it is kept for as long as the account exists. And its list "Steps
+- **The Privacy Policy needs a new version too, for two lines. (builder)** It should say: "If
+  you host, we keep the date you last used your account, because of your earnings", and that
+  it is kept for as long as the account exists. And its list "Steps
   taken without a person" should name this send.
 - **Payment Terms and Terms of Service: no change.**
 
 ## How it is built
 
 **Part 1: the "last active" date and the agreements' new words. Before the app goes live.**
-- `src/db/schema.ts` and one migration: a new date on `user`.
-- `src/lib/auth.ts`: the date is written when a sign-in is made and when one is moved forward.
-  The builder reads the login library's guide for the exact place.
+- `src/db/schema.ts` and one migration: a new date on `user`. It stays empty for a person
+  without a host profile.
+- `src/lib/auth.ts`: the date is written when a sign-in is made and when one is moved forward,
+  if the person has a host profile. The builder reads the login library's guide for the exact
+  place.
 - The places where a host joins a call and presses "Collect earnings" write it too.
-- The founder's page for a person shows it.
+- Making a host profile writes it for the first time.
+- The founder's page for a host shows it.
 - Host Agreement: a new version with sections 7.1 and 7.7.
 - Privacy Policy: a new version with the two lines.
 - Tests: the date moves on each of the signs of life, and on nothing Connect does. It is still
-  there after `deleteOldLogins` has removed the sign-in records.
+  there after `deleteOldLogins` has removed the sign-in records. A person who only books calls
+  never gets one.
 
 **Part 2: the early reminder. Right after part 1.**
 - The helper's daily round looks for hosts with an open account, more than 25 cents ready,

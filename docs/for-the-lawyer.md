@@ -1473,10 +1473,13 @@ Each point is a question for a licensed lawyer (and for an accountant where it s
 10. **Holding other people's money** (section 32 above and section 11). Does sending by itself
     after 2 years and 5 months answer that worry, or is that still too long to hold a host's
     money? The 12-month send that existed until 30 November 2026 was shorter.
-11. **A date of last use that is kept.** The app will keep, for each person, the date they last
-    used their account, for as long as the account exists (sign-in records themselves are
-    deleted after 12 months). The plan gives the Privacy Policy a new version with one line for
-    it. Is that enough, also for the United Kingdom and Europe? And may the founder read a
+11. **A date of last use that is kept, for hosts only.** The app will keep, for each person who
+    has a host profile, the date they last used their account, for as long as the account
+    exists (sign-in records themselves are deleted after 12 months). The founder decided that
+    it is kept for hosts only: a person who only books calls has no earnings waiting, so no
+    such date is kept for them. The plan gives the Privacy Policy a new version with a line
+    for it ("If you host, we keep the date you last used your account, because of your
+    earnings"). Is that enough, also for the United Kingdom and Europe? And may the founder read a
     host's address at Stripe for a report to a state, under the Privacy Policy and Stripe's
     terms?
 12. **The early reminders.** The app will not count a reminder from Connect, or the host
