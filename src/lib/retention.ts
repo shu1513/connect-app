@@ -30,6 +30,7 @@
 import { and, inArray, isNotNull, like, lt, ne, or, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { deleteOldReportPictures } from "@/lib/safety/report-picture";
+import { ofANeededRecord, stillNeeded } from "@/lib/still-needed";
 import { dayOf } from "@/lib/visits/rules";
 
 export const EMAIL_KEPT_YEARS = 2;
@@ -57,7 +58,7 @@ export const emailCutoff = (now: Date): Date => monthsBefore(now, EMAIL_KEPT_YEA
 export const loginCutoff = (now: Date): Date => monthsBefore(now, LOGIN_KEPT_MONTHS);
 
 /** For check scripts only: touch nothing but rows of matching people, so a check never changes other rows. */
-export type OnlyThese = { emailKeyLike: string; userIds: string[]; codeLike: string; counterKeyLike: string };
+export type OnlyThese = { emailKeyLike: string; userIds: string[]; codeLike: string; counterKeyLike: string; /** In place of `emailKeyLike`: exactly these emails. */ emailIds?: string[] };
 
 const mail = schema.emailOutbox;
 /** How many rows one round changes at most; the helper comes back within the hour. */
@@ -73,9 +74,14 @@ export const notEmptiedYet = () => or(ne(mail.to, ""), ne(mail.subject, ""), ne(
 /**
  * Empties the emails whose two years are over. Returns how many were emptied in this round.
  * An emptied email is not found again: the condition asks for something still to remove.
+ *
+ * An email that belongs to a refund request, a report or a bank dispute stays while something about
+ * the same call is still open (plans/81-do-not-delete-yet.md, rule 1; src/lib/still-needed.ts). Such
+ * an email is not among the ones a round picks, so it never takes a place from one that can go.
  */
 export async function emptyOldEmails(now: Date, only?: OnlyThese): Promise<number> {
   const cutoff = emailCutoff(now).toISOString();
+  const needed = await stillNeeded();
   const due = db
     .select({ id: mail.id })
     .from(mail)
@@ -85,7 +91,8 @@ export async function emptyOldEmails(now: Date, only?: OnlyThese): Promise<numbe
         inArray(mail.status, ["sent", "failed"]),
         sql`coalesce(${mail.sentAt}, ${mail.createdAt}) < ${cutoff}::timestamptz`,
         notEmptiedYet(),
-        only ? like(mail.dedupeKey, only.emailKeyLike) : undefined,
+        sql`not ${ofANeededRecord(mail.dedupeKey, needed)}`,
+        only ? (only.emailIds ? inArray(mail.id, only.emailIds) : like(mail.dedupeKey, only.emailKeyLike)) : undefined,
       ),
     )
     .limit(PER_ROUND);

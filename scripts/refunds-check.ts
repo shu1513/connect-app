@@ -637,9 +637,15 @@ async function main() {
     await R.writeAnswerReminders(after(c, 60 + 13 * HOUR));
     const reminders = await db.select().from(schema.emailOutbox).where(like(schema.emailOutbox.dedupeKey, `refund-request:${req.id}:reminder%`));
     check("one reminder halfway, and only one", reminders.length === 1 && reminders[0].to === host.email);
-    await R.forgetOldRequests(new Date(req.askedAt.getTime() + 366 * DAY * 60_000));
+    const { stillNeeded } = await import("../src/lib/still-needed");
+    const yearLater = new Date(req.askedAt.getTime() + 366 * DAY * 60_000);
+    await R.forgetOldRequests(yearLater, await stillNeeded(), { requestIds: [req.id] });
+    check("a request that still needs an answer keeps its texts past the year (plans/81, rule 1)", (await requestOf(c)).note === "The picture kept freezing.");
+    // Answered in our record only: no money moves for a pretended year-old answer.
+    await db.update(schema.refundRequests).set({ status: "closed", decidedAs: "admin", decidedAt: yearLater }).where(eq(schema.refundRequests.id, req.id));
+    await R.forgetOldRequests(yearLater, await stillNeeded(), { requestIds: [req.id] });
     const old = await requestOf(c);
-    check("after a year the saved summary and the two short texts are gone; the request itself stays", old.summary === null && old.note === "" && old.status === "asked");
+    check("once it is answered, the saved summary and the two short texts are gone after a year; the request itself stays", old.summary === null && old.note === "" && old.status === "closed");
     const toHost = await mail(`refund-request:${req.id}:host`);
     check("and so are their copies in the emails about the request, while the record that they were sent stays", Boolean(toHost) && !toHost.body.includes("The picture kept freezing.") && toHost.subject.length > 0);
   }

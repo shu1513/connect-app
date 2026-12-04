@@ -169,6 +169,11 @@ Testing tools:
   (plans/62, part 2): who can add it, only one, only while the report is open, not for two reasons,
   who can load it, that it is gone 6 months after the report is closed, and the report's own page
   with the thank-you. Needs the app running and the test admin, as above; no Stripe.
+- `npx tsx scripts/keep-while-open-check.ts` runs "do not delete yet", rule 1 (plan 81): the texts
+  of a refund request, the picture of a report and their emails stay past their time while
+  something about the same call is still open (a refund request that still needs an answer, an
+  open report, an undecided bank dispute), and go at the next round after it. It makes its own
+  records and needs neither Stripe nor the running app.
 - `npx tsx scripts/quality-member-check.ts` runs the app's side of the hidden member (plan 77,
   part 1): only the program's secret opens its two private addresses; with the switch "off" no
   call is named and nothing is kept; which calls are named on "Record only"; the entry pass

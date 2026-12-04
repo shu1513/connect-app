@@ -51,6 +51,7 @@ async function main() {
   const { announceAvailable, announcePosts } = await import("../src/lib/follows/emails");
   const { runNoticeRound } = await import("../src/legal/notices");
   const { runRetention } = await import("../src/lib/retention");
+  const { stillNeeded } = await import("../src/lib/still-needed");
   const { runAutoPauses } = await import("../src/lib/safety/auto-pause");
   const { collectUncollected, rerunUnfinishedTries, tellOfCollections } = await import("../src/lib/payments/uncollected");
   const { wipeDeletedAccounts } = await import("../src/lib/profiles/wiping");
@@ -157,8 +158,12 @@ async function main() {
     if (passes % 720 === 0) await removeOldNotes(now).catch((error) => console.error("[quality] removing old notes failed; will retry", error));
     // The same for the grades the hidden member was given (plans/77-bad-connection-refund.md), whatever its switch says today.
     if (passes % 720 === 0) await removeOldMemberGrades(now).catch((error) => console.error("[quality member] removing old grades failed; will retry", error));
-    // The summary and the two short texts of a refund request are kept for one year.
-    if (passes % 720 === 0) await forgetOldRequests(now).catch((error) => console.error("[refunds] forgetting old requests failed; will retry", error));
+    // The summary and the two short texts of a refund request are kept for one year, and longer while something
+    // about the same call is still open (plans/81-do-not-delete-yet.md, rule 1).
+    if (passes % 720 === 0)
+      await stillNeeded()
+        .then((needed) => forgetOldRequests(now, needed))
+        .catch((error) => console.error("[refunds] forgetting old requests failed; will retry", error));
     // About once an hour: emails are emptied two years after they were sent, and login records deleted twelve months
     // after they ran out (plans/46, part 4). It catches its own failures.
     if (passes % 720 === 0) await runRetention(now);

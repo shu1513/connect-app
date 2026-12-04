@@ -1,9 +1,12 @@
 # Plan 81: a record is not deleted while a case about it is open
 
-**Status:** A plan only. Nothing is built. Written 3 December 2026 by the planner (Fable), from
-the code as it is on `main` after pull request 223 and from what the founder asked that day.
-It follows plan 80 (the picture sent with a report is kept 6 months). Astra checked it the
-same day; what was taken is at the end.
+**Status:** Being built, in four parts, as the founder asked on 3 December 2026 ("build it in
+digestible parts"). Part 1 is built: rule 1 for the three timers. Still to build: part 2, the
+button of rule 2; part 3, the wipe of a deleted account; part 4, the words in the documents and
+on the screens. Written 3 December 2026 by the planner (Fable), from the code as it is on `main`
+after pull request 223 and from what the founder asked that day. It follows plan 80 (the picture
+sent with a report is kept 6 months). Astra checked it the same day; what was taken is at the
+end.
 
 ## For the founder: what this is
 
@@ -231,7 +234,11 @@ The questions are in `docs/for-the-lawyer.md`, section 45, added with this plan.
 
 ## How it would be built and checked
 
-One part, in one pull request, with the usual flow:
+The plan first said: one part, in one pull request. The founder asked for small parts, so it is
+built in four, each with the usual flow: (1) rule 1 for the three timers, with no change to the
+database; (2) the button, with the two fields; (3) the wipe of a deleted account; (4) the words.
+Until part 4 the draft documents still give each time flatly. They are drafts, and nothing is
+live. The steps, as first written:
 
 1. One change to the database: the two fields on a refund request and on a report.
 2. One shared question, "is anything about this call still open, or is this record kept for a

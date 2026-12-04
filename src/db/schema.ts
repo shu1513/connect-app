@@ -3232,7 +3232,8 @@ export const reportConversations = pgTable("report_conversations", {
  * The one picture a reporter may add to a report after it is sent (plans/62-stand-in-hosts.md, part 2,
  * decisions 13 to 16): Connect's own clean copy of it, for staff only. One for each report, which is what
  * the key says. It goes with its report, and is deleted 6 months after the report is closed
- * (`deleteOldReportPictures` in src/lib/safety/report-picture.ts, run by the hourly clean-up).
+ * (`deleteOldReportPictures` in src/lib/safety/report-picture.ts, run by the hourly clean-up),
+ * or later while something about the same call is still open (src/lib/still-needed.ts).
  */
 export const reportPictures = pgTable("report_pictures", {
   reportId: uuid("report_id")

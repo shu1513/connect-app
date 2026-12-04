@@ -12,7 +12,7 @@
  * was written down first, the answer or the automatic charge, is what happens.
  */
 import { createHash } from "node:crypto";
-import { and, asc, eq, gt, inArray, like, lt, ne, or, sql } from "drizzle-orm";
+import { and, asc, eq, gt, inArray, like, lt, ne, notInArray, or, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
 import type { Call, Payment, RefundRequest } from "@/db/schema";
 import { lockPayment, type Tx } from "@/lib/payments/operations";
@@ -21,6 +21,7 @@ import { heldOrdinary, isDecided, ordinaryPayments, settleOrdinaryCharges, timin
 import { lockMonthsOfCall } from "@/lib/membership/locks";
 import { automaticAnswer } from "@/lib/quality-member/auto-answer";
 import { summarise, type QualitySummary } from "@/lib/quality/summary";
+import type { StillNeeded } from "@/lib/still-needed";
 import { queueAnswerEmail, queueAutoAnswer, queueClosedEmail, queueRequestEmail, queueRequestReminder, type AnswerLine } from "./emails";
 import { checkedAnswer, RequestError, typedCents, type Choice, type GivenAnswer } from "./rules";
 
@@ -398,8 +399,17 @@ export async function unansweredRequests(): Promise<Array<{ request: RefundReque
   return list;
 }
 
-/** The summary saved with a request, and the two short texts, are kept for one year. */
-export async function forgetOldRequests(now: Date): Promise<void> {
+/**
+ * The summary saved with a request, and the two short texts, are kept for one year.
+ *
+ * `needed`: the requests to leave alone because something about their call is still open (a request that still
+ * needs an answer, an open report, an undecided bank dispute): what `stillNeeded` in src/lib/still-needed.ts
+ * says at this moment (plans/81-do-not-delete-yet.md, rule 1). Their texts, and the copies in their emails,
+ * stay until that is over, and go at the next round after it.
+ * `only`: for a check script, which touches nobody else's rows.
+ */
+export async function forgetOldRequests(now: Date, needed: Pick<StillNeeded, "requestIds">, only?: { requestIds: string[] }): Promise<void> {
+  if (only && only.requestIds.length === 0) return;
   // In one step: if removing the copies in the emails fails, the request keeps its texts and the whole
   // removal is tried again next time. Otherwise the copies would never be found again.
   await db.transaction(async (tx) => {
@@ -410,6 +420,8 @@ export async function forgetOldRequests(now: Date): Promise<void> {
         and(
           lt(schema.refundRequests.askedAt, new Date(now.getTime() - 365 * 24 * 3_600_000)),
           or(sql`${schema.refundRequests.summary} is not null`, ne(schema.refundRequests.note, ""), sql`${schema.refundRequests.message} is not null`, sql`${schema.refundRequests.autoRecord} is not null`),
+          needed.requestIds.length > 0 ? notInArray(schema.refundRequests.id, needed.requestIds) : undefined,
+          only ? inArray(schema.refundRequests.id, only.requestIds) : undefined,
         ),
       )
       .returning({ id: schema.refundRequests.id });
