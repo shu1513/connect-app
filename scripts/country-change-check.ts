@@ -1,12 +1,14 @@
 /**
  * Testing tool: a host changes the country on her profile herself (plans/83-a-host-changes-her-country.md,
- * part 1: the wrong pick), against Stripe's test mode and this computer's test database. No real money moves.
+ * part 1: the wrong pick; and of part 2, a move: how it starts, waits and is cancelled), against Stripe's test
+ * mode and this computer's test database. No real money moves. (The switch of a move itself needs an account
+ * that Stripe has activated: scripts/abroad-check.ts, part 4.)
  *
  * It only ever acts on its own records. It makes its own people (their ids start "cc-", their email is
  * "countrycheck-<run>-<number>@example.test"), never touches the test host host@test.local or its payout
- * account, and never runs the always-on helper's other jobs. Its one helper job, the hourly look for accounts a
- * change left behind, is the app's own function; this script makes sure beforehand that every such row in the
- * database is its own, and stops if one is not.
+ * account, and never runs the always-on helper's other jobs. Its two helper jobs, the hourly look for accounts a
+ * change left behind and the hourly look at moves, are the app's own functions; this script makes sure beforehand
+ * that every row they would act on is its own, and stops if one is not.
  *
  * What is real: applying as a host (the app's own function), "Set up payouts" (the app's own function, which
  * opens an account at Stripe), the change of country (the app's own function, which closes that account at
@@ -40,7 +42,9 @@ async function main() {
   const { ensurePayoutAccount, getHostSettings, payoutSetupLink, PayoutSetupError } = await import("../src/lib/payments/hosts");
   const { createHostProfile, ProfileError } = await import("../src/lib/profiles/profiles");
   const { changeOwnCountry, closeLeftAccounts, nothingWithMoney } = await import("../src/lib/profiles/country-change");
-  const { COUNTRY_WORDS } = await import("../src/lib/profiles/hosting-words");
+  const { COUNTRY_WORDS, moveAlready } = await import("../src/lib/profiles/hosting-words");
+  const { cancelMove, changeCountryFor, countryWayOf, finishMove, lookAtMoves, moveAccount, moveLink, openMoveOf } = await import("../src/lib/profiles/move");
+  const moves = schema.hostMoves;
   const consent = { sellerKind: "private", agreements: (await import("../src/legal/accept")).hostAgreementShown(new Date()) };
   const changes = schema.hostCountryChanges;
 
@@ -95,6 +99,7 @@ async function main() {
     await db.transaction(async (tx) => {
       await tx.delete(schema.bookings).where(inArray(schema.bookings.hostId, ids));
       await tx.delete(changes).where(inArray(changes.userId, ids));
+      await tx.delete(moves).where(inArray(moves.userId, ids));
       await tx.delete(schema.hostSettings).where(inArray(schema.hostSettings.userId, ids));
       await tx.delete(schema.agreementAcceptances).where(inArray(schema.agreementAcceptances.userId, ids));
       await tx.delete(schema.hostProfiles).where(inArray(schema.hostProfiles.userId, ids));
@@ -107,6 +112,10 @@ async function main() {
   // rows is somebody else's.
   const foreign = await db.select({ id: changes.id }).from(changes).where(and(isNotNull(changes.fromAccountId), isNull(changes.fromAccountClosedAt), not(like(changes.userId, "cc-%"))));
   if (foreign.length > 0) throw new Error("This database holds accounts left behind by other people's changes of country. This script would close them; run it on a database of its own.");
+
+  const foreignMoves = await db.select({ id: moves.id }).from(moves).where(and(isNotNull(moves.accountId), isNull(moves.accountClosedAt), not(eq(moves.outcome, "switched")), not(like(moves.userId, "cc-%"))));
+  const foreignOpen = await db.select({ id: moves.id }).from(moves).where(and(isNull(moves.endedAt), not(like(moves.userId, "cc-%"))));
+  if (foreignMoves.length + foreignOpen.length > 0) throw new Error("This database holds other people's moves to another country. This script's look at moves would act on them; run it on a database of its own.");
 
   try {
     console.log("\n1. Mei picked the wrong country and has not started payout setup");
@@ -184,6 +193,70 @@ async function main() {
       check("the page no longer offers the change", !(await nothingWithMoney(mei.id)));
       check("and the change itself is refused", (await refusal(changeOwnCountry(mei.id, "GB"))) === COUNTRY_WORDS.tooLate);
       check("nothing was changed: Canada, the same account, open at Stripe", (await countryOf(mei)) === "CA" && (await getHostSettings(mei.id)).stripeAccountId === second && !(await atStripeNow(second)).closed);
+
+      console.log("\n5b. From then on, changing her country is a move: a second account, and nothing changes until Stripe is done");
+      const way = async () => countryWayOf({ id: mei.id, paused: false }, (await countryOf(mei))!);
+      check("the page offers a move", (await way()).is === "move");
+      const started = await changeCountryFor(mei.id, "GB");
+      check("the same press that changed a wrong pick now starts a move", started.is === "moving" && started.country === "United Kingdom", started);
+      check("nothing about her has changed: Canada, the same payout account", (await countryOf(mei)) === "CA" && (await getHostSettings(mei.id)).stripeAccountId === second);
+      const wayNow = await way();
+      check("the page says the move is under way", wayNow.is === "moving" && wayNow.toCountry === "GB", wayNow);
+      const again = await changeCountryFor(mei.id, "GB");
+      check("pressing again for the same country starts no second move", again.is === "moving" && (await db.select().from(moves).where(eq(moves.userId, mei.id))).length === 1);
+      check("a move to yet another country is refused while this one is under way", (await refusal(changeCountryFor(mei.id, "IE"))) === moveAlready("United Kingdom"));
+      const british = await moveAccount(mei);
+      atStripe.add(british);
+      const britishNow = await atStripeNow(british);
+      check("Stripe opened a second account, in the United Kingdom", british !== second && britishNow.country === "GB" && !britishNow.closed, britishNow);
+      check("asking again gives the same account", (await moveAccount(mei)) === british);
+      check("Stripe gives its form for it", (await moveLink(mei, { returnUrl: "https://example.com/return", refreshUrl: "https://example.com/again" })).startsWith("https://"));
+      check("Stripe has not checked it yet: asking whether the move is finished says \"waiting\"", (await finishMove(mei.id)) === "waiting");
+      const looked = await lookAtMoves();
+      check("the helper's hourly look switches nothing and closes nothing", looked.switched === 0 && looked.closed === 0, looked);
+      check("still Canada, still her first account, and that one is open at Stripe", (await countryOf(mei)) === "CA" && (await getHostSettings(mei.id)).stripeAccountId === second && !(await atStripeNow(second)).closed);
+      await db.update(schema.user).set({ pausedAt: new Date() }).where(eq(schema.user.id, mei.id));
+      check("a paused account is not switched, and is offered nothing new", (await finishMove(mei.id)) === "waiting" && (await countryWayOf({ id: mei.id, paused: true }, "CA")).is === "moving");
+      check("she can cancel her move even while paused", (await cancelMove(mei.id)) === true);
+      await db.update(schema.user).set({ pausedAt: null }).where(eq(schema.user.id, mei.id));
+      const [ended] = await db.select().from(moves).where(eq(moves.userId, mei.id));
+      check("the move is written down as cancelled, and its account is closed at Stripe", ended.outcome === "cancelled" && ended.endedAt !== null && ended.accountClosedAt !== null && (await atStripeNow(british)).closed === true, ended);
+      check("no move is under way, and a second cancel does nothing", (await openMoveOf(mei.id)) === null && (await cancelMove(mei.id)) === false);
+      check("her own payout account was never touched", (await getHostSettings(mei.id)).stripeAccountId === second && !(await atStripeNow(second)).closed && (await countryOf(mei)) === "CA");
+      // (The six countries where a card is charged in the host's name are not in the list of host countries yet: plans/78, part 6.)
+      check("a move to a country hosts cannot be based in yet is refused", (await refusal(changeCountryFor(mei.id, "AU"))) === COUNTRY_WORDS.notInList && (await openMoveOf(mei.id)) === null);
+      check("the page offers a move again", (await way()).is === "move");
+    }
+
+    console.log("\n5b2. The owner of a move closes her account: the move is ended, and the helper closes its unused account");
+    {
+      const noa = await person("noa");
+      await applyFrom(noa, "IT");
+      const italian = await setUp(noa);
+      const start = new Date(Date.now() + 48 * 3_600_000);
+      await db.insert(schema.bookings).values({ hostId: noa.id, customerId: (await person("customer-of-noa")).id, startsAt: start, endsAt: new Date(start.getTime() + 15 * 60_000), lengthMinutes: 15, breakMinutes: 0, pricePer15Cents: 2000, totalCents: 2000, freeCancelMinutes: 0, stage: "declined", requestedAt: new Date(), endedAt: new Date(), requestKey: `cc-${RUN}-noa` });
+      await changeCountryFor(noa.id, "PT");
+      const portuguese = await moveAccount(noa);
+      atStripe.add(portuguese);
+      await db.update(schema.user).set({ closedAt: new Date() }).where(eq(schema.user.id, noa.id));
+      const looked = await lookAtMoves();
+      const [ended] = await db.select().from(moves).where(eq(moves.userId, noa.id));
+      check("the helper's look ends the move and closes its account at Stripe", looked.switched === 0 && looked.closed === 1 && ended.outcome === "cancelled" && ended.accountClosedAt !== null && (await atStripeNow(portuguese)).closed === true, { looked, ended });
+      check("her own payout account is left as it was", (await getHostSettings(noa.id)).stripeAccountId === italian && !(await atStripeNow(italian)).closed && (await countryOf(noa)) === "IT");
+    }
+
+    console.log("\n5c. Someone asked Lin for a call before she ever set up payouts: there is no account to leave, so she is changed at once");
+    {
+      const lin = await person("lin");
+      await applyFrom(lin, "FR");
+      const customer = await person("customer-of-lin");
+      const start = new Date(Date.now() + 48 * 3_600_000);
+      await db.insert(schema.bookings).values({ hostId: lin.id, customerId: customer.id, startsAt: start, endsAt: new Date(start.getTime() + 15 * 60_000), lengthMinutes: 15, breakMinutes: 0, pricePer15Cents: 2000, totalCents: 2000, freeCancelMinutes: 0, stage: "declined", requestedAt: new Date(), endedAt: new Date(), requestKey: `cc-${RUN}-lin` });
+      check("something has happened with money, and the page still offers her the change at once", !(await nothingWithMoney(lin.id)) && (await countryWayOf({ id: lin.id, paused: false }, "FR")).is === "at_once");
+      const answer = await changeCountryFor(lin.id, "ES");
+      check("the press changes her country at once, and says she had no payout account", answer.is === "changed" && answer.country === "Spain" && answer.hadAccount === false, answer);
+      const rows = await changesOf(lin);
+      check("her profile says Spain, no move was started, and the change is written down", (await countryOf(lin)) === "ES" && (await openMoveOf(lin.id)) === null && rows.length === 1 && rows[0].fromCountry === "FR" && rows[0].fromAccountId === null, rows);
     }
 
     console.log("\n6. Stripe has a bad minute: the change is made all the same, and the helper closes the account later");
@@ -217,6 +290,14 @@ async function main() {
       check("a second look finds nothing left", (await closeLeftAccounts()) === 0);
       const irish = await setUp(ana);
       check("her new account is in Ireland", irish !== british && (await atStripeNow(irish)).country === "IE");
+
+      console.log("\n6b. The helper never closes the earlier account of a host who moved");
+      const leaving = await setUp(await (async () => { const eva = await person("eva"); await applyFrom(eva, "GB"); return eva; })());
+      const [keptRow] = await db.insert(changes).values({ userId: ana.id, fromCountry: "GB", toCountry: "IE", fromAccountId: leaving, fromAccountKept: true }).returning({ id: changes.id });
+      // (Pretended: the row a finished move writes. The account is nobody's payout account once the link is taken away.)
+      await db.update(schema.hostSettings).set({ stripeAccountId: null }).where(eq(schema.hostSettings.stripeAccountId, leaving));
+      check("an account written down as kept is left open, however often the helper looks", (await closeLeftAccounts()) === 0 && !(await atStripeNow(leaving)).closed);
+      await db.delete(changes).where(eq(changes.id, keptRow.id));
 
       console.log("\n7. The helper never closes an account that is somebody's payout account today");
       const [wrong] = await db.insert(changes).values({ userId: ana.id, fromCountry: "GB", toCountry: "IE", fromAccountId: irish }).returning({ id: changes.id });

@@ -22,14 +22,16 @@ export const reasonInWords = (failureCode: string | null): string | null => (fai
  * The message and email. `amount` is as Stripe paid it, in the money of her bank account. A host who can no longer
  * sign in (her account is closed, or she deleted it) is sent to the support address: she has no host page.
  */
-export function payoutCameBackWords(facts: { amount: string; failureCode: string | null; cannotSignIn?: boolean; supportEmail: string }): { subject: string; text: string } {
+export function payoutCameBackWords(facts: { amount: string; failureCode: string | null; cannotSignIn?: boolean; /** From the payout account she had before she moved to another country. */ earlier?: boolean; supportEmail: string }): { subject: string; text: string } {
+  const account = facts.earlier ? "the payout account you had before you moved" : "your payout account";
+  const form = facts.earlier ? `on your host page, under "Getting paid", press "Update its bank details at Stripe" below your earlier payout account and look at the bank account there` : `on your host page, under "Getting paid", open Stripe's form and look at your bank account`;
   const reason = reasonInWords(facts.failureCode);
   return {
     subject: "A payment to your bank came back",
     text:
-      `Stripe paid ${facts.amount} from your payout account to your bank, and your bank sent the payment back.${reason ? ` The reason Stripe gives: ${reason}.` : ""} Nothing is lost: Stripe put the money back into your Stripe payout account.\n\n` +
+      `Stripe paid ${facts.amount} from ${account} to your bank, and your bank sent the payment back.${reason ? ` The reason Stripe gives: ${reason}.` : ""} Nothing is lost: Stripe put the money back into ${facts.earlier ? "that" : "your"} Stripe payout account.\n\n` +
       (facts.cannotSignIn
         ? `Stripe cannot pay your bank until your bank details there are right. Please write to us at ${facts.supportEmail}, and we will help you put them right.`
-        : `Stripe cannot pay your bank until your bank details there are right. Please check them: on your host page, under "Getting paid", open Stripe's form and look at your bank account. Once they are right, Stripe pays the money to your bank on one of its next payout days. You do not need to press "Collect earnings" again. If you cannot open the form, write to us at ${facts.supportEmail}.`),
+        : `Stripe cannot pay your bank until your bank details there are right. Please check them: ${form}. Once they are right, Stripe pays the money to your bank on one of its next payout days. You do not need to press "Collect earnings" again. If you cannot open the form, write to us at ${facts.supportEmail}.`),
   };
 }

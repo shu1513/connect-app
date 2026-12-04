@@ -117,6 +117,33 @@ export async function ensurePayoutAccount(user: HostUser): Promise<string> {
   return now.stripeAccountId;
 }
 
+/**
+ * Opens a payout account at Stripe for this country under this label, and gives its ID once Stripe has said it is
+ * in that country. Links it to nobody. For a host who moves (profiles/move.ts): she keeps the account she has
+ * until this one is ready. The same label opens the same account, however often it is asked.
+ */
+export async function openAccountIn(user: HostUser, country: string, label: string): Promise<string> {
+  const request = payoutAccountRequest(user, country, publicSiteAddress());
+  const account = (await stripe().v2.core.accounts.create(request.params as never, { idempotencyKey: label })) as unknown as AccountView;
+  if ((await accountCountry(account.id)) !== country) {
+    console.error(`[payments] Stripe account ${account.id} of ${user.id} is not in ${country}; it was not used.`);
+    throw new PayoutSetupError(WRONG_COUNTRY);
+  }
+  return account.id;
+}
+
+/**
+ * Whether Stripe says at this moment that this account is in this country, can receive our transfers and can pay
+ * its balance out to a bank: the two rules of `payoutsReadyNow`, for an account that is not linked to anyone yet.
+ * Only asks. Only for a country whose hosts are paid Connect's way (pay-way.ts); never ready for another.
+ */
+export async function accountReadyIn(accountId: string, country: string): Promise<boolean> {
+  if (payWayOf(country) !== "connect") return false;
+  const account = (await stripe().v2.core.accounts.retrieve(accountId, { include: ["configuration.recipient", "identity"] } as never)) as unknown as AccountView;
+  const balance = account.configuration?.recipient?.capabilities?.stripe_balance;
+  return account.identity?.country?.toUpperCase() === country && balance?.stripe_transfers?.status === "active" && balance?.payouts?.status === "active";
+}
+
 /** A one-time link to Stripe's own form where the host enters their details. */
 export async function payoutSetupLink(accountId: string, urls: { returnUrl: string; refreshUrl: string }): Promise<string> {
   const link = (await stripe().v2.core.accountLinks.create({

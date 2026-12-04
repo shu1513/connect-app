@@ -97,6 +97,15 @@ describe("the form", () => {
     expect(isHosting(hosting({ profile: { ...profile, countryChange: { ...change, countries: "CA" } as never } }))).toBe(false);
     expect(isHosting(hosting({ profile: { ...profile, countryFixed: 7 as never } }))).toBe(false);
   });
+  it("a host's answer may carry a move that is under way, whole or not at all", () => {
+    const move = { goOn: "Continue at Stripe", cancel: "Cancel the move", cancelSure: "Cancel your move?" };
+    expect(isHosting(hosting({ profile: { ...profile, move } }))).toBe(true);
+    // (A paused host can cancel, and cannot go on.)
+    expect(isHosting(hosting({ profile: { ...profile, move: { ...move, goOn: null } } }))).toBe(true);
+    expect(isHosting(hosting({ profile: { ...profile, move: null } }))).toBe(true);
+    expect(isHosting(hosting({ profile: { ...profile, move: { ...move, cancel: 7 } as never } }))).toBe(false);
+    expect(isHosting(hosting({ profile: { ...profile, move: "yes" as never } }))).toBe(false);
+  });
   it("starts as the profile stands for a host, and never with the tick set", () => {
     const start = startOf(hosting({ profile, seller: { ...hosting().seller, chosen: "business" }, form: { ...hosting().form, name: { ...hosting().form.name, start: "Hana H" }, price: { ...hosting().form.price, start: "25.50" } } }));
     expect(start).toEqual({ displayName: "Hana H", handle: "", about: "Gardens.", price: "25.50", country: "", languages: ["en"], sellerKind: "business", agreed: false });
@@ -190,6 +199,12 @@ describe("the payout account at Stripe", () => {
     expect(isPayouts({ title: "Getting paid", words: "Your payout account is ready.", lastKnown: null, paused: null, button: "Update your payout details at Stripe" })).toBe(true);
     expect(isPayouts({ title: "Getting paid", words: "Paid calls are switched off.", lastKnown: "What is shown is what we last knew.", paused: "Your account is paused.", button: null })).toBe(true);
     for (const broken of [null, {}, { title: "x", words: "", lastKnown: null, paused: null, button: null }, { title: "x", words: "y", paused: null, button: null }, { title: "x", words: "y", lastKnown: null, button: null }, { title: "x", words: "y", lastKnown: null, paused: null, button: 3 }]) expect(isPayouts(broken)).toBe(false);
+  });
+  it("the answer may list the payout accounts a host had before she moved, each whole", () => {
+    const answer = { title: "Getting paid", words: "Your payout account is ready.", lastKnown: null, paused: null, button: "Update your payout details at Stripe" };
+    expect(isPayouts({ ...answer, earlier: [] })).toBe(true);
+    expect(isPayouts({ ...answer, earlier: [{ id: "c1", words: "Your earlier payout account, for the United Kingdom, stays open.", button: "Update its bank details at Stripe" }] })).toBe(true);
+    for (const broken of ["c1", [{ id: "c1", words: "x" }], [{ id: 1, words: "x", button: "y" }], [null]]) expect(isPayouts({ ...answer, earlier: broken })).toBe(false);
   });
   it("only Stripe's own page for it is ever opened", () => {
     expect(isStripePayoutPage("https://connect.stripe.com/setup/e/acct_1/abc")).toBe(true);

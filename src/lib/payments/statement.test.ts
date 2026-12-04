@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 // The sums only: reading the books is covered by scripts/statement-check.ts.
 vi.mock("@/db", () => ({ db: {}, schema: {} }));
 
-import { buildStatement, COLUMNS, plainDollars, readYear, sourcesShown, statementCsv, type Source, type StatementLine } from "./statement";
+import { basedInLine, buildStatement, COLUMNS, plainDollars, readYear, sourcesShown, statementCsv, type Source, type StatementLine } from "./statement";
 
 const line = (kind: string, amountCents: number, at: string, source: Source = "call"): StatementLine => ({ kind, amountCents, at: new Date(at), source });
 
@@ -136,6 +136,18 @@ describe("the file and the year", () => {
     expect(sourcesShown(withSome)).toEqual(["call", "membership", "contribution", "tip"]);
     expect(statementCsv(withSome)).toContain('"Contributions to your project",25.00');
     expect(withSome.total.paidCents).toBe(7500);
+  });
+
+  it("says where a host was based in a year in which she moved, and nothing in any other year", () => {
+    expect(basedInLine([])).toBeNull();
+    expect(basedInLine([{ fromCountry: "GB", toCountry: "DE", at: new Date("2026-03-14T10:00:00Z") }])).toBe("Based in the United Kingdom until 14 March, in Germany from then.");
+    // (Two moves in one year, given in any order; the day is by the clock in UTC, like every amount.)
+    expect(
+      basedInLine([
+        { fromCountry: "DE", toCountry: "FR", at: new Date("2026-09-01T23:30:00-05:00") },
+        { fromCountry: "GB", toCountry: "DE", at: new Date("2026-03-14T10:00:00Z") },
+      ]),
+    ).toBe("Based in the United Kingdom until 14 March, in Germany until 2 September, in France from then.");
   });
 
   it("takes only a year the host can have a statement for", () => {

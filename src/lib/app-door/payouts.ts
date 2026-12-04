@@ -7,8 +7,11 @@
  */
 import { eq } from "drizzle-orm";
 import { db, schema } from "@/db";
-import { ensurePayoutAccount, payoutSetupLink, publicAppUrl, refreshPayoutsReady } from "@/lib/payments/hosts";
+import { ensurePayoutAccount, payoutSetupLink, PayoutSetupError, publicAppUrl, refreshPayoutsReady } from "@/lib/payments/hosts";
 import { PAYOUT_WORDS } from "@/lib/payments/payout-words";
+import { hostCountryName } from "@/lib/profiles/countries";
+import { earlierAccountWords, MOVE_WORDS } from "@/lib/profiles/hosting-words";
+import { earlierAccountsOf, moveLink, settleMove } from "@/lib/profiles/move";
 import { stripeConfigured } from "@/lib/payments/stripe";
 import type { AppHostingPayouts } from "./types";
 
@@ -29,8 +32,13 @@ export async function payoutsFor(person: { id: string; paused: boolean }): Promi
   const [profile] = await db.select({ userId: schema.hostProfiles.userId }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, userId));
   if (!profile) return { title: PAYOUT_WORDS.title, words: PAYOUT_WORDS.needsProfile, ...none };
   if (!stripeConfigured()) return { title: PAYOUT_WORDS.title, words: PAYOUT_WORDS.off, ...none };
+  // A host who is moving to another country comes back from Stripe's form to this screen: if Stripe has finished
+  // checking her new account, she is switched before anything is read (profiles/move.ts, plans/83 part 2).
+  await settleMove(userId);
+  // The accounts she had before a move stay open; their bank details are hers to keep right. Not for a paused account.
+  const earlier = paused ? [] : (await earlierAccountsOf(userId)).map((one) => ({ id: one.id, words: earlierAccountWords(hostCountryName(one.country)), button: MOVE_WORDS.earlierButton }));
   const [settings] = await db.select({ accountId: schema.hostSettings.stripeAccountId, payoutsReady: schema.hostSettings.payoutsReady }).from(schema.hostSettings).where(eq(schema.hostSettings.userId, userId));
-  if (!settings?.accountId) return { title: PAYOUT_WORDS.title, words: PAYOUT_WORDS.notStarted, lastKnown: null, paused, button: paused ? null : PAYOUT_WORDS.setUp };
+  if (!settings?.accountId) return { title: PAYOUT_WORDS.title, words: PAYOUT_WORDS.notStarted, lastKnown: null, paused, button: paused ? null : PAYOUT_WORDS.setUp, earlier };
   let ready = settings.payoutsReady;
   let lastKnown: string | null = null;
   try {
@@ -41,7 +49,7 @@ export async function payoutsFor(person: { id: string; paused: boolean }): Promi
   }
   // "You can host paid calls." is not said to a paused host: nobody can ask them for a call.
   const words = ready ? (paused ? PAYOUT_WORDS.readyOnReturn : PAYOUT_WORDS.ready) : PAYOUT_WORDS.notReady;
-  return { title: PAYOUT_WORDS.title, words, lastKnown, paused, button: paused ? null : ready ? PAYOUT_WORDS.update : PAYOUT_WORDS.goOn };
+  return { title: PAYOUT_WORDS.title, words, lastKnown, paused, button: paused ? null : ready ? PAYOUT_WORDS.update : PAYOUT_WORDS.goOn, earlier };
 }
 
 /**
@@ -49,8 +57,23 @@ export async function payoutsFor(person: { id: string; paused: boolean }): Promi
  * Stripe's own page for it. Both addresses Stripe may send the person back to are the one fixed
  * page. Throws what the shared functions throw (a reason the host can read, or a fault).
  */
-export async function startPayoutsFor(person: { id: string; email: string; name: string }): Promise<string> {
-  const accountId = await ensurePayoutAccount(person);
+export async function startPayoutsFor(person: { id: string; email: string; name: string }, earlierId: string | null = null): Promise<string> {
   const back = `${publicAppUrl()}${PAYOUTS_DONE_PATH}`;
+  // One of the accounts she had before a move, by the ID the screen was given: only ever one of her own.
+  if (earlierId !== null) {
+    const earlier = (await earlierAccountsOf(person.id)).find((one) => one.id === earlierId);
+    if (!earlier) throw new PayoutSetupError(MOVE_WORDS.notStarted);
+    return payoutSetupLink(earlier.accountId, { returnUrl: back, refreshUrl: back });
+  }
+  const accountId = await ensurePayoutAccount(person);
   return payoutSetupLink(accountId, { returnUrl: back, refreshUrl: back });
+}
+
+/**
+ * Stripe's form for the new payout account of the move that is under way (plans/83, part 2), for the app. Stripe
+ * sends her back to the same fixed page as after the payout setup.
+ */
+export async function moveLinkFor(person: { id: string; email: string; name: string }): Promise<string> {
+  const back = `${publicAppUrl()}${PAYOUTS_DONE_PATH}`;
+  return moveLink(person, { returnUrl: back, refreshUrl: back });
 }

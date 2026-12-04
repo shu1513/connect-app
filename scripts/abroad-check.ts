@@ -37,6 +37,7 @@
  * switch is on for everyone, the run names her on it and puts back what it found at the end.
  *
  * Usage: npx tsx scripts/abroad-check.ts
+ *        npx tsx scripts/abroad-check.ts --move                  only part 4: a host who has been paid moves to another country
  *        npx tsx scripts/abroad-check.ts --setup-host=<email>
  *
  * The second form is for the one thing a script cannot do alone: a collection into an account
@@ -165,9 +166,10 @@ async function main() {
    * on Stripe's form. Those details are Stripe's own test values; the US one is also told what the business is,
    * which Stripe's form would ask a US host. In the runs so far Stripe took about a minute to check a UK one.
    * Written beside the host as payout setup would write it. Without a bank account (the last argument), Stripe
-   * is waited for only until it would accept our transfers: it can then not pay the host's bank.
+   * is waited for only until it would accept our transfers: it can then not pay the host's bank. With `link`
+   * false it is not written beside the host: the account a host who moves gets for her new country (part 4).
    */
-  async function activatedAccount(host: Person, country: string, withBank = true): Promise<string> {
+  async function activatedAccount(host: Person, country: string, withBank = true, link = true): Promise<string> {
     const test = TEST_HOSTS[country];
     const account = (await stripe().v2.core.accounts.create({ ...payoutAccountRequest(host, country, "https://accessible.stripe.com").params, dashboard: "none" } as never)) as unknown as { id: string };
     atStripe.add(account.id);
@@ -197,6 +199,7 @@ async function main() {
     }
     if (transfers !== "active" || (withBank && payouts !== "active")) throw new Error(`Stripe did not activate the test account ${account.id} in ${country} within four minutes (transfers "${transfers}", payouts to the bank "${payouts}"), so nothing can be shown with it.`);
     if (!withBank && payouts === "active") throw new Error(`Stripe says the test account ${account.id} can pay a bank although it was given none, so the check that needs such an account cannot be made.`);
+    if (!link) return account.id;
     await db.insert(schema.hostSettings).values({ userId: host.id }).onConflictDoNothing();
     await db.update(schema.hostSettings).set({ stripeAccountId: account.id }).where(eq(schema.hostSettings.userId, host.id));
     return account.id;
@@ -346,6 +349,9 @@ async function main() {
       }
       if (projectIds.length > 0) await tx.delete(schema.projectPosts).where(inArray(schema.projectPosts.projectId, projectIds));
       await tx.delete(schema.projects).where(inArray(schema.projects.hostId, ids));
+      // A move to another country, and the line that keeps the earlier account (plans/83, part 2).
+      await tx.delete(schema.hostMoves).where(inArray(schema.hostMoves.userId, ids));
+      await tx.delete(schema.hostCountryChanges).where(inArray(schema.hostCountryChanges.userId, ids));
       await tx.delete(schema.hostSettings).where(inArray(schema.hostSettings.userId, ids));
       // The Host Agreement's line that applying to host writes (plans/46).
       await tx.delete(schema.agreementAcceptances).where(inArray(schema.agreementAcceptances.userId, ids));
@@ -356,6 +362,98 @@ async function main() {
       await tx.delete(schema.user).where(inArray(schema.user.id, ids));
     });
     return true;
+  }
+
+
+  /**
+   * Part 4: a host who has been paid moves to another country (plans/83-a-host-changes-her-country.md, part 2).
+   * Tom is a host in the United Kingdom and moves to Germany. Real: both accounts at Stripe, both collections and
+   * their transfers, the switch (the app's own function, which asks Stripe whether the new account is ready).
+   * Pretended: that Tom filled in Stripe's form for the new account; an activated test account is written on his
+   * move in place of the one the app would open for it (how the app opens that one, and closes it when he
+   * cancels, is shown in scripts/country-change-check.ts).
+   */
+  async function aHostMoves() {
+    console.log("\n4. A host who has been paid moves to another country: a second account, and one switch");
+    const M = await import("../src/lib/profiles/move");
+    const { MOVE_WORDS, moveSwitched } = await import("../src/lib/profiles/hosting-words");
+    const { basedInLine, MONTH_NAMES, movesInYear } = await import("../src/lib/payments/statement");
+    const moves = schema.hostMoves;
+    const changes = schema.hostCountryChanges;
+    const collectAt = (host: Person, now: Date) => collectEarnings({ collectionId: randomUUID(), hostId: host.id, startedBy: host.id, now }).then(() => null, (error: unknown) => error as Error);
+    const profileCountry = async (who: Person) => (await db.select({ country: schema.hostProfiles.country }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, who.id)))[0]?.country;
+    const tom = await person("moving-host");
+    await applyFrom(tom, "GB");
+    const customer = await person("customer-of-mover");
+    // The two accounts are opened and filled in side by side: the one he has, and the one for Germany, which is not linked to him.
+    const opening = await Promise.allSettled([activatedAccount(tom, "GB"), activatedAccount(tom, "DE", true, false)]);
+    const notOpened = opening.flatMap((result) => (result.status === "rejected" ? [String((result.reason as Error).message ?? result.reason).slice(0, 200)] : []));
+    if (notOpened.length > 0) throw new Error(`A test account could not be opened and activated, so no move is shown (${notOpened.join("; ")}).`);
+    const [british, german] = opening.map((result) => (result.status === "fulfilled" ? result.value : ""));
+    check("before the move: he is based in the United Kingdom, linked to his UK account, and counts as ready", (await profileCountry(tom)) === "GB" && (await linkOf(tom)) === british && (await refreshPayoutsReady(tom.id)) === true);
+
+    const first = await chargedCall(tom, customer);
+    const firstPress = new Date(first.transferDueAt!.getTime() + MIN);
+    const pressedFirst = await collectAt(tom, firstPress);
+    const sentFirst = await reload(first.id);
+    const firstAtStripe = sentFirst.stripeTransferId ? await sentAtStripe(sentFirst, british) : null;
+    check("a first call's share is collected into the UK account, in pounds", pressedFirst === null && sentFirst.transferStatus === "sent" && firstAtStripe?.transfer.destination === british && firstAtStripe.arrivedCurrency === "gbp", { pressed: String(pressedFirst), status: sentFirst.transferStatus });
+    // A second call is earned before the move and not collected: it waits at Connect, in dollars.
+    const second = await chargedCall(tom, customer);
+
+    const way = await M.countryWayOf({ id: tom.id, paused: false }, "GB");
+    check("the page offers him a move, not the change at once", way.is === "move", way);
+    // While a customer's bank disputes one of his payments, no move can be started. (Written and taken away again in one step.)
+    let whileDisputed: unknown = null;
+    await db
+      .transaction(async (tx) => {
+        await tx.insert(schema.disputes).values({ id: `dp_abroadcheck_${RUN}`, paymentId: first.id, hostId: tom.id, customerId: customer.id, amountCents: 1333, reason: "fraudulent", stage: "chargeback", status: "needs_response", openedAt: new Date() });
+        whileDisputed = await M.countryWayOf({ id: tom.id, paused: false }, "GB", tx);
+        throw new Error("undo");
+      })
+      .catch((error: unknown) => {
+        if ((error as Error).message !== "undo") throw error;
+      });
+    check("with an open bank dispute he is told why he cannot move now", (whileDisputed as { is?: string; words?: string } | null)?.is === "refused" && (whileDisputed as { words?: string }).words === MOVE_WORDS.owes, whileDisputed);
+
+    const started = await M.changeCountryFor(tom.id, "DE");
+    check("he starts his move to Germany", started.is === "moving" && started.country === "Germany", started);
+    check("nothing has changed: United Kingdom, the UK account, ready to be paid", (await profileCountry(tom)) === "GB" && (await linkOf(tom)) === british && (await getHostSettings(tom.id)).payoutsReady === true);
+    check("no account at Stripe yet for the move: asking whether it is finished says \"waiting\"", (await M.finishMove(tom.id)) === "waiting");
+    // Pretended: Stripe's form for the move's own account, filled in by Tom. The activated German account stands in for it.
+    await db.update(moves).set({ accountId: german }).where(sql`${moves.userId} = ${tom.id} and ${moves.endedAt} is null`);
+
+    const outcome = await M.finishMove(tom.id);
+    const settings = await getHostSettings(tom.id);
+    check("Stripe says the German account is ready: he is switched in one step", outcome === "switched" && (await profileCountry(tom)) === "DE" && settings.stripeAccountId === german && settings.payoutsReady === true, { outcome, account: settings.stripeAccountId });
+    const [move] = await db.select().from(moves).where(eq(moves.userId, tom.id));
+    const [change] = await db.select().from(changes).where(eq(changes.userId, tom.id));
+    check("the move is written down as switched, and no account of it is to be closed", move.outcome === "switched" && move.endedAt !== null && move.accountClosedAt === null, move);
+    check("his UK account is written down as his earlier account, kept open", change?.fromCountry === "GB" && change.toCountry === "DE" && change.fromAccountId === british && change.fromAccountKept === true && change.fromAccountClosedAt === null, change);
+    const told = await db.select().from(schema.messages).where(eq(schema.messages.userId, tom.id));
+    check("he is told once, in a message and an email", told.filter((one) => one.subject === MOVE_WORDS.switchedSubject && one.body === moveSwitched("Germany")).length === 1 && (await db.select().from(schema.emailOutbox).where(sql`${schema.emailOutbox.to} = ${tom.email} and ${schema.emailOutbox.subject} = ${MOVE_WORDS.switchedSubject}`)).length === 1);
+    check("asking again changes nothing, and he still counts as ready: the account's country is the profile's", (await M.finishMove(tom.id)) === "none" && (await refreshPayoutsReady(tom.id)) === true && (await linkOf(tom)) === german);
+    const earlier = await M.earlierAccountsOf(tom.id);
+    check("his Hosting page can offer the earlier account, to keep its bank details right", earlier.length === 1 && earlier[0].accountId === british && earlier[0].country === "GB", earlier);
+
+    // (Earnings can be collected once in 24 hours: the second press is a day after the first.)
+    const pressedSecond = await collectAt(tom, new Date(Math.max(second.transferDueAt!.getTime(), firstPress.getTime() + 24 * 60 * MIN) + MIN));
+    const sentSecond = await reload(second.id);
+    const secondAtStripe = sentSecond.stripeTransferId ? await sentAtStripe(sentSecond, german) : null;
+    check("what he earned before the move and had not collected goes to the German account, in euros", pressedSecond === null && sentSecond.transferStatus === "sent" && secondAtStripe?.transfer.destination === german && secondAtStripe.arrivedCurrency === "eur" && secondAtStripe.sumHolds === true, { pressed: String(pressedSecond), status: sentSecond.transferStatus, currency: secondAtStripe?.arrivedCurrency });
+    check("the first collection is where it was: in the UK account", (await stripe().transfers.retrieve(sentFirst.stripeTransferId!)).destination === british);
+    // A refund or a lost dispute after collecting takes the host's share back out of the transfer that carried it
+    // (disputes/takeback.ts). Stripe's own step for that still works on the earlier account. (A stand-in: one dollar.)
+    const back = await stripe().transfers.createReversal(sentFirst.stripeTransferId!, { amount: 100, metadata: { what: "check: stand-in for a take-back after a move" } }).then((reversal) => reversal.id, (error: unknown) => `refused: ${String((error as Error).message).slice(0, 200)}`);
+    check("money can still be taken back out of a transfer that went to the earlier account", back.startsWith("trr_"), back);
+    const stillOpen = (await stripe().v2.core.accounts.retrieve(british)) as unknown as { closed?: boolean };
+    check("the earlier account is open at Stripe", stillOpen.closed !== true);
+
+    const year = move.endedAt!.getUTCFullYear();
+    const line = basedInLine(await movesInYear(tom.id, year));
+    check("the year's statement says where he was based, and from when", line === `Based in the United Kingdom until ${move.endedAt!.getUTCDate()} ${MONTH_NAMES[move.endedAt!.getUTCMonth()]}, in Germany from then.` && basedInLine(await movesInYear(tom.id, year - 1)) === null, line);
+    const next = await M.countryWayOf({ id: tom.id, paused: false }, "DE");
+    check("a later move is offered in the same way", next.is === "move", next);
   }
 
   // The host of --setup-host is looked at before anything is cleaned up, and must be a fresh one of its own.
@@ -398,6 +496,8 @@ async function main() {
       check("at Stripe it is a transfer in dollars, of the amount in our books, to that account, from the call's own charge", arrived?.transfer.currency === "usd" && arrived.transfer.amount === sent.transferCents && arrived.transfer.destination === accountId && arrived.transfer.source_transaction === sent.stripeChargeId, { amount: arrived?.transfer.amount });
       check(`and on the host's side it is a line in the account's own money (${currency})`, arrived?.arrivedCurrency === currency && (arrived?.arrivedAmount ?? 0) > 0, { currency: arrived?.arrivedCurrency, amount: arrived?.arrivedAmount });
       check("and what arrived is the dollars sent times Stripe's own exchange rate", arrived?.sumHolds === true, { sent: arrived?.transfer.amount, rate: arrived?.rate, arrived: arrived?.arrivedAmount });
+    } else if (process.argv.includes("--move")) {
+      await aHostMoves();
     } else {
     // ------------------------------------------------------------------------
     console.log("\n1. A payout account can be opened for a host in every country of the list");
@@ -555,6 +655,7 @@ async function main() {
       check(`${country}: what arrived is the dollars sent times Stripe's own exchange rate`, call?.sumHolds === true, { sent: call?.transfer.amount, rate: call?.rate, arrived: call?.arrivedAmount });
       if (call?.rate) console.log(`      (${country}: 1 US dollar became ${call.rate} of ${accountCurrency})`);
     }
+    await aHostMoves();
     }
   } finally {
     await setSwitches({ projects: switchBefore.projects, projectsHosts: switchBefore.projectsHosts }).catch((error) => check("afterwards: the projects switch could be put back", false, String(error)));

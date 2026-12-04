@@ -13224,3 +13224,73 @@ the sentence; as a host, the card "Based in: Canada" offers the list without Can
 chooses Belgium, is asked "Change your country?", and the screen then says "Your country is
 now Belgium." and "Based in: Belgium". The Android phone was not looked at; the screen is the
 same code.
+
+## A host moves to another country (plan 83, part 2, 4 December 2026)
+
+**What the founder asked for** (4 December 2026): "I want minimize me doing anything. so this
+should be done by hosts themselves." Stripe's check of the new account is the proof of the
+move; the old account is left open; and "everything we make we should have them in mobile
+too".
+
+**What it does.** Tom is a host in London with earnings, booked calls and members. He moves to
+Berlin. On his Hosting page (or in the app, on "Your host profile") he presses "I have moved
+to another country", picks Germany and confirms. The app opens a second payout account for
+Germany and sends him to Stripe's form. Until Stripe has checked his German address, ID and
+bank, nothing changes: his page says United Kingdom, he can be booked, and "Collect earnings"
+pays his UK account. He can cancel; the unfinished account is then closed. The moment Stripe
+says the German account is ready, the app switches in one step: his profile says Germany, his
+earnings go to the new account, and the UK account is written down as his earlier account,
+kept open. Maria, his customer, notices nothing. Nobody at Connect does anything.
+
+**How it is made.**
+
+- `src/lib/profiles/move.ts` holds the whole move. `changeCountryFor` is the one step behind
+  the button on the website and in the apps: it changes the country at once for a host for
+  whom nothing has happened with money (part 1) or who has no payout account, and starts a
+  move for everyone else. `moveAccount` opens the new account under the move's own label, so
+  one move never opens two. `finishMove` asks Stripe whether the account is ready and switches
+  under the same locks that "Collect earnings" takes, so a collection never lands half-way.
+  `cancelMove` ends a move and closes its account. `lookAtMoves` is the helper's hourly look.
+- Two database changes (migration 0106): the table `host_moves`, one row per move, at most
+  one open per host; and `host_country_changes.from_account_kept`, which marks an earlier
+  account that the helper must never close.
+- The website: `src/app/host/page.tsx` (the button, the box while a move is under way, the
+  earlier account under "Getting paid"), `src/app/host/move-return/page.tsx` (where Stripe
+  sends him back), `src/app/host/statement/page.tsx` (the line "Based in ... until ..."),
+  `src/app/admin/people/page.tsx` (the earlier country, and a move under way).
+- The phone apps: the server's answers for the Hosting screens carry the move
+  (`src/lib/app-door/hosting.ts`, `payouts.ts`, the steps `country`, `move-link`,
+  `move-cancel`), and the screens `mobile/src/app/hosting/profile.tsx` and `payouts.tsx`
+  show it. Every new field is optional, so an older app and an older server still work
+  together.
+- A payment that a bank sends back on the earlier account is recognised as his
+  (`src/lib/payments/payout-came-back.ts`) and worded for it.
+
+**What is not built, and why** is in the plan, under "Part 2 as built": taking a debt out of
+later earnings, the six new countries (part 3), switching in the very second Stripe finishes,
+and a look on Android.
+
+### How it was checked
+
+- Unit tests: the words, the statement's "Based in" line, the email for a payment sent back
+  on an earlier account, and the phone app's check of the server's answer.
+- `scripts/country-change-check.ts` on a private test database, with Stripe's test accounts:
+  a move starts, a second press does not open a second account, a paused host can only
+  cancel, cancelling closes the new account, a closed owner's move is ended by the helper,
+  a host with a request but no payout account still changes at once, and an earlier account
+  that was kept is never closed.
+- `scripts/abroad-check.ts --move`, the whole story with real test money: Tom earns in the
+  United Kingdom and collects in pounds, moves to Germany, Stripe's account there is made
+  ready, he is switched, his next earnings arrive in euros, and a refund of the first call is
+  still taken back from the UK account.
+- `scripts/app-hosting-check.ts` against a running test server: every answer the phone apps
+  get for a move, start to cancel, and the earlier account's link.
+- By eye on the website: the fold "I have moved to another country", the way to Stripe's
+  test form and back, the box with "Continue at Stripe" and "Cancel the move", the earlier
+  account under "Getting paid", and the statement's line.
+- By eye on the iPhone simulator: the same road, with Stripe's page opening inside the app,
+  and the earlier account on "Getting paid". The line "I have moved to another country"
+  above the explanation was added after this look; it is one line of text.
+- Not looked at: Stripe's own form was not filled in by hand (the check scripts make the
+  account ready through Stripe's test tools); the People page for staff was not opened in
+  the browser (its new lines are two lines of text); Android was not looked at.

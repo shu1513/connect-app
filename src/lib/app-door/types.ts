@@ -1608,6 +1608,12 @@ export type AppHostingProfile = {
    */
   countryChange?: { open: string; hint: string; choose: string; button: string; sure: string; countries: AppChoice[] } | null;
   countryFixed?: string;
+  /**
+   * A host whose move to another country is under way (plans/83, part 2): what the screen says (`countryFixed`
+   * carries the same sentence, for an app older than this), the button to Stripe's form (null for a paused
+   * account), and the way to cancel with its question. Null or absent when no move is under way.
+   */
+  move?: { goOn: string | null; cancel: string; cancelSure: string } | null;
 };
 export type AppHosting = {
   /** Said to a paused account, which can read all of this and change none of it. */
@@ -1697,14 +1703,34 @@ export type AppHostingAccounts = {
   add: { network: string; networks: AppChoice[]; name: string; nameMost: number; hint: string; button: string };
 };
 /** A step that was done: the sentence the website shows after the same step. The app then reads the whole answer again. */
-export type AppHostingDone = { said: string };
+export type AppHostingDone = {
+  said: string;
+  /**
+   * Only after a step that started or goes on with a host's move to another country (plans/83, part 2): Stripe's
+   * own form for her new payout account, which the app opens as it opens the payout setup. Absent otherwise, and
+   * when Stripe's form could not be opened just now (`said` then tells her how to go on).
+   */
+  url?: string;
+};
 
 /**
  * A host's payout account at Stripe (plans/45-phone-apps/14b-outside-pages.md): where it stands,
  * in the server's sentence; a second sentence when Stripe could not be asked and what is shown is
  * only what was last known; and the one button there is, or none. Nothing about earnings.
  */
-export type AppHostingPayouts = { title: string; words: string; lastKnown: string | null; paused: string | null; button: string | null };
+export type AppHostingPayouts = {
+  title: string;
+  words: string;
+  lastKnown: string | null;
+  paused: string | null;
+  button: string | null;
+  /**
+   * The payout accounts a host had before she moved to another country (plans/83, part 2): they stay open, and
+   * the button opens Stripe's form for that account (`POST .../payouts/start { earlier: id }`). Absent from a
+   * server older than this, and empty for nearly everyone.
+   */
+  earlier?: { id: string; words: string; button: string }[];
+};
 /** Stripe's own page for the payout setup, which the app opens in the phone's browser sheet. */
 export type AppHostingPayoutsStart = { url: string };
 

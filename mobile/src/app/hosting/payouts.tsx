@@ -9,7 +9,7 @@ import { useWatch } from "@/lib/here";
 import { isPayouts, isStripePayoutPage } from "@/lib/hosting-rules";
 import { useOpening } from "@/lib/opening";
 import { openOutside } from "@/lib/website";
-import { BackLink, Button, Loading, Notice, Page, Problem, Title, Words } from "@/ui/pieces";
+import { BackLink, Button, Card, Loading, Notice, Page, Problem, TextLink, Title, Words } from "@/ui/pieces";
 
 /**
  * A host's payout account at Stripe (plans/45-phone-apps/14b-outside-pages.md, decision 1): where
@@ -70,13 +70,14 @@ export default function HostPayoutsScreen() {
   );
 
   /** Asks the server for Stripe's page, and opens it. Only ever an address of Stripe's own, and only from this screen. */
-  async function start() {
+  async function start(earlier?: string) {
     if (busy.current) return;
     busy.current = true;
     const still = watch();
     setStarting(true);
     setSaid(null);
-    const answer = await ask<AppHostingPayoutsStart>("/api/app/hosting/payouts/start", { body: {} });
+    // (`earlier`: the payout account she had before she moved to another country, which stays open.)
+    const answer = await ask<AppHostingPayoutsStart>("/api/app/hosting/payouts/start", { body: earlier ? { earlier } : {} });
     if (answer.ok && isStripePayoutPage(answer.data?.url)) {
       // Only on the screen it was asked from: an answer that comes after the person left this screen (and perhaps
       // came back to it) opens nothing. The link is simply not used; the next press asks for a new one.
@@ -108,6 +109,12 @@ export default function HostPayoutsScreen() {
           {page.lastKnown ? <Notice>{page.lastKnown}</Notice> : null}
           <Words>{page.words}</Words>
           {page.button ? <Button label={page.button} busy={starting} onPress={() => void start()} /> : null}
+          {(page.earlier ?? []).map((one) => (
+            <Card key={one.id}>
+              <Words soft>{one.words}</Words>
+              <TextLink label={one.button} onPress={() => void start(one.id)} />
+            </Card>
+          ))}
         </>
       ) : problem ? (
         <Problem words={problem} onRetry={() => void read()} />

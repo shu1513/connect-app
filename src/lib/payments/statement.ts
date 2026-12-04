@@ -14,6 +14,7 @@
  */
 import { and, eq, gte, inArray, lt } from "drizzle-orm";
 import { db, schema } from "@/db";
+import { hostCountryName, inSentence } from "@/lib/profiles/countries";
 
 export type Source = "call" | "membership" | "contribution" | "tip";
 export const SOURCES: readonly Source[] = ["call", "membership", "contribution", "tip"];
@@ -95,6 +96,22 @@ export function buildStatement(lines: readonly StatementLine[], year: number): S
     if (line.kind === "customer_charge") paidBy[line.source] += line.amountCents;
   }
   return { year, months, total, paidBy };
+}
+
+/** A move to another country within the year (plans/83-a-host-changes-her-country.md, part 2): the countries' codes and the moment of the switch. */
+export type Move = { fromCountry: string; toCountry: string; at: Date };
+
+/**
+ * The statement's line for a year in which the host moved: "Based in the United Kingdom until 14 March, in
+ * Germany from then." The days are by the clock in UTC, like every amount on the statement. Null for a year
+ * without a move: the statement names no country then, as before.
+ */
+export function basedInLine(moves: readonly Move[]): string | null {
+  if (moves.length === 0) return null;
+  const sorted = [...moves].sort((a, b) => a.at.getTime() - b.at.getTime());
+  const day = (at: Date) => `${at.getUTCDate()} ${MONTH_NAMES[at.getUTCMonth()]}`;
+  const parts = sorted.map((move) => `in ${inSentence(hostCountryName(move.fromCountry))} until ${day(move.at)}`);
+  return `Based ${parts.join(", ")}, in ${inSentence(hostCountryName(sorted[sorted.length - 1].toCountry))} from then.`;
 }
 
 export const MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"] as const;
@@ -213,6 +230,17 @@ export async function statementYears(hostId: string, now: Date): Promise<{ first
   const [profile] = await db.select({ createdAt: schema.hostProfiles.createdAt }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, hostId));
   if (!profile) return null;
   return { first: profile.createdAt.getUTCFullYear(), last: now.getUTCFullYear() };
+}
+
+/** The host's moves to another country that were finished in this year (UTC). A wrong pick that she corrected before any money is not one. */
+export async function movesInYear(hostId: string, year: number): Promise<Move[]> {
+  const moves = schema.hostMoves;
+  const rows = await db
+    .select({ fromCountry: moves.fromCountry, toCountry: moves.toCountry, at: moves.endedAt })
+    .from(moves)
+    .where(and(eq(moves.userId, hostId), eq(moves.outcome, "switched"), gte(moves.endedAt, yearStart(year)), lt(moves.endedAt, yearStart(year + 1))))
+    .orderBy(moves.endedAt);
+  return rows.flatMap((row) => (row.at ? [{ ...row, at: row.at }] : []));
 }
 
 export async function statementFor(hostId: string, year: number): Promise<Statement> {

@@ -8,6 +8,8 @@
  * test. Nothing here is about a project, a contribution, a diary or a tip.
  */
 
+import { inSentence } from "./countries";
+
 export const HOSTING_WORDS = {
   startTitle: "Getting started",
   startIntro: "People can ask you for a call once these steps are done. Confirming who you are can wait until your first request.",
@@ -22,7 +24,7 @@ export const HOSTING_WORDS = {
   applyIntro: "Fill this in to become a host. Your page goes live by itself once you have proven one Instagram, TikTok or YouTube account. Nobody at Connect has to approve it. Before you accept your first call, you confirm who you are with a photo of your ID and a selfie.",
   handleHint: "3 to 30 letters, numbers and underscores. Choose carefully: only support can change it later.",
   countryHint:
-    "For now, hosts can only be paid in these countries. Choose carefully: your payout account is opened for this country, and you can change it yourself only until your first request or booking. Outside the United States: your price and your earnings are in US dollars, and Stripe pays you in your own money at its exchange rate of that moment.",
+    "For now, hosts can only be paid in these countries. Choose carefully: your payout account is opened for this country. Until your first request or booking you can change it at once; after that a change needs a new payout account at Stripe. Outside the United States: your price and your earnings are in US dollars, and Stripe pays you in your own money at its exchange rate of that moment.",
   displayNameHint: "Your name on calls. On your page it is shown below your confirmed account.",
   languagesNone: "You have not chosen your languages yet. Tick the ones you can hold a call in, so people know they can talk with you.",
   priceLabel: "Price per 15 minutes, in US dollars (at least $5)",
@@ -74,7 +76,7 @@ export const HOSTING_WORDS = {
    * afterwards: the website keeps it there, the app takes it away once she has chosen another country.
    */
   countryGuessed: "We guessed your country from your device's time zone or your network. Please check that the country shown is the one you live in.",
-  handleForGood: "Your handle cannot be changed later, and your country only until your first request or booking.",
+  handleForGood: "Your handle cannot be changed later. Your country can be changed at once only until your first request or booking; after that a change needs a new payout account at Stripe.",
   // What the website's form itself will not let a person send.
   handleAsTyped: "A handle is 3 to 30 letters, numbers and underscores.",
   needsYesOrNo: "Something was missing. Nothing was changed. Please try again.",
@@ -87,7 +89,7 @@ export const HOSTING_WORDS = {
 export const COUNTRY_WORDS = {
   basedIn: "Based in:",
   open: "Change my country",
-  hint: "You can change this yourself because nobody has asked you for a call or paid you yet. If you have started payout setup, it starts again from the beginning for the new country.",
+  hint: "You can change this at once because you have not been paid through Connect yet. If you have started payout setup, it starts again from the beginning for the new country.",
   label: "The country you are based in",
   choose: "Choose your country",
   button: "Change my country",
@@ -97,12 +99,52 @@ export const COUNTRY_WORDS = {
   fixed: "(to change it, write to support)",
   notInList: "Choose the country you are based in from the list. For now, hosts can only be paid in those countries.",
   same: "That is already the country on your profile. Nothing was changed.",
-  tooLate: "Your country can no longer be changed here, because someone has already asked you for a call or paid you. Nothing was changed. Please write to support.",
+  tooLate: "Someone has asked you for a call or paid you in the meantime, so your country can no longer be changed at once. Nothing was changed. Look at your Hosting page again: you can start a move there.",
 } as const;
 
 /** What she is told after the change. */
 export const countryChanged = (country: string, hadAccount: boolean, where: "website" | "app" = "website") =>
-  `Your country is now ${country}.${hadAccount ? (where === "app" ? " Your payout setup starts again for it, under \"Getting started\"." : " Your payout setup starts again for it: press \"Set up payouts\" below.") : ""}`;
+  `Your country is now ${inSentence(country)}.${hadAccount ? (where === "app" ? " Your payout setup starts again for it, under \"Getting started\"." : " Your payout setup starts again for it: press \"Set up payouts\" below.") : ""}`;
+
+/**
+ * A host who has customers and money moves to another country (plans/83-a-host-changes-her-country.md, part 2;
+ * profiles/move.ts). On the website and, through the app's door, in the phone apps.
+ */
+export const MOVE_WORDS = {
+  open: "I have moved to another country",
+  hint: "Stripe never changes the country of a payout account. So a move means a second payout account, for your new country. We send you to Stripe's form, where Stripe checks your address, your ID and your bank there. Until Stripe has finished, nothing changes: you can be booked as before, and your earnings go to the payout account you have now.",
+  label: "The country you live in now",
+  button: "Start my move",
+  /** The phone app asks once more before it sends. */
+  sure: "Start your move?",
+  goOn: "Continue at Stripe",
+  cancel: "Cancel the move",
+  cancelSure: "Cancel your move? The new payout account is closed. Nothing else changes.",
+  cancelled: "Your move was cancelled. Nothing was changed.",
+  noMove: "No move is under way. Nothing was changed.",
+  owes: "You cannot change your country while you owe money back or a customer's bank dispute is open. Once that is settled, you can.",
+  /** A move into or out of a country where the customer's card is charged in the host's name (part 3 of the plan). */
+  notYet: "For now a move into or out of this country cannot be made here. Please write to support.",
+  waiting: "Stripe has not finished checking your new payout account. Nothing has changed yet. Look at this page again later, or continue at Stripe if it still needs something from you.",
+  notChecked: "We could not ask Stripe about your new payout account just now. Nothing has changed. Please try again in a minute.",
+  notStarted: "Stripe's form could not be opened just now. Please try again.",
+  switchedSubject: "Your country on Connect has changed",
+  earlierButton: "Update its bank details at Stripe",
+  /** After a press that started a move, when Stripe's form could not be opened in the same step. */
+  started: "Your move has started. Press \"Continue at Stripe\" to fill in Stripe's form.",
+} as const;
+
+/** While a move is under way. */
+export const moveUnderWay = (from: string, to: string) =>
+  `You are moving to ${inSentence(to)}. Stripe checks your new payout account there. Until Stripe has finished, nothing changes: your page says ${from}, you can be booked as before, and your earnings go to the payout account you have now.`;
+/** Said to a host who starts a second move while one is under way. */
+export const moveAlready = (to: string) => `You have already started a move to ${inSentence(to)}. Finish it or cancel it first. Nothing was changed.`;
+/** What she is told, on the page and in writing, when the switch is made. */
+export const moveSwitched = (to: string) =>
+  `Your country is now ${inSentence(to)}. From now on your earnings go to your new payout account. Your earlier payout account stays open: money you collected before is paid to its bank, and a refund after collecting is taken back from it.`;
+/** Under "Getting paid", for each earlier payout account that is kept open. */
+export const earlierAccountWords = (country: string) =>
+  `Your earlier payout account (${country}) stays open. Money you collected before your move is paid to its bank, and a refund after collecting is taken back from it.`;
 
 /** The cancelling rule's choices, in words. */
 export const CANCEL_RULE_LABEL: Record<number, string> = {

@@ -1,12 +1,14 @@
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Alert } from "react-native";
+import * as WebBrowser from "expo-web-browser";
+import { Alert, AppState, Platform } from "react-native";
 import type { AppChoice, AppHosting, AppHostingDone } from "../../../../src/lib/app-door/types";
 import { ask } from "@/lib/api";
 import { UNREACHABLE } from "@/lib/api-rules";
-import { applyBody, changeBody, countryStartOf, isHosting, startOf, tickLanguage, tickWords, type ProfileForm } from "@/lib/hosting-rules";
+import { useWatch } from "@/lib/here";
+import { applyBody, changeBody, countryStartOf, isHosting, isStripePayoutPage, startOf, tickLanguage, tickWords, type ProfileForm } from "@/lib/hosting-rules";
 import { useOpening } from "@/lib/opening";
-import { openWebsite } from "@/lib/website";
+import { openOutside, openWebsite } from "@/lib/website";
 import { BackLink, Button, Card, Field, Heading, Loading, Notice, Page, Problem, TextLink, Tick, Title, Words } from "@/ui/pieces";
 
 /**
@@ -15,7 +17,9 @@ import { BackLink, Button, Card, Field, Heading, Loading, Notice, Page, Problem,
  *
  * Applying asks once more before it sends, because the handle cannot be changed afterwards, and the
  * country only until the first request or booking (plan 83). Until then a host changes a wrong country
- * here, in a card of its own, with one more question before it is sent. The Host Agreement is opened on the website, in the phone's browser, and the name
+ * here, in a card of its own, with one more question before it is sent. After that the same card starts a move
+ * to another country: Stripe's form for a second payout account opens in the phone's browser sheet, and nothing
+ * changes until Stripe has checked it (plans/83, part 2). The Host Agreement is opened on the website, in the phone's browser, and the name
  * and version the server gave go back with the tick. If the server says that the documents have
  * changed, they are read again and the tick is cleared.
  */
@@ -33,6 +37,7 @@ export default function HostProfileScreen() {
   /** A sending is under way, as of this moment: the question "are you sure?" answers later than it was put. */
   const busy = useRef(false);
   const newest = useRef(0);
+  const watch = useWatch();
   /** The form and the documents as they are at this moment: what a press sends, however long ago its question was put. */
   const latest = useRef<{ form: ProfileForm | null; page: AppHosting | null }>({ form: null, page: null });
   /** The form that was last on the screen was the one for applying. */
@@ -72,6 +77,15 @@ export default function HostProfileScreen() {
     useCallback(() => {
       // Coming back to this screen keeps what was typed (the website's page was only being read).
       void read(true);
+      // Back in the app from Stripe's form for a move: an iPhone's browser sheet is closed if it is still up, and
+      // the server, which asks Stripe, says where the move stands.
+      const listener = AppState.addEventListener("change", (now) => {
+        // (Not for someone who is applying: there is no move, and a read would clear the tick she has just made.)
+        if (now !== "active" || wasApplying.current) return;
+        if (Platform.OS === "ios") void Promise.resolve(WebBrowser.dismissBrowser()).catch(() => {});
+        void read(true);
+      });
+      return () => listener.remove();
     }, [read]),
   );
 
@@ -98,6 +112,7 @@ export default function HostProfileScreen() {
 
   const applying = page.profile === null;
   const countryChange = page.profile?.countryChange ?? null;
+  const move = page.profile?.move ?? null;
   const { form: rules, agreements, seller } = page;
   // Nothing is typed or ticked while a sending is under way: what goes to the server is what is on the screen.
   const change = (part: Partial<ProfileForm>) => (sending ? undefined : setForm((now) => (now ? { ...now, ...part } : now)));
@@ -132,11 +147,38 @@ export default function HostProfileScreen() {
     busy.current = true;
     setSending(true);
     setSaid(null);
+    const still = watch();
     const answer = await ask<AppHostingDone>("/api/app/hosting/country", { body: { country } });
     setSaid(answer.ok && typeof answer.data?.said === "string" ? answer.data.said : answer.ok ? UNREACHABLE : answer.message);
     setNewCountry("");
     setOpen(null);
+    // A host with customers and money starts a move: Stripe's own form for her new payout account opens.
+    if (answer.ok) await openStripe(answer.data?.url, still);
     // Her country, and with it her payout setup, may have changed: this screen and the rest of the app read again.
+    void askOpening();
+    if (!(await read(true))) setPage(null);
+    busy.current = false;
+    setSending(false);
+  }
+
+  /** Opens Stripe's own form for a move, if that is what the server gave: only ever an address of Stripe's own. */
+  async function openStripe(address: unknown, still: () => boolean) {
+    if (!isStripePayoutPage(address) || !still()) return;
+    if (!(await openOutside(address, still))) setSaid("Stripe's page could not be opened on this phone. Please try again.");
+  }
+
+  /** "Continue at Stripe" (asks for a fresh link: a link works once) and "Cancel the move". */
+  async function moveStep(step: "move-link" | "move-cancel") {
+    if (busy.current) return;
+    busy.current = true;
+    setSending(true);
+    setSaid(null);
+    const still = watch();
+    const answer = await ask<AppHostingDone>(`/api/app/hosting/${step}`, { body: {} });
+    if (answer.ok && typeof answer.data?.said === "string") {
+      if (answer.data.said !== "") setSaid(answer.data.said);
+      await openStripe(answer.data.url, still);
+    } else setSaid(answer.ok ? UNREACHABLE : answer.message);
     void askOpening();
     if (!(await read(true))) setPage(null);
     busy.current = false;
@@ -174,6 +216,8 @@ export default function HostProfileScreen() {
             <Heading>Based in: {page.profile?.country}</Heading>
             {countryChange ? (
               <>
+                {/* A move says what it is for first ("I have moved to another country"); a wrong pick's button says it already. */}
+                {countryChange.open !== countryChange.button ? <Words>{countryChange.open}</Words> : null}
                 <Words soft>{countryChange.hint}</Words>
                 <Words>{newCountry ? labelOf(countryChange.countries, newCountry) : countryChange.choose}</Words>
                 <TextLink label={open === "newCountry" ? "Close the list" : "Choose"} onPress={() => setOpen(open === "newCountry" ? null : "newCountry")} />
@@ -199,6 +243,20 @@ export default function HostProfileScreen() {
                     Alert.alert(countryChange.sure, `Your new country: ${labelOf(countryChange.countries, newCountry)}. ${countryChange.hint}`, [
                       { text: "Not yet", style: "cancel" },
                       { text: countryChange.button, onPress: () => void sendCountry(newCountry) },
+                    ])
+                  }
+                />
+              </>
+            ) : move ? (
+              <>
+                <Words>{page.profile?.countryFixed ?? ""}</Words>
+                {move.goOn ? <Button label={move.goOn} kind="plain" disabled={sending} onPress={() => void moveStep("move-link")} /> : null}
+                <TextLink
+                  label={move.cancel}
+                  onPress={() =>
+                    Alert.alert(move.cancel, move.cancelSure, [
+                      { text: "Not yet", style: "cancel" },
+                      { text: move.cancel, style: "destructive", onPress: () => void moveStep("move-cancel") },
                     ])
                   }
                 />
