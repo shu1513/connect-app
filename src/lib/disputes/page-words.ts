@@ -39,6 +39,8 @@ export const DISPUTE_WORDS = {
   // The box of take-backs, above its entries.
   takeBacksHead: "Money Connect takes back",
   takeBacksWords: "You had collected your share of this payment before the bank decided for the customer.",
+  /** For a host paid in the host's own name, when the dispute was lost before collecting (plans/78, part 3b). */
+  takeBacksWordsAtOnce: "You had not collected your share of this payment yet when the bank decided for the customer. It was still in your Stripe account, and was taken back out of it.",
 
   // What a press of one of the two buttons answers.
   savedFight: "Saved. Connect sends the bank its record of this payment.",

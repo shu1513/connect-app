@@ -78,11 +78,13 @@ const hostOfPayment = sql<string>`coalesce(${schema.calls.hostId}, ${schema.memb
  *
  * Null when it cannot be judged at this moment, because the books are behind Stripe for one of these shares: its
  * arrival is not written down yet, or a refund of it is with Stripe, or a refund's part in the host's account is
- * not written down yet. Money that such a refund took out of the account would otherwise be read as a take-back,
- * and kept back from other earnings for good. The collection then waits; these are written down within minutes.
+ * not written down yet, or its bank dispute is lost and the host's part of it is still to be taken out of the
+ * account and written down (part 3b, disputes/takeback.ts). Money that such a step took out of the account would
+ * otherwise be read as a take-back, and kept back from other earnings for good. The collection then waits; these
+ * are written down within minutes.
  */
 async function missingInOwnAccount(hostId: string, balance: { available: Array<{ amount: number; currency: string }>; pending: Array<{ amount: number; currency: string }> }, currency: string): Promise<number | null> {
-  const behind = sql`${schema.payments.hostNetAmount} is null or ${schema.payments.refundedCents} > coalesce(${schema.payments.hostSideRefundedCents}, 0) or exists (select 1 from ${schema.refunds} where ${schema.refunds.paymentId} = ${schema.payments.id} and ${schema.refunds.status} = 'in_progress')`;
+  const behind = sql`${schema.payments.hostNetAmount} is null or ${schema.payments.refundedCents} > coalesce(${schema.payments.hostSideRefundedCents}, 0) or exists (select 1 from ${schema.refunds} where ${schema.refunds.paymentId} = ${schema.payments.id} and ${schema.refunds.status} = 'in_progress') or (${schema.payments.hostNetAmount} > 0 and exists (select 1 from ${schema.disputes} where ${schema.disputes.paymentId} = ${schema.payments.id} and ${schema.disputes.outcome} = 'lost' and not exists (select 1 from ${schema.hostDebts} where ${schema.hostDebts.disputeId} = ${schema.disputes.id} and ${schema.hostDebts.paymentId} = ${schema.payments.id})))`;
   const [row] = await db
     .select({ total: sql<number>`coalesce(sum(${schema.payments.hostNetAmount}), 0)::int`, unknown: sql<number>`(count(*) filter (where ${behind}))::int` })
     .from(schema.payments)

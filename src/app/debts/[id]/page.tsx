@@ -8,7 +8,7 @@ import type { Refund } from "@/db/schema";
 import { whenFor, zoneFor } from "@/lib/booking/emails";
 import { byHandWords, fellAwayWords, overpaidWords, OWED_WORDS, refundedWords, refundSumWords, standingWords, titleWords } from "@/lib/disputes/owed-words";
 import { debtForPage, handReversalsOpen, isGiftDebt, pageOfDebt } from "@/lib/disputes/takeback";
-import { canHold, paidBackCents, toGiveBackCents } from "@/lib/disputes/takeback-rules";
+import { canHold, paidBackCents, takenAtOnce, toGiveBackCents } from "@/lib/disputes/takeback-rules";
 import { readNotice } from "@/lib/notice";
 import { formatMoney } from "@/lib/payments/access";
 import { getSignedIn, isAdminSession, requireUser } from "@/lib/session";
@@ -157,7 +157,9 @@ export default async function DebtPage(props: PageProps<"/debts/[id]">) {
           </>
         ) : (
           <p data-debt-how>
-            The bank dispute over {what} was lost, and {found.hostName} had already collected their share.{" "}
+            {takenAtOnce(debt)
+              ? `The bank dispute over ${what} was lost before ${found.hostName} had collected their share. It was still in the host's own Stripe account, and the app took it back out of it at once.`
+              : `The bank dispute over ${what} was lost, and ${found.hostName} had already collected their share.`}{" "}
             {debt.status === "taken" || debt.status === "settled" ? "What the host owed back: " : debt.status === "cancelled" ? "What had been written as owed back: " : debt.byHandCents > 0 ? "What the host still owes back: " : "What the host owes back: "}
             <span className="font-medium">{formatMoney(debt.status === "taken" ? debt.amountCents + debt.byHandCents : debt.amountCents)}</span>.{" "}
             <Link href={pageOfDebt(debt)} className="underline underline-offset-2">

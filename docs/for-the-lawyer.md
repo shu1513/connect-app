@@ -2618,6 +2618,16 @@ is settled.
     earnings page says so. Is "we take it out of your next earnings" covered by the
     agreement's words on set-off, for a host in each of the six countries? What Stripe does
     with an account that stays below zero is a question to Stripe.
+14. **A bank dispute lost before such a host has collected (built, part 3b, 4 December 2026).**
+    For every other host the share of a disputed payment is still with Connect until the host
+    collects, so after a lost dispute it simply stays there. For these hosts the share is
+    already in the host's own Stripe account. So when the dispute is lost before the host has
+    collected, the app takes the host's part back out of that account at once, without the
+    notice and the 14 days, and tells the host in a message and an email. (The notice and the
+    14 days stay for money that already went to the host's bank; that case works as in point
+    13.) Does the Host Agreement need a sentence that allows this taking without notice, for a
+    host in each of the six countries? If the bank decides the other way after all, Connect
+    owes the host that money and pays it by bank transfer, outside Stripe.
 
 ## 45. A record is not deleted while a case about it is open (new, plan 81, 3 December 2026; built in four parts, 3 and 4 December 2026: the timers, the button for staff, the wipe of a deleted account, and the words in the documents and on the screens)
 

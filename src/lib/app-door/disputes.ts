@@ -28,6 +28,7 @@ import { db, schema } from "@/db";
 import type { Dispute } from "@/db/schema";
 import { chooseAnswer, ChoiceError } from "@/lib/disputes/choose";
 import { OWED_WORDS, type OwedPart } from "@/lib/disputes/owed-words";
+import { takenAtOnce } from "@/lib/disputes/takeback-rules";
 import { answerWords, chooseByWords, chosenWords, DISPUTE_WORDS as W, giveBackWords, homeWords, meansWords, openingWords, titleWords, whereWords } from "@/lib/disputes/page-words";
 import { DISPUTE_ID, disputeForViewer, disputesOfHost } from "@/lib/disputes/pages";
 import { aboutOwner, ownerOf } from "@/lib/disputes/record";
@@ -125,7 +126,7 @@ export async function disputeFor(person: Reader, id: unknown, now: Date = new Da
     // Whenever there is one, also after the bank has changed its decision. The amount is what was first owed, as on the website's page.
     takeBacks:
       takeBacks.length > 0
-        ? { title: W.takeBacksHead, words: W.takeBacksWords, entries: takeBacks.map((debt) => ({ id: debt.id, amount: formatMoney(debt.amountCents + debt.byHandCents), read: OWED_WORDS.read })) }
+        ? { title: W.takeBacksHead, words: takeBacks.every(takenAtOnce) ? W.takeBacksWordsAtOnce : W.takeBacksWords, entries: takeBacks.map((debt) => ({ id: debt.id, amount: formatMoney(debt.amountCents + debt.byHandCents), read: OWED_WORDS.read })) }
         : null,
   };
 }

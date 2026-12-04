@@ -96,13 +96,21 @@ async function heldBackNow(reader: Reader, payments: Payment[], now: Date, waiti
   const cpUnderWay = new Set(cpBusy.map((row) => row.id));
   const cpRefunding = new Set(cpOwing.map((row) => row.id));
   const of = (p: Payment, set: Set<string | null>) => p.contributionPaymentId !== null && set.has(p.contributionPaymentId);
+  // A payment made in the host's name whose dispute was lost before the host collected (plans/78, part 3b): the
+  // host's part was taken out of the host's own Stripe account at once. The share stays held back for good, also
+  // if the bank decides the other way later (the money then goes back to the host by hand): nothing of it is left
+  // in the account to pay to a bank.
+  const ownIds = payments.filter((p) => p.sellerCountry !== null).map((p) => p.id);
+  const takenAtOnce = new Set(
+    ownIds.length > 0 ? (await reader.select({ id: schema.hostDebts.paymentId }).from(schema.hostDebts).where(and(inArray(schema.hostDebts.paymentId, ownIds), eq(schema.hostDebts.status, "taken"), isNotNull(schema.hostDebts.disputeId)))).map((row) => row.id) : [],
+  );
   return new Map(
     payments.map((p) => [
       p.id,
       heldBack({
         now,
         readyAt: p.transferDueAt,
-        disputeOpen: p.disputeOpen || (p.monthId !== null && frozen.has(p.monthId)) || of(p, cpDisputed),
+        disputeOpen: p.disputeOpen || (p.monthId !== null && frozen.has(p.monthId)) || of(p, cpDisputed) || takenAtOnce.has(p.id),
         // (A payment made in the host's name: also while the host's own Stripe account is not yet set right after a refund.)
         refundOnItsWay: refunding.has(p.id) || of(p, cpRefunding) || (p.sellerCountry !== null && p.refundedCents > (p.hostSideRefundedCents ?? 0)),
         founderHolds: of(p, cpHeld),
