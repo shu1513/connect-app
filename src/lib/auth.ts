@@ -9,6 +9,7 @@ import * as z from "zod";
 import { ACCOUNT_WORDS, tidiedName } from "./account/account-words";
 import { APP_ORIGIN, isSwitchedOffLoginPath, leadsToTheWebsite, outsideLoginProblem } from "./auth-rules";
 import { sendEmailInBackground } from "./email";
+import { noteHostActiveQuietly } from "./profiles/last-active";
 import { ownOrigins } from "./same-site";
 
 const APP_NAME = "Connect";
@@ -189,6 +190,17 @@ export const auth = betterAuth({
             const [admin] = await db.select().from(schema.admins).where(eq(schema.admins.userId, session.userId));
             if (admin) return false;
           }
+        },
+        // A new sign-in is a sign of life (plans/79-silent-host-is-sent-her-earnings.md): written down for a person who hosts.
+        after: async (session) => {
+          await noteHostActiveQuietly(session.userId);
+        },
+      },
+      update: {
+        // So is a sign-in that is used again: the login tool moves its end forward at most once a day, and
+        // tells us here. On a phone that happens when the app is opened.
+        after: async (session) => {
+          if (session?.userId) await noteHostActiveQuietly(session.userId);
         },
       },
     },

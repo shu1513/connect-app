@@ -1,5 +1,5 @@
 {
-  "id": "6b6608e4-b0da-4961-9d1c-faf2d1bc7a1c",
+  "id": "45d56aa8-5d3c-4b6b-9e07-e129c2576da0",
   "prevId": "ee88e092-9633-44df-8503-2ec6c3cc5804",
   "version": "7",
   "dialect": "postgresql",
@@ -10660,18 +10660,6 @@
           "type": "text",
           "primaryKey": false,
           "notNull": false
-        },
-        "kept_since": {
-          "name": "kept_since",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "kept_by": {
-          "name": "kept_by",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
         }
       },
       "indexes": {},
@@ -10714,19 +10702,6 @@
           ],
           "onDelete": "no action",
           "onUpdate": "no action"
-        },
-        "refund_requests_kept_by_user_id_fk": {
-          "name": "refund_requests_kept_by_user_id_fk",
-          "tableFrom": "refund_requests",
-          "tableTo": "user",
-          "columnsFrom": [
-            "kept_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -10740,12 +10715,7 @@
         }
       },
       "policies": {},
-      "checkConstraints": {
-        "refund_requests_kept_shape": {
-          "name": "refund_requests_kept_shape",
-          "value": "(\"refund_requests\".\"kept_since\" is null) = (\"refund_requests\".\"kept_by\" is null)"
-        }
-      },
+      "checkConstraints": {},
       "isRLSEnabled": false
     },
     "public.refunds": {
@@ -11234,18 +11204,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "kept_since": {
-          "name": "kept_since",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "kept_by": {
-          "name": "kept_by",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp with time zone",
@@ -11331,19 +11289,6 @@
           ],
           "onDelete": "no action",
           "onUpdate": "no action"
-        },
-        "reports_kept_by_user_id_fk": {
-          "name": "reports_kept_by_user_id_fk",
-          "tableFrom": "reports",
-          "tableTo": "user",
-          "columnsFrom": [
-            "kept_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -11357,12 +11302,7 @@
         }
       },
       "policies": {},
-      "checkConstraints": {
-        "reports_kept_shape": {
-          "name": "reports_kept_shape",
-          "value": "(\"reports\".\"kept_since\" is null) = (\"reports\".\"kept_by\" is null)"
-        }
-      },
+      "checkConstraints": {},
       "isRLSEnabled": false
     },
     "public.session": {
@@ -12668,6 +12608,12 @@
         "unsubscribe_token": {
           "name": "unsubscribe_token",
           "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "host_last_active_at": {
+          "name": "host_last_active_at",
+          "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false
         }

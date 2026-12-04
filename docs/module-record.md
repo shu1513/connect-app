@@ -12002,6 +12002,79 @@ delete too much; an email with no key is still emptied; the lists of numbers are
 where the database is asked "is it one of these"; and the other hourly steps go on if this one
 fails.
 
+## The date of a host's last sign of life (plan 79, part 1a, 4 December 2026)
+
+**What the founder asked for.** A host who gives no sign of life is reminded of her earnings
+after 30 days and after 60 days, and after 90 days the app sends them to her payout account by
+itself (`plans/79-silent-host-is-sent-her-earnings.md`). On 4 December the founder said to
+build it in small parts. This is part 1a: the one date the later parts will count from. Nothing
+reads the date yet: no reminder and no send exist. Part 1b (the new words in the Host Agreement
+and the Privacy Policy), the reminders, the send and the yearly list are not built yet.
+
+**What changed.** The app now keeps one date for a person who hosts: the last time she gave a
+sign of life. It is kept only for people who host (the founder's decision); for Maria, who only
+books calls, nothing is written. Until now the only trace of "when was Tom last here" was his
+sign-in records, and those are deleted about 13 months after he last used them.
+
+The date moves when Tom signs in, when he uses a sign-in that is still valid (on the website or
+in a phone app; the login tool renews it about once a day), when he joins a call, and when he
+presses "Collect earnings" himself. It starts on the day a person becomes a host. Nothing that
+Connect does moves it: not an email from Connect, not a collection the app starts for him, not
+a customer's booking. It only ever moves forward, and it is written at most once an hour.
+
+For the people who host today the date starts at their latest sign-in still on record, or else
+at the day the account was made. Staff see it on the People page ("Last active").
+
+**Stored.** One new column on the person's row (`user.host_last_active_at`, migration 0095).
+All writing goes through `noteHostActive` in `src/lib/profiles/last-active.ts`.
+
+**Only the builder's choices (the founder can change them).**
+
+- Writing the date never stops what Tom came to do. If it fails, that is logged and he signs
+  in, joins or collects all the same.
+- Pressing "Collect earnings" counts also when there was nothing to collect.
+- The date can be up to a day behind for someone who only looks around with a sign-in that was
+  renewed earlier the same day. It is compared with 30, 60 and 90 days, so a day does not matter.
+
+**How it was checked.** The unit tests, the type check and lint here; the build runs with the
+automatic checks on GitHub. A new check, `scripts/last-active-check.ts`, on a private test
+database (`influencer_app_p79_check`; the shared one was not touched) proves: no date for a
+customer; the date only moves forward and not within the hour; a new sign-in and a renewed one
+move it, through the login tool's own steps; becoming a host starts it; Tom's own press on
+"Collect" moves it and a collection Connect starts does not; the date is still there after his
+old sign-in records were deleted; and a row that another step holds does not keep him waiting.
+The starting dates of the migration were tried by hand on three made-up people.
+`scripts/retention-check.ts` was run again. Joining a call has no check of its own: a real call
+needs the video service, and the change there is one line after the entry pass is made.
+
+**What Astra found** (gpt-6.2-astra, high effort; seven points, four taken).
+
+1. Taken: main had used migration number 0093 in the meantime (and then 0094, before this was
+   merged). The migration was made again on top of main, as 0095.
+2. Taken: writing the date waited for as long as another step held Tom's row (a collection
+   does). That could have delayed handing him his entry to a call. The quiet write now gives up
+   after two seconds.
+3. Taken: a comment spoke of the reminders and the send as if they existed.
+4. Taken: one check only compared the text of a source file. It was dropped.
+5. Not taken: the page "Available now" left open in a tab, or a phone app's timer, renews the
+   sign-in and so counts as a sign of life. The founder's rule says "uses a sign-in that is
+   still valid", and a host who keeps "Available now" open is reachable for calls. The same
+   point was weighed and left when the plan was checked.
+6. Not taken: Tom types his right password, is asked for his second code and gives up. The date
+   moves. A person who typed the right password is not silent, and the only effect is that the
+   automatic send to his own payout account comes later.
+7. Not taken: a phone app whose renewal request failed once can be used that day without the
+   date moving. It moves at the next renewal; a day does not matter.
+
+**The review of the pull request (235).** CodeRabbit was asked at once and answered that its
+review limit was reached, with the next review 30 minutes away. As agreed for that case, the
+builder did not wait and read the whole change line by line in its place. Nothing more was
+found. What was looked at in particular: every place that writes the date sits after the step
+the person came for, or beside it, and none can fail that step; a collection the founder or the
+helper starts carries another name than the host's, so it does not count; the date is written
+inside the same step that makes a host profile, so a new host never lacks it; and the starting
+dates in the migration touch only people who have a host profile.
+
 ## Staff's button "There is a case, keep this" (plan 81, part 2, 3 December 2026)
 
 **What the founder asked for.** Rule 2 of `plans/81-do-not-delete-yet.md`: when Maria's lawyer
@@ -12034,7 +12107,7 @@ or the call's refund request, still goes on time unless it has a mark of its own
 about the call is open (rule 1).
 
 **What is stored.** Two new fields on a report and on a refund request: since when it is kept,
-and by whom (database change 0095). The reason, and each press on and off, are lines in the
+and by whom (database change 0096). The reason, and each press on and off, are lines in the
 record of staff actions, which is only ever added to. The three timers ask the same shared
 question as in part 1; it now also counts the marks.
 

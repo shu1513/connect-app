@@ -18,6 +18,7 @@ import { HOME_COUNTRY, isHostCountry } from "./countries";
 import { bioHasCode, bioSettings, isAutomatic, readBio, type BioNetwork, type BioReader, type BioSettings } from "./bio-check";
 import { queueAccountTakenOffEmail, queueProfileDecisionEmail, queueTopPriceEmail } from "./emails";
 import { handleKey, handleProblem, tidyHandle } from "./handles";
+import { noteHostActive } from "./last-active";
 import { chooseAccount, type SharedAccount } from "./instagram";
 import { chosenLanguages } from "./languages";
 import { dropPhotoIfSourceGone } from "./photo-steps";
@@ -197,6 +198,8 @@ export async function createHostProfile(
       const now = new Date();
       await acceptHostAgreementIn(tx, { userId, shown: agreements, occasion: "host_application", now });
       await tx.insert(schema.hostProfiles).values({ userId, handle, handleKey: handleKey(handle), ...details, country, sellerKind, usConfirmedAt: now });
+      // From now on the date of her last sign of life is kept (plans/79-silent-host-is-sent-her-earnings.md): it starts today.
+      await noteHostActive(userId, now, tx);
       // A Host Agreement that is coming: the new host is written to about it in this same step (plans/46, part 2).
       await queueNoticesFor(tx, userId, "hosts", now);
       await approveIfReadyIn(tx, userId);

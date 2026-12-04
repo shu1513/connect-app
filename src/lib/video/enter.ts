@@ -9,6 +9,7 @@ import { db, schema } from "@/db";
 import { canJoin, roomState } from "@/lib/calls";
 import { callForParticipant } from "@/lib/payments/access";
 import { paymentBlocksJoin } from "@/lib/payments/rules";
+import { noteHostActiveQuietly } from "@/lib/profiles/last-active";
 import { isBlockedEitherWay } from "@/lib/safety/block-check";
 import { faceCheckAtEntry } from "@/lib/safety/face-check";
 import { mayStillAct } from "@/lib/safety/may-act";
@@ -181,6 +182,8 @@ export async function enterCall(user: { id: string; name: string; paused: boolea
       endsAt = fresh.endsAt;
       return createEntryPass({ roomName: call.roomName, userId: user.id, displayName: shownName });
     });
+    // Joining a call is a sign of life (plans/79-silent-host-is-sent-her-earnings.md).
+    await noteHostActiveQuietly(user.id);
   } catch (error) {
     if (error instanceof Error && error.message === "ended") return no(409, "not_now", MESSAGES.closed);
     if (error instanceof Error && error.message === "recheck") {

@@ -39,7 +39,7 @@ export default async function AdminPeoplePage(props: PageProps<"/admin/people">)
 
   const [profiles, claims, closed] = await Promise.all([
     db
-      .select({ profile: schema.hostProfiles, email: schema.user.email, pausedAt: schema.user.pausedAt })
+      .select({ profile: schema.hostProfiles, email: schema.user.email, pausedAt: schema.user.pausedAt, lastActiveAt: schema.user.hostLastActiveAt })
       .from(schema.hostProfiles)
       .innerJoin(schema.user, eq(schema.user.id, schema.hostProfiles.userId))
       .orderBy(desc(schema.hostProfiles.updatedAt)),
@@ -200,7 +200,7 @@ export default async function AdminPeoplePage(props: PageProps<"/admin/people">)
               </tr>
             </thead>
             <tbody>
-              {profiles.map(({ profile, email, pausedAt }) => (
+              {profiles.map(({ profile, email, pausedAt, lastActiveAt }) => (
                 <tr key={profile.userId} className="border-b border-neutral-300/40" data-host-row={profile.handle}>
                   <td className="py-1.5 pr-3">
                     {profile.displayName} <span className="opacity-70">@{profile.handle}</span>
@@ -209,6 +209,10 @@ export default async function AdminPeoplePage(props: PageProps<"/admin/people">)
                     {email}
                     <span className="opacity-70">
                       , {hostCountryName(profile.country)}, {languageNames(profile.languages).join(", ") || "no languages chosen"}
+                    </span>
+                    {/* Her last sign of life: signing in, joining a call, pressing "Collect earnings" (plans/79). */}
+                    <span className="block opacity-70" data-last-active>
+                      Last active: {lastActiveAt ? <LocalTime iso={lastActiveAt.toISOString()} /> : "not recorded"}
                     </span>
                   </td>
                   <td className="py-1.5 pr-3">
