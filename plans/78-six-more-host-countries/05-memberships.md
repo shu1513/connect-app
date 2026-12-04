@@ -104,6 +104,8 @@ ways and the recommendation.
   One remark on the check line was not taken: its "someone else" is a person without a host
   page. The membership check for hosts of today is the stronger proof of that half, and it
   passes.
+- CodeRabbit was at its limit (pull request 250). As agreed, nobody waited: I re-read the
+  change myself (six lines of code and one check line). It brought up nothing.
 - **Not done:** the membership page of such a host shows the same words as when you switch
   memberships off. Words of their own ("not available in your country yet") can come with
   part 6, when such a host can first see that page.
