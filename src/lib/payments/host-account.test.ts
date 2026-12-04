@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { payoutAccountRequest } from "./host-account";
+import { HOST_WAY_COUNTRIES } from "./pay-way";
+import { HOST_COUNTRIES } from "@/lib/profiles/countries";
 
 const jo = { id: "user_1", name: "Jo Host", email: "jo@example.test" };
 
@@ -35,6 +37,25 @@ describe("what Stripe is asked for when a host's payout account is opened", () =
         merchant: { mcc: "8999", capabilities: { card_payments: { requested: true } } },
       },
     });
+  });
+  it("for a host whose customers' cards are charged in the host's name also sets the name on card statements to Connect's", () => {
+    for (const country of HOST_WAY_COUNTRIES) {
+      const { params, idempotencyKey } = payoutAccountRequest(jo, country, "https://connect.example");
+      expect(idempotencyKey).toBe(`host-account:user_1:${country}`);
+      // Everything else is what a host abroad has always been opened with.
+      const abroad = payoutAccountRequest(jo, "GB", "https://connect.example").params as { configuration: { recipient: unknown; merchant: Record<string, unknown> } };
+      expect(params).toEqual({
+        ...abroad,
+        identity: { country: country.toLowerCase() },
+        configuration: { recipient: abroad.configuration.recipient, merchant: { ...abroad.configuration.merchant, statement_descriptor: { descriptor: "CONNECT CALL", prefix: "CONNECT" } } },
+      });
+    }
+  });
+  it("sets no name for card statements for any host of today: their accounts never take a card payment", () => {
+    for (const { code } of HOST_COUNTRIES) {
+      const merchant = (payoutAccountRequest(jo, code, null).params.configuration as { merchant?: Record<string, unknown> }).merchant;
+      expect(merchant?.statement_descriptor).toBeUndefined();
+    }
   });
   it("leaves the web address out when there is no public one to give", () => {
     const { params } = payoutAccountRequest(jo, "DE", null);

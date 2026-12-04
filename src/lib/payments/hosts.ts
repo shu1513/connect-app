@@ -10,6 +10,7 @@
 import { and, eq, isNull } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { payoutAccountRequest } from "./host-account";
+import { payWayOf } from "./pay-way";
 import { stripe } from "./stripe";
 
 import type { HostUser } from "./host-account";
@@ -19,6 +20,7 @@ type AccountView = {
   identity?: { country?: string | null } | null;
   configuration?: {
     recipient?: { capabilities?: { stripe_balance?: { stripe_transfers?: { status?: string }; payouts?: { status?: string } } } } | null;
+    merchant?: { capabilities?: { card_payments?: { status?: string } } } | null;
   } | null;
 };
 
@@ -126,11 +128,18 @@ export async function payoutSetupLink(accountId: string, urls: { returnUrl: stri
  * An account in another country than the host's profile is never ready, whatever Stripe says
  * about it: money sent there would go to the wrong place or be refused. (A payout account with
  * no host profile beside it has no country to compare with, and is judged by Stripe's answer.)
+ *
+ * A host in one of the six countries where the customer's card is charged in the host's name
+ * (pay-way.ts; plans/78, piece 2b) needs two things more. Stripe must say the account can take
+ * card payments. And the account must pay the host's bank only when asked: the money of a call
+ * lands in the host's own Stripe account, and left alone Stripe would send it on to the bank
+ * every day, before "Collect earnings" and before a refund could take it back. This function
+ * makes that setting when it is not made yet; such a host is never ready without it.
  */
 export async function refreshPayoutsReady(userId: string): Promise<boolean> {
   const settings = await settingsFor(userId);
   if (!settings.stripeAccountId) return false;
-  const ready = await payoutsReadyNow(userId, settings.stripeAccountId);
+  const ready = await payoutsReadyNow(userId, settings.stripeAccountId, { set: true });
   await db
     .update(schema.hostSettings)
     .set({ payoutsReady: ready, payoutsCheckedAt: new Date(), updatedAt: new Date() })
@@ -143,16 +152,35 @@ export async function refreshPayoutsReady(userId: string): Promise<boolean> {
  * account, judged by the same two rules (the country, and what the account can do). It only
  * asks: nothing is written down and no settings are made. For a reading that must stay a reading
  * (the phone app's earnings screen); whoever is about to move money uses `refreshPayoutsReady`.
+ * (`set` is that function's alone: with it, "pay the bank only when asked" is made when missing.)
  */
-export async function payoutsReadyNow(userId: string, accountId: string): Promise<boolean> {
-  const account = (await stripe().v2.core.accounts.retrieve(accountId, {
-    include: ["configuration.recipient", "identity"],
-  } as never)) as unknown as AccountView;
+export async function payoutsReadyNow(userId: string, accountId: string, options: { set?: boolean } = {}): Promise<boolean> {
   const country = await profileCountry(userId);
+  const hostWay = country !== null && payWayOf(country) === "host";
+  const account = (await stripe().v2.core.accounts.retrieve(accountId, {
+    include: ["configuration.recipient", "identity", ...(hostWay ? ["configuration.merchant"] : [])],
+  } as never)) as unknown as AccountView;
   const rightCountry = country === null || account.identity?.country?.toUpperCase() === country;
   if (!rightCountry) console.error(`[payments] the payout account of ${userId} is not in ${country}, the country of their host profile. They are not ready to be paid.`);
   const balance = account.configuration?.recipient?.capabilities?.stripe_balance;
-  return rightCountry && balance?.stripe_transfers?.status === "active" && balance?.payouts?.status === "active";
+  const canReceive = rightCountry && balance?.stripe_transfers?.status === "active" && balance?.payouts?.status === "active";
+  if (!hostWay || !canReceive) return canReceive;
+  // (The order matters: the setting is only made on an account that is in the right country.)
+  const onlyWhenAsked = await paysBankOnlyWhenAsked(accountId, options.set === true);
+  return onlyWhenAsked && account.configuration?.merchant?.capabilities?.card_payments?.status === "active";
+}
+
+/**
+ * Whether this account pays the host's bank only when asked (Stripe calls the schedule "manual").
+ * With `set`, an account that does not is first told to. Stripe keeps this setting in its older
+ * account format, which also answers for an account opened in the newer one (tried in test mode).
+ */
+async function paysBankOnlyWhenAsked(accountId: string, set: boolean): Promise<boolean> {
+  const account = await stripe().accounts.retrieve(accountId);
+  if (account.settings?.payouts?.schedule?.interval === "manual") return true;
+  if (!set) return false;
+  const changed = await stripe().accounts.update(accountId, { settings: { payouts: { schedule: { interval: "manual" } } } });
+  return changed.settings?.payouts?.schedule?.interval === "manual";
 }
 
 /** The public https address of the app. Stripe only accepts https addresses to send people back to. */
