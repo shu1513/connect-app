@@ -84,6 +84,8 @@ async function main() {
     const p = await person("host");
     const handle = `pc${RUN}${made}`;
     await db.insert(schema.hostProfiles).values({ userId: p.id, handle, handleKey: handle, displayName: `Host ${made}`, pricePer15Cents: 1000, status: opts.status ?? "approved", usConfirmedAt: new Date() });
+    // A host needs a passed ID check to accept a call, offer a membership or start a project (plans/82): pretended here.
+    await db.insert(schema.identityChecks).values({ userId: p.id, stripeSessionId: `vs_pc_${p.id}`, status: "verified", adult: true, verifiedName: "Check Host", checkedAt: new Date() });
     // (Marked as able to be paid: a payout account cannot be made ready from a script, and part 1a moves no money.)
     await db.insert(schema.hostSettings).values({ userId: p.id, payoutsReady: opts.payoutsReady ?? true }).onConflictDoNothing();
     return { ...p, handle };
@@ -110,6 +112,7 @@ async function main() {
     await db.delete(schema.admins).where(inArray(schema.admins.userId, ids));
     await db.delete(schema.session).where(inArray(schema.session.userId, ids));
     await db.delete(schema.account).where(inArray(schema.account.userId, ids));
+    await db.delete(schema.identityChecks).where(inArray(schema.identityChecks.userId, ids));
     await db.delete(schema.user).where(inArray(schema.user.id, ids));
   }
 
@@ -1322,6 +1325,8 @@ async function main() {
     const host = await signUp("host");
     const handle = `pc${RUN}web`;
     await db.insert(schema.hostProfiles).values({ userId: host.id, handle, handleKey: handle, displayName: "Host on the web", pricePer15Cents: 1000, status: "approved", usConfirmedAt: new Date() });
+    // A host needs a passed ID check to accept a call, offer a membership or start a project (plans/82): pretended here.
+    await db.insert(schema.identityChecks).values({ userId: host.id, stripeSessionId: `vs_pc_${host.id}`, status: "verified", adult: true, verifiedName: "Check Host", checkedAt: new Date() });
     await db.insert(schema.hostSettings).values({ userId: host.id, payoutsReady: true }).onConflictDoNothing();
     await start(host);
     const post = await write(host, "A post with pictures");

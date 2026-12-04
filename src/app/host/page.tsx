@@ -257,8 +257,8 @@ export default async function HostPage(props: PageProps<"/host">) {
           <p className="mt-2 text-sm text-green-700">Done. Your identity is confirmed.</p>
         ) : (
           <p className="mt-2 text-sm">
-            Before your page can go live, confirm that you are a real adult with a photo of your ID and a selfie, on Stripe&apos;s own
-            pages.{" "}
+            Before you can accept a call, confirm that you are a real adult with a photo of your ID and a selfie, on Stripe&apos;s own
+            pages. Your page can go live before that.{" "}
             <Link href="/identity?next=%2Fhost" className="underline underline-offset-2">
               Start here
             </Link>

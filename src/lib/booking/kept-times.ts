@@ -12,6 +12,8 @@ import type { KeptTime } from "@/db/schema";
 import { tell } from "@/lib/messages/messages";
 import { queueConnectWrote } from "@/lib/notifications/phone-notices";
 import { contactsOf } from "@/lib/people/contacts";
+import { identityState } from "@/lib/safety/identity";
+import { HOST_ID_WORDS } from "@/lib/safety/identity-words";
 import { mayActWith, mayStillAct } from "@/lib/safety/may-act";
 import { endForProposal, keptOpenAt, keptTimeToBook, lockCalendars, offerOf, openKeptTimesOf, takenAsHost, type Offer } from "./bookings";
 import { CalendarError, momentIn } from "./calendar";
@@ -141,6 +143,9 @@ export async function proposeAsTyped(input: { hostId: string; bookingId: string;
 async function keepInStep(tx: Tx, input: { offer: Offer; customerId: string; startsAt: Date; lengthMinutes: number; now: Date; inPlaceOf?: { id: string; startsAt: Date } }): Promise<KeptTime> {
   const { offer, customerId, startsAt, lengthMinutes, now, inPlaceOf } = input;
   const hostId = offer.hostId;
+  // The person books a kept or proposed time with no second yes from her: only a host who has passed the identity
+  // check keeps one (plans/82-id-check-before-the-first-call.md).
+  if (!(await identityState(hostId, tx)).passed) throw new CalendarError(HOST_ID_WORDS.refusedKeep);
   // Far enough ahead that it can still be booked (the same rule the booking itself is held to), and not too far.
   const terms = { paid: offer.pricePer15Cents > 0, freeCancelMinutes: offer.freeCancelMinutes };
   if (!keptStartBookable({ ...terms, startsAt, now })) throw new CalendarError(KEPT_WORDS.tooSoon(keptLeadHours(terms), terms.paid));

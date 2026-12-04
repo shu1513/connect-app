@@ -15,3 +15,13 @@ export function adultAt(born: { year: number; month: number; day: number }, now:
   if (now < eighteenth - 14 * HOUR) return false;
   return null;
 }
+
+/**
+ * Where a host stands with the check, for the screens that grey out what she cannot use yet
+ * (plans/82-id-check-before-the-first-call.md). The rule itself is "passed", asked on the server by every step
+ * that fixes a call or takes money for her: accepting, "available now", a membership, a kept or proposed time.
+ */
+export type HostIdStand = "passed" | "pending" | "no_tries" | "to_do";
+export function hostIdStand(state: { passed: boolean; pending: boolean; triesLeft: number }): HostIdStand {
+  return state.passed ? "passed" : state.pending ? "pending" : state.triesLeft === 0 ? "no_tries" : "to_do";
+}

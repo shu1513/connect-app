@@ -21,11 +21,12 @@ she has passed, she presses Accept as usual.
 Nobody is ever on a call with a host who has not passed the check, and no host is ever paid
 before she has passed it. That part is the same as today.
 
-Three things book a call with no "Accept" press from the host. Ana cannot use them until she
+Some things cannot wait for the check at the moment of "Accept". Ana cannot use them until she
 has passed the check. Each is shown greyed out, with the line "Confirm who you are to use
 this" and a button that starts the check:
 
-- **"Available now"**: she has two minutes to answer, which is too short for an ID check.
+- **"Available now"**: she still presses Accept, but she has two minutes to answer, which is
+  too short for an ID check.
 - **A membership**: a member books a time and it is fixed at once, and a member pays every
   month without any yes from her.
 - **A time kept for one person**, and **"Propose another time"**: the person books it and it
@@ -52,7 +53,8 @@ account. She is never on a call. It is in the lawyer's file.
   you can grey it"; the builder read that as covering these as well.
 - C. **The customer is told nothing new.** Ben asks as usual and nothing is charged. If Ana
   does not pass the check in time, his request runs out exactly as an unanswered request
-  does today, with the same message.
+  does today, with the same message. If her check gives an age under 18, her account is
+  paused, and a pause ends her waiting requests at once: Ben gets the usual "declined" email.
 - D. **Ana is told at the moment it matters.** The email and the notice about a new request
   say, for a host who has not passed: "Confirm who you are to accept it." Her Hosting page
   keeps "Confirm who you are" in the "Getting started" list, with the note that she can do it
@@ -60,10 +62,13 @@ account. She is never on a call. It is in the lawyer's file.
 - E. **While Stripe is still looking at her check** (usually a minute or two) she cannot
   accept yet. The line then says that the result is on its way, not "start the check".
 - F. **A host who has used all three tries** sees "write to us", as today. Nothing new.
-- G. **A result of "under 18" works as today:** the account is paused at once, and a paused
-  account's page is not shown.
-- H. **Staff's "Approve" button still needs a passed check.** It is only used to bring back a
-  page that staff suspended. A page comes back that way only for a host who has passed.
+- G. **A result of "under 18" pauses the account at once, as today, and now also takes her
+  page down.** A paused account's page is otherwise still shown, and before this plan an
+  under-18 person never had a page. So the pause sets her page back to "not live" in the
+  same step. (Found by Astra's check of this plan.)
+- H. **Staff's "Approve" button still needs a passed check.** It is for the rare case: a page
+  that staff suspended or declined, or one that is stuck. A page comes back that way only for
+  a host who has passed.
 - I. **The home page's sentence** "Every host's ID is checked." becomes "Every host confirms
   their ID before a call." The old one would no longer be true.
 - J. **Three legal texts get a new draft version**, because each says today that every host
@@ -75,9 +80,9 @@ account. She is never on a call. It is in the lawyer's file.
 - K. **Pages that are waiting today are not touched by a database change.** There are no real
   hosts yet. A waiting page with a proven account goes live the next time one of its steps is
   asked about (an account confirmed, a pause lifted).
-- L. **Projects are switched off and hidden** (plan 69), so nothing is built for them here. If
-  they come back, "open a project" must need the check too: it takes money with no call.
-  Written down under "Still open".
+- L. **Starting a project needs the check too.** Projects are switched off and hidden (plan
+  69), but staff can switch them on, and a project takes money with no call. So the one step
+  that starts a project refuses a host who has not passed. No screen changes for it.
 
 ## Part 1: the server, the website, the words
 
@@ -93,6 +98,8 @@ it has one. The screens only draw what the server would answer anyway.
 1. **The page goes live** (`approveIfReadyIn`, `src/lib/profiles/profiles.ts`): the line that
    needs a passed check goes. Still needed: a page that is "pending", one account that counts,
    an account neither paused nor closed. `saveAdultResult` keeps calling it (harmless).
+   And the other way round: a result of "under 18" (`pauseUnderage`, `src/lib/safety/reports.ts`)
+   sets a live page back to "pending" in the pause's own database step.
 2. **Accept** (`acceptInStep`, `src/lib/booking/bookings.ts`): refused for a host who has not
    passed, with "Confirm who you are before you accept a request." This one step is behind the
    website's Accept, the phone app's, and the answer to an instant request.
@@ -102,6 +109,7 @@ it has one. The screens only draw what the server would answer anyway.
    the same way. Switching off, and changing one that is off, always work.
 5. **A time kept for one person, and a proposed time** (`keepTime` and `proposeTime`,
    `src/lib/booking/kept-times.ts`): refused the same way.
+5a. **Starting a project** (`startProblem`, `src/lib/projects/projects.ts`): refused the same way.
 
 ### What changes on the website
 
@@ -118,8 +126,9 @@ it has one. The screens only draw what the server would answer anyway.
    and the button.
 9. **Membership** (the Hosting page's membership box): the "on" choice is greyed with the same
    line and button.
-10. **Keep a time for one person** (the calendar page): the form is greyed with the same line
-    and button.
+10. **Keep a time for one person** (the calendar page): no change. She can only keep a time
+    for someone she has had a call with, so a host who has not passed has nobody to choose and
+    the page already says so. The server's rule (5) is there all the same.
 11. **The email and the notice about a new request** to a host who has not passed carry the
     extra sentence of choice D.
 12. **The home page for visitors:** the sentence of choice I.
@@ -130,8 +139,11 @@ it has one. The screens only draw what the server would answer anyway.
 ### The legal texts
 
 14. New draft versions, each differing from the one before only in the sentences named in
-    choice J: Terms of Service, Identity Check Notice, Host Agreement. `IDENTITY_WORDS.what`
-    ("Hosts need it") stays true and stays.
+    choice J and the few that lean on them: Terms of Service (4.4, and 4.5's "the person who
+    passed the identity check"), Identity Check Notice (section 1, and section 6's "you cannot
+    host"), Host Agreement (2.1, and "you did the identity check yourself" in the summary and
+    in 2.5, which a new host has not done yet when she accepts the agreement).
+    `IDENTITY_WORDS.what` ("Hosts need it") stays true and stays.
 15. `docs/for-the-lawyer.md` gets a section for this plan (see below).
 
 ### How it is checked
@@ -172,9 +184,23 @@ iPhone simulator.
 - The home page says "Every host confirms their ID before a call." Is that a safe sentence?
 - The three new draft versions: are the new sentences right?
 
+## What Astra's check of this plan found, and what was done with it
+
+Twelve points. Taken: an under-18 result must take the page down (choice G); projects (choice
+L); the screens must not say "the result is on its way" for a check she left unfinished at
+Stripe (the line now says "Your ID check is not finished yet", with the way to the check's
+page); the under-18 pause ends waiting requests at once (choice C); more legal sentences
+(point 14); the Hosting page's own ID box said "before your page can go live"; staff's
+"Missing" list; "Available now" does have an Accept press (the explanation above); the
+check scripts whose test hosts switch on a membership without a passed check.
+
+Not taken, because they are not about this change: a call already under way when staff set a
+check aside, and a host whose check was set aside collecting what she earned before. Both are
+as they were before this plan. And coming back to the home page after the check: the button
+leads back to the Requests page, which shows the same rows.
+
 ## Still open
 
-- Projects (choice L).
 - Whether customers should see, on a host's page, that she has or has not passed the check
   yet. Not built: it could make people ask less, and a call can never happen without it.
 - Part 2 needs a walk on a real phone, as every phone change does.

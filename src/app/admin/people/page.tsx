@@ -86,9 +86,10 @@ export default async function AdminPeoplePage(props: PageProps<"/admin/people">)
   // photo itself comes from its own address.
   const photos = await photosForAdmin();
   // No person approves a page (plans/62-stand-in-hosts.md, decisions 24 and 27): a page that is not live yet goes live
-  // by itself, and this says what it still waits for. Nobody compares a name with anything.
+  // by itself, and this says what it still waits for. Nobody compares a name with anything. The identity check is
+  // not among them (plans/82-id-check-before-the-first-call.md): a page may be live before it, and the host cannot
+  // accept a call until she has passed.
   const missingOf = (userId: string, paused: boolean): string[] => [
-    ...(identity.get(userId)?.passed ? [] : ["the identity check is not passed"]),
     // Only an account confirmed automatically counts (decision 25): one that staff confirmed by reading its bio is an extra.
     ...(confirmed.some((account) => account.userId === userId && countsForLive(account)) ? [] : ["no Instagram, YouTube or TikTok account is confirmed automatically"]),
     ...(paused ? ["the account is paused"] : []),
@@ -183,8 +184,9 @@ export default async function AdminPeoplePage(props: PageProps<"/admin/people">)
 
       <h2 className="mt-10 text-lg font-semibold">Host profiles ({profiles.length})</h2>
       <p className="mt-1 text-sm opacity-70">
-        Nobody approves a host page. It goes live by itself once its owner has passed the identity check and one Instagram, YouTube or TikTok account is confirmed
-        automatically (by signing in, or by Connect reading the bio itself). A page that is not live
+        Nobody approves a host page. It goes live by itself once one Instagram, YouTube or TikTok account is confirmed
+        automatically (by signing in, or by Connect reading the bio itself). The identity check comes later: a host must pass it before she can accept a call, be
+        available now, offer a membership, or keep or propose a time. A page that is not live
         yet says what is missing. &quot;Suspend&quot; and &quot;Approve&quot; are for the rare case: suspend a page that must be down, or must stay down (a page whose last
         account you took off comes back by itself when such an account is confirmed again); approve a page that was suspended or declined.
       </p>
@@ -218,6 +220,11 @@ export default async function AdminPeoplePage(props: PageProps<"/admin/people">)
                   <td className="py-1.5 pr-3">
                     {STATUS_LABEL[profile.status] ?? profile.status}
                     {profile.hidden ? ", hidden by the host" : ""}
+                    {profile.status === "approved" && !identity.get(profile.userId)?.passed && (
+                      <span className="block opacity-80" data-id-not-done>
+                        ID check not done yet: she cannot accept a call.
+                      </span>
+                    )}
                     {profile.status === "pending" && (
                       <span className="block opacity-80" data-missing>
                         {stuck(profile, pausedAt !== null)

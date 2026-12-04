@@ -134,12 +134,14 @@ describe("which version is in effect", () => {
     // (On 4 and 5 December the draft of 6 December was coming: plans/81-do-not-delete-yet.md, part 4.)
     expect(comingVersion("terms-of-service", at("2026-12-04T00:00:00Z"))?.version).toBe("2026-12-06");
     expect(comingVersion("terms-of-service", at("2026-12-05T23:59:59Z"))?.version).toBe("2026-12-06");
-    expect(comingVersion("terms-of-service", at("2026-12-06T00:00:00Z"))).toBeNull();
+    // (On 6 December the draft of 7 December was coming: plans/82-id-check-before-the-first-call.md.)
+    expect(comingVersion("terms-of-service", at("2026-12-06T00:00:00Z"))?.version).toBe("2026-12-07");
+    expect(comingVersion("terms-of-service", at("2026-12-07T00:00:00Z"))).toBeNull();
   });
 
   it("a version whose day has not come is coming, and becomes the current one on its day, at the start of the day in UTC", () => {
     withExtra(extra({}), () => {
-      expect(currentVersion("terms-of-service", at("2027-04-14T23:59:59Z")).version).toBe("2026-12-06");
+      expect(currentVersion("terms-of-service", at("2027-04-14T23:59:59Z")).version).toBe("2026-12-07");
       expect(comingVersion("terms-of-service", at("2027-04-14T23:59:59Z"))?.version).toBe("2027-03-01");
       expect(currentVersion("terms-of-service", at("2027-04-15T00:00:00Z")).version).toBe("2027-03-01");
       expect(comingVersion("terms-of-service", at("2027-04-15T00:00:00Z"))).toBeNull();
@@ -157,8 +159,10 @@ describe("which version is in effect", () => {
     // (The Terms have a draft of 4 December 2026: plans/80-report-picture-six-months.md.)
     expect(generalStamp(at("2026-12-04T00:00:00Z"))).toBe("terms-of-service@2026-12-04|payment-terms@2026-12-03|community-rules@2026-12-03");
     // (And one of 6 December 2026: plans/81-do-not-delete-yet.md, part 4.)
-    const latest = generalStamp(at("2026-12-06T00:00:00Z"));
-    expect(latest).toBe("terms-of-service@2026-12-06|payment-terms@2026-12-03|community-rules@2026-12-03");
+    expect(generalStamp(at("2026-12-06T00:00:00Z"))).toBe("terms-of-service@2026-12-06|payment-terms@2026-12-03|community-rules@2026-12-03");
+    // (And one of 7 December 2026: plans/82-id-check-before-the-first-call.md.)
+    const latest = generalStamp(at("2026-12-07T00:00:00Z"));
+    expect(latest).toBe("terms-of-service@2026-12-07|payment-terms@2026-12-03|community-rules@2026-12-03");
     withExtra(extra({}), () => {
       expect(generalStamp(at("2027-04-14T12:00:00Z"))).toBe(latest);
       expect(generalStamp(at("2027-04-15T12:00:00Z"))).toBe("terms-of-service@2027-03-01|payment-terms@2026-12-03|community-rules@2026-12-03");

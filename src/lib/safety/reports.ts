@@ -524,7 +524,14 @@ export async function pauseUnderage(input: {
   const rule = RULES.find((r) => r.key === "under18")!;
   const key = `paused:${input.userId}:underage:${input.checkId}`;
   const paused = await pause({
-    first: input.save,
+    // Since plans/82 a page can be live before the identity check, and a paused account's page is still shown. So
+    // the page of someone the check found to be under 18 is taken down here, in the same step as the result: back
+    // to "pending", which nobody can open. (Lifting the pause asks again whether it may go live.)
+    first: async (tx) => {
+      if (!(await input.save(tx))) return false;
+      await tx.update(schema.hostProfiles).set({ status: "pending", updatedAt: new Date() }).where(and(eq(schema.hostProfiles.userId, input.userId), eq(schema.hostProfiles.status, "approved")));
+      return true;
+    },
     person,
     reason: `${rule.title}. An identity check gave an age under 18.`,
     because: "because the identity check you took gave an age under 18, and Connect is for adults only.",

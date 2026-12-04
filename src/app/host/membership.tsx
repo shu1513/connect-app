@@ -1,10 +1,12 @@
 import Link from "next/link";
+import { HostIdNeeded } from "@/components/host-id-needed";
 import { LocalTime } from "@/components/local-time";
 import type { Part } from "@/lib/booking/book-words";
 import { gatherHostMembership, MEMBERSHIP_TIMES, type HostMember } from "@/lib/membership/host-page";
 import { HOST_WORDS } from "@/lib/membership/host-words";
 import { MEMBERSHIP, timeWords } from "@/lib/membership/rules";
 import { CONTACTS_WORDS } from "@/lib/people/people-words";
+import { HOST_ID_WORDS } from "@/lib/safety/identity-words";
 import { endMemberAction, pauseMemberAction, takeBackOfferAction, undoPauseAction } from "./membership-actions";
 
 const field = "mt-1 rounded border border-neutral-400 bg-transparent px-3 py-2";
@@ -65,7 +67,14 @@ export async function MembershipPart(props: { hostId: string; regularPricePer15C
         <p className="mt-3 text-sm opacity-70">{HOST_WORDS.cannotOffer[page.cannotOffer]}</p>
       ) : (
         form && (
-          <form method="get" action="/host/membership" className="mt-4 flex flex-wrap items-end gap-3 text-sm">
+          <>
+          {page.idNeeded && (
+            <div className="mt-3">
+              <HostIdNeeded stand={page.idNeeded} line={HOST_ID_WORDS.toUse} next="/host#membership" />
+            </div>
+          )}
+          <form method="get" action="/host/membership" className={`mt-4 flex flex-wrap items-end gap-3 text-sm${page.idNeeded ? " opacity-40" : ""}`} aria-disabled={page.idNeeded ? true : undefined} data-membership-locked={page.idNeeded ?? undefined}>
+            <fieldset disabled={Boolean(page.idNeeded)} className="contents">
             <label className="flex min-h-11 items-center gap-2">
               <input type="checkbox" name="on" value="1" defaultChecked={form.on} />
               {HOST_WORDS.formOn}
@@ -88,7 +97,9 @@ export async function MembershipPart(props: { hostId: string; regularPricePer15C
               {HOST_WORDS.formButton}
             </button>
             <p className="basis-full opacity-70">{HOST_WORDS.formSmall}</p>
+            </fieldset>
           </form>
+          </>
         )
       )}
 

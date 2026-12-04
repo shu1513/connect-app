@@ -1,5 +1,6 @@
 /**
  * Creates the test accounts. Safe to run more than once: existing accounts are left alone.
+ * The test host is given a passed identity check if she has none.
  *
  * Passwords are generated here and written to test-accounts.local.md, which is
  * kept out of version history. They are never printed.
@@ -22,6 +23,9 @@ const ACCOUNTS = [
 
 /** These accounts may use the admin page. */
 const ADMIN_EMAILS = ["admin@test.local"];
+
+/** These accounts have passed the identity check (plans/82-id-check-before-the-first-call.md). */
+const PASSED_ID_EMAILS = ["host@test.local"];
 
 const OUT_FILE = "test-accounts.local.md";
 
@@ -74,6 +78,18 @@ async function main() {
   for (const email of ADMIN_EMAILS) {
     const [admin] = await db.select().from(schema.user).where(eq(schema.user.email, email));
     if (admin?.emailVerified) await db.insert(schema.admins).values({ userId: admin.id }).onConflictDoNothing();
+  }
+
+  // The test host has passed the identity check: since plans/82 a host needs that to accept a call, and the check
+  // scripts accept calls as her. (A real check at Stripe cannot be done from a script: this writes its result.)
+  for (const email of PASSED_ID_EMAILS) {
+    const [host] = await db.select().from(schema.user).where(eq(schema.user.email, email));
+    if (!host?.emailVerified) continue;
+    const [passed] = await db
+      .select({ id: schema.identityChecks.id })
+      .from(schema.identityChecks)
+      .where(and(eq(schema.identityChecks.userId, host.id), eq(schema.identityChecks.status, "verified"), eq(schema.identityChecks.adult, true)));
+    if (!passed) await db.insert(schema.identityChecks).values({ userId: host.id, stripeSessionId: `vs_seed_${host.id}`, status: "verified", adult: true, verifiedName: host.name, checkedAt: now });
   }
 
   console.log(`Accounts created: ${created}. Existing: ${ACCOUNTS.length - created}. Details are in ${OUT_FILE}.`);

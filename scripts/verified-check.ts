@@ -226,12 +226,12 @@ async function main() {
     }
 
     // ----------------------------------------------------------------------
-    console.log("\n8. The identity result is one of the two steps that make a host page live (plans/62, part 3)");
+    console.log("\n8. A proven account makes a host page live, before the identity check (plans/82; the two steps of plans/62 part 3 before that)");
     {
       const { saveAdultResult, saveIdentityResult, SET_ASIDE } = await import("../src/lib/safety/identity");
       const { approveIfReadyIn } = await import("../src/lib/profiles/profiles");
       const statusOf = async (userId: string) => (await db.select({ status: schema.hostProfiles.status }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, userId)))[0]?.status;
-      /** A host page that is not live yet, with one confirmed account: all it waits for is the identity check. */
+      /** A host page that is not live yet, with one confirmed account: all a page needs. */
       const waitingHost = async (name: string, id: Check = "none") => {
         const p = await person(name, id);
         await makeHost(p, 0);
@@ -243,20 +243,24 @@ async function main() {
       const askAgain = (userId: string) => db.transaction((tx) => approveIfReadyIn(tx, userId));
 
       const mia = await waitingHost("mia", "still checking");
-      check("while Stripe is still checking, the page waits", !(await askAgain(mia.id)) && (await statusOf(mia.id)) === "pending");
+      check("while Stripe is still checking, the page goes live all the same: a proven account is enough", (await askAgain(mia.id)) && (await statusOf(mia.id)) === "approved" && !(await identityState(mia.id)).passed);
       await saveAdultResult(mia.id, (await checkOf(mia.id)).id, { status: "verified", adult: true, verifiedName: "Legal mia", checkedAt: new Date() });
-      check("the result \"a real adult\" is the last step: the page is live in that same step, and nobody approved it", (await statusOf(mia.id)) === "approved" && (await identityState(mia.id)).passed);
+      check("the result \"a real adult\" changes nothing about the page: it stays live, and now she has passed", (await statusOf(mia.id)) === "approved" && (await identityState(mia.id)).passed);
       const mail = await db.select().from(schema.emailOutbox).where(and(eq(schema.emailOutbox.to, mia.email), like(schema.emailOutbox.subject, "%Your Connect page is approved%")));
       check("and she gets the email that exists, once", mail.length === 1);
 
       const young = await waitingHost("young", "still checking");
       await saveIdentityResult(db, (await checkOf(young.id)).id, { status: "verified", adult: false, verifiedName: null, checkedAt: new Date() });
-      check("a result under 18 never makes a page live", !(await askAgain(young.id)) && (await statusOf(young.id)) === "pending");
+      check("after a result under 18 a page never goes live by itself", !(await askAgain(young.id)) && (await statusOf(young.id)) === "pending");
+      await db.insert(schema.identityChecks).values({ userId: young.id, stripeSessionId: `vs_verifiedcheck_${randomUUID()}`, status: "verified", adult: true, verifiedName: "Check young", checkedAt: new Date() });
+      check("unless she has passed since (a wrong result put right)", (await askAgain(young.id)) && (await statusOf(young.id)) === "approved");
 
-      // A passed check that staff set aside because someone else did it no longer counts (part 2, decision 22).
+      // A passed check that staff set aside because someone else did it no longer counts (part 2, decision 22). The same
+      // press suspends the page, and that is what keeps it down: a suspended page never goes live by itself.
       const tom = await waitingHost("tom", "passed");
       await db.update(schema.identityChecks).set({ status: SET_ASIDE }).where(eq(schema.identityChecks.userId, tom.id));
-      check("nor does a check that staff set aside", !(await askAgain(tom.id)) && (await statusOf(tom.id)) === "pending");
+      await db.update(schema.hostProfiles).set({ status: "suspended" }).where(eq(schema.hostProfiles.userId, tom.id));
+      check("a page staff suspended when they set a check aside stays down", !(await askAgain(tom.id)) && (await statusOf(tom.id)) === "suspended" && !(await identityState(tom.id)).passed);
       // Only an account confirmed automatically counts (the founder, 30 November 2026): one that a person at Connect confirmed by reading its bio is an extra.
       const byHand = await waitingHost("hand", "still checking");
       await db.update(schema.socialAccounts).set({ network: "x", confirmedBy: mia.id }).where(eq(schema.socialAccounts.userId, byHand.id));
@@ -265,7 +269,7 @@ async function main() {
       await db.insert(schema.socialAccounts).values({ userId: byHand.id, network: "youtube", nameTyped: `vf${RUN}handyt`, nameKey: `vf${RUN}handyt`, url: `https://example.test/youtube/vf${RUN}handyt`, code: "check", codeExpiresAt: new Date(Date.now() + 86_400_000), claimedAt: new Date(), confirmedAt: new Date() });
       check("with an automatically confirmed account beside it, it is live", (await askAgain(byHand.id)) && (await statusOf(byHand.id)) === "approved");
       const none = await waitingHost("none");
-      check("nor a confirmed account with no identity check at all", !(await askAgain(none.id)) && (await statusOf(none.id)) === "pending");
+      check("a confirmed account with no identity check at all: live too", (await askAgain(none.id)) && (await statusOf(none.id)) === "approved");
     }
   } finally {
     const people = made.length ? made : ["-"];

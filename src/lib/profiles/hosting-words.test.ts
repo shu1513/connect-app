@@ -7,7 +7,7 @@ const noteOf = (facts: Partial<StartFacts>) => gettingStarted({ ...nobody, ...fa
 
 describe("the words of the Hosting page, as the website and the app both say them", () => {
   it("the sentences the website's page has always shown, to the letter", () => {
-    expect(HOSTING_WORDS.startIntro).toBe("People can ask you for a call once every step here is done.");
+    expect(HOSTING_WORDS.startIntro).toBe("These steps take you to your first call. People can ask you for a call once your page is live and your calendar is set up.");
     expect(HOSTING_WORDS.sellerQuestion).toBe("Do you offer calls as a business, or as a private person?");
     expect(HOSTING_WORDS.sellerBusiness).toBe("As a business (it is part of your work or trade, or you do it regularly to earn money)");
     expect(HOSTING_WORDS.handleHint).toBe("3 to 30 letters, numbers and underscores. Choose carefully: only support can change it later.");
@@ -16,9 +16,11 @@ describe("the words of the Hosting page, as the website and the app both say the
     );
     expect(HOSTING_WORDS.priceLabel).toBe("Price per 15 minutes, in US dollars (at least $5)");
     // plans/62-stand-in-hosts.md, decisions 24, 26 and 27: no person approves a page, and an edit sends nothing for another look.
-    expect(HOSTING_WORDS.pending).toBe("Your page is not public yet. It goes live by itself once you have confirmed who you are and proven one Instagram, TikTok or YouTube account.");
+    // plans/82-id-check-before-the-first-call.md: the page waits for the proven account only; the identity check comes before the first call.
+    expect(HOSTING_WORDS.pending).toBe("Your page is not public yet. It goes live by itself once you have proven one Instagram, TikTok or YouTube account.");
+    expect(HOSTING_WORDS.applyIntro).toBe("Fill this in to become a host. Your page goes live by itself once you have proven one Instagram, TikTok or YouTube account. Nobody at Connect has to approve it. Before you accept your first call, you confirm who you are with a photo of your ID and a selfie.");
     expect(HOSTING_WORDS.declined).toBe("Your profile was not approved and is not public. Contact support if you think this is a mistake.");
-    expect(HOSTING_WORDS.applied).toBe("Your host profile is saved. Your page goes live by itself once you have confirmed who you are and proven one Instagram, TikTok or YouTube account.");
+    expect(HOSTING_WORDS.applied).toBe("Your host profile is saved. Your page goes live by itself once you have proven one Instagram, TikTok or YouTube account.");
     // The founder, 30 November 2026: only an automatically confirmed Instagram, TikTok or YouTube account counts; an X account is an extra.
     expect(ACCOUNT_WORDS.intro).toContain("An X account, or any account we have to look at ourselves, is shown on your page too, but does not count for that.");
     expect(ACCOUNT_WORDS.confirmedByHand).toContain("It does not count toward your page going live");
@@ -49,23 +51,25 @@ describe("the words of the Hosting page, as the website and the app both say the
 
   it("\"Getting started\" for someone who has not applied: five steps, the account's waits for the profile", () => {
     const steps = gettingStarted(nobody);
-    expect(steps.map((step) => step.key)).toEqual(["profile", "identity", "account", "approval", "calendar"]);
+    // plans/82: the page goes live after the proven account; the identity check comes after that, before the first call.
+    expect(steps.map((step) => step.key)).toEqual(["profile", "account", "approval", "identity", "calendar"]);
     expect(steps.every((step) => !step.done)).toBe(true);
     expect(steps[0]).toEqual({ key: "profile", done: false, text: "Fill in your profile.", go: "Your host profile" });
     // The sentence keeps the everyday word; its link has the page's name (plans/75-easier-to-use.md, choice S).
     expect(steps[4]).toEqual({ key: "calendar", done: false, text: "Set up your calendar: your time zone, the call lengths you offer, and your hours.", go: "Hours and time off" });
-    expect(steps[2]).toEqual({ key: "account", done: false, text: "Prove one Instagram, TikTok or YouTube account.", note: "You can do this once your profile is sent (step 1)." });
-    expect(steps[3].text).toBe("Your page goes live.");
-    expect(steps[3].note).toBe("This happens by itself after steps 1, 2 and 3.");
+    expect(steps[1]).toEqual({ key: "account", done: false, text: "Prove one Instagram, TikTok or YouTube account.", note: "You can do this once your profile is sent (step 1)." });
+    expect(steps[2].text).toBe("Your page goes live.");
+    expect(steps[2].note).toBe("This happens by itself after steps 1 and 2.");
+    expect(steps[3]).toEqual({ key: "identity", done: false, text: "Confirm who you are, with a photo of your ID and a selfie. You need this to accept a call.", go: "Start the check", note: "You can do it now, so you can accept your first request right away." });
   });
 
-  it("the fourth step says which of the two steps is missing, never that someone will look", () => {
-    expect(noteOf({ status: "pending" })).toBe("It goes live by itself once you have confirmed who you are (step 2) and proven one Instagram, TikTok or YouTube account (step 3).");
-    expect(noteOf({ status: "pending", proven: true })).toBe("It goes live by itself once you have confirmed who you are (step 2).");
-    expect(noteOf({ status: "pending", identityPassed: true })).toBe("It goes live by itself once you have proven one Instagram, TikTok or YouTube account (step 3).");
-    // Both done and still waiting: a paused account is the one thing left that keeps a page from going live.
-    expect(noteOf({ status: "pending", identityPassed: true, proven: true, paused: true })).toBe("Steps 2 and 3 are done. Your page goes live when your account is no longer paused.");
-    expect(noteOf({ status: "pending", identityPassed: true, proven: true })).toBe("Steps 2 and 3 are done. If your page is not live in a few minutes, contact support.");
+  it("the third step says that the proven account is missing, never the identity check and never that someone will look", () => {
+    expect(noteOf({ status: "pending" })).toBe("It goes live by itself once you have proven one Instagram, TikTok or YouTube account (step 2).");
+    expect(noteOf({ status: "pending", identityPassed: true })).toBe("It goes live by itself once you have proven one Instagram, TikTok or YouTube account (step 2).");
+    // The account is proven and the page still waits: a paused account is the one thing left that keeps a page from going live. The identity check is not.
+    expect(noteOf({ status: "pending", proven: true, paused: true })).toBe("Step 2 is done. Your page goes live when your account is no longer paused.");
+    expect(noteOf({ status: "pending", proven: true })).toBe("Step 2 is done. If your page is not live in a few minutes, contact support.");
+    expect(noteOf({ status: "pending", identityPassed: true, proven: true })).toBe("Step 2 is done. If your page is not live in a few minutes, contact support.");
     // A declined page is not promised another look after an edit (decision 26).
     expect(noteOf({ status: "declined" })).toBe("Your page was not approved. Contact support if you think this is a mistake.");
     expect(noteOf({ status: "suspended" })).toBe("Your page is suspended. Contact support if you think this is a mistake.");
@@ -74,7 +78,7 @@ describe("the words of the Hosting page, as the website and the app both say the
 
   it("payouts are a step only for a host who charges; with a profile the account's step leads somewhere", () => {
     const paid = gettingStarted({ ...nobody, status: "approved", paid: true, payoutsReady: true, hasHours: true });
-    expect(paid.map((step) => step.key)).toEqual(["profile", "identity", "account", "approval", "payouts", "calendar"]);
+    expect(paid.map((step) => step.key)).toEqual(["profile", "account", "approval", "identity", "payouts", "calendar"]);
     expect(paid.find((step) => step.key === "payouts")).toEqual({ key: "payouts", done: true, text: "Set up payouts, so you can be paid for calls.", go: "Getting paid" });
     expect(paid.find((step) => step.key === "account")).toEqual({ key: "account", done: false, text: "Prove one Instagram, TikTok or YouTube account.", go: "Your social media accounts" });
     expect(paid.find((step) => step.key === "approval")?.done).toBe(true);
