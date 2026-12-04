@@ -154,11 +154,13 @@ export async function moveAccount(user: HostUser): Promise<string> {
   const move = await openMoveOf(user.id);
   if (!move) throw new ProfileError(MOVE_WORDS.noMove);
   if (move.accountId) return move.accountId;
-  const accountId = await openAccountIn(user, move.toCountry, `host-move:${move.id}`);
-  const kept = await db.update(moves).set({ accountId }).where(and(eq(moves.id, move.id), isNull(moves.endedAt))).returning({ id: moves.id });
-  if (kept.length > 0) return accountId;
+  // The ID is written on the move the moment Stripe gives it, also on a move that was cancelled meanwhile: so the
+  // account can always be closed, whatever fails next. (An account Stripe then says is in another country stays on
+  // the move and is never switched to: `accountReadyIn` asks for the country again.)
+  const accountId = await openAccountIn(user, move.toCountry, `host-move:${move.id}`, (id) => db.update(moves).set({ accountId: id }).where(and(eq(moves.id, move.id), isNull(moves.accountId))));
+  const [now] = await db.select({ endedAt: moves.endedAt }).from(moves).where(eq(moves.id, move.id));
+  if (now && !now.endedAt) return accountId;
   // She cancelled while Stripe was being asked: the account, never used, is closed at once (or by the helper).
-  await db.update(moves).set({ accountId }).where(and(eq(moves.id, move.id), isNull(moves.accountId)));
   await closeMoveAccount(move.id, accountId).catch((error) => console.error(`[profiles] the account of cancelled move ${move.id} could not be closed now; the helper tries again`, shortError(error)));
   throw new ProfileError(MOVE_WORDS.noMove);
 }
@@ -273,7 +275,8 @@ async function closeMoveAccount(moveId: string, accountId: string): Promise<bool
  * about at Stripe, so that a host is switched when Stripe is done even if she does not look at her Hosting page.
  * Then: accounts of cancelled moves that Stripe has not closed yet. A few at a time: of the moves under way the
  * newest first (an old one is likely a form its host never finished), of the accounts to close the oldest first.
- * One failure ends that half of the look until the next hour. Gives how many were switched and closed.
+ * One that fails is tried again the next hour and does not hold up the others. Gives how many were switched and
+ * closed.
  */
 export async function lookAtMoves(limit = 20): Promise<{ switched: number; closed: number }> {
   let switched = 0;
@@ -283,7 +286,6 @@ export async function lookAtMoves(limit = 20): Promise<{ switched: number; close
       if ((await finishMove(move.userId)) === "switched") switched++;
     } catch (error) {
       console.error(`[profiles] the move of ${move.userId} could not be looked at; will retry next hour`, shortError(error));
-      break;
     }
   }
   let closed = 0;
@@ -298,7 +300,6 @@ export async function lookAtMoves(limit = 20): Promise<{ switched: number; close
       if (await closeMoveAccount(move.id, move.accountId!)) closed++;
     } catch (error) {
       console.error(`[profiles] closing the account of cancelled move ${move.id} failed; will retry next hour`, shortError(error));
-      break;
     }
   }
   return { switched, closed };

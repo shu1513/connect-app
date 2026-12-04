@@ -13365,3 +13365,37 @@ and a look on Android.
 - Not looked at: Stripe's own form was not filled in by hand (the check scripts make the
   account ready through Stripe's test tools); the People page for staff was not opened in
   the browser (its new lines are two lines of text); Android was not looked at.
+
+### Astra's review (4 December 2026)
+
+Astra read the whole change and named seven points. The builder checked each against the code.
+
+Taken:
+
+- **Two tabs at the same moment.** Lin has a request but no payout account. In one tab she
+  presses "Set up payouts", in the other she changes her country. The new account for the old
+  country could be linked a moment after her country changed. Now her profile is held while
+  the account is linked, so one of the two always sees the other.
+- **An account whose ID was lost.** Stripe opens the account for a move, and the very next
+  question to Stripe fails. The ID is now written on the move the moment Stripe gives it, so
+  a cancel can always close it.
+- **The hourly helper** no longer stops at the first move it cannot look at; it goes on with
+  the others.
+
+Not taken, and why:
+
+- *Stripe's answer to "open an account" itself gets lost, and the host then cancels instead
+  of pressing again.* Pressing again finds the same account. What is left otherwise is an
+  empty account with no details and no money.
+- *The helper looks at 20 moves an hour, the newest first.* A host is switched when Stripe
+  sends her back and whenever she opens her Hosting page; the helper is only the back-up.
+- *A phone app from before this change shows "Start my move" and cannot continue.* The only
+  such app is this morning's test build; no app with part 1 alone was given to anyone.
+- *"Update its bank details at Stripe" opens Stripe's setup form.* The same form is behind
+  "Update" for the payout account a host has today (plan 79 uses it for the same purpose).
+  Whether Stripe's form lets her change the bank there is worth one look by hand in test
+  mode; it is a question for the whole app, not for this change.
+- *An old page on a laptop cancels a newer move.* She cancelled one move on her phone, began
+  another, and then pressed "Cancel" on the old page. Nothing is lost: she starts again.
+- *A paused host is told to press a button she does not have.* The message ends with "If you
+  cannot open the form, write to us", as it does for the payout account of today.
