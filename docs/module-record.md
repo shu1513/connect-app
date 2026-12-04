@@ -12034,7 +12034,7 @@ or the call's refund request, still goes on time unless it has a mark of its own
 about the call is open (rule 1).
 
 **What is stored.** Two new fields on a report and on a refund request: since when it is kept,
-and by whom (database change 0093). The reason, and each press on and off, are lines in the
+and by whom (database change 0094). The reason, and each press on and off, are lines in the
 record of staff actions, which is only ever added to. The three timers ask the same shared
 question as in part 1; it now also counts the marks.
 
@@ -12057,3 +12057,30 @@ the Reports page count and list the mark; "The case is over" is written down and
 goes at the next round; and the same on a refund request, where the customer and the host see
 nothing of the button and cannot press it. One look in the browser as well: the box, the
 button, and the line after pressing it.
+
+**What Astra found** (gpt-6.2-astra, high effort; eight points, six taken).
+
+1. A timer worked out what to leave alone, and deleted a moment later. A mark that staff
+   switched on in that moment could have been missed, and staff would have been told "kept"
+   about something already gone. Each timer now asks about the mark again in the very statement
+   that deletes.
+2. "The case is over" on a page that had been open for a while could end a newer mark, set
+   for another case after the first was ended. The button now ends only the mark the page
+   shows; otherwise staff are asked to reload.
+3. After a press on a refund request, the sentence "now kept for a case" travelled in the
+   address of the call's page. Maria and Tom can open that address too. The answer is now
+   shown on staff's Reports page, and nothing about it is in the call's address.
+4. The check could have pressed the button of somebody else's report on the same page. It now
+   presses only the form of its own record.
+5. The check tried "keep this" with a customer's login, but not "The case is over", and not a
+   staff login without its second step. It tries all of them now.
+6. The check called an email "whole" or "emptied" by its address alone. It now looks at the
+   address, the subject and the text.
+
+Not taken: (a) if the mark is switched off and on again in the instant between two readings of
+one page, the page could show the new reason with the old date; it is a display only, and a
+reload shows it right. (b) The check empties this computer's counts of sign-ups and logins
+before it runs; every check that logs in does, and says so at its top.
+
+After the fixes the new check and the older ones were run again on a freshly made private
+database; all pass. Astra was not asked a second time.
