@@ -936,6 +936,8 @@ async function main() {
           const early = await collectEarnings({ collectionId: randomUUID(), hostId: tom, startedBy: null, noCharge: true, now: N }).then(() => null, (e: unknown) => e as Error);
           check("and a collection without the charge is refused for him, whoever asks", early?.message === OPEN_ACCOUNT && (await collectionsOf(tom)).length === 0, early?.message);
           await lastSeen(tom, N, 90);
+          const still = await collectEarnings({ collectionId: randomUUID(), hostId: tom, startedBy: null, noCharge: true, now: N, onlyIf: async () => null }).then(() => null, (e: unknown) => e as Error);
+          check("on day 90 too: this send takes the usual charge, so one without it is refused", still?.message === OPEN_ACCOUNT && (await collectionsOf(tom)).length === 0, still?.message);
           const before = await lastActiveOf(tom);
           const phone = await phoneProbe(tom);
           await round(N, tom);
@@ -943,10 +945,10 @@ async function main() {
           const pk = await sent(k);
           const [try1] = await triesOf(tom);
           const made1 = await collectionsOf(tom);
-          check("on day 90 everything that is ready is sent to his payout account, without the charge", pk.status === "sent" && pk.cents === 1238 && pk.fee === 0 && pk.transfers.length === 1 && pk.transfers[0]?.destination === account && pk.transfers[0]?.amount === 1238, `${pk.status} ${pk.cents} ${pk.fee}`);
+          check("on day 90 what is ready is sent to his payout account, less the usual 25 cents", pk.status === "sent" && pk.cents === 1238 - 25 && pk.fee === 25 && pk.transfers.length === 1 && pk.transfers[0]?.destination === account && pk.transfers[0]?.amount === 1238 - 25, `${pk.status} ${pk.cents} ${pk.fee}`);
           check("it is one collection, started by nobody, under the try's own id", made1.length === 1 && made1[0]?.startedAs === "helper" && made1[0].id === try1?.id && try1.outcome === "collected");
           const [told1] = await toldOf(tom);
-          check("he is told why and what was sent", (await toldOf(tom)).length === 1 && told1?.subject === "We sent you your earnings: $12.38" && Boolean(told1.body.includes("You have not used your Connect account for 90 days.")) && Boolean(told1.body.includes("Sent to your Stripe payout account: $12.38, in US dollars.")) && !/collection charge that was taken|address/i.test(told1.body), told1?.body);
+          check("he is told why, what was sent and what was kept", (await toldOf(tom)).length === 1 && told1?.subject === "We sent you your earnings: $12.13" && Boolean(told1.body.includes("You have not used your Connect account for 90 days.")) && Boolean(told1.body.includes("less the usual collection charge of 25 cents")) && Boolean(told1.body.includes("Sent to your Stripe payout account: $12.13, in US dollars.")) && Boolean(told1.body.includes("The collection charge that was taken: $0.25.")) && !/without the collection charge|address/i.test(told1.body), told1?.body);
           const wrote = await phone.wrote();
           check("by a message, an email with the same words, and one notification on his phone", (await db.select().from(schema.emailOutbox).where(eq(schema.emailOutbox.dedupeKey, told1?.key ?? ""))).length === 1 && wrote.length === 1 && wrote[0].variant === "collection");
           check("the send is not a sign of life: his date did not move", (await lastActiveOf(tom))?.getTime() === before?.getTime());
@@ -961,7 +963,7 @@ async function main() {
           await round(N3, tom);
           await followUp(new Date(N3.getTime() + 3 * MIN), tom);
           const pk2 = await sent(k2);
-          check("30 days after the first try the new share is sent, without the charge, and he is told again", pk2.status === "sent" && pk2.cents === 1238 && pk2.fee === 0 && (await triesOf(tom)).length === 2 && (await toldOf(tom)).length === 2 && (await phone.wrote()).length === 2, `${pk2.status} ${(await triesOf(tom)).length}`);
+          check("30 days after the first try the new share is sent, less the 25 cents, and he is told again", pk2.status === "sent" && pk2.cents === 1238 - 25 && pk2.fee === 25 && (await triesOf(tom)).length === 2 && (await toldOf(tom)).length === 2 && (await phone.wrote()).length === 2, `${pk2.status} ${(await triesOf(tom)).length}`);
           await phone.remove();
 
           console.log("   …a host who signed in last week");
@@ -999,13 +1001,13 @@ async function main() {
           await round(NP, pat);
           await followUp(new Date(NP.getTime() + 3 * MIN), pat);
           const sp1 = await sent(p1);
-          check("a pause does not keep back money already earned: the free share is sent", sp1.status === "sent" && sp1.cents === 1238 && sp1.fee === 0, `${sp1.status} ${sp1.cents}`);
+          check("a pause does not keep back money already earned: the free share is sent", sp1.status === "sent" && sp1.cents === 1238 - 25 && sp1.fee === 25, `${sp1.status} ${sp1.cents}`);
           check("the share under a bank dispute stays back", (await sent(p2)).transfers.length === 0 && (await toldOf(pat)).length === 1);
           await db.update(schema.payments).set({ disputeOpen: false }).where(eq(schema.payments.id, p2.payment.id));
           const NP2 = new Date(NP.getTime() + 30 * DAY + MIN);
           await round(NP2, pat);
           const sp2 = await sent(p2);
-          check("once the dispute is over, the next monthly try sends it", sp2.status === "sent" && sp2.cents === 1238 && sp2.fee === 0, `${sp2.status} ${sp2.cents}`);
+          check("once the dispute is over, the next monthly try sends it", sp2.status === "sent" && sp2.cents === 1238 - 25 && sp2.fee === 25, `${sp2.status} ${sp2.cents}`);
 
           console.log("   …a host who owes Connect money");
           const dan = await hostWithPage();
@@ -1049,7 +1051,30 @@ async function main() {
           // The account is given back, so the lines below run as they did (the next new host takes it over from her).
           await db.update(schema.hostSettings).set({ stripeAccountId: account, payoutsReady: true }).where(eq(schema.hostSettings.userId, nia));
           await round(new Date(NN.getTime() + 60 * DAY + 2 * MIN), nia);
-          check("once her payout account is ready, the next monthly try sends the money", (await sent(n1)).status === "sent" && (await sent(n1)).fee === 0, (await sent(n1)).status);
+          check("once her payout account is ready, the next monthly try sends the money, less the 25 cents", (await sent(n1)).status === "sent" && (await sent(n1)).fee === 25, (await sent(n1)).status);
+
+          console.log("   …a host with 20 cents ready: not more than the charge");
+          const pia = await hostWithPage();
+          const PN = new Date();
+          {
+            // A charge written straight in, 20 cents of it hers. No real charge stands behind it, and none is asked to move.
+            const startsAt = new Date(PN.getTime() - 200 * DAY);
+            const endsAt = new Date(startsAt.getTime() + 30 * MIN);
+            const [small] = await db.insert(schema.calls).values({ hostId: pia, customerId: customer.id, startsAt, endsAt, roomName: `paycheck-${randomUUID()}`, closedAt: endsAt }).returning({ id: schema.calls.id });
+            await db.insert(schema.payments).values({ callId: small.id, coversFrom: startsAt, coversUntil: endsAt, pricePer15Cents: 2000, bookedCents: 46, feePercentBps: 490, feeFixedCents: 30, feeForeignCardBps: 150, status: "charged", chargedCents: 46, chargedAt: endsAt, stripeChargeId: `ch_check${randomUUID().replace(/-/g, "")}`, originalFeeCents: 26, originalHostShareCents: 20, transferDueAt: new Date(endsAt.getTime() + 7 * DAY) });
+          }
+          await lastSeen(pia, PN, 95);
+          await round(PN, pia);
+          await followUp(new Date(PN.getTime() + 3 * MIN), pia);
+          const [tryP] = await triesOf(pia);
+          check("nothing is sent: the try ends with the reason, and her 20 cents stay hers", tryP?.outcome === "nothing" && /not more than the 25-cent collection charge/.test(tryP.reason ?? "") && (await collectionsOf(pia)).length === 0, `${tryP?.outcome} ${tryP?.reason}`);
+          check("she is not written to", (await toldOf(pia)).length === 0 && (await toldOf(pia, "could-not-send")).length === 0);
+          // Without a payout account it is the same: "We could not send it" would be wrong, since an account would not have helped.
+          await db.update(schema.hostSettings).set({ stripeAccountId: null, payoutsReady: false }).where(eq(schema.hostSettings.userId, pia));
+          await round(new Date(PN.getTime() + 30 * DAY + MIN), pia);
+          const triesP = await triesOf(pia);
+          check("and without a payout account she gets no \"We could not send\" email for 20 cents", triesP.length === 2 && triesP[1]?.outcome === "nothing" && (await toldOf(pia, "could-not-send")).length === 0 && (await collectionsOf(pia)).length === 0, `${triesP.length} ${triesP[1]?.reason}`);
+          await db.update(schema.hostSettings).set({ stripeAccountId: account, payoutsReady: true }).where(eq(schema.hostSettings.userId, pia));
         }
       } finally {
         // Give the test payout account back to host@test.local, whatever happened above.

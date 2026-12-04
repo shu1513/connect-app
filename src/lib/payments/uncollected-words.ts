@@ -51,7 +51,7 @@ const WAITED_OPENING = `Some of your earnings had waited in your Stripe account 
 
 /** Why Connect sent the earnings of an open account: its owner has given no sign of life for 90 days. */
 const SILENT_OPENING =
-  "You have not used your Connect account for 90 days. When that happens, we send the earnings that are ready to your payout account ourselves, without the collection charge (the Host Agreement, section 7.7).";
+  "You have not used your Connect account for 90 days. When that happens, we send the earnings that are ready to your payout account ourselves, less the usual collection charge of 25 cents (the Host Agreement, section 7.7).";
 
 export function uncollectedWords(facts: UncollectedFacts): { subject: string; text: string } {
   const open = Boolean(facts.checking || facts.checkingCharge);
@@ -112,7 +112,7 @@ export function couldNotSendWords(facts: { amount: string; reason: "no_account" 
   return {
     subject: "We could not send you your earnings",
     text: [
-      `You have ${facts.amount} waiting at Connect. You have not used your account for 90 days, so we tried to send it to your payout account ourselves. It could not be sent.`,
+      `You have ${facts.amount} waiting at Connect. You have not used your account for 90 days, so we tried to send it to your payout account ourselves, less the usual collection charge of 25 cents. It could not be sent, and nothing was taken.`,
       "",
       facts.reason === "no_account" ? "You have not set up a payout account yet." : "Your payout account at Stripe, the company that pays your bank, is not ready.",
       "",
@@ -129,6 +129,6 @@ export function couldNotSendWords(facts: { amount: string; reason: "no_account" 
 export function earningsReminderWords(facts: { name: string; amount: string; link: string }): { subject: string; text: string } {
   return {
     subject: `You have ${facts.amount} waiting at Connect`,
-    text: [`Hi ${facts.name},`, "", `You have ${facts.amount} waiting at Connect. Sign in to collect it:`, facts.link, "", "If you do not use your account for 90 days, we send what is ready to your payout account ourselves."].join("\n"),
+    text: [`Hi ${facts.name},`, "", `You have ${facts.amount} waiting at Connect. Sign in to collect it:`, facts.link, "", "If you do not use your account for 90 days, we send what is ready to your payout account ourselves, less the usual collection charge of 25 cents."].join("\n"),
   };
 }
