@@ -106,6 +106,32 @@ const REVIEW: Record<DocumentName, string> = {
  */
 const sixMonths = (summary: string): DocumentVersion => ({ version: "2026-12-04", effectiveFrom: "2026-12-04", addedOn: "2026-12-04", draft: true, summary });
 
+/**
+ * A host who gives no sign of life for 90 days is reminded twice and then sent her earnings
+ * (plans/79-silent-host-is-sent-her-earnings.md; the founder's decision of 4 December 2026). The Host Agreement
+ * says so (sections 7.1 and 7.7), and the Privacy Policy names the one date that is kept for it. These words are in
+ * before the reminders and the send are built, so that every host has accepted them: section 19.2 of the Host
+ * Agreement keeps a change away from calls already booked. The Privacy Policy's last draft took 4 December, and a
+ * document cannot have two versions that take effect on one day, so its new one is named for, and takes effect on,
+ * the day after. A draft follows a draft: nothing was in force.
+ */
+const SILENT_HOST_AGREEMENT: DocumentVersion = {
+  version: "2026-12-04",
+  effectiveFrom: "2026-12-04",
+  addedOn: "2026-12-04",
+  draft: true,
+  summary:
+    "Sections 7.1 and 7.7: if you give no sign of life for 90 days (you have not signed in, used Connect while signed in, joined a call or pressed \"Collect\"), we send the earnings that are ready to your payout account ourselves, without the collection charge. Before that we remind you by email, after 30 days and after 60 days, unless you have switched reminders off.",
+};
+const SILENT_HOST_PRIVACY: DocumentVersion = {
+  version: "2026-12-05",
+  effectiveFrom: "2026-12-05",
+  addedOn: "2026-12-04",
+  draft: true,
+  summary:
+    "If you host, we keep the date you last used your account, for as long as you have the account (sections 2.2 and 7). We need it because earnings a host has not collected are sent to the host after 90 days without a sign of life, with two reminders before (section 3). No such date is kept for a person who only books calls.",
+};
+
 export const DOCUMENTS: Record<DocumentName, { title: string; path: string; versions: DocumentVersion[] }> = {
   "terms-of-service": {
     title: "Terms of Service",
@@ -118,8 +144,8 @@ export const DOCUMENTS: Record<DocumentName, { title: string; path: string; vers
   },
   "payment-terms": { title: "Payment Terms", path: "/payment-terms", versions: [...first(), review(REVIEW["payment-terms"])] },
   "community-rules": { title: "Community Rules", path: "/rules", versions: [...second(`Rule 7: ${ONE_PICTURE}`), review(REVIEW["community-rules"])] },
-  "host-agreement": { title: "Host Agreement", path: "/host-agreement", versions: [...second(`Section 4.8: ${ONE_PICTURE} A customer may send us such a picture of a call with you.`), review(REVIEW["host-agreement"])] },
-  "privacy-policy": { title: "Privacy Policy", path: "/privacy", versions: [...third("A picture you add to a report: what it is, that only our staff see it, and that it is deleted 30 days after the report is closed. And that our staff may look at a host's ID picture at Stripe when a customer reports that someone else took that host's call.", "Section 4.2 and \"Face data\": a host about whom a report that someone else took a call is open is asked for a face check before each call. Amazon Web Services does it for us, with the host's consent, and nothing of it is kept but one line for each check. Section 4.3 names Amazon Web Services."), VISITS_DRAFT, review(REVIEW["privacy-policy"]), sixMonths("A picture you add to a report is now deleted 6 months after the report is closed. It was 30 days (the short version at the top, and section 7).")] },
+  "host-agreement": { title: "Host Agreement", path: "/host-agreement", versions: [...second(`Section 4.8: ${ONE_PICTURE} A customer may send us such a picture of a call with you.`), review(REVIEW["host-agreement"]), SILENT_HOST_AGREEMENT] },
+  "privacy-policy": { title: "Privacy Policy", path: "/privacy", versions: [...third("A picture you add to a report: what it is, that only our staff see it, and that it is deleted 30 days after the report is closed. And that our staff may look at a host's ID picture at Stripe when a customer reports that someone else took that host's call.", "Section 4.2 and \"Face data\": a host about whom a report that someone else took a call is open is asked for a face check before each call. Amazon Web Services does it for us, with the host's consent, and nothing of it is kept but one line for each check. Section 4.3 names Amazon Web Services."), VISITS_DRAFT, review(REVIEW["privacy-policy"]), sixMonths("A picture you add to a report is now deleted 6 months after the report is closed. It was 30 days (the short version at the top, and section 7)."), SILENT_HOST_PRIVACY] },
   "copyright-policy": { title: "Copyright and Content Complaints Policy", path: "/copyright", versions: [...first(), review(REVIEW["copyright-policy"])] },
   "identity-check-notice": { title: "Identity Check Notice", path: "/identity-notice", versions: [...third("Section 3: our staff may look at a host's ID pictures at Stripe when a customer reports that someone else took a call of that host. Section 6: before the check you tick a box that you are doing it yourself, with your own ID.", "New section 3a: the face check before a call, for a host about whom a report that someone else took a call is open. Amazon Web Services does it for us; nothing of it is kept but one line for each check. Section 5: our rule for destroying face data."), review(REVIEW["identity-check-notice"])] },
   /** The short notice beside the box that is ticked before a face check (plans/62-stand-in-hosts.md, part 4, decision 34). The consent is a line for this document. */
