@@ -722,6 +722,13 @@
       "when": 1796402074396,
       "tag": "0102_month_in_hosts_name",
       "breakpoints": true
+    },
+    {
+      "idx": 103,
+      "version": "7",
+      "when": 1796405139346,
+      "tag": "0103_pay_back_from_hosts_account",
+      "breakpoints": true
     }
   ]
 }

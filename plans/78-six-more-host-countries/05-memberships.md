@@ -194,3 +194,38 @@ the fee with it); the five pieces.
 - **Not done in this piece:** a member whose renewal waits because Tom's Stripe account cannot be
   paid is not told. The renewal goes through by itself once the account is in order again.
 
+
+## Piece 5b as built (4 December 2026)
+
+- **What it does.** Money that goes back to Maria before Tom has collected the month comes out
+  of Tom's own Stripe account, because that is where the month's money is. This covers time Tom
+  gives back, time that came back because of Tom and was not used by the end of the month, a
+  membership that ends in the middle of a month, and a cancellation in the first 14 days. The
+  fee on the part that goes back is given back to Tom's account, to the cent. The month's one
+  earning then says how much of it was refunded, and Tom's account holds exactly what the books
+  say is his.
+- **Time given back while the month still runs moves no money.** It is free again in the
+  membership, and Maria can book with it. Money only moves when it goes back to her card.
+- **Never taken twice.** If a pay-back fails at Maria's bank, Stripe has already taken the money
+  out of Tom's account and keeps it with Connect. So the app writes down, the first time Stripe
+  accepts a pay-back, that it was taken from Tom's account. The next try for the same pay-back
+  no longer asks for Tom's account.
+- **"Collect earnings" waits a moment** while a pay-back from one of Tom's months is on its way to
+  Stripe and has no answer yet, as it already does for a refund of a call or a tip.
+- **Nobody can reach it.** The guard still says "no" for every host in the six countries.
+- **Tried for real** in Stripe's test mode (`scripts/host-way-member-check.ts`): 26 checks for a
+  host in Australia, and 67 more for Japan, New Zealand and Hong Kong, all passed. They cover time
+  given back during the month and after it, the month's end, a cancellation in the first 14 days
+  (Tom's account ends exactly where it was before the taking), and a card whose pay-backs fail at
+  the bank. The check for paid calls in Australia (95 checks) and the membership check for hosts
+  of today (568 checks) pass unchanged. Of the 1,862 small tests one slow picture test timed out
+  in the full run, as it sometimes does; it has nothing to do with this change and passes alone.
+- **Astra's check: one point, taken.** Two helpers can, at the same moment, write a try down as
+  "not made" although it reached Stripe. If that pay-back then also failed at Maria's bank, the
+  next try would have asked for Tom's account a second time. Now a later try first looks at
+  Stripe's own list: if an earlier try already took the money from Tom's account, the try is not
+  sent, the taking is written down, and the try after it pays without touching Tom's account.
+  The check pretends exactly this and shows that nothing more leaves Tom's account.
+- **Not done in this piece:** after Tom has collected a month (piece 5c makes that possible),
+  time of that month cannot be given back yet. The app says so in a plain sentence. Piece 5d
+  builds it.
