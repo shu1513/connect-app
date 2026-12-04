@@ -240,6 +240,12 @@ export async function queueInvitationOverEmail(tx: Writer, membership: Membershi
   }
 }
 
+/** How a host is paid for a member's month, in the email about a new member. */
+const JOINED_PAID = "You are paid as their time is used, and for unused time when each month ends.";
+/** The same for a host whose customers' cards are charged in the host's own name (plans/78, part 5): the month is one earning. */
+const JOINED_PAID_OWN_ACCOUNT =
+  "The month's money, less the fee, is in your own Stripe account from the day it is taken. You can collect it once the month is over: one day after its end at the earliest. Money that goes back to them (time you cancelled or gave back, say) comes out of it first.";
+
 /** Someone joined, or came back after a pause. To the host (the member has the receipt). */
 export async function queueJoinedEmail(tx: Writer, membership: Membership, month: MembershipMonth, resumed: boolean): Promise<void> {
   const found = await peopleOf(tx, membership);
@@ -249,7 +255,7 @@ export async function queueJoinedEmail(tx: Writer, membership: Membership, month
     to: host.email,
     key: `membership-joined:${month.id}`,
     subject: resumed ? `${member.name} has resumed their membership` : `${member.name} is now a member`,
-    text: `Hi ${host.name},\n\n${member.name} ${resumed ? "has resumed their membership with you" : "has joined your membership"}: ${timeWords(month.includedMinutes)} a month for ${money(month.totalCents)}. They can book your open times without waiting for your answer. You are paid as their time is used, and for unused time when each month ends.\n\n${appUrl()}/host#membership\n`,
+    text: `Hi ${host.name},\n\n${member.name} ${resumed ? "has resumed their membership with you" : "has joined your membership"}: ${timeWords(month.includedMinutes)} a month for ${money(month.totalCents)}. They can book your open times without waiting for your answer. ${month.sellerCountry ? JOINED_PAID_OWN_ACCOUNT : JOINED_PAID}\n\n${appUrl()}/host#membership\n`,
   });
 }
 

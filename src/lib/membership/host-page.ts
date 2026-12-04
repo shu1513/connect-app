@@ -14,7 +14,7 @@ import "server-only";
 import { eq, inArray } from "drizzle-orm";
 import { db, schema } from "@/db";
 import type { Membership, MembershipMonth, MembershipOffer } from "@/db/schema";
-import { DEFAULT_FEE_TERMS } from "@/lib/payments/pricing";
+import { paymentTermsFor } from "@/lib/payments/pay-way";
 import { commaAsPoint } from "@/lib/refunds/rules";
 import { membershipsOnFor } from "@/lib/safety/switches";
 import { membersOfHost } from "./access";
@@ -201,7 +201,7 @@ export async function gatherOfferChange(hostId: string, typed: { on: boolean; pr
   const [change, current, [profile], members] = await Promise.all([
     wellFormed ? previewOfferChange(hostId, input) : null,
     offerOfHost(db, hostId),
-    db.select({ pricePer15Cents: schema.hostProfiles.pricePer15Cents }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, hostId)),
+    db.select({ pricePer15Cents: schema.hostProfiles.pricePer15Cents, country: schema.hostProfiles.country }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, hostId)),
     db.select({ id: schema.memberships.id, status: schema.memberships.status }).from(schema.memberships).where(eq(schema.memberships.hostId, hostId)),
   ]);
   if (!change || change.problem) return { kind: "cannot_save", problem: change?.problem ?? null };
@@ -227,7 +227,8 @@ export async function gatherOfferChange(hostId: string, typed: { on: boolean; pr
     loweredFromPer15Cents: sameFrom ? change.lowered[0].fromPricePer15Cents : null,
     lessPerMonthCents: change.lessPerMonthCents,
     // What reaches the host of what members pay less: the percentage part of our fee goes down with it. An estimate, said as one.
-    lessForHostCents: Math.round(change.lessPerMonthCents * (1 - DEFAULT_FEE_TERMS.percentBps / 10_000)),
+    // (The percentage of the host's own country, with a card from there: plans/78, piece 2a.)
+    lessForHostCents: Math.round(change.lessPerMonthCents * (1 - paymentTermsFor(profile?.country ?? "US").feePercentBps / 10_000)),
     paying: members.filter((member) => member.status === "active" || member.status === "unpaid").length,
   };
 }

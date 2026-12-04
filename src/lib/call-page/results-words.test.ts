@@ -208,6 +208,16 @@ describe("a payment made in the host's name (plans/78, piece 2a)", () => {
     expect(words.rows.find((row) => row.label === "Stripe's part")?.value).toEqual(["$0.93 (4.7% of the payment)"]);
   });
 
+  it("a member call of a month charged in Tom's name shows no fee and no payout of its own: the month is one earning", () => {
+    // The call's payment carries the month's percentages and the member's card, and no money of its own (plans/78, part 5).
+    const call = { kind: "member_call", feePercentBps: 565, feeFixedCents: 0, feeForeignCardBps: 185, cardCountry: "US", bookedCents: 1500, chargedCents: 1500, originalFeeCents: 0, originalHostShareCents: 0, transferStatus: "not_owed" } as Partial<Payment>;
+    const words = receiptWords(input({ split: { feeCents: 0, hostShareCents: 0 } }, call));
+    expect(labels(words)).toEqual(["Price", "Why this amount", "Time together", "Time the host waited", "Paid from the membership", "Your share"]);
+    expect(words.rows.find((row) => row.label === "Your share")?.value).toEqual([RESULTS_WORDS.partOfOwnMonth]);
+    // The member reads what she always reads.
+    expect(labels(receiptWords(input({ role: "customer", split: { feeCents: 0, hostShareCents: 0 } }, call)))).toEqual(["Price", "Why this amount", "Time together", "Time the host waited", "Paid from the membership"]);
+  });
+
   it("a card from the United States is the dearer one, and the label says from outside where", () => {
     const words = receiptWords(input({ split: { feeCents: 170, hostShareCents: 1830 } }, { ...toms, cardCountry: "US" }));
     expect(words.rows.find((row) => row.label === "Stripe's part (includes 1.85% for a card from outside Australia)")?.value).toEqual(["$1.30 (6.5% of the payment)"]);

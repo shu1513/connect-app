@@ -93,6 +93,9 @@ describe("a host's earnings, as the website and the app both say them", () => {
     // A host who is paid in her own name (plans/78, piece 2d) reads that Stripe also has to make the money available,
     // and, in place of the paragraph for abroad, where her money is and why each amount is shown twice.
     expect(earningsRules(feeWordsViewFor("AU"))).toContain("and Stripe has made the money available in your Stripe account. That takes Stripe some days after the payment; the day is shown beside each payment that waits for it.");
+    // And when a member's month is ready (plans/78, piece 5e). A host of today does not read it: her months are paid call by call.
+    expect(earningsRules(feeWordsViewFor("AU"))).toContain("The money for a member's month is one earning: it is ready one day after the month ends at the earliest, and not while anything of that month is still open or owed back to the member.");
+    expect(EARNINGS_WORDS.rules).not.toContain("member's month");
     expect(earningsRulesAbroad(true, feeWordsViewFor("AU"))).toBe(EARNINGS_WORDS.rulesOwnAccount);
     expect(earningsRulesAbroad(true, feeWordsViewFor("DE"))).toBe(EARNINGS_WORDS.rulesAbroad);
     expect(earningsRulesAbroad(false)).toBeNull();
