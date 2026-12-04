@@ -218,7 +218,8 @@ export default function HostMembershipScreen() {
       {/* The form is greyed out for a host who has not passed the identity check, with the way to it above (plans/82, part 2). */}
       {change && typed && page.idNeeded ? <IdNeeded needed={page.idNeeded} /> : null}
       {change && typed ? (
-        <View style={page.idNeeded ? styles.locked : null} pointerEvents={page.idNeeded ? "none" : "auto"}>
+        // Greyed out, it takes no touch and is not offered to a screen reader either: the line above says why.
+        <View style={page.idNeeded ? styles.locked : null} pointerEvents={page.idNeeded ? "none" : "auto"} accessibilityElementsHidden={page.idNeeded !== null} importantForAccessibility={page.idNeeded ? "no-hide-descendants" : "auto"}>
         <Card>
           <Tick label={change.on.label} checked={typed.on} onChange={(on) => setTyped({ ...typed, on })} />
           {/* The price as she types it. Nothing here judges it: the next screen says what the server makes of it. */}

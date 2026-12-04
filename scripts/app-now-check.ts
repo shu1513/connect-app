@@ -277,6 +277,11 @@ async function main() {
       await db.delete(schema.identityChecks).where(eq(schema.identityChecks.userId, hana.id));
       const noId = await nowOf(hana.jar);
       check("a host who has not passed the identity check is sent the line and the button, beside the choices", noId.body?.cannot === null && noId.body.idNeeded?.line === HOST_ID_WORDS.toUse && noId.body.idNeeded.button === HOST_ID_WORDS.button && noId.body.off.choices.length === 3, JSON.stringify(noId.body?.idNeeded));
+      // In the website's order: the identity check comes before payouts. (She charges for this one line, with no payout account.)
+      await db.update(schema.hostProfiles).set({ pricePer15Cents: 2000 }).where(eq(schema.hostProfiles.userId, hana.id));
+      const neither = await nowOf(hana.jar);
+      check("a host who has finished neither the check nor her payouts is shown the way to the check, not the sentence about payouts", neither.body?.cannot === null && neither.body.idNeeded?.line === HOST_ID_WORDS.toUse, JSON.stringify([neither.body?.cannot, neither.body?.idNeeded]));
+      await db.update(schema.hostProfiles).set({ pricePer15Cents: 0 }).where(eq(schema.hostProfiles.userId, hana.id));
       const pressed = await nowStep("on", hana.jar, { minutes: 60 });
       check("a press all the same is refused in the server's sentence, and she is not available", (pressed.reply.json as Refusal | null)?.error?.message === HOST_ID_WORDS.refusedNow && !(await calendarOf(hana.id))?.availableUntil, pressed.reply.text.slice(0, 160));
       await db.insert(schema.identityChecks).values({ userId: hana.id, stripeSessionId: `vs_host_${hana.id}`, status: "verified" as const, adult: true, verifiedName: "Check Host", checkedAt: new Date() });

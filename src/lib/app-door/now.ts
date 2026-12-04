@@ -34,14 +34,16 @@ export async function nowFor(host: { id: string }, place: string | null, now: Da
   // As the website's page decides it: no switch for a host who cannot be booked at all yet, or cannot be paid yet.
   const offer = await offerOf(host.id);
   const live = await liveForHost(host.id, now, place);
-  const cannot = !offer ? NOW_WORDS.notApproved : !offer.canTakePaid ? NOW_WORDS.noPayout("app") : null;
+  // In the website's order: no page yet, then the identity check, then payouts. A host who has done neither of the
+  // last two sees the greyed choices with the way to the check, not the sentence about payouts (plans/82, part 2).
+  const idNeeded = offer ? hostIdNeededWords(hostIdStand(await identityState(host.id)), HOST_ID_WORDS.toUse) : null;
+  const cannot = !offer ? NOW_WORDS.notApproved : !idNeeded && !offer.canTakePaid ? NOW_WORDS.noPayout("app") : null;
   return {
     serverNow: now.toISOString(),
     title: NOW_WORDS.title,
     intro: NOW_WORDS.intro,
     cannot,
-    // As the website's page: a host who could switch on but for the identity check sees the choices greyed out (plans/82, part 2).
-    idNeeded: cannot ? null : hostIdNeededWords(hostIdStand(await identityState(host.id)), HOST_ID_WORDS.toUse),
+    idNeeded,
     on:
       live.on && live.availableUntil
         ? { until: live.availableUntil, period: live.period, mine: live.mine, heading: NOW_WORDS.onHeading, line: live.mine ? NOW_WORDS.keepOpen("app") : NOW_WORDS.elsewhere("app"), off: NOW_WORDS.off }
