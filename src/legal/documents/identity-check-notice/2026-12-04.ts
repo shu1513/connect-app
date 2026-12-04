@@ -11,8 +11,8 @@ publish.
 
 Every host must pass an identity check before they can take a call. A host's page may be shown
 before the check, but until they have passed it the host cannot accept a request for a call,
-switch on "available now", offer a membership, start a project, or keep or propose a time for
-someone. A customer does not have to,
+switch on "available now", offer a membership, or keep or propose a time for someone. A
+customer does not have to,
 unless a host only takes calls from people who have, the call costs nothing, the customer
 wants to, or we ask for it (for example where we have reason to doubt a person's age).
 

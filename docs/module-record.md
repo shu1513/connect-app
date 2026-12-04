@@ -12713,8 +12713,10 @@ Taken:
 4. *The words.* "People can ask you for a call once your page is live and your calendar is set
    up" left out payouts for a host who charges; the list's first line is now "People can ask
    you for a call once these steps are done. Confirming who you are can wait until your first
-   request." The new Host Agreement and Identity Check Notice name "start a project" among the
-   things that need the check.
+   request." The new Host Agreement names "start a project" among the things that need the
+   check. The Identity Check Notice first did too and then lost it again: that notice is shown
+   inside the phone apps, which say nothing about projects, and the apps' own sweep script
+   caught it.
 5. *The check scripts.* The safety script's counts of the founder's emails; the phone apps'
    scripts, whose own test hosts need a passed check now; the new script only runs on a
    database made for checking, because it touches the founder's "no new requests" switch; the
@@ -12735,3 +12737,26 @@ Not taken, and why:
 - *The new Terms take effect on 7 December and the Host Agreement on 5 December, the rule at
   once.* Every document is a draft and there are no hosts yet.
 - *A stricter membership line in the new script*, which depends on Stripe's test setup.
+
+### How it was checked
+
+- *The small tests:* 1,862 passed (125 files), and the type check is clean.
+- *The new script,* `npm run id-before-call-check`, on a database made for checking: a host
+  with a proven account and no ID check has a live page and can be asked; Accept, "Available
+  now", switching a membership on, keeping a time, proposing a time and starting a project
+  are each refused with their sentence; after a passed check each one works; an under-18
+  result takes her page down.
+- *The older scripts, all run on the builder's own copy of the test database.* Forty-one were
+  run. Twenty-two passed untouched. Seventeen failed for the one expected reason (their own
+  test host accepted a call, switched on a membership or went live in the old order) and were
+  changed: five to the new order (`verified-check`, `journey-check`, `accounts-check`,
+  `app-hosting-check`, `safety-check`, which also got a new part for the under-18 page), the
+  others by giving their own host a passed check. All of them pass now.
+- *Two that do not pass, for reasons that are not this change.* `agreements-check` fails ten
+  lines because it expects no real document with a coming day, and the Terms of 6 December
+  were already one before this plan. `tip-check` stops at its start where the projects
+  switch is off, as it is in the copy used here.
+- *The apps' sweep script found one thing:* the sentence about projects in the Identity Check
+  Notice (point 4 above).
+- *A look in the browser* as a host who has not passed: Hosting, Requests, "Available now"
+  and the membership box.
