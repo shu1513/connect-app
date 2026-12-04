@@ -174,6 +174,11 @@ Testing tools:
   something about the same call is still open (a refund request that still needs an answer, an
   open report, an undecided bank dispute), and go at the next round after it. It makes its own
   records and needs neither Stripe nor the running app.
+- `npx tsx scripts/kept-for-case-check.ts` runs staff's button "There is a case, keep this" (plan
+  81, rule 2): on a closed report found by its number and on a refund request on the call's page;
+  that a reason is asked for, that each press is written into the record of staff actions, that
+  only staff see or can press it, and that the record stays while it is on and goes after "The
+  case is over". Needs the app running and the test admin, as above; no Stripe.
 - `npx tsx scripts/quality-member-check.ts` runs the app's side of the hidden member (plan 77,
   part 1): only the program's secret opens its two private addresses; with the switch "off" no
   call is named and nothing is kept; which calls are named on "Record only"; the entry pass

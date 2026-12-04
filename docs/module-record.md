@@ -12001,3 +12001,59 @@ that round's deleting and is tried again an hour later, so it can only keep too 
 delete too much; an email with no key is still emptied; the lists of numbers are never empty
 where the database is asked "is it one of these"; and the other hourly steps go on if this one
 fails.
+
+## Staff's button "There is a case, keep this" (plan 81, part 2, 3 December 2026)
+
+**What the founder asked for.** Rule 2 of `plans/81-do-not-delete-yet.md`: when Maria's lawyer
+writes a letter, or the police phone about a report, the app cannot know it. Staff tell it with
+one small button on the record. While it is on, the timers skip that record. Each press is
+written down with who and when.
+
+**What staff see now.**
+
+- **On a report.** The Reports page has a new box at the top, "Find a report by its number".
+  Staff type "R-1042" and get that report, also when it was closed long ago: who reported whom,
+  when, what was written, when it was closed, staff's note, and a link to its picture. Under it
+  is the button. Each open report's card has the same button.
+- **On a refund request.** Staff find the call on the "Refund a call" page and follow "The
+  call". On that page the refund request now ends, for staff only, with the same button. Maria
+  and Tom see nothing of it.
+- **Switched off,** it asks one question, "Is there a legal claim, a complaint, or a request
+  from the police, a court or another authority that needs this?", with a box for one sentence
+  (who asked and when) and the button "There is a case, keep this". Without a sentence nothing
+  is kept.
+- **Switched on,** it says "Kept for a case since 3 Dec 2026 by Ada. Reason: ..." and has the
+  button "The case is over".
+- **So that no mark is forgotten,** staff's first page says "3 records are kept for a case. The
+  oldest since ..." with a link, and the Reports page lists them under "Kept for a case". A
+  mark never switches itself off.
+
+**What a mark keeps.** That one record: the picture of the report, or the texts of the refund
+request, and the emails that belong to it. Nothing else. Another report about the same call,
+or the call's refund request, still goes on time unless it has a mark of its own or something
+about the call is open (rule 1).
+
+**What is stored.** Two new fields on a report and on a refund request: since when it is kept,
+and by whom (database change 0093). The reason, and each press on and off, are lines in the
+record of staff actions, which is only ever added to. The three timers ask the same shared
+question as in part 1; it now also counts the marks.
+
+**Only the builder's choices (the founder can change them).**
+
+- The reason is one sentence of at most 300 characters.
+- The found report shows what the reporter wrote and staff's note, also for a closed report.
+  Staff could read both while the report was open.
+- The button is also on an open report's card, so that staff need not close a report first.
+- The list of kept records is a short section on the Reports page, not a page of its own.
+
+**How it was checked.** The unit tests, the type check and lint here; the build runs with the
+automatic checks on GitHub. A new check, `scripts/kept-for-case-check.ts`, against the running
+app on the private test database (`influencer_app_p81_check`): staff find a closed report by
+its number; a number no report has; no reason, nothing kept; staff's form sent with a
+customer's login or with none keeps nothing; the press is written down with who, which record
+and why; the picture and the two-year-old email of the marked report stay, while another
+report about the same call and that call's refund request lose theirs; staff's first page and
+the Reports page count and list the mark; "The case is over" is written down and the record
+goes at the next round; and the same on a refund request, where the customer and the host see
+nothing of the button and cannot press it. One look in the browser as well: the box, the
+button, and the line after pressing it.
