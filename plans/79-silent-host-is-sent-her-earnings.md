@@ -32,8 +32,8 @@ not later from the host's last active date about her money right?"
 
 4. A host who has money waiting and has given no sign of life for **30 days** gets a reminder
    email: "You have $40 waiting. Sign in to collect it." If he stays silent, the same email
-   comes again every 6 months. (The 30 days are yours. The 6 months were proposed to you and
-   you did not object, but you did not confirm them either.)
+   comes again every month. Both numbers are yours: "30 days after the host was last active,
+   then every month, not every 6 months."
 
 Why the reminder is there: most hosts will collect after the first email, so money leaves
 Connect after weeks and not after years, while the host's bank details are still fresh. The
@@ -43,8 +43,9 @@ An example. Tom is a host. Maria pays him $40 for a call in January 2027. Tom si
 last time on 10 January 2027 and never presses "Collect earnings".
 
 - **The reminders come first.** On 9 February 2027 Tom gets the first email. If he does nothing,
-  he gets it again in August 2027, February 2028, August 2028 and February 2029: five emails at
-  most. If he signs in and collects after any of them, the story ends there.
+  he gets it again in March 2027, in April 2027, and so on, once a month, until the automatic
+  send in June 2029: about 28 emails if he never answers. If he signs in and collects after any
+  of them, the story ends there.
 - **Tom has a working payout account.** On 10 June 2029 the app sends his $40 to his Stripe
   payout account, and Stripe pays his bank. No 25-cent charge is taken. Tom gets an email
   saying what was sent.
@@ -127,12 +128,11 @@ Each point says whose it is.
 2. **No address is asked for. (founder)** Not at sign-up, not later, not in the email.
 3. **A failed send is told by email at once. (founder)**
 4. **What cannot be sent goes on a yearly list for the accountant. (founder)**
-5. **An early reminder by email. (founder: the reminder and the 30 days. The 6 months were
-   proposed to the founder and are not confirmed.)** A host with an open account who has money
-   ready to collect, and whose last sign of life is 30 days old, gets one email: "You have $40
-   waiting at Connect. Sign in to collect it." While he stays silent and the money still waits,
-   the same email comes again every 6 months. At 2 years and 5 months the automatic send takes
-   over. The email asks for no address.
+5. **An early reminder by email. (founder: the reminder, the 30 days and "every month")** A
+   host with an open account who has money ready to collect, and whose last sign of life is 30
+   days old, gets one email: "You have $40 waiting at Connect. Sign in to collect it." While he
+   stays silent and the money still waits, the same email comes again every month. At 2 years
+   and 5 months the automatic send takes over. The email asks for no address.
    - **A reminder is not a sign of life.** It does not move the last active date, and neither
      does opening it. Only what Tom does himself counts.
    - If Tom signs in and still does not collect, the count starts again from that visit: 30
@@ -247,9 +247,9 @@ Each point says whose it is.
 - The helper's daily round looks for hosts with an open account, more than 25 cents ready, and
   a last active date 30 days old or older, and writes the email of decision 5.
 - One new date beside the last active date: when the host was last reminded. The next reminder
-  is 6 months after it. A new sign of life starts the count again.
+  is one month after it. A new sign of life starts the count again.
 - The words go into `src/lib/payments/uncollected-words.ts`.
-- Tests: Tom is reminded on day 30 and not on day 29. He is reminded again 6 months later and
+- Tests: Tom is reminded on day 30 and not on day 29. He is reminded again one month later and
   not before. The reminder does not move his last active date. A sign-in starts the 30 days
   again. A host with nothing ready, and one who switched off "reminder emails", are handled as
   decision 5 says. Nobody is reminded after the automatic send has taken over.
@@ -295,10 +295,6 @@ Decisions 6 to 12 above, the two points marked "builder" under decision 5, and t
 - **The Privacy Policy gets a new version for one line.**
 - **Part 4 is tried in Stripe's test mode before it is built.**
 
-**Not confirmed by the founder:** the 6 months between two reminders. They were proposed to the
-founder in the main session; the founder agreed to the 30 days and said nothing against the 6
-months.
-
 ## Not in this plan
 
 - Paying money to a state, or marking in the books that it was paid. The first case cannot come
@@ -317,6 +313,7 @@ Every point is in `docs/for-the-lawyer.md`, section 32a. The main ones:
   earnings like wages, with a shorter time? Does an email count as the letter when Connect has
   no postal address, and does it matter that Stripe has one? What must the email say? Are the
   new words of the Host Agreement right? Is it right that a reminder from Connect is no sign of
-  life, and can the reminder that falls a little after 2 years count as the letter too?
+  life, and can a reminder sent after 2 years of silence count as the letter too? May a monthly
+  email about her money go to a host who switched off reminder emails?
 - **Accountant:** On which day each year the list is looked at, which state gets what, from
   what amount, and how long the records must be kept.

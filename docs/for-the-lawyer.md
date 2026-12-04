@@ -1415,9 +1415,9 @@ to ask for the host's address if it is not absolutely necessary."
 
 The founder also wants an early reminder: a host with money waiting who has given no sign of
 life for 30 days gets an email ("You have $40 waiting at Connect. Sign in to collect it."), and
-again every 6 months while she stays silent. (Section 32 above says "Nobody asked for a
-reminder"; one is asked for now. The 6 months are not confirmed by the founder.) Counted from
-her last sign of life, the reminders come after 1, 7, 13, 19 and 25 months.
+again every month while she stays silent, until the automatic send. (Section 32 above says
+"Nobody asked for a reminder"; one is asked for now. Both numbers are the founder's.) A host who
+never answers gets about 28 such emails.
 
 An example: Tom last signs in on 10 January 2027 with $40 waiting. On 10 June 2029 the app
 sends the $40 to his payout account, without the 25-cent collection charge, and writes to him.
@@ -1481,11 +1481,11 @@ Each point is a question for a licensed lawyer (and for an accountant where it s
     terms?
 12. **The early reminders.** The app will not count a reminder from Connect, or the host
     opening it, as a sign of life: only what she does herself moves the date. Is that right in
-    every state? The fifth reminder falls about 2 years and 1 month after her last sign of
-    life, inside the window read from California's rule: can it count as the letter the law
+    every state? The reminders of the last months fall inside the window read from California's
+    rule (2 years to 2 years 6 months of silence): can one of them count as the letter the law
     asks for, if it carries the words that letter needs? And is such an email, about her own
-    money, one that may be sent although she switched off reminder emails, and without a link
-    to stop it?
+    money and sent every month, one that may be sent although she switched off reminder emails,
+    and without a link to stop it?
 13. **For the accountant:** on which day each year the list is looked at; which state gets a
     report and money, and from what amount; whether a report is owed in a year with nothing on
     the list; and how long the list and the emails must be kept.
