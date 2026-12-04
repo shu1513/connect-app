@@ -161,3 +161,13 @@ end: nothing at Stripe goes the second way before piece 2c.
 **Not done here, on purpose:** the sign-up form still shows the example of today's 33
 countries, because the six are not in its list before part 6; that part makes the example
 follow the chosen country.
+
+**The review in CodeRabbit's place (pull request 228):** CodeRabbit was asked and answered that
+its free reviews were used up for 46 minutes. By the standing rule nobody waited: the working
+code of the change was read again line by line in its place (by Claude, the builder, so not an
+independent reading; Astra's is). Nothing further was found.
+
+**Tried for piece 2b meanwhile (Stripe's test mode):** on an account with Stripe's dashboard,
+exactly as the app opens it for a host abroad, for Australia and Japan: the name for card
+statements can be given in the opening request itself, and "pay the bank only when asked" can
+be set right after. Both were accepted before the host had filled in anything.
