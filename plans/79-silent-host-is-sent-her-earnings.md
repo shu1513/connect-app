@@ -1,11 +1,18 @@
-# A silent host is sent her earnings after 2 years and 5 months (a change to plan 59)
+# A silent host is sent her earnings after 90 days (a change to plan 59)
 
 **Status:** a plan only, nothing is built. Written 3 December 2026 by the builder from the
 founder's decision of that day. It changes one rule of plan 59
 (`plans/59-earnings-wait-for-the-host.md`) for one kind of host: a host who has given no sign of
-life for a long time. For every other host plan 59 stays as it is. Changed the same day at the
-founder's wish: an early reminder email was added (decision 5). Astra checked the plan once;
+life for 90 days. For every other host plan 59 stays as it is. Astra checked the plan once;
 what was taken and what was not is at the end.
+
+**Changed on 4 December 2026, after the plan was merged, at the founder's wish:** the money is
+sent after 90 days of silence, not after 2 years and 5 months, and there are two reminders only
+(after 30 and after 60 days). The founder's words: "I think sending the money 2 years and 5
+months is too late. let's make it 90 days", and "30 days after inactive, we would send an email
+reminder, then at 60 days, another reminder, then finally at 90 days, we just send the money. a
+total of 2 reminders only". The plan below is rewritten for that. Astra did not read this
+version; it checks the code of each part.
 
 ## For the founder: what this is
 
@@ -15,11 +22,11 @@ States a state takes over money whose owner has been silent for some years (thre
 and Texas, five in New York and Delaware), and before that Connect would have to write to the
 owner and report to the state.
 
-You decided on 3 December 2026:
+You decided on 3 and 4 December 2026:
 
-1. When a host has given no sign of life for **2 years and 5 months** and has earnings waiting
-   at Connect, the app sends that money to the host's bank by itself, through the host's Stripe
-   payout account.
+1. When a host has given no sign of life for **90 days** and has earnings waiting at Connect,
+   the app sends that money to the host's bank by itself, through the host's Stripe payout
+   account. (You first chose 2 years and 5 months, then said that is too late.)
 2. If the send fails, the host gets an email at once: "we tried to send your $40, please check
    your bank details".
 3. Whatever still cannot be sent goes on a yearly list for the accountant.
@@ -28,52 +35,49 @@ Your reason, in your words: "I don't want to ask for the host's address if it is
 necessary. so we can just do an automatic attempt of transfer money to the host from the last
 active date." **So nothing in this plan asks a host for an address.**
 
-Later the same day you added a fourth point: "in this case, we should remind the hosts early,
-not later from the host's last active date about her money right?"
+You also asked for reminders: "in this case, we should remind the hosts early, not later from
+the host's last active date about her money right?"
 
 4. A host who has money waiting and has given no sign of life for **30 days** gets a reminder
-   email: "You have $40 waiting. Sign in to collect it." If he stays silent, the same email
-   comes again every month. Both numbers are yours: "30 days after the host was last active,
-   then every month, not every 6 months."
+   email: "You have $40 waiting. Sign in to collect it." After **60 days** he gets it once
+   more. Two reminders, and no more.
 
-Why the reminder is there: most hosts will collect after the first email, so money leaves
-Connect after weeks and not after years, while the host's bank details are still fresh. The
-automatic send then becomes a rare safety net.
+Why it is built this way: money leaves Connect within three months, while the host's bank
+details are still fresh. Connect never holds a host's money for years, which is what the legal
+review worried about most.
 
 An example. Tom is a host. Maria pays for a call with him in January 2027, and Tom's share of
 it is $40. Tom signs in for the last time on 10 January 2027 and never presses "Collect
 earnings".
 
-- **The reminders come first.** On 9 February 2027 Tom gets the first email. If he does nothing,
-  he gets it again in March 2027, in April 2027, and so on, once a month, until the automatic
-  send in June 2029: about 28 emails if he never answers. If he signs in and collects after any
-  of them, the story ends there.
-- **Tom has a working payout account.** On 10 June 2029 the app sends his $40 to his Stripe
+- **The reminders come first.** On 9 February 2027 Tom gets the first email, and on 11 March
+  2027 the second. If he signs in and collects after either, the story ends there.
+- **Tom has a working payout account.** On 10 April 2027 the app sends his $40 to his Stripe
   payout account, and Stripe pays his bank. No 25-cent charge is taken. Tom gets an email
   saying what was sent.
 - **Tom never set up a payout account** (or Stripe wants him to confirm his details). There is
-  nowhere to send the money. On 10 June 2029 Tom gets an email: "We tried to send you your $40
+  nowhere to send the money. On 10 April 2027 Tom gets an email: "We tried to send you your $40
   and could not, because you have no payout account. Sign in and set one up. The money stays
   yours." If Tom signs in, that is a sign of life: he is no longer silent, and his money waits
   for his own press again, as under plan 59. If he does nothing, the app tries again once a
-  month, the monthly reminder goes on, and his $40 stands on the list for the accountant.
+  month without writing again, and his $40 stands on the list for the accountant.
 
-Why 2 years and 5 months: California asks the holder to write to the owner between 2 years and
-2 years 6 months of silence. Your number leaves one month of that window, so the "we could not
-send it" email can count as that letter. (As read from the California Code of Civil Procedure,
-section 1520. The lawyer has to confirm it.)
+One thing the shorter time changes. California asks the holder to write to the owner between
+2 years and 2 years 6 months of silence, before money can go to the state. With 2 years and 5
+months, the "we could not send it" email fell inside that window. With 90 days it does not. So
+for the few hosts whose money still cannot be sent after two years, one more letter may be
+owed then. That is for the lawyer and the accountant, and nothing is built for it now. (As
+read from the California Code of Civil Procedure, section 1520.)
 
-A host who signs in and collects now and then will never notice the automatic send. He only
-gets a reminder when he has left money waiting and stayed away for 30 days.
+A host who signs in and collects now and then will never notice any of this. He only gets a
+reminder when he has left money waiting and stayed away for 30 days.
 
-**Two pieces come first.** Nobody can be silent for 2 years and 5 months before the app has
-been live that long. But the app must write down, from the first day, when each host was last
-active, because the sign-in records it has today are deleted after about a year. And the Host
-Agreement must carry the new words before the first call is booked, because it says itself
-that a change "does not apply to calls already booked" (section 19.2). So part 1 below, the
-date and the agreement's new words, should be done before the app goes live. The reminder
-(part 2) is wanted from the first month, so it follows right after. The rest can follow at any
-time in the first two years.
+**What comes first.** The date of last activity, the Host Agreement's new words, the reminders
+and the send are all needed in the first three months after the app goes live (parts 1 to 3).
+The Host Agreement must carry the new words before the first call is booked, because it says
+itself that a change "does not apply to calls already booked" (section 19.2). So part 1 should
+be done before the app goes live. The yearly list (part 5) can wait: no money can be old
+enough for a state before the app has been live for about three years.
 
 ## What is there today (read in the code on 3 December 2026)
 
@@ -134,27 +138,26 @@ time in the first two years.
 
 Each point says whose it is.
 
-1. **The rule. (founder)** A host with an open account who has given no sign of life for 2
-   years and 5 months, and has earnings that are ready, is sent them by the app.
+1. **The rule. (founder)** A host with an open account who has given no sign of life for 90
+   days, and has earnings that are ready, is sent them by the app.
 2. **No address is asked for. (founder)** Not at sign-up, not later, not in the email.
 3. **A failed send is told by email at once. (founder)**
 4. **What cannot be sent goes on a yearly list for the accountant. (founder)**
-5. **An early reminder by email. (founder: the reminder, the 30 days and "every month")** A
-   host with an open account who has money ready to collect, and whose last sign of life is 30
-   days old, gets one email: "You have $40 waiting at Connect. Sign in to collect it." While he
-   stays silent and the money still waits, the same email comes again every month. At 2 years
-   and 5 months the automatic send is tried. If it works, no money waits and the reminders end
-   by themselves. If it fails, the reminders simply go on. The email asks for no address.
+5. **Two reminders by email. (founder: after 30 days, after 60 days, "a total of 2 reminders
+   only")** A host with an open account who has money ready to collect, and whose last sign of
+   life is 30 days old, gets one email: "You have $40 waiting at Connect. Sign in to collect
+   it." At 60 days he gets it once more. At 90 days the automatic send is tried. After that no
+   reminder is sent, whether the send worked or not. The email asks for no address.
    - **A reminder is not a sign of life.** It does not move the last active date, and neither
      does opening it. Only what Tom does himself counts.
-   - If Tom signs in and still does not collect, the count starts again from that visit: 30
-     days later he gets a reminder again.
+   - If Tom signs in and still does not collect, the count starts again from that visit:
+     reminders 30 and 60 days later, the send after 90.
    - It is sent only when more than 25 cents is ready, because less cannot be collected by his
      own press. (builder)
    - It is a reminder like the others: it carries the usual link that stops reminders, and it
      is not sent to a host who switched off "reminder emails". The Terms of Service promise
-     that (section 15.3), and nobody should get 28 emails he cannot stop. The automatic send
-     and the "we could not send it" email come all the same. (builder)
+     that (section 15.3). The automatic send and the "we could not send it" email come all
+     the same. (builder)
    - Plan 59 left out "a reminder to a host who has not collected for a long time. Nobody asked
      for one." It is asked for now.
 6. **"Last active" is one new date, kept only for people who host. (builder: the date; founder:
@@ -173,18 +176,20 @@ Each point says whose it is.
    bank.
 8. **No 25-cent charge on this send, and small amounts go too. (builder)** Her own press costs
    25 cents and needs more than 25 cents to be ready. This send takes nothing and sends every
-   ready cent, as the send for a closed account already does. Reasons: laws on unclaimed
-   property are strict about taking a charge from money that has gone quiet, and 20 cents would
-   otherwise stay at Connect for ever. You may decide the other way; the old 12-month send took
-   the charge.
+   ready cent, as the send for a closed account already does. Reasons: 20 cents would otherwise
+   stay at Connect for ever, and laws on unclaimed property are strict about taking a charge
+   from money that has gone quiet. **This is worth your look now.** With 90 days the send is
+   no longer a rare rescue: it happens for every host who stays away three months, and Connect
+   then carries Stripe's cost of the payout itself. You may decide that this send takes the
+   usual 25 cents, as the old 12-month send did.
 9. **It is the same collection her own button makes. (builder)** The daily helper writes down a
    try and runs `collectEarnings` for her. So everything that keeps a share back today keeps it
    back here too, and nothing new decides about money. The helper asks one more thing at the
    last moment, with her records locked: is she still silent? If Tom signs in that morning,
    nothing is sent.
 10. **After a send, Tom is told what was really sent. (builder)** By email, and by a message in
-    the app in case he comes back. The words say why: "You have not used your account for a
-    long time, so we sent your earnings to your payout account." If Stripe refused a part of
+    the app in case he comes back. The words say why: "You have not used your account for 90
+    days, so we sent your earnings to your payout account." If Stripe refused a part of
     it after all, the same email names what was not sent, as the helper's emails already do,
     and that part waits for the next monthly try.
 11. **A failed try: one email, then a quiet try once a month. (builder)** The email goes at the
@@ -192,12 +197,11 @@ Each point says whose it is.
     words (no payout account, or Stripe needs him to confirm his details), says the money stays
     his, and says what to do: sign in and look at the payout details. Where the app does not
     know the reason, it does not guess one. It asks for no address. After that the helper
-    tries again every 30 days without writing a new "could not send" email. The monthly
-    reminder of decision 5 goes on as before.
+    tries again every 30 days without writing again: you asked for two reminders only.
 12. **The yearly list is a page of yours with a download. (builder)** It shows every host who
-    has earnings waiting at Connect and has given no sign of life for 2 years and 5 months,
-    whether or not a send was tried, and every closed or deleted account with earnings still
-    waiting. For each: name, email, the country on the host
+    still has earnings waiting at Connect although her 90 days are over, whether or not a send
+    was tried, and every closed or deleted account with earnings still waiting. The oldest
+    come first. For each: name, email, the country on the host
     profile, the last active date, the amount, why it could not be sent, when the email was
     sent and whether it was reported as delivered, and whether a Stripe payout account exists.
     The last point matters because Stripe holds an address for such a host, and you could read
@@ -246,11 +250,12 @@ Each point says whose it is.
   - 7.1, first sentence: "Your share is not sent by itself, except as section 7.7 says."
   - 7.7, in place of the two sentences quoted above: "While your account is open and you use
     it, we do not send them to you ourselves: they wait until you collect them. If you have
-    given no sign of life for 2 years and 5 months (you have not signed in, taken a call or
-    collected), we send what is ready to your payout account ourselves, without the collection
-    charge. If it cannot be sent, we tell you by email at the address on your account, and you
-    agree that this email is the notice the law on unclaimed property asks for. We may also
-    send your earnings sooner where the law, Stripe or a bank requires it."
+    given no sign of life for 90 days (you have not signed in, taken a call or collected), we
+    send what is ready to your payout account ourselves, without the collection charge. Before
+    that we remind you by email, unless you switched reminders off. If it cannot be sent, we
+    tell you by email at the address on your account, and it stays owed to you. You agree that
+    notices about money that waits for you may be sent by email. We may also send your earnings
+    sooner where the law, Stripe or a bank requires it."
 - **The Privacy Policy needs a new version too, for two lines. (builder)** It should say: "If
   you host, we keep the date you last used your account, because of your earnings", and that
   it is kept for as long as the account exists. And its list "Steps
@@ -274,21 +279,21 @@ Each point says whose it is.
   there after `deleteOldLogins` has removed the sign-in records. A person who only books calls
   never gets one.
 
-**Part 2: the early reminder. Right after part 1.**
+**Part 2: the two reminders. Right after part 1.**
 - The helper's daily round looks for hosts with an open account, more than 25 cents ready,
   "reminder emails" switched on, and a last active date 30 days old or older, and writes the
   email of decision 5.
-- One new date beside the last active date: when the host was last reminded. The next reminder
-  is one month after it. A new sign of life starts the count again.
+- One small record beside the last active date: how many reminders were sent since the last
+  sign of life (none, one or two). A new sign of life sets it back to none.
 - The words go into `src/lib/payments/uncollected-words.ts`.
-- Tests: Tom is reminded on day 30 and not on day 29. He is reminded again one month later and
-  not before. The reminder does not move his last active date. A sign-in starts the 30 days
-  again. A host with nothing ready gets none, and neither does one who switched off "reminder
-  emails". A host whose automatic send failed is still reminded each month.
+- Tests: Tom is reminded on day 30 and not on day 29, again on day 60 and not on day 59, and
+  never a third time. A reminder does not move his last active date. A sign-in starts the
+  count again. A host with nothing ready gets none, and neither does one who switched off
+  "reminder emails".
 
 **Part 3: the send and the email.**
 - `src/lib/payments/uncollected.ts`: the daily round also takes a host with an open account
-  whose last active date is more than 2 years and 5 months old. The check "still silent" is
+  whose last active date is 90 days old or older. The check "still silent" is
   asked at the last moment. A failed try for such a host waits 30 days, not one.
 - `src/lib/payments/collect.ts`: a collection without the charge is allowed for this one case.
 - `src/db/schema.ts`: `uncollected_tries` gets a mark saying which kind of try it is, and when
@@ -296,8 +301,8 @@ Each point says whose it is.
 - `src/lib/payments/uncollected-words.ts`: the words for decisions 10 and 11. The sentence
   "Connect no longer does this: your earnings now wait until you collect them" is corrected.
 - `scripts/payments-check.ts`, journey 29 (today it proves that nothing is sent after three
-  years): rewritten. Tom with a ready payout account is sent everything after 2 years and 5
-  months, without the charge, and is told. Tom is sent nothing one day earlier. Tom who signed
+  years): rewritten. Tom with a ready payout account is sent everything after 90 days,
+  without the charge, and is told. Tom is sent nothing one day earlier. Tom who signed
   in last week is sent nothing. Tom without a payout account gets one email and no money moves.
   Tom with an open debt is not sent anything. A share under a bank dispute stays back and the
   rest goes. A paused Tom is sent his money.
@@ -313,8 +318,8 @@ Each point says whose it is.
 **Part 5: the yearly list.**
 - A page for the founder with the lines of decision 12 and a "Download" button.
 
-Parts 3 to 5 are not urgent (see above). No part touches the phone apps' own code: the apps
-show what the server sends.
+Parts 1 to 3 are wanted in the first three months after the app goes live. Parts 4 and 5 can
+follow. No part touches the phone apps' own code: the apps show what the server sends.
 
 ## Choices that are the builder's, not the founder's
 
@@ -337,6 +342,9 @@ Decisions 6 to 12 above, the two points marked "builder" under decision 5, and t
   monthly try could pay the same $40 a second time. That is built before the first such
   payment, not now.
 - A letter by post, or anything that needs an address.
+- One more email, about two years in, to a host whose money still could not be sent. The law
+  may ask for it before money goes to a state. The lawyer says whether, when and with what
+  words; it is built then.
 - A button of yours "this host wrote to us".
 - Hosts in the six new countries (plan 78), and the tip fee.
 
@@ -345,12 +353,11 @@ Decisions 6 to 12 above, the two points marked "builder" under decision 5, and t
 Every point is in `docs/for-the-lawyer.md`, section 32a. The main ones:
 
 - **Lawyer:** Does the send end Connect's duty once the money is in the host's own Stripe
-  account? Is 2 years and 5 months safe for every state, or does any state count a host's
-  earnings like wages, with a shorter time? Does an email count as the letter when Connect has
-  no postal address, and does it matter that Stripe has one? What must the email say? Are the
-  new words of the Host Agreement right? Is it right that a reminder from Connect is no sign of
-  life, and can a reminder sent after 2 years of silence count as the letter too? What is owed
-  when the email does not arrive?
+  account? For the few hosts whose money still cannot be sent: when must Connect write to them
+  again before money goes to a state, does an email count when Connect has no postal address,
+  and does it matter that Stripe has one? Are the new words of the Host Agreement right? Is it
+  right that a reminder from Connect is no sign of life? What is owed when an email does not
+  arrive?
 - **Accountant:** On which day each year the list is looked at, which state gets what, from
   what amount, and how long the records must be kept.
 
@@ -363,10 +370,10 @@ Astra (GPT 6.2, effort high) read this plan against the code, read-only, once. I
 
 - The Host Agreement's new words come before the app goes live (part 1), not with the send:
   section 19.2 keeps a change away from calls already booked.
-- The yearly list shows everyone with money waiting after 2 years and 5 months of silence, and
-  closed accounts, whether or not a send was tried. Before, the plan said two different things.
-- The monthly reminder goes on after a failed send. That is simpler, and it is the founder's
-  rule as stated ("every month" while money waits).
+- The yearly list shows everyone whose money still waits after the send was due, and closed
+  accounts, whether or not a send was tried. Before, the plan said two different things.
+- The monthly reminder goes on after a failed send. (Overtaken on 4 December 2026: the founder
+  chose two reminders only, so there is none after the send.)
 - The reminder follows the "reminder emails" switch and carries the link that stops it. The
   Terms of Service promise that (15.3). The builder had first chosen the opposite.
 - The try for "the bank sends it back" must first ask Stripe for that message, or it would
@@ -383,8 +390,8 @@ Astra (GPT 6.2, effort high) read this plan against the code, read-only, once. I
 **Not taken, and why:**
 
 - "A phone left open keeps a silent host active." The app renews a sign-in only while it is
-  open in front on a phone. No phone stays that way for 2 years and 5 months, and a sign-in
-  runs out after 30 days without use. Being a day off does not matter here.
+  open in front on a phone, and no phone stays that way for months. Being a day off does not
+  matter here.
 - "Remind a host with 20 cents too." He cannot collect 20 cents with his own press, so the
   email would tell him to do something he cannot do. The automatic send carries it later.
 - "Drop the wait for a host who owes Connect money." Kept: it is one check, and without it
