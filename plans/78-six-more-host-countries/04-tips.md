@@ -173,11 +173,10 @@ Astra read the code and made five points. Two are taken:
 
 Not taken:
 
-- **A collection that is being paid at the very moment a dispute is opened and lost.** The tip
-  could then be taken back at once although it has just gone to Tom's bank, so Tom would not
-  get the 14 days. The money comes out right either way. It needs a payment to the bank to be
-  unanswered for the whole time from the dispute's opening to its loss; the same has been true
-  for a call since part 3b.
+- **A collection that is being paid at the very moment a dispute is lost.** The tip could then
+  be taken back at once although it has just gone to Tom's bank, so Tom would not get the 14
+  days. Left out at first as too rare; taken after all when CodeRabbit raised the same point
+  (see below).
 - **A refund that can never be sent.** It needs three rare things in a row: a refund written
   down just as a dispute opens, the dispute lost, and the bank changing its mind later. Stripe
   then refuses the refund every hour, and it shows in the app's log. It no longer holds Tom's
@@ -188,13 +187,26 @@ Not taken:
 
 Astra found no change for today's hosts.
 
+### CodeRabbit's review (pull request 249)
+
+CodeRabbit made one point, the one Astra had made first: a payment to Tom's bank that has been
+made, while the app has not yet marked its shares as collected. That takes a moment, or until
+the helper's next round if the app stopped in between. A dispute lost in that gap would have
+taken the tip back at once, although it had gone to Tom's bank.
+
+Taken, in a narrower form than proposed. Now the app waits in exactly that case (the payment
+to the bank is made, the share not yet marked), and once the share is marked Tom gets the
+notice and the 14 days. A collection that has paid nothing yet does not make it wait: such a
+collection would wait for the take-back in turn, and the two would wait for each other for
+ever. This holds for a call too (part 3b).
+
 ### What was run
 
 - The real check in Stripe's test mode, on a private database
-  (`scripts/host-way-call-check.ts`, "Part 4c"): 421 checks passed for Australia, Japan, New
+  (`scripts/host-way-call-check.ts`, "Part 4c"): 426 checks passed for Australia, Japan, New
   Zealand, Hong Kong and Gibraltar. For each country: 2.20 dollars of a collected tip given
   back by Connect, the notice, nothing taken before the 14 days, then the reversal in the
-  host's money; a real dispute over a tip lost before collecting; and one lost after.
+  host's money; a real dispute over a tip lost before collecting; and one lost after. Run again after Astra's points and again after CodeRabbit's.
 - "After collecting" is a stand-in in the dispute test, as in part 3b: the script writes the
   share down as collected, because Stripe's dispute test card does not make its money
   available at once.

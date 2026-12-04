@@ -874,6 +874,18 @@ async function main() {
     const earlyTip = await disputedTip("Dora Test");
     const earlyTipShare = await reload(earlyTip.shareId);
     const earlyTipLost = await lose(earlyTip.disputeId);
+    // (A stand-in, and only this: a collection that has already paid the host's bank and has only not marked the
+    // share as collected yet. Nothing is taken at once then: the money has gone to the bank.)
+    const standIn = { collection: randomUUID(), operation: randomUUID() };
+    await db.insert(schema.collections).values({ id: standIn.collection, hostId: host.id, startedBy: host.id, acceptedAt: new Date(), stripePayoutId: "po_standin" });
+    await db.insert(schema.moneyOperations).values({ id: standIn.operation, paymentId: earlyTip.shareId, kind: "transfer", label: `standin:${standIn.operation}`, params: "{}" });
+    await db.insert(schema.collectionItems).values({ collectionId: standIn.collection, paymentId: earlyTip.shareId, operationId: standIn.operation, amountCents: 500, payoutFeeCents: 0 });
+    await takeBackPass(new Date(), { disputeIds: [earlyTip.disputeId] });
+    const heldOff = await debtOfDispute(earlyTip.disputeId);
+    await db.delete(schema.collectionItems).where(eq(schema.collectionItems.collectionId, standIn.collection));
+    await db.delete(schema.moneyOperations).where(eq(schema.moneyOperations.id, standIn.operation));
+    await db.delete(schema.collections).where(eq(schema.collections.id, standIn.collection));
+    check(`${country}: while a collection has paid the bank and has only not marked the tip as collected yet, nothing is taken at once`, heldOff === undefined && (await reversalsFor(earlyTip.shareId, earlyTip.disputeId)).length === 0, heldOff?.status);
     const earlyTipBefore = await inAccount();
     await takeBackPass(new Date(), { disputeIds: [earlyTip.disputeId] });
     const earlyTipDebt = await debtOfDispute(earlyTip.disputeId);

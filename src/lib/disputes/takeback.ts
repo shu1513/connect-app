@@ -519,6 +519,18 @@ async function takeLostBeforeCollecting(dispute: Dispute, paymentId: string, now
   const notLostAtStripe = await db.transaction(async (tx) => {
     const share = await lockPayment(tx, paymentId);
     if (!share.sellerCountry || share.status !== "charged" || share.transferStatus === "sent" || (share.hostNetAmount ?? 0) <= 0) return false;
+    // A collection that has already paid the host's bank, and has only not marked this share as collected yet (that
+    // takes a moment, or until the helper's next round if the runner stopped in between): the money has gone to the
+    // bank, so this is not the case for taking at once. Later; once the share is marked, the notice and the 14 days
+    // apply (writeDebt). A collection that has paid nothing yet does not count: it will leave this share out.
+    const [paidAlready] = await tx
+      .select({ id: schema.collections.id })
+      .from(schema.collectionItems)
+      .innerJoin(schema.collections, eq(schema.collections.id, schema.collectionItems.collectionId))
+      .innerJoin(schema.moneyOperations, eq(schema.moneyOperations.id, schema.collectionItems.operationId))
+      .where(and(eq(schema.collectionItems.paymentId, paymentId), eq(schema.moneyOperations.status, "started"), isNotNull(schema.collections.stripePayoutId)))
+      .limit(1);
+    if (paidAlready) return false;
     // While a refund of this payment is under way, or its part in the host's account is not written down: later.
     if (share.refundedCents > (share.hostSideRefundedCents ?? 0) || (await refundUnderWay(tx, paymentId))) return false;
     const [current] = await tx.select({ outcome: schema.disputes.outcome }).from(schema.disputes).where(eq(schema.disputes.id, dispute.id));
