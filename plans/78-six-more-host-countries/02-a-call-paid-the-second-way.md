@@ -413,3 +413,11 @@ mode uses Stripe's rates of the day, but only real money shows what a real bank 
 thing to ask Stripe with the other questions: in test mode a host in the United Kingdom got the
 same plain rate as one in Gibraltar, while the earnings page tells today's hosts abroad that
 the cost of the exchange is inside Stripe's rate. Which is true with real money is Stripe's to say.
+
+**The review in CodeRabbit's place (pull request 238):** CodeRabbit was asked for a full review
+and answered "Review rate limited". Nobody waited: the working code was read again line by line
+(by Claude, the builder; Astra's reading above is the independent one). Looked at in
+particular: that a host of today is given none of the new reasons, sentences or brackets; and
+that a share never reads as ready before both waits are over. Nothing further was found. While
+the pull request was open, main gained two database changes from other work, so this one's was
+numbered anew (0097) and all checks were run again on the merged code.
