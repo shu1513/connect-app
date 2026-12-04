@@ -328,6 +328,11 @@ account" in one place.
 
 **Size:** large. A short code-level plan of its own first, then three or four pull requests.
 
+**Where it stands (4 December 2026).** Not built. A first draft of the short plan is in
+`plans/83-a-host-changes-her-country/03-the-six-new-countries.md`, with nine holes Astra found
+in it. It waits until the work on the six countries (plan 78) is merged, because it changes
+the same money code; then it is gone through again and built.
+
 ## Who still has to say what
 
 **Stripe** (to send with the questions of plan 78; nothing waits for the answers):

@@ -13399,3 +13399,23 @@ Not taken, and why:
   another, and then pressed "Cancel" on the old page. Nothing is lost: she starts again.
 - *A paused host is told to press a button she does not have.* The message ends with "If you
   cannot open the form, write to us", as it does for the payout account of today.
+
+### In CodeRabbit's place (4 December 2026)
+
+CodeRabbit was asked for a full review on pull request 263 and answered that its free reviews
+were used up for the next half hour. By the standing rule the builder did not wait and read
+the whole change again, file by file: the database change, the move itself, the helper, the
+server's answers for the phone apps, the website's pages and buttons, the statement, and the
+phone screens. Looked for: someone acting on another person's move or earlier account (each
+step finds the move or the account by the signed-in person, never by an ID alone), a paused
+or closed account (a paused host can only cancel; a closed account's move is ended), a
+sentence that is untrue in some case, and a field an older phone app would trip over. Nothing
+more was found to change. The three real checks were run after Astra's fixes and passed.
+
+### Part 3 waits (4 December 2026)
+
+The founder asked whether to wait with part 3 until the session that builds the six
+countries (plan 78) has finished. The builder's answer was yes: part 3 changes the same money
+code. A first draft of its short plan, with nine holes Astra found in it, is in
+`plans/83-a-host-changes-her-country/03-the-six-new-countries.md`. It is not ready to build
+from.
