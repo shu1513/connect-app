@@ -15,7 +15,8 @@ import { agreementsToAccept, versionHref } from "@/legal/versions";
 import { hoursAndTimeOff } from "@/lib/booking/calendar";
 import { formatMoney } from "@/lib/payments/access";
 import { EXAMPLE_PRICE_PER_15_CENTS, feeExampleWords } from "@/lib/payments/fee-parts";
-import { feeWordsViewFor, signUpFeeNotes } from "@/lib/payments/pay-way";
+import { feeWordsViewFor } from "@/lib/payments/pay-way";
+import { ownCurrencyWords, signUpCountryNotes } from "@/lib/profiles/currency-words";
 import { topPriceOf } from "@/lib/payments/pricing";
 import { FREE_CANCEL_CHOICES_MINUTES } from "@/lib/payments/rules";
 import { stripeConfigured } from "@/lib/payments/stripe";
@@ -153,8 +154,8 @@ export async function hostingFor(person: { id: string; name: string; paused: boo
       handle: { min: HANDLE_MIN, max: HANDLE_MAX, hint: HOSTING_WORDS.handleHint },
       about: { max: ABOUT_MAX },
       countries: hostCountries(sixOpen).map((country) => ({ value: country.code, label: country.name })),
-      // A country with a fee of its own (the six of plans/78, part 6): shown as soon as it is picked, before she applies.
-      countryFees: sixOpen ? signUpFeeNotes() : {},
+      // Shown as soon as a country is picked, before she applies: the fee of the six (plans/78, part 6), and for every country abroad its currency.
+      countryFees: signUpCountryNotes(sixOpen),
       countryHint: HOSTING_WORDS.countryHint,
       // Shown first to someone who applies: their own country, as far as it can be guessed. A host's country is on her profile.
       countryStart: profile ? null : guessHostCountry({ timeZone: person.timeZone ?? null, network, sixOpen }),
@@ -170,6 +171,7 @@ export async function hostingFor(person: { id: string; name: string; paused: boo
         notes: profile
           ? [
               feeExampleWords(Math.max(profile.pricePer15Cents, 500), { example: profile.pricePer15Cents === 0, view: feeWordsViewFor(profile.country) }),
+              ...(ownCurrencyWords(profile.country) ? [ownCurrencyWords(profile.country)!] : []),
               ...(profile.topPricePer15Cents !== null ? [topPriceWords(formatMoney(topPriceOf(profile)))] : []),
               ...(profile.pricePer15Cents === 0 ? [HOSTING_WORDS.freeNoMore] : []),
             ]
