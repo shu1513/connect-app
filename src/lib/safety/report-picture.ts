@@ -1,6 +1,7 @@
 /**
  * The one picture a reporter may add to a report (plans/62-stand-in-hosts.md, part 2, decisions 13
- * to 16): taking it in, handing it to staff, and deleting it 30 days after the report is closed.
+ * to 16): taking it in, handing it to staff, and deleting it 6 months after the report is closed
+ * (plans/80-report-picture-six-months.md).
  *
  * It is added after the report is sent, from the report's own page, so a report is never lost
  * because a picture failed. Only the report's reporter can add one, only one, and only while the
@@ -8,13 +9,13 @@
  * (`makeCopy`), never the file as it arrived. Only staff ever get it, and no machine compares it
  * with a face.
  */
-import { and, eq, inArray, lt } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { makeCopy } from "@/lib/projects/copy";
 import { ProjectError } from "@/lib/projects/rules";
-import { REPORT_PICTURE_DAYS, REPORT_PICTURE_WORDS, takesPicture } from "./report-words";
+import { REPORT_PICTURE_MONTHS, REPORT_PICTURE_WORDS, takesPicture } from "./report-words";
 
-export { NO_PICTURE_REASONS, REPORT_PICTURE_DAYS, REPORT_PICTURE_WORDS, takesPicture } from "./report-words";
+export { NO_PICTURE_REASONS, REPORT_PICTURE_MONTHS, REPORT_PICTURE_WORDS, takesPicture } from "./report-words";
 
 /** Refused, in a sentence the reporter can read. Nothing was kept. */
 export class ReportPictureError extends Error {}
@@ -94,16 +95,21 @@ export async function reportsWithPicture(reportIds: string[]): Promise<Set<strin
 }
 
 /**
- * Deletes the pictures whose report was closed more than 30 days ago (decision 16). Returns how many.
+ * Deletes the pictures whose report was closed six calendar months ago or longer (decision 16;
+ * plans/80-report-picture-six-months.md). Returns how many.
+ *
+ * The six months are counted forward from the closing, by the database, in UTC: a report closed on 1 March at
+ * 10:00 loses its picture on 1 September at 10:00, and one closed on 31 August on the last day of February
+ * (a month without a 31st ends the time on its last day, never on a day of the month after).
  * Run by the hourly clean-up (`runRetention`). `only`: for a check script, which touches nobody else's rows.
  */
 export async function deleteOldReportPictures(now: Date, only?: { reportIds: string[] }): Promise<number> {
   if (only && only.reportIds.length === 0) return 0;
-  const cutoff = new Date(now.getTime() - REPORT_PICTURE_DAYS * 24 * 3_600_000);
+  const dueAt = sql`((${schema.reports.closedAt} at time zone 'UTC') + make_interval(months => ${REPORT_PICTURE_MONTHS})) at time zone 'UTC'`;
   const due = db
     .select({ id: schema.reports.id })
     .from(schema.reports)
-    .where(and(eq(schema.reports.status, "closed"), lt(schema.reports.closedAt, cutoff), only ? inArray(schema.reports.id, only.reportIds) : undefined));
+    .where(and(eq(schema.reports.status, "closed"), sql`${dueAt} <= ${now.toISOString()}::timestamptz`, only ? inArray(schema.reports.id, only.reportIds) : undefined));
   const gone = await db.delete(schema.reportPictures).where(inArray(schema.reportPictures.reportId, due)).returning({ reportId: schema.reportPictures.reportId });
   return gone.length;
 }

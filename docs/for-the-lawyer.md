@@ -1542,6 +1542,10 @@ away, but a reporter can still choose another reason and upload such a picture. 
 staff can only close the report and let the 30 days run. No checking
 service sees these pictures.
 
+> **Changed on 3 December 2026 (plan 80):** the picture is now kept until **6 months** after
+> the report is closed, not 30 days. The founder decided it. Where this point says "30 days",
+> read "6 months"; the questions stand, and the new ones are in section 43, point 18.
+
 **Part 2, point 3: staff may look at a host's ID picture in Stripe's dashboard.** Only after a
 report "Someone else took my call", and only through a plain link to Stripe's own page: Connect
 fetches and stores nothing, and a person compares by eye. The earlier Identity Check Notice
@@ -2346,6 +2350,38 @@ the wording named here; each point is a question for a licensed lawyer.
     wording the "written release" the Illinois law asks for a disclosure, and do Stripe's terms
     for its identity service allow the picture to be used this way at all?
 
+18. **The picture sent with a report is now kept 6 months after the report is closed, not 30
+    days** (plan 80, `plans/80-report-picture-six-months.md`; the founder's decision of
+    3 December 2026). An example: Maria, a customer, reports a call with Tom, a host, and adds
+    one still picture of the call. Staff close the report. Until now the picture was deleted 30
+    days later. But Maria's bank can still dispute the payment for that call for about four
+    months, and by then the picture that shows what happened was gone. The founder first
+    asked about one year; the advice was 6 months, because it covers the bank's time with
+    room to spare and has a reason that can be named, and the founder chose it. The Privacy
+    Policy (the short version and section 7) and the Terms of Service (7.2) say 6 months in
+    their versions 2026-12-04. The questions:
+    - **Is 6 months a time Connect may keep such a picture in the United Kingdom and the
+      European Union?** It can show a person who never agreed to it. The ground is Connect's
+      legitimate interest in safety, and the review (section 34) called it allowed "if it is
+      kept short and seen by few", when the time was 30 days. Is the bank's dispute time a
+      good enough reason for 6 months, and would one year have been too long?
+    - **May the picture be shown to the bank at all?** The documents say that only Connect's
+      staff see it, and nothing in the app sends it anywhere: the answer to a bank dispute is
+      put together without it. If the picture may be given to Stripe and the bank as proof,
+      the documents must say so first. If it may not, does the reason for 6 months still
+      hold (staff can still look at it when a dispute arrives)?
+    - **Must the documents name the reason** for the 6 months, or is the time enough? They
+      state the time only.
+    - **The 6 months run from the day the report is closed, not from the day of the call.** A
+      report that stays open for long keeps its picture longer than the bank's time needs.
+      Should the time run from the payment instead?
+    - **After staff close the report, the picture now stays for six months, not 30 days,
+      also when it is one that should not be kept.** Staff still have no
+      way to delete one picture early, and no "remove and report" step for it (section 34 of
+      this file, part 2, point 2). A reporter can choose a harmless reason and upload a
+      picture that shows something illegal. Does the longer time make that step, and a "keep
+      this, there is a case" mark, necessary before launch? Neither is built.
+
 ## 44. Hosts in six more countries, paid a second way, and a fee shown in two parts (new, plan 78, 3 December 2026; a plan only, nothing is built)
 
 From `plans/78-six-more-host-countries.md`. The founder wants hosts in Australia, Singapore, New
@@ -2437,3 +2473,68 @@ is settled.
     carries it and the host gives back only what arrived. Does the Host Agreement need a
     sentence for that?
 
+## 45. A record is not deleted while a case about it is open (new, plan 81, 3 December 2026; a plan only, nothing is built)
+
+From `plans/81-do-not-delete-yet.md`. The app deletes some records by itself when their time
+is over: the texts of a refund request after one year, the picture sent with a report 6 months
+after the report is closed, and emails after two years. Today the timer looks only at the
+date. The review of 3 December (sections 15, 19 and 34, and point 5 of "What the app needs")
+says that destroying evidence once a dispute is known can be punished by a court. The founder
+asked for a plan with two rules.
+
+Rule 1, automatic. Maria asked Tom for a refund 11 months ago, and now her bank has opened a
+dispute about that payment. The timer would see the open dispute and leave the refund texts
+alone until the bank has decided. "Open" means: a refund request nobody has answered, a report
+staff have not closed, or a bank dispute the bank has not decided, each about the same call.
+While one of them is open, the refund texts, the pictures of reports about that call and the
+emails that belong to them all stay.
+
+Rule 2, by hand. Maria's lawyer writes a letter, or the police ask about a report. Staff press
+"There is a case, keep this" on the refund request or on the report, and give a reason. The
+timer skips that record until staff press "The case is over". Each press is written down with
+who and when. Staff may press it on less than a signed request, such as a phone call.
+Is that wise, or should the button wait for something in writing?
+
+The questions:
+
+1. **Is "still open in the app" the right line for rule 1?** The duty to keep evidence starts
+   when a dispute is known or can reasonably be expected. Is an unanswered refund request, an
+   open report or an undecided bank dispute enough of a sign, and is anything missing that
+   the app knows about (for example money a host still owes back after a lost dispute)?
+2. **Rule 1 looks at the same call only.** A dispute about another call between the same two
+   people does not hold this call's records. Is that too narrow?
+3. **When the case ends, the record goes at once if its time is over.** Should there be a
+   waiting time after a bank's decision or after a claim is settled, and how long?
+4. **Rule 2 and the privacy laws of the United Kingdom and the European Union.** A record is
+   kept past the time the Privacy Policy gives, on the word of one member of staff. Is
+   "needed for a legal claim, a complaint or a request from an authority" a sound ground? Must
+   the person the record is about be told? How often must a mark be looked at again, so that
+   nothing is kept without end? The plan shows staff a count of the marks and the oldest date;
+   it sets no review date.
+5. **A person asks Connect to delete what it holds about them, or deletes their account, while
+   a mark is on.** The plan keeps the marked record. Is that covered by the exception for
+   legal claims, and what must the answer to that person say?
+6. **What the documents must say.** The plan proposes this sentence for the Privacy Policy,
+   section 7: "We keep a record longer than its time in two cases. First, while something about
+   it is still open with us: a refund request that has not been answered, a report we have not
+   closed, or a bank dispute that has not been decided. Second, while we know of a legal claim,
+   a complaint, or a request from the police, a court or another authority that it is needed
+   for. When that is over, the usual time applies again." Is it enough, and is it honest
+   enough about a hold that could last years? The Terms of Service (7.2) and two sentences on
+   the screens give the picture's 6 months flatly and would get "unless it is still needed for
+   an open case".
+7. **Messages between a host and a customer are not covered.** They are deleted 12 months
+   after they were sent. The Privacy Policy (section 7) already says "unless the law requires
+   us to keep it longer", but the app has no way to do that: a reported message is copied and
+   kept with its report, and a conversation nobody reported cannot be kept past its time. The
+   Copyright Policy (section 7) promises that on a signed request from an authority Connect
+   keeps the records it names for 90 days, and 90 more if asked again. Must the app be able
+   to do that for messages before launch?
+8. **Emails that are legal notices** (a notice of new terms, an email about a pause or a
+   closing of an account, a notice that money will be taken back). The review asks to keep
+   those with their text for seven years, not two. That is not in this plan. Is seven years
+   right, and for which kinds?
+9. **May the kept records be given to anyone?** Rule 2 keeps a record because of a letter or a
+   call from outside. The documents say that only Connect's staff see a report's picture. What
+   may staff hand to a lawyer, a court, the police or a bank, and what must the documents say
+   first? (For the picture and a bank, the same question is in section 43, point 18.)

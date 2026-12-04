@@ -97,12 +97,29 @@ const REVIEW: Record<DocumentName, string> = {
     "Section 7: your written agreement now also names that Connect fetches the picture of your face from your identity check at Stripe and gives it to Amazon Web Services for the comparison. Section 2 says that both pictures pass through our server's memory for a moment and are not saved. New: whom to write to when a disability or a technical problem keeps you from doing the check.",
 };
 
+/**
+ * The picture sent with a report is deleted 6 months after the report is closed, not 30 days
+ * (plans/80-report-picture-six-months.md; the founder's decision of 3 December 2026). The two documents that name
+ * the time say the new one. The review's drafts took 3 December, and a document cannot have two versions that take
+ * effect on one day, so these are named for, and take effect on, the day after; by UTC, the clock these days are
+ * counted in, that day had begun when they were added. A draft follows a draft: nothing was in force.
+ */
+const sixMonths = (summary: string): DocumentVersion => ({ version: "2026-12-04", effectiveFrom: "2026-12-04", addedOn: "2026-12-04", draft: true, summary });
+
 export const DOCUMENTS: Record<DocumentName, { title: string; path: string; versions: DocumentVersion[] }> = {
-  "terms-of-service": { title: "Terms of Service", path: "/terms", versions: [...second(`Section 7.2: ${ONE_PICTURE} Not for a report about someone under 18 or about nudity or sexual content. Only our staff see it, and it is deleted 30 days after the report is closed.`), review(REVIEW["terms-of-service"])] },
+  "terms-of-service": {
+    title: "Terms of Service",
+    path: "/terms",
+    versions: [
+      ...second(`Section 7.2: ${ONE_PICTURE} Not for a report about someone under 18 or about nudity or sexual content. Only our staff see it, and it is deleted 30 days after the report is closed.`),
+      review(REVIEW["terms-of-service"]),
+      sixMonths("Section 7.2: a picture sent to us with a report is now deleted 6 months after the report is closed. It was 30 days."),
+    ],
+  },
   "payment-terms": { title: "Payment Terms", path: "/payment-terms", versions: [...first(), review(REVIEW["payment-terms"])] },
   "community-rules": { title: "Community Rules", path: "/rules", versions: [...second(`Rule 7: ${ONE_PICTURE}`), review(REVIEW["community-rules"])] },
   "host-agreement": { title: "Host Agreement", path: "/host-agreement", versions: [...second(`Section 4.8: ${ONE_PICTURE} A customer may send us such a picture of a call with you.`), review(REVIEW["host-agreement"])] },
-  "privacy-policy": { title: "Privacy Policy", path: "/privacy", versions: [...third("A picture you add to a report: what it is, that only our staff see it, and that it is deleted 30 days after the report is closed. And that our staff may look at a host's ID picture at Stripe when a customer reports that someone else took that host's call.", "Section 4.2 and \"Face data\": a host about whom a report that someone else took a call is open is asked for a face check before each call. Amazon Web Services does it for us, with the host's consent, and nothing of it is kept but one line for each check. Section 4.3 names Amazon Web Services."), VISITS_DRAFT, review(REVIEW["privacy-policy"])] },
+  "privacy-policy": { title: "Privacy Policy", path: "/privacy", versions: [...third("A picture you add to a report: what it is, that only our staff see it, and that it is deleted 30 days after the report is closed. And that our staff may look at a host's ID picture at Stripe when a customer reports that someone else took that host's call.", "Section 4.2 and \"Face data\": a host about whom a report that someone else took a call is open is asked for a face check before each call. Amazon Web Services does it for us, with the host's consent, and nothing of it is kept but one line for each check. Section 4.3 names Amazon Web Services."), VISITS_DRAFT, review(REVIEW["privacy-policy"]), sixMonths("A picture you add to a report is now deleted 6 months after the report is closed. It was 30 days (the short version at the top, and section 7).")] },
   "copyright-policy": { title: "Copyright and Content Complaints Policy", path: "/copyright", versions: [...first(), review(REVIEW["copyright-policy"])] },
   "identity-check-notice": { title: "Identity Check Notice", path: "/identity-notice", versions: [...third("Section 3: our staff may look at a host's ID pictures at Stripe when a customer reports that someone else took a call of that host. Section 6: before the check you tick a box that you are doing it yourself, with your own ID.", "New section 3a: the face check before a call, for a host about whom a report that someone else took a call is open. Amazon Web Services does it for us; nothing of it is kept but one line for each check. Section 5: our rule for destroying face data."), review(REVIEW["identity-check-notice"])] },
   /** The short notice beside the box that is ticked before a face check (plans/62-stand-in-hosts.md, part 4, decision 34). The consent is a line for this document. */

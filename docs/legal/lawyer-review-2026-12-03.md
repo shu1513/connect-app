@@ -963,6 +963,15 @@ Gone. See section 32.
   should cover report pictures too. **If a picture shows something illegal:** staff must not
   pass it around; if it may show a child, it is reported and kept as section 3 says. **The app
   needs** the "remove and report" step for a report's picture.
+
+  > **Note added on 3 December 2026, after the review (not part of it).** The same day the
+  > founder changed this time to **6 months after the report is closed**
+  > (`plans/80-report-picture-six-months.md`), because the customer's bank can still dispute
+  > the call's payment for about four months and the picture shows what happened. The
+  > sentence above judged 30 days. It does not judge 6 months, and "kept short" in the bullet
+  > before it was written about 30 days too. Whether 6 months can be defended is a question
+  > for the lawyer: `docs/for-the-lawyer.md`, section 43, point 18. The "keep this" switch
+  > and the "remove and report" step named here are still not built.
 - **Staff looking at a host's ID picture at Stripe.** The notice is enough. A person looking
   at a picture makes no measurement, so it is not "biometric" under the Illinois, Texas or
   Washington laws, nor special-category processing in the UK and the EU (the GDPR counts a

@@ -167,7 +167,7 @@ Testing tools:
   `test-accounts.local.md` in the folder it is run from.
 - `npx tsx scripts/report-picture-check.ts` runs the one picture a reporter may add to a report
   (plans/62, part 2): who can add it, only one, only while the report is open, not for two reasons,
-  who can load it, that it is gone 30 days after the report is closed, and the report's own page
+  who can load it, that it is gone 6 months after the report is closed, and the report's own page
   with the thank-you. Needs the app running and the test admin, as above; no Stripe.
 - `npx tsx scripts/quality-member-check.ts` runs the app's side of the hidden member (plan 77,
   part 1): only the program's secret opens its two private addresses; with the switch "off" no
