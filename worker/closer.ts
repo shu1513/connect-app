@@ -54,6 +54,7 @@ async function main() {
   const { stillNeeded } = await import("../src/lib/still-needed");
   const { runAutoPauses } = await import("../src/lib/safety/auto-pause");
   const { collectUncollected, rerunUnfinishedTries, tellOfCollections } = await import("../src/lib/payments/uncollected");
+  const { writeEarningsReminders } = await import("../src/lib/payments/earnings-reminders");
   const { wipeDeletedAccounts } = await import("../src/lib/profiles/wiping");
   const { nextWipeRoundAfter } = await import("../src/lib/profiles/delete-words");
 
@@ -264,6 +265,21 @@ async function main() {
       console.error("[uncollected] the daily round failed; it is tried again in ten minutes", error);
     }
   }
+  /**
+   * Once a day: a host with earnings ready who has given no sign of life for 30 days is reminded, and once more
+   * after 60 (plans/79-silent-host-is-sent-her-earnings.md). This asks only the database.
+   */
+  let nextEarningsRemindersAt = 0;
+  async function earningsRemindersPass() {
+    if (Date.now() < nextEarningsRemindersAt) return;
+    try {
+      await writeEarningsReminders(new Date());
+      nextEarningsRemindersAt = Date.now() + UNCOLLECTED_ROUND_EVERY_MS;
+    } catch (error) {
+      nextEarningsRemindersAt = Date.now() + UNCOLLECTED_ROUND_AGAIN_MS;
+      console.error("[earnings reminders] the daily round failed; it is tried again in ten minutes", error);
+    }
+  }
   let uncollectedReruns = 0;
   async function uncollectedRerunPass() {
     if (!stripeConfigured()) return;
@@ -333,6 +349,7 @@ async function main() {
     await disputePass();
     await noticePass();
     await uncollectedPass();
+    await earningsRemindersPass();
     await uncollectedRerunPass();
     await uncollectedTellPass();
     await wipePass();
@@ -356,7 +373,7 @@ async function main() {
       await sleep();
     }
   }
-  await Promise.all([loop("closer", tick), loop("jobs", pass), loop("reminders", remindPass), loop("email", sendPass), loop("phone notices", phonePass), loop("connection tests", testPass), loop("pictures", picturePass), loop("follows", followPass), loop("disputes", disputePass), loop("notices", noticePass), loop("uncollected", uncollectedPass), loop("uncollected tries", uncollectedRerunPass), loop("uncollected notices", uncollectedTellPass), loop("wiping", wipePass)]);
+  await Promise.all([loop("closer", tick), loop("jobs", pass), loop("reminders", remindPass), loop("email", sendPass), loop("phone notices", phonePass), loop("connection tests", testPass), loop("pictures", picturePass), loop("follows", followPass), loop("disputes", disputePass), loop("notices", noticePass), loop("uncollected", uncollectedPass), loop("earnings reminders", earningsRemindersPass), loop("uncollected tries", uncollectedRerunPass), loop("uncollected notices", uncollectedTellPass), loop("wiping", wipePass)]);
   // A round of pauses that is under way is finished before the helper exits.
   await autoPauseRound;
   process.exit(0);

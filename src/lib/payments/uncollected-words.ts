@@ -80,3 +80,15 @@ export function uncollectedWords(facts: UncollectedFacts): { subject: string; te
 
 /** On her Hosting page, beside a collection the helper started (only one from before 30 November 2026 can be shown there). */
 export const STARTED_BY_CONNECT = "Connect started this one for you, because you had not collected for more than 12 months. Connect no longer does this: your earnings now wait until you collect them.";
+
+/**
+ * The reminder to a host who has earnings ready and has given no sign of life for 30 days, and once more after 60
+ * (plans/79-silent-host-is-sent-her-earnings.md, decision 5). It asks for nothing but a sign-in, and never for an
+ * address. The same words both times.
+ */
+export function earningsReminderWords(facts: { name: string; amount: string; link: string }): { subject: string; text: string } {
+  return {
+    subject: `You have ${facts.amount} waiting at Connect`,
+    text: [`Hi ${facts.name},`, "", `You have ${facts.amount} waiting at Connect. Sign in to collect it:`, facts.link].join("\n"),
+  };
+}

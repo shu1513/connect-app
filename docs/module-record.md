@@ -12075,6 +12075,61 @@ helper starts carries another name than the host's, so it does not count; the da
 inside the same step that makes a host profile, so a new host never lacks it; and the starting
 dates in the migration touch only people who have a host profile.
 
+## The Host Agreement and the Privacy Policy say the 90-day rule (plan 79, part 1b, 4 December 2026)
+
+**What the founder asked for.** The second half of part 1 of
+`plans/79-silent-host-is-sent-her-earnings.md`: the words. The plan puts them in before the
+reminders and the send are built, because the Host Agreement says a change does not apply to
+calls already booked (section 19.2). So every host should have accepted these words from the
+start. Text only: nothing in the app acts on them yet.
+
+**What changed.** Two new drafts. Like every legal document here they are drafts that no lawyer
+has read.
+
+- **Host Agreement, version 2026-12-04.** Section 7.1 now says "Your share is not sent by
+  itself, except as section 7.7 says." Section 7.7 says: earnings wait while Tom uses his
+  account. If he gives no sign of life for 90 days (he has not signed in, used Connect while
+  signed in, joined a call or pressed "Collect"), Connect sends what is ready to his payout
+  account, without the collection charge, and tells him by email what was sent. Money sent this
+  way counts as collected. Before that he is reminded by email after 30 and after 60 days, if
+  more than 25 cents is ready and he has not switched reminders off. If the money cannot be
+  sent, he is told by email and Connect tries again from time to time.
+- **Privacy Policy, version 2026-12-05** (4 December was taken by the last draft, and a
+  document cannot have two versions for one day). It names the one date kept for a person who
+  hosts, why, and for how long (as long as the account exists); says that no such date is kept
+  for a person who only books calls; and adds the reminders and the send to the list of steps
+  the Service takes without a person.
+
+**Only the builder's choices (the founder can change them).**
+
+- "Without the collection charge": the plan's choice, which the founder was asked to look at
+  (now that the send comes after 90 days it is routine, and Connect carries Stripe's cost).
+  If the founder wants the usual 25 cents taken, section 7.7 gets a new draft.
+- The Terms of Service have their own list of steps the Service takes by itself (9.3a). It was
+  left as it is: a new version of the Terms makes every person accept again, and this step only
+  sends a host her own money. The question is in `docs/for-the-lawyer.md`, section 32a.
+
+**How it was checked.** The unit tests for the legal documents (48) pass; one of them now pins
+the new sentences of 7.1 and 7.7 word for word. The type check and lint run with the automatic
+checks on GitHub.
+
+**What Astra found** (gpt-6.2-astra, high effort; six points, five taken).
+
+1. Taken: "you have not signed in" left out a host who stays signed in and simply uses Connect.
+   Both documents now say "signed in, used Connect while signed in, joined a call or pressed
+   Collect".
+2. Taken: one sentence in the Privacy Policy read as if the reminders came after 90 days.
+3. Taken: the reminders were promised without their two conditions (reminders switched on, and
+   more than 25 cents ready).
+4. Taken in part: section 7.7 now says Tom is told by email what was sent. Not taken: naming
+   "every 30 days" for the later tries. "From time to time" promises less and is still true.
+5. Taken: "Money sent this way counts as collected", because a host can give a refund from her
+   earnings page only until she has collected.
+6. Not taken: the test reads "the version in effect today", so it would have failed on
+   3 December. That day is over, and the other tests of this file read the same way.
+
+No CodeRabbit for this change: it is text only.
+
 ## Staff's button "There is a case, keep this" (plan 81, part 2, 3 December 2026)
 
 **What the founder asked for.** Rule 2 of `plans/81-do-not-delete-yet.md`: when Maria's lawyer
@@ -12165,3 +12220,75 @@ both buttons ask who is signed in before anything else; where staff land after a
 worked out from the record, never from what the form sent; a press and its line in the record
 of staff actions are written in one step, so there is never one without the other; and a
 number typed into "Find a report by its number" can only ever be read as a number.
+
+## Two reminders to a silent host with earnings ready (plan 79, part 2, 4 December 2026)
+
+**What the founder asked for.** "30 days after inactive, we would send an email reminder, then
+at 60 days, another reminder, then finally at 90 days, we just send the money. a total of 2
+reminders only" (`plans/79-silent-host-is-sent-her-earnings.md`, decision 5). This is part 2:
+the two reminders. The send at 90 days is part 3 and is not built yet.
+
+**What changed.** Tom has $40 ready and last signed in on 10 January. On 9 February (30 days)
+the helper writes him one email: "You have $40.00 waiting at Connect. Sign in to collect it",
+with a link to his Hosting page. On 11 March (60 days) he gets it once more. After that no
+reminder is ever written for this silence.
+
+- A reminder is not a sign of life: his last active date stays where it was.
+- If Tom signs in on day 61 and still does not collect, the count starts again: reminders 30
+  and 60 days after that visit.
+- If Tom signs in after a reminder was written and before it left, it is not sent.
+- The email asks for no address.
+
+**Who gets none.** A host with 25 cents or less ready (his own press could not collect it), a
+host who switched "reminder emails" off, a closed account, a host with nothing ready, a host in
+one of the six countries where the customer's card is charged in the host's own name (plan 78:
+that money is not at Connect), and a person who only books calls. When the reason goes away inside the 30 or 60 day window (reminder
+emails switched on again, more money ready), the reminder that is due then is written.
+
+**Stored.** Nothing new, and no change to the database. The plan spoke of a small record of how
+many reminders were sent. It was not needed: each reminder email carries, in its key, the date
+it was counted from. The same date can never get the same reminder twice, and a new sign of
+life is a new date. The round runs once a day in the helper (`worker/closer.ts`); the rules are
+in `src/lib/payments/earnings-reminder-rules.ts`.
+
+**Only the builder's choices (the founder can change them).**
+
+- More than 25 cents must be ready, and the reminder follows the "reminder emails" switch and
+  carries the link that stops reminders (the Terms of Service promise that, section 15.3).
+  Both are from the plan.
+- The switch on the account page still reads "Email me reminders before my calls and about
+  requests". This reminder follows it too, and the label was not changed.
+- Email only: nothing is sent to a phone, and no message is written in the app.
+- A paused host is reminded like any other: a pause does not stop him from collecting.
+- The email does not yet say "after 90 days we send it ourselves". That sentence comes with
+  part 3, when it is true.
+
+**How it was checked.** The unit tests (the rules, day by day, and the words), the type check
+and lint here; the build runs with the automatic checks on GitHub. A new check,
+`scripts/earnings-reminder-check.ts`, on a private test database (`influencer_app_p79_check`;
+the shared one was not touched), with made-up hosts whose calls were charged: nothing on day
+29, one reminder on day 30, nothing on day 59, the second on day 60, nothing on days 61 to 400;
+the date does not move; a sign of life starts the count again; each kind of host who gets none;
+and at the moment of sending, with a pretend sender: one reminder leaves with its stop link,
+one is held back because the host came back, one because reminders were switched off.
+
+**What Astra found** (gpt-6.2-astra, high effort; six points, five taken).
+
+1. Not taken: a reminder is written with the amount of that moment and sent a few seconds
+   later. If a bank dispute put all of Tom's money on hold in those seconds, the email would
+   still say "$40". Working the amount out again at the moment of sending would be a new
+   mechanism for a gap of seconds.
+2. Taken: when writing a reminder failed, the whole error was logged, and that can carry the
+   email's words and the host's stop link. Only its summary is logged now.
+3. Taken: the email ended with "Press Collect earnings ... and it is sent to your payout
+   account". Not exact: 25 cents are taken, and a host whose payout account needs attention
+   sees no button. The sentence was dropped.
+4. Taken: two comments said more than was true.
+5. Taken: the check wrote the date by hand. It now uses the app's own writer.
+
+**The review of the pull request (237).** CodeRabbit was asked at once and answered that its
+review limit was reached. As agreed for that case, the builder did not wait and read the whole
+change line by line in its place. One thing was found and fixed: a host in one of plan 78's six
+countries would have been told "You have $40.00 waiting at Connect. Sign in to collect it",
+although her money is in her own Stripe account and she cannot collect here yet. Such a host
+now gets no reminder, and the check proves it with a host from Japan.

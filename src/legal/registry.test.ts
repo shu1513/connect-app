@@ -31,16 +31,20 @@ describe("the list of legal documents", () => {
     expect(blanksIn(textOf("host-agreement", "2026-11-20")!)).toContain("[STATE]");
   });
 
-  // plans/59-earnings-wait-for-the-host.md: no version in effect or coming may promise to send a host's earnings
-  // after some months. They wait until she collects them.
-  it("the Host Agreement, section 7.7, says that earnings wait for the host, and names no months", () => {
+  // plans/59-earnings-wait-for-the-host.md: earnings wait until the host collects them. And
+  // plans/79-silent-host-is-sent-her-earnings.md: a host who gives no sign of life for 90 days is reminded twice
+  // and then sent them. No version in effect or coming may say anything else, or name a time in months.
+  it("the Host Agreement, section 7.7, says that earnings wait for a host who uses the account and are sent after 90 silent days", () => {
     const now = new Date();
     for (const v of [currentVersion("host-agreement", now), comingVersion("host-agreement", now)]) {
       if (!v) continue;
       const text = textOf("host-agreement", v.version)!.replace(/\s+/g, " ");
       const section = text.slice(text.indexOf("7.7 **"), text.indexOf("## 8."));
-      expect(section).toContain("While your account is open, we do not send them to you ourselves: they wait until you collect them.");
+      expect(section).toContain("While your account is open and you use it, we do not send them to you ourselves: they wait until you collect them.");
+      expect(section).toContain('**If you give no sign of life for 90 days** (you have not signed in, used Connect while signed in, joined a call or pressed "Collect"), we send what is ready to your payout account ourselves, without the collection charge, and tell you by email what we sent.');
+      expect(section).toContain("Before that we remind you by email, after 30 days and after 60 days, if more than 25 cents is ready and you have not switched reminders off.");
       expect(section).not.toMatch(/months|\[\d+\]/);
+      expect(text).toContain("7.1 **You collect.** Your share is not sent by itself, except as section 7.7 says.");
     }
   });
 
