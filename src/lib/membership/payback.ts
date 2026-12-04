@@ -18,7 +18,7 @@ import type Stripe from "stripe";
 import { db, schema } from "@/db";
 import type { MembershipRefund } from "@/db/schema";
 import { REFUND_SEND_TIMEOUT_MS, REFUND_SEND_WITHIN_MS } from "@/lib/payments/actions";
-import { MoneyError, NotSentError, OutcomeUnknownError, RETRY_AFTER_REFUSAL_MS, runOwnedOperation, type OwnedPlan, type Tx } from "@/lib/payments/operations";
+import { lockPayment, MoneyError, NotSentError, OutcomeUnknownError, RETRY_AFTER_REFUSAL_MS, runOwnedOperation, type OwnedPlan, type Tx } from "@/lib/payments/operations";
 import { earlierTryAtStripe, refundOnStripesList } from "@/lib/payments/refund-tries";
 import { stripe } from "@/lib/payments/stripe";
 import { queuePayBackEmail } from "./emails";
@@ -157,7 +157,15 @@ export function payBackTry(line: Pick<MembershipRefund, "id" | "monthId" | "atte
       const [{ writtenAt }] = await tx.select({ writtenAt: sql<string>`(extract(epoch from now()) * 1000)::bigint` }).from(schema.membershipMonths).where(eq(schema.membershipMonths.id, month.id));
       // A month charged in the host's own name: its money is in the host's own Stripe account, and comes out of it.
       // Not a second time for the same line, and not once the host has collected the month (then Connect pays).
-      const fromHostsAccount = month.sellerCountry !== null && !fresh.hostSideTaken && (await ownPaymentOf(tx, month.id))?.transferStatus !== "sent";
+      // (With that payment held: a collection of it holds the month and the payment too, so the two never meet. While
+      // a collection of it is under way, nothing is sent: who pays is only known once the collection has its answer.)
+      const ownSeen = month.sellerCountry !== null ? await ownPaymentOf(tx, month.id) : undefined;
+      const own = ownSeen ? await lockPayment(tx, ownSeen.id) : null;
+      if (own) {
+        const [collecting] = await tx.select({ id: schema.moneyOperations.id }).from(schema.moneyOperations).where(and(eq(schema.moneyOperations.paymentId, own.id), eq(schema.moneyOperations.status, "started"))).limit(1);
+        if (collecting) throw new MoneyError("This month's earnings are being collected right now, so nothing is paid back from it at the moment.");
+      }
+      const fromHostsAccount = month.sellerCountry !== null && !fresh.hostSideTaken && own?.transferStatus !== "sent";
       return { intentId: month.stripePaymentIntentId, amountCents: fresh.amountCents, monthId: month.id, refundId: fresh.id, attempt: fresh.attempt, sendByMs: Number(writtenAt) + REFUND_SEND_WITHIN_MS, ...(fromHostsAccount ? { fromHostsAccount: true as const } : {}) };
     },
     execute: async (params, label) => {

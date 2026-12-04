@@ -42,10 +42,10 @@ describe("the two totals of a host's unsent shares", () => {
 
 describe("what of a host's earnings the app is shown", () => {
   it("a share is sorted by the kind of its payment, and by nothing else", () => {
-    expect([kindOfShare("card"), kindOfShare("member_call"), kindOfShare("member_expired")]).toEqual(["call", "call", "expired"]);
+    expect([kindOfShare("card"), kindOfShare("member_call"), kindOfShare("member_expired"), kindOfShare("member_month")]).toEqual(["call", "call", "expired", "month"]);
     // Everything else is "other", a kind this code does not know and a name every object has included.
     for (const kind of ["contribution", "something_new", "", "toString", "constructor", "__proto__"]) expect(kindOfShare(kind), kind).toBe("other");
-    expect(NAMED_KINDS).toEqual(["card", "member_call", "member_expired"]);
+    expect(NAMED_KINDS).toEqual(["card", "member_call", "member_expired", "member_month"]);
   });
 
   it("Maya: two calls and a tip ready, yesterday's call and a contribution waiting; true totals, and nothing about the tip or the project", () => {

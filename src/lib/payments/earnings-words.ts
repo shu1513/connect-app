@@ -32,6 +32,8 @@ export const EARNINGS_WORDS = {
     "The customer pays in US dollars. When a call is paid, Stripe turns your share into your own money at its exchange rate of that moment and keeps it in your own Stripe account until you collect. So each amount here is in US dollars and, in brackets, in your own money as it stands in your Stripe account. Stripe does not keep money there for more than 90 days: once earnings have waited there for 75 days, we have what is ready paid to your bank ourselves, without the collection charge.",
   // What "Ready to collect" is made of, beside the count of calls.
   expiredPiece: "expired member time",
+  // For a host who is paid in the host's own name: a member's whole month is one earning (plans/78, piece 5c).
+  monthPiece: "member months",
   // Why she cannot collect right now. One of these at most is said.
   tooLittle: "That is not more than the 25-cent collection charge, so there is nothing to collect yet.",
   payoutNotReady: "Your payout account at Stripe is not ready yet (see above). Once it is, you can collect this.",
@@ -43,6 +45,7 @@ export const EARNINGS_WORDS = {
   callOn: "Call on",
   addedTime: " (added time)",
   expiredTime: "Expired member time",
+  monthTime: "A member's month",
   /** Followed by the moment the month ends. */
   monthTo: ", month to",
   // Why a line is not ready, beside its amount.
