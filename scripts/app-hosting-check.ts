@@ -469,7 +469,8 @@ async function main() {
     const all = answered.map((one) => one.text).join("\n").split(site).join("");
     check("no answer of this run, a refusal included, says anything about a project, a contribution, a diary or a tip", answered.length > 40 && !/project|contribut|diary|\btips?\b/i.test(all));
     check("and none has a field for earnings or for a membership", !/"(earnings|membership|memberships|collect[a-zA-Z]*|fee[a-zA-Z]*|statement)"\s*:/.test(all));
-    check("and none says anything about a fee, a collection or a statement", !/4\.9%|25 cents|collect your earnings|yearly statement/i.test(all));
+    // The fee in its two parts is said under the price since plans/78, part 1. A collection and the statement stay with the earnings screen.
+    check("and none says anything about a collection or a statement", !/25 cents|collect your earnings|yearly statement/i.test(all));
     check("and none holds what a person at Connect typed", !all.includes(TYPED));
   } finally {
     // Everyone this run signed up, also one whose sign-up stopped half-way: found by this run's own email addresses.

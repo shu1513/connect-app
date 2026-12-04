@@ -14,6 +14,7 @@ import { comingVersions, dayInWords } from "@/legal/notices";
 import { agreementsToAccept, versionHref } from "@/legal/versions";
 import { hoursAndTimeOff } from "@/lib/booking/calendar";
 import { formatMoney } from "@/lib/payments/access";
+import { EXAMPLE_PRICE_PER_15_CENTS, feeExampleWords } from "@/lib/payments/fee-parts";
 import { topPriceOf } from "@/lib/payments/pricing";
 import { FREE_CANCEL_CHOICES_MINUTES } from "@/lib/payments/rules";
 import { stripeConfigured } from "@/lib/payments/stripe";
@@ -138,7 +139,14 @@ export async function hostingFor(person: { id: string; name: string; paused: boo
         label: HOSTING_WORDS.priceLabel,
         // A new form starts at $20; a host from before free calls were taken away is shown the lowest price.
         start: profile ? (Math.max(profile.pricePer15Cents, 500) / 100).toFixed(2) : "20.00",
-        notes: profile ? [...(profile.topPricePer15Cents !== null ? [topPriceWords(formatMoney(topPriceOf(profile)))] : []), ...(profile.pricePer15Cents === 0 ? [HOSTING_WORDS.freeNoMore] : [])] : [],
+        // The fee in its two parts comes first (plans/78, part 1), for the price the field starts with: her saved price, or an example.
+        notes: profile
+          ? [
+              feeExampleWords(Math.max(profile.pricePer15Cents, 500), { example: profile.pricePer15Cents === 0 }),
+              ...(profile.topPricePer15Cents !== null ? [topPriceWords(formatMoney(topPriceOf(profile)))] : []),
+              ...(profile.pricePer15Cents === 0 ? [HOSTING_WORDS.freeNoMore] : []),
+            ]
+          : [feeExampleWords(EXAMPLE_PRICE_PER_15_CENTS, { example: true })],
       },
     },
     rules: {
