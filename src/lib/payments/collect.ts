@@ -6,8 +6,8 @@
  * host with an open account who has given no sign of life for 90 days
  * (plans/79-silent-host-is-sent-her-earnings.md). While a host uses her
  * account, her earnings wait (plans/59-earnings-wait-for-the-host.md). The
- * helper's collections and the founder's for a closed account take no
- * collection charge.
+ * collections for a closed account, the helper's and the founder's, take
+ * no collection charge; the helper's for a silent host takes the usual one.
  *
  * A press is accepted in one locked step, which writes down the collection and
  * every transfer it will make before Stripe is asked anything. Sending comes
@@ -29,7 +29,6 @@ import { requestHolds } from "@/lib/refunds/requests";
 import { COLLECT_REFUSALS } from "./earnings-words";
 import { noteHostActiveQuietly } from "@/lib/profiles/last-active";
 import { refreshPayoutsReady } from "./hosts";
-import { silentLongEnough } from "./earnings-reminder-rules";
 import { lookAtOwnAccount, sendFromOwnAccount } from "./own-account-collect";
 import { waitedLongEnough } from "./pay-way";
 import {
@@ -51,7 +50,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 /** Said for a collection's number that is not one, or that is another host's. */
 export const NOT_VALID = "This request is not valid. Reload the page and try again.";
 export const CLOSED_ACCOUNT = "This account is closed. The founder's final collection is for it.";
-export const OPEN_ACCOUNT = "This account is open and in use, so a collection for it takes the usual charge.";
+export const OPEN_ACCOUNT = "This account is open, so a collection for it takes the usual charge.";
 export const DELETED_ACCOUNT = "This account was deleted by its owner. What is left is sent by Connect by itself, without the collection charge.";
 export const DISPUTE_MESSAGE_WAITING =
   "Stripe has told us about a disputed charge and we are still checking which one. Please try again in a few minutes.";
@@ -158,8 +157,9 @@ export type CollectionInput = {
    * Every ready cent is sent, 25 cents or less too, and no collection charge is taken; the books show a charge
    * of zero on each transfer (the Host Agreement, section 7.7). Only for a closed account (the helper's
    * collection for a host who deleted her account, and the founder's final collection), and for the helper's
-   * collection for a host with an open account who has given no sign of life for 90 days
-   * (plans/79-silent-host-is-sent-her-earnings.md).
+   * send to a host who is paid in her own name once a share has waited 75 days (plans/78, piece 2e). The helper's
+   * collection for a host who has given no sign of life for 90 days takes the usual charge
+   * (plans/79-silent-host-is-sent-her-earnings.md, decision 8).
    */
   noCharge?: boolean;
   /** Only the check scripts pass this, to pretend it is another day. */
@@ -269,19 +269,16 @@ export async function acceptCollection(input: CollectionInput): Promise<{ existi
     // (shared) until this step ends: closing, deleting or opening the account changes that row, so it either is
     // seen here or waits until the collection is accepted. Taken before the host's collection row: person rows
     // come first in the one order of locks (membership/locks.ts).
-    const [person] = await tx.select({ closedAt: schema.user.closedAt, deletedAt: schema.user.deletedByOwnerAt, lastActiveAt: schema.user.hostLastActiveAt }).from(schema.user).where(eq(schema.user.id, input.hostId)).for("share");
-    // Without the charge only for a closed account, and for the helper's send to a host who has given no sign of
-    // life for 90 days (the Host Agreement, section 7.7). Her date is read here with her row held: a sign of life
-    // writes that row, so it either is seen here or waits until this collection is accepted. Only with the helper's
-    // own last question (`onlyIf`), which asks what this line does not: her debt, her country and her try.
+    const [person] = await tx.select({ closedAt: schema.user.closedAt, deletedAt: schema.user.deletedByOwnerAt }).from(schema.user).where(eq(schema.user.id, input.hostId)).for("share");
+    // Without the charge only for a closed account (the Host Agreement, section 7.7), and for the helper's send to a
+    // host who is paid in her own name, silent or not, once a share has waited 75 days in her own Stripe account
+    // (plans/78, piece 2e). Only with the helper's own last question (`onlyIf`). The date a customer paid never
+    // changes, and that question asks it again below, with everything locked. (Whether such a share is really among
+    // those this collection sends is asked further down, once they are known.) The helper's send to a host who has
+    // given no sign of life for 90 days takes the usual charge, like her own press (plans/79, decision 8).
     const byHelper = input.startedBy === null && input.onlyIf !== undefined;
-    const silent = byHelper && silentLongEnough(person?.lastActiveAt ?? null, input.now ?? new Date());
-    // The same for the helper's send to a host who is paid in her own name, silent or not, once a share has waited
-    // 75 days in her own Stripe account (plans/78, piece 2e). The date a customer paid never changes, and the
-    // helper's own last question asks it again below, with everything locked. (Whether such a share is really among
-    // those this collection sends is asked further down, once they are known.)
-    const waited = byHelper && Boolean(input.noCharge) && !person?.closedAt && !silent && waitedLongEnough(await oldestOwnAccountShare(tx, input.hostId), input.now ?? new Date());
-    if (input.noCharge && !person?.closedAt && !silent && !waited) throw new MoneyError(OPEN_ACCOUNT);
+    const waited = byHelper && Boolean(input.noCharge) && !person?.closedAt && waitedLongEnough(await oldestOwnAccountShare(tx, input.hostId), input.now ?? new Date());
+    if (input.noCharge && !person?.closedAt && !waited) throw new MoneyError(OPEN_ACCOUNT);
     // An account its owner deleted is the helper's alone (uncollected.ts): it sends without the charge, waits for
     // every transfer without its answer, and tells her by email. So her own press that arrives after she deleted
     // (Stripe was being asked meanwhile) is refused, and so is the founder's final collection.

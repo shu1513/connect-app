@@ -12636,3 +12636,73 @@ found. What was looked at in particular: each new document differs from the vers
 only in the intended sentences; both drafts carry the same day and are named in both lists;
 the tests that read "the version in effect today" hold on 4, 5 and 6 December; and every
 sentence on a screen or in an email matches the one the tests pin.
+
+## The send after 90 days takes the usual 25 cents (plan 79, decision 8, 4 December 2026)
+
+**What the founder asked for.** Part 3 was built so that the send after 90 days took no
+collection charge, and the builder asked whether it should. The founder: "the 25 collection
+charge is from stripe yes? if so it is a cost outside of us, so we shouldn't lose that money",
+and: "we should make these 25 cent charges clear in the agreements". The 25 cents is what
+Stripe takes from Connect for each payout to a host's bank.
+
+**What changed.** Tom has $12.38 ready and gives no sign of life for 90 days. The app sends
+him $12.13 and keeps 25 cents, exactly as when he presses "Collect earnings" himself. His
+message says what was sent and "The collection charge that was taken: $0.25".
+
+- Pia has 20 cents ready. Nothing is sent, because the charge would eat it. Her 20 cents stay
+  hers, wait at Connect, and stand on the founder's list "Earnings that still wait". She gets
+  no email, also when she has no payout account: an account would not have helped.
+- Nothing changes for a deleted account or one the founder closed: their money is still sent
+  without the charge. The same for hosts in plan 78's six countries, whose own send (after 75
+  days in their own Stripe account) belongs to plan 78.
+
+**Where the charge is said.**
+
+- The Host Agreement, a new draft of 5 December 2026 (the draft of 4 December said "without
+  the collection charge"): in the short version ("25 cents each time you collect your
+  earnings, or we collect them for you after 90 days without a sign of life from you"), in
+  section 6.4 and in section 7.7.
+- The two reminder emails: "If you do not use your account for 90 days, we send what is ready
+  to your payout account ourselves, less the usual collection charge of 25 cents."
+- The message after the send, and the "We could not send you your earnings" email ("less the
+  usual collection charge of 25 cents ... nothing was taken").
+- The host's yearly statement: "the charge taken for each collection, yours or one Connect
+  started for you".
+
+**For the lawyer.** `docs/for-the-lawyer.md`, section 32a, point 7: laws on unclaimed property
+can limit charges on money that has gone quiet. Whether this charge is allowed under them, and
+whether 25 cents or less may simply wait, are questions for a lawyer.
+
+**Stored.** Nothing new, and no change to the database. The code got simpler: the exception
+that let a collection without the charge through for a silent host is gone again.
+
+**How it was checked.** The unit tests, the type check and lint here; the build runs with the
+automatic checks on GitHub. `scripts/payments-check.ts --payouts` on a private test database
+(`influencer_app_p79_check`; the shared one was not touched) against Stripe's test mode, with
+journey 29 changed: $12.13 sent and 25 cents kept on day 90; a send without the charge refused
+on day 89 and on day 90; the same charge on the next monthly try, for a paused host and after
+a payout account became ready; Pia's 20 cents not sent, with and without a payout account, and
+no email to her. Run again after the changes from Astra's read.
+
+**What Astra found** (gpt-6.2-astra, high effort; seven points, five taken).
+
+1. Taken: if a silent host deleted her account in the seconds between the start of a try and
+   the moment it is accepted, she would have been charged the 25 cents, although a deleted
+   account pays none. The try now ends without sending, and the next one sends without the
+   charge.
+2. Not taken: "25 cents" should read "up to 25 cents", because in one rare case (several tiny
+   shares) the charge comes to less. The same holds for a host's own press, where the
+   agreement has always said "25 cents"; less than promised is in the host's favour, and the
+   message names the amount really taken.
+3. Taken: the short version said "25 cents each time your earnings are sent to you", which
+   could be read to cover a closed account, where nothing is taken. Reworded.
+4. Taken: the "We could not send" email now says the send would have been less the charge,
+   and that nothing was taken.
+5. Taken in part: the yearly statement's line about collection charges now covers a
+   collection Connect started. Not taken: the same in the fee explanation on the host's page
+   (it would be untrue for hosts in plan 78's six countries) and a new Privacy Policy draft
+   (that document does not speak of fees).
+6. Taken: the lawyer file pointed to the draft of 4 December; it now points to the new one.
+7. Taken: a test line that counted a phrase was dropped.
+
+**CodeRabbit** read the whole change (pull request 253) and had no comments.

@@ -1415,9 +1415,11 @@ is not absolutely necessary." (The founder first chose 2 years and 5 months, and
 2026 said: "I think sending the money 2 years and 5 months is too late. let's make it 90
 days".)
 
-The words are drafted: the Host Agreement, version 2026-12-04, sections 7.1 and 7.7, and the
-Privacy Policy, version 2026-12-05 (sections 2.2, 3 and 7). Both are drafts like every other
-document. Please read section 7.7 word for word with the points below.
+The words are drafted: the Host Agreement, version 2026-12-05, the short version and sections
+6.4, 7.1 and 7.7 (its version of 2026-12-04 said the send was "without the collection charge";
+that was changed, see point 7), and the Privacy Policy, version 2026-12-05 (sections 2.2, 3
+and 7). Both are drafts like every other document. Please read sections 6.4 and 7.7 word for
+word with the points below.
 
 Before the send there are two reminders, and no more: a host with money waiting gets an email
 ("You have $40 waiting at Connect. Sign in to collect it.") after 30 days without a sign of
@@ -1426,7 +1428,8 @@ are asked for now. The numbers are the founder's.)
 
 An example: Tom last signs in on 10 January 2027 with $40 waiting. He is reminded on 9
 February and on 11 March. On 10 April 2027 the app sends the $40 to his payout account,
-without the 25-cent collection charge, and writes to him. If Tom never set up a payout
+less the usual 25-cent collection charge ($39.75 arrives), and writes to him what was sent and
+what was kept. If Tom never set up a payout
 account, he gets an email instead ("We tried to send you your $40 and could not, because you
 have no payout account"), the app tries again once a month without writing again, and his $40
 stands on the list.
@@ -1469,9 +1472,16 @@ Each point is a question for a licensed lawyer (and for an accountant where it s
 6. **What must the email say, and when must it go?** California counts to a fixed day each
    year. Must the email fall in a window counted from that day rather than from her last sign of
    life, and must it carry set words (that the money may go to the state, how to claim it)?
-7. **No collection charge on this send.** The builder chose that nothing is taken, because laws
-   on unclaimed property limit charges on money that has gone quiet. Is that needed, or may the
-   usual 25 cents be taken?
+7. **The usual 25-cent collection charge is taken on this send** (the founder's decision of 4
+   December 2026; first built without it). The 25 cents is what Stripe takes from Connect for
+   a payout to a host's bank, and it is the same charge the host pays when she presses
+   "Collect" herself. The Host Agreement's draft of 5 December 2026 says it in the short
+   version and in sections 6.4 and 7.7. Laws on unclaimed property can limit charges on money
+   that has gone quiet. Is this charge allowed under them: it is taken only when the money is
+   really sent to her, never for leaving it, it is the cost of that payout, and she agreed to
+   it? Does it matter that 90 days is far shorter than any such law's time? And an amount of
+   25 cents or less is not sent at all (the charge would eat it): it stays hers and waits. Is
+   that right, or must even such an amount be sent or reported?
 8. **A host who owes Connect money.** The plan lets the send wait while a debt of hers to
    Connect is open. May Connect keep the waiting earnings against that debt, and what does it
    then report?
