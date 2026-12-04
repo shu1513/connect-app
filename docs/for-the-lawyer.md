@@ -2590,7 +2590,7 @@ is settled.
     carries it and the host gives back only what arrived. Does the Host Agreement need a
     sentence for that?
 
-## 45. A record is not deleted while a case about it is open (new, plan 81, 3 December 2026; built in parts: the timers, the button for staff and the wipe of a deleted account are built, the words in the documents are not yet changed)
+## 45. A record is not deleted while a case about it is open (new, plan 81, 3 December 2026; built in four parts, 3 and 4 December 2026: the timers, the button for staff, the wipe of a deleted account, and the words in the documents and on the screens)
 
 From `plans/81-do-not-delete-yet.md`. The app deletes some records by itself when their time
 is over: the texts of a refund request after one year, the picture sent with a report 6 months
@@ -2681,3 +2681,24 @@ The questions:
     timer (one year after the request) and the email by the two-year timer. If the case ended
     early, they stay until then, although he asked for deletion. Should the app remove them at
     once in that case?
+13. **The words as they now stand (built, part 4).** The sentence of point 6 is in the draft of
+    the Privacy Policy of 6 December 2026 (section 7, under the table, with a line in four
+    rows of the table and in the short version). Against point 6 it says "a refund request
+    that still needs an answer" (a request on a call that was never charged needs none), it
+    names the emails more exactly ("We also keep the emails about a report while we have not
+    closed it, whether or not it is about a call, and the emails about a bank dispute while
+    the bank has not decided or something else about the same call is still open"), and it
+    adds: "This holds after you delete your account too: while one of those three things is
+    open about a call of yours we also keep your name and your email address, and an email we
+    keep for a legal claim, a complaint or an authority still shows the address it was sent
+    to." The Terms of Service (draft of 6 December 2026, section 7.2) and three sentences on
+    the screens say "unless it is still needed for an open case". The page for deleting an
+    account and its first email say: "The same goes for a call of yours with a refund request
+    that still needs an answer or a report we have not closed: we keep its records, your name
+    and your email address until it is closed. A refund request or a report that is needed for
+    a legal claim, a complaint or a request from an authority is kept, with its emails, until
+    that is over." The last email, sent when the details are removed, used to end "We do not
+    keep the address." It now says: "We have removed the address from your account. It can
+    still appear inside a record we keep, such as a report or an email kept for a legal claim,
+    a complaint or a request from an authority." Are these words enough, and is the last one
+    acceptable to say to a person who asked to be deleted?

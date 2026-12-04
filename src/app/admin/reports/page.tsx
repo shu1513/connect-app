@@ -378,8 +378,8 @@ export default async function AdminReportsPage(props: PageProps<"/admin/reports"
                 {withPicture.has(report.id) && (
                   <div className="mt-2" data-report-picture>
                     <p className="opacity-70">
-                      The reporter added this picture. Only staff see it. It is deleted {REPORT_PICTURE_MONTHS} months after the report is closed, and is never matched with a face by a
-                      machine.
+                      The reporter added this picture. Only staff see it. It is deleted {REPORT_PICTURE_MONTHS} months after the report is closed, unless it is still needed for an open case, and is
+                      never matched with a face by a machine.
                     </p>
                     <a href={`/api/report/${report.reference}/picture`} target="_blank" rel="noopener noreferrer">
                       {/* eslint-disable-next-line @next/next/no-img-element -- the framework's picture component would make and keep copies of its own */}

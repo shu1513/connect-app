@@ -12368,6 +12368,11 @@ Stripe event of this tool, also another run's. That was there before this change
 
 After the fixes all checks were run again; all pass. Astra was not asked a second time.
 
+**The review of the pull request (239).** CodeRabbit was asked at once and answered that its
+review limit was reached, but that the next review was a minute away. It was asked once more
+and read the whole change: no comment on any line, and its summary says that it found no
+concrete defect. The automatic checks were green, and the pull request was merged.
+
 ## A host silent for 90 days is sent her earnings (plan 79, part 3, 4 December 2026)
 
 **What the founder asked for.** "so we can just do an automatic attempt of transfer money to
@@ -12551,3 +12556,83 @@ step, sees the page with Tom's line and downloads the file.
 review limit was reached. As agreed for that case, the builder did not wait and read the whole
 change line by line in its place. One thing was looked up to be sure: the list finds the "We
 could not send it" email by the same key the helper writes it under. Nothing was found.
+
+## The documents and the screens say "kept longer while a case is open" (plan 81, part 4, 4 December 2026)
+
+**What the founder asked for.** `plans/81-do-not-delete-yet.md`, the last of its four parts.
+Parts 1 to 3 changed what the app does: a record is not deleted while a case about it is open.
+Part 4 changes the words, so that nothing the app tells people promises a time it no longer
+always keeps.
+
+**What was changed.**
+
+- *The Privacy Policy* (a new draft, 6 December 2026). Section 7 has a new paragraph under the
+  table, "Kept longer while a case is open": the texts of a refund request, a picture added to a
+  report and the emails that belong to them are kept longer while something about the same call
+  is still open (a refund request without an answer, a report not closed, a bank dispute not
+  decided), and while Connect knows of a legal claim, a complaint or a request from an authority
+  that they are needed for. It says that this also holds after an account is deleted. Four rows
+  of the table and the short version at the top point to it.
+- *The Terms of Service* (a new draft, also 6 December 2026, so that it never points to a
+  section the Privacy Policy does not have yet). Section 7.2: the picture is deleted 6 months
+  after the report is closed, "unless it is still needed for an open case".
+- *Three sentences on the screens* about the picture of a report (the reporter's page, twice,
+  and staff's card) end the same way.
+- *Deleting an account.* The page (website and phone app) and the first email say that a call
+  with a refund request without an answer or a report that is not closed keeps its records, the
+  name and the address until it is closed, and that a refund request or a report needed for a
+  legal claim, a complaint or an authority is kept with its emails. The last email no longer
+  says flatly "We do not keep the address". It says that the address is removed from the
+  account, and that it can still appear inside a record that is kept, such as a report or an
+  email kept for a legal claim.
+
+A version of a document that exists is never edited, so each change is a new draft. Nothing was
+in force.
+
+**The builder's choices (the founder has not confirmed them).** Every sentence above is the
+builder's wording, from the sentence the plan proposed. All of them are in the file for the
+lawyer (section 45, points 6 and 13). A new draft of the Terms means everyone is asked to
+accept the Terms again at their next visit, as with every earlier draft.
+
+**How it was checked.** The unit tests pin the new sentences by their own versions, so they do
+not depend on the day they run, and the older tests about "the version in effect today" were
+loosened so that they pass before and after the new drafts take effect. Both new versions were
+opened in the test app at their own addresses. `report-picture-check` and `app-delete-check`
+were run again; all pass.
+
+**What Astra found** (gpt-6.2-astra, high effort; eight points, all taken, because each was a
+place where a sentence said a little more or a little less than the app does).
+
+1. The Privacy Policy said that a deleted person's name and address are kept while a report
+   about a call is open. They are also kept while a refund request still needs an answer or a
+   bank dispute is undecided. The sentence now names all three.
+2. One row of the table still gave a flat year: the short record a refund decision was made
+   from. It goes with the refund texts, so it now points to the new paragraph too.
+3. The last email said the address is kept only "inside an email" for a claim. A report can
+   hold it as well. The sentence now says so.
+4. The sentence about emails left out two cases the app covers: the emails of an open report
+   that is about no call, and the emails of a decided bank dispute while something else about
+   the same call is open.
+5. "A refund request that has not been answered" was wider than the app's own test. A request
+   on a call that was never charged needs no answer and holds nothing. The words are now "that
+   still needs an answer", in the policy, on the deletion page and in its email.
+6. The new Terms would have taken effect a day before the new Privacy Policy they point to.
+   Both drafts now take effect on 6 December 2026.
+7. A note staff see inside an emptied refund email said the texts "are kept for one year". It
+   now adds "or longer while a case about it is open".
+8. The test for the new policy would have passed with half of the new paragraph missing. It
+   now pins every new sentence.
+
+After the fixes the unit tests, the type check, lint, `report-picture-check`,
+`keep-while-open-check`, `kept-for-case-check`, `refunds-check` and `app-delete-check` were run
+again, and both new versions were opened in the test app again; all pass. Astra was not asked a
+second time.
+
+
+**The review of the pull request (241).** CodeRabbit was asked at once and answered that its
+review limit was reached, with the next review 46 minutes away. As agreed for that case, the
+builder did not wait and read the whole change line by line in its place. Nothing more was
+found. What was looked at in particular: each new document differs from the version before it
+only in the intended sentences; both drafts carry the same day and are named in both lists;
+the tests that read "the version in effect today" hold on 4, 5 and 6 December; and every
+sentence on a screen or in an email matches the one the tests pin.

@@ -79,6 +79,9 @@ export const DELETE_WORDS = {
     // "A payment you were part of", not "money of yours": a host's take-back after a customer's refund is open on the
     // customer's payment too, and keeps his name and address until it is settled (wiping.ts).
     "If a payment you were part of still has something open then (money on its way, a bank dispute, or money owed back after a refund), we keep your name, your email address and the records of that payment until it is closed, and remove the rest.",
+    // plans/81-do-not-delete-yet.md, part 3: an open report about a call holds like an open payment does; staff's mark
+    // "There is a case, keep this" holds only its own record and that record's emails (wiping.ts).
+    "The same goes for a call of yours with a refund request that still needs an answer or a report we have not closed: we keep its records, your name and your email address until it is closed. A refund request or a report that is needed for a legal claim, a complaint or a request from an authority is kept, with its emails, until that is over.",
     "Records of calls and payments are kept without your name. Reports, and a picture we had to remove and report, are kept for as long as the privacy page says.",
     // Two things kept apart (part 19b): the cards go, the payout account stays.
     "Your saved cards are removed at Stripe. A payout account at Stripe stays open, so that money can still reach you.",
@@ -140,7 +143,7 @@ export function deletedEmail(input: {
         ? "Earnings you had not collected are sent to your payout account at Stripe by themselves once they are ready, without the collection charge. An email tells you each time. " +
           `You can still tell us that you think a take-back is wrong: write to ${input.supportEmail} from the account's email address.\n\n`
         : "") +
-      `Your details are removed within ${WIPE_WITHIN_DAYS} days. If a payment you were part of still has something open then (money on its way, a bank dispute, or money owed back after a refund), your name, your email address and the records of that payment are kept until it is closed. A second email tells you when we have finished removing your details.\n\n` +
+      `Your details are removed within ${WIPE_WITHIN_DAYS} days. If a payment you were part of still has something open then (money on its way, a bank dispute, or money owed back after a refund), your name, your email address and the records of that payment are kept until it is closed. The same goes for a call with a refund request that still needs an answer or a report we have not closed. A refund request or a report that is needed for a legal claim, a complaint or a request from an authority is kept, with its emails, until that is over. A second email tells you when we have finished removing your details.\n\n` +
       "Your saved cards are removed at Stripe. A payout account at Stripe stays open, so that money can still reach you.\n\n" +
       `If you write to us about this account, name this reference: ${input.reference}\n\n` +
       `—\nConnect · questions: ${input.supportEmail}`,
@@ -158,8 +161,10 @@ export function removedEmail(input: { reference: string; supportEmail: string })
     text:
       "Hello,\n\n" +
       "You deleted your Connect account. We have now removed your details: your name, your email address, your photo, your sign-ins and what you wrote. Your saved cards are removed at Stripe. If you did an ID check, Stripe has been asked to remove its pictures, which can take Stripe a few days.\n\n" +
-      "What is kept: records of calls and payments, without your name, for as long as the law asks for them. Reports, and a picture we had to remove and report, are kept for as long as the privacy page says. A payout account at Stripe stays open; Stripe keeps what it must under its own duties.\n\n" +
-      "This is the last email from Connect to this address. We do not keep the address.\n\n" +
+      "What is kept: records of calls and payments, without your name, for as long as the law asks for them. Reports, and a picture we had to remove and report, are kept for as long as the privacy page says. A refund request or a report that is needed for a legal claim, a complaint or a request from an authority is kept with what was written in it, and with its emails, until that is over. A payout account at Stripe stays open; Stripe keeps what it must under its own duties.\n\n" +
+      // (An email kept for such a case is kept whole, so it still shows the address it was sent to, and a report keeps
+      // what it captured: wiping.ts.)
+      "This is the last email from Connect to this address. We have removed the address from your account. It can still appear inside a record we keep, such as a report or an email kept for a legal claim, a complaint or a request from an authority.\n\n" +
       `If you write to us about this, name this reference: ${input.reference}\n\n` +
       `—\nConnect · questions: ${input.supportEmail}`,
   };

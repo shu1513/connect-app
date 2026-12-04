@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { IDENTITY_WORDS } from "@/lib/safety/identity-words";
 import { parse } from "./parse";
-import { agreementsToAccept, blanksIn, comingVersion, currentVersion, DOCUMENT_NAMES, DOCUMENTS, generalStamp, linkFor, registryProblems, TEXTS, textOf, versionHref, versionsOf, type DocumentVersion } from "./registry";
+import { agreementsToAccept, blanksIn, comingVersion, currentVersion, DOCUMENT_NAMES, DOCUMENTS, findVersion, generalStamp, linkFor, registryProblems, TEXTS, textOf, versionHref, versionsOf, type DocumentVersion } from "./registry";
 
 const at = (iso: string) => new Date(iso);
 
@@ -76,11 +76,37 @@ describe("the list of legal documents", () => {
     expect(textNow("community-rules")).toContain("you may take one still picture of a call and send it only to Connect with a report.");
     expect(textNow("host-agreement")).toContain("except one still picture that you send only to Connect with a report");
     // plans/80-report-picture-six-months.md: the two documents that name how long that picture is kept say 6 months, as the clean-up does.
-    expect(textNow("privacy-policy")).toContain("| A picture you added to a report | Deleted 6 months after the report is closed |");
-    expect(textNow("privacy-policy")).toContain("Only our staff see it, and we delete it 6 months after the report is closed.");
-    expect(textNow("terms-of-service")).toContain("we delete it 6 months after the report is closed.");
+    // (Each sentence without its end: from 5 and 6 December 2026 the drafts of plans/81-do-not-delete-yet.md go on
+    // with "unless it is still needed for an open case", and this test reads whichever version is in effect today.)
+    expect(textNow("privacy-policy")).toContain("| A picture you added to a report | Deleted 6 months after the report is closed");
+    expect(textNow("privacy-policy")).toContain("Only our staff see it, and we delete it 6 months after the report is closed");
+    expect(textNow("terms-of-service")).toContain("we delete it 6 months after the report is closed");
     for (const name of ["terms-of-service", "privacy-policy"] as const) expect(textNow(name)).not.toContain("30 days after the report is closed");
     expect(textNow("privacy-policy")).not.toContain("We never see or keep your ID document");
+  });
+
+  // plans/81-do-not-delete-yet.md, part 4: the two documents that give the times say that a record is kept longer
+  // while a case is open. Read by their own versions, so the test does not depend on today's date.
+  it("the drafts of 6 December 2026 say that a record is kept longer while a case is open", () => {
+    const flat = (name: "terms-of-service" | "privacy-policy", version: string) => textOf(name, version)!.replace(/\s+/g, " ");
+    const terms = flat("terms-of-service", "2026-12-06");
+    expect(terms).toContain("we delete it 6 months after the report is closed, unless it is still needed for an open case (the Privacy Policy, section 7).");
+    const privacy = flat("privacy-policy", "2026-12-06");
+    expect(privacy).toContain("we delete it 6 months after the report is closed, unless it is still needed for an open case (section 7).");
+    expect(privacy).toContain("| A picture you added to a report | Deleted 6 months after the report is closed. Longer while a case is open (below this table) |");
+    expect(privacy).toContain("1 year; then the texts are removed, also from the emails that quoted them. Longer while a case is open (below this table) |");
+    expect(privacy).toContain("**Kept longer while a case is open.** We keep the texts of a refund request, a picture added to a report and the emails that belong to them longer than their time in two cases.");
+    expect(privacy).toContain("| The short record a refund decision was made from (how long together, how long bad, which grades, how the call ended) | 1 year, with the refund request. Longer while a case is open (below this table) |");
+    expect(privacy).toContain("that an email of that kind was sent, and when, is kept. An email about a refund request, a report or a bank dispute is kept longer while a case is open (below this table) |");
+    expect(privacy).toContain("First, while something about the same call is still open with us: a refund request that still needs an answer, a report we have not closed, or a bank dispute that has not been decided.");
+    expect(privacy).toContain("Second, while we know of a legal claim, a complaint, or a request from the police, a court or another authority that they are needed for.");
+    expect(privacy).toContain("We also keep the emails about a report while we have not closed it, whether or not it is about a call, and the emails about a bank dispute while the bank has not decided or something else about the same call is still open.");
+    expect(privacy).toContain("When that is over, the usual time applies again.");
+    expect(privacy).toContain("This holds after you delete your account too: while one of those three things is open about a call of yours we also keep your name and your email address, and an email we keep for a legal claim, a complaint or an authority still shows the address it was sent to.");
+    // The Terms point to that section, so both drafts take effect on the same day.
+    expect(findVersion("terms-of-service", "2026-12-06")?.effectiveFrom).toBe(findVersion("privacy-policy", "2026-12-06")?.effectiveFrom);
+    // Everything else is the version before, word for word: the 90-day rule for a silent host is still there.
+    expect(privacy).toContain("| If you host, the date you last used your account | For as long as you have your account |");
   });
 
   it("links between the documents lead to their pages", () => {
@@ -105,12 +131,15 @@ describe("which version is in effect", () => {
     expect(currentVersion("terms-of-service", at("2026-11-20T00:00:00Z")).version).toBe("2026-11-20");
     // (On 3 December 2026 the draft of 4 December was still coming: plans/80-report-picture-six-months.md.)
     expect(comingVersion("terms-of-service", at("2026-12-03T00:00:00Z"))?.version).toBe("2026-12-04");
-    expect(comingVersion("terms-of-service", at("2026-12-04T00:00:00Z"))).toBeNull();
+    // (On 4 and 5 December the draft of 6 December was coming: plans/81-do-not-delete-yet.md, part 4.)
+    expect(comingVersion("terms-of-service", at("2026-12-04T00:00:00Z"))?.version).toBe("2026-12-06");
+    expect(comingVersion("terms-of-service", at("2026-12-05T23:59:59Z"))?.version).toBe("2026-12-06");
+    expect(comingVersion("terms-of-service", at("2026-12-06T00:00:00Z"))).toBeNull();
   });
 
   it("a version whose day has not come is coming, and becomes the current one on its day, at the start of the day in UTC", () => {
     withExtra(extra({}), () => {
-      expect(currentVersion("terms-of-service", at("2027-04-14T23:59:59Z")).version).toBe("2026-12-04");
+      expect(currentVersion("terms-of-service", at("2027-04-14T23:59:59Z")).version).toBe("2026-12-06");
       expect(comingVersion("terms-of-service", at("2027-04-14T23:59:59Z"))?.version).toBe("2027-03-01");
       expect(currentVersion("terms-of-service", at("2027-04-15T00:00:00Z")).version).toBe("2027-03-01");
       expect(comingVersion("terms-of-service", at("2027-04-15T00:00:00Z"))).toBeNull();
@@ -126,8 +155,10 @@ describe("which version is in effect", () => {
     const reviewed = generalStamp(at("2026-12-03T00:00:00Z"));
     expect(reviewed).toBe("terms-of-service@2026-12-03|payment-terms@2026-12-03|community-rules@2026-12-03");
     // (The Terms have a draft of 4 December 2026: plans/80-report-picture-six-months.md.)
-    const latest = generalStamp(at("2026-12-04T00:00:00Z"));
-    expect(latest).toBe("terms-of-service@2026-12-04|payment-terms@2026-12-03|community-rules@2026-12-03");
+    expect(generalStamp(at("2026-12-04T00:00:00Z"))).toBe("terms-of-service@2026-12-04|payment-terms@2026-12-03|community-rules@2026-12-03");
+    // (And one of 6 December 2026: plans/81-do-not-delete-yet.md, part 4.)
+    const latest = generalStamp(at("2026-12-06T00:00:00Z"));
+    expect(latest).toBe("terms-of-service@2026-12-06|payment-terms@2026-12-03|community-rules@2026-12-03");
     withExtra(extra({}), () => {
       expect(generalStamp(at("2027-04-14T12:00:00Z"))).toBe(latest);
       expect(generalStamp(at("2027-04-15T12:00:00Z"))).toBe("terms-of-service@2027-03-01|payment-terms@2026-12-03|community-rules@2026-12-03");
