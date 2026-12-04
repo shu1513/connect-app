@@ -232,3 +232,35 @@ the fee with it); the five pieces.
 - **Not done in this piece:** after Tom has collected a month (piece 5c makes that possible),
   time of that month cannot be given back yet. The app says so in a plain sentence. Piece 5d
   builds it.
+
+## Piece 5c as built (4 December 2026)
+
+- **What it does.** When Maria's month is over and everything about it is settled, the month's
+  one earning gets its day: one day after the month's end. From that day Tom sees it under
+  "Ready to collect" as "member months", and "Collect earnings" pays it to his bank like any
+  other earning: one payment from his Stripe account, less the 25-cent collection charge.
+- **"Settled" means:** the month has ended, no call booked from it is still open, and no money
+  is still owed back to Maria. A refund request on one of the month's calls that Tom has not
+  answered also makes it wait.
+- **A month can open again.** If Tom gives time back after the month's end, that money first
+  goes back to Maria's card, out of his account. Until it has, the month's earning cannot be
+  collected. A pay-back and a collection of the same month never run at the same moment.
+- **The 75 days** (money may not wait longer in his Stripe account) count from the day Maria's
+  card was charged, as for a call. A month is ready after about 31 days, so there is room.
+- **The words.** On the earnings screens, on the website and in the phone apps, such an earning
+  is called "A member's month". The yearly statement counts it.
+- **Nobody can reach it.** The guard still says "no" for every host in the six countries.
+- **Tried for real** in Stripe's test mode (`scripts/host-way-member-check.ts`): 33 checks for a
+  host in Australia, and 87 more for Japan, New Zealand and Hong Kong, all passed. A member's
+  month was collected for real: Stripe made one payment to the test host's bank, for what was
+  his of the month less the collection charge, and exactly that left his account. The check for
+  paid calls in Australia (95 checks), the membership check for hosts of today (568 checks) and
+  the 1,863 small tests pass.
+- **Astra's check:** no problem with money or with the order of locks. It pointed at one small
+  test that still listed the old kinds of earnings; that test is brought up to date.
+- **CodeRabbit was at its limit again (pull request 256).** As agreed, nobody waited: I re-read
+  the whole change myself, line by line, with the order of locks in mind. It brought up nothing
+  to change.
+- **Not done in this piece:** after Tom has collected a month, time of it cannot be given back
+  yet (piece 5d). The paragraph of rules above the earnings box does not mention member months
+  yet (piece 5e, with the other words).
