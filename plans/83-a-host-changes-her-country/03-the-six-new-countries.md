@@ -1,22 +1,19 @@
 # Plan 83, part 3: a host moves into or out of the six new countries
 
-**Status:** a first draft of a plan. Nothing of it is built, and it is **not ready to build
-from**. Written 4 December 2026 by the builder (Fable), from the code on `main` after pull
-request 262. The main plan is `plans/83-a-host-changes-her-country.md`; this is the short
-code-level plan it asks for.
-
-**Why it waits.** The session that builds the six countries (plan 78) is still working on the
-same money code: collecting earnings, the host's own Stripe account, the send after 75 days,
-memberships. The founder asked on 4 December whether to wait for it; the builder's answer was
-yes. Once that work is merged, this plan is gone through again against the code as it then
-is, with Astra's nine points below worked in, and only then built.
+**Status:** a plan, second version, with the founder's go-ahead of 4 December 2026 ("everything keeps running"). Nothing of it is built yet. Written 4 December 2026 by
+the builder (Fable) from the code on `main` after pull request 267: plan 78 is fully built,
+and the six countries (Australia, Singapore, New Zealand, Japan, Hong Kong, Gibraltar) are on
+the sign-up list. The main plan is `plans/83-a-host-changes-her-country.md`. The first
+version of this plan was a draft that waited for plan 78; Astra found nine holes in it, and
+each is worked in below (marked "Astra 1" to "Astra 9"; the list is at the end).
 
 ## For the founder
 
-**What this is about.** The six new countries are Australia, Singapore, New Zealand, Japan,
-Hong Kong and Gibraltar. Nobody can be a host there today: plan 78's last part, which opens the
-list, is not built. So today no host can move into or out of them, and the app says so. This
-part makes such a move work, so that it is ready on the day the list opens.
+**Where things stand today.** A host can now sign up in one of the six countries. A host for
+whom nothing has happened with money can change into or out of them at once (part 1). A host
+who has customers and money can move between two of the 33 older countries (part 2). What
+does not work yet: such a host moving **between the 33 and the six**, or between two of the
+six. The app tells her "not yet". This part builds it.
 
 **Why it is not the same as part 2.** Tom in London is paid Connect's way: the customer pays
 Connect, and Connect later sends Tom his share. Mia in Sydney is paid in her own name: the
@@ -24,157 +21,237 @@ customer's money lands straight in Mia's own Stripe account in Australia. Stripe
 Connect send money to an Australian account at all. So when Tom moves to Sydney, his old
 earnings cannot follow him to the new account.
 
-**The one rule: a payment stays with the account it was made for.**
+**The one rule, as you set it: a payment stays with the account it was made for.**
 
 - **Tom moves from London to Sydney.** Calls that were booked before his switch, and member
-  months paid before it, were paid Connect's way. They stay that way. When Tom presses "Collect
-  earnings", that money goes to his UK account and its UK bank, as before. Everything booked
-  or paid after the switch is charged in his name and lands in his Australian account.
+  months paid before it, were made Connect's way and stay that way. When Tom collects, that
+  money goes to his UK account and its UK bank, as before. Everything booked or paid after
+  the switch is charged in his name and lands in his Australian account.
 - **Mia moves from Sydney to London.** Money waiting in her Australian account is paid to her
-  Australian bank when she presses "Collect earnings", or by itself after 75 days, as today.
-  Everything new is paid Connect's way and goes to her UK account.
+  Australian bank when she collects, or by itself after 75 days, as today. Everything new is
+  paid Connect's way and goes to her UK account.
 - **Mia moves from Sydney to Singapore.** The same, with two accounts of her own.
 
-**What a host notices.** For a while her Earnings page has two lines, for example "In your
-earlier account (United Kingdom)" and "In your account now (Australia)". One press of "Collect
-earnings" sends what Connect holds for her and what is in one of her own accounts. If money
-waits in a second account of her own, she collects that the next day. (Simpler than two bank
-payments in one press, and it only ever touches a host who moved between two of the six.)
+**What a host notices.** For a few weeks after the move she has money in two places. One
+press of "Collect earnings" collects from **one** place: the one with her oldest money. The
+Earnings page says so in one sentence, and what is in the other place can be collected the
+next day. After a few weeks the old place is empty and everything is as before.
 
-**What customers and members notice.** Nothing. A member pays the same amount each month. A
+**What customers and members notice.** Nothing. A member pays the same amount each month, a
 refund comes back to the card as always.
 
-**Nothing here needs a decision from you.** The rule above is the one the main plan already
-set. The points that are only the builder's are listed at the end.
+**One thing to know.** Projects are not offered for hosts in the six countries (plan 78). If
+Tom has a project with monthly contributors and moves to Sydney, their monthly payments stop
+being written, exactly as when you switch projects off; they start again if he moves back.
+
+**Your decision of 4 December 2026:** asked whether to build this or a much smaller version
+(a host first lets her old side run empty, then moves), you chose this one: everything keeps
+running through the move. The points that are only the builder's are listed near the end.
 
 ## What is true in the code today
 
-- A payment writes down which way it was made: `seller_country` on `payments`,
-  `membership_months` and `contribution_payments` is the host's country for the host's way,
-  and empty for Connect's way. Fee terms are fixed on the payment too. So after a switch, an
-  old payment already knows its way. Good.
-- A payment does **not** write down which Stripe account it was made in. About a dozen places
-  look up "the host's account" in `host_settings.stripe_account_id`: the hold
-  (`payments/host-side.ts`), reading what arrived, "Collect earnings" (`payments/collect.ts`,
-  `own-account-collect.ts`), a bank payment that came back (`own-account-came-back.ts`), the
-  send after 75 days and the reminders (`uncollected.ts`, `waiting-earnings.ts`,
-  `earnings-reminders.ts`), tips (`contributions/tips.ts`), and the Earnings page on the
-  website and in the phone apps (`app/host/page.tsx`, `app-door/earnings.ts`). After a move
-  the linked account is the new one, so every one of these would look in the wrong account for
-  an old payment.
-- Refunds and take-backs go by the charge and its transfer at Stripe
-  (`disputes/takeback.ts`, `reverse_transfer`), not by the host's account. The builder checks
-  each, and expects little or no change.
-- The way a host is paid is asked from her profile's country in a few places
-  (`payWayOf(profile.country)` in `uncollected.ts`, `waiting-earnings.ts`, `app/host/page.tsx`,
-  `app-door/earnings.ts`). After a move that answer is right for new payments and wrong for
-  old ones.
-- Part 2's move (`profiles/move.ts`) refuses a move when either country is one of the six, and
+- A payment writes down its way: `seller_country` on `payments`, `membership_months` and
+  `contribution_payments` is the host's country for the host's way, empty for Connect's way,
+  and the fee terms are fixed beside it. It does **not** write down which Stripe account.
+- A hold made in the host's name reads the account from `host_settings` at the moment of the
+  hold (`hostWayHold`, `payments/host-side.ts`), which can be days after the payment was
+  written down. The checks before a hold ask whether "the host's account" is ready
+  (`booking/jobs.ts`, `membership/charge.ts`, `contributions/charge.ts`, `extend/extend.ts`),
+  and `payoutsReadyNow` compares the account with the profile's country.
+- Reading what arrived, refunds, give-backs and take-backs go by the charge and its transfer
+  at Stripe. They need no change (Astra confirmed this).
+- "Collect earnings" (`payments/collect.ts`) sends every ready share to one destination, the
+  linked account, and needs `payouts_ready` of that account. The payout from a host's own
+  account (`own-account-collect.ts`) already takes the account from what the collection wrote
+  down and refuses a collection with two accounts or two currencies. But the count of "what
+  should be in the account" (`ownSharesInBooks`) is per host, not per account.
+- A payout the bank sends back: `own-account-came-back.ts` looks in the linked account;
+  `payout-came-back.ts` drops the case when the profile's country is one of the six.
+- The send after 75 days, the reminders, the founder's list of waiting earnings, the words
+  before deleting an account and the Earnings pages ask the way from the profile's country.
+- `profiles/move.ts` refuses a move when either country is one of the six, and
   `accountReadyIn` is never "ready" for them.
+- Project contributions are refused for a host in the six, at the start and for each new
+  month (`contributions/start.ts`, `projectsOnFor`). The start does not take the host's
+  calendar lock.
 
 ## How it is built, in four pieces
 
-**3a. Every payment made in a host's name writes down its account.** A new column
-`payments.seller_account_id` (and the same on the two other tables if a step there needs it
-before a `payments` row exists). It is written in the same moment as `seller_country`. One
-small function gives "the account this payment's money is in". Every place in the list above
-that handles an existing payment uses it instead of the linked account. For a host who never
-moved, the answer is the same as today, so no amount and no sentence changes. The existing
-check scripts for the six countries (`scripts/host-way-*.ts`) must pass unchanged.
+### 3a. Every payment made in a host's name keeps its account
 
-**3b. "Collect earnings" by place.** Each share that is ready is in one of three places: with
-Connect (to be sent to a Connect-way account), or in one of her own accounts. Rules:
+- New column `seller_account_id` on `payments`, `membership_months` and
+  `contribution_payments`, written in the same step as `seller_country`: the host's linked
+  account at that moment. Rows from before get the host's linked account (no host has moved
+  between ways yet, so that is right for every one of them).
+- A hold uses the payment's own account, not the linked one (`hostWayHold`).
+- One function answers "can this payment be paid for right now": it asks Stripe about the
+  account the payment was written for, with that account's country (Astra 3). For an own-way
+  payment that is its `seller_account_id`; for a Connect-way payment it is the account
+  Connect would send to (3b). The four checks before a hold use it, and the helper remembers
+  the answer by account, not by host. `payoutsReadyNow` gets a twin that takes the country
+  as an argument.
+- Extra minutes copy the account with the terms of the call's payment (Astra 6). A month
+  that replaces one whose hold was lost copies the old month's country, terms and account;
+  only a genuinely new month takes the host's country of that day (Astra 6).
+- A tip reads the host's country, account and fee in one go inside its locked step. If the
+  total differs from the one the customer saw (the host switched in that minute), the tip is
+  not started and the page shows the new total (Astra 6).
+- For a host who never moved every answer is the same as today. The check scripts of plan 78
+  (`scripts/host-way-*.ts`) and the other money checks must pass unchanged.
 
-- A share Connect holds is sent to her linked account if that is in one of the 33 countries.
-  If her linked account is in one of the six, it is sent to the newest earlier account she has
-  in one of the 33 (Tom's UK account). `payoutsReady` of the linked account is not what counts
-  for that share; Stripe is asked about the account the money goes to.
-- Own-account shares are paid to the bank from the account they are in. One collection pays
-  from one own account (the one whose money has waited longest); a collection writes down
-  which (`collections.own_account_id`), and a bank payment that comes back is looked for
-  there.
-- The send after 75 days looks at each own account by itself.
-- The Earnings page (website and phone apps) and the reminders say where each amount is.
+### 3b. "Collect earnings" from one place at a time
 
-**3c. The switch.** `profiles/move.ts` lets a host move between any two countries of the list.
-The new account is opened with the request that fits its country (the same builder as payout
-setup), and "ready" means what payout setup means for that country: for the six, also that
-the account can take card payments and pays its bank only when asked. Nothing else happens at
-the switch: holds in place, booked calls and paid months finish the way they were made. A
-month charged after the switch is written down the new way, as `writeDownMonth` already does
-from her country. Words for the host on the website and in the phone apps.
+A share that is ready is in one **place**: with Connect, or in one of her own accounts
+(`seller_account_id`).
 
-**3d. The gap from part 1.** A contribution to a project does not take the host's calendar
-lock, so it could slip past "nothing has happened with money" in the same instant. It takes
-the lock.
+- One collection takes the ready shares of one place. Her places are looked at in order,
+  oldest ready money first, and the first one Stripe can pay now is taken. The preview on
+  the Earnings page, the look at Stripe's balance, the smallest bank amount, the 25-cent
+  charge and the press itself all work from that same chosen place, through one function,
+  and the look hands its place to the press (Astra 4). One 24-hour clock for the host, as
+  today.
+- Shares Connect holds go to her linked account if it is in one of the 33 countries.
+  Otherwise they go to the newest earlier account she has in one of the 33 (Tom's UK
+  account). Stripe is asked about the account the money goes to.
+- Own-account shares are paid from their own account. The count of what should be in an
+  account is made per account, for the collection and for a payout that came back (Astra 1).
+  A payout that came back is looked for in the account its collection paid from, not in the
+  linked account (Astra 7).
+- A payout the bank sends back on a Connect-way account is handled by the country of that
+  account, not by the profile's country (Astra 7).
+- The send after 75 days picks the own account whose money has waited longest, and sends
+  only that place. Whether a host is "silent" (90 days) is asked for the money Connect holds
+  for her, whatever her country is now (Astra 5).
+- The reminders, the founder's list of waiting earnings, and the words before deleting an
+  account go by where each amount is, not by the profile's country (Astra 9).
+- The Earnings page, on the website and in the phone apps, says in one sentence where the
+  money of this collection is and that the rest can be collected the next day. Only a host
+  with money in two places sees it.
 
-Each piece: its own pull request, a check script run on a private test database against
-Stripe's test mode, Astra's review, the phone apps in the same piece where a screen changes.
+### 3c. The move itself
 
-## Not in this part, and why
+- `profiles/move.ts` lets a host move between any two countries on the list (the six only
+  while the founder's switch has them open). The new account is opened with the request for
+  its country, as payout setup does. "Ready" means what it means for payout setup in that
+  country: for the six, also that the account can take card payments and pays its bank only
+  when asked.
+- Nothing else happens at the switch. A hold in place, a running call, a booked call and a
+  paid month finish the way they were written down. The boundary for a member's month is
+  the moment the month is written down.
+- A move stays refused at its start for a host who owes money back or has an open bank
+  dispute. A dispute that opens while Stripe checks the new account does not stop the
+  switch: a take-back goes by the payment's own transfer, and the earlier account stays
+  open.
+- Words on the website and in the phone apps: the list of countries, the explanation (her
+  earnings from before stay in the earlier account), and the note about projects for a host
+  who has one and moves into the six.
+- The comments that say a host is paid one way for good (`pay-way.ts`, `host-account.ts`,
+  `switches.ts`) are corrected.
 
-- **Opening the sign-up list for the six countries.** That is plan 78, part 6, and waits for
-  Stripe's written yes. Until then nobody can try this part as a real host; the check scripts
-  make test hosts in those countries directly in a private database, as plan 78's do.
-- **Two own-account bank payments in one press.** See "What a host notices".
+### 3d. The gap from part 1
+
+A contribution to a project takes the host's calendar lock before it reads her country, so
+it cannot slip past "nothing has happened with money", or past a switch, in the same instant
+(Astra 8). A new month of a monthly contribution is already not written for a host in the
+six.
+
+**Each piece:** its own pull request; unit tests; the check scripts on a private test
+database against Stripe's test mode (plan 78's host-way checks, the move checks of part 2,
+and a new story in `scripts/abroad-check.ts`: Tom from London to Sydney and Mia from Sydney
+to London, each with a call before and a call after, both collected); Astra's review; the
+phone apps in the same piece where a screen changes. 3c is merged last: until then the app
+keeps saying "not yet", so nothing half-built can be reached.
+
+## Not built, and why
+
+- **Money from two places in one press.** One place per press keeps every collection as it
+  is today: one destination, one currency, one bank payment. It costs a host who moved one
+  extra day, for a few weeks.
 - **Taking a debt out of later earnings in the new country.** As in part 2.
-
-## What Astra found in this first draft (4 December 2026)
-
-Astra read the draft against the code and found nine real holes. None is fixed in the text
-above yet; they are the list to work in when the plan is redone. In short, with Mia (Sydney)
-and Tom (London) as the hosts and Ana as a customer or member:
-
-1. **Money counted across two accounts.** Mia has money in an Australian and a Singapore
-   account. "Collect earnings" compares one account's balance with all her uncollected
-   earnings, so it could read her Singapore money as missing in Australia and hold some of her
-   payout back. The count must be per account, not only the payment.
-   (`payments/own-account-collect.ts`, `own-account-came-back.ts`)
-2. **Members of a host who moves into the six.** Memberships for hosts in the six are still
-   switched off outside tests. Tom's members would be paused at the next month instead of
-   renewed. This part depends on plan 78 opening memberships there, and a month already
-   written must be judged by its own country. (`safety/switches.ts`, `membership/charge.ts`,
-   `membership/close.ts`)
-3. **Checks before a hold.** Two days before a call, the helper asks whether "the host's
-   account" is ready. After a move that is the new account, not the one the booking was made
-   for, so a good booking could lapse. The same for a member's month and a tip. Each must
-   check the account, and the country, the payment was written for. (`booking/jobs.ts`,
-   `payments/hosts.ts`, `membership/charge.ts`, `contributions/charge.ts`)
-4. **One choice of what is sent.** With money in two places, the preview, the smallest bank
-   amount, the 25-cent charge and the press itself must all work from the same chosen set of
-   earnings. Today they could disagree. (`payments/collect.ts`)
-5. **The send after 75 days.** It is free of the charge. For a host who moved, it must send
-   only the money of that one own account, not sweep her other earnings along for free, and
-   the 90-day rule for a silent host must still be asked for the rest.
-   (`payments/uncollected.ts`, `earnings-reminders.ts`)
-6. **Three things in flight at the switch.** Extra minutes on a running call must copy the
-   account of the call's payment. A tip must read country, account and fee in one go, under
-   the lock, and show Ana a changed total before she pays. A month that replaces one whose
-   hold was lost must copy the old month's country and account. (`extend/extend.ts`,
-   `contributions/tip-start.ts`, `membership/charge.ts`)
-7. **A payment the bank sends back.** There are two handlers. Tom collects in London, moves
-   to Sydney, and his UK bank sends the money back: the handler finds his UK account and then
-   drops the case because his profile says Australia. It must go by the account, not the
-   profile. (`payments/payout-came-back.ts`, `own-account-came-back.ts`)
-8. **A monthly contribution to a project.** The first payment is covered; the next month's is
-   written by the helper without asking where the host is now. (`contributions/monthly.ts`)
-9. **Deleting an account, and the founder's list of waiting earnings.** Both judge all of a
-   host's money by the account she has now. (`profiles/deleting.ts`,
-   `payments/waiting-earnings.ts`)
-
-Astra also corrected two sentences. Reading what arrived in a host's account already goes by
-Stripe's own record, so it needs no change. And part 2 refuses a move for a host who owes
-money or has an open bank dispute when the move **starts**; a dispute that opens while
-Stripe checks the new account does not stop the switch. (For the 33 countries that is fine: a
-take-back goes by the transfer, and the earlier account stays open.)
-
-What Astra found sound: a hold already in place, a running call, a give-back to a member, a
-refund and a take-back all go by what is saved on the payment or at Stripe, and need no
-change.
+- **A test host in Singapore by script.** Stripe asks for a proof of liveness only its own
+  form can take (plan 78). The checks use Australia, and Japan or New Zealand as the second
+  of the six.
+- **A look on Android.** As before, the iPhone simulator only.
 
 ## Which points are only the builder's
 
-- One own account per collection, the rest the next day.
-- Connect-held shares of a host now in one of the six go to her newest earlier account in one
-  of the 33, with no choice offered.
+- One place per collection, the oldest money first, and one 24-hour clock.
+- Connect-held shares of a host now in one of the six go to her newest earlier account in
+  one of the 33, with no choice offered.
+- A tip whose total changed in the minute of the switch is shown again, not charged.
 - A move stays refused while she owes money back or a bank dispute is open (as in part 2).
+
+## What Astra found in the first version (4 December 2026)
+
+1. Money counted across two accounts (worked into 3b).
+2. Memberships for hosts in the six were off outside tests. Plan 78, piece 5e has since
+   switched them on, so a mover's members renew like anyone's. A month already written is
+   judged by its own country (3a).
+3. The checks before a hold asked about the host's account of today (3a).
+4. Preview, bank minimum, charge and press must use one choice of shares (3b).
+5. The send after 75 days. Since pull request 267 it takes the 25 cents like every
+   collection, so it no longer sends anything for free; it still must pick its own account
+   (3b).
+6. Three things in flight at the switch: extra minutes, a tip, a replacement month (3a).
+7. Two handlers for a payout the bank sends back (3b).
+8. A monthly contribution. Since plan 78, part 6 a new month is not written for a host in
+   the six; the start takes the lock (3d).
+9. Deleting an account, and the founder's list of waiting earnings (3b).
+
+Astra also corrected two sentences of the first version (reading what arrived already goes
+by Stripe's record; part 2 looks at debts and disputes when a move starts), both now right
+above.
+
+## What Astra found in this second version (4 December 2026)
+
+Astra read the second version against the finished code and again found nine holes. They are
+smaller than the first nine, but there are as many. None is worked in above yet.
+
+1. A small rest in the old place (Mia has 60 Singapore cents left, under the bank's smallest
+   payment) is always "the oldest money", so it would block her new earnings day after day.
+2. A project payment already written in London is still stopped when Tom has moved to
+   Sydney: the card step and the taking ask where he is now.
+3. Monthly contributions do not start again by themselves when Tom moves back.
+4. A tip Connect holds for a host who never set up payouts has no earlier account to go to.
+5. Extra minutes paid by card on a member's call take their terms from the profile.
+6. Collections made before this part need their account written down too.
+7. The look at Stripe before a press and the press itself can pick two different places.
+8. The button "Collect earnings" and the helper's message still go by the linked account.
+9. The move must set "pay the bank only when asked" on the new account, not only check it.
+
+**The founder's decision (4 December 2026).** Two rounds, nine holes each: the builder asked
+the founder whether to build this plan, or a much smaller one in which a host first lets her
+old side run empty and then moves. The founder chose this plan: **everything keeps running
+through the move.** So it is built, piece by piece, and each piece is reviewed on its own
+code; the plan is not sent round a third time.
+
+**What is done with the second nine:**
+
+1. *A small rest blocks the rest.* The press looks at her places in order, oldest money
+   first, and takes the first one that Stripe can pay now. A rest under the bank's smallest
+   payment is passed over and stays hers. (A rest that small in a closed account is not new
+   with this part: any host in the six can have one. Not solved here.)
+2. *A project payment in flight.* Not changed, on purpose. When Tom moves into the six,
+   projects stop for him exactly as when the founder's switch goes off, also for a
+   contribution that was being paid in that minute: it is not taken, and the contributor is
+   not charged. (The builder's choice.)
+3. *Monthly contributions on the way back.* When a host is switched into one of the 33, the
+   app does for her what saving the founder's switch does: the months missed are skipped and
+   the contributions start again (3c).
+4. *A tip with nowhere to go.* A host with no payout account who has money waiting at
+   Connect, or a tip being paid, cannot change into the six until she has set up payouts
+   where she is; the app says so (3c).
+5. *Extra minutes by card on a member's call.* Not changed: it is a fresh card payment, made
+   the way of the host's country at that moment. Its terms and its account are read together.
+6. *Collections from before.* No new column: a collection's own account is read from what
+   the collection itself wrote down for its shares, which is what the sender already uses.
+   So collections from before need nothing.
+7. *The look and the press.* The place the look at Stripe chose is handed to the press, and
+   the press takes only that place's shares (3b).
+8. *The button and the helper's message* go by the place that is collected, not by the
+   linked account (3b).
+9. *"Pay the bank only when asked"* is set on the new account by the move, as payout setup
+   does (3c).
+
+Astra's correction: the words before deleting an account add up all of a host's unsent
+earnings and read one "ready" flag, the linked account's. They are changed with 3b.
