@@ -28,7 +28,8 @@ export function readAutoAnswer(text: string | null | undefined): AutoAnswer | nu
     if (!saved || !record || !isCount(saved.bookedSeconds)) return null;
     if (!isCount(record.togetherSeconds) || !isCount(record.knownSeconds) || !isCount(record.badSeconds)) return null;
     if (!Array.isArray(record.periods) || !record.periods.every((one) => isCount(one?.from) && isCount(one?.until))) return null;
-    if (!Array.isArray(record.hostGrades) || !Array.isArray(record.customerGrades)) return null;
+    if (!Array.isArray(record.hostGrades) || !record.hostGrades.every((grade) => grade === "poor" || grade === "lost")) return null;
+    if (!Array.isArray(record.customerGrades) || !record.customerGrades.every((grade) => grade === "good" || grade === "excellent")) return null;
     const ended = saved.endedNow;
     if (ended && !((ended.by === "host" || ended.by === "customer") && isCount(ended.afterSeconds))) return null;
     return { record, bookedSeconds: saved.bookedSeconds, endedNow: ended ?? null };
@@ -57,7 +58,7 @@ export function spanWords(totalSeconds: number): string {
 
 const listed = (parts: string[]) => (parts.length <= 1 ? (parts[0] ?? "") : `${parts.slice(0, -1).join(", ")} and ${parts[parts.length - 1]}`);
 
-/** When the bad time was, counted from the moment the two were first together: "from minute 2 to minute 4". */
+/** When the bad time was, counted from the booked start of the call, like "ended the call after 5 minutes": "from minute 2 to minute 4". */
 export function whenWords(periods: ConnectionRecord["periods"]): string {
   const minute = (seconds: number) => Math.round(seconds / 60);
   const said = periods.map((one) =>

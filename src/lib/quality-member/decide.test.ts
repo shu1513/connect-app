@@ -16,7 +16,7 @@ function lines(about: "host" | "customer", from: number, until: number, gradeAt:
 const together = (minutes: number) => [{ start: T0, end: T0 + minutes * 60 }];
 type Times = Array<{ start: number; end: number }>;
 /** Unless a test says otherwise, each of the two was in the call exactly while both were. */
-const connectionVerdict = (input: { together: Times; lines: RecordLine[]; host?: Times; customer?: Times }) => verdictOf({ host: input.together, customer: input.together, ...input });
+const connectionVerdict = (input: { together: Times; lines: RecordLine[]; host?: Times; customer?: Times }) => verdictOf({ callStart: T0, host: input.together, customer: input.together, ...input });
 const fine = () => "excellent";
 
 describe("the rule for a refund by itself", () => {
@@ -109,9 +109,15 @@ describe("the rule for a refund by itself", () => {
       together: host,
       host,
       customer: together(10),
-      lines: [...lines("host", 0, 100, () => "poor"), ...lines("host", 135, 600, () => "good").map((line) => ({ ...line, seq: line.seq + 500 })), ...lines("customer", 0, 600, () => "good")],
+      lines: [
+        ...lines("host", 0, 100, () => "poor"),
+        // The video service's "lost", a second after he dropped: it is about the connection that had ended.
+        { about: "host", grade: "lost", memberSession: "0123456789abcdef", seq: 400, seenAt: new Date((T0 + 101) * 1000) },
+        ...lines("host", 135, 600, () => "good").map((line) => ({ ...line, seq: line.seq + 500 })),
+        ...lines("customer", 0, 600, () => "good"),
+      ],
     });
-    // 100 bad seconds, not 130: the 30 seconds after he came back are unknown, not bad.
+    // 100 bad seconds, not 130 or 134: the 30 seconds after he came back are unknown, not bad.
     expect(verdict).toMatchObject({ refund: false, why: "not_enough" });
     expect(verdict.record).toMatchObject({ togetherSeconds: 595, badSeconds: 100, knownSeconds: 565 });
   });
@@ -122,10 +128,12 @@ describe("the rule for a refund by itself", () => {
       together: [{ start: T0 + 300, end: T0 + 600 }],
       host: together(10),
       customer: [{ start: T0 + 300, end: T0 + 600 }],
-      lines: [...lines("host", 0, 600, () => "poor"), ...lines("customer", 300, 600, fine)],
+      // (His lines fall at 285 and 315 seconds, none at 300: the first 15 seconds together rest on the earlier one.)
+      lines: [...lines("host", 15, 600, () => "poor"), ...lines("customer", 300, 600, fine)],
     });
     expect(verdict.refund).toBe(true);
-    expect(verdict.record).toMatchObject({ togetherSeconds: 300, badSeconds: 300, knownSeconds: 300 });
+    // The minutes are those of the call, counted from its booked start: minute 5 to minute 10.
+    expect(verdict.record).toMatchObject({ togetherSeconds: 300, badSeconds: 300, knownSeconds: 300, periods: [{ from: 300, until: 600 }] });
   });
 
   it("the edge: exactly a quarter and exactly 2 minutes are enough", () => {

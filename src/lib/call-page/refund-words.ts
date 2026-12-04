@@ -153,11 +153,15 @@ export type AskWords = {
   no: string;
 };
 
-/** The customer's way to ask, while they still can: until when, who decides, and the two reasons. */
-export function askWords(names: Names, until: Date): AskWords {
+/**
+ * The customer's way to ask, while they still can: until when, who decides, and the two reasons.
+ * `appMayAnswer`: the hidden member's switch is "on" (plans/77), so "the host decides" alone would not be true.
+ */
+export function askWords(names: Names, until: Date, appMayAnswer = false): AskWords {
+  const byItself = appMayAnswer ? ` If you say the connection was bad and the video service's record clearly shows that it was ${names.host}'s connection, Connect's app answers by itself.` : "";
   return {
     title: "Ask for a refund",
-    intro: [`If something went wrong on this call, you can ask ${names.host} for a refund until `, { time: until.toISOString() }, `. ${names.host} decides. One request per call.`],
+    intro: [`If something went wrong on this call, you can ask ${names.host} for a refund until `, { time: until.toISOString() }, `. ${names.host} decides.${byItself} One request per call.`],
     reasons: [
       { reason: "connection", label: "The connection was bad", noteLabel: "What went wrong? (optional, one or two sentences)" },
       { reason: "other", label: "Something else", noteLabel: "What went wrong? (one or two sentences)" },

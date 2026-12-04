@@ -495,6 +495,9 @@ With Tom as the host and Maria as the customer.
   (Astra's check of part 2; `docs/module-record.md` has all six points and what was taken.)
 - A message from the video service that arrives after Maria has asked can no longer change
   the answer. The rare case costs one free call (decision 13).
+- What the video service says about a person between two stays (a "lost" just after Tom
+  dropped out) is left out. Every minute in a notice is counted from the booked start of the
+  call. (CodeRabbit's review of part 2.)
 
 ## What the tests of 3 December 2026 showed
 
@@ -613,7 +616,12 @@ Four points, all taken, the first in part.
 - **A customer who gets many calls free this way.** Not handled here either; the founder's
   list shows them, and "record only" comes first.
 - **Showing the customer the outcome before she asks.** Not built: she sees the record as
-  today and learns the answer when she sends.
+  today and learns the answer when she sends. While the switch is "On", the sentence before
+  the form says that the app answers a clear case by itself (CodeRabbit's review of part 2).
+- **After "End call now": are both "left" messages there within seconds?** If one is missing
+  when Maria asks, somebody counts as still connected and Tom decides. On the builder's
+  computer the video service cannot reach the app, so this was not watched. Look at it on the
+  first test address the video service can reach.
 - **Mail to the support address about a decision.** Handled by hand (see "Part 2 as built").
   If it ever stops being rare, a button and a list would be the next step.
 - **The Host Agreement and the Payment Terms** still have their old words. Their new versions

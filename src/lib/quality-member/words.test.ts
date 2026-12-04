@@ -89,5 +89,7 @@ describe("the words of an answer the app gave by itself", () => {
     expect(readAutoAnswer("not json")).toBeNull();
     expect(readAutoAnswer(JSON.stringify({ record: { togetherSeconds: "5" }, bookedSeconds: 1800 }))).toBeNull();
     expect(readAutoAnswer(JSON.stringify({ ...saved, endedNow: { by: "somebody", afterSeconds: 3 } }))).toBeNull();
+    expect(readAutoAnswer(JSON.stringify({ ...saved, record: { ...saved.record, hostGrades: [12] } }))).toBeNull();
+    expect(readAutoAnswer(JSON.stringify({ ...saved, record: { ...saved.record, customerGrades: ["poor"] } }))).toBeNull();
   });
 });

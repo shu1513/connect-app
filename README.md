@@ -184,8 +184,9 @@ Testing tools:
   program joins by itself. Nobody sees a third person, the video service never sends either
   browser the hidden member's name, nothing arrives on the switched-off streams, a choppy host is
   recorded as poor, the switch "off" makes it leave, the room closes as before, and a room closed
-  by "End call now" is not brought back. It needs the same as the script above, plus the video
-  service's keys, Go and Google Chrome. About five minutes. **Run both after any change to
+  by "End call now" is not brought back. It needs the same as `quality-member-check.ts`, plus the
+  video service's keys, Go and Google Chrome. About five minutes. **Run it and
+  `quality-member-check.ts` after any change to
   `quality-member/`, `src/lib/quality-member/`, the entry pass in `src/lib/video/livekit.ts`, or
   the call screen.**
 - `npx tsx scripts/accounts-check.ts` runs real sign-up and profile journeys against the app running

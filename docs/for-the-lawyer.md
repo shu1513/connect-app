@@ -2225,7 +2225,7 @@ below is a call Maria ended after 5 of 30 booked minutes.
   You can test your connection before your next call on the page "Test your connection"."
   His phone shows only: "A refund request on one of your calls was decided by Connect's app."
 
-Five things differ from, or add to, what is written above:
+Six things differ from, or add to, what is written above:
 
 12. **The way to have a person look is an email address, and nothing more.** Both notices name
     Connect's support address. No button, no form and no list is built: a person reads the
@@ -2247,3 +2247,8 @@ Five things differ from, or add to, what is written above:
 16. **The agreements' words are not changed yet.** The Host Agreement and the Payment Terms
     still say nothing about a decision by the app. The switch must not be set to "On" before
     their new versions are in force (plan 77, "The agreements and the law", point 7).
+17. **One more sentence before a customer sends a request,** only while the switch is "On":
+    "If you say the connection was bad and the video service's record clearly shows that it
+    was Tom's connection, Connect's app answers by itself." Without it the page would say only
+    "Tom decides", which would not be the whole truth. Is the sentence right as it stands, and
+    is it enough as the notice, before the decision, that a program may decide?

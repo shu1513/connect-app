@@ -29,7 +29,7 @@ export type ConnectionRecord = {
   knownSeconds: number;
   /** For how long the host's connection was "poor" or "lost" while the customer's was "good" or "excellent". */
   badSeconds: number;
-  /** When that was, counted in seconds from the moment the two were first together. In order; pieces that touch are one. */
+  /** When that was, counted in seconds from the booked start of the call. In order; pieces that touch are one. */
   periods: Array<{ from: number; until: number }>;
   /** The grades the host's connection had in those periods, and the customer's. */
   hostGrades: Array<"poor" | "lost">;
@@ -67,13 +67,14 @@ type Times = Array<{ start: number; end: number }>;
 /**
  * One person's grades, connection by connection. A grade ends when the person leaves the call, and after
  * coming back nothing is known about them until the first grade of the new connection arrives: Tom's last
- * "poor" before he dropped out says nothing about the connection he came back on. (A line belongs to the
- * stay it was seen in, or to the next one when it was seen between two stays.)
+ * "poor" before he dropped out says nothing about the connection he came back on. What was seen between two
+ * stays is left out: a "lost" that arrives just after he dropped is about the connection that had ended.
+ * (Before the first stay everything counts: a person can be in the room before the booked start.)
  */
 function gradesWhileThere(lines: RecordLine[], there: Times): Stretch[] {
   return there.flatMap((stay, index) => {
-    const after = index === 0 ? -Infinity : there[index - 1].end * 1000;
-    const mine = lines.filter((line) => line.seenAt.getTime() > after && line.seenAt.getTime() <= stay.end * 1000);
+    const from = index === 0 ? -Infinity : stay.start * 1000;
+    const mine = lines.filter((line) => line.seenAt.getTime() >= from && line.seenAt.getTime() <= stay.end * 1000);
     return stretchesOf(mine, { start: new Date(stay.start * 1000), end: new Date(stay.end * 1000) });
   });
 }
@@ -83,11 +84,11 @@ const inside = (stretches: Stretch[], from: number, until: number): Stretch[] =>
   stretches.map((one) => ({ ...one, from: Math.max(one.from, from), until: Math.min(one.until, until) })).filter((one) => one.until > one.from);
 
 /**
- * `host`, `customer`: the periods each of them was in the call; `together`: the periods both were. All in
- * seconds since 1970, in order (what the attendance count gives). `lines`: everything the hidden member
- * saved for the call.
+ * `callStart`: the booked start of the call. `host`, `customer`: the periods each of them was in the call;
+ * `together`: the periods both were. All in seconds since 1970, in order (what the attendance count gives).
+ * `lines`: everything the hidden member saved for the call.
  */
-export function connectionVerdict(input: { host: Times; customer: Times; together: Times; lines: RecordLine[] }): Verdict {
+export function connectionVerdict(input: { callStart: number; host: Times; customer: Times; together: Times; lines: RecordLine[] }): Verdict {
   const hostGraded = gradesWhileThere(
     input.lines.filter((line) => line.about === "host"),
     input.host,
@@ -96,7 +97,7 @@ export function connectionVerdict(input: { host: Times; customer: Times; togethe
     input.lines.filter((line) => line.about === "customer"),
     input.customer,
   );
-  const firstMs = (input.together[0]?.start ?? 0) * 1000;
+  const zeroMs = input.callStart * 1000;
 
   let togetherMs = 0;
   let knownMs = 0;
@@ -125,7 +126,7 @@ export function connectionVerdict(input: { host: Times; customer: Times; togethe
     togetherSeconds: seconds(togetherMs),
     knownSeconds: seconds(knownMs),
     badSeconds: seconds(badMs),
-    periods: periods.map((one) => ({ from: seconds(one.from - firstMs), until: seconds(one.until - firstMs) })),
+    periods: periods.map((one) => ({ from: Math.max(0, seconds(one.from - zeroMs)), until: Math.max(0, seconds(one.until - zeroMs)) })),
     hostGrades: (["poor", "lost"] as const).filter((grade) => hostGrades.has(grade)),
     customerGrades: (["good", "excellent"] as const).filter((grade) => customerGrades.has(grade)),
   };

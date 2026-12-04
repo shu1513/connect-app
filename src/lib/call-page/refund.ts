@@ -12,6 +12,7 @@
  */
 import "server-only";
 import type { QualitySummary } from "@/lib/quality/summary";
+import { qualityMemberSwitch } from "@/lib/quality-member/switch";
 import { askBy, loadSummary } from "@/lib/refunds/requests";
 import { recordVisibleTo } from "@/lib/refunds/rules";
 import { SUPPORT_EMAIL } from "@/lib/terms";
@@ -55,7 +56,7 @@ export async function gatherRefund(results: CallResults, now: Date, options: { f
     if (!until || now >= until) return { names, ask: null, request: null, giveBack };
     const mayLook = recordVisibleTo({ role, founder: options.founder, requestReason: null, canStillAsk: true });
     const record = options.asking === "connection" && mayLook ? await loadSummary(call) : null;
-    return { names, ask: { words: askWords(names, until), record: record ? { words: recordWords(record.summary, names), seen: record.seen } : null }, request: null, giveBack };
+    return { names, ask: { words: askWords(names, until, (await qualityMemberSwitch()) === "on"), record: record ? { words: recordWords(record.summary, names), seen: record.seen } : null }, request: null, giveBack };
   }
 
   // ---- A request exists.
