@@ -2780,3 +2780,50 @@ The questions:
     still appear inside a record we keep, such as a report or an email kept for a legal claim,
     a complaint or a request from an authority." Are these words enough, and is the last one
     acceptable to say to a person who asked to be deleted?
+
+## 47. A host changes the country on her host profile (new, plan 83, 4 December 2026; a plan only, nothing is built)
+
+(Number 46 is taken by plan 82, which is on its way in.)
+
+From `plans/83-a-host-changes-her-country.md`. A host picks her country once, at sign-up, and
+her payout account at Stripe is opened for that country. Stripe never changes the country of an
+account: its own page says the account must be closed and a new one opened. The plan covers two
+cases.
+
+The wrong pick. Mei lives in Toronto and picked "United States" by mistake. Nobody has booked
+or paid her yet. She changes the country herself; her unused Stripe account is closed and
+payout setup starts again for Canada.
+
+A real move. Tom is a host in London with earnings, booked calls and members. He moves to
+Berlin. The founder moves him with a button. Tom sets up a second, German payout account at
+Stripe, and from the moment it is ready his earnings go there. His UK account is kept, unused,
+for 6 months, so that his share of a late refund or a lost bank dispute can still be taken
+back from it, and is then closed. Maria, a customer, pays Connect as before and notices
+nothing.
+
+The questions:
+
+1. **Tax forms in the year of a move.** Tom was based in the United Kingdom until March and in
+   Germany from then. Which tax offices must hear about him for that year, and for which part
+   of his earnings (the European Union's rule for platforms, the United Kingdom's, a 1099-K for
+   a host who was in the United States)? Is it enough that the app keeps the old country, the
+   new country and the day of the switch? (See also sections 6 and 11, and
+   `docs/research/tax-forms-for-hosts.md`.)
+2. **Is the host's own word enough?** The plan asks for no proof of the move. Stripe's form
+   checks her address, her ID and her bank in the new country, and without passing it she is
+   not moved. Her country also decides which tax office hears about her and, where she sells as
+   a business, which rights her customers have. Does Connect need proof of its own?
+3. **Must a customer be told?** Maria booked a call, or pays for a membership, when Tom was a
+   seller in the United Kingdom. The call happens when he is a seller in Germany. Does she have
+   to be told, and does anything about her rights or the receipt change?
+4. **The words.** The sign-up form says "this cannot be changed later". It would say: "You can
+   change this yourself only until your first request or booking. After that, only support
+   can." Does the Host Agreement need a sentence that a host must tell Connect when she moves
+   to another country, and that she may then no longer be payable if the new country is not on
+   the list?
+5. **Keeping the old Stripe account for 6 months.** Tom's details stay at Stripe in an account
+   he no longer uses, so that money can be taken back. Is that covered by the Privacy Policy,
+   and is 6 months a defensible length?
+6. **A host who moves to a country that is not on the list.** She cannot be paid there. May
+   she go on being paid through her old account and her old bank, or must Connect stop paying
+   her once it knows?
