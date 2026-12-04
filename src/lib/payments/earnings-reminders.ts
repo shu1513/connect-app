@@ -1,0 +1,82 @@
+/**
+ * Writes the two reminders to a host who has earnings ready and gives no sign of life
+ * (plans/79-silent-host-is-sent-her-earnings.md, decision 5). The rules are in
+ * earnings-reminder-rules.ts, the words in uncollected-words.ts.
+ *
+ * Who gets one: a person who hosts, with an open account, whose last sign of life is 30 days old
+ * or older and less than 90, who has more than the collection charge ready (less cannot be
+ * collected by her own press), and who has not switched "reminder emails" off. It is a reminder
+ * like the others (the Terms of Service, section 15.3): it carries the link that stops reminders.
+ *
+ * Writing a reminder does not move her last active date.
+ */
+import { and, eq, gt, inArray, isNull, lte } from "drizzle-orm";
+import { db, schema } from "@/db";
+import { errorSummary, queueEmail } from "@/lib/email";
+import { reminderFooter, unsubscribeHeaders, unsubscribeTokenFor } from "@/lib/notifications/unsubscribe";
+import { formatMoney } from "./access";
+import { hostsWithDatedShares, unsentEarnings, wouldCollect } from "./collect";
+import { payWayOf } from "./pay-way";
+import { earningsReminderExpiresAt, earningsReminderKey, FIRST_REMINDER_AFTER_DAYS, reminderDue, SEND_AFTER_DAYS } from "./earnings-reminder-rules";
+import { earningsReminderWords } from "./uncollected-words";
+
+const DAY_MS = 24 * 3_600_000;
+
+function appUrl(): string {
+  return (process.env.BETTER_AUTH_URL || "http://localhost:3000").replace(/\/$/, "");
+}
+
+/** The daily round. Gives back how many reminders were written. One host's failure never stops the others. */
+export async function writeEarningsReminders(now: Date, only?: { hostIds: string[] }): Promise<number> {
+  const withShares = (await hostsWithDatedShares(now)).filter((id) => !only || only.hostIds.includes(id));
+  if (withShares.length === 0) return 0;
+  const silent = await db
+    .select()
+    .from(schema.user)
+    .where(
+      and(
+        inArray(schema.user.id, withShares),
+        lte(schema.user.hostLastActiveAt, new Date(now.getTime() - FIRST_REMINDER_AFTER_DAYS * DAY_MS)),
+        gt(schema.user.hostLastActiveAt, new Date(now.getTime() - SEND_AFTER_DAYS * DAY_MS)),
+        eq(schema.user.reminderEmails, true),
+        isNull(schema.user.closedAt),
+      ),
+    );
+  const due = silent.flatMap((found) => {
+    const kind = found.hostLastActiveAt ? reminderDue(found.hostLastActiveAt, now) : null;
+    return kind && found.hostLastActiveAt ? [{ found, kind, lastActiveAt: found.hostLastActiveAt, key: earningsReminderKey(found.id, found.hostLastActiveAt, kind) }] : [];
+  });
+  if (due.length === 0) return 0;
+  // A host whose customers' cards are charged in her own name (plans/78) has her money in her own Stripe account,
+  // not at Connect, and cannot collect here yet: no "sign in to collect it" for her.
+  const profiles = await db.select({ userId: schema.hostProfiles.userId, country: schema.hostProfiles.country }).from(schema.hostProfiles).where(inArray(schema.hostProfiles.userId, due.map(({ found }) => found.id)));
+  const paidAtConnect = new Set(profiles.filter((profile) => payWayOf(profile.country) === "connect").map((profile) => profile.userId));
+  // Most rounds find every due reminder already written: one read says which.
+  const keys = due.map(({ key }) => key);
+  const alreadyWritten = new Set((await db.select({ key: schema.emailOutbox.dedupeKey }).from(schema.emailOutbox).where(inArray(schema.emailOutbox.dedupeKey, keys))).map((row) => row.key));
+  let written = 0;
+  for (const { found, kind, lastActiveAt, key } of due) {
+    if (alreadyWritten.has(key) || !paidAtConnect.has(found.id)) continue;
+    try {
+      // The same sum her Hosting page shows as ready, and the same test her own button makes.
+      const ready = (await unsentEarnings(now, found.id)).filter((earning) => earning.heldBack === null);
+      if (!wouldCollect(ready)) continue;
+      const person = { ...found, unsubscribeToken: found.unsubscribeToken ?? (await unsubscribeTokenFor(found.id)) };
+      const words = earningsReminderWords({ name: person.name, amount: formatMoney(ready.reduce((sum, earning) => sum + earning.shareCents, 0)), link: `${appUrl()}/host` });
+      const told = await queueEmail(db, {
+        to: person.email,
+        subject: words.subject,
+        text: [words.text, "", reminderFooter(person)].join("\n"),
+        key,
+        // A reminder that could not be sent in its window is dropped: the next one, or the send, comes instead.
+        expiresAt: earningsReminderExpiresAt(kind, lastActiveAt),
+        headers: unsubscribeHeaders(person),
+      });
+      if (told) written++;
+    } catch (error) {
+      // (Only the error's summary: the whole error can carry the email's words and her stop link.)
+      console.error(`[earnings reminders] could not write the reminder for host ${found.id}; the next round looks again: ${errorSummary(error)}`);
+    }
+  }
+  return written;
+}
