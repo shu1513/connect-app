@@ -108,7 +108,7 @@ async function main() {
     await videoMessage(call, "room_started", null, null);
     await videoMessage(call, "participant_joined", host, "PA_host_1");
 
-    console.log("\n2. The switch is born \"off\": no call is named, and nothing is kept");
+    console.log("\n2. With the switch set to \"off\": no call is named, and nothing is kept");
     {
       await setQualityMember("off");
       check("off: an open call with its host in the room is not named", !(await listed()).some((one) => one.call === call.id));

@@ -339,10 +339,15 @@ async function main() {
       check("it writes nothing about the money on the call", after.endReportEffect === null && after.endReportAt === null, String(after.endReportEffect));
       check("after the report the record still gives the whole booking, $40.00", (await cents(real)) === "4000 customer_ended", await cents(real));
       check("he is one of those who are told that a report does not change the charge; the host is told nothing about a report", reportIsNotMoneyFor("customer", after) && !reportIsNotMoneyFor("host", after));
-      // The ordinary refund request stays (decision 6). The server takes one from the call's BOOKED end, not from the
-      // press, until 24 hours after the call's start, whoever pressed and whether or not there is a report.
-      check("a refund cannot be asked for before the booked end, also after the press", (await askAt(real, new Date(real.startsAt.getTime() + 11 * MIN))) === null);
-      check("from the booked end he can ask the host for a refund, until 24 hours after the call's start", (await askAt(real, new Date(real.endsAt.getTime() + MIN)))?.getTime() === real.startsAt.getTime() + DAY && (await askAt(real, new Date(real.startsAt.getTime() + DAY + 4 * MIN))) === null);
+      // The ordinary refund request stays (decision 6). After "End call now" the server takes one from the press
+      // (plans/77-bad-connection-refund.md, place 4; before that plan only from the call's BOOKED end), until
+      // 24 hours after the call's start, whoever pressed and whether or not there is a report.
+      const pressedAt = (await callOf(real.id)).safetyEndedAt!;
+      check(
+        "he can ask for a refund from the very moment of the press, not before it and not only from the booked end",
+        (await askAt(real, new Date(pressedAt.getTime() - 1))) === null && (await askAt(real, pressedAt))?.getTime() === real.startsAt.getTime() + DAY && (await askAt(real, new Date(real.startsAt.getTime() + 11 * MIN)))?.getTime() === real.startsAt.getTime() + DAY,
+      );
+      check("he can still ask after the booked end, until 24 hours after the call's start", (await askAt(real, new Date(real.endsAt.getTime() + MIN)))?.getTime() === real.startsAt.getTime() + DAY && (await askAt(real, new Date(real.startsAt.getTime() + DAY + 4 * MIN))) === null);
       await take(real);
       const p = await pay(real.id);
       const intent = await stripe().paymentIntents.retrieve(p.stripePaymentIntentId!);

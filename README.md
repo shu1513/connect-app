@@ -22,10 +22,11 @@ The database is Postgres (database name `influencer_app`). Settings and secrets 
 `.env.local`, which is never saved to version history.
 
 A third program, the hidden member (`quality-member/`, plan 77), is only needed to try the
-record of each person's connection during a call. It is switched off until the founder sets the
-switch at `/admin/connection` to "Record only", and it needs `QUALITY_MEMBER_SECRET` (32
-characters or more) in `.env.local`. `quality-member/README.md` says what it does and how to
-start it. Without it everything else works as before.
+record of each person's connection during a call. Its switch at `/admin/connection` starts on
+"On" (the founder's decision of 3 December 2026), and the program needs `QUALITY_MEMBER_SECRET`
+(32 characters or more) in `.env.local`. `quality-member/README.md` says what it does and how to
+start it. While the program does not run, no new grades are saved (grades already saved still
+count), a call without a clear record goes to the host, and everything else works as before.
 
 Payments use a Stripe **sandbox**, so no real money moves. The app refuses to start with a live
 Stripe key. For Stripe to reach the app while developing, the app needs a public https address

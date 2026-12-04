@@ -1,9 +1,11 @@
 # Plan 77: a bad connection on the host's side refunds itself
 
-**Status:** Part 1, the record, is built (1a and 1b, 3 December 2026); its switch is born "off",
-so the app behaves as before until the founder moves it. Part 2, the automatic answer, is
-built too (3 December 2026): it only works on the switch's third position, "On", which is for
-the founder to choose after the lawyer ("Part 2 as built", below). The plan was written 3 December 2026 by the planner (Fable), from
+**Status:** Everything is built and merged (3 December 2026): part 1, the record (1a and 1b),
+and part 2, the automatic answer ("Part 2 as built", below). **The switch starts on "On":** the
+founder said on 3 December 2026, after part 2 was merged, "I want it to be switched on by
+default" (decision 16; "The switch" below says what that means and what must be in place
+before real calls). The two phone apps' call screens were looked at the same day ("The look
+at the phone apps", below). The plan was written 3 December 2026 by the planner (Fable), from
 the code as it is on `main` after pull request 212, from what the founder said that day, and from
 test runs the same day (what they showed is near the end). Astra (gpt-6.2-astra, high effort)
 checked it the same day: "ready with changes", nine points; CodeRabbit read the pull request
@@ -82,6 +84,16 @@ nothing" simply lets the hold go. No card fee is lost and no money has to be sen
     with both" (3 December 2026). The positions are described just below.
 15. **One quiet line before a call says that the connection is measured.** The second of the
     "both" (3 December 2026). The words are under "The agreements and the law", point 1.
+16. **The switch starts on "On".** After part 2 was merged the founder asked whether a bad
+    connection on the host's side now refunds itself, heard that the switch was still "off",
+    and said: "I want it to be switched on by default" (3 December 2026). "The switch" says
+    what must be in place before real calls.
+17. **When the customer's own connection was the bad one, the host decides,** whoever ended
+    the call; and the customer's agreement says so (the founder, 3 December 2026). The app
+    already works that way (only the host's bad connection counts, and never while the
+    customer's own was bad too), and the Payment Terms in force say it in sections 9.2 and
+    9.3. The proposed new paragraph for section 9.3 now says it in so many words
+    (`docs/legal/bad-connection-refund-proposed-wording.md`, point 3).
 
 ## What "bad" means (the founder agreed, decision 7)
 
@@ -119,15 +131,27 @@ decisions further down are still the planner's. (Choices B and C of the first ve
 whole call and "Tom cannot undo it", are the founder's decisions 9 and 10.)
 
 **A switch with three positions.**
-- *Off:* the hidden member joins no call. The app is exactly as it is today. This is where the
-  switch stands when the code arrives, and where it stands if nobody ever set it.
+- *Off:* the hidden member joins no call. The app is exactly as it was before this plan.
 - *Record only:* the hidden member joins calls and the grades are saved. Nothing is refunded
   automatically. The founder can see the record on a refund request.
-- *On:* as described above.
+- *On:* as described above. **This is where the switch starts** (decision 16, the founder's,
+  3 December 2026: "I want it to be switched on by default"), and where it stands if nobody
+  ever set it. A database that already existed and still said "off" was moved to "on" by the
+  same change; one that somebody had set to "record only" stays there.
 
-The planner's advice: once the agreements are in place (see below), go live on "record only" and
-look at the records of real calls for a while before moving to "on". Plan 13 asked for exactly
-that: real calls first, then a rule.
+The planner's advice had been: once the agreements are in place, go live on "record only" and
+look at the records of real calls for a while before moving to "on". The founder chose "on"
+from the start. What that asks for before real calls:
+
+- **The hidden member's program must run** on a computer that is on day and night (a go-live
+  step, see "Open points"). While it does not run, no new grade is saved, and a call
+  without a clear record goes to the host. (Grades saved before it stopped still count: a
+  request about such a call can still be answered by the app.) But the line before a call is shown
+  all the same ("During the call Connect measures how good each person's connection is"),
+  and that line is only true while the program runs.
+- **The new Privacy Policy, Terms of Service, Host Agreement and Payment Terms must be in
+  force,** and a lawyer must have read section 42 of `docs/for-the-lawyer.md`. They are still
+  drafts. The app is not live, so nothing is owed yet; it is a go-live step.
 
 ## The rule, exactly
 
@@ -403,8 +427,9 @@ the grades from the phones today, and the video service is already named in the 
   and the two numbers in them as they stand after the "record only" time.
 - New versions are announced the way plan 46 part 2 built it, 30 days ahead. The European rule
   for platforms asks for 15 days towards hosts, so 30 is enough.
-- A lawyer reads section 42 before the switch leaves "off". The planner's reading is good
-  enough to plan and build by. It is not good enough to switch on by.
+- A lawyer reads section 42 before real calls. The planner's reading is good enough to plan
+  and build by. It is not good enough to go live by. (Written when the switch was born "off";
+  it starts on "On" since decision 16, so the lawyer's reading is now a go-live step.)
 
 **What risk is left, said plainly.** In the United States: a small chance that someone sues in
 California anyway and Connect has to argue that a grade is not "contents" and that the person
@@ -423,8 +448,8 @@ can see. Checked with the real call screen of the website: nobody sees it, a per
 with the microphone off still gets a grade, and a call played through with the hidden member
 in the room closes as without it (`scripts/quality-member-real-check.ts`;
 `docs/module-record.md` has the results). The record on a refund request itself comes with
-part 2, where it is used. **Still to do before the switch leaves "off":** the same look on the
-call screens of the two phone apps.
+part 2, where it is used. The same look on the call screens of the two phone apps was made
+on 3 December 2026 ("The look at the phone apps").
 
 *Part 1b (built 3 December 2026).* The one line before a call (decision 15), shown only while
 the switch is not "off": on the website in the camera and microphone check, in the phone apps
@@ -498,6 +523,31 @@ With Tom as the host and Maria as the customer.
 - What the video service says about a person between two stays (a "lost" just after Tom
   dropped out) is left out. Every minute in a notice is counted from the booked start of the
   call. (CodeRabbit's review of part 2.)
+
+## The look at the phone apps (3 December 2026)
+
+Made on the Android test phone and the iPhone simulator, with the test build of the app, the
+test website on this computer, a real room at the video service and the real program. Hana was
+the host on the Android phone and Cory the customer on the iPhone, in one call with each
+other; the switch stood on "Record only".
+
+- **The line before a call** is on the call's page in both apps, under "Go to the call".
+- **In the call, with the hidden member in the room** (the video service listed three members:
+  the host, the customer and "connect:quality-member", hidden), neither phone shows a third
+  person, a third picture or a count. The iPhone showed the other person's picture, its own
+  small picture and the buttons; the Android phone showed "Cory Customer has their camera
+  off." (the simulator has no camera) and the buttons. Grades were saved for both while they
+  talked.
+- **"End call now" pressed on the Android phone** closed the room for both with the hidden
+  member in it: both phones showed "The call has ended", the room was empty at the video
+  service, and the program left.
+
+How it was done, for the next look: the video service cannot reach this computer, so "joined"
+for both people was handed to the attendance door by a throwaway script, as the real run
+does; without that the app names no call to the program. The Android app refuses pictures of
+a call, so its call screen was read as text. Not looked at on a phone: the refund notice on
+the results screen. It is made of the sentences the server sends, which
+`scripts/auto-refund-check.ts` checks for both people.
 
 ## What the tests of 3 December 2026 showed
 

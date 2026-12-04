@@ -78,13 +78,15 @@ export default async function ConnectionRecordPage(props: PageProps<"/admin/conn
         refunded by them, and hosts still decide every refund request. On: as &quot;Record only&quot;, and when a customer asks for a refund because of the
         connection, the app answers &quot;charge nothing&quot; by itself if the record is clear: the host&apos;s connection was poor or lost, while the
         customer&apos;s own was fine, for at least a quarter of their time together and never less than {BAD_MIN_SECONDS / 60} minutes, with both grades known
-        for nine tenths of that time. In every other case the host decides, as today. Both people are told at once, with the record. While it is not off, each person reads one line before entering a call: &quot;{CONNECTION_LINE}&quot; Keep this off for real calls until the new Privacy Policy and Terms of Service are in force
-        and the lawyer has answered (docs/for-the-lawyer.md, section 42). &quot;On&quot; also needs the new Host Agreement and Payment Terms in force.
+        for nine tenths of that time. In every other case the host decides, as today. Both people are told at once, with the record. While it is not off, each person reads one line before entering a call: &quot;{CONNECTION_LINE}&quot; The switch starts on &quot;On&quot; (the founder&apos;s decision of 3 December 2026). Before real
+        calls: the new Privacy Policy, Terms of Service, Host Agreement and Payment Terms must be in force and the lawyer must have answered (docs/for-the-lawyer.md,
+        section 42), and the hidden member&apos;s program must be running. While the program does not run, no new grades are saved, and a call without a clear record goes to
+        the host. Grades that were saved before still count.
       </p>
       {!memberSecretSet() && (
         <p className="mt-2 text-sm" data-secret-missing>
-          The program&apos;s secret (QUALITY_MEMBER_SECRET) is not set on this server, so the program cannot ask which calls to join. Until it is set, &quot;Record
-          only&quot; records nothing.
+          The program&apos;s secret (QUALITY_MEMBER_SECRET) is not set on this server, so the program cannot ask which calls to join. Until it is set,
+          no new grades are saved, and a call without a clear record goes to the host. Grades that were saved before still count.
         </p>
       )}
       <form action={qualityMemberSwitchAction} className="mt-2 space-y-2 text-sm">

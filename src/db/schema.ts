@@ -628,10 +628,10 @@ export const siteSwitches = pgTable("site_switches", {
    * The hidden member that is told each person's connection grade by the video service itself
    * (plans/77-bad-connection-refund.md). "off": it joins no call and the app is as it was without it.
    * "record": it joins calls and the grades are saved; nothing is decided by them. "on": a clear case of a
-   * bad connection on the host's side also refunds itself. Born "off"; only the founder moves it. Read and
+   * bad connection on the host's side also refunds itself. Born "on" (the founder's decision of 3 December 2026); only the founder moves it. Read and
    * set in src/lib/quality-member/switch.ts, and nowhere else.
    */
-  qualityMember: text("quality_member").notNull().default("off"),
+  qualityMember: text("quality_member").notNull().default("on"),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
