@@ -119,13 +119,14 @@ describe("what the host is told", () => {
 
   // A host who is paid in her own name (plans/78, piece 2e): money that waited 75 days in her own Stripe account.
   it("a host paid in her own name: why, what was paid to her bank in her own money, and nothing about dollars or a payout account", () => {
-    const told = uncollectedWords({ ...nothing, sent: "A$84.93", abroad: true, ownAccount: true });
+    const told = uncollectedWords({ ...nothing, sent: "A$84.93", charge: "US$0.25", abroad: true, ownAccount: true });
     expect(told.subject).toBe("We sent you your earnings: A$84.93");
     expect(told.text).toBe(
       [
-        "Some of your earnings had waited in your Stripe account for 75 days. Stripe does not keep money there for more than 90 days. When that happens, we have the earnings that are ready paid to your bank ourselves, without the collection charge.",
+        "Some of your earnings had waited in your Stripe account for 75 days. Stripe does not keep money there for more than 90 days. When that happens, we have the earnings that are ready paid to your bank ourselves, less the usual collection charge.",
         "",
         "Paid to your bank from your own Stripe account: A$84.93.",
+        "The collection charge that was taken: US$0.25. The amount above is what was sent after it.",
         "",
         'You can collect your earnings yourself, once in 24 hours, with "Collect earnings" on your Hosting page.',
       ].join("\n"),

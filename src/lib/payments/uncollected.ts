@@ -24,8 +24,8 @@
  * 4 December 2026: the charge covers what Stripe takes for the payout, and Connect does not carry
  * it). For a silent host 25 cents or less is not sent, and no try is written for it. For a deleted
  * account 25 cents or less is sent whole: nothing would ever join it, and the account's wipe waits
- * for every cent. Only money that waited 75 days in a host's own Stripe account is sent without
- * the charge (plans/78, piece 2e).
+ * for every cent. Money that waited 75 days in a host's own Stripe account is sent with the usual
+ * charge too (plans/78, piece 2e; the founder's decision of 4 December 2026, until then it was free).
  *
  * What decides is asked last, inside the step that accepts the collection, with her row, her
  * account and every share locked: the try is still open, she is still the same one of the three kinds (a host
@@ -229,7 +229,8 @@ async function endWithNothing(tryId: string, reason: string): Promise<void> {
 
 /**
  * Runs a try: the same collection a host's own button makes, under the try's id, and only if `mayCollect` says so
- * at the last moment. With the usual collection charge, except for money that waited in a host's own Stripe account.
+ * at the last moment. With the usual collection charge, also for money that waited 75 days in a host's own Stripe
+ * account (the founder's decision of 4 December 2026).
  */
 export async function runTry(tried: Pick<UncollectedTry, "id" | "hostId" | "claimedAt">, at?: Date): Promise<void> {
   // She is no longer a host the helper sends to (a silent host signed in between the try and its run, say):
@@ -242,7 +243,7 @@ export async function runTry(tried: Pick<UncollectedTry, "id" | "hostId" | "clai
       hostId: tried.hostId,
       startedBy: null,
       now: at,
-      noCharge: why === "waited",
+      onlyWithWaited: why === "waited",
       onlyIf: (tx, now) => mayCollect(tx, tried.id, tried.hostId, why, now),
     });
   } catch (error) {

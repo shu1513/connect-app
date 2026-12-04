@@ -995,16 +995,12 @@ async function main() {
       await callShare(tiny, payer, { share: 20, readyAt: earlier });
       await db.update(schema.hostSettings).set({ stripeAccountId: `acct_appdel${RUN}tiny`, payoutsReady: true }).where(eq(schema.hostSettings.userId, tiny.id));
       const said = (accepting: Promise<unknown>) => accepting.then(() => "accepted", (error: Error) => error.message);
-      const freeWhileOpen = await said(Collect.acceptCollection({ collectionId: randomUUID(), hostId: tiny.id, startedBy: null, noCharge: true }));
-      check("\"no charge\" is refused for an account that is open", freeWhileOpen === Collect.CHARGE_APPLIES && (await collectionsOf(tiny)).length === 0, freeWhileOpen);
       const refusedWithCharge = await said(Collect.acceptCollection({ collectionId: randomUUID(), hostId: tiny.id, startedBy: tiny.id }));
       await deleteAsOwner(tiny);
       // After she deleted, only the helper collects for her: her own press that arrives late and the founder's button are both refused.
       const ownPressLate = await said(Collect.acceptCollection({ collectionId: randomUUID(), hostId: tiny.id, startedBy: tiny.id }));
       const foundersButton = await said(Collect.collectForClosedHost({ collectionId: randomUUID(), hostId: tiny.id, adminId: payer.id }));
       check("after she deleted: her own press that arrives late is refused, and so is the founder's final collection; nothing was accepted", ownPressLate === Collect.DELETED_ACCOUNT && foundersButton === Collect.DELETED_ACCOUNT && (await collectionsOf(tiny)).length === 0, `${ownPressLate} / ${foundersButton}`);
-      const freeOnceDeleted = await said(Collect.acceptCollection({ collectionId: randomUUID(), hostId: tiny.id, startedBy: null, noCharge: true }));
-      check("\"no charge\" is refused for an account its owner deleted too", freeOnceDeleted === Collect.CHARGE_APPLIES && (await collectionsOf(tiny)).length === 0, freeOnceDeleted);
       const whole = randomUUID();
       await Collect.acceptCollection({ collectionId: whole, hostId: tiny.id, startedBy: null });
       const wholeItems = await itemsOf(whole);

@@ -47,7 +47,7 @@ export type UncollectedFacts = {
 };
 
 /** Why Connect had the earnings in a host's own Stripe account paid to her bank: a share had waited there for 75 days. */
-const WAITED_OPENING = `Some of your earnings had waited in your Stripe account for ${OWN_ACCOUNT_SEND_AFTER_DAYS} days. Stripe does not keep money there for more than 90 days. When that happens, we have the earnings that are ready paid to your bank ourselves, without the collection charge.`;
+const WAITED_OPENING = `Some of your earnings had waited in your Stripe account for ${OWN_ACCOUNT_SEND_AFTER_DAYS} days. Stripe does not keep money there for more than 90 days. When that happens, we have the earnings that are ready paid to your bank ourselves, less the usual collection charge.`;
 
 /** Why Connect sent the earnings of an open account: its owner has given no sign of life for 90 days. */
 const SILENT_OPENING =
