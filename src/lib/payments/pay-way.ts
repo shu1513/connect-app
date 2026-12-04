@@ -17,7 +17,7 @@
  * No database and no network.
  */
 import { CONNECT_PART_BPS, type FeeWordsView } from "./fee-parts";
-import { DEFAULT_FEE_TERMS, type FeeTerms } from "./pricing";
+import { DEFAULT_FEE_TERMS, splitCharge, type FeeTerms } from "./pricing";
 
 export type PayWay = "connect" | "host";
 
@@ -101,6 +101,15 @@ export function feeTermsOnCard(payment: PaymentTerms & { cardCountry: string | n
   const foreignCard = payment.cardCountry !== null && payment.cardCountry !== homeCardCountry(payment);
   const nearCard = foreignCard && payment.feeNearCardBps !== null && EEA.has(payment.cardCountry!);
   return { terms: { percentBps: payment.feePercentBps, fixedCents: payment.feeFixedCents, foreignCardBps: nearCard ? payment.feeNearCardBps! : payment.feeForeignCardBps }, foreignCard, nearCard };
+}
+
+/**
+ * The fee of a taking in the host's name: the whole fee by the payment's own terms and the card that paid (Stripe's
+ * part and Connect's together). Stripe gives it to Connect and the rest to the host.
+ */
+export function hostWayFeeCents(payment: PaymentTerms & { cardCountry: string | null }, amountCents: number): number {
+  const onCard = feeTermsOnCard(payment);
+  return splitCharge(amountCents, onCard.terms, onCard.foreignCard).feeCents;
 }
 
 /**

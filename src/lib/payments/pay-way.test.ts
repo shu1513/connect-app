@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { HOST_COUNTRIES } from "@/lib/profiles/countries";
 import { feeExampleWords, feeParts, feeRuleWords } from "./fee-parts";
-import { feeTermsOnCard, feeWordsViewFor, homeCardCountry, homeCardCountryName, HOST_WAY_COUNTRIES, paymentTermsFor, payWayOf } from "./pay-way";
+import { feeTermsOnCard, feeWordsViewFor, homeCardCountry, homeCardCountryName, HOST_WAY_COUNTRIES, hostWayFeeCents, paymentTermsFor, payWayOf } from "./pay-way";
 import { DEFAULT_FEE_TERMS, splitCharge } from "./pricing";
 
 describe("which way a host is paid", () => {
@@ -109,5 +109,26 @@ describe("the fee sentences for a host paid the host's way", () => {
     expect(feeExampleWords(2000, { view: feeWordsViewFor("GI") })).toBe(
       "Of a 15-minute call at $20.00, paid with a card from Gibraltar, you get $18.64 (93.2%). Stripe's part is $0.96 (3.5% plus 26 cents) and Connect's part is $0.40 (2%): 6.8% in total. With a card from the European Economic Area, Stripe's part is $1.16 (another 1% of the payment), so 7.8% in total, and you get $18.44. With a card from anywhere else, Stripe's part is $1.31 (another 1.75% of the payment), so 8.6% in total, and you get $18.29.",
     );
+  });
+});
+
+describe("the fee Stripe is told to give Connect at a taking in the host's name", () => {
+  const payment = (country: string, cardCountry: string | null) => ({ ...paymentTermsFor(country), cardCountry });
+  it("is the whole fee by the payment's own terms: Stripe's part and Connect's together", () => {
+    // Australia, a card from home: 3.65% + 2% of $13.33, plus 20 cents.
+    expect(hostWayFeeCents(payment("AU", "AU"), 1333)).toBe(splitCharge(1333, { percentBps: 565, fixedCents: 20, foreignCardBps: 185 }, false).feeCents);
+    expect(hostWayFeeCents(payment("AU", "AU"), 1333)).toBe(95);
+    // The same call paid with a card from the United States: 1.85% more.
+    expect(hostWayFeeCents(payment("AU", "US"), 1333)).toBe(120);
+    // Japan has one rate for every card, and no fixed amount.
+    expect(hostWayFeeCents(payment("JP", "JP"), 1333)).toBe(hostWayFeeCents(payment("JP", "US"), 1333));
+    expect(hostWayFeeCents(payment("JP", "US"), 1333)).toBe(101);
+  });
+  it("counts a card whose country is not known as a card from home, and a European card in Gibraltar at its own rate", () => {
+    expect(hostWayFeeCents(payment("AU", null), 1333)).toBe(hostWayFeeCents(payment("AU", "AU"), 1333));
+    const home = hostWayFeeCents(payment("GI", "GI"), 10_000);
+    const near = hostWayFeeCents(payment("GI", "DE"), 10_000);
+    const far = hostWayFeeCents(payment("GI", "US"), 10_000);
+    expect([home, near, far]).toEqual([576, 676, 751]);
   });
 });

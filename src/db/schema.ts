@@ -1287,6 +1287,17 @@ export const payments = pgTable(
     sellerCountry: text("seller_country"),
     /** In place of `feeForeignCardBps` for a card from the European Economic Area (a host in Gibraltar); nothing where there is no such rate. */
     feeNearCardBps: integer("fee_near_card_bps"),
+    /**
+     * What arrived in the host's own Stripe account for a payment made in the host's name (plans/78, piece 2c;
+     * src/lib/payments/host-side.ts), in the host's own money and its smallest unit (cents; whole yen). Read from
+     * Stripe after the taking, so empty until then, and always empty for Connect's own way.
+     * `hostArrivedAmount` is the whole payment as it arrived; `hostNetAmount` is what is the host's of it after the fee.
+     * `hostExchangeRate` is how many units of the host's money one dollar became.
+     */
+    hostCurrency: text("host_currency"),
+    hostArrivedAmount: integer("host_arrived_amount"),
+    hostNetAmount: integer("host_net_amount"),
+    hostExchangeRate: text("host_exchange_rate"),
 
     /** awaiting_payment, held, charged or closed_uncharged. */
     status: text("status").notNull().default("awaiting_payment"),
