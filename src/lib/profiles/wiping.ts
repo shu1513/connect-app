@@ -45,6 +45,7 @@ import { errorSummary, queueEmail } from "@/lib/email";
 import { openFourteenDayRequests } from "@/lib/membership/fourteen-days";
 import { currentSplit } from "@/lib/payments/actions";
 import { stripe } from "@/lib/payments/stripe";
+import { oneOf } from "@/lib/one-of";
 import { needsAnAnswer, requestViewOf } from "@/lib/refunds/requests";
 import { emptiedEmail, notEmptiedYet } from "@/lib/retention";
 import { ofAMarkedRecord, ofANeededRecord, openAbout, stillNeeded, type StillNeeded } from "@/lib/still-needed";
@@ -490,7 +491,7 @@ async function removeInStep(tx: Tx, file: PersonFile, cases: OpenCase[], needed:
     .where(
       and(
         inArray(s.refundRequests.callId, freeCallIds),
-        needed.requestIds.length > 0 ? notInArray(s.refundRequests.id, needed.requestIds) : undefined,
+        sql`not ${oneOf(s.refundRequests.id, needed.requestIds)}`,
         sql`${s.refundRequests.keptSince} is null`,
         or(ne(s.refundRequests.note, ""), isNotNull(s.refundRequests.summary), isNotNull(s.refundRequests.message)),
       ),
@@ -651,11 +652,18 @@ export type OnlyThese = { userIds: string[]; outside?: Outside };
 export async function wipe(userId: string, now: Date, outside: Outside = atStripe): Promise<"not_due" | "kept" | "finished"> {
   const [person] = await db.select({ deletedAt: schema.user.deletedByOwnerAt, finishedAt: schema.user.wipeFinishedAt }).from(schema.user).where(eq(schema.user.id, userId));
   if (!person?.deletedAt || person.finishedAt || now < wipeFrom(person.deletedAt)) return "not_due";
-  const file = await fileOf(db, userId);
-  const cases = await casesOf(file, now);
-  const needed = await stillNeeded();
-  const step = await db.transaction((tx) => removeInStep(tx, file, cases, needed, now));
+  // What is open is read with the person's row held, as the last step below reads it: a report by or about the
+  // person, or a bank dispute, names them, and waits for this row before it can be written. So it is either seen
+  // here, and its call is left whole, or it is written after this step. (Read before the row was held, a report made
+  // in that moment would have found its call's note and refund texts already removed.)
+  const step = await db.transaction(async (tx) => {
+    await tx.select({ id: schema.user.id }).from(schema.user).where(eq(schema.user.id, userId)).for("update");
+    const file = await fileOf(tx, userId);
+    const open = await casesOf(file, now);
+    return { ...(await removeInStep(tx, file, open, await stillNeeded(), now)), cases: open };
+  });
   if (!step.done) return "not_due";
+  const { cases } = step;
   // Stripe is asked before anything says "done".
   const notConfirmed = await askStripe(userId, cases.some((one) => one.customerMoney), outside);
   if (cases.length > 0 || step.waitingEmails > 0 || notConfirmed.length > 0) return "kept";

@@ -34,6 +34,7 @@
  */
 import { and, eq, inArray, isNotNull, isNull, or, sql, type SQL, type SQLWrapper } from "drizzle-orm";
 import { db, schema } from "@/db";
+import { oneOf } from "@/lib/one-of";
 import { unansweredRequests } from "@/lib/refunds/requests";
 
 /** The records a timer must leave alone right now, each by its own number. */
@@ -85,7 +86,7 @@ async function openNow(): Promise<{ calls: Map<string, Set<string>>; reports: Se
   }
   const fromRequests = openReports.filter((report) => report.context === "booking" && NUMBER.test(report.contextId)).map(named);
   if (fromRequests.length > 0) {
-    const booked = await db.select({ callId: s.bookings.callId }).from(s.bookings).where(and(inArray(s.bookings.id, fromRequests), isNotNull(s.bookings.callId)));
+    const booked = await db.select({ callId: s.bookings.callId }).from(s.bookings).where(and(oneOf(s.bookings.id, fromRequests), isNotNull(s.bookings.callId)));
     for (const { callId } of booked) if (callId) hold(callId, OPEN_BECAUSE.report);
   }
 
@@ -98,7 +99,7 @@ async function openNow(): Promise<{ calls: Map<string, Set<string>>; reports: Se
     const paid = await db
       .select({ callId: s.payments.callId })
       .from(s.payments)
-      .where(and(isNotNull(s.payments.callId), or(paymentIds.length > 0 ? inArray(s.payments.id, paymentIds) : undefined, monthIds.length > 0 ? inArray(s.payments.monthId, monthIds) : undefined)));
+      .where(and(isNotNull(s.payments.callId), or(oneOf(s.payments.id, paymentIds), oneOf(s.payments.monthId, monthIds))));
     for (const { callId } of paid) if (callId) hold(callId, OPEN_BECAUSE.dispute);
   }
   return { calls, reports, disputes };
@@ -122,17 +123,17 @@ export async function stillNeeded(): Promise<StillNeeded> {
   const callIds = [...calls.keys()];
   const requests = new Set<string>();
   if (callIds.length > 0) {
-    for (const { id } of await db.select({ id: s.refundRequests.id }).from(s.refundRequests).where(inArray(s.refundRequests.callId, callIds))) requests.add(id);
+    for (const { id } of await db.select({ id: s.refundRequests.id }).from(s.refundRequests).where(oneOf(s.refundRequests.callId, callIds))) requests.add(id);
 
-    const theirRequests = db.select({ id: sql<string>`${s.bookings.id}::text` }).from(s.bookings).where(inArray(s.bookings.callId, callIds));
+    const theirRequests = db.select({ id: sql<string>`${s.bookings.id}::text` }).from(s.bookings).where(oneOf(s.bookings.callId, callIds));
     const about = await db
       .select({ id: s.reports.id })
       .from(s.reports)
-      .where(or(and(eq(s.reports.context, "call"), inArray(sql`lower(${s.reports.contextId})`, callIds)), and(eq(s.reports.context, "booking"), inArray(sql`lower(${s.reports.contextId})`, theirRequests))));
+      .where(or(and(eq(s.reports.context, "call"), oneOf(sql`lower(${s.reports.contextId})`, callIds, "text")), and(eq(s.reports.context, "booking"), inArray(sql`lower(${s.reports.contextId})`, theirRequests))));
     for (const { id } of about) reports.add(id);
 
-    const theirPayments = db.select({ id: s.payments.id }).from(s.payments).where(inArray(s.payments.callId, callIds));
-    const theirMonths = db.select({ id: s.payments.monthId }).from(s.payments).where(and(inArray(s.payments.callId, callIds), isNotNull(s.payments.monthId)));
+    const theirPayments = db.select({ id: s.payments.id }).from(s.payments).where(oneOf(s.payments.callId, callIds));
+    const theirMonths = db.select({ id: s.payments.monthId }).from(s.payments).where(and(oneOf(s.payments.callId, callIds), isNotNull(s.payments.monthId)));
     const over = await db.select({ id: s.disputes.id }).from(s.disputes).where(or(inArray(s.disputes.paymentId, theirPayments), inArray(s.disputes.monthId, theirMonths)));
     for (const { id } of over) disputes.add(id);
   }
@@ -156,7 +157,7 @@ export function ofANeededRecord(key: SQLWrapper, needed: StillNeeded): SQL {
     return or(
       ...starts.map((start) => {
         const words = start.split(":");
-        return and(...words.map((word, at) => sql`${part(at + 1)} = ${word}`), inArray(part(words.length + 1), numbers));
+        return and(...words.map((word, at) => sql`${part(at + 1)} = ${word}`), oneOf(part(words.length + 1), numbers, "text"));
       }),
     );
   };

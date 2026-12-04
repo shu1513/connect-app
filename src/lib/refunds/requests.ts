@@ -12,13 +12,14 @@
  * was written down first, the answer or the automatic charge, is what happens.
  */
 import { createHash } from "node:crypto";
-import { and, asc, eq, gt, inArray, like, lt, ne, notInArray, or, sql } from "drizzle-orm";
+import { and, asc, eq, gt, inArray, like, lt, ne, or, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
 import type { Call, Payment, RefundRequest } from "@/db/schema";
 import { lockPayment, type Tx } from "@/lib/payments/operations";
 import { ASK_WINDOW_MS, COLLECT_AFTER_REQUEST_MS, DEADLINE_CUSHION_MS } from "@/lib/payments/rules";
 import { heldOrdinary, isDecided, ordinaryPayments, settleOrdinaryCharges, timingOfCall } from "@/lib/payments/take";
 import { lockMonthsOfCall } from "@/lib/membership/locks";
+import { oneOf } from "@/lib/one-of";
 import { automaticAnswer } from "@/lib/quality-member/auto-answer";
 import { summarise, type QualitySummary } from "@/lib/quality/summary";
 import type { StillNeeded } from "@/lib/still-needed";
@@ -420,7 +421,7 @@ export async function forgetOldRequests(now: Date, needed: Pick<StillNeeded, "re
         and(
           lt(schema.refundRequests.askedAt, new Date(now.getTime() - 365 * 24 * 3_600_000)),
           or(sql`${schema.refundRequests.summary} is not null`, ne(schema.refundRequests.note, ""), sql`${schema.refundRequests.message} is not null`, sql`${schema.refundRequests.autoRecord} is not null`),
-          needed.requestIds.length > 0 ? notInArray(schema.refundRequests.id, needed.requestIds) : undefined,
+          sql`not ${oneOf(schema.refundRequests.id, needed.requestIds)}`,
           // Asked again in the writing itself: a mark "kept for a case" that staff switched on a moment ago holds.
           sql`${schema.refundRequests.keptSince} is null`,
           only ? inArray(schema.refundRequests.id, only.requestIds) : undefined,

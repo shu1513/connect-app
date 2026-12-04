@@ -9,9 +9,10 @@
  * (`makeCopy`), never the file as it arrived. Only staff ever get it, and no machine compares it
  * with a face.
  */
-import { and, eq, inArray, notInArray, sql } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { makeCopy } from "@/lib/projects/copy";
+import { oneOf } from "@/lib/one-of";
 import { ProjectError } from "@/lib/projects/rules";
 import { stillNeeded } from "@/lib/still-needed";
 import { REPORT_PICTURE_MONTHS, REPORT_PICTURE_WORDS, takesPicture } from "./report-words";
@@ -115,7 +116,7 @@ export async function deleteOldReportPictures(now: Date, only?: { reportIds: str
   const due = db
     .select({ id: schema.reports.id })
     .from(schema.reports)
-    .where(and(eq(schema.reports.status, "closed"), sql`${dueAt} <= ${now.toISOString()}::timestamptz`, needed.length > 0 ? notInArray(schema.reports.id, needed) : undefined, /* asked again in the deleting itself: a mark staff switched on a moment ago holds */ sql`${schema.reports.keptSince} is null`, only ? inArray(schema.reports.id, only.reportIds) : undefined));
+    .where(and(eq(schema.reports.status, "closed"), sql`${dueAt} <= ${now.toISOString()}::timestamptz`, sql`not ${oneOf(schema.reports.id, needed)}`, /* asked again in the deleting itself: a mark staff switched on a moment ago holds */ sql`${schema.reports.keptSince} is null`, only ? inArray(schema.reports.id, only.reportIds) : undefined));
   const gone = await db.delete(schema.reportPictures).where(inArray(schema.reportPictures.reportId, due)).returning({ reportId: schema.reportPictures.reportId });
   return gone.length;
 }

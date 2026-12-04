@@ -1867,7 +1867,7 @@ async function main() {
       /** Pretended: a refund request that was answered long ago, with its texts, and the email that told the customer. */
       const answeredRequest = async (call: { callId: string }, customer: Person, words: string) => {
         const [request] = await db.insert(schema.refundRequests).values({ callId: call.callId, customerId: customer.id, reason: "other", note: words, summary: `{"by":"${words}"}`, askedAt: earlier, status: "declined", decidedBy: zoe.id, decidedAs: "host", decidedAt: earlier, message: `Sorry: ${words}` }).returning();
-        const [email] = await db.insert(mail).values({ to: customer.email, kind: "booking", subject: `Decided: ${words}`, body: `The email says: ${words}`, dedupeKey: `refund-decided:${request.id}`, status: "sent", sentAt: earlier, createdAt: earlier }).returning();
+        const [email] = await db.insert(mail).values({ to: customer.email, kind: "booking", subject: `Decided: ${words}`, body: `The email says: ${words}`, dedupeKey: `refund-request:${request.id}:declined`, status: "sent", sentAt: earlier, createdAt: earlier }).returning();
         return { id: request.id, emailId: email.id };
       };
       const textsOf = async (requestId: string) => (await db.select().from(schema.refundRequests).where(eq(schema.refundRequests.id, requestId)))[0];
@@ -1884,9 +1884,10 @@ async function main() {
         const row = await emailOf(emailId);
         return row.to === to && row.subject === `Decided: ${words}` && row.body === `The email says: ${words}`;
       };
-      const emptiedEmail = async (emailId: string, to: string, words: string) => {
+      /** Emptied the way the clean-up by age empties one: no address, no subject, no text. */
+      const emptiedEmail = async (emailId: string) => {
         const row = await emailOf(emailId);
-        return row.to !== to && !row.subject.includes(words) && !row.body.includes(words);
+        return row.to === "" && row.subject === "" && row.body === "";
       };
 
       // Rule 1. A report about a call that staff have not closed (its call's number written in capital letters, as an
@@ -1895,12 +1896,20 @@ async function main() {
       const yaraCall = await heldCall(zoe, yara, { share: 1238, note: "yara's note" });
       const yaraRequest = await answeredRequest(yaraCall, yara, "yara's words");
       const [yaraReport] = await db.insert(schema.reports).values({ reporterId: yara.id, reportedId: zoe.id, context: "call", contextId: yaraCall.callId.toUpperCase(), reason: "other", text: "yara's report" }).returning();
+      // An earlier report of hers about the same call, closed long ago, and the email that told her so. Nothing files
+      // that email under the call; it is kept only because the timers' own question says its report is still needed.
+      const [yaraOld] = await db.insert(schema.reports).values({ reporterId: yara.id, reportedId: zoe.id, context: "call", contextId: yaraCall.callId, reason: "other", text: "yara's earlier report", status: "closed", closedBy: payer.id, closedAt: earlier }).returning();
+      const [yaraOldMail] = await db.insert(mail).values({ to: yara.email, kind: "booking", subject: "We closed your report", body: "what we did about yara's earlier report", dedupeKey: `report-closed:${yaraOld.id}`, status: "sent", sentAt: earlier, createdAt: earlier }).returning();
+      const wholeOldMail = async () => {
+        const row = await emailOf(yaraOldMail.id);
+        return row.to === yara.email && row.subject === "We closed your report" && row.body === "what we did about yara's earlier report";
+      };
       await deleteAsOwner(yara);
       await holds("a report about a call that staff have not closed", yara, /report about the call is not closed/, () => db.update(schema.reports).set({ status: "closed", closedBy: payer.id, closedAt: new Date() }).where(eq(schema.reports.id, yaraReport.id)), {
-        keptWords: "the call's note, the texts of its refund request and the email that belongs to it are kept",
-        kept: async () => (await noteOf(yaraCall.bookingId)) === "yara's note" && (await wholeTexts(yaraRequest.id, "yara's words")) && (await wholeEmail(yaraRequest.emailId, yara.email, "yara's words")),
+        keptWords: "the call's note, the texts of its refund request, the email that belongs to it, and the email of an earlier, closed report about the same call are kept",
+        kept: async () => (await noteOf(yaraCall.bookingId)) === "yara's note" && (await wholeTexts(yaraRequest.id, "yara's words")) && (await wholeEmail(yaraRequest.emailId, yara.email, "yara's words")) && (await wholeOldMail()),
       });
-      check("when staff close the report, the note, the texts and the email go at the next round", (await noteOf(yaraCall.bookingId)) === "" && (await noTexts(yaraRequest.id)) && (await emptiedEmail(yaraRequest.emailId, yara.email, "yara's words")));
+      check("when staff close the report, the note, the texts and both emails go at the next round", (await noteOf(yaraCall.bookingId)) === "" && (await noTexts(yaraRequest.id)) && (await emptiedEmail(yaraRequest.emailId)) && (await emptiedEmail(yaraOldMail.id)));
 
       // Rule 1. A bank dispute about a membership month that the bank has not decided: a call paid from that month keeps its records.
       const yves = await newPerson("yves");
@@ -1915,7 +1924,7 @@ async function main() {
         keptWords: "the note of the call paid from that month, the texts of its refund request and their email are kept",
         kept: async () => (await noteOf(yvesCall.bookingId)) === "yves's note" && (await wholeTexts(yvesRequest.id, "yves's words")) && (await wholeEmail(yvesRequest.emailId, yves.email, "yves's words")),
       });
-      check("when the bank has decided, they go at the next round", (await noteOf(yvesCall.bookingId)) === "" && (await noTexts(yvesRequest.id)) && (await emptiedEmail(yvesRequest.emailId, yves.email, "yves's words")));
+      check("when the bank has decided, they go at the next round", (await noteOf(yvesCall.bookingId)) === "" && (await noTexts(yvesRequest.id)) && (await emptiedEmail(yvesRequest.emailId)));
 
       // Rule 2. Staff keep one refund request for a case: its texts and its email stay; nothing else is held, and his
       // name and address go as usual. The email keeps the address it was sent to.
@@ -1931,7 +1940,7 @@ async function main() {
       const yokoNow = await userOf(yoko);
       check("a refund request staff keep for a case does not hold the account: his name and address go on the first round", yokoNow.wipeFinishedAt !== null && yokoNow.name === DELETED_NAME && yokoNow.email.endsWith("@deleted.invalid"), (await whyOpen(yoko)).join("; "));
       check("the kept request has its texts, and its email is whole, with the address it was sent to", (await wholeTexts(yokoRequest.id, "yoko's words")) && (await wholeEmail(yokoRequest.emailId, yoko.email, "yoko's words")));
-      check("the mark holds nothing else: the call's note and another email to him are emptied", (await noteOf(yokoCall.bookingId)) === "" && (await emailOf(yokoOther.id)).to !== yoko.email && !(await emailOf(yokoOther.id)).body.includes("yoko"));
+      check("the mark holds nothing else: the call's note and another email to him are emptied", (await noteOf(yokoCall.bookingId)) === "" && (await emptiedEmail(yokoOther.id)));
       const muchLater = new Date(Date.now() + 3 * 365 * DAY);
       const onlyWims = { emailKeyLike: "", emailIds: [yokoRequest.emailId], userIds: [yoko.id], codeLike: `%appdel-${RUN}%`, counterKeyLike: triesKey(yoko.id) };
       await Requests.forgetOldRequests(muchLater, await stillNeeded(), { requestIds: [yokoRequest.id] });
@@ -1940,7 +1949,7 @@ async function main() {
       await Kept.caseIsOver({ kind: "request", id: yokoRequest.id, adminId: payer.id, since: keptAt });
       await Requests.forgetOldRequests(muchLater, await stillNeeded(), { requestIds: [yokoRequest.id] });
       await Retention.emptyOldEmails(muchLater, onlyWims);
-      check('after "The case is over" the clean-ups by age remove the texts and empty the email', (await noTexts(yokoRequest.id)) && (await emptiedEmail(yokoRequest.emailId, yoko.email, "yoko's words")));
+      check('after "The case is over" the clean-ups by age remove the texts and empty the email', (await noTexts(yokoRequest.id)) && (await emptiedEmail(yokoRequest.emailId)));
       wipedMailIds.add(yokoRequest.emailId);
       madeUp.push(yokoNow.email);
 
