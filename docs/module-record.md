@@ -12853,6 +12853,11 @@ the shared one was not touched), against Stripe's test mode:
   second secret, and wrote the line. No tunnel and no public web address was needed.
 - `scripts/waiting-earnings-check.ts` in the running app: the founder's page lists the payment
   Tom's bank sent back.
+- `scripts/app-delete-check.ts --payouts` in the running app: deleting an account and removing
+  its details works as before (246 points), after the small change in the removal's last step.
+
+All of these were run again after Astra's points were taken, on the change as it is merged
+with the newest main.
 
 **What is not built, and why.** It is in the plan itself, under that heading. In short:
 
