@@ -3,7 +3,8 @@
 **Status:** a plan only. Nothing is built. Written 3 December 2026 by the planner (Fable),
 alone, from the code as it is on `main` after pull request 220, from Stripe's own pages read
 that day, and from tries in Stripe's test mode that day (every test account was removed
-afterwards; the try script was a throwaway and is not kept). Astra has not checked it. Each
+afterwards; the try script was a throwaway and is not kept). Astra (Codex, high effort) checked
+it the same day: "ready with changes", ten points; what was taken is at the end. Each
 part gets a short code-level plan of its own before it is built. The points for a lawyer are in
 `docs/for-the-lawyer.md`, section 44.
 
@@ -43,9 +44,10 @@ pages look the same. What changes is underneath.
    card statement then shows the name of Tom's account and, because Tom is in another country
    than Connect, his address and phone number. Whether Connect's name and support details may
    stand there instead is the first question to Stripe.
-3. **It costs more.** On Maria's $20, Stripe keeps about $1.30 for Tom in Sydney, against 88
-   cents for a host in the United States. With Connect's 2% Tom keeps $18.30; a US host keeps
-   $18.72.
+3. **It mostly costs more.** On Maria's $20, Stripe keeps about $1.30 for Tom in Sydney,
+   against 88 cents for a host in the United States. With Connect's 2% Tom keeps $18.30; a US
+   host keeps $18.72. (Japan is the exception for small payments, because Stripe has no fixed
+   amount there.)
 4. **Test mode shows what Stripe's system accepts. It is not Stripe's yes for real money.**
    Stripe still has to be asked, in writing.
 
@@ -156,7 +158,7 @@ its form asks a real host for these.
 
 ### 2. A booked call paid by card
 
-Today: Maria's card is first only held, on Connect's account (`createHold` in
+Today: Maria's card is first only held, on Connect's account (`holdIntentFor` in
 `src/lib/payments/hold.ts`). After the call the app takes what the rules say, all or part of
 the hold, or lets it go (`captureAtStripe` and the cancel step in
 `src/lib/payments/actions.ts`). More time during a call is a further hold of its own
@@ -168,19 +170,25 @@ the named seller, Tom's account as where the money goes, and the fee, which is g
 money is taken. Maria's saved card works as today: her cards are kept with Connect, not with
 any host.
 
+The same hold and the same taking are used in four more places, and each follows the host's
+country in the same way: a call accepted with "Call now" (the saved card is held at once), a
+late cancellation (the booked price is taken although no call took place), a payment under
+review that you settle, and the helper when it repeats a step whose answer from Stripe was
+lost.
+
 Tried in all six countries: a hold in the host's name, taking part of it with the fee, letting
 a hold go, and a hold made with a card Maria had saved earlier while she is away. All accepted.
-**Not tried:** the step where Maria's bank asks her to approve a payment, and the payment sheet
-of the two phone apps. Both use the same request, so they are expected to work; each needs one
-look before building.
+These were the requests to Stripe, not each journey in the app. **Not tried:** the step where
+Maria's bank asks her to approve a payment, and the payment sheet of the two phone apps. Both
+use the same request, so they are expected to work; each needs one look before building.
 
 ### 3. Where the money waits, "Collect earnings" and the 25 cents
 
 Today: a share waits with Connect. It is ready 24 hours after the call (2 days if Maria asked
-for a refund, 7 days for a tip). The host presses "Collect earnings" at most once in 24 hours,
-Connect sends the ready shares to the host's Stripe account less 25 cents, and Stripe pays the
-bank (`src/lib/payments/collect.ts`). A host who never presses is never sent anything
-(plan 59).
+for a refund, usually 7 days for a tip). The host presses "Collect earnings" at most once in
+24 hours, Connect sends the ready shares to the host's Stripe account less 25 cents, and
+Stripe pays the bank (`src/lib/payments/collect.ts`). A host who never presses is never sent
+anything (plan 59).
 
 For Tom: the money is already in his Stripe account, in Australian dollars, from the moment
 Maria's card is charged. The app keeps the same rules for when a share is **ready**, and
@@ -189,13 +197,19 @@ balance. Until Tom presses, nothing leaves his Stripe account, so a refund can s
 from it. The earnings page shows Tom each share in dollars, as today, and beside it what
 arrived in his own money.
 
+One thing is different for Tom. A share can go to his bank only when it is ready by Connect's
+rule **and** Stripe has made that money available in his account, which takes some days after
+a payment. So "ready 24 hours after the call" may not be true for him, and his earnings page
+has to say which of the two a share is waiting for.
+
 - **The 25 cents (my choice).** Kept, so that every host pays the same for a collection. It is
   taken from Tom's Stripe balance just before the money goes to his bank, in his own money
   (about 38 Australian cents today). The other choice is to drop it for these hosts and let
   Connect carry what Stripe charges for a payment to a bank.
 - **The 90 days.** Stripe does not let money wait in Tom's Stripe account for more than 90
   days. So for these hosts the app sends a share to Tom's bank by itself once it has waited 75
-  days, without the 25 cents, and tells Tom. The Host Agreement (7.7) already lets Connect send
+  days, without the 25 cents, and tells Tom. (The 75 is my number, to leave room before
+  Stripe's 90.) The Host Agreement (7.7) already lets Connect send
   earnings sooner "where the law, Stripe or a bank requires it".
 - **A host who deleted the account, or whose account you closed:** what is left is paid to the
   bank without the 25 cents, as today.
@@ -217,10 +231,13 @@ For Tom: the refund to Maria is sent with two instructions to Stripe: take Tom's
 of his Stripe account, and give Connect's fee back in proportion. The bad-connection refund
 needs no change, because letting a hold go is the same request either way.
 
-Tried in all six countries: $7 of a $20 payment was refunded; Tom's part came back out of his
-account **at the same exchange rate at which it had arrived**, and the fee came back in
-proportion. So a refund neither costs nor earns Tom anything through the exchange rate.
-**Not tried:** giving the fee back as an exact number of cents instead of "in proportion", which
+Tried in all six countries: $7 of a $20 payment was refunded a few minutes after it was made.
+Tom's part came back out of his account at the rate at which it had arrived, and the fee came
+back in proportion. **Not tried:** a refund days or weeks later, after the exchange rate has
+moved. Stripe's page says such a refund is counted at the rate of the day of the refund, so
+the amount can be a little more or less than what arrived. Whether that difference falls on
+Tom or on Connect is a question to Stripe, and then a decision for you. **Also not tried:**
+giving the fee back as an exact number of cents instead of "in proportion", which
 the app needs so that its books and Stripe's agree to the cent.
 
 What stays as today: Stripe does not give its own cost back on a refund, and Connect carries
@@ -232,14 +249,20 @@ Today: once a host has collected, only Connect can refund. Connect pays Maria, t
 what the host owes, waits 14 days for an objection, and then takes the amount back out of the
 host's Stripe account (plans 46 part 3 and 50; `src/lib/disputes/takeback.ts`).
 
-For Tom: the same steps and the same notice. The take-back is counted in Tom's own money, at
-the rate at which that payment arrived.
+For Tom: the same steps and the same notice. The take-back is counted in Tom's own money.
+
+One more thing follows from Stripe's refusal of today's way: Connect cannot send its own money
+to these hosts through Stripe. The rare cases in which Connect owes a host money (for example
+when a person at Connect overturns an automatic bad-connection refund, Host Agreement 8.3)
+would have to be paid by a bank transfer outside Stripe.
 
 Tried in all six countries: a refund that Connect pays alone, and taking an amount back from
 the host with no refund. Both accepted. In all six a full refund was also made **after** the
 money had left for the host's bank: Stripe accepted it and the host's account went below zero
-by that amount. **Not tried:** what happens next to an account below zero in each country, and
-how long Connect waits before the loss is Connect's.
+by that amount. That shows Stripe lets the account go below zero. It does not show that a
+take-back 14 days later gets the money when none is left. **Not tried:** what happens next to
+an account below zero in each country, and how long Connect waits before the loss is
+Connect's.
 
 ### 6. Bank disputes
 
@@ -269,8 +292,15 @@ time expires. Money owed back to the member is sent from Connect.
 
 For Tom: the whole month's money, less the fee, would be in Tom's Stripe account from the day
 it is taken, before he has given any time. The app's books stay as they are (free, set aside,
-used, expired, to be paid back, paid back), "Collect" pays his bank only the part that is
-ready, and money owed back to the member is taken out of Tom's Stripe account as in place 4.
+used, expired, to be paid back, paid back), and "Collect" pays his bank only the part that is
+ready. The three ways time or money goes back today all stay:
+
+- Time given back before Tom collected becomes bookable again. No money moves.
+- Money owed back to the member's card (unused time when a membership ends, or a new
+  membership cancelled within 14 days) is refunded and taken out of Tom's Stripe account, as
+  in place 4.
+- Time given back after Tom collected is your step alone: a refund to the member's card, then
+  the notice and the take-back of place 5.
 
 Tried: a hold with a saved card while the customer is away, which is how a month renews.
 **Not tried:** a whole month from the hold to its end. **My choice:** memberships come last, in
@@ -281,7 +311,8 @@ six countries cannot offer a membership.
 
 Today (plan 44): a tip is held for three days, then taken. The host gets the whole tip, and
 Maria pays the card cost on top, counted as 2.9% plus 30 cents
-(`src/lib/contributions/tip-rules.ts`). A tip is ready seven days after it was taken.
+(`src/lib/contributions/tip-rules.ts`). A tip is usually ready seven days after it was taken
+(30 days when one person gave the host more than $1,000 in 30 days).
 
 For Tom: the same steps as a call (places 2 to 6). The card cost is the one for Tom's country,
 so a $5 tip for Tom would cost Maria about $5.50 instead of $5.46. Whatever you decide about
@@ -291,9 +322,9 @@ built, the tip box is not shown for a host in the six countries.
 
 ### 9. Projects and contributions
 
-Switched off and hidden for every host since plan 69. They stay off. Nothing is built for them
-here. If they are switched on one day, a single contribution moves as a tip does and a monthly
-one as a membership month does.
+Switched off and hidden for every host since plan 69, by a setting of yours that can be
+switched on again. Nothing is built for them here. If you switch projects on again before a
+part for them is built, they stay unavailable for hosts in the six countries.
 
 ### 10. Currency
 
@@ -303,15 +334,19 @@ their own money when the share is sent.
 For Tom: prices and Connect's books stay in dollars. Stripe turns Maria's dollars into
 Australian dollars **at the moment her card is charged**, not when Tom collects, and keeps 2%
 of the payment for that. The app writes down, for each payment, what arrived in Tom's money
-and at which rate, and shows it to Tom. Connect's own fee reaches Connect in US dollars. Every
-later amount for that payment (a refund, a take-back, the payment to the bank) is counted in
-Tom's money at that payment's own rate.
+and at which rate, and shows it to Tom. In the test Connect's own fee reached Connect in US
+dollars. Every later amount for that payment (a refund, a take-back, the payment to the bank)
+is counted in Tom's money; at which rate is the open point of place 4.
 
 ### 11. What stays exactly as it is
 
 The price rules, the hold two days before a call, the times when a refund can be asked and
 answered, who decides a refund, the automatic pause, the year's summary for a host (in dollars,
-as counted), and everything for customers except the name on their card statement.
+as counted), and the price and the steps a customer goes through.
+
+What does not simply stay: what a customer is shown about who the seller is. The booking page,
+the receipt, the card statement and whoever answers a complaint have to name Tom in the same
+way. The wording waits for Stripe's answer and the lawyer's.
 
 ## Half 2: the fee, shown openly
 
@@ -328,6 +363,8 @@ cents with a British or Australian one. So today's fee already **is** "Stripe's 
 4.9% is 2.9% and 2.0%, and the 30 cents and the 1.5% are Stripe's. **Your "2%" is the same as
 Connect's part today. It is not a change of the amount.** What is new is saying the two parts
 openly, and that Stripe's part differs by country. No page and no agreement names the 2% today.
+(The code counts one fee and rounds it once, so on a single payment Connect's own part can be
+a cent more or less than 2%.)
 
 ### What Stripe keeps in each country
 
@@ -402,15 +439,19 @@ notice the Host Agreement gives for any change of fee:
 - **New Zealand:** 4.65% and 16 cents with a New Zealand card; 5.5% and 16 cents with any other.
 - **Japan:** 5.6% with every card, and no fixed piece.
 - **Hong Kong:** 5.4% and 30 cents with a Hong Kong card; 5.9% and 30 cents with any other.
-- **Gibraltar:** 3.5% and 26 cents with a Gibraltar card; 5.25% and 26 cents with any other.
-  (Stripe has a third rate there, 4.5% for a card from the European Economic Area. The part
-  plan settles whether the page shows two rates or three.)
+- **Gibraltar:** 3.5% and 26 cents with a Gibraltar card; 4.5% and 26 cents with a card from
+  the European Economic Area; 5.25% and 26 cents with any other. (Three rates, as Stripe has
+  them. With two, a host would pay more than Stripe's price on a European card.)
 - **For comparison, the 33 countries of today:** 2.9% and 30 cents with a US card; 4.4% and 30
   cents with any other. This is today's fee less Connect's 2%.
 
-Two rates for each country, as today ("plus 1.5% when the card is from outside the United
-States"), are my choice. One rate for each country would be simpler to read and would mean that
-Connect gains on some payments and loses on others.
+One rate for each kind of card that Stripe prices differently is my choice: two in most
+countries, as today ("plus 1.5% when the card is from outside the United States"), three in
+Gibraltar, one in Japan. A single rate for each country would be simpler to read and would
+mean that Connect gains on some payments and loses on others.
+
+**For you to decide:** who carries the difference when the stated rate and Stripe's real bill
+for a payment are not the same. My proposal is Connect, both ways, and the page says so.
 
 **What Tom would read**, where he sets his price of $20 for 15 minutes:
 
@@ -427,6 +468,10 @@ Connect gains on some payments and loses on others.
 The same call for a host in the United States, for comparison: Stripe's part 88 cents, Connect's
 part 40 cents, the host gets $18.72, and 6.4% is taken in total.
 
+**How the money really moves in that example.** One fee of $1.70 is taken from Tom's money and
+reaches Connect. Stripe then takes its own bill for that payment from Connect. In the test
+only Connect's 2% was set as the fee, so that Stripe's bill could be read apart from it.
+
 ### Where a host sees it
 
 1. **Before becoming a host.** On the sign-up form, as soon as a country is chosen: the two
@@ -439,10 +484,10 @@ part 40 cents, the host gets $18.72, and 6.4% is taken in total.
 4. **In the Host Agreement** (6.2): the rates by country. This needs a new version and the
    lawyer's look (section 44 of the lawyer file).
 
-**For every host, not only these six (my choice).** Showing the two parts to hosts in the 33
-countries of today changes no amount; it is words only ("Stripe's part 2.9% and 30 cents,
-Connect's part 2%"). I would do it for everyone in the same step, so that no host sees a less
-open page than another.
+**For the 33 countries of today too? For you to decide.** You asked for this for the six
+countries. Showing the two parts to hosts in the 33 countries of today changes no amount; it
+is words only ("Stripe's part 2.9% and 30 cents, Connect's part 2%"). I would do it, so that
+no host sees a less open page than another. It is not part of this plan unless you say so.
 
 ## What must be tried before building
 
@@ -450,18 +495,21 @@ Each is a try in Stripe's test mode, or in the browser with Stripe's test values
 
 1. Stripe's own form, filled in by a person, for the account the app really opens: once for
    Australia and once for Japan, then one paid call for each.
-2. What Maria's card statement shows, with the account as the app opens it, and whether
-   Connect's name and support details can be set there.
+2. The text Stripe prepares for Maria's card statement, with the account as the app opens it,
+   and whether Connect's name and support details can be set there. (A test shows Stripe's
+   text, not what a real bank prints.)
 3. How long new money stays "pending" in each of the six countries before it can be paid to a
    bank.
-4. An account below zero: what Stripe does in each country, and when.
-5. A bank dispute from start to finish: the answer sent, one lost with a take-back, one won.
-6. Giving the fee back as an exact number of cents.
-7. A membership month from the hold to its end, and money owed back to a member.
-8. A tip, once.
-9. A payment that the customer's bank asks them to approve, and the phone apps' payment sheet.
-10. At the end of the build: a check script for all six countries, as
-    `scripts/abroad-check.ts` is for plan 27.
+4. An account below zero: what Stripe does in each country, and a take-back when no money is
+   left.
+5. A refund a day or more after the payment, to see which exchange rate is used.
+6. A bank dispute from start to finish: the answer sent, one lost with a take-back, one won.
+7. Giving the fee back as an exact number of cents.
+8. A payment that the customer's bank asks them to approve, and the phone apps' payment sheet.
+9. At the end of the build: a check script for all six countries, as
+   `scripts/abroad-check.ts` is for plan 27.
+
+A tip and a whole membership month are tried in their own parts, before those are built.
 
 ## What to ask Stripe, in writing
 
@@ -481,6 +529,8 @@ Each is a try in Stripe's test mode, or in the browser with Stripe's test values
    when does the loss fall on Connect?
 8. Japan: must a host as named seller publish the notice that Japanese law asks of a seller,
    and what else does Stripe ask of a private person there?
+9. A refund after the exchange rate has moved: is the difference taken from the host's account
+   or from Connect's?
 
 These go into the letter to Stripe that the legal review of 3 December already asks for.
 
@@ -488,8 +538,9 @@ These go into the letter to Stripe that the legal review of 3 December already a
 
 Small parts, each with its own short plan, a check by Astra, and a pull request.
 
-1. **The fee in two parts,** for all hosts: the rates by country in one place in the code, the
-   lines on the sign-up form, the Hosting page and the earnings page. No amount changes.
+1. **The fee in two parts:** the rates by country in one place in the code, and the lines on
+   the sign-up form, the Hosting page and the earnings page. For hosts in the six countries;
+   for the 33 of today only if you say so. No amount changes for anyone.
 2. **A call paid by card, the second way** (places 1 to 4 and 10): the account, the hold and
    the taking, more time, a refund before collecting, what arrived in the host's money,
    "Collect" as a payment to the bank, the 25 cents, and the send before 90 days.
@@ -513,17 +564,24 @@ percentage. From earlier: prices in dollars only, and a host abroad carries the 
 **Only mine, and open to change:**
 
 - A stated rate for each country instead of a fee measured on each payment.
-- Two rates for each country (a card from the host's own country, any other card).
+- One rate for each kind of card that Stripe prices differently.
 - The fixed piece written in US cents, and changed only with notice.
-- The two parts shown to every host, not only in the six countries.
 - "Collect earnings" kept as the host's own press, and the 25 cents kept.
 - The app sends by itself after 75 days.
 - Memberships last, tips before them, projects not at all.
 - The order of work.
 
+**Waiting for your decision:**
+
+- Who carries the difference between the stated rate and Stripe's real bill (my proposal:
+  Connect).
+- Whether hosts in the 33 countries of today see the two parts too (my proposal: yes).
+- Who carries a moved exchange rate on a late refund, once Stripe has said how it works.
+- The 25 cents for these hosts: kept, or dropped.
+
 **Forced by Stripe, not chosen by anybody:** the money waits in the host's own Stripe account;
-it cannot wait longer than 90 days; the host is the named seller; Stripe's part is higher than
-in the United States.
+it cannot wait longer than 90 days; the host is the named seller; Stripe's part differs by
+country and is mostly higher than in the United States.
 
 ## Left out, on purpose
 
@@ -541,3 +599,39 @@ in the United States.
 - **Moving a host from one way to the other,** or to another country.
 - **Every rare case.** For example a share that is frozen by a bank dispute when its 90 days
   run out. The part plans settle what they meet.
+
+## Astra's check (3 December 2026): "ready with changes"
+
+Astra (Codex, high effort) read the plan and section 44 of the lawyer file against the code. It
+ran nothing and took the test results as reported. It found the sums right, and ten points.
+The planner checked each against the code and Stripe's page before using it. What was taken,
+kept as short as the point allows:
+
+1. The test set only Connect's 2% as the fee; when built, one fee of both parts is taken and
+   Stripe bills Connect. Said under "What Tom would read". And 2% describes how the fee is made
+   up, not Connect's exact cents on each payment.
+2. Who carries a difference between the stated rate and Stripe's bill is your decision, not a
+   detail. Gibraltar now has Stripe's three rates. "Stripe always costs more" was wrong for
+   small payments in Japan and is corrected.
+3. The promise that a refund never costs Tom anything through the exchange rate is removed.
+   The test was minutes after the payment; Stripe's page says a later refund uses that day's
+   rate. It is now a try, a question to Stripe and a decision for you.
+4. For Tom "ready" also needs Stripe to have made the money available. The 75 days are marked
+   as the planner's number.
+5. Four places that use the same hold and taking are named: "Call now", a late cancellation, a
+   payment under review, and the helper's repeats. A wrong function name is corrected.
+6. The three ways a member's time or money goes back today are named, so the membership part
+   keeps them.
+7. A tip's wait is "usually" seven days. Projects can be switched on again; they stay
+   unavailable for the six countries until a part for them exists. The sentence that likened a
+   monthly contribution to a membership month was wrong and is gone.
+8. "Everything stays for customers" is removed: who the seller is has to be shown the same way
+   everywhere. Lawyer point 4 no longer says the automatic refund takes money from the host; it
+   lets a hold go. One thing this brought up is new: Connect cannot send its own money to these
+   hosts through Stripe (place 5).
+9. The list of tries is shorter, and says what a test can and cannot show.
+10. Showing the two parts to the 33 countries of today is your decision, not part of this plan.
+    Lawyer point 8 no longer says the agreements name 33 countries; the list is in the code.
+
+Nothing was added beyond that: no new mechanism, no rule for a rare case, and no separate try
+for each journey in the app.

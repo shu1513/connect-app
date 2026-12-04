@@ -2355,7 +2355,8 @@ the host's name**, and the money goes to the host's own Stripe account at once, 
 An example: Maria in Chicago books Tom in Sydney for $20. Her card is charged $20. Stripe turns
 it into Australian dollars and puts it in Tom's Stripe account at once. Connect's fee comes out
 of it there. Tom's money waits in his own Stripe account until he presses "Collect", and Stripe
-then pays his bank.
+then pays his bank. (Stripe lets money wait there for 90 days at most, so the plan has the app
+send it by itself after 75 days.)
 
 Each point is a question for a licensed lawyer (and for an accountant where it says so). None
 is settled.
@@ -2366,7 +2367,8 @@ is settled.
    "The call is your service to your customer. We run the website and take the customer's
    payment for you." Do the Terms of Service, the booking page and the receipt say clearly
    enough that Maria buys the call from Tom, and may Connect be the seller of record for hosts
-   in 33 countries and the host for six, side by side?
+   in 33 countries and the host for six, side by side? (How the payment is set up at Stripe
+   does not by itself decide who the seller is in law, or who owes tax; see point 6.)
 2. **What Maria's card statement shows.** Stripe's page says the statement then carries the
    host's account name and, when the host is in another country than Connect, the host's
    address and phone number. A host is a private person, often a public one. May Connect's own
@@ -2379,12 +2381,14 @@ is settled.
    send it to the host's bank by itself before then. Host Agreement 7.7 already allows sending
    sooner "where the law, Stripe or a bank requires it". Is that sentence enough?
 4. **Taking money back out of the host's own Stripe account.** A refund the host decides, a
-   refund the app decides (section 42), a take-back after a lost bank dispute (sections 16 and
-   20) and the 25-cent collection charge would all be taken from money that is already in the
-   host's account. In a test, a refund after the money had left for the host's bank put the
-   account below zero; Stripe's page says it can then draw on the host's bank account in
-   Australia and New Zealand, and names no such right for Singapore, Japan, Hong Kong or
-   Gibraltar. Does the Host Agreement (6.5, 8.5, 9) give Connect the right to do each of
+   take-back after a lost bank dispute (sections 16 and 20) and the 25-cent collection charge
+   would all be taken from money that is already in the host's account. (The refund the app
+   decides by itself, section 42, only lets a hold go and takes nothing from the host. If a
+   person at Connect later overturns it, Connect owes the host that call's earnings, and for
+   these six countries Connect cannot send its own money to a host through Stripe.) In a
+   test, a refund after the money had left for the host's bank put the account below zero;
+   Stripe's page says it can then draw on the host's bank account in Australia and New
+   Zealand, and names no such right for Singapore, Japan, Hong Kong or Gibraltar. Does the Host Agreement (6.5, 8.5, 9) give Connect the right to do each of
    these, is a separate written permission needed where a bank account is drawn on, and what
    is the 14-day notice of section 20 worth when the money is taken from the host's own
    account?
@@ -2409,12 +2413,19 @@ is settled.
    Australia's Online Safety Act and its consumer law, and the privacy laws of all six
    (Australia's Privacy Act, Japan's APPI, Singapore's PDPA, Hong Kong's PDPO, New Zealand's
    Privacy Act, Gibraltar's GDPR) for the host's identity papers and the customers' details.
-8. **The agreements name 33 countries and one way of paying.** Host Agreement sections 6 and 7
-   (fees; "you collect"; when money is ready), the Terms of Service and the Privacy Policy
-   would each need a new version before a host in the six countries can apply. Which sentences
-   must change, and may one Host Agreement cover both ways?
+8. **The agreements describe one way of paying.** The Host Agreement names no list of
+   countries (a host must "live in one of the countries where we can pay hosts"; the list is
+   in the code). But its sections 5, 6 and 7 (we take payment for you; fees; "you collect";
+   when money is ready) describe today's way. Which sentences there, in the Terms of Service
+   and in the Privacy Policy must change before a host in the six countries can apply, and may
+   one Host Agreement cover both ways?
 9. **Losses Connect carries.** With this way Connect, not Stripe, makes good an account that
    stays below zero, and the bank's money in a dispute is taken from Connect first, in the
    host's currency. Is there anything in the laws above that stops Connect from recovering
    such a loss from the host later?
+10. **A refund after the exchange rate has moved.** Stripe's page says a refund of a payment
+    that was turned into another currency is counted at the rate of the day of the refund, so
+    it can cost a little more or less than what arrived. Stripe still has to say whether that
+    difference falls on the host's account or on Connect's. If it is to fall on the host, must
+    the Host Agreement say so in words?
 
