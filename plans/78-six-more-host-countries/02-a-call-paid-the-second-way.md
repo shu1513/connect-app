@@ -1,8 +1,8 @@
 # Plan 78, part 2: a call paid by card, the second way
 
 Status: a short plan for part 2 of `plans/78-six-more-host-countries.md` ("The order of work"),
-cut into five small pieces. Written 3 December 2026. Pieces 2a, 2b and the first half of 2c are
-built (see "as built" below); the second half of 2c, 2d and 2e are not.
+cut into five small pieces. Written 3 December 2026. All five pieces are built (see "as built"
+below).
 
 ## For the founder
 
@@ -540,3 +540,71 @@ at the end Tom's Stripe account holds exactly the money of the calls not collect
 
 Run again after these: the type check, the lint, all unit tests, and in Stripe's test mode
 `scripts/host-way-call-check.ts` (five countries) and `scripts/payments-check.ts`: all passed.
+
+CodeRabbit answered point 1 once more after the change: a runner that waits for the database
+for several minutes in the middle of a step could still run past its time. Pull request 243
+was merged as it was (nothing holds a payment's row that long), and the look is made
+tighter in part 3a, which changes the same step: before a runner writes "nothing was paid",
+it asks the database whether the turn is still its own.
+
+## Piece 2e as built (4 December 2026): the send after 75 days
+
+Tom lives in Australia. Maria paid him for a call on 1 March, and Tom never pressed "Collect
+earnings". Stripe does not let money wait in Tom's own Stripe account for more than 90 days. So
+on 15 May, 75 days after Maria paid, the app has everything of Tom's that is ready paid to his
+bank, in one payment, without the 25 cents. Then it writes to Tom (a message, an email and his
+phone): why it did so, and what was paid, in his own money.
+
+- **It does not matter whether Tom uses his account.** For today's hosts the app sends money
+  by itself only after 90 days of silence (plan 79). For Tom the reason is Stripe's limit, so
+  it counts from the day the customer paid, whether Tom signs in or not.
+- **Everything that is ready goes, not only the old payment.** One payment to his bank is
+  simpler for Tom than two.
+- **If nothing can be paid that day** (the money is held back for a refund request, say), the
+  app looks again the next day.
+- Tom's earnings page says so in its rules: "Stripe does not keep money there for more than 90
+  days: once earnings have waited there for 75 days, we have what is ready paid to your bank
+  ourselves, without the collection charge." And beside such a collection: "Connect started
+  this one by itself, because earnings had waited in your Stripe account for 75 days."
+- A host who deleted the account is paid what is left from the own Stripe account too, without
+  the charge, as the plan says. An account the founder closed waits for the founder's own
+  final collection, as today.
+
+The code: the app's own daily round for hosts who deleted their account or are silent
+(`uncollected.ts`, plan 79) got a third reason, "waited". Nothing else was built anew: the try,
+its repeat, the telling and the collection itself are the ones that exist. `pay-way.ts` holds
+the 75 days, `uncollected-words.ts` the words.
+
+**Only my choices:** the 75 days (already named in the plan); that everything ready goes; that
+the count runs from the day the customer paid; a new try once a day; the words. **Known:** a
+host who never presses pays no collection charge, and waits 75 days for it.
+
+**Astra's check of the code:** three points, all taken.
+
+1. A host who still uses the account was refused: the app allowed a collection without the
+   charge only for a silent host. (The real check in Stripe's test mode found the same at the
+   same moment.) Now it is allowed for this reason too.
+2. The message began "we had the earnings paid", also when nothing could be paid. It now
+   begins with the rule ("When that happens, we have the earnings ... paid"), and the next
+   line says what happened.
+3. In such a message, an amount that did not go or is still being checked is kept in US
+   dollars in the books. It is now written "US$18.72", since Tom's own money is dollars too.
+
+**The automatic security check of the commit:** one point, taken. Say an old payment of
+Tom's is stuck: Maria asked for a refund and Tom never answered, so that money is held back.
+After 75 days the app would have sent Tom's other, new earnings without the charge, every day,
+for as long as the old payment stayed stuck. Now the send without the charge happens only when
+a payment that is really being sent has waited 75 days. Shown in the check. (Its second
+wish, to hold the send back while Tom owes Connect money, is for part 3: such a host cannot
+owe Connect anything before that part is built.)
+
+**What was run:** the type check, the lint, all unit tests (1,853). In Stripe's test mode, on a
+private test database, `scripts/host-way-call-check.ts` for Australia, Japan, New Zealand, Hong
+Kong and Gibraltar: all 279 checks passed. New among them, for each country: after 74 days
+nothing is started; an old payment that is held back does not make newer earnings go out
+without the charge; after 76 days one payment to the bank for everything ready, without the
+charge; Tom is told why and how much in his own money; an hour later nothing more happens.
+For today's hosts: `scripts/payments-check.ts`, all passed.
+
+**Not looked at by eye:** the new sentence on the earnings page and the message to Tom, in a
+browser and on a phone. They are plain text in places that already exist.

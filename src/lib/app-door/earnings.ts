@@ -16,12 +16,12 @@ import { formatMoney } from "@/lib/payments/access";
 import { collectEarnings, disputeMessageWaiting, lastCollectionOf, NOT_VALID, unsentEarnings, wouldCollect } from "@/lib/payments/collect";
 import { collectWords, collectWordsOwnAccount, earningsRules, earningsRulesAbroad, EARNINGS_WORDS as W, fromWords, lastCollectionWords, readyWords, waitingWords } from "@/lib/payments/earnings-words";
 import { ownMoneySum, ownMoneyText, withOwnMoney } from "@/lib/payments/own-money";
-import { feeWordsViewFor } from "@/lib/payments/pay-way";
+import { feeWordsViewFor, payWayOf } from "@/lib/payments/pay-way";
 import { payoutsReadyNow } from "@/lib/payments/hosts";
 import { MoneyError } from "@/lib/payments/operations";
 import { PAYOUT_WORDS } from "@/lib/payments/payout-words";
 import { stripeConfigured } from "@/lib/payments/stripe";
-import { STARTED_BY_CONNECT } from "@/lib/payments/uncollected-words";
+import { STARTED_BY_CONNECT, STARTED_BY_CONNECT_OWN_ACCOUNT } from "@/lib/payments/uncollected-words";
 import { HOME_COUNTRY } from "@/lib/profiles/countries";
 import { disputeLinksFor, disputeListFor } from "./disputes";
 import { disputedShown, refusalForApp, sharesShown, type DisputeOfShare } from "./earnings-shown";
@@ -108,7 +108,7 @@ export async function earningsFor(person: { id: string; timeZone: string | null 
             { bold: `${W.lastHead} ` },
             when(collection.last.acceptedAt),
             `: ${lastCollectionWords(collection.last, formatMoney)}`,
-            ...(collection.last.startedAs === "helper" ? [` ${STARTED_BY_CONNECT}`] : []),
+            ...(collection.last.startedAs === "helper" ? [` ${profile && payWayOf(profile.country) === "host" ? STARTED_BY_CONNECT_OWN_ACCOUNT : STARTED_BY_CONNECT}`] : []),
             ...(tooSoon && !would ? [" ", ...again] : []),
           ]
         : null,

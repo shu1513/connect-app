@@ -9,7 +9,7 @@ import { debtsOfHost } from "@/lib/disputes/takeback";
 import { DISPUTE_MESSAGE_WAITING, disputeMessageWaiting, lastCollectionOf, unsentEarnings, wouldCollect, type Earning } from "@/lib/payments/collect";
 import { callsPiece, collectWords, collectWordsOwnAccount, EARNINGS_WORDS, fromWords, lastCollectionWords, readyWords, waitingWords } from "@/lib/payments/earnings-words";
 import { ownMoneySum, ownMoneyText, withOwnMoney } from "@/lib/payments/own-money";
-import { STARTED_BY_CONNECT } from "@/lib/payments/uncollected-words";
+import { STARTED_BY_CONNECT, STARTED_BY_CONNECT_OWN_ACCOUNT } from "@/lib/payments/uncollected-words";
 import { collectEarningsAction } from "./actions";
 
 const sum = (earnings: Earning[]) => earnings.reduce((total, e) => total + e.shareCents, 0);
@@ -154,8 +154,8 @@ export async function Earnings({ hostId, payoutsReady, abroad, ownAccount = fals
           </span>{" "}
           {/* What was sent, what is being checked and what was not sent: every case is in the shared words. */}
           {lastCollectionWords(collection.last, formatMoney)}
-          {/* A collection the helper started for her because she had given no sign of life for 90 days (plans/79). */}
-          {collection.last.startedAs === "helper" && <span data-started-by-connect> {STARTED_BY_CONNECT}</span>}
+          {/* A collection the helper started for her: she had given no sign of life for 90 days (plans/79), or money had waited 75 days in her own Stripe account (plans/78). */}
+          {collection.last.startedAs === "helper" && <span data-started-by-connect> {ownAccount ? STARTED_BY_CONNECT_OWN_ACCOUNT : STARTED_BY_CONNECT}</span>}
           {/* Said once: beside the money that is ready when there is some, otherwise here. */}
           {tooSoon && !would && (
             <>

@@ -31,7 +31,7 @@ import { noteHostActiveQuietly } from "@/lib/profiles/last-active";
 import { refreshPayoutsReady } from "./hosts";
 import { silentLongEnough } from "./earnings-reminder-rules";
 import { sendFromOwnAccount } from "./own-account-collect";
-import { smallestPayoutOf } from "./pay-way";
+import { smallestPayoutOf, waitedLongEnough } from "./pay-way";
 import { stripe } from "./stripe";
 import {
   completeMoneyOperation,
@@ -267,8 +267,14 @@ export async function acceptCollection(input: CollectionInput): Promise<{ existi
     // life for 90 days (the Host Agreement, section 7.7). Her date is read here with her row held: a sign of life
     // writes that row, so it either is seen here or waits until this collection is accepted. Only with the helper's
     // own last question (`onlyIf`), which asks what this line does not: her debt, her country and her try.
-    const silent = input.startedBy === null && input.onlyIf !== undefined && silentLongEnough(person?.lastActiveAt ?? null, input.now ?? new Date());
-    if (input.noCharge && !person?.closedAt && !silent) throw new MoneyError(OPEN_ACCOUNT);
+    const byHelper = input.startedBy === null && input.onlyIf !== undefined;
+    const silent = byHelper && silentLongEnough(person?.lastActiveAt ?? null, input.now ?? new Date());
+    // The same for the helper's send to a host who is paid in her own name, silent or not, once a share has waited
+    // 75 days in her own Stripe account (plans/78, piece 2e). The date a customer paid never changes, and the
+    // helper's own last question asks it again below, with everything locked. (Whether such a share is really among
+    // those this collection sends is asked further down, once they are known.)
+    const waited = byHelper && Boolean(input.noCharge) && !person?.closedAt && !silent && waitedLongEnough(await oldestOwnAccountShare(tx, input.hostId), input.now ?? new Date());
+    if (input.noCharge && !person?.closedAt && !silent && !waited) throw new MoneyError(OPEN_ACCOUNT);
     // An account its owner deleted is the helper's alone (uncollected.ts): it sends without the charge, waits for
     // every transfer without its answer, and tells her by email. So her own press that arrives after she deleted
     // (Stripe was being asked meanwhile) is refused, and so is the founder's final collection.
@@ -360,6 +366,11 @@ export async function acceptCollection(input: CollectionInput): Promise<{ existi
     if (!amounts) {
       throw new MoneyError(ready.length === 0 ? COLLECT_REFUSALS.nothing : COLLECT_REFUSALS.tooLittle);
     }
+
+    // Without the charge only because money has waited 75 days in her own Stripe account: then such a share must be
+    // among those that are sent now. One that is stuck (held back for a refund request, say) does not make her other
+    // earnings free of the charge, day after day.
+    if (waited && !ready.some((share) => share.payment.sellerCountry !== null && waitedLongEnough(share.payment.chargedAt, now))) throw new MoneyError(OPEN_ACCOUNT);
 
     // What only this starter asks for, now that it is known that something would be sent: the helper asks here
     // that its try is still open and that she is still a host it sends to (silent for 90 days, or deleted).
@@ -663,6 +674,37 @@ export async function hostsWithDatedShares(now: Date): Promise<string[]> {
 }
 
 /** The date carried by this host's oldest share that is not sent and whose date has come, or null when she has none. */
+/**
+ * For a host whose customers are charged in her own name (plans/78): when the customer paid the oldest share that
+ * is in her own Stripe account and not collected yet. Null when there is none.
+ */
+export async function oldestOwnAccountShare(reader: Reader, hostId: string): Promise<Date | null> {
+  const [row] = await reader
+    .select({ oldest: min(schema.payments.chargedAt) })
+    .from(schema.payments)
+    .leftJoin(schema.calls, eq(schema.calls.id, schema.payments.callId))
+    .leftJoin(schema.membershipMonths, eq(schema.membershipMonths.id, schema.payments.monthId))
+    .leftJoin(schema.memberships, eq(schema.memberships.id, schema.membershipMonths.membershipId))
+    .leftJoin(schema.contributionPayments, eq(schema.contributionPayments.id, schema.payments.contributionPaymentId))
+    .leftJoin(schema.contributions, eq(schema.contributions.id, schema.contributionPayments.contributionId))
+    .where(and(sql`${hostOfPayment} = ${hostId}`, UNSENT, isNotNull(schema.payments.sellerCountry)));
+  return row?.oldest ?? null;
+}
+
+/** The hosts who have such a share that its customer paid at this moment or before. */
+export async function hostsWithOwnAccountSharesFrom(paidBy: Date): Promise<string[]> {
+  const rows = await db
+    .selectDistinct({ hostId: hostOfPayment })
+    .from(schema.payments)
+    .leftJoin(schema.calls, eq(schema.calls.id, schema.payments.callId))
+    .leftJoin(schema.membershipMonths, eq(schema.membershipMonths.id, schema.payments.monthId))
+    .leftJoin(schema.memberships, eq(schema.memberships.id, schema.membershipMonths.membershipId))
+    .leftJoin(schema.contributionPayments, eq(schema.contributionPayments.id, schema.payments.contributionPaymentId))
+    .leftJoin(schema.contributions, eq(schema.contributions.id, schema.contributionPayments.contributionId))
+    .where(and(UNSENT, isNotNull(schema.payments.sellerCountry), lte(schema.payments.chargedAt, paidBy)));
+  return rows.map((row) => row.hostId).filter(Boolean);
+}
+
 export async function oldestDatedShare(reader: Reader, hostId: string, now: Date): Promise<Date | null> {
   const [row] = await reader
     .select({ oldest: min(schema.payments.transferDueAt) })

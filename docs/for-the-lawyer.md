@@ -2598,6 +2598,14 @@ is settled.
     the fee reaches Connect's Stripe balance in the host's money, not in US dollars. For the
     accountant: in which money and at which rate is that income written into Connect's books,
     and what Stripe keeps for turning it into US dollars (a question to Stripe).
+12. **Money that has waited 75 days is paid to the host's bank by the app (built, piece 2e,
+    4 December 2026).** Stripe does not let money wait in such a host's own Stripe account for
+    more than 90 days. So once a payment has waited there for 75 days, the app has everything
+    of that host's that is ready paid to the host's bank, without the 25 cents, and tells the
+    host by message and email. It does so whether the host uses the account or not. The Host
+    Agreement (7.7) lets Connect send earnings sooner "where the law, Stripe or a bank requires
+    it": is that sentence enough for this, or should the agreement name the 75 days for these
+    hosts? The earnings page says it in plain words. (The 75 is my number, not the founder's.)
 
 ## 45. A record is not deleted while a case about it is open (new, plan 81, 3 December 2026; built in four parts, 3 and 4 December 2026: the timers, the button for staff, the wipe of a deleted account, and the words in the documents and on the screens)
 

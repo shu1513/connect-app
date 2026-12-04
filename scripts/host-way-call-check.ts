@@ -50,7 +50,7 @@ import { config } from "dotenv";
 config({ path: ".env.local", quiet: true });
 
 import { randomUUID } from "node:crypto";
-import { eq, inArray, sql } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import { requireLocalDatabase } from "./local-only";
 import { hostsTyping, TEST_HOSTS } from "./host-way-test-hosts";
 
@@ -370,6 +370,58 @@ async function main() {
       const answer = await refused(collectEarnings({ collectionId: smallId, hostId: host.id, startedBy: host.id, now: new Date(later.getTime() + 25 * 60 * MIN) }));
       check(`${country}: a collection that would pay the bank less than Stripe's smallest amount there is refused, and nothing is accepted or taken`, /smallest amount Stripe pays to a bank/.test(answer ?? "") && (await collectionRow(smallId)) === undefined && (await reload(small)).transferStatus !== "sent", { answer, own: (await reload(small)).hostNetAmount });
     }
+    // Piece 2e: once a share has waited 75 days in the host's own Stripe account, the app has what is ready paid to
+    // the bank by itself, without the charge, and tells the host.
+    const { collectUncollected, followUpUncollected } = await import("../src/lib/payments/uncollected");
+    const triesOf = () => db.select().from(schema.uncollectedTries).where(eq(schema.uncollectedTries.hostId, host.id));
+    const fourth = await quickCall();
+    const paidAt = (await reload(fourth)).chargedAt!;
+    // (This check's clock runs ahead of Stripe's: the money Stripe really still keeps pending stays "not available".)
+    const pending: string[] = [];
+    for (const share of await unsentEarnings(later, host.id)) {
+      if (!share.payment.hostAvailableAt || share.payment.hostAvailableAt.getTime() <= Date.now() + 60 * MIN) continue;
+      pending.push(share.payment.id);
+      await db.update(schema.payments).set({ hostAvailableAt: new Date(paidAt.getTime() + 200 * DAY) }).where(eq(schema.payments.id, share.payment.id));
+    }
+    const day74 = new Date(paidAt.getTime() + 74 * DAY);
+    await collectUncollected(day74, { hostIds: [host.id] });
+    check(`${country}: 74 days after the newest payment the app starts nothing by itself`, (await triesOf()).length === 0 && (await reload(fourth)).transferStatus !== "sent");
+    // An old payment that is stuck (here: one Stripe still keeps pending, made to look 100 days older) does not make
+    // the host's other earnings free of the charge: the app tries, and sends nothing.
+    if (pending.length > 0) {
+      const stuck = await reload(pending[0]);
+      await db.update(schema.payments).set({ chargedAt: new Date(paidAt.getTime() - 100 * DAY) }).where(eq(schema.payments.id, stuck.id));
+      await collectUncollected(new Date(day74.getTime() + MIN), { hostIds: [host.id] });
+      const stuckTries = await triesOf();
+      check(
+        `${country}: an old payment that is held back does not make the newer earnings go out without the charge`,
+        stuckTries.length === 1 && stuckTries[0].outcome === "nothing" && (await payoutsOf(stuckTries[0].id)).length === 0 && (await reload(fourth)).transferStatus !== "sent",
+        stuckTries.map((one) => [one.outcome, one.reason]),
+      );
+      await db.update(schema.payments).set({ chargedAt: stuck.chargedAt }).where(eq(schema.payments.id, stuck.id));
+    }
+    const day76 = new Date(paidAt.getTime() + 76 * DAY);
+    let readyOwn = 0;
+    for (const share of (await unsentEarnings(day76, host.id)).filter((one) => one.heldBack === null)) readyOwn += (await reload(share.payment.id)).hostNetAmount ?? 0;
+    const beforeSend = await inAccount();
+    await collectUncollected(day76, { hostIds: [host.id] });
+    const tries = (await triesOf()).filter((one) => one.outcome !== "nothing");
+    const byItself = tries[0] ? await payoutsOf(tries[0].id) : [];
+    const fourthNow = await reload(fourth);
+    check(
+      `${country}: after 76 days the app has everything that is ready paid to the bank, in one payment, without the collection charge`,
+      tries.length === 1 && tries[0].outcome === "collected" && byItself.length === 1 && byItself[0].amount === readyOwn && readyOwn > 0 && fourthNow.transferStatus === "sent" && (fourthNow.payoutFeeCents ?? 0) === 0 && (await ledger(fourth, "payout_fee")) === 0 && (await collectionRow(tries[0].id))?.startedAs === "helper" && beforeSend.available - (await inAccount()).available === readyOwn,
+      { tries: tries.map((one) => [one.outcome, one.reason]), payouts: byItself.map((one) => one.amount), readyOwn, status: fourthNow.transferStatus },
+    );
+    await followUpUncollected(new Date(day76.getTime() + 5 * MIN), { hostIds: [host.id] });
+    const [toldHost] = await db.select().from(schema.messages).where(and(eq(schema.messages.userId, host.id), sql`${schema.messages.key} like 'uncollected:%'`));
+    check(
+      `${country}: the host is told why, and what was paid, in the host's own money`,
+      Boolean(toldHost) && toldHost.body.includes("had waited in your Stripe account for 75 days") && toldHost.body.includes(`Paid to your bank from your own Stripe account: ${ownMoneyText({ amount: readyOwn, currency: test.currency })}.`) && !/US dollars|payout account|collection charge that was taken/.test(toldHost.body),
+      toldHost?.body,
+    );
+    await collectUncollected(new Date(day76.getTime() + 60 * MIN), { hostIds: [host.id] });
+    check(`${country}: an hour later nothing more is started or paid`, (await triesOf()).filter((one) => one.outcome !== "nothing").length === 1 && (await payoutsOf(tries[0]?.id ?? "")).length === 1);
     const atEnd = await inAccount();
     let unsentOwn = 0;
     for (const share of await unsentEarnings(later, host.id)) unsentOwn += (await reload(share.payment.id)).hostNetAmount ?? 0;
@@ -418,6 +470,7 @@ async function main() {
           await tx.delete(schema.attendanceEvents).where(inArray(schema.attendanceEvents.callId, callIds));
           await tx.delete(schema.calls).where(inArray(schema.calls.id, callIds));
         }
+        await tx.delete(schema.uncollectedTries).where(inArray(schema.uncollectedTries.hostId, ids));
         await tx.delete(schema.hostSettings).where(inArray(schema.hostSettings.userId, ids));
         await tx.delete(schema.hostProfiles).where(inArray(schema.hostProfiles.userId, ids));
         await tx.delete(schema.stripeCustomers).where(inArray(schema.stripeCustomers.userId, ids));
