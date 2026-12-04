@@ -11736,3 +11736,53 @@ real run with two browsers).
 **A note on part 1b's review.** CodeRabbit was at its hourly limit when part 1b's pull request
 (216) was opened, so the change was read once more by the builder instead, and nothing was
 found to take. That is said in a comment on the pull request.
+
+## The hidden member's switch starts on "On", and the look at the phone apps (plan 77, 3 December 2026)
+
+**What the founder decided.** After part 2 was merged the founder asked whether a customer who
+ends a bad call early and asks for a refund now gets it by itself, with both people told why.
+The answer was "yes, once the switch is on 'On'; it is still 'off'". The founder: "I want it
+to be switched on by default" (plan 77, decision 16).
+
+**What was changed.**
+
+- The switch is born "on": the column's starting value, and what the app reads when nobody
+  ever set it (`src/lib/quality-member/switch.ts`). A stored word nobody knows still counts as
+  "off", the safe side.
+- Migration 0091 also moves a database that still says "off" to "on" (nobody had a reason to
+  choose "off" before; a database somebody set to "record only" stays there).
+- The founder's page (`/admin/connection`) no longer says "keep this off". It says what must
+  be in place before real calls: the new agreements in force, the lawyer's answer, and the
+  hidden member's program running.
+- `scripts/app-refunds-check.ts` sets the switch to "off" for its run and puts it back: it
+  checks the host's own way of answering, and one of its checks reads the sentence before the
+  form as it is without the hidden member.
+
+**What "On" does not do by itself.** Without the hidden member's program running, no grade is
+saved, no record is clear, and the host decides every request, exactly as before plan 77. No
+hosting company is chosen yet, so that is the state everywhere today. One thing does show at
+once: the line before a call ("During the call Connect measures how good each person's
+connection is"), which is shown whenever the switch is not "off". It is only true while the
+program runs (lawyer file, section 42, point 18).
+
+**The look at the phone apps.** Made the same day on the Android test phone and the iPhone
+simulator, the two in one real call with each other, with the real program in the room: the
+line before a call is on the call's page in both apps; neither call screen shows a third
+person while the video service lists three members; "End call now" from a phone closes the
+room with the hidden member in it, and the program leaves. Plan 77, "The look at the phone
+apps", has the details and how it was done.
+
+**The customer's own bad connection.** The founder also asked that the customer's agreement
+say that when the customer's own connection was the bad one, the host decides. The app works
+that way, and the Payment Terms in force say it (sections 9.2 and 9.3); the proposed new
+paragraph now says it in so many words (plan 77, decision 17).
+
+**How it was checked.** With "On" as the starting position in a private test database: the
+unit tests (1792), and `app-calls-check`, `app-room-check`, `app-results-check`,
+`app-during-check`, `app-refunds-check`, `refunds-check`, `end-now-check`,
+`quality-member-check` and `auto-refund-check`. All pass.
+
+**One thing found on the way, from part 2.** `scripts/end-now-check.ts` still said "a refund
+cannot be asked for before the booked end, also after the press". Part 2 changed that rule on
+purpose (asking opens at the press), and that script was not among those run for part 2. It
+now checks the new rule. Nothing in the app was wrong; the test was out of date.

@@ -2082,13 +2082,16 @@ see and change it on their account page. Nothing else is read: no location, no I
    Should it move to what Connect collects automatically, or is the present wording enough? No
    legal text was changed for this.
 
-## 42. A hidden member in every call, and a refund the app decides by itself (new, plan 77, 3 December 2026; both halves are built and switched off)
+## 42. A hidden member in every call, and a refund the app decides by itself (new, plan 77, 3 December 2026; both halves are built, and the switch starts on "On")
 
-**Where it stands (3 December 2026).** The first half is built: the hidden member, and the
-saving of the grades. It is switched off, and nothing changes for anyone until the founder sets
-the switch to "Record only". The founder's page says, next to the switch, to keep it off for
-real calls until the new Privacy Policy and Terms of Service are in force and the questions
-below are answered. The second half, the refund the app decides by itself, is built as well
+**Where it stands (3 December 2026).** Both halves are built. **The switch starts on "On":**
+after the second half was merged, the founder decided "I want it to be switched on by default"
+(plan 77, decision 16). The app is not live, and the hidden member's program does not run on
+any server yet, so no real call is measured today. The founder's page says, next to the
+switch, what must be in place before real calls: the new Privacy Policy, Terms of Service,
+Host Agreement and Payment Terms in force, and the questions below answered. So everything in
+this section that says "before the switch leaves off" now means "before real calls".
+The first half is the hidden member and the saving of the grades. The second half, the refund the app decides by itself, is built as well
 (3 December 2026). It only works on the switch's third position, "On", which nobody has chosen;
 "As it was built", at the end of this section, says what a lawyer should know about it. One
 thing to know for question 2: the video service's kit does not confirm that a stream was
@@ -2192,7 +2195,7 @@ answers:
 8. **The European rules on the secrecy of communications.** Since December 2020 a video-call
    service may count as a communication service under them. Are the connection grades "traffic
    data" there, and is using them to work out what a call costs covered as billing?
-9. **Is a written assessment of the risks needed** before the switch leaves "off" (a "data
+9. **Is a written assessment of the risks needed** before real calls (a "data
    protection impact assessment" in the United Kingdom and the European Union), because the
    app measures every call and decides about money by itself?
 10. **Are 14 days to ask and 30 days to answer acceptable** as limits on the host's right to
@@ -2225,7 +2228,7 @@ below is a call Maria ended after 5 of 30 booked minutes.
   You can test your connection before your next call on the page "Test your connection"."
   His phone shows only: "A refund request on one of your calls was decided by Connect's app."
 
-Six things differ from, or add to, what is written above:
+Seven things differ from, or add to, what is written above:
 
 12. **The way to have a person look is an email address, and nothing more.** Both notices name
     Connect's support address. No button, no form and no list is built: a person reads the
@@ -2252,3 +2255,8 @@ Six things differ from, or add to, what is written above:
     was Tom's connection, Connect's app answers by itself." Without it the page would say only
     "Tom decides", which would not be the whole truth. Is the sentence right as it stands, and
     is it enough as the notice, before the decision, that a program may decide?
+18. **The line before a call is shown whenever the switch is not "off", whether or not the
+    hidden member's program is running.** The switch starts on "On". If the program were ever
+    down, people would read "During the call Connect measures how good each person's
+    connection is" about a call that is not measured. Is that harmless (it promises less
+    privacy than is taken, not more), or must the line depend on the program really running?

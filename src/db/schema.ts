@@ -631,7 +631,7 @@ export const siteSwitches = pgTable("site_switches", {
    * bad connection on the host's side also refunds itself. Born "off"; only the founder moves it. Read and
    * set in src/lib/quality-member/switch.ts, and nowhere else.
    */
-  qualityMember: text("quality_member").notNull().default("off"),
+  qualityMember: text("quality_member").notNull().default("on"),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
 

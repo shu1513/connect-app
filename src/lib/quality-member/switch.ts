@@ -3,11 +3,14 @@
  * shows at the two private addresses. Everything that asks "is this feature on?" asks here.
  *
  *   "off"    the hidden member joins no call, nothing is saved, and the app is as it was without it.
- *            This is where the switch is born, and where it stands when nobody ever set it.
  *   "record" the hidden member joins calls and the grades are saved. Nothing is decided by them.
  *   "on"     as "record", and a refund request about the connection is answered by the app itself when
  *            the record is clear (src/lib/quality-member/auto-answer.ts). In every other case the host
- *            decides, as always.
+ *            decides, as always. This is where the switch is born, and where it stands when nobody
+ *            ever set it (the founder's decision of 3 December 2026: "switched on by default").
+ *
+ * "On" only does something while the hidden member's program runs: without it no grade is saved, no
+ * record is clear, and the host decides every request.
  */
 import { createHash, timingSafeEqual } from "node:crypto";
 import { eq } from "drizzle-orm";
@@ -18,10 +21,10 @@ export type QualityMemberSwitch = "off" | "record" | "on";
 /** Any word that is sent or stored, read strictly: anything that is not "record" or "on" counts as "off", the safe side. */
 export const readPosition = (word: unknown): QualityMemberSwitch => (word === "record" || word === "on" ? word : "off");
 
-/** Read strictly: anything that is not the word "record" or "on" counts as "off", the safe side. */
+/** Where the switch stands. Never set by anybody (no row yet): "on", where it is born. A stored word is read strictly: anything unknown counts as "off", the safe side. */
 export async function qualityMemberSwitch(reader: Pick<typeof db, "select"> = db): Promise<QualityMemberSwitch> {
   const [row] = await reader.select({ position: schema.siteSwitches.qualityMember }).from(schema.siteSwitches).where(eq(schema.siteSwitches.id, 1));
-  return readPosition(row?.position);
+  return row ? readPosition(row.position) : "on";
 }
 
 /**

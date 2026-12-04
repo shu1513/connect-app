@@ -152,6 +152,7 @@ async function main() {
   const MB = await import("../src/lib/membership/book");
   const { MEMBERSHIP_WORDING_VERSION } = await import("../src/lib/membership/wording");
   const { setSwitches, switches } = await import("../src/lib/safety/switches");
+  const { qualityMemberSwitch, setQualityMember } = await import("../src/lib/quality-member/switch");
   await db.delete(schema.rateLimit);
 
   const now = new Date();
@@ -265,6 +266,7 @@ async function main() {
   const ask = (c: Made, who: Person, reason = "other", note = `The picture kept freezing ${RUN}.`, seen: string | null = null) => to(c.call.id, "ask", who.jar, { reason, note, seen });
 
   const before = await switches();
+  const memberBefore = await qualityMemberSwitch();
   try {
     const host = await newPerson("host");
     const other = await newPerson("otherhost");
@@ -285,6 +287,9 @@ async function main() {
     await db.insert(schema.membershipOffers).values({ hostId: host.id, on: true, pricePer15Cents: 750, includedMinutes: 120 });
     // Memberships on for this host and for the apps. Put back at the end.
     await setSwitches({ memberships: "named", membershipsHosts: [...new Set([...before.membershipsHosts, host.id])], appMemberships: "on" });
+    // The hidden member's switch (plans/77) is born "on" and adds a sentence before the form and an answer by the
+    // app itself; what this script checks is the host's own way, so it is "off" here (scripts/auto-refund-check.ts plays "on").
+    await setQualityMember("off");
     /** Everyone who must not be able to decide anything about a call of `host` and `cust`. */
     const notTheHost: Array<[string, Person]> = [["the customer", cust], ["the host of another call", other], ["a stranger", stranger], ["a founder who is not this call's host", founder]];
     // The other host has a call of her own with the same customer: she is a host, only not of the calls below.
@@ -559,6 +564,10 @@ async function main() {
     }
   } finally {
     // The founder's switches go back first, whatever becomes of the rest.
+    await setQualityMember(memberBefore).catch(() => {
+      failures++;
+      console.error("The hidden member's switch could not be put back: look at /admin/connection.");
+    });
     await setSwitches({ memberships: before.memberships, membershipsHosts: before.membershipsHosts, appMemberships: before.appMemberships }).catch(() => {
       failures++;
       console.log(" FAIL  could not put the founder's switches back as they were");

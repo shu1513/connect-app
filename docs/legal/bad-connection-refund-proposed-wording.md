@@ -81,11 +81,19 @@ calls." Both halves stay true with this feature.
 > were in the call together, and for at least 2 minutes, while your own connection was "good" or
 > "excellent", we may decide at once, without the host and without a person at Connect, that
 > the call is not charged. You are told at once, with the record. In every other case the host
-> answers your request, as section 9.2 says. For this decision the video service's record, as
-> we received it, is what counts.
+> answers your request, as section 9.2 says. That includes a call in which your own connection
+> was the one that was "poor" or "lost", or in which both were: whoever ended the call, the
+> host then decides whether to charge in full, charge less or charge nothing. For this
+> decision the video service's record, as we received it, is what counts.
 
 ("May", not "will": the feature has a switch, and the app decides only when every charge of the
 call is still on hold.)
+
+(The sentence about the customer's own connection was added on 3 December 2026 at the founder's
+wish: "if the reason is that the customer has poor connection, not the host, then it is the
+host's discretion", and "this should be in the agreement for the customer". The Payment Terms
+in force already say it in other words: section 9.2, "The host's decision is theirs to make",
+and section 9.3, "A bad connection on your own side is normally not a reason for a refund.")
 
 ## 4. Host Agreement
 
