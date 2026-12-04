@@ -12546,3 +12546,8 @@ step, sees the page with Tom's line and downloads the file.
 8. Taken: an empty list had no Download link. It has one now, as a record of the day.
 9. Taken: "written, not sent yet" could be said of an email that failed for good. Now: "no
    send date on record".
+
+**The review of the pull request (242).** CodeRabbit was asked at once and answered that its
+review limit was reached. As agreed for that case, the builder did not wait and read the whole
+change line by line in its place. One thing was looked up to be sure: the list finds the "We
+could not send it" email by the same key the helper writes it under. Nothing was found.
