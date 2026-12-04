@@ -12,7 +12,7 @@ import { loadServerRecord } from "@/lib/quality-member/save";
 import { spanWords } from "@/lib/quality-member/words";
 import { unansweredRequests } from "@/lib/refunds/requests";
 import { AUTO_PAUSE } from "@/lib/safety/auto-pause-rules";
-import { REPORT_PICTURE_DAYS, reportsWithPicture } from "@/lib/safety/report-picture";
+import { REPORT_PICTURE_MONTHS, reportsWithPicture } from "@/lib/safety/report-picture";
 import { reportedBackWords } from "@/lib/safety/report-words";
 import { openReports, REPORT_REASONS } from "@/lib/safety/reports";
 import { standInCard, standInCompare, standInRecord } from "@/lib/safety/stand-in";
@@ -289,7 +289,7 @@ export default async function AdminReportsPage(props: PageProps<"/admin/reports"
                 {withPicture.has(report.id) && (
                   <div className="mt-2" data-report-picture>
                     <p className="opacity-70">
-                      The reporter added this picture. Only staff see it. It is deleted {REPORT_PICTURE_DAYS} days after the report is closed, and is never matched with a face by a
+                      The reporter added this picture. Only staff see it. It is deleted {REPORT_PICTURE_MONTHS} months after the report is closed, and is never matched with a face by a
                       machine.
                     </p>
                     <a href={`/api/report/${report.reference}/picture`} target="_blank" rel="noopener noreferrer">

@@ -90,16 +90,20 @@ export const REPORT_WORDS = {
 
 /** A report for one of these takes no picture (decision 14): a picture of what such a report is about must not be made or sent. */
 export const NO_PICTURE_REASONS: readonly string[] = ["under18", "sexual"];
-/** A picture is deleted this many days after its report is closed (decision 16). */
-export const REPORT_PICTURE_DAYS = 30;
+/**
+ * A picture is deleted this many calendar months after its report is closed (decision 16 said 30 days; the founder
+ * chose 6 months on 3 December 2026, plans/80-report-picture-six-months.md: the customer's bank can still dispute
+ * the call's payment for about four months, and the picture shows what happened).
+ */
+export const REPORT_PICTURE_MONTHS = 6;
 
 export const REPORT_PICTURE_WORDS = {
   title: "Add a picture (optional)",
-  words: `You can add one picture to this report, for example a screenshot. Only Connect's team sees it. It is deleted ${REPORT_PICTURE_DAYS} days after we close the report.`,
+  words: `You can add one picture to this report, for example a screenshot. Only Connect's team sees it. It is deleted ${REPORT_PICTURE_MONTHS} months after we close the report.`,
   choose: "The picture (JPEG, PNG or WebP, up to 10 MB)",
   button: "Add the picture",
   added: "Your picture was added to this report. Only Connect's team sees it.",
-  has: `This report has a picture. Only Connect's team sees it, and it is deleted ${REPORT_PICTURE_DAYS} days after we close the report.`,
+  has: `This report has a picture. Only Connect's team sees it, and it is deleted ${REPORT_PICTURE_MONTHS} months after we close the report.`,
   already: "This report already has a picture. A report can have one.",
   closed: "This report is closed, so no picture can be added to it.",
   notForThis: "A picture cannot be added to a report for this reason.",

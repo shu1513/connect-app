@@ -1,6 +1,7 @@
 /**
  * The one picture a reporter may add to a report (plans/62-stand-in-hosts.md, part 2, decisions 13
- * to 16): taking it in, handing it to staff, and deleting it 30 days after the report is closed.
+ * to 16): taking it in, handing it to staff, and deleting it 6 months after the report is closed
+ * (plans/80-report-picture-six-months.md).
  *
  * It is added after the report is sent, from the report's own page, so a report is never lost
  * because a picture failed. Only the report's reporter can add one, only one, and only while the
@@ -12,9 +13,10 @@ import { and, eq, inArray, lt } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { makeCopy } from "@/lib/projects/copy";
 import { ProjectError } from "@/lib/projects/rules";
-import { REPORT_PICTURE_DAYS, REPORT_PICTURE_WORDS, takesPicture } from "./report-words";
+import { monthsBefore } from "@/lib/months-before";
+import { REPORT_PICTURE_MONTHS, REPORT_PICTURE_WORDS, takesPicture } from "./report-words";
 
-export { NO_PICTURE_REASONS, REPORT_PICTURE_DAYS, REPORT_PICTURE_WORDS, takesPicture } from "./report-words";
+export { NO_PICTURE_REASONS, REPORT_PICTURE_MONTHS, REPORT_PICTURE_WORDS, takesPicture } from "./report-words";
 
 /** Refused, in a sentence the reporter can read. Nothing was kept. */
 export class ReportPictureError extends Error {}
@@ -94,12 +96,13 @@ export async function reportsWithPicture(reportIds: string[]): Promise<Set<strin
 }
 
 /**
- * Deletes the pictures whose report was closed more than 30 days ago (decision 16). Returns how many.
+ * Deletes the pictures whose report was closed more than six calendar months ago (decision 16;
+ * plans/80-report-picture-six-months.md). Returns how many.
  * Run by the hourly clean-up (`runRetention`). `only`: for a check script, which touches nobody else's rows.
  */
 export async function deleteOldReportPictures(now: Date, only?: { reportIds: string[] }): Promise<number> {
   if (only && only.reportIds.length === 0) return 0;
-  const cutoff = new Date(now.getTime() - REPORT_PICTURE_DAYS * 24 * 3_600_000);
+  const cutoff = monthsBefore(now, REPORT_PICTURE_MONTHS);
   const due = db
     .select({ id: schema.reports.id })
     .from(schema.reports)

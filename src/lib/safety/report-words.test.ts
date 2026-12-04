@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { NO_PICTURE_REASONS, REPORT_PICTURE_DAYS, REPORT_PICTURE_WORDS, reportedBackWords, reportNotice, takesPicture } from "./report-words";
+import { NO_PICTURE_REASONS, REPORT_PICTURE_MONTHS, REPORT_PICTURE_WORDS, reportedBackWords, reportNotice, takesPicture } from "./report-words";
 import { isLiveKey, STAND_IN_WORDS, standInReferenceOf, standInReviewReason, stripeIdentityUrl } from "./stand-in-words";
 
 // plans/62-stand-in-hosts.md, part 2.
@@ -15,9 +15,9 @@ describe("the one picture a reporter may add", () => {
     expect(takesPicture({ context: "post", reason: "other" })).toBe(false);
   });
 
-  it("is kept 30 days after the report is closed, and the page says so, and that only Connect's team sees it", () => {
-    expect(REPORT_PICTURE_DAYS).toBe(30);
-    expect(REPORT_PICTURE_WORDS.words).toContain("Only Connect's team sees it. It is deleted 30 days after we close the report.");
+  it("is kept 6 months after the report is closed, and the page says so, and that only Connect's team sees it", () => {
+    expect(REPORT_PICTURE_MONTHS).toBe(6);
+    expect(REPORT_PICTURE_WORDS.words).toContain("Only Connect's team sees it. It is deleted 6 months after we close the report.");
     expect(REPORT_PICTURE_WORDS.onWebsite).toBe("Add a picture on the website");
   });
 

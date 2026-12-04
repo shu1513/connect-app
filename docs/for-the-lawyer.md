@@ -1542,6 +1542,10 @@ away, but a reporter can still choose another reason and upload such a picture. 
 staff can only close the report and let the 30 days run. No checking
 service sees these pictures.
 
+> **Changed on 3 December 2026 (plan 80):** the picture is now kept until **6 months** after
+> the report is closed, not 30 days. The founder decided it. Where this point says "30 days",
+> read "6 months"; the questions stand, and the new ones are in section 43, point 18.
+
 **Part 2, point 3: staff may look at a host's ID picture in Stripe's dashboard.** Only after a
 report "Someone else took my call", and only through a plain link to Stripe's own page: Connect
 fetches and stores nothing, and a person compares by eye. The earlier Identity Check Notice
@@ -2346,3 +2350,33 @@ the wording named here; each point is a question for a licensed lawyer.
     wording the "written release" the Illinois law asks for a disclosure, and do Stripe's terms
     for its identity service allow the picture to be used this way at all?
 
+18. **The picture sent with a report is now kept 6 months after the report is closed, not 30
+    days** (plan 80, `plans/80-report-picture-six-months.md`; the founder's decision of
+    3 December 2026). An example: Maria, a customer, reports a call with Tom, a host, and adds
+    one still picture of the call. Staff close the report. Until now the picture was deleted 30
+    days later. But Maria's bank can still dispute the payment for that call for about four
+    months, and by then the picture that shows what happened was gone. The founder first
+    asked about one year; the advice was 6 months, because it covers the bank's time with
+    room to spare and has a reason that can be named, and the founder chose it. The Privacy
+    Policy (the short version and section 7) and the Terms of Service (7.2) say 6 months in
+    their versions 2026-12-04. The questions:
+    - **Is 6 months a time Connect may keep such a picture in the United Kingdom and the
+      European Union?** It can show a person who never agreed to it. The ground is Connect's
+      legitimate interest in safety, and the review (section 34) called it allowed "if it is
+      kept short and seen by few", when the time was 30 days. Is the bank's dispute time a
+      good enough reason for 6 months, and would one year have been too long?
+    - **May the picture be shown to the bank at all?** The documents say that only Connect's
+      staff see it, and nothing in the app sends it anywhere: the answer to a bank dispute is
+      put together without it. If the picture may be given to Stripe and the bank as proof,
+      the documents must say so first. If it may not, does the reason for 6 months still
+      hold (staff can still look at it when a dispute arrives)?
+    - **Must the documents name the reason** for the 6 months, or is the time enough? They
+      state the time only.
+    - **The 6 months run from the day the report is closed, not from the day of the call.** A
+      report that stays open for long keeps its picture longer than the bank's time needs.
+      Should the time run from the payment instead?
+    - **A picture that should not be kept now stays six times as long.** Staff still have no
+      way to delete one picture early, and no "remove and report" step for it (section 34 of
+      this file, part 2, point 2). A reporter can choose a harmless reason and upload a
+      picture that shows something illegal. Does the longer time make that step, and a "keep
+      this, there is a case" mark, necessary before launch? Neither is built.

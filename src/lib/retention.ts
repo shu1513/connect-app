@@ -31,6 +31,7 @@ import { and, inArray, isNotNull, like, lt, ne, or, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { deleteOldReportPictures } from "@/lib/safety/report-picture";
 import { dayOf } from "@/lib/visits/rules";
+import { monthsBefore } from "./months-before";
 
 export const EMAIL_KEPT_YEARS = 2;
 /** A message between a host and a customer is deleted this long after it was sent (plans/49-messaging.md, decision 26). */
@@ -40,16 +41,7 @@ export const ATTEMPT_COUNTERS_KEPT_DAYS = 7;
 /** The start of the key an emptied email gets in place of its own: its own number follows, which names no person. */
 export const EMPTIED_KEY = "emptied:";
 
-/** The same day and time, this many months earlier. A day the earlier month does not have (31 March less one month) becomes its last day. */
-export function monthsBefore(now: Date, months: number): Date {
-  const then = new Date(now.getTime());
-  const day = then.getUTCDate();
-  then.setUTCDate(1);
-  then.setUTCMonth(then.getUTCMonth() - months);
-  const last = new Date(Date.UTC(then.getUTCFullYear(), then.getUTCMonth() + 1, 0)).getUTCDate();
-  then.setUTCDate(Math.min(day, last));
-  return then;
-}
+export { monthsBefore };
 
 /** Emails sent (or, if never sent, written) before this moment are emptied. */
 export const emailCutoff = (now: Date): Date => monthsBefore(now, EMAIL_KEPT_YEARS * 12);
@@ -161,6 +153,6 @@ export async function runRetention(now: Date): Promise<void> {
   await deleteOldConversationMessages(now).catch((error) => console.error(`[retention] deleting old messages between hosts and customers failed; will retry (${error instanceof Error ? error.name : "unknown error"})`));
   // The privacy text says a visit's mark is "deleted the next day": this round must be kept running for that.
   await deleteOldVisitMarks(now).catch((error) => console.error(`[retention] deleting old marks of page visits failed; will retry (${error instanceof Error ? error.name : "unknown error"})`));
-  // The picture a reporter added to a report, 30 days after the report was closed (plans/62-stand-in-hosts.md, decision 16).
+  // The picture a reporter added to a report, 6 months after the report was closed (plans/62-stand-in-hosts.md, decision 16; plans/80-report-picture-six-months.md).
   await deleteOldReportPictures(now).catch((error) => console.error(`[retention] deleting old report pictures failed; will retry (${error instanceof Error ? error.name : "unknown error"})`));
 }
