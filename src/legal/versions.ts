@@ -165,6 +165,22 @@ const CLOSED_ACCOUNT_CHARGE: DocumentVersion = {
 };
 
 /**
+ * A host can change the country on her profile herself until her first request or booking
+ * (plans/83-a-host-changes-her-country.md, part 1; the founder's decision of 4 December 2026). Section 2.2 of the
+ * Host Agreement said "It cannot be changed later by you". The new one says how it is changed, that a host must
+ * change it when she moves, and that a new country means a new payout account. Named for the day after the draft
+ * before, as above. A draft follows a draft: nothing was in force.
+ */
+const OWN_COUNTRY_CHANGE: DocumentVersion = {
+  version: "2026-12-07",
+  effectiveFrom: "2026-12-07",
+  addedOn: "2026-12-04",
+  draft: true,
+  summary:
+    "Section 2.2: you can change the country on your profile yourself until your first request or booking; your payout setup then starts again for the new country. After that a change needs a new payout account first. You must change your country when you move. The draft before said you could not change it.",
+};
+
+/**
  * A record is not deleted while a case about it is open (plans/81-do-not-delete-yet.md; the founder asked for the
  * two rules on 3 December 2026). The timers and the wipe of a deleted account wait while something about the same
  * call is still open, or while staff keep a record for a case, and the two documents that give the times say so:
@@ -202,7 +218,7 @@ export const DOCUMENTS: Record<DocumentName, { title: string; path: string; vers
   },
   "payment-terms": { title: "Payment Terms", path: "/payment-terms", versions: [...first(), review(REVIEW["payment-terms"])] },
   "community-rules": { title: "Community Rules", path: "/rules", versions: [...second(`Rule 7: ${ONE_PICTURE}`), review(REVIEW["community-rules"])] },
-  "host-agreement": { title: "Host Agreement", path: "/host-agreement", versions: [...second(`Section 4.8: ${ONE_PICTURE} A customer may send us such a picture of a call with you.`), review(REVIEW["host-agreement"]), SILENT_HOST_AGREEMENT, SILENT_HOST_CHARGE, CLOSED_ACCOUNT_CHARGE] },
+  "host-agreement": { title: "Host Agreement", path: "/host-agreement", versions: [...second(`Section 4.8: ${ONE_PICTURE} A customer may send us such a picture of a call with you.`), review(REVIEW["host-agreement"]), SILENT_HOST_AGREEMENT, SILENT_HOST_CHARGE, CLOSED_ACCOUNT_CHARGE, OWN_COUNTRY_CHANGE] },
   "privacy-policy": { title: "Privacy Policy", path: "/privacy", versions: [...third("A picture you add to a report: what it is, that only our staff see it, and that it is deleted 30 days after the report is closed. And that our staff may look at a host's ID picture at Stripe when a customer reports that someone else took that host's call.", "Section 4.2 and \"Face data\": a host about whom a report that someone else took a call is open is asked for a face check before each call. Amazon Web Services does it for us, with the host's consent, and nothing of it is kept but one line for each check. Section 4.3 names Amazon Web Services."), VISITS_DRAFT, review(REVIEW["privacy-policy"]), sixMonths("A picture you add to a report is now deleted 6 months after the report is closed. It was 30 days (the short version at the top, and section 7)."), SILENT_HOST_PRIVACY, OPEN_CASE_PRIVACY] },
   "copyright-policy": { title: "Copyright and Content Complaints Policy", path: "/copyright", versions: [...first(), review(REVIEW["copyright-policy"])] },
   "identity-check-notice": { title: "Identity Check Notice", path: "/identity-notice", versions: [...third("Section 3: our staff may look at a host's ID pictures at Stripe when a customer reports that someone else took a call of that host. Section 6: before the check you tick a box that you are doing it yourself, with your own ID.", "New section 3a: the face check before a call, for a host about whom a report that someone else took a call is open. Amazon Web Services does it for us; nothing of it is kept but one line for each check. Section 5: our rule for destroying face data."), review(REVIEW["identity-check-notice"])] },

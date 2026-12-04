@@ -2793,7 +2793,7 @@ The questions:
     a complaint or a request from an authority." Are these words enough, and is the last one
     acceptable to say to a person who asked to be deleted?
 
-## 47. A host changes the country on her host profile (new, plan 83, 4 December 2026; decided by the founder, not built yet)
+## 47. A host changes the country on her host profile (new, plan 83, 4 December 2026; decided by the founder; the wrong pick is built, the real move is not)
 
 (Number 46 is taken by plan 82, which is on its way in.)
 
@@ -2838,11 +2838,12 @@ The questions:
    planner's understanding is that her rights follow, in the main, from where she lives. Is
    that right, and does she have to be told anything?
 4. **The words.** The Host Agreement says today (section 2.2): "It cannot be changed later by
-   you. Your payout account must be in that country." A new draft version will say that a host
-   can change her country herself until her first request or booking, that after that she
-   changes it with "I have moved to another country" and a new payout account, that she must do
-   so when she moves, and that she can no longer be paid if the new country is not on the
-   list. Are those the right promises?
+   you. Your payout account must be in that country." The new draft (the Host Agreement of
+   2026-12-07, written with the wrong pick) says that a host can change her country herself
+   until her first request or booking, that after that a change needs a new payout account
+   first, that she must change it when she moves, and that she can no longer be paid if the
+   new country is not on the list. The sign-up form says "you can change it yourself only
+   until your first request or booking". Are those the right promises?
 5. **The old Stripe account stays open.** Tom's details stay at Stripe in an account he no
    longer uses, with no end date, so that money can be taken back. The app closes no host's
    Stripe account today either, not even after she deletes her Connect account. Is that

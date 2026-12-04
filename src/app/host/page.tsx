@@ -19,7 +19,8 @@ import { bioSettings, isAutomatic } from "@/lib/profiles/bio-check";
 import { ownPhotoState } from "@/lib/profiles/photo";
 import { languageNames } from "@/lib/profiles/languages";
 import { PHOTO } from "@/lib/profiles/photo-rules";
-import { ACCOUNT_WORDS, CANCEL_RULE_LABEL, gettingStarted, hostBoxWords, HOSTING_WORDS, placeOf, topPriceWords } from "@/lib/profiles/hosting-words";
+import { nothingWithMoney } from "@/lib/profiles/country-change";
+import { ACCOUNT_WORDS, CANCEL_RULE_LABEL, COUNTRY_WORDS, gettingStarted, hostBoxWords, HOSTING_WORDS, placeOf, topPriceWords } from "@/lib/profiles/hosting-words";
 import { headingChoice } from "@/lib/profiles/heading";
 import { hostPageAddress } from "@/lib/profiles/host-page";
 import { connectAddress } from "@/lib/profiles/host-page-words";
@@ -38,6 +39,7 @@ import { requireUser } from "@/lib/session";
 import {
   answerHostBoxAction,
   addSocial,
+  changeCountry,
   connectInstagram,
   connectTikTok,
   createProfile,
@@ -142,6 +144,8 @@ export default async function HostPage(props: PageProps<"/host">) {
   // "Getting started": what a new host has to do before anyone can ask for a call, in order. It reads what is already stored.
   const { hours } = await hoursAndTimeOff(user.id, now);
   const paid = profile ? profile.pricePer15Cents > 0 : false;
+  // A host changes a wrong country herself while nobody has asked her for a call or paid her (plans/83-a-host-changes-her-country.md, part 1).
+  const mayChangeCountry = profile && !user.paused ? await nothingWithMoney(user.id) : false;
   // A host outside the United States is paid in their own money, which Stripe turns their dollars into.
   const abroad = profile ? profile.country !== HOME_COUNTRY : false;
   // The host's saved languages by name; none for a host who has not chosen yet (plans/34-host-languages.md).
@@ -366,14 +370,43 @@ export default async function HostPage(props: PageProps<"/host">) {
                 </>
               )}
             </p>
-            <form action={saveProfile} className="mt-3 max-w-md space-y-3">
+            {/* Above the profile's own form, not inside it: the change of country is a form of its own, so that Enter in a field of the profile saves the profile. */}
+            <div className="mt-3 max-w-md space-y-3">
               {/* Never "@handle": the Connect handle must not look like a social media account (plans/62-stand-in-hosts.md, decision 28). */}
               <p className="text-sm opacity-70" data-connect-address>
                 {connectAddress(profile.handle)} (contact support to change it)
               </p>
               <p className="text-sm opacity-70" data-host-country={profile.country}>
-                Based in: {hostCountryName(profile.country)} (this cannot be changed; write to support if it is wrong)
+                {COUNTRY_WORDS.basedIn} {hostCountryName(profile.country)}
+                {mayChangeCountry ? "" : ` ${COUNTRY_WORDS.fixed}`}
               </p>
+              {/* While nobody has asked her for a call or paid her, she changes a wrong country herself (plans/83-a-host-changes-her-country.md, part 1). */}
+              {mayChangeCountry && (
+                <details className="text-sm" data-change-country>
+                  <summary className="cursor-pointer underline underline-offset-2">{COUNTRY_WORDS.open}</summary>
+                  <form action={changeCountry} className="mt-2 space-y-2 rounded border border-neutral-300 p-3">
+                    <p className="opacity-70">{COUNTRY_WORDS.hint}</p>
+                    <label className="block">
+                      {COUNTRY_WORDS.label}
+                      <select name="newCountry" required defaultValue="" className={field}>
+                        <option value="" disabled>
+                          {COUNTRY_WORDS.choose}
+                        </option>
+                        {HOST_COUNTRIES.filter((country) => country.code !== profile.country).map((country) => (
+                          <option key={country.code} value={country.code}>
+                            {country.name}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <button type="submit" className={smallButton}>
+                      {COUNTRY_WORDS.button}
+                    </button>
+                  </form>
+                </details>
+              )}
+            </div>
+            <form action={saveProfile} className="mt-3 max-w-md space-y-3">
               <label className="block text-sm">
                 Display name
                 <input name="displayName" type="text" defaultValue={profile.displayName} required minLength={NAME_MIN} maxLength={NAME_MAX} className={field} />

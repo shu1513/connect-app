@@ -33,6 +33,7 @@ async function main() {
   const { closeFinishedExtensions } = await import("../src/lib/extend/extend");
   const { refreshPendingIdentityChecks } = await import("../src/lib/safety/identity");
   const { finishPausesAndClosures } = await import("../src/lib/profiles/closing");
+  const { closeLeftAccounts } = await import("../src/lib/profiles/country-change");
   const { writeCallReminders, writeRequestReminders } = await import("../src/lib/notifications/reminders");
   const { writeMembershipReminders } = await import("../src/lib/notifications/membership-reminders");
   const { deliverEmails } = await import("../src/lib/notifications/delivery");
@@ -143,6 +144,9 @@ async function main() {
     if (stripeConfigured() && passes % 12 === 0) await refreshPendingIdentityChecks().catch((error) => console.error("[identity] refresh failed; will retry", error));
     // About once a minute: what a pause or a closure left behind when the server stopped in the middle of it.
     if (passes % 12 === 0) await finishPausesAndClosures(now).catch((error) => console.error("[accounts] finishing pauses and closures failed; will retry", error));
+    // About once an hour: a payout account that a host's change of country left behind and that Stripe could not
+    // close at that moment (plans/83-a-host-changes-her-country.md). It was never used.
+    if (stripeConfigured() && passes % 720 === 0) await closeLeftAccounts().catch((error) => console.error("[profiles] closing accounts left behind failed; will retry", error));
     // About every 10 minutes: accounts whose reports or ratings have reached the line for a pause by the app itself
     // (plans/52). Not waited for: it reads much and may pause accounts, and must never hold up the money work of the
     // next passes. One round at a time.

@@ -5,9 +5,10 @@
  *
  * One rule always holds (plans/27-hosts-abroad.md): the country on a host's profile and the
  * country of their Stripe account are the same. Stripe fixes an account's country when it is
- * opened, and an account in the wrong country cannot be paid.
+ * opened, and an account in the wrong country cannot be paid. A host who changes her country
+ * (plans/83-a-host-changes-her-country.md) therefore leaves her account behind and opens a new one.
  */
-import { and, eq, isNull } from "drizzle-orm";
+import { and, count, eq, isNull, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { payoutAccountRequest } from "./host-account";
 import { payWayOf } from "./pay-way";
@@ -29,6 +30,8 @@ export class PayoutSetupError extends Error {}
 
 const NO_PROFILE = "Send your host profile first. Your payout account is opened for the country you say you are based in.";
 /** Said both when Stripe names another country and when it names none: either way the account cannot be used. */
+/** She changed her country in the very moment payout setup was opening an account for the country before. */
+const COUNTRY_JUST_CHANGED = "Your country was changed a moment ago. Please press \"Set up payouts\" again.";
 const WRONG_COUNTRY = "We could not confirm that your payout account at Stripe is in the country on your host profile, so payout setup cannot go on. Please write to support.";
 
 async function settingsFor(userId: string) {
@@ -82,7 +85,10 @@ export async function ensurePayoutAccount(user: HostUser): Promise<string> {
     return settings.stripeAccountId;
   }
 
-  const request = payoutAccountRequest(user, country, publicSiteAddress());
+  // (How often she has changed her country: it goes into the label, so that an account closed after a change is
+  // never the one Stripe answers with. plans/83-a-host-changes-her-country.md)
+  const [changes] = await db.select({ made: count() }).from(schema.hostCountryChanges).where(eq(schema.hostCountryChanges.userId, user.id));
+  const request = payoutAccountRequest(user, country, publicSiteAddress(), changes?.made ?? 0);
   const account = (await stripe().v2.core.accounts.create(request.params as never, { idempotencyKey: request.idempotencyKey })) as unknown as AccountView;
   // (Asked again, not read from the answer above: the request for a US host is kept exactly as it always was,
   // and that request does not ask for the country to be sent back.)
@@ -92,12 +98,19 @@ export async function ensurePayoutAccount(user: HostUser): Promise<string> {
   }
 
   // Kept only if no account was linked meanwhile (a second press at the same moment). Then that one is used.
+  // And only if her profile still names this country: she may have changed it while Stripe was being asked
+  // (profiles/country-change.ts), and an account for the country before must never be linked to her.
   const kept = await db
     .update(schema.hostSettings)
     .set({ stripeAccountId: account.id, updatedAt: new Date() })
-    .where(and(eq(schema.hostSettings.userId, user.id), isNull(schema.hostSettings.stripeAccountId)))
+    .where(and(eq(schema.hostSettings.userId, user.id), isNull(schema.hostSettings.stripeAccountId), sql`exists (select 1 from host_profiles p where p.user_id = ${user.id} and p.country = ${country})`))
     .returning({ id: schema.hostSettings.stripeAccountId });
   if (kept.length > 0) return account.id;
+  if ((await profileCountry(user.id)) !== country) {
+    // The account just opened was never linked and never used: it is closed, and she starts again for her country.
+    await stripe().accounts.del(account.id).catch(() => console.error(`[payments] the unused account ${account.id} of ${user.id}, opened for the country before, could not be closed.`));
+    throw new PayoutSetupError(COUNTRY_JUST_CHANGED);
+  }
   const now = await settingsFor(user.id);
   if (!now.stripeAccountId) throw new Error(`The payout account of ${user.id} could not be saved.`);
   if (now.stripeAccountId !== account.id && (await accountCountry(now.stripeAccountId)) !== country) throw new PayoutSetupError(WRONG_COUNTRY);
@@ -140,11 +153,14 @@ export async function refreshPayoutsReady(userId: string): Promise<boolean> {
   const settings = await settingsFor(userId);
   if (!settings.stripeAccountId) return false;
   const ready = await payoutsReadyNow(userId, settings.stripeAccountId, { set: true });
-  await db
+  // Written only while that account is still hers: Stripe's answer about an account she has left meanwhile
+  // (a change of country, profiles/country-change.ts) says nothing about her, and she is not ready then.
+  const written = await db
     .update(schema.hostSettings)
     .set({ payoutsReady: ready, payoutsCheckedAt: new Date(), updatedAt: new Date() })
-    .where(eq(schema.hostSettings.userId, userId));
-  return ready;
+    .where(and(eq(schema.hostSettings.userId, userId), eq(schema.hostSettings.stripeAccountId, settings.stripeAccountId)))
+    .returning({ userId: schema.hostSettings.userId });
+  return written.length > 0 && ready;
 }
 
 /**

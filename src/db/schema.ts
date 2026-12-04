@@ -379,7 +379,8 @@ export const hostProfiles = pgTable("host_profiles", {
   /**
    * Where the host is based: one of the countries in profiles/countries.ts, as two capital letters.
    * (The database only makes sure it is never missing; that it is a country of the list is checked
-   * where a host applies, the one place that writes it.) Said once, when they apply, and never changed by the host: their payout account at Stripe is
+   * where a host applies and where she changes it.) Said when they apply. A host changes it herself only while nothing has happened with money
+   * (profiles/country-change.ts, plan 83): their payout account at Stripe is
    * opened for this country, and Stripe fixes an account's country for good. Every host from
    * before hosts abroad existed is in the United States.
    */
@@ -1223,6 +1224,32 @@ export const hostSettings = pgTable("host_settings", {
   verifiedOnly: boolean("verified_only").notNull().default(false),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
+
+/**
+ * Every change of the country on a host's profile (plans/83-a-host-changes-her-country.md). Rows are only added.
+ *
+ * Stripe fixes the country of a payout account for good, so a change of country leaves the account she had behind.
+ * Part 1 of the plan (the wrong pick): the change is made while nothing has happened with money, and the account,
+ * which was never used, is closed at Stripe. How many rows a host has is also the number in the label under which
+ * her next payout account is opened (host-account.ts), so that Stripe never hands back an account that was closed.
+ */
+export const hostCountryChanges = pgTable(
+  "host_country_changes",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id),
+    fromCountry: text("from_country").notNull(),
+    toCountry: text("to_country").notNull(),
+    /** The payout account she had for the old country; empty when she had not started payout setup. */
+    fromAccountId: text("from_account_id"),
+    /** When Stripe said that account is closed. Empty while it is still to close (the helper tries again), or when she had none. */
+    fromAccountClosedAt: timestamp("from_account_closed_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("host_country_changes_user_idx").on(t.userId)],
+);
 
 /** People allowed to use the admin page. */
 export const admins = pgTable("admins", {

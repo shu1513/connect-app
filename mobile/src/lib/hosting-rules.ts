@@ -92,7 +92,7 @@ export function applyBody(form: ProfileForm, agreements: readonly AppAgreement[]
   return { displayName: form.displayName, handle: form.handle, about: form.about, price: form.price, country: form.country, languages: form.languages, sellerKind: form.sellerKind ?? undefined, agreed: form.agreed, agreements: form.agreed ? shownOf(agreements) : [] };
 }
 
-/** What "Save profile" sends: never the handle or the country, which cannot be changed. */
+/** What "Save profile" sends: never the handle, which cannot be changed, or the country, which is changed on the website (plan 83). */
 export function changeBody(form: ProfileForm): Record<string, unknown> {
   return { displayName: form.displayName, about: form.about, price: form.price, languages: form.languages, sellerKind: form.sellerKind ?? undefined };
 }

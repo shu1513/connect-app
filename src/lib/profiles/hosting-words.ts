@@ -22,7 +22,7 @@ export const HOSTING_WORDS = {
   applyIntro: "Fill this in to become a host. Your page goes live by itself once you have confirmed who you are and proven one Instagram, TikTok or YouTube account. Nobody at Connect has to approve it.",
   handleHint: "3 to 30 letters, numbers and underscores. Choose carefully: only support can change it later.",
   countryHint:
-    "For now, hosts can only be paid in these countries. Choose carefully: this cannot be changed later, because your payout account is opened for this country. Outside the United States: your price and your earnings are in US dollars, and Stripe pays you in your own money at its exchange rate of that moment.",
+    "For now, hosts can only be paid in these countries. Choose carefully: your payout account is opened for this country, and you can change it yourself only until your first request or booking. Outside the United States: your price and your earnings are in US dollars, and Stripe pays you in your own money at its exchange rate of that moment.",
   displayNameHint: "Your name on calls. On your page it is shown below your confirmed account.",
   languagesNone: "You have not chosen your languages yet. Tick the ones you can hold a call in, so people know they can talk with you.",
   priceLabel: "Price per 15 minutes, in US dollars (at least $5)",
@@ -69,11 +69,33 @@ export const HOSTING_WORDS = {
   onWebsite: "This is done on Connect's website for now, under \"Hosting\".",
   payoutsLastKnown: "This shows what Connect last knew about your payout account.",
   agreementTick: "I have read and accept the",
-  handleForGood: "Your handle and your country cannot be changed later.",
+  handleForGood: "Your handle cannot be changed later, and your country only until your first request or booking.",
   // What the website's form itself will not let a person send.
   handleAsTyped: "A handle is 3 to 30 letters, numbers and underscores.",
   needsYesOrNo: "Something was missing. Nothing was changed. Please try again.",
 } as const;
+
+/**
+ * A host changes her country herself while nobody has asked her for a call or paid her
+ * (plans/83-a-host-changes-her-country.md, part 1). On the website only; the app shows her country and no more.
+ */
+export const COUNTRY_WORDS = {
+  basedIn: "Based in:",
+  open: "Change my country",
+  hint: "You can change this yourself because nobody has asked you for a call or paid you yet. If you have started payout setup, it starts again from the beginning for the new country.",
+  label: "The country you are based in",
+  choose: "Choose your country",
+  button: "Change my country",
+  /** In place of the link, once someone has asked her for a call or paid her. */
+  fixed: "(to change it, write to support)",
+  notInList: "Choose the country you are based in from the list. For now, hosts can only be paid in those countries.",
+  same: "That is already the country on your profile. Nothing was changed.",
+  tooLate: "Your country can no longer be changed here, because someone has already asked you for a call or paid you. Nothing was changed. Please write to support.",
+} as const;
+
+/** What she is told after the change. */
+export const countryChanged = (country: string, hadAccount: boolean) =>
+  `Your country is now ${country}.${hadAccount ? " Your payout setup starts again for it: press \"Set up payouts\" below." : ""}`;
 
 /** The cancelling rule's choices, in words. */
 export const CANCEL_RULE_LABEL: Record<number, string> = {
