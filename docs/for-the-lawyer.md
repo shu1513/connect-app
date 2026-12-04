@@ -2388,10 +2388,10 @@ is settled.
    these six countries Connect cannot send its own money to a host through Stripe.) In a
    test, a refund after the money had left for the host's bank put the account below zero;
    Stripe's page says it can then draw on the host's bank account in Australia and New
-   Zealand, and names no such right for Singapore, Japan, Hong Kong or Gibraltar. Does the Host Agreement (6.5, 8.5, 9) give Connect the right to do each of
-   these, is a separate written permission needed where a bank account is drawn on, and what
-   is the 14-day notice of section 20 worth when the money is taken from the host's own
-   account?
+   Zealand, and names no such right for Singapore, Japan, Hong Kong or Gibraltar. Does the
+   Host Agreement (6.5, 8.5, 9) give Connect the right to do each of these, is a separate
+   written permission needed where a bank account is drawn on, and what is the 14-day notice
+   of section 20 worth when the money is taken from the host's own account?
 5. **A fee that differs by country and is shown in two parts.** The plan shows a host
    "Connect's part: 2%" and "Stripe's part" for the host's country (for Australia about 5.5%
    plus 20 cents when Maria's card is not Australian), and the total. Stripe's part is a rate
