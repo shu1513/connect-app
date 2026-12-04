@@ -13394,7 +13394,8 @@ Not taken, and why:
 - *"Update its bank details at Stripe" opens Stripe's setup form.* The same form is behind
   "Update" for the payout account a host has today (plan 79 uses it for the same purpose).
   Whether Stripe's form lets her change the bank there is worth one look by hand in test
-  mode; it is a question for the whole app, not for this change.
+  mode; it is a question for the whole app, not for this change. (Looked at since: it does.
+  See "Stripe's form does let her change her bank" below.)
 - *An old page on a laptop cancels a newer move.* She cancelled one move on her phone, began
   another, and then pressed "Cancel" on the old page. Nothing is lost: she starts again.
 - *A paused host is told to press a button she does not have.* The message ends with "If you
@@ -13411,6 +13412,53 @@ step finds the move or the account by the signed-in person, never by an ID alone
 or closed account (a paused host can only cancel; a closed account's move is ended), a
 sentence that is untrue in some case, and a field an older phone app would trip over. Nothing
 more was found to change. The three real checks were run after Astra's fixes and passed.
+
+### Stripe's form does let her change her bank (tried 4 December 2026)
+
+**The question.** Tom's payout account is finished and he is paid. He changes banks. He
+presses "Update your payout details at Stripe" (or, for the account he had before he moved,
+"Update its bank details at Stripe"). Both buttons open Stripe's setup form (the link type
+`account_onboarding`, made in `payoutSetupLink`, `src/lib/payments/hosts.ts`). Astra asked
+whether that form lets him change a bank account that is already on file, or whether the app
+should use Stripe's other link type, `account_update`.
+
+**The answer: the form the app uses today lets him change his bank. No code was changed.**
+And the other link type is not open to the app at all: Stripe refuses it for the app's kind
+of account.
+
+**What was tried, in Stripe's test mode.**
+
+- A test account was opened with the app's own request (`payoutAccountRequest`), once for the
+  United States and once for the United Kingdom, filled in with Stripe's test values, and
+  finished on Stripe's own form ("Agree and submit"). Stripe then said both could pay a bank.
+- For each finished account the app's link was made and opened in the browser. Stripe shows
+  a page "Review and confirm" with an "Edit" button beside every part, also beside the bank
+  account under "Payout details".
+- United States: "Edit" opens "Select an account for payouts", with "link another account"
+  and "edit your manually entered bank account". Another of Stripe's test account numbers
+  was typed in and saved. Asked afterwards, Stripe named the new bank account (ending 1116
+  where it had ended 6789). It was saved the moment the bank form was closed, before
+  "Confirm" at the bottom of the review page was pressed.
+- United Kingdom: "Edit" opens a form with the sort code and the account number, both to be
+  typed anew. After "Save", Stripe had replaced the bank account on file with a new one. (A
+  number that is not one of Stripe's test numbers was refused by the form, as it should be.)
+- `account_update` was asked for both accounts, before and after they were finished. Stripe
+  refused each time: "You cannot create `account_update` type Account Links for this account.
+  Valid types for this account are ["account_onboarding"]."
+- For comparison, the same account opened without a Stripe dashboard (`dashboard: "none"`,
+  the kind the check scripts use) was given both link types. So `account_update` is for
+  accounts whose details the platform collects itself. The app's accounts are opened with
+  `dashboard: "express"`: Stripe collects their details, and `account_onboarding` is the one
+  link Stripe gives for them, for the first setup and for every later change.
+
+**What this means.** The "Update" button, the earlier account's button, and the email after a
+bank sends a payment back (`payout-came-back-words.ts`: "open Stripe's form and look at your
+bank account") all lead to a page where the bank can be changed. Nothing in the app has to
+change.
+
+**Not looked at.** A country other than these two, and a real account in live mode. The form
+was opened in a desktop browser, not inside the phone apps; the apps open the same link.
+The three test accounts were closed at Stripe afterwards; nothing was written to a database.
 
 ### Part 3 waits (4 December 2026)
 
