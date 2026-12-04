@@ -11520,6 +11520,42 @@ same line for the phone. The rest of the real run passes as before (39 checks in
 (100 checks, switch "off"). Typecheck, lint and all unit tests of the website and of the phone
 apps pass.
 
+**Astra round 1: "ready with changes", five points; three taken, two not.** Taken, all in
+the real-run tool: *the check of what the phone is sent would have passed an empty line or a
+list* (it now asks that there is no place for a line at all while "off", and exactly the line
+on "record only"); *the tool compared the line with the app's own copy, so a changed copy
+would have passed* (the decided words are now written out in the tool); *a line that is in
+the page but not drawn would have passed* (the tool now asks that it is really drawn). Not
+taken: *a person whose call page was already open at the moment the founder moves the switch
+sees the line only after the next reload.* The switch is moved a few times in the app's life;
+the Privacy Policy and the Terms say the same thing, and the line is a notice, not a consent.
+*The founder's page quotes the line also while the switch is "off".* That is on purpose: the
+founder reads there what people will read before moving the switch.
+
+**One real run failed, and what was done about it.** The real run was made four times for
+this part. Runs 1, 3 and 4 passed all 39 checks. Run 2 failed three, all in part 1a's ground
+and none about the line: after two grades nothing more was saved about the host, so his
+choppy connection was not recorded; after the switch came back to "record only" no grade
+arrived within 40 seconds; and the count of the program's joins was not 2. The cause could
+not be established, because the tool did not keep the program's own lines for that run. The
+likeliest reading is a stumble of this computer's own line: the program then leaves and
+joins afresh, as it should, and the tool counts that as a third join. Three things were done.
+(1) Reading the video kit's code showed one real weak spot: the kit tells the program that
+someone left late and out of line, so when a person dropped and came back at once, the late
+word could remove the program's note about the person who was already back, and nothing
+more would have been recorded about them in that call. The note is now tied to the
+connection it is about (`quality-member/main.go`, test
+`TestForgetKeepsAPersonWhoIsBackOnANewConnection`). (2) The tool now prints what the program
+wrote whenever a check fails, and two checks say what they saw (which grades arrived after
+the switch came back and after how many seconds; who was in the room and how often the
+program joined). (3) The video service's own code was read for when it sends grades
+(`connectionQualityWorker`): only when someone's grade changes or someone new enters. Run 4
+shows that the hidden member, entering in the middle of a call, is itself the "someone new"
+and is told both grades at once ("host excellent +17s, customer excellent +17s"). If the
+fault shows again, the program's lines will now say why. What it can cost is known: time
+without a grade is "unknown", and with too much unknown time part 2 decides nothing and the
+host answers as today.
+
 **What cannot be tested automatically.** How the line looks on the two phones (light and
 dark, large text). It is one more `Words` line in the app's own soft style, like the line
 above it; it is to be looked at together with the call screens (see part 1a).

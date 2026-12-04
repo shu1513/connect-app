@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/livekit/protocol/livekit"
+	lksdk "github.com/livekit/server-sdk-go/v2"
 )
 
 func TestGradeWord(t *testing.T) {
@@ -73,5 +74,19 @@ func TestBatchBodyAlwaysHoldsTwoLists(t *testing.T) {
 	want := `{"faults":[],"grades":[{"call":"c","about":"a","grade":"good","score":2.5,"session":"0123456789abcdef","seq":1,"at":1800000000000}]}`
 	if got := string(batchBody(one, nil)); got != want {
 		t.Fatalf("a batch with one line is written as %s", got)
+	}
+}
+
+func TestForgetKeepsAPersonWhoIsBackOnANewConnection(t *testing.T) {
+	older, newer := &lksdk.RemoteParticipant{}, &lksdk.RemoteParticipant{}
+	s := &session{people: map[string]*person{"tom": {of: newer, taken: "TR_new"}}}
+	// The word that the old connection left arrives after the new one was signed up for.
+	s.forget("tom", older)
+	if s.people["tom"] == nil || s.people["tom"].taken != "TR_new" {
+		t.Fatal("the late word about the old connection removed the note about the new one")
+	}
+	s.forget("tom", newer)
+	if s.people["tom"] != nil {
+		t.Fatal("the note about a connection that left was kept")
 	}
 }
