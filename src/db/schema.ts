@@ -2667,6 +2667,11 @@ export const contributionPayments = pgTable(
     feePercentBps: integer("fee_percent_bps").notNull(),
     feeFixedCents: integer("fee_fixed_cents").notNull(),
     feeForeignCardBps: integer("fee_foreign_card_bps").notNull(),
+    /**
+     * The host's country when this payment is made in the host's own name (plans/78, part 4: a tip for a host in
+     * one of the six countries); null for every other payment. As `sellerCountry` on a call's payment.
+     */
+    sellerCountry: text("seller_country"),
 
     /** The claim for its one PaymentIntent: when it was asked for, and the exact request. Never reset. */
     intentRequestedAt: timestamp("intent_requested_at", { withTimezone: true }),

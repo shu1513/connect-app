@@ -7,7 +7,7 @@ import { SitePage } from "@/components/site-page";
 import { db, schema } from "@/db";
 import { ContributionError } from "@/lib/contributions/rules";
 import { callDay, chargeFor, readTip, refusal, TIP_WORDING_VERSION, tipSentences, whyNoTip } from "@/lib/contributions/tip-rules";
-import { tipFacts } from "@/lib/contributions/tips";
+import { tipFacts, tipTermsOfHost } from "@/lib/contributions/tips";
 import { readNotice } from "@/lib/notice";
 import { formatMoney } from "@/lib/payments/access";
 import { requireUser } from "@/lib/session";
@@ -44,10 +44,12 @@ export default async function NewTipPage(props: PageProps<"/tips/new">) {
 
   // Asked here so that a page that cannot lead anywhere says so at once; asked again, under its locks, when the form is sent.
   const why = whyNoTip(await tipFacts(db, user.id, call, new Date()));
+  // What the card payment costs depends on the host's country (plans/78, part 4).
+  const { terms } = await tipTermsOfHost(db, call.hostId);
   let tipCents: number | null = null;
   let amountProblem: string | null = null;
   try {
-    tipCents = readTip(typed);
+    tipCents = readTip(typed, terms);
   } catch (error) {
     if (!(error instanceof ContributionError)) throw error;
     amountProblem = typed ? error.message : "Please pick or type an amount.";
@@ -82,10 +84,10 @@ export default async function NewTipPage(props: PageProps<"/tips/new">) {
       ) : (
         <section className="mt-6 text-sm" data-summary>
           <p className="text-base">
-            <strong>{formatMoney(chargeFor(tipCents))}, once</strong>
+            <strong>{formatMoney(chargeFor(tipCents, terms))}, once</strong>
           </p>
           <ul className="mt-3 list-disc space-y-2 pl-5">
-            {tipSentences({ tipCents, hostName, callOn: callDay(user, call.startsAt) }).map((sentence) => (
+            {tipSentences({ tipCents, hostName, callOn: callDay(user, call.startsAt), terms }).map((sentence) => (
               <li key={sentence}>{sentence}</li>
             ))}
           </ul>

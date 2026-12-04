@@ -1,0 +1,1 @@
+ALTER TABLE "contribution_payments" ADD COLUMN "seller_country" text;

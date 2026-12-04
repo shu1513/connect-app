@@ -91,7 +91,24 @@ export async function refundContribution(input: { paymentId: string; amountCents
 // ---------------------------------------------------------------------------
 
 /** `sendByMs`: the last moment the one who wrote the try down may first send it to Stripe (see refundTry). A try written down before 27 November 2026 has none. */
-export type RefundParams = { intentId: string; amountCents: number; contributionPaymentId: string; refundId: string; attempt: number; sendByMs?: number };
+export type RefundParams = {
+  intentId: string;
+  amountCents: number;
+  contributionPaymentId: string;
+  refundId: string;
+  attempt: number;
+  sendByMs?: number;
+  /**
+   * For a payment made in the host's own name (plans/78, part 4) whose money has not gone to the host's bank: it is
+   * in the host's own Stripe account, so Stripe is told to take the host's part of the refund back from there.
+   */
+  fromHostsAccount?: boolean;
+  /**
+   * With that: nothing was ever written for the host (the money was taken although the payment had been given up),
+   * so all of it goes back, and Stripe is told to give the payment fee back with it.
+   */
+  withFee?: boolean;
+};
 export type RefundOutcome = { refundId: string; attempt: number; stripeRefundId: string | null; status: "done" | "on_its_way" | "failed" };
 
 /** What Stripe's word for a refund means here. */
@@ -107,7 +124,14 @@ export function outcomeStatus(status: string | null): RefundOutcome["status"] {
  */
 export function refundAtStripe(params: RefundParams, label: string, how: { maxNetworkRetries?: number; timeout?: number } = {}): Promise<Stripe.Refund> {
   return stripe().refunds.create(
-    { payment_intent: params.intentId, amount: params.amountCents, metadata: { contributionPaymentId: params.contributionPaymentId, refundId: params.refundId, attempt: String(params.attempt) } },
+    {
+      payment_intent: params.intentId,
+      amount: params.amountCents,
+      metadata: { contributionPaymentId: params.contributionPaymentId, refundId: params.refundId, attempt: String(params.attempt) },
+      // (The fee of a share that stands is given back to the cent in a step of its own: payments/host-side.ts.)
+      ...(params.fromHostsAccount ? { reverse_transfer: true } : {}),
+      ...(params.fromHostsAccount && params.withFee ? { refund_application_fee: true } : {}),
+    },
     { idempotencyKey: label, ...how },
   );
 }
@@ -234,7 +258,19 @@ export function refundTry(line: Pick<ContributionRefund, "id" | "contributionPay
       if (!payment.stripePaymentIntentId) throw new MoneyError("This payment has nothing to refund from.");
       // The database's time for this step: the very moment the action's own line will carry as "written down at".
       const [{ writtenAt }] = await tx.select({ writtenAt: sql<string>`(extract(epoch from now()) * 1000)::bigint` }).from(pays).where(eq(pays.id, payment.id));
-      return { intentId: payment.stripePaymentIntentId, amountCents: fresh.amountCents, contributionPaymentId: payment.id, refundId: fresh.id, attempt: fresh.attempt, sendByMs: Number(writtenAt) + REFUND_SEND_WITHIN_MS };
+      // A payment made in the host's own name (plans/78, part 4): until its share has gone to the host's bank the
+      // money is in the host's own Stripe account, and the refund takes it back from there. After that Connect pays
+      // the refund alone, as for every host. The share is held here, so it is not collected in between.
+      const fromHostsAccount = payment.sellerCountry !== null && share?.transferStatus !== "sent";
+      return {
+        intentId: payment.stripePaymentIntentId,
+        amountCents: fresh.amountCents,
+        contributionPaymentId: payment.id,
+        refundId: fresh.id,
+        attempt: fresh.attempt,
+        sendByMs: Number(writtenAt) + REFUND_SEND_WITHIN_MS,
+        ...(fromHostsAccount ? { fromHostsAccount: true, ...(share ? {} : { withFee: true }) } : {}),
+      };
     },
     execute: async (params, label) => {
       const earlier = await earlierTryAtStripe(params);

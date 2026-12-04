@@ -22,7 +22,7 @@
  * helper, and each step first asks Stripe whether it was already done, so nothing is taken or
  * paid twice.
  */
-import { and, eq, inArray, isNotNull, isNull, lt, or, sql, type SQL } from "drizzle-orm";
+import { and, eq, isNotNull, isNull, lt, or, sql, type SQL } from "drizzle-orm";
 import { db, schema } from "@/db";
 import type { Payment } from "@/db/schema";
 import { applyTransferSent, type TransferParams } from "./actions";
@@ -79,7 +79,7 @@ const hostOfPayment = sql<string>`coalesce(${schema.calls.hostId}, ${schema.memb
  * Null when it cannot be judged at this moment, because the books are behind Stripe for one of these shares: its
  * arrival is not written down yet, or a refund of it is with Stripe, or a refund's part in the host's account is
  * not written down yet, or its bank dispute is lost and the host's part of it is still to be taken out of the
- * account and written down (part 3b, disputes/takeback.ts). Money that such a step took out of the account would
+ * account and written down (part 3b, disputes/takeback.ts), or a tip's refund is owed or with Stripe (part 4). Money that such a step took out of the account would
  * otherwise be read as a take-back, and kept back from other earnings for good. The collection then waits; these
  * are written down within minutes.
  */
@@ -98,16 +98,22 @@ async function missingInOwnAccount(hostId: string, account: string, currency: st
 
 /** The books' side of that: what the host's uncollected shares come to in the host's money, and how many of them cannot be judged yet. */
 async function ownSharesInBooks(hostId: string): Promise<{ total: number; count: number; unknown: number }> {
-  const behind = sql`${schema.payments.hostNetAmount} is null or ${schema.payments.refundedCents} > coalesce(${schema.payments.hostSideRefundedCents}, 0) or exists (select 1 from ${schema.refunds} where ${schema.refunds.paymentId} = ${schema.payments.id} and ${schema.refunds.status} = 'in_progress') or (${schema.payments.hostNetAmount} > 0 and exists (select 1 from ${schema.disputes} where ${schema.disputes.paymentId} = ${schema.payments.id} and ${schema.disputes.outcome} = 'lost' and not exists (select 1 from ${schema.hostDebts} where ${schema.hostDebts.disputeId} = ${schema.disputes.id} and ${schema.hostDebts.paymentId} = ${schema.payments.id})))`;
+  // The shares the host has not collected, and besides them every payment whose refund is not set right in the
+  // host's account yet (also one that is refunded in full or already collected: its money may be on the move).
+  const uncollected = sql`${schema.payments.transferStatus} in ('not_due', 'due')`;
+  const unsettled = sql`${schema.payments.refundedCents} > coalesce(${schema.payments.hostSideRefundedCents}, 0)`;
+  // (A tip's refund that is owed counts only while it can be sent: while the tip is disputed at the bank it is not
+  // tried, and a collection must not wait for it for ever.)
+  const behind = sql`${schema.payments.hostNetAmount} is null or ${schema.payments.refundedCents} > coalesce(${schema.payments.hostSideRefundedCents}, 0) or exists (select 1 from ${schema.refunds} where ${schema.refunds.paymentId} = ${schema.payments.id} and ${schema.refunds.status} = 'in_progress') or (${schema.payments.hostNetAmount} > 0 and exists (select 1 from ${schema.disputes} where ${schema.disputes.paymentId} = ${schema.payments.id} and ${schema.disputes.outcome} = 'lost' and not exists (select 1 from ${schema.hostDebts} where ${schema.hostDebts.disputeId} = ${schema.disputes.id} and ${schema.hostDebts.paymentId} = ${schema.payments.id}))) or exists (select 1 from ${schema.contributionRefunds} where ${schema.contributionRefunds.contributionPaymentId} = ${schema.payments.contributionPaymentId} and (${schema.contributionRefunds.status} = 'at_stripe' or (${schema.contributionRefunds.status} = 'owed' and ${schema.contributionPayments.dispute} in ('none', 'won'))))`;
   const [row] = await db
-    .select({ total: sql<number>`coalesce(sum(${schema.payments.hostNetAmount}), 0)::int`, count: sql<number>`count(*)::int`, unknown: sql<number>`(count(*) filter (where ${behind}))::int` })
+    .select({ total: sql<number>`coalesce(sum(${schema.payments.hostNetAmount}) filter (where ${uncollected}), 0)::int`, count: sql<number>`count(*)::int`, unknown: sql<number>`(count(*) filter (where ${behind}))::int` })
     .from(schema.payments)
     .leftJoin(schema.calls, eq(schema.calls.id, schema.payments.callId))
     .leftJoin(schema.membershipMonths, eq(schema.membershipMonths.id, schema.payments.monthId))
     .leftJoin(schema.memberships, eq(schema.memberships.id, schema.membershipMonths.membershipId))
     .leftJoin(schema.contributionPayments, eq(schema.contributionPayments.id, schema.payments.contributionPaymentId))
     .leftJoin(schema.contributions, eq(schema.contributions.id, schema.contributionPayments.contributionId))
-    .where(and(sql`${hostOfPayment} = ${hostId}`, eq(schema.payments.status, "charged"), inArray(schema.payments.transferStatus, ["not_due", "due"]), isNotNull(schema.payments.sellerCountry)));
+    .where(and(sql`${hostOfPayment} = ${hostId}`, eq(schema.payments.status, "charged"), isNotNull(schema.payments.sellerCountry), or(uncollected, unsettled)));
   return row ?? { total: 0, count: 0, unknown: 0 };
 }
 

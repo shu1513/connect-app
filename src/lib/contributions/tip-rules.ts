@@ -27,42 +27,49 @@ export const TIP = {
  */
 export const TIP_FEE_TERMS: FeeTerms = { percentBps: 290, fixedCents: 30, foreignCardBps: 0 };
 
-/** What reaches the host of a payment written with the tip's terms. */
-const reaches = (chargeCents: number): number => splitCharge(chargeCents, TIP_FEE_TERMS, false).hostShareCents;
+/** What reaches the host of a payment written with a tip's terms. */
+const reaches = (chargeCents: number, terms: FeeTerms = TIP_FEE_TERMS): number => splitCharge(chargeCents, terms, false).hostShareCents;
 
 /**
  * What the customer pays for a tip: the smallest amount that leaves the whole tip once the payment
  * fee is taken off. One more cent paid raises the fee by nothing or by one cent, so what reaches
  * the host goes up by one cent or stays: no tip is skipped, and the first amount that reaches the
  * tip leaves exactly the tip. ($2 costs $2.37, $5 costs $5.46, $10 costs $10.61.)
+ *
+ * `terms` are the tip's own for a host in one of the six countries where the card is charged in the host's name
+ * (pay-way.ts, `hostWayTipTerms`): the card payment costs more there, so $5 for a host in Australia costs $5.50.
  */
-export function chargeFor(tipCents: number): number {
+export function chargeFor(tipCents: number, terms: FeeTerms = TIP_FEE_TERMS): number {
   if (!Number.isInteger(tipCents) || tipCents < 1) throw new Error("A tip is a whole number of cents, one or more.");
   // Started a little below where it must lie, then walked up: at most a few steps.
-  let charge = Math.max(tipCents + TIP_FEE_TERMS.fixedCents, Math.floor(((tipCents + TIP_FEE_TERMS.fixedCents) * 10_000) / (10_000 - TIP_FEE_TERMS.percentBps)) - 2);
-  while (reaches(charge) < tipCents) charge++;
+  let charge = Math.max(tipCents + terms.fixedCents, Math.floor(((tipCents + terms.fixedCents) * 10_000) / (10_000 - terms.percentBps)) - 2);
+  while (reaches(charge, terms) < tipCents) charge++;
   return charge;
 }
 
 /** The payment fee that is added to a tip. */
-export const feeFor = (tipCents: number): number => chargeFor(tipCents) - tipCents;
+export const feeFor = (tipCents: number, terms: FeeTerms = TIP_FEE_TERMS): number => chargeFor(tipCents, terms) - tipCents;
+
+/** The largest tip under these terms: the one whose payment is still within the ceiling of every card payment on Connect. */
+export function maxTipFor(terms: FeeTerms): number {
+  let tip = reaches(CONTRIBUTION.maxCents, terms);
+  while (chargeFor(tip, terms) > CONTRIBUTION.maxCents) tip--;
+  return tip;
+}
 
 /** The largest tip: the one whose payment is still within the ceiling of every card payment on Connect ($100,000). */
-export const MAX_TIP_CENTS = ((): number => {
-  let tip = reaches(CONTRIBUTION.maxCents);
-  while (chargeFor(tip) > CONTRIBUTION.maxCents) tip--;
-  return tip;
-})();
+export const MAX_TIP_CENTS = maxTipFor(TIP_FEE_TERMS);
 
 /**
  * Reads a tip typed in dollars and cents ("5", "7.50") and gives it back in cents, or refuses it in
  * words for the person. Its own reader: the smallest contribution stays $5, the smallest tip is $2.
  */
-export function readTip(typed: string): number {
-  const tooLarge = `The largest tip is $${(MAX_TIP_CENTS / 100).toLocaleString("en-US", { minimumFractionDigits: 2 })}.`;
+export function readTip(typed: string, terms: FeeTerms = TIP_FEE_TERMS): number {
+  const largest = terms === TIP_FEE_TERMS ? MAX_TIP_CENTS : maxTipFor(terms);
+  const tooLarge = `The largest tip is $${(largest / 100).toLocaleString("en-US", { minimumFractionDigits: 2 })}.`;
   const tip = readSum(typed, tooLarge);
   if (tip < TIP.minCents) throw new ContributionError("The smallest tip is $2.");
-  if (tip > MAX_TIP_CENTS) throw new ContributionError(tooLarge);
+  if (tip > largest) throw new ContributionError(tooLarge);
   return tip;
 }
 
@@ -82,7 +89,11 @@ export type TipFacts = {
   stars: number | null;
   /** A tip for this call that is not certainly gone: being paid, held, taken, or still being cancelled. */
   tipThere: boolean;
-  /** The host's account is open and not paused, and her host page is approved. */
+  /**
+   * The host's account is open and not paused, and her host page is approved. For a host in one of the six
+   * countries where the card is charged in the host's name: her payout account is ready too, since the tip goes
+   * straight into it.
+   */
   hostCanReceive: boolean;
   /** The customer's own account is open and not paused. */
   customerActive: boolean;
@@ -139,10 +150,10 @@ export const TIP_WORDING_VERSION = "2026-11-20";
 const money = moneyText;
 const cents = (amount: number) => (amount < 100 ? `${amount} cents` : money(amount));
 
-export function tipSentences(input: { tipCents: number; hostName: string; callOn: string }): string[] {
-  const { tipCents, hostName, callOn } = input;
+export function tipSentences(input: { tipCents: number; hostName: string; callOn: string; terms?: FeeTerms }): string[] {
+  const { tipCents, hostName, callOn, terms } = input;
   return [
-    `You pay ${money(chargeFor(tipCents))}, once: a tip of ${money(tipCents)} for your call with ${hostName} on ${callOn}, and a payment fee of ${cents(feeFor(tipCents))}.`,
+    `You pay ${money(chargeFor(tipCents, terms))}, once: a tip of ${money(tipCents)} for your call with ${hostName} on ${callOn}, and a payment fee of ${cents(feeFor(tipCents, terms))}.`,
     `${hostName} receives the whole ${money(tipCents)}. Connect keeps nothing of it; the payment fee covers what the payment itself costs.`,
     `The amount is first only held on your card, normally for three days, and taken after that. Until it is taken you can cancel and pay nothing.`,
     `A bank can make that time shorter for a card. You are always shown, and sent by email, the real moment your money is taken.`,

@@ -6,6 +6,7 @@ import type { TipView } from "@/lib/contributions/tips";
 import { stateOf } from "@/lib/contributions/views";
 import { formatMoney } from "@/lib/payments/access";
 import { currentSplit } from "@/lib/payments/actions";
+import type { FeeTerms } from "@/lib/payments/pricing";
 import { letTipGoAsHostAction, refundTipAsHostAction } from "@/app/tips/actions";
 
 const smallButton = "rounded border border-neutral-500 px-3 py-1.5 text-sm";
@@ -15,7 +16,7 @@ const smallButton = "rounded border border-neutral-500 px-3 py-1.5 text-sm";
  * leads to the summary page: nothing is written, and nothing is charged, by anything here. Each
  * amount is shown with what it costs, the payment fee included, before anything is pressed.
  */
-export function TipAsk({ callId, hostName }: { callId: string; hostName: string }) {
+export function TipAsk({ callId, hostName, terms }: { callId: string; hostName: string; terms: FeeTerms }) {
   return (
     <section className="mt-4 rounded border border-neutral-400 p-4 text-sm" data-tip-ask>
       <h2 className="text-base font-semibold">Thank {hostName} with a tip</h2>
@@ -30,7 +31,7 @@ export function TipAsk({ callId, hostName }: { callId: string; hostName: string 
               <label className="inline-flex min-h-9 items-center gap-2">
                 <input type="radio" name="amount" value={(cents / 100).toFixed(2)} defaultChecked={index === 1} />
                 {formatMoney(cents)}
-                <span className="opacity-70">(you pay {formatMoney(chargeFor(cents))})</span>
+                <span className="opacity-70">(you pay {formatMoney(chargeFor(cents, terms))})</span>
               </label>
             </li>
           ))}
@@ -118,7 +119,7 @@ export function TipLine({ view, role, otherName }: { view: TipView; role: "host"
                   {/* What was really sent is said from the sending itself. Whether a share can be collected right now is the Hosting page's to say: here only its earliest day, and only for a share that is there and not disputed. */}
                   {sent ? (
                     <>
-                      {formatMoney(share.transferCents ?? 0)} was sent to {role === "host" ? "you" : "her"}
+                      {formatMoney(share.transferCents ?? 0)} {share.sellerCountry ? "was collected" : `was sent to ${role === "host" ? "you" : "her"}`}
                       {(share.payoutFeeCents ?? 0) > 0 ? `, after ${formatMoney(share.payoutFeeCents ?? 0)} of the collection charge` : ""}.
                     </>
                   ) : (

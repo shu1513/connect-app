@@ -27,6 +27,8 @@ import { cancelAtStripe, confirmSavedCard, LABEL_SAFE_MS } from "@/lib/membershi
 import { giveUpAt, holdTiming, nextTryAt } from "@/lib/membership/rules";
 import { captureAtStripe } from "@/lib/payments/actions";
 import { stripeCustomerFor } from "@/lib/payments/hold";
+import { hostWayHold } from "@/lib/payments/host-side";
+import { refreshPayoutsReady } from "@/lib/payments/hosts";
 import { addLedgerEntry, MoneyError, NotSentError, OutcomeUnknownError, runOwnedOperation, type Tx } from "@/lib/payments/operations";
 import { DEFAULT_FEE_TERMS, splitCharge, type FeeTerms } from "@/lib/payments/pricing";
 import { stripe } from "@/lib/payments/stripe";
@@ -79,7 +81,7 @@ const open = (payment: ContributionPayment): boolean => (payment.status === "to_
 export async function writeDownPayment(
   tx: Tx,
   contribution: Contribution,
-  input: { number: number; originKey: string; cardStepExpiresAt?: Date | null; tryNow?: boolean; terms?: FeeTerms },
+  input: { number: number; originKey: string; cardStepExpiresAt?: Date | null; tryNow?: boolean; terms?: FeeTerms; sellerCountry?: string | null },
   now: Date,
 ): Promise<ContributionPayment> {
   const [existing] = await tx.select().from(pays).where(eq(pays.originKey, input.originKey));
@@ -96,6 +98,9 @@ export async function writeDownPayment(
       feePercentBps: terms.percentBps,
       feeFixedCents: terms.fixedCents,
       feeForeignCardBps: terms.foreignCardBps,
+      // Made in the host's own name (plans/78, part 4: a tip for a host in one of the six countries). Written once,
+      // here, so every later step knows.
+      sellerCountry: input.sellerCountry ?? null,
       cardStepExpiresAt: input.cardStepExpiresAt ?? null,
       // A monthly payment after the first is tried with the saved card at once.
       nextTryAt: input.tryNow ? now : null,
@@ -157,8 +162,21 @@ export async function intentFor(paymentId: string, now: Date = new Date()): Prom
       .where(eq(schema.contributions.id, seen.contributionId));
     // Nothing new is started while the founder's switch does not cover it (the projects switch for the host, or the tips switch).
     if (!(await takingOnFor(who))) return null;
+    // A payment made in the host's name (plans/78, part 4) goes straight into the host's own Stripe account: Stripe
+    // is asked afresh whether the host can be paid, as before a paid call. If not, nothing is held.
+    if (seen.sellerCountry && !(await refreshPayoutsReady(who.hostId).catch(() => false))) return null;
     const customer = await stripeCustomerFor(who);
+    // A payment made in the host's name (plans/78, part 4) names the host's Stripe account as the seller and as
+    // where the money goes, and says what of it is the payment fee: Stripe gives that to Connect and the rest, the
+    // whole tip, to the host. The fee is the one the share is written with when the money is taken (applyTaken).
+    const inHostsName = seen.sellerCountry
+      ? {
+          ...(await hostWayHold(seen, who.hostId))!,
+          application_fee_amount: splitCharge(seen.amountCents, { percentBps: seen.feePercentBps, fixedCents: seen.feeFixedCents, foreignCardBps: seen.feeForeignCardBps }, false).feeCents,
+        }
+      : {};
     const wanted: IntentRequest = {
+      ...inHostsName,
       amount: seen.amountCents,
       currency: "usd",
       customer,
@@ -418,6 +436,8 @@ export async function applyTaken(tx: Tx, locked: LockedPayment, taken: { cents: 
         feePercentBps: terms.percentBps,
         feeFixedCents: terms.fixedCents,
         feeForeignCardBps: terms.foreignCardBps,
+        // Made in the host's own name (plans/78, part 4): the share is already in the host's own Stripe account.
+        sellerCountry: payment.sellerCountry,
         status: "charged",
         chargedCents: taken.cents,
         chargeReason: "contribution",

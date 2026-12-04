@@ -72,6 +72,18 @@ export const HOST_WAY_COUNTRIES: readonly string[] = Object.keys(HOST_WAY);
 /** The European Economic Area: the 27 countries of the European Union, and Iceland, Liechtenstein and Norway. */
 const EEA = new Set(["AT", "BE", "BG", "HR", "CY", "CZ", "DK", "EE", "FI", "FR", "DE", "GR", "HU", "IE", "IT", "LV", "LT", "LU", "MT", "NL", "PL", "PT", "RO", "SK", "SI", "ES", "SE", "IS", "LI", "NO"]);
 
+/**
+ * What the card payment of a tip costs for a host in this country (plans/78-six-more-host-countries/04-tips.md):
+ * Stripe's part with a card from another country, since that is what most customers of these hosts pay with, and
+ * nothing of Connect's own. With a card from the host's own country Stripe's part is smaller, and Connect keeps the
+ * difference; for today's hosts it is the other way round (a card from abroad costs more, and Connect carries it).
+ * Null for a host who is paid Connect's way: a tip's usual terms.
+ */
+export function hostWayTipTerms(hostCountry: string): FeeTerms | null {
+  const rates = HOST_WAY[hostCountry];
+  return rates ? { percentBps: rates.otherBps, fixedCents: rates.fixedCents, foreignCardBps: 0 } : null;
+}
+
 /** Which way a host in this country is paid. Every country that is not one of the six: Connect's way. */
 export function payWayOf(country: string): PayWay {
   return country in HOST_WAY ? "host" : "connect";

@@ -11,12 +11,14 @@ import { db, schema } from "@/db";
 import type { Call, Contribution } from "@/db/schema";
 import { loadAttendance } from "@/lib/attendance/load";
 import { roleOnCall } from "@/lib/calls";
+import { hostWayTipTerms } from "@/lib/payments/pay-way";
+import type { FeeTerms } from "@/lib/payments/pricing";
 import { stripeConfigured } from "@/lib/payments/stripe";
 import { askAfterCall } from "@/lib/projects/ask";
 import { myRating, ratingStateOf } from "@/lib/ratings/ratings";
 import { isBlockedEitherWay } from "@/lib/safety/block-check";
 import { tipsOn } from "@/lib/safety/switches";
-import { whyNoTip, type TipFacts } from "./tip-rules";
+import { TIP_FEE_TERMS, whyNoTip, type TipFacts } from "./tip-rules";
 import { paymentRows, type PaymentRow } from "./views";
 
 type Reader = Pick<typeof db, "select">;
@@ -41,6 +43,17 @@ export async function tipThere(reader: Reader, callId: string): Promise<boolean>
 }
 
 /**
+ * The terms a tip for this host is written with, and whether its card payment is made in the host's own name
+ * (plans/78, part 4): for a host in one of the six countries the card cost of that country, and the country.
+ * For every other host the tip's usual terms.
+ */
+export async function tipTermsOfHost(reader: Reader, hostId: string): Promise<{ terms: FeeTerms; sellerCountry: string | null }> {
+  const [page] = await reader.select({ country: schema.hostProfiles.country }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, hostId));
+  const own = page ? hostWayTipTerms(page.country) : null;
+  return own ? { terms: own, sellerCountry: page.country } : { terms: TIP_FEE_TERMS, sellerCountry: null };
+}
+
+/**
  * Everything that decides whether this person may give a tip for this call right now (decision 1),
  * read through `reader`. For anyone but the call's customer nothing more is read.
  */
@@ -52,9 +65,12 @@ export async function tipFacts(reader: Reader, viewerId: string, call: Call, now
   const host = people.find((person) => person.id === call.hostId);
   const customer = people.find((person) => person.id === call.customerId);
   const [page] = await reader
-    .select({ status: schema.hostProfiles.status, hidden: schema.hostProfiles.hidden, handle: schema.hostProfiles.handle, displayName: schema.hostProfiles.displayName })
+    .select({ status: schema.hostProfiles.status, hidden: schema.hostProfiles.hidden, handle: schema.hostProfiles.handle, displayName: schema.hostProfiles.displayName, country: schema.hostProfiles.country })
     .from(schema.hostProfiles)
     .where(eq(schema.hostProfiles.userId, call.hostId));
+  // A tip for a host in one of the six countries goes straight into the host's own Stripe account (plans/78, part
+  // 4): without a payout account that is ready there is nowhere for it to go.
+  const [account] = page && hostWayTipTerms(page.country) ? await reader.select({ id: schema.hostSettings.stripeAccountId, ready: schema.hostSettings.payoutsReady }).from(schema.hostSettings).where(eq(schema.hostSettings.userId, call.hostId)) : [{ id: "not needed", ready: true }];
   const [report] = await reader
     .select({ id: schema.reports.id })
     .from(schema.reports)
@@ -74,7 +90,7 @@ export async function tipFacts(reader: Reader, viewerId: string, call: Call, now
     stars: await myRating(call.id, viewerId, reader),
     tipThere: await tipThere(reader, call.id),
     // A page she has hidden from search still counts: the call took place. A suspended or declined one does not.
-    hostCanReceive: Boolean(host && page) && !host!.closedAt && !host!.pausedAt && page!.status === "approved",
+    hostCanReceive: Boolean(host && page) && !host!.closedAt && !host!.pausedAt && page!.status === "approved" && Boolean(account?.id && account.ready),
     customerActive: Boolean(customer) && !customer!.closedAt && !customer!.pausedAt,
     tipsOn: await tipsOn(reader),
     stripeReady: stripeConfigured(),
@@ -109,10 +125,11 @@ export async function tipOfCall(callId: string, role: "host" | "customer" | "adm
  * rule says so), and the tip that exists, if this viewer may see one. Only read: showing the box
  * writes nothing.
  */
-export async function tipAfterCall(input: { viewerId: string; role: "host" | "customer" | "admin"; call: Call; now: Date }): Promise<{ ask: boolean; tip: TipView | null }> {
+export async function tipAfterCall(input: { viewerId: string; role: "host" | "customer" | "admin"; call: Call; now: Date }): Promise<{ ask: boolean; tip: TipView | null; terms: FeeTerms }> {
   const tip = await tipOfCall(input.call.id, input.role);
   const ask = input.role === "customer" && whyNoTip(await tipFacts(db, input.viewerId, input.call, input.now)) === null;
-  return { ask, tip };
+  // (What each amount in the box costs depends on the host's country.)
+  return { ask, tip, terms: ask ? (await tipTermsOfHost(db, input.call.hostId)).terms : TIP_FEE_TERMS };
 }
 
 export type GivenTip = TipView & { hostName: string; callId: string; callStartsAt: Date | null };

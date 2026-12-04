@@ -708,6 +708,13 @@
       "when": 1796382183863,
       "tag": "0100_collection_payment_came_back",
       "breakpoints": true
+    },
+    {
+      "idx": 101,
+      "version": "7",
+      "when": 1796384118702,
+      "tag": "0101_tip_in_hosts_name",
+      "breakpoints": true
     }
   ]
 }
