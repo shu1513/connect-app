@@ -750,6 +750,13 @@
       "when": 1796414290572,
       "tag": "0106_host_moves",
       "breakpoints": true
+    },
+    {
+      "idx": 107,
+      "version": "7",
+      "when": 1796420519861,
+      "tag": "0107_six_countries_switch",
+      "breakpoints": true
     }
   ]
 }

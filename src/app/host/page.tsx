@@ -11,10 +11,10 @@ import { formatMoney } from "@/lib/payments/access";
 import { EARNINGS_WORDS, earningsRules } from "@/lib/payments/earnings-words";
 import { EXAMPLE_PRICE_PER_15_CENTS, feeExampleWords } from "@/lib/payments/fee-parts";
 import { getHostSettings, profileCountry, refreshPayoutsReady } from "@/lib/payments/hosts";
-import { feeWordsViewFor, payWayOf } from "@/lib/payments/pay-way";
+import { feeWordsViewFor, payWayOf, signUpFeeNotes } from "@/lib/payments/pay-way";
 import { PAYOUT_WORDS } from "@/lib/payments/payout-words";
 import { MAX_PRICE_PER_15_CENTS, topPriceOf } from "@/lib/payments/pricing";
-import { HOME_COUNTRY, HOST_COUNTRIES, hostCountryName } from "@/lib/profiles/countries";
+import { HOME_COUNTRY, hostCountries, hostCountryName } from "@/lib/profiles/countries";
 import { FREE_CANCEL_CHOICES_MINUTES } from "@/lib/payments/rules";
 import { stripeConfigured } from "@/lib/payments/stripe";
 import { bioSettings, isAutomatic } from "@/lib/profiles/bio-check";
@@ -36,7 +36,7 @@ import { isNetwork, NETWORKS } from "@/lib/profiles/social";
 import { instagramSignInOn } from "@/lib/profiles/instagram";
 import { tiktokSignInOn } from "@/lib/profiles/tiktok";
 import { runningProjectOf, startProblem } from "@/lib/projects/projects";
-import { projectsOnFor } from "@/lib/safety/switches";
+import { projectsOnFor, sixCountriesOpen } from "@/lib/safety/switches";
 import { identityState } from "@/lib/safety/identity";
 import { requireUser } from "@/lib/session";
 import {
@@ -65,6 +65,7 @@ import { ShareLink } from "@/components/copy-link";
 import { HostPhoto } from "@/components/host-photo";
 import { SitePage } from "@/components/site-page";
 import { Earnings } from "./earnings";
+import { CountryField } from "./country-field";
 import { LanguagePicker } from "./language-picker";
 import { MembershipPart } from "./membership";
 
@@ -161,7 +162,9 @@ export default async function HostPage(props: PageProps<"/host">) {
   // (Not for a paused account, which gets no button that leads to Stripe; the app's screen does the same.)
   const earlierAccounts = profile && !user.paused && stripeConfigured() ? await earlierAccountsOf(user.id) : [];
   // For someone who applies: the country the form shows first, from her time zone or her network.
-  const guessedCountry = profile ? null : guessHostCountry({ timeZone: user.timeZone, network: networkCountry(await headers()) });
+  // The six countries of plans/78 are on the list unless the founder closed them (safety/switches.ts).
+  const sixOpen = await sixCountriesOpen();
+  const guessedCountry = profile ? null : guessHostCountry({ timeZone: user.timeZone, network: networkCountry(await headers()), sixOpen });
   // A host outside the United States is paid in their own money, which Stripe turns their dollars into.
   const abroad = profile ? profile.country !== HOME_COUNTRY : false;
   // The host's saved languages by name; none for a host who has not chosen yet (plans/34-host-languages.md).
@@ -342,16 +345,8 @@ export default async function HostPage(props: PageProps<"/host">) {
               <label className="block text-sm">
                 Where are you based?
                 {/* Her own country is shown first, as far as it can be guessed (profiles/country-guess.ts). She can choose another. */}
-                <select name="country" required defaultValue={guessedCountry ?? ""} className={field}>
-                  <option value="" disabled>
-                    Choose your country
-                  </option>
-                  {HOST_COUNTRIES.map((country) => (
-                    <option key={country.code} value={country.code}>
-                      {country.name}
-                    </option>
-                  ))}
-                </select>
+                {/* A country with a fee of its own (the six of plans/78) shows that fee as soon as it is picked. */}
+                <CountryField countries={hostCountries(sixOpen)} start={guessedCountry ?? ""} fees={sixOpen ? signUpFeeNotes() : {}} className={field} />
                 {guessedCountry && (
                   <span className="mt-1 block" data-country-guessed>
                     {HOSTING_WORDS.countryGuessed}
@@ -463,7 +458,7 @@ export default async function HostPage(props: PageProps<"/host">) {
                         <option value="" disabled>
                           {COUNTRY_WORDS.choose}
                         </option>
-                        {HOST_COUNTRIES.filter((country) => country.code !== profile.country).map((country) => (
+                        {hostCountries(sixOpen).filter((country) => country.code !== profile.country).map((country) => (
                           <option key={country.code} value={country.code}>
                             {country.name}
                           </option>

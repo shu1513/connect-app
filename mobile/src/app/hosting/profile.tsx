@@ -302,6 +302,8 @@ export default function HostProfileScreen() {
               ))
             : null}
           {form.country !== "" && form.country === countryStartOf(page) && rules.countryStartNote ? <Words>{rules.countryStartNote}</Words> : null}
+          {/* A country whose hosts have a fee of their own: shown as soon as it is picked, before she applies (plans/78, part 6). */}
+          {form.country !== "" && rules.countryFees?.[form.country] ? <Words>{rules.countryFees[form.country]}</Words> : null}
           <Words soft>{rules.countryHint}</Words>
         </Card>
       ) : null}

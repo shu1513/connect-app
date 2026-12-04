@@ -531,7 +531,7 @@ async function main() {
     console.log("\n2. A payout account is never linked, set up or paid in another country than the host's profile");
     const noProfile = await person("no-profile");
     check("payout setup is refused for someone who has not applied to host, and nothing is opened", /host profile first/.test((await refusal(ensurePayoutAccount(noProfile))) ?? "") && (await linkOf(noProfile)) === null);
-    check("a host cannot apply from a country that is not in the list, nor without one", (await refusal(applyFrom(await person("au"), "AU"))) !== null && (await refusal(applyFrom(await person("none"), ""))) !== null);
+    check("a host cannot apply from a country that is not in the list, nor without one", (await refusal(applyFrom(await person("br"), "BR"))) !== null && (await refusal(applyFrom(await person("none"), ""))) !== null);
 
     // Someone who pressed the button before applying, which was possible until now: a US account, and no profile.
     const early = await person("early");

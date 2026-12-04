@@ -11,6 +11,7 @@
  */
 import { eq, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
+import { payWayOf } from "@/lib/payments/pay-way";
 
 export type MembershipsSwitch = "off" | "named" | "everyone";
 /** Memberships in the phone apps: everything; only spending time already paid for; or only seeing and cancelling one's own. */
@@ -51,6 +52,12 @@ export type Switches = {
    * switch has been saved yet. While true, no host is asked for a face check and nobody is kept out by one.
    */
   faceCheckOff: boolean;
+  /**
+   * The six countries of plans/78 on the sign-up list (part 6): the founder's stop. They are open from the day
+   * part 6 is merged (the founder's decision of 4 December 2026), so this is false unless the founder set it,
+   * also where no switch has been saved yet. While true, nobody can apply from them or change to one.
+   */
+  sixCountriesOff: boolean;
   /**
    * Counting visits to host pages (plans/72-page-visits.md, choice A): null means off, a moment means on since
    * then. Born off, and off also where no switch has been saved yet. Set by `setPageVisits`, not by `setSwitches`.
@@ -94,6 +101,8 @@ export async function switches(reader: Pick<typeof db, "select"> = db): Promise<
     accountDeletion: row?.accountDeletion ?? false,
     // The face check is on unless staff stopped it: no row yet means on, like the column's own default.
     faceCheckOff: row?.faceCheckOff ?? false,
+    // The six countries are open unless the founder closed them: no row yet means open, like the column's own default.
+    sixCountriesOff: row?.sixCountriesOff ?? false,
     pageVisitsOnAt: row?.pageVisitsOnAt ?? null,
   };
 }
@@ -120,6 +129,7 @@ export async function setSwitches(values: Partial<Omit<Switches, "pageVisitsOnAt
     ...(values.conversationsOff !== undefined ? { conversationsOff: values.conversationsOff } : {}),
     ...(values.accountDeletion !== undefined ? { accountDeletion: values.accountDeletion } : {}),
     ...(values.faceCheckOff !== undefined ? { faceCheckOff: values.faceCheckOff } : {}),
+    ...(values.sixCountriesOff !== undefined ? { sixCountriesOff: values.sixCountriesOff } : {}),
     updatedAt: new Date(),
   };
   await writer
@@ -140,6 +150,14 @@ export async function setPageVisits(on: boolean, now: Date = new Date()): Promis
     .insert(table)
     .values({ id: 1, pageVisitsOnAt: on ? now : null, updatedAt: now })
     .onConflictDoUpdate({ target: table.id, set: { pageVisitsOnAt: on ? sql`coalesce(${table.pageVisitsOnAt}, ${now.toISOString()}::timestamptz)` : null, updatedAt: now } });
+}
+
+/**
+ * Can someone apply as a host from the six countries of plans/78 (and can a host change her country to one)?
+ * Yes, unless the founder closed them. Every place that offers or accepts a host's country asks this.
+ */
+export async function sixCountriesOpen(reader: Pick<typeof db, "select"> = db): Promise<boolean> {
+  return !(await switches(reader)).sixCountriesOff;
 }
 
 /**
@@ -169,7 +187,12 @@ export function projectsCover(position: Pick<Switches, "projects" | "projectsHos
  * (plans/69, decision 6). Nothing is deleted: with the switch on again, everything is back.
  */
 export async function projectsOnFor(hostId: string, reader: Pick<typeof db, "select"> = db): Promise<boolean> {
-  return projectsCover(await switches(reader), hostId);
+  if (!projectsCover(await switches(reader), hostId)) return false;
+  // A host in one of the six countries of plans/78, whose customers' cards are charged in the host's own name: a
+  // contribution in the host's name is not built (contributions/start.ts refuses one). So for such a host projects
+  // count as off, whatever the switch says: she is not offered a project nobody could give to.
+  const [page] = await reader.select({ country: schema.hostProfiles.country }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, hostId));
+  return !(page && payWayOf(page.country) === "host");
 }
 
 /** Are messages between hosts and customers switched on (plans/49-messaging.md, decision 31)? Off: nobody can send, everyone can still read. */

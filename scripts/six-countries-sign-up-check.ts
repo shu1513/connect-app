@@ -1,0 +1,165 @@
+/**
+ * Testing tool: applying as a host from the six countries of plans/78 (Australia, Gibraltar, Hong Kong, Japan,
+ * New Zealand, Singapore), part 6: the sign-up list, the founder's switch, and the fee a person is shown as soon
+ * as she picks one of them. Against this computer's test database. Nothing goes to Stripe, and no money moves.
+ * (An account at Stripe for such a host, a paid call, a tip and a membership have their own scripts:
+ * host-way-account-check.ts, host-way-call-check.ts, host-way-member-check.ts.)
+ *
+ * What is real: applying (the app's own function), what the phone apps' form is sent (the app's own function,
+ * which the website's form shares its list, its guess and its fee sentences with), and a change of country for a
+ * host for whom nothing has happened with money (the app's own function). What is pretended: nothing.
+ *
+ * It only ever acts on its own records: its people's ids start "six-", their email is
+ * "sixcheck-<run>-<number>@example.test". It moves the founder's switches for the six countries and for projects
+ * and puts them back as they were, also when it stops early. So do not run it beside a person trying the sign-up form by hand.
+ *
+ * Usage: npx tsx --conditions=react-server scripts/six-countries-sign-up-check.ts
+ * (The setting lets a script read the files the website marks as its own: the phone apps' form is one.)
+ */
+import { config } from "dotenv";
+config({ path: ".env.local", quiet: true });
+
+import { randomUUID } from "node:crypto";
+import { eq, inArray, like } from "drizzle-orm";
+import { requireLocalDatabase } from "./local-only";
+
+let failures = 0;
+function check(label: string, ok: boolean, detail: unknown = "") {
+  console.log(`${ok ? "  ok  " : " FAIL "} ${label}${!ok && detail !== "" ? `  (${(typeof detail === "string" ? detail : JSON.stringify(detail)).slice(0, 500)})` : ""}`);
+  if (!ok) failures++;
+}
+
+async function main() {
+  requireLocalDatabase();
+  const { db, schema } = await import("../src/db");
+  const { createHostProfile } = await import("../src/lib/profiles/profiles");
+  const { changeOwnCountry } = await import("../src/lib/profiles/country-change");
+  const { COUNTRY_WORDS, MOVE_WORDS } = await import("../src/lib/profiles/hosting-words");
+  const { changeCountryFor } = await import("../src/lib/profiles/move");
+  const { HOST_COUNTRIES, SIX_HOST_COUNTRIES } = await import("../src/lib/profiles/countries");
+  const { payWayOf, signUpFeeNotes } = await import("../src/lib/payments/pay-way");
+  const { hostingFor } = await import("../src/lib/app-door/hosting");
+  const { projectsOnFor, setSwitches, sixCountriesOpen, switches } = await import("../src/lib/safety/switches");
+  const consent = { sellerKind: "private", agreements: (await import("../src/legal/accept")).hostAgreementShown(new Date()) };
+
+  const RUN = randomUUID().slice(0, 8);
+  type Person = { id: string; name: string; email: string; paused: boolean; timeZone: string };
+  let made = 0;
+  const people: Person[] = [];
+  async function person(kind: string, timeZone: string): Promise<Person> {
+    const id = `six-${RUN}-${++made}-${kind}`;
+    const stamp = new Date();
+    const row = { id, name: `Six check ${kind}`, email: `sixcheck-${RUN}-${made}@example.test` };
+    await db.insert(schema.user).values({ ...row, emailVerified: true, adultConfirmedAt: stamp, termsAcceptedAt: stamp, termsVersion: "check", timeZone });
+    const one = { ...row, paused: false, timeZone };
+    people.push(one);
+    return one;
+  }
+  const applyFrom = (who: Person, country: string) => createHostProfile(who.id, { handle: `six${RUN}${who.id.split("-")[2]}`, displayName: who.name, about: "", pricePer15Cents: 2000, country, languages: ["en"], ...consent });
+  const refusal = async (work: Promise<unknown>): Promise<string | null> => {
+    try {
+      await work;
+      return null;
+    } catch (error) {
+      return error instanceof Error ? error.message : String(error);
+    }
+  };
+  const countryOf = async (who: Person) => (await db.select({ country: schema.hostProfiles.country }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, who.id)))[0]?.country ?? null;
+  const six = SIX_HOST_COUNTRIES.map((country) => country.code);
+
+  const before = await switches();
+  try {
+    console.log("\n1. The six countries are open (as from the day part 6 was merged)");
+    await setSwitches({ sixCountriesOff: false });
+    check("the switch says: open", (await sixCountriesOpen()) === true);
+
+    const aiko = await person("aiko", "Asia/Tokyo");
+    const form = (await hostingFor(aiko)).form;
+    const listed = form.countries.map((one) => one.value);
+    check("the form lists 39 countries, the six among them, in the order of their names", listed.length === 39 && six.every((code) => listed.includes(code)) && form.countries.map((one) => one.label).join("|") === [...form.countries.map((one) => one.label)].sort((a, b) => a.localeCompare(b)).join("|"), listed.length);
+    check("it starts on Japan for someone whose device is on Tokyo's time", form.countryStart === "JP", form.countryStart);
+    const fees = form.countryFees ?? {};
+    check("it carries the fee sentences for exactly the six, the same the website's form shows", Object.keys(fees).sort().join(",") === [...six].sort().join(",") && JSON.stringify(fees) === JSON.stringify(signUpFeeNotes()), Object.keys(fees));
+    check("Japan's says her own fee with an example in cents, before she applies", /^For hosts in Japan the fee is different\./.test(fees.JP ?? "") && (fees.JP ?? "").includes("of a 15-minute call at $20.00, paid with a card from Japan, you get $18.48 (92.4%)") && (fees.JP ?? "").includes("7.6% in total"), fees.JP);
+    check("Australia's says both: with an Australian card, and with a card from anywhere else", (fees.AU ?? "").includes("you get $18.67 (93.4%)") && (fees.AU ?? "").includes("With a card from outside Australia") && (fees.AU ?? "").includes("you get $18.30"), fees.AU);
+    check("each says whose name is on the customer's card statement and where the earnings wait", six.every((code) => (fees[code] ?? "").includes('your display name stands in short after "CONNECT*"') && (fees[code] ?? "").includes("Your earnings wait in your own Stripe account") && (fees[code] ?? "").includes("75 days")));
+
+    await applyFrom(aiko, "JP");
+    check("Aiko applies from Japan: her profile says Japan, and her customers' cards will be charged in her own name", (await countryOf(aiko)) === "JP" && payWayOf("JP") === "host");
+    for (const code of six.filter((one) => one !== "JP")) {
+      const one = await person(code.toLowerCase(), "UTC");
+      await applyFrom(one, code);
+      check(`someone applies from ${SIX_HOST_COUNTRIES.find((country) => country.code === code)!.name}`, (await countryOf(one)) === code);
+    }
+    const none = await person("none", "UTC");
+    check("a country that is on no list is still refused, and so is no country", (await refusal(applyFrom(none, "BR"))) !== null && (await refusal(applyFrom(none, ""))) !== null && (await countryOf(none)) === null);
+
+    // A wrong pick, put right before anything happened with money (plans/83, part 1): into one of the six and out again.
+    const wrong = await person("wrong", "UTC");
+    await applyFrom(wrong, "US");
+    await changeOwnCountry(wrong.id, "NZ");
+    check("a host who picked the United States by mistake changes to New Zealand herself", (await countryOf(wrong)) === "NZ");
+    await changeOwnCountry(wrong.id, "GB");
+    check("and one who picked New Zealand by mistake changes to the United Kingdom", (await countryOf(wrong)) === "GB");
+
+    // A host who has had a request (pretended: a declined one, written straight in) and has no payout account: a
+    // change between the 33 and the six is not made at once, because what was paid one way cannot be paid the other.
+    const ben = await person("ben", "UTC");
+    await applyFrom(ben, "US");
+    const start = new Date(Date.now() + 24 * 3_600_000);
+    await db.insert(schema.bookings).values({ hostId: ben.id, customerId: none.id, startsAt: start, endsAt: new Date(start.getTime() + 15 * 60_000), lengthMinutes: 15, breakMinutes: 0, pricePer15Cents: 2000, totalCents: 2000, freeCancelMinutes: 0, stage: "declined", requestedAt: new Date(), endedAt: new Date(), requestKey: `six-${RUN}-ben` });
+    check("a host who has had a request cannot change into one of the six, and reads why", (await refusal(changeCountryFor(ben.id, "AU"))) === MOVE_WORDS.notYet && (await countryOf(ben)) === "US");
+    check("she can still change between the 33 (no payout account yet, so at once)", (await changeCountryFor(ben.id, "CA")).is === "changed" && (await countryOf(ben)) === "CA");
+
+    // Projects: a contribution in a host's own name is not built, so no project is offered to a host in the six.
+    await setSwitches({ projects: "everyone", projectsHosts: [] });
+    check("with projects switched on for everyone, they count as off for Aiko in Japan and as on for a host in Canada", (await projectsOnFor(aiko.id)) === false && (await projectsOnFor(ben.id)) === true);
+    await setSwitches({ projects: before.projects, projectsHosts: before.projectsHosts });
+
+    console.log("\n2. The founder closes the six countries");
+    await setSwitches({ sixCountriesOff: true });
+    check("the switch says: closed", (await sixCountriesOpen()) === false);
+    const tom = await person("tom", "Australia/Sydney");
+    const closed = (await hostingFor(tom)).form;
+    check("the form lists the 33 countries of before, none of the six, and no fee sentences", closed.countries.length === HOST_COUNTRIES.length && !closed.countries.some((one) => six.includes(one.value as (typeof six)[number])) && Object.keys(closed.countryFees ?? {}).length === 0, closed.countries.length);
+    check("it guesses no country for someone on Sydney's time", closed.countryStart === null, closed.countryStart);
+    check("Tom cannot apply from Australia: he reads that hosts can only be paid in the countries of the list", /from the list/.test((await refusal(applyFrom(tom, "AU"))) ?? "") && (await countryOf(tom)) === null);
+    check("a host cannot change her country to one of the six", (await refusal(changeOwnCountry(wrong.id, "SG"))) === COUNTRY_WORDS.notInList && (await countryOf(wrong)) === "GB");
+    const still = (await hostingFor(aiko)).profile;
+    check("Aiko, who is a host in Japan already, goes on as before: her profile is there and still says Japan", still !== null && still.country === "Japan" && (await countryOf(aiko)) === "JP", still?.country);
+    await applyFrom(tom, "CA");
+    check("Tom can still apply from one of the 33", (await countryOf(tom)) === "CA");
+
+    console.log("\n3. The founder opens them again");
+    await setSwitches({ sixCountriesOff: false });
+    const mei = await person("mei", "Asia/Singapore");
+    await applyFrom(mei, "SG");
+    check("someone applies from Singapore again", (await countryOf(mei)) === "SG");
+  } finally {
+    await setSwitches({ sixCountriesOff: before.sixCountriesOff, projects: before.projects, projectsHosts: before.projectsHosts }).catch((error) => console.error("could not put the switches back", error));
+    const after = await switches();
+    check("afterwards: the founder's switches for the six countries and for projects are as they were before the script", after.sixCountriesOff === before.sixCountriesOff && after.projects === before.projects && after.projectsHosts.join(",") === before.projectsHosts.join(","));
+    const ids = people.map((one) => one.id);
+    if (ids.length > 0) {
+      await db.transaction(async (tx) => {
+        await tx.delete(schema.bookings).where(inArray(schema.bookings.hostId, ids));
+        await tx.delete(schema.hostCountryChanges).where(inArray(schema.hostCountryChanges.userId, ids));
+        await tx.delete(schema.hostSettings).where(inArray(schema.hostSettings.userId, ids));
+        await tx.delete(schema.agreementAcceptances).where(inArray(schema.agreementAcceptances.userId, ids));
+        await tx.delete(schema.hostProfiles).where(inArray(schema.hostProfiles.userId, ids));
+        await tx.delete(schema.emailOutbox).where(like(schema.emailOutbox.to, `sixcheck-${RUN}-%@example.test`));
+        await tx.delete(schema.user).where(inArray(schema.user.id, ids));
+      });
+    }
+    const left = await db.select({ id: schema.user.id }).from(schema.user).where(like(schema.user.id, `six-${RUN}-%`));
+    check("the script's own test data was cleaned up", left.length === 0, left);
+  }
+
+  console.log(failures === 0 ? "\nAll checks passed." : `\n${failures} check(s) FAILED.`);
+  process.exit(failures === 0 ? 0 : 1);
+}
+
+main().catch((error) => {
+  console.error(error);
+  process.exit(1);
+});

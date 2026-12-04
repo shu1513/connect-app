@@ -24,6 +24,8 @@ const isSentences = (value: unknown): value is AppPart[][] => Array.isArray(valu
  * The screen draws nothing for a missing one.
  */
 const isTextOrAbsent = (value: unknown): boolean => value === undefined || isTextOrNull(value);
+/** For the fee of a picked country (plans/78, part 6): sentences by country, or nothing from a server older than them. */
+const isTextsByKeyOrAbsent = (value: unknown): boolean => value === undefined || (isThing(value) && Object.values(value).every(isText));
 
 /** A host's social media accounts, as the answer carries them. */
 function isAccounts(value: unknown): boolean {
@@ -73,7 +75,7 @@ export function isHosting(value: unknown): value is AppHosting {
     if (!isCountryChange(profile.countryChange) || !(profile.countryFixed === undefined || isText(profile.countryFixed)) || !isMove(profile.move)) return false;
     if (!isText(profile.handle) || !isText(profile.country) || !isText(profile.displayName) || !isText(profile.about) || !isTexts(profile.languages) || !isTexts(profile.languageNames) || typeof profile.hidden !== "boolean" || !isText(profile.hide)) return false;
   }
-  if (!isThing(form) || !isText(form.intro) || !isText(form.tick) || !isText(form.forGood) || !isChoices(form.countries) || !isText(form.countryHint) || !isTextOrAbsent(form.countryStart) || !(form.countryStartNote === undefined || isText(form.countryStartNote)) || !isChoices(form.languages) || !isLimit(form.languagesMost) || !isText(form.languagesNone)) return false;
+  if (!isThing(form) || !isText(form.intro) || !isText(form.tick) || !isText(form.forGood) || !isChoices(form.countries) || !isTextsByKeyOrAbsent(form.countryFees) || !isText(form.countryHint) || !isTextOrAbsent(form.countryStart) || !(form.countryStartNote === undefined || isText(form.countryStartNote)) || !isChoices(form.languages) || !isLimit(form.languagesMost) || !isText(form.languagesNone)) return false;
   if (!isThing(form.name) || !isLimit(form.name.max) || !isText(form.name.hint) || !isText(form.name.start) || !isThing(form.handle) || !isLimit(form.handle.max) || !isText(form.handle.hint) || !isThing(form.about) || !isLimit(form.about.max)) return false;
   if (!isThing(form.price) || !isText(form.price.label) || !isText(form.price.start) || !isTexts(form.price.notes)) return false;
   if (!isThing(rules) || !isThing(rules.cancel) || !isThing(rules.verified)) return false;

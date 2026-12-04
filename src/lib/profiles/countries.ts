@@ -1,11 +1,14 @@
 /**
- * Where a host can be based (plans/27-hosts-abroad.md). No database and no network.
+ * Where a host can be based (plans/27-hosts-abroad.md, plans/78-six-more-host-countries.md). No database and no
+ * network.
  *
- * The list is every country Stripe lets Connect, a US business, pay without asking Stripe first:
+ * `HOST_COUNTRIES` is every country Stripe lets Connect, a US business, pay without asking Stripe first:
  * the United States, the United Kingdom, Canada, Switzerland, and the European Economic Area
- * without Iceland (which Stripe's own table leaves out). A host in any other country cannot be
- * paid, so they cannot apply. Taking a country out of this list stops new hosts from there
- * applying; it does not switch off hosts from there who already have a profile.
+ * without Iceland (which Stripe's own table leaves out). `SIX_HOST_COUNTRIES` are the six where the
+ * customer's card is charged in the host's own name instead (payments/pay-way.ts); the founder can close
+ * those six (safety/switches.ts, `sixCountriesOpen`), so whoever asks for the list says whether they are open.
+ * A host in any other country cannot be paid, so they cannot apply. Taking a country out of the list stops new
+ * hosts from there applying; it does not switch off hosts from there who already have a profile.
  *
  * Customers can be anywhere. This list is about hosts only.
  */
@@ -45,18 +48,37 @@ export const HOST_COUNTRIES = [
   { code: "US", name: "United States" },
 ] as const;
 
+/** The six countries of plans/78, where the customer's card is charged in the host's own name. In the order of their names. */
+export const SIX_HOST_COUNTRIES = [
+  { code: "AU", name: "Australia" },
+  { code: "GI", name: "Gibraltar" },
+  { code: "HK", name: "Hong Kong" },
+  { code: "JP", name: "Japan" },
+  { code: "NZ", name: "New Zealand" },
+  { code: "SG", name: "Singapore" },
+] as const;
+
+export type HostCountry = { readonly code: string; readonly name: string };
+
+const EVERY_HOST_COUNTRY: readonly HostCountry[] = [...HOST_COUNTRIES, ...SIX_HOST_COUNTRIES].sort((a, b) => a.name.localeCompare(b.name));
+
+/** The countries someone can apply from, in the order of their names: with the six when they are open, without them when the founder closed them. */
+export function hostCountries(sixOpen: boolean): readonly HostCountry[] {
+  return sixOpen ? EVERY_HOST_COUNTRY : HOST_COUNTRIES;
+}
+
 /** The country every host was in before hosts abroad existed, and the one whose payout account is asked for as it always was. */
 export const HOME_COUNTRY = "US";
 
-/** Whether a host can be based there. The code is taken exactly as written: two capital letters. */
-export function isHostCountry(code: string): boolean {
-  return HOST_COUNTRIES.some((country) => country.code === code);
+/** Whether someone can apply from there now. The code is taken exactly as written: two capital letters. */
+export function isHostCountry(code: string, sixOpen: boolean): boolean {
+  return hostCountries(sixOpen).some((country) => country.code === code);
 }
 
 /** A country's name as it stands inside a sentence: "the United Kingdom", "the Netherlands", "Germany". */
 export const inSentence = (name: string): string => (/^(United |Netherlands$)/.test(name) ? `the ${name}` : name);
 
-/** The country's name in English, or the code itself for one that is not in the list (a country taken out later). */
+/** The country's name in English, or the code itself for one that is not in the list (a country taken out later). The six have their names also while they are closed: a host may be there already. */
 export function hostCountryName(code: string): string {
-  return HOST_COUNTRIES.find((country) => country.code === code)?.name ?? code;
+  return EVERY_HOST_COUNTRY.find((country) => country.code === code)?.name ?? code;
 }

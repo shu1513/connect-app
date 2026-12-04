@@ -1,0 +1,1 @@
+ALTER TABLE "site_switches" ADD COLUMN "six_countries_off" boolean DEFAULT false NOT NULL;

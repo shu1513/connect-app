@@ -17,7 +17,7 @@
  *
  * No database and no network.
  */
-import { CONNECT_PART_BPS, type FeeWordsView } from "./fee-parts";
+import { CONNECT_PART_BPS, EXAMPLE_PRICE_PER_15_CENTS, feeExampleWords, type FeeWordsView } from "./fee-parts";
 import { DEFAULT_FEE_TERMS, splitCharge, type FeeTerms } from "./pricing";
 
 export type PayWay = "connect" | "host";
@@ -163,4 +163,23 @@ export function feeWordsViewFor(hostCountry: string): FeeWordsView | undefined {
     nearCardBps: written.feeNearCardBps,
     exchangeIncluded: true,
   };
+}
+
+/**
+ * For the sign-up form (plans/78, part 6; the founder's point of 4 December 2026): what someone who picks one of
+ * the six countries reads before she applies. Her fee is not the one of the example beside the price field, so
+ * the form says so and works her own country's fee out for the same price, in cents, with a card from her country
+ * and with each kind of card that costs more. And the two things that are different for her: her name is on the
+ * customer's card statement, and her earnings wait in her own Stripe account. By country, as two capital letters.
+ */
+export function signUpFeeNotes(): Record<string, string> {
+  return Object.fromEntries(
+    HOST_WAY_COUNTRIES.map((code) => [
+      code,
+      `For hosts in ${HOST_WAY[code].name} the fee is different. The customer's card is charged in your own name, through your own Stripe account, so Stripe's part is Stripe's price in ${HOST_WAY[code].name}. ` +
+        `${feeExampleWords(EXAMPLE_PRICE_PER_15_CENTS, { example: true, view: feeWordsViewFor(code) })} ` +
+        `On the customer's card statement your display name stands in short after "CONNECT*", for example "CONNECT* TOM T" (in Latin letters; "CALL" if your name has none). ` +
+        `Your earnings wait in your own Stripe account, in your own money, until you collect them; what has waited there ${OWN_ACCOUNT_SEND_AFTER_DAYS} days is paid to your bank without your asking.`,
+    ]),
+  );
 }

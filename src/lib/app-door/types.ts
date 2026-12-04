@@ -1658,6 +1658,11 @@ export type AppHosting = {
     handle: { min: number; max: number; hint: string };
     about: { max: number };
     countries: AppChoice[];
+    /**
+     * For a country whose hosts have a fee of their own (plans/78, part 6): the sentences the form shows as soon
+     * as that country is picked, by the country's value. Absent from a server older than this.
+     */
+    countryFees?: Record<string, string>;
     countryHint: string;
     /**
      * The country the form shows first for someone who applies: a guess from their time zone or their network

@@ -223,8 +223,10 @@ async function main() {
       check("the move is written down as cancelled, and its account is closed at Stripe", ended.outcome === "cancelled" && ended.endedAt !== null && ended.accountClosedAt !== null && (await atStripeNow(british)).closed === true, ended);
       check("no move is under way, and a second cancel does nothing", (await openMoveOf(mei.id)) === null && (await cancelMove(mei.id)) === false);
       check("her own payout account was never touched", (await getHostSettings(mei.id)).stripeAccountId === second && !(await atStripeNow(second)).closed && (await countryOf(mei)) === "CA");
-      // (The six countries where a card is charged in the host's name are not in the list of host countries yet: plans/78, part 6.)
-      check("a move to a country hosts cannot be based in yet is refused", (await refusal(changeCountryFor(mei.id, "AU"))) === COUNTRY_WORDS.notInList && (await openMoveOf(mei.id)) === null);
+      check("a move to a country hosts cannot be based in is refused", (await refusal(changeCountryFor(mei.id, "BR"))) === COUNTRY_WORDS.notInList && (await openMoveOf(mei.id)) === null);
+      // (The six countries where a card is charged in the host's name are on the list since plans/78, part 6. A move
+      // into one of them, for a host who has a payout account, is part 3 of plans/83: not built, so it is refused.)
+      check("a move into one of the six countries is refused for now, in words she can read", /./.test((await refusal(changeCountryFor(mei.id, "AU"))) ?? "") && (await refusal(changeCountryFor(mei.id, "AU"))) !== COUNTRY_WORDS.notInList && (await openMoveOf(mei.id)) === null && (await countryOf(mei)) === "CA");
       check("the page offers a move again", (await way()).is === "move");
     }
 

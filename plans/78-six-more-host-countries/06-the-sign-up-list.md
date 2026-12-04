@@ -1,0 +1,167 @@
+# Plan 78, part 6: the six countries on the sign-up list
+
+Status: a short record for part 6 of `plans/78-six-more-host-countries.md` ("The order of
+work"), the last part. Written and built 4 December 2026.
+
+## For the founder
+
+Until now nobody could apply as a host from Australia, Gibraltar, Hong Kong, Japan, New Zealand
+or Singapore. Everything behind it was ready (a paid call, a tip, a membership, refunds and bank
+disputes), and the form simply did not offer these countries. This part puts them on the form.
+
+**Your decision of 4 December 2026:** build it with a switch, and the switch is **on**. So from
+the day this is merged, a person can apply from the six countries. I read your message ("it is
+on instead of on") as "on instead of off"; if you meant the other way, the switch is one tick
+on your page.
+
+**My own caution, which you decided against, written down so it is not lost:** Stripe has not
+said in writing that it accepts this way of charging for Connect, and the nine questions to
+Stripe are still open. The Host Agreement's new section was written by me, not by a lawyer.
+
+## What Aiko sees
+
+Aiko lives in Tokyo and wants to be a host.
+
+1. On "Become a host" the list of countries now has 39 names. Her phone is on Tokyo's time, so
+   the form already shows **Japan**.
+2. Under the list a framed note appears as soon as Japan is picked. It tells her that her fee
+   is different from the example beside the price, and works it out in cents: of a 15-minute
+   call at $20.00 she gets $18.48; Stripe's part is $1.12 (5.6%) and Connect's part is $0.40
+   (2%), 7.6% in total. It also tells her the two things that are different for her. First: on
+   the customer's card statement a short form of her display name stands after "CONNECT*"
+   (in Latin letters; a name written only in Japanese becomes "CALL"). Second: her earnings
+   wait in her own Stripe account, in her own money, until she collects them, and what has
+   waited there 75 days is paid to her bank without her asking. For Tom in Australia the note
+   also says what he gets when the customer's card is not Australian ($18.30).
+3. She ticks the Host Agreement and applies. The agreement has a new section 21 for hosts in
+   these six countries. **It takes effect on 9 December 2026,** because the drafts written
+   this week are lined up one day apart. Someone who applies before that day accepts the
+   draft of the day, reads on her Hosting page that section 21 is coming, and is asked to
+   accept it from 9 December, like every host.
+4. From there on everything is what parts 2 to 5 built.
+
+The phone apps show the same list and the same note.
+
+## The switch
+
+On your page (Admin, Reports, at the bottom: "Hosts in six more countries") there is one box,
+"People can apply from the six countries". It is ticked.
+
+- **Unticked:** the six are not on the form, nobody can apply from them, and no host can change
+  her country to one of them.
+- **A host who is there already goes on as before.** Aiko's calls, members and earnings are not
+  touched. Closing the list only stops new hosts.
+
+## How it is built
+
+- The six countries are a second list beside the 33 (`src/lib/profiles/countries.ts`). Whoever
+  asks for the list of countries says whether the six are open, and that answer comes from the
+  switch (`sixCountriesOpen` in `src/lib/safety/switches.ts`; a new column
+  `site_switches.six_countries_off`, database step 0107).
+- The four places that accept a country ask the same question: applying, a change of a wrongly
+  picked country, a move, and the country the form guesses.
+- The note is made in one place (`signUpFeeNotes` in `src/lib/payments/pay-way.ts`) from the
+  same rates the payments are charged with, so it cannot drift from them. The website shows it
+  with a small piece that reacts to the list (`src/app/host/country-field.tsx`); the phone apps
+  are sent the six notes and show the one for the picked country.
+- The Host Agreement has a new draft, version 2026-12-09, with section 21 and one more line in
+  the short version. Like every version so far it is a draft: nothing is in force until the
+  lawyer has read the documents and the company's name is in them.
+
+## Tried for real
+
+- **A new check, `scripts/six-countries-sign-up-check.ts`** (29 checks, all passed): the form's
+  list and its guess; the six notes with their cents; a person applies from each of the six; a
+  wrong pick is put right into and out of one of the six; the founder closes the six (the form
+  has 33 again, Tom cannot apply from Australia, Aiko in Japan goes on as before); the founder
+  opens them again.
+- **In Stripe's test mode,** the checks of the earlier parts were run again: see "What the
+  checks said" below.
+- **In the browser,** on my own test copy of the website: see "The browser try" below.
+
+## The browser try
+
+A made-up person with a device on Tokyo's time signed up and opened "Become a host".
+
+- The list had 39 countries and stood on Japan, with the note for Japan under it. Picking the
+  United States took the note away; picking Australia showed Australia's note.
+- She applied from Australia through the form. Her Hosting page said "Based in: Australia" and
+  announced section 21 of the Host Agreement for 9 December.
+- "Set up payouts" opened a test account for Australia at Stripe, as a private person, and led
+  to Stripe's own form in test mode. Stripe asked for a phone number, then for the kind of
+  business. **Seen there:** the first page stands on "Company"; a private host has to pick
+  "Individual / Sole Trader" herself, and Stripe then asks an Australian "ABN or no ABN".
+- **Where I stopped:** Stripe's next pages ask for a person's details and a bank account. I do
+  not type bank numbers into a form, not test ones either. That an Australian, Japanese, New
+  Zealand, Hong Kong and Gibraltar account becomes able to be paid is covered by the account
+  check below, which gives Stripe its test values directly. **Still open for a person:** the
+  rest of Stripe's form by hand, once for Australia and once for Japan.
+- Not tried in the browser: the box on your page (it needs your sign-in code). The same switch
+  was moved by the new check, through the same function the box calls.
+- Afterwards the test account at Stripe was removed by its exact number and the made-up person
+  was deleted. It ran on my private test database; the shared one was not touched.
+
+## What the checks said
+
+All in Stripe's test mode, on my private test database, with made-up people only:
+
+- The new sign-up check: 29 checks, all passed (26 at first; three were added for Astra's
+  points 1 and 3, and it was run again after those changes).
+- Accounts for hosts in all six countries (`host-way-account-check.ts`): 70 checks, all passed.
+- A paid call, refunds, a bank dispute and a tip, for Australia, Japan, New Zealand, Hong Kong
+  and Gibraltar (`host-way-call-check.ts`): 431 checks, all passed.
+- A membership for Japan, New Zealand and Hong Kong (`host-way-member-check.ts`): 114 checks,
+  all passed. (Australia: 42 checks, passed with piece 5e the same day.)
+- A change of country and a move (`country-change-check.ts`): 63 checks, all passed.
+- After Astra's changes, run again: the sign-up check (29), the change of country (63) and a
+  paid call in Australia (95), all passed. Projects for hosts of today (`project-check.ts`):
+  its 289 checks passed; its last step, a walk through the website, needs the website running
+  on the shared test database and was not run.
+- The small tests: 1,884, all passed.
+- Singapore: a paid call cannot be tried by a script, because Stripe wants a "proof of
+  liveness" from a host in Singapore that only its own form can take. Its account opens, and
+  its rates and its note are checked.
+
+## Astra's check
+
+No hole in the money paths the earlier parts built. Six points; four taken.
+
+1. **Taken.** A host who has had something with money, has no payout account, and changes her
+   country into or out of the six was changed at once. A tip taken Connect's way could then
+   never have been sent to her Australian account. Such a change is now refused with the same
+   sentence as every other move into or out of the six (plan 83, part 3, is the place for it).
+2. **Not taken.** A phone app from before today does not know the note and would show the
+   list with the six but without their fee. The phone apps are not in the stores yet; every
+   installed app is a test build, and the next build has the note.
+3. **Taken.** If you switched projects on for a host in the six, she could start a project that
+   nobody could give to (a contribution is refused for these hosts). Projects now count as off
+   for such a host, whatever your switch says.
+4. **Not taken, told to you above.** The Host Agreement with section 21 takes effect on
+   9 December, so someone who applies before accepts the draft of the day.
+5. **Taken.** The note said "your name stands on the card statement". For a name written only
+   in Japanese the statement says "CONNECT* CALL". The note and section 21.2 now say: a short
+   form of the display name, in Latin letters, or "CALL".
+6. **Taken.** The note said earnings wait "until you collect them". After 75 days the app has
+   them paid out by itself. The note now says so.
+
+## Only my choices, not confirmed
+
+- The note's words, and that it names the card statement and where the earnings wait.
+- Closing the six leaves hosts who are there already untouched.
+- A host for whom nothing has happened with money can change into or out of one of the six at
+  once (plan 83, part 1, already allowed this between the 33).
+- The 75-day send from a host's own Stripe account takes no collection charge (built in piece
+  2e). Every other send for a host takes the usual 25 cents by your decision of 4 December.
+  Section 21.7 of the new draft says so. Tell me if this send should take the 25 cents too.
+
+## Not built, and why
+
+- **A move into or out of the six for a host who already has customers** (plan 83, part 3). It
+  is refused with a sentence she can read. That part has its own draft plan and waited for
+  this one.
+- **Contributions to a project** for these hosts. Still refused (part 5 says why).
+- **Japan's notice for a seller** (name, address and phone, which Japanese law may ask a seller
+  to publish). Nothing asks a host in Japan for it. It is a question for the lawyer and for
+  Stripe (lawyer's file, section 44, point 18), not something I can decide.
+- **The customer's documents** do not yet say that for these hosts the seller on the card
+  statement is the host. Lawyer's file, section 44, point 16.

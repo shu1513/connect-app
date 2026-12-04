@@ -14,6 +14,7 @@ import { identityState } from "@/lib/safety/identity";
 import { acceptHostAgreementIn, acceptOwedIdentityNoticeIn, AgreementError, type Shown } from "@/legal/accept";
 import { queueNoticesFor } from "@/legal/notices";
 import { RULES } from "@/lib/terms";
+import { sixCountriesOpen } from "@/lib/safety/switches";
 import { HOME_COUNTRY, isHostCountry } from "./countries";
 import { bioHasCode, bioSettings, isAutomatic, readBio, type BioNetwork, type BioReader, type BioSettings } from "./bio-check";
 import { queueAccountTakenOffEmail, queueProfileDecisionEmail, queueTopPriceEmail } from "./emails";
@@ -184,7 +185,7 @@ export async function createHostProfile(
   const problem = handleProblem(handle);
   if (problem) throw new ProfileError(problem);
   const country = input.country;
-  if (!isHostCountry(country)) throw new ProfileError("Choose the country you are based in from the list. For now, hosts can only be paid in those countries.");
+  if (!isHostCountry(country, await sixCountriesOpen())) throw new ProfileError("Choose the country you are based in from the list. For now, hosts can only be paid in those countries.");
   // Someone who started payout setup before applying has a payout account in the United States (only that could be
   // opened without a profile). It cannot serve a host in another country.
   const [started] = await db.select({ accountId: schema.hostSettings.stripeAccountId }).from(schema.hostSettings).where(eq(schema.hostSettings.userId, userId));

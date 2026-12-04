@@ -25,7 +25,8 @@ import { requireAdmin } from "@/lib/session";
 import { decideProfileAction, closeAccountAction } from "../people/actions";
 import { faceCheckConfigured } from "@/lib/safety/face-services";
 import { FACE_TRIES } from "@/lib/safety/face-words";
-import { accountDeletionAction, appSwitchesAction, closeReportAction, faceCheckSwitchAction, liftPauseAction, membershipsSwitchAction, pageVisitsAction, pauseAction, standInDecisionAction, switchesAction, warnAction } from "./actions";
+import { accountDeletionAction, appSwitchesAction, closeReportAction, faceCheckSwitchAction, liftPauseAction, membershipsSwitchAction, pageVisitsAction, pauseAction, sixCountriesSwitchAction, standInDecisionAction, switchesAction, warnAction } from "./actions";
+import { SIX_HOST_COUNTRIES } from "@/lib/profiles/countries";
 import { SitePage } from "@/components/site-page";
 import { KeptMessages } from "./kept-messages";
 
@@ -708,6 +709,21 @@ export default async function AdminReportsPage(props: PageProps<"/admin/reports"
       <form action={faceCheckSwitchAction} className="mt-2 space-y-2 text-sm">
         <label className="flex items-center gap-2">
           <input type="checkbox" name="faceCheck" defaultChecked={!current.faceCheckOff} /> The face check is on
+        </label>
+        <button type="submit" className={button}>
+          Save
+        </button>
+      </form>
+
+      <h2 className="mt-10 text-lg font-semibold">Hosts in six more countries</h2>
+      <p className="mt-1 text-sm opacity-70">
+        On: people can apply as hosts from {SIX_HOST_COUNTRIES.map((country) => country.name).join(", ")}. Their customers&apos; cards are charged in the host&apos;s own name, and
+        their fee is their own country&apos;s (it is shown on the sign-up form as soon as the country is picked). Off: these countries are not on the sign-up list, and no
+        host can change her country to one. A host who is there already goes on as before: her calls, her members and her earnings are not touched.
+      </p>
+      <form action={sixCountriesSwitchAction} className="mt-2 space-y-2 text-sm">
+        <label className="flex items-center gap-2">
+          <input type="checkbox" name="sixCountries" defaultChecked={!current.sixCountriesOff} /> People can apply from the six countries
         </label>
         <button type="submit" className={button}>
           Save

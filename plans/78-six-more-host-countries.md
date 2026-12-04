@@ -1,6 +1,9 @@
 # Plan 78: hosts in six more countries, and the fee shown in two parts
 
-**Status:** a plan only. Nothing is built. Written 3 December 2026 by the planner (Fable),
+**Status (4 December 2026): all six parts are built and merged; each has its record under
+`plans/78-six-more-host-countries/`. People can apply from the six countries (the founder's
+decision of 4 December 2026; a switch on the founder's page closes them). What follows is the
+plan as it was written, a plan only at the time.** Written 3 December 2026 by the planner (Fable),
 alone, from the code as it is on `main` after pull request 220, from Stripe's own pages read
 that day, and from tries in Stripe's test mode that day (every test account was removed
 afterwards; the try script was a throwaway and is not kept). Astra (Codex, high effort) checked
