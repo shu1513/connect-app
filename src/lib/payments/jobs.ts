@@ -37,6 +37,7 @@ import {
 import { settleCancelledCall } from "./cancel";
 import { settleEmptyShare } from "./collect";
 import { noteHostSides, settleHostSidesAfterRefunds } from "./host-side";
+import { lookAtOwnPayouts } from "./own-account-came-back";
 import { sendFromOwnAccount } from "./own-account-collect";
 import { failOperation, failOwnedOperation, finishOperation, lockPayment, MoneyError, OutcomeUnknownError, RECONCILE_AFTER_MS, refusedRecently, SEARCH_WITHIN_MS, SETTLED_AFTER_MS } from "./operations";
 import { owedFor } from "./owed";
@@ -676,4 +677,7 @@ export async function runPaymentJobs(now: Date): Promise<void> {
   // What arrived in a host's own Stripe account for a payment taken in the host's name (plans/78, piece 2c).
   await noteHostSides(now, log);
   await settleHostSidesAfterRefunds(log);
+  // What became of each payment to a host's bank from the host's own Stripe account (plans/78, piece 3c): one that
+  // the bank sent back is written down, the host is told, and it is paid again.
+  await lookAtOwnPayouts(now);
 }

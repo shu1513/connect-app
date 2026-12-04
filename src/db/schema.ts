@@ -1570,6 +1570,18 @@ export const collections = pgTable(
      */
     ownKeptAmount: integer("own_kept_amount"),
     /**
+     * What became of that payment to the bank (plans/78, piece 3c; own-account-came-back.ts). The helper asks
+     * Stripe once a day (`ownLookedAt`) until ten days after the first look that found it paid (`ownArrivedAt`).
+     * While a payment is known to have come back from the bank and no new one is on its way, `ownCameBackAt` says
+     * since when and `ownCameBackWhy` holds Stripe's word for the reason. `ownTries` counts the tries to pay it
+     * again, also those Stripe said no to.
+     */
+    ownLookedAt: timestamp("own_looked_at", { withTimezone: true }),
+    ownArrivedAt: timestamp("own_arrived_at", { withTimezone: true }),
+    ownCameBackAt: timestamp("own_came_back_at", { withTimezone: true }),
+    ownCameBackWhy: text("own_came_back_why"),
+    ownTries: integer("own_tries").notNull().default(0),
+    /**
      * While somebody is paying this collection from the host's own Stripe account: until when it is theirs alone
      * (own-account-collect.ts). Empty, or in the past, means nobody is at it.
      */

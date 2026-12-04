@@ -1,8 +1,8 @@
 # Plan 78, part 3: after Tom has collected
 
 Status: a short plan for part 3 of `plans/78-six-more-host-countries.md` ("The order of work",
-places 5 and 6), cut into three small pieces. Written 4 December 2026. Pieces 3a and 3b are built
-(see "Piece 3a as built" and "Piece 3b as built" at the end); 3c is not. No host from the six countries can apply
+places 5 and 6), cut into three small pieces. Written 4 December 2026. All three pieces are built
+(see "Piece 3a as built", "Piece 3b as built" and "Piece 3c as built" at the end). No host from the six countries can apply
 before part 6, so there is no real money here.
 
 ## For the founder
@@ -268,3 +268,121 @@ My own read found nothing more to change.
 - **Not looked at by eye:** the two messages and the dispute's page in a browser. A dispute
   over only a part of a payment cannot be made in Stripe's test mode; its sums are covered by
   unit tests only.
+
+## Piece 3c as built (4 December 2026)
+
+Tom is a host in Australia. He collects A$84.55, and the bank details he gave Stripe are
+wrong. Stripe accepts the payment; his bank sends it back some days later. The money is in
+Tom's Stripe account again, while the app's books say "sent".
+
+- **The app looks by itself, once a day.** For every payment to such a host's bank, the helper
+  asks Stripe once a day what became of it, until Stripe has shown it as paid for ten days.
+  (The plan above says "Stripe tells the app". Asking once a day does the same without a
+  second connection from Stripe to the app that would have to be set up and kept safe.)
+- **A payment that came back is written on the collection, and Tom is told** in a message and
+  an email: "Your bank sent the payment back, so the money is in your Stripe account again.
+  Nothing is lost." It asks him to check his bank details at Stripe, and says that he does not
+  need to press "Collect earnings" again.
+- **From the next day on the app pays it again, once a day, until a payment goes through.**
+  Tom's earnings page says meanwhile: "Your bank sent the A$84.55 back … We try the payment
+  again by ourselves, about once a day." If the next payment comes back too, Tom is told again.
+- **Nothing else in the books changes.** The shares stay "sent": they were sent, and they are
+  sent again. The 25-cent charge is not taken twice.
+- Today's hosts are not touched: Stripe tries again by itself for them.
+
+### Only my choices
+
+- Asking once a day instead of being told by Stripe.
+- The ten days a payment is watched after Stripe first shows it as paid, and the one day
+  between two tries.
+- The founders are not told about a payment that came back; only Tom is.
+- A hold or a pause on Tom's account does not stop the second try: the collection was accepted
+  and paid before, and the second try only finishes it.
+- The words of the message and of the sentence on the earnings page.
+
+### Astra's check
+
+Astra read the code and made six points. All six are taken, the fifth in part:
+
+1. **The same payment could have been made twice** if one run of the helper stood still over
+   midnight and a second run took over. Now every try has one label at Stripe, and Stripe
+   itself refuses to make the same try twice.
+2. **Money taken back while the payment was on its way back.** Example: Tom's A$100 comes
+   back; before the next try, A$40 is taken back out of his account for a refund. Then only
+   A$60 is left, and a second try for A$100 would have failed every day, for ever. Now the app
+   pays the A$60 that is still there and writes the A$40 down as "covered money that had been
+   taken back", exactly as a collection does it. Tom's earnings page says so.
+3. **A host who deleted the account** got no notice. Now such a host gets the email (while the
+   address is still kept), asking them to write to us so we can help with the bank details.
+4. **The ten days** were counted from the day Stripe expected the money to arrive. A payment
+   that Stripe shows as paid late would not have been watched at all. Now the ten days start
+   at the first look that finds it paid.
+5. **Two runs of the helper at the same moment** could have tried again at once, without
+   giving Tom the day to put his bank details right. Now the second run sees that the first one
+   has just looked. Not taken: a second payment that Stripe accepts, the app fails to write
+   down, and that comes back before the app's next look. Its notice to Tom could be lost; the
+   money is safe and the next try is made as usual.
+6. **A payment that a person cancels at Stripe** was treated like one the bank sent back, and
+   paid again. Now the app leaves such a payment alone and writes a line in its log. (The
+   automatic security check of the commit made the same point; its other point is number 2
+   here.)
+
+Astra found no change for today's hosts.
+
+### CodeRabbit's review (pull request 247)
+
+CodeRabbit made seven points. Four are taken, and one of them is a correction of this record:
+
+1. **Two readings that are not of the same moment.** To see how much of the returned money is
+   still there, the app asks Stripe what is in Tom's account and reads its own books. If a new
+   payment for Tom was written down between the two, the app would have thought the returned
+   money was gone and written it off. Now the books are read before and after Stripe is asked;
+   if they changed in between, nothing is judged and the app asks again on its next round. The
+   same is now done when Tom presses "Collect earnings".
+2. **Another collection of Tom's that is being paid at that very moment.** Its money may have
+   left the account while its shares still count as not collected, which would again make the
+   returned money look gone. Now the second try waits until that collection is finished.
+3. **One more look on the tenth day.** Looks are a day apart, so the last one fell on about
+   the ninth day. Now there is one on the tenth day or just after it.
+4. **A payment cancelled by a person** was asked about again every day, for ever. Now it is
+   written down once and not asked about again.
+5. **The sentence "until Tom earns more"** in "Left out" was wrong: new earnings are paid out by
+   their own collections. Corrected below.
+
+Not taken:
+
+- After an error that is not a clear "no" from Stripe (an outage, say), the app tries again on
+  its next round and not a day later. That is wanted: the try carries the same label, so
+  Stripe never makes it twice, and trying again soon is how a lost answer is found.
+- The daily looks run in the same round as the app's other money work and could slow it.
+  That is one short question to Stripe for each payment of these hosts, once a day.
+
+### Left out
+
+- A payment that a person at Connect cancels in Stripe's dashboard is left to that person.
+  Nobody should do that for these hosts.
+- A host who never puts the bank details right: the app tries once a day for ever. The money
+  stays in the host's own Stripe account.
+- If so much was taken back that the rest is below Stripe's smallest payment (one pound in
+  Gibraltar, one Singapore dollar in Singapore; the other four countries have no floor to speak
+  of), Stripe refuses the try every day. New earnings do not change that: they are paid out by
+  their own collections. That rest, less than a pound or a Singapore dollar, stays in Tom's
+  Stripe account.
+
+### What was run
+
+- The real check in Stripe's test mode, on a private database (`scripts/host-way-call-check.ts`):
+  341 checks passed for Australia, Japan, New Zealand, Hong Kong and Gibraltar, run again
+  after Astra's points and again after CodeRabbit's. The new part
+  runs for Australia, with Stripe's own test bank number for "this account does not exist":
+  the payment comes back and Tom is told; an hour later nothing is tried; a day later the same
+  amount is paid again and comes back again, and Tom is told again; A$5.00 is taken out of the
+  account meanwhile; with the bank details put right the rest is paid, once, and the A$5.00 is
+  written down as kept. One stand-in: the A$5.00 is taken by a reversal the script makes
+  itself, in place of a take-back after a refund.
+- For today's hosts: `scripts/payments-check.ts` passed on the same private database.
+- 1,859 unit tests, the type check and the lint pass.
+- **Not looked at by eye:** the message and the sentence on the earnings page in a browser.
+- **Not tried at all:** a payment that Stripe first shows as paid and that comes back days
+  later (Stripe's test bank fails within seconds), and the email to a host who deleted the
+  account (its words are covered by a unit test only).

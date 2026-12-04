@@ -83,10 +83,24 @@ const hostOfPayment = sql<string>`coalesce(${schema.calls.hostId}, ${schema.memb
  * otherwise be read as a take-back, and kept back from other earnings for good. The collection then waits; these
  * are written down within minutes.
  */
-async function missingInOwnAccount(hostId: string, balance: { available: Array<{ amount: number; currency: string }>; pending: Array<{ amount: number; currency: string }> }, currency: string): Promise<number | null> {
+async function missingInOwnAccount(hostId: string, account: string, currency: string, alsoThere = 0): Promise<{ missing: number | null; available: number }> {
+  // The books are read before and after Stripe is asked: a share that is written down, sent or changed while Stripe
+  // answers would be counted against a balance from another moment. Then nothing is judged, and it is asked again.
+  const before = await ownSharesInBooks(hostId);
+  const balance = await stripe().balance.retrieve({}, { stripeAccount: account, ...HELD });
+  const after = await ownSharesInBooks(hostId);
+  const of = (lines: Array<{ amount: number; currency: string }>) => lines.filter((line) => line.currency === currency).reduce((sum, line) => sum + line.amount, 0);
+  const available = of(balance.available);
+  if (before.unknown > 0 || after.unknown > 0 || before.total !== after.total || before.count !== after.count) return { missing: null, available };
+  // (`alsoThere`: money that should be in the account besides these shares, see goneOfReturned below.)
+  return { missing: Math.max(0, after.total + alsoThere - available - of(balance.pending)), available };
+}
+
+/** The books' side of that: what the host's uncollected shares come to in the host's money, and how many of them cannot be judged yet. */
+async function ownSharesInBooks(hostId: string): Promise<{ total: number; count: number; unknown: number }> {
   const behind = sql`${schema.payments.hostNetAmount} is null or ${schema.payments.refundedCents} > coalesce(${schema.payments.hostSideRefundedCents}, 0) or exists (select 1 from ${schema.refunds} where ${schema.refunds.paymentId} = ${schema.payments.id} and ${schema.refunds.status} = 'in_progress') or (${schema.payments.hostNetAmount} > 0 and exists (select 1 from ${schema.disputes} where ${schema.disputes.paymentId} = ${schema.payments.id} and ${schema.disputes.outcome} = 'lost' and not exists (select 1 from ${schema.hostDebts} where ${schema.hostDebts.disputeId} = ${schema.disputes.id} and ${schema.hostDebts.paymentId} = ${schema.payments.id})))`;
   const [row] = await db
-    .select({ total: sql<number>`coalesce(sum(${schema.payments.hostNetAmount}), 0)::int`, unknown: sql<number>`(count(*) filter (where ${behind}))::int` })
+    .select({ total: sql<number>`coalesce(sum(${schema.payments.hostNetAmount}), 0)::int`, count: sql<number>`count(*)::int`, unknown: sql<number>`(count(*) filter (where ${behind}))::int` })
     .from(schema.payments)
     .leftJoin(schema.calls, eq(schema.calls.id, schema.payments.callId))
     .leftJoin(schema.membershipMonths, eq(schema.membershipMonths.id, schema.payments.monthId))
@@ -94,10 +108,18 @@ async function missingInOwnAccount(hostId: string, balance: { available: Array<{
     .leftJoin(schema.contributionPayments, eq(schema.contributionPayments.id, schema.payments.contributionPaymentId))
     .leftJoin(schema.contributions, eq(schema.contributions.id, schema.contributionPayments.contributionId))
     .where(and(sql`${hostOfPayment} = ${hostId}`, eq(schema.payments.status, "charged"), inArray(schema.payments.transferStatus, ["not_due", "due"]), isNotNull(schema.payments.sellerCountry)));
-  if (!row) return 0;
-  if (row.unknown > 0) return null;
-  const of = (lines: Array<{ amount: number; currency: string }>) => lines.filter((line) => line.currency === currency).reduce((sum, line) => sum + line.amount, 0);
-  return Math.max(0, row.total - of(balance.available) - of(balance.pending));
+  return row ?? { total: 0, count: 0, unknown: 0 };
+}
+
+/**
+ * For a payment to the host's bank that came back (piece 3c, own-account-came-back.ts): how much of the returned
+ * money is no longer in the host's account, because something was taken back out of the account since. The account
+ * should hold the uncollected shares and the returned money; what is missing of that, up to the returned amount.
+ * Null when it cannot be judged at this moment (see missingInOwnAccount).
+ */
+export async function goneOfReturned(input: { hostId: string; account: string; currency: string; returned: number }): Promise<number | null> {
+  const { missing } = await missingInOwnAccount(input.hostId, input.account, input.currency, input.returned);
+  return missing === null ? null : Math.min(input.returned, missing);
 }
 
 /**
@@ -109,9 +131,7 @@ async function missingInOwnAccount(hostId: string, balance: { available: Array<{
  * judged ("not_settled").
  */
 export async function lookAtOwnAccount(input: { hostId: string; account: string; currency: string; country: string | null; own: number; charge: number }): Promise<{ no: "not_available" | "below_minimum" | "not_settled" | null; missing: number }> {
-  const balance = await stripe().balance.retrieve({}, { stripeAccount: input.account, ...HELD });
-  const available = balance.available.find((line) => line.currency === input.currency)?.amount ?? 0;
-  const missing = await missingInOwnAccount(input.hostId, balance, input.currency);
+  const { missing, available } = await missingInOwnAccount(input.hostId, input.account, input.currency);
   if (missing === null) return { no: "not_settled", missing: 0 };
   // (With money missing, the account may stand below zero: these shares' money is there when it fills that much.)
   if (available + missing < input.own - input.charge) return { no: "not_available", missing };
@@ -145,12 +165,20 @@ const REFUSED = {
  * never of the next runner's.
  */
 export async function sendFromOwnAccount(collectionId: string): Promise<void> {
+  await withTurn(collectionId, (inTime, stillMine) => payFromOwnAccount(collectionId, inTime, stillMine));
+}
+
+/**
+ * One runner at a time for a collection that is paid from the host's own Stripe account: the paying itself, and the
+ * helper's later look at what became of the payment (own-account-came-back.ts). False when somebody else is at it.
+ */
+export async function withTurn(collectionId: string, work: (inTime: () => Promise<void>, stillMine: SQL) => Promise<void>): Promise<boolean> {
   const [mine] = await db
     .update(schema.collections)
     .set({ ownSendingUntil: sql`date_trunc('milliseconds', now()) + interval '10 minutes'` })
     .where(and(eq(schema.collections.id, collectionId), or(isNull(schema.collections.ownSendingUntil), lt(schema.collections.ownSendingUntil, sql`now()`))))
     .returning({ until: schema.collections.ownSendingUntil });
-  if (!mine?.until) return;
+  if (!mine?.until) return false;
   const stopAt = Date.now() + WORK_FOR_MS;
   const until = mine.until.getTime();
   const inTime = async () => {
@@ -160,17 +188,18 @@ export async function sendFromOwnAccount(collectionId: string): Promise<void> {
     if (now?.until?.getTime() !== until) throw new Error(`Collection ${collectionId}: another runner has taken it over, so this one stops.`);
   };
   try {
-    await payFromOwnAccount(collectionId, inTime, eq(schema.collections.ownSendingUntil, mine.until));
+    await work(inTime, eq(schema.collections.ownSendingUntil, mine.until));
   } finally {
     await db.update(schema.collections).set({ ownSendingUntil: null }).where(and(eq(schema.collections.id, collectionId), eq(schema.collections.ownSendingUntil, mine.until)));
   }
+  return true;
 }
 
 /** For how long a runner lets itself work on a collection: well inside the ten minutes it took it for (above). */
 const WORK_FOR_MS = 7 * 60_000;
 
 /** A request made while the collection is taken: Stripe gets a limited time to answer. */
-const HELD = { timeout: 20_000, maxNetworkRetries: 1 };
+export const HELD = { timeout: 20_000, maxNetworkRetries: 1 };
 
 async function payFromOwnAccount(collectionId: string, inTime: () => Promise<void>, stillMine: SQL): Promise<void> {
   const shares = await openShares(collectionId);

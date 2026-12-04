@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { feeWordsViewFor } from "./pay-way";
-import { callsPiece, COLLECT_REFUSALS, collectWords, collectWordsOwnAccount, earningsRules, earningsRulesAbroad, EARNINGS_WORDS, fromWords, lastCollectionWords, readyWords, waitingWords, type CollectionFacts } from "./earnings-words";
+import { callsPiece, cameBackWords, COLLECT_REFUSALS, collectWords, collectWordsOwnAccount, earningsRules, earningsRulesAbroad, EARNINGS_WORDS, fromWords, lastCollectionWords, readyWords, waitingWords, type CollectionFacts } from "./earnings-words";
 
 const money = (cents: number) => `$${(cents / 100).toFixed(2)}`;
 /** A collection in which nothing happened, to be changed case by case. */
@@ -113,6 +113,17 @@ describe("a host's earnings, as the website and the app both say them", () => {
     );
     // While a share of the collection has no answer yet, the dollars of both parts are not all counted: not said.
     expect(lastCollectionWords({ ...paid, paidOwn: "A$56.54", keptOwn: "A$28.01", checkingCents: 1200 }, usd)).toContain("taken back from your Stripe account. $12.00 is being checked.");
+    // The bank sent the payment back: said so, with what to do, and no payment is claimed.
+    expect(lastCollectionWords({ ...paid, paidOwn: "A$84.55", cameBack: true }, usd)).toBe(
+      "Your bank sent the A$84.55 back: the payment could not be delivered, and the money is in your Stripe account again. Please check your bank details at Stripe. We try the payment again by ourselves, about once a day.",
+    );
+    expect(cameBackWords({ amount: "A$84.55" }).text).toContain("Your bank sent the payment back, so the money is in your Stripe account again. Nothing is lost.");
+    expect(cameBackWords({ amount: "A$84.55" }).text).toContain('You do not need to press "Collect earnings" again.');
+    // A host who deleted the account is not sent to a host page.
+    const gone = cameBackWords({ amount: "A$84.55", deleted: true, supportEmail: "help@example.com" }).text;
+    expect(gone).toContain("Please write to us at help@example.com, and we will help you put your bank details right.");
+    expect(gone).not.toContain("host page");
+    expect(gone).not.toContain("Collect earnings");
     // Everything filled what was missing: no payment to the bank is claimed.
     expect(lastCollectionWords({ ...paid, paidOwn: "A$0.00", keptOwn: "A$84.55", nothingToBank: true }, usd)).toBe(
       "Nothing went to your bank this time: A$84.55 of these earnings covered money that had been taken back from your Stripe account, after the $0.25 collection charge. That is $55.91.",
