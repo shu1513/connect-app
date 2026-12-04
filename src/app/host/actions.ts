@@ -14,7 +14,8 @@ import { MoneyError } from "@/lib/payments/operations";
 import { PAYOUT_WORDS } from "@/lib/payments/payout-words";
 import { isAutomatic } from "@/lib/profiles/bio-check";
 import { priceCents, saveCancelRuleFor } from "@/lib/profiles/hosting-steps";
-import { ACCOUNT_WORDS, accountAdded, accountReadyWords, HOSTING_WORDS } from "@/lib/profiles/hosting-words";
+import { changeOwnCountry } from "@/lib/profiles/country-change";
+import { ACCOUNT_WORDS, accountAdded, accountReadyWords, countryChanged, HOSTING_WORDS } from "@/lib/profiles/hosting-words";
 import {
   addSocialName,
   answerHostBox,
@@ -125,6 +126,22 @@ export async function createProfile(formData: FormData) {
       agreements: formData.get("hostAgreement") === "on" ? readShown(formData.get("shown")) : null,
     });
     notice = HOSTING_WORDS.applied;
+  } catch (error) {
+    notice = problem(error);
+  }
+  back(notice);
+}
+
+/**
+ * A host changes the country on her profile herself, while nobody has asked her for a call or paid her
+ * (plans/83-a-host-changes-her-country.md, part 1).
+ */
+export async function changeCountry(formData: FormData) {
+  const user = await requireActiveUser();
+  let notice: string;
+  try {
+    const changed = await changeOwnCountry(user.id, String(formData.get("newCountry") ?? ""));
+    notice = countryChanged(changed.country, changed.hadAccount);
   } catch (error) {
     notice = problem(error);
   }

@@ -2,11 +2,12 @@
 
 **Status:** decided by the founder on 4 December 2026, to be built in three parts: part 1 (the
 wrong pick), part 2 (a host who moves, between the 33 countries of today), part 3 (moves into
-and out of the six new countries). Nothing is built yet. Written 4 December 2026 by the planner
+and out of the six new countries). **Part 1 is built** (4 December 2026; see "Part 1 as
+built" below); parts 2 and 3 are not built yet. Written 4 December 2026 by the planner
 (Fable), alone, from the code as it is on `main` and from Stripe's and the tax offices' own
-pages read that day. Nothing was tried in Stripe's test mode for this plan; each part tries
-its own steps there before it is built. Astra has not checked this plan; each part's code is
-checked by Astra as usual. The research is in `docs/research/a-host-moves-country.md`, the
+pages read that day. Each part tries its own Stripe steps in test mode before it is built;
+part 1's were tried. Astra has not checked this plan; each part's code is checked by Astra as
+usual. The research is in `docs/research/a-host-moves-country.md`, the
 points for a lawyer in `docs/for-the-lawyer.md`, section 47.
 
 ## For the founder: what was decided
@@ -96,6 +97,46 @@ has an unused US account, and is refused when she then applies from another coun
 step (close the unused account) fixes that too.
 
 **Size:** small. One pull request.
+
+### Part 1 as built (4 December 2026)
+
+Built as written above, with three differences, each on purpose:
+
+- **When Stripe cannot be reached, Mei's country is changed all the same.** The plan said
+  "nothing is changed and she is told to try again later". As built, the app first writes
+  Canada on her profile and forgets the old account, and then asks Stripe to close it. If
+  Stripe does not answer in that moment, a helper asks again every hour. An unused, empty
+  account that stays open an hour longer harms nobody; a host who is stuck because Stripe had
+  a bad minute is harmed.
+- **A time Mei keeps for someone does not count** as "something has happened with money". It
+  is her own doing, and nobody has asked or paid. Once that person books the kept time, it is
+  a request, and that counts.
+- **The "small gift" was left out.** It was meant for someone who started payout setup before
+  applying as a host. The app is not open yet, so there is no such person, and a new host
+  cannot get there: "Set up payouts" comes after applying.
+
+**The exact rule for "nothing has happened with money":** nobody has ever sent Mei a request
+(whatever became of it, a declined one too), no call, no member, no tip, no contribution,
+nothing collected, nothing owed back and no bank dispute. The words say it in one sentence:
+"until your first request or booking". A paid request that was dropped because the customer
+never entered a card does not count, because it never reached Mei.
+
+**What was tried at Stripe** (test mode, 4 December 2026, every test account removed
+afterwards): a never-used payout account of the app's own kind can be closed; afterwards
+Stripe says it is closed and refuses a new setup link for it; asking for an account under the
+same label again is refused, and under a new label gives a new account. So the label now
+counts the host's changes of country, and Mei who goes back to a country she had before gets
+a new account, not her closed one.
+
+**One thing left for part 3.** A contribution to a project does not wait for the same lock as
+a request does. If Maria contributes in the very second Mei changes her country, both go
+through. Among the 33 countries this harms nobody: the money waits at Connect either way and
+goes to Mei's new account. It must be closed before a host can change between the two ways of
+being paid.
+
+**Not built here:** the phone apps only say that a wrong country is changed on the website.
+The founder's People page does not show the earlier country yet; that comes with part 2,
+where it matters.
 
 ## Part 2: a host who moves (between the 33 countries of today)
 
@@ -215,9 +256,11 @@ on proof, the new sentence in the Host Agreement, and leaving the old Stripe acc
 - Today's rule stays: the country on `host_profiles` and the country of the linked Stripe
   account are always the same (`src/lib/payments/hosts.ts`). Part 1 changes both in one step;
   part 2 switches both in one step when the new account is ready.
-- Part 1: a new function beside `createHostProfile` in `src/lib/profiles/profiles.ts` that
-  checks "nothing has happened", closes the account at Stripe, then clears
-  `host_settings.stripe_account_id` and `payouts_ready` and writes the new country.
+- Part 1 (built): `changeOwnCountry` in `src/lib/profiles/country-change.ts` checks "nothing
+  has happened" under the host's calendar lock, writes the new country, clears
+  `host_settings.stripe_account_id` and `payouts_ready`, adds a row to `host_country_changes`,
+  and then closes the account at Stripe (`closeLeftAccounts` in the helper tries again every
+  hour). The check is `scripts/country-change-check.ts`, on a private database.
 - The label that keeps a second press from opening a second account
   (`host-account:<id>:<country>`, `src/lib/payments/host-account.ts`) must also carry a
   counter. Without it, a host who goes back to a country she had before would be handed her

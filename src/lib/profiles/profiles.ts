@@ -135,7 +135,7 @@ export function sellerKindOf(profile: { sellerKind: string | null }): SellerKind
 }
 
 /** Reads the person with their line locked and refuses a closed or paused account. For steps that write for a host. */
-async function openPersonIn(tx: Parameters<Parameters<typeof db.transaction>[0]>[0], userId: string, options: { alsoPaused?: boolean } = {}): Promise<void> {
+export async function openPersonIn(tx: Parameters<Parameters<typeof db.transaction>[0]>[0], userId: string, options: { alsoPaused?: boolean } = {}): Promise<void> {
   const [person] = await tx.select({ closedAt: schema.user.closedAt, pausedAt: schema.user.pausedAt }).from(schema.user).where(eq(schema.user.id, userId)).for("update");
   if (!person || person.closedAt || (person.pausedAt && !options.alsoPaused)) throw new ProfileError("Your account cannot do this at the moment.");
 }
@@ -164,8 +164,9 @@ export async function sellerLine(hostId: string, displayName: string): Promise<s
  * (plans/46, part 1). They also say whether they host as a business or as a private person.
  *
  * `country` is where they say they are based: it must be given, and be one of the countries a
- * host can be paid in (countries.ts). It is never guessed, and the host cannot change it later:
- * their payout account at Stripe is opened for it (plans/27-hosts-abroad.md).
+ * host can be paid in (countries.ts). It is never guessed. Their payout account at Stripe is opened for it
+ * (plans/27-hosts-abroad.md), so it is changed only by the step in country-change.ts
+ * (plans/83-a-host-changes-her-country.md).
  *
  * `languages` are the ones they can hold a call in (plans/34-host-languages.md).
  */

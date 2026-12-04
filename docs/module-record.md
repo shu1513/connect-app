@@ -13054,3 +13054,97 @@ Taken:
 Not taken:
 - *A message of its own for a paused host.* The message already ends with "If you cannot open
   the form, write to us", which is what she needs.
+
+## A host fixes a wrong country herself (plan 83, part 1, 4 December 2026)
+
+**What the founder asked for.** "What if a host picks the wrong country at sign-up?" The
+planner proposed that the host fixes it herself as long as no customer has booked or paid.
+The founder: "I agree". The founder also agreed to the order: this first, the real move (a
+host with earnings who moves abroad) right after.
+
+**What changed.** Mei lives in Toronto and picked "United States" by mistake. On her Hosting
+page, under "Based in: United States", she now sees "Change my country". She picks Canada and
+presses the button. Her profile says Canada at once. If she had started payout setup, that
+account is forgotten and closed at Stripe, and "Set up payouts" starts again for Canada. Her
+handle, her page, her ID check, her Instagram proof and her followers stay as they are.
+
+The box is there only **until her first request or booking.** After that the page says "(to
+change it, write to support)". Part 2 of the plan replaces that with "I have moved to another
+country".
+
+- *The exact rule (builder).* Nobody has ever sent her a request, whatever became of it; no
+  call, no member, no tip, no contribution, nothing collected, nothing owed back, no bank
+  dispute. A declined request counts too, so the rule fits in one sentence. A paid request
+  that was dropped because the customer never entered a card does not count: it never
+  reached her.
+- *A time she keeps for someone does not count (builder).* It is her own doing. Once that
+  person books it, it is a request.
+- *Stripe second (builder).* The app writes the new country first and asks Stripe to close
+  the old account after that. If Stripe does not answer, a helper asks again every hour. The
+  plan first said "nothing is changed, try again later"; that would hold a host up for
+  Stripe's bad minute, for the sake of an empty account.
+- *Going back to an earlier country gives a new account (builder).* Stripe refuses a second
+  account under the same label. The label now counts her changes of country.
+- *Left out: the "small gift" of the plan.* It was for someone with an unused account from
+  before she applied. Nobody can be in that place.
+
+**The words.** The sign-up form: "Choose carefully: your payout account is opened for this
+country, and you can change it yourself only until your first request or booking." The
+question before applying: "Your handle cannot be changed later, and your country only until
+your first request or booking." The Host Agreement, a new draft of 8 December 2026, section
+2.2: she can change her country herself until her first request or booking; after that a
+change needs a new payout account first; she must change it when she moves; and she cannot
+be paid in a country that is not on the list. The phone apps say that a wrong country is
+changed on the website.
+
+**For the lawyer.** `docs/for-the-lawyer.md`, section 47, point 4: are those the right
+promises?
+
+**Stored.** One new table, `host_country_changes`: who, from which country, to which, the
+payout account she left behind (if any) and when Stripe closed it. Rows are only added.
+Migration 0105.
+
+**What was tried at Stripe first** (test mode, every test account removed afterwards): a
+never-used payout account of the app's kind can be closed; Stripe then calls it closed and
+gives no setup link for it; the same label again is refused; a new label gives a new account.
+
+**How it was checked.** The unit tests, the type check and lint. `scripts/country-change-check.ts`
+on a private database and against Stripe's test mode, seven journeys: a change with no
+account; a change that closes the account at Stripe; back to the first country gives a new
+account; the refusals (a country not on the list, the same country, no host profile, a
+paused account); a declined request blocks it for good; Stripe unreachable once, and the helper
+closes the account an hour later; the helper never closes an account that is in use. A
+card step that ran out does not count, one that is still open does. In the
+browser, on that private database: applied as a host from the United States, changed to
+Canada and then to the United Kingdom, saw the notice and the new "Based in" line, and saved
+the profile afterwards: the country stayed, and the change of country is a form of its own.
+
+**What Astra found** (gpt-6.2-astra, high effort; eight points, five taken).
+
+1. Taken: Mei presses "Set up payouts" for the United States and changes to Canada in the same
+   moment. The account Stripe was just opening for the United States was then linked to her
+   Canadian profile, and she was told to write to support. Now an account is linked only if
+   her profile still names its country; otherwise it is closed and she presses again.
+2. Taken: a second tab that was asking Stripe about her old account could write "ready to be
+   paid" after the change had cleared the account. Stripe's answer is now written only while
+   that account is still hers.
+3. Not taken: Mei declines her only request, and later that customer deletes his account, so
+   the request is wiped and Mei may change her country again. Nothing depends on her country
+   then, so no harm.
+4. Taken in part: Maria reaches the card step for Mei's first paid call and leaves. That
+   dropped request never reached Mei, yet it fixed her country. It no longer counts. (A card
+   step that is still open counts: it can become a request any minute.) Not taken: the words
+   "until your first request or booking" leave out a contribution to a project. Projects are
+   switched off and hidden.
+5. Taken: the helper asked Stripe to close up to 20 accounts in a row, and its other work
+   waited behind that. Now the first one Stripe does not answer for ends the hour's look.
+6. Not taken: the check script's helper call could close an account of another run of the
+   same script. It runs on a private database of one's own.
+7. Not taken: with a key for the wrong Stripe sandbox, an account would be written down as
+   closed without being closed. The account is unused and empty.
+8. Taken: a paused host saw "Change my country" and was refused only on pressing. She no
+   longer sees it.
+
+The check script and the unit tests ran again after these changes.
+
+**In CodeRabbit's place.** CodeRabbit was asked for a full review of pull request 259 and was at its limit, so the builder read the whole change once more as the reviewer, after merging main (plan 82 had taken the Host Agreement of 7 December, so this draft is the one of 8 December, with plan 82's sentences in it). Looked for: any place that still links or trusts a payout account after it was cleared (none besides the two Astra found), a way to reach the change without the server's own check (none: the page only hides the box), and words that still say the country cannot be changed (the phone app's one sentence, corrected). Nothing more was changed. The check script ran again after the merge.

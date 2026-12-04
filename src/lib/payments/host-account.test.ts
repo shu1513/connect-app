@@ -6,6 +6,18 @@ import { HOST_COUNTRIES } from "@/lib/profiles/countries";
 const jo = { id: "user_1", name: "Jo Host", email: "jo@example.test" };
 
 describe("what Stripe is asked for when a host's payout account is opened", () => {
+  // plans/83-a-host-changes-her-country.md: the account she had before a change of country was closed, and Stripe
+  // must never answer with that one.
+  it("gives a host who has changed her country a label of its own for every change, and everyone else the label they always had", () => {
+    expect(payoutAccountRequest(jo, "US", null, 0).idempotencyKey).toBe("host-account:user_1");
+    expect(payoutAccountRequest(jo, "GB", null, 0).idempotencyKey).toBe("host-account:user_1:GB");
+    expect(payoutAccountRequest(jo, "CA", null, 1).idempotencyKey).toBe("host-account:user_1:CA:1");
+    // Back to a country she had before: not the label the closed account was opened under.
+    expect(payoutAccountRequest(jo, "US", null, 2).idempotencyKey).toBe("host-account:user_1:US:2");
+    expect(payoutAccountRequest(jo, "GB", null, 2).idempotencyKey).toBe("host-account:user_1:GB:2");
+    // Only the label differs: what Stripe is asked for is the same.
+    expect(payoutAccountRequest(jo, "GB", null, 2).params).toEqual(payoutAccountRequest(jo, "GB", null).params);
+  });
   it("is, for a host in the United States, exactly what it always was", () => {
     // Field for field the request the app sent before hosts abroad existed (src/lib/payments/hosts.ts at pull request 47).
     expect(payoutAccountRequest(jo, "US", "https://connect.example")).toEqual({

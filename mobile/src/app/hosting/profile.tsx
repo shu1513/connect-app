@@ -13,8 +13,8 @@ import { BackLink, Button, Card, Field, Heading, Loading, Notice, Page, Problem,
  * The host profile's form (plans/45-phone-apps/14-becoming-a-host.md): applying to host, and
  * changing a profile there is. One form for both; what it asks, allows and says is the server's.
  *
- * Applying asks once more before it sends, because the handle and the country cannot be changed
- * afterwards. The Host Agreement is opened on the website, in the phone's browser, and the name
+ * Applying asks once more before it sends, because the handle cannot be changed afterwards, and the
+ * country only on the website and only until the first request or booking (plan 83). The Host Agreement is opened on the website, in the phone's browser, and the name
  * and version the server gave go back with the tick. If the server says that the documents have
  * changed, they are read again and the tick is cleared.
  */
@@ -144,7 +144,7 @@ export default function HostProfileScreen() {
         </>
       ) : (
         <Words soft>
-          Your Connect address: /h/{page.profile?.handle} · Based in: {page.profile?.country}. Neither can be changed here; write to support if one is wrong.
+          Your Connect address: /h/{page.profile?.handle} · Based in: {page.profile?.country}. Your address cannot be changed. A wrong country can be changed on the Connect website, until your first request or booking.
         </Words>
       )}
 

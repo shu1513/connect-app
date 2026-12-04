@@ -51,10 +51,11 @@ describe("the list of legal documents", () => {
   // The founder's decisions of 4 December 2026: the send after 90 days takes the usual 25 cents, and so does the
   // send for a closed account. The Host Agreement says so wherever it speaks of the charge. (The draft of
   // 4 December said "without the collection charge" for both, the one of 5 December still for a closed account.
-  // The draft of 6 December said it first; the one of 7 December, plans/82, changed only the identity check's sentences.)
+  // The draft of 6 December said it first; the one of 7 December, plans/82, changed only the identity check's sentences,
+  // and the one of 8 December, plans/83, only section 2.2 on the host's country.)
   it("the newest Host Agreement says that the send after 90 days and the send for a closed account take the collection charge", () => {
     const newest = DOCUMENTS["host-agreement"].versions.at(-1)!;
-    expect(newest.version).toBe("2026-12-07");
+    expect(newest.version).toBe("2026-12-08");
     const text = textOf("host-agreement", newest.version)!.replace(/\s+/g, " ");
     const section = text.slice(text.indexOf("7.7 **"), text.indexOf("## 8."));
     expect(section).toContain("we send what is ready to your payout account ourselves, less the collection charge of 25 cents (section 6.4), and tell you by email what we sent and what was kept. We do this only when more than 25 cents is ready.");
@@ -62,6 +63,19 @@ describe("the list of legal documents", () => {
     expect(text).toContain("We keep the same 25 cents each time we send your earnings for you: after 90 days without a sign of life, or once your account is closed, by you or by us (section 7.7). If 25 cents or less is all that is ready in a closed account, we send it whole and keep nothing.");
     expect(text).toContain("and 25 cents each time you collect your earnings, or we send them for you: after 90 days without a sign of life from you, or once your account is closed, by you or by us.");
     expect(text).not.toContain("without the collection charge");
+  });
+
+  // plans/83-a-host-changes-her-country.md, part 1 (the founder's decision of 4 December 2026): a host changes a wrong
+  // country herself until her first request or booking. The drafts before said "It cannot be changed later by you."
+  it("the newest Host Agreement says how a host changes her country, and no longer that she cannot", () => {
+    const newest = DOCUMENTS["host-agreement"].versions.at(-1)!;
+    const text = textOf("host-agreement", newest.version)!.replace(/\s+/g, " ");
+    const section = text.slice(text.indexOf("2.2 **Your country.**"), text.indexOf("2.3 **"));
+    expect(section).toContain("Until your first request or booking you can change your country yourself, at once, on the Service.");
+    expect(section).toContain("if you move to another country, you must change it.");
+    expect(section).toContain("So a change of country means a new payout account with Stripe.");
+    expect(text).not.toContain("It cannot be changed later by you");
+    expect(textOf("host-agreement", "2026-12-06")).toContain("It cannot be changed");
   });
 
   // plans/62-stand-in-hosts.md, part 2, decision 23: the tick's sentence is part of the notice, whose version is written on
