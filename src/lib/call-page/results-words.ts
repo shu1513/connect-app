@@ -27,6 +27,8 @@ const fromSeconds = (seconds: number) => new Date(seconds * 1000).toISOString();
 
 export const RESULTS_WORDS = {
   title: "Call results",
+  /** For the host, on a member call of a month that was charged in the host's own name (plans/78, part 5). */
+  partOfOwnMonth: "Part of the member's month. That month is one earning, with one fee: see \"A member's month\" under \"Your earnings\".",
   /** After the two names: the booked times and the booked length, and what of it was added during the call. */
   booked: (call: { startsAt: Date; endsAt: Date }, addedMinutes: number): Part[] => [
     "Booked ",
@@ -230,7 +232,13 @@ export function receiptWords(input: ReceiptInput): ReceiptWords {
     if (payment.refundedCents > 0) row(fromMembership ? "Given back afterwards" : "Refunded", formatMoney(payment.refundedCents));
     row(fromMembership ? "Paid from the membership" : "Paid by the customer", formatMoney(paid));
     // The fee in its two parts (plans/78, part 1), the host's share and whether it has been paid out: the host's (and the founder's) to see, never the customer's.
-    if (role !== "customer") {
+    // A member call of a month that was charged in the host's name (plans/78, part 5): the month is ONE earning, and
+    // its fee was taken once, on the month. This call has no fee, no share and no payout of its own, so none is shown.
+    // (Asked of what was used, not of what is left of it: a call whose time was all given back afterwards still says so.)
+    const partOfOwnMonth = fromMembership && (payment.chargedCents ?? 0) > 0 && payment.originalFeeCents === 0 && payment.originalHostShareCents === 0;
+    if (role !== "customer" && partOfOwnMonth) {
+      row(role === "host" ? "Your share" : "Host's share", RESULTS_WORDS.partOfOwnMonth);
+    } else if (role !== "customer") {
       const parts = feeParts({ paidCents: paid, feeCents: split.feeCents, percentBps: payment.feePercentBps });
       // Each figure with what part of the payment it is. Nothing was paid after a full refund, and then there is no percentage to say.
       const withPercent = (cents: number, after = "") => `${formatMoney(cents)}${paid > 0 ? ` (${percentText(cents, paid)}${after})` : ""}`;

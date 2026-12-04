@@ -2,8 +2,10 @@
 
 This is the short plan for part 5 of `plans/78-six-more-host-countries.md` (place 7 of the first
 half). Written 4 December 2026. **The founder chose Way 1 on 4 December 2026 ("Way 1 for now").
-It is being built in five small pieces, listed under "Way 1: how it is built". Until the last
-piece the guard stays: no host in the six countries can offer a membership.**
+It was built in five small pieces, listed under "Way 1: how it is built", all merged on
+4 December 2026. With the last piece (5e) the guard went: a host in the six countries can offer
+a membership like any other host. No such host exists yet, because the sign-up list (part 6) is
+not open.**
 
 ## For the founder
 
@@ -27,9 +29,8 @@ was checked by Astra before any code was written, and seven real problems came u
 "What Astra found"). Each can be solved, but together they make this the largest and most
 delicate piece of the whole plan, and the simplest sound way needs a choice that is yours.
 
-**What is built now:** a guard. For a host in the six countries memberships count as switched
-off, whatever your switch says. Such a host cannot offer a membership, nobody can join one,
-and nothing renews. So the sign-up list (part 6) does not have to wait for this part.
+**What was built first:** a guard. For a host in the six countries memberships counted as
+switched off, whatever your switch said. (It is gone since piece 5e, see "Piece 5e as built".)
 
 ### The decision
 
@@ -304,4 +305,51 @@ the fee with it); the five pieces.
   whole payment. The sum used is the one already tried for calls.
 - **The lawyer's file** has a new point (section on the six countries, point 17): a month can
   be much more money than one call; does that change anything about taking it at once?
+
+## Piece 5e as built (4 December 2026)
+
+- **The guard is gone.** For a host in the six countries your memberships switch now decides,
+  as for every other host. Nothing changes for anybody today: no host from these countries can
+  sign up yet (part 6).
+- **The words Tom reads.** The email "Maria is now a member" tells him: the month's money, less
+  the fee, is in his own Stripe account from the day it is taken; he can collect it once the
+  month is over; money that goes back to Maria comes out of it first. The paragraph of rules
+  above his earnings says when a member's month is ready. The yearly statement's explanation
+  says that his member months are counted whole in the month the member paid.
+- **The words Maria reads** do not change. What she agrees to when she joins is the same for
+  every host. Who the seller is on her card statement is a question for the lawyer (below).
+- **The lawyer's file,** point 16 of the section on the six countries, is rewritten: memberships
+  are built for these hosts, and it asks four questions (is the month's money a prepayment Tom
+  holds; may the app make him wait a month for money in his own account, and must the Host
+  Agreement say so; who pays Maria if his account is emptied; must Maria be told the seller).
+- **Tried for real** in Stripe's test mode, with the guard gone: a whole membership for a host
+  in Australia (`scripts/host-way-member-check.ts`, 42 checks), paid calls in Australia (95
+  checks) and the membership check for hosts of today (568 checks), all passed, and the 1,878
+  small tests. The Australian membership check was run once more after the changes below.
+- **Astra's check: no path that moves money wrongly or gets stuck. Five places where words could
+  mislead Tom; four taken, all small.**
+  1. Taken: "one day after the month ends" is the earliest day (a refund request on the month's
+     last call can make it a day later). The email and the rules now say "at the earliest".
+  2. Taken: the receipt of a member call showed Tom a fee of $0.00, "Your share $0.00" and
+     "Nothing to pay out", and a word about a card from outside the US. Such a call has no fee
+     or share of its own. It now says one thing: it is part of the member's month, which is one
+     earning with one fee, to be found under "Your earnings".
+  3. Taken: the yearly statement said "taken back" is money that went back after it had been
+     sent. For these hosts a lost bank dispute can also be taken out of their own Stripe account
+     before they collected. One sentence says so.
+  4. Taken: when Tom lowers his member price, the page estimates what he earns less. It used
+     the fee of hosts of today (4.9%); it now uses his own country's percentage.
+  5. Not taken: the form "Give back to the member" says the fee is returned in the same
+     proportion. When the time is simply booked again nothing goes back, so no fee does either.
+     Nothing is taken from Tom in that case, so he loses nothing by the sentence.
+- **CodeRabbit's review (pull request 264): two small points about words, both taken.** It was
+  at its limit at first, so I re-read the whole change myself (nothing to change); asked again
+  a few minutes later, it did review. A member call whose time was all given back afterwards
+  keeps the line "part of the member's month" (it had fallen back to a fee and a share of
+  $0.00). The rules above the earnings now say that a member's month has one fee, taken once
+  on the month, and that a call paid from the membership has none of its own. The Australian
+  membership check was run again after these two changes.
+- **Not done, on purpose:** a member whose renewal waits because Tom's Stripe account cannot be
+  paid at that moment is not told; the renewal is tried again every hour. Contributions to a
+  project stay off for these hosts.
 

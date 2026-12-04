@@ -216,12 +216,11 @@ async function main() {
         return of(balance.available) + of(balance.pending);
       };
 
-      // The guard of part 5: off for such a host, unless a check says otherwise.
+      // The guard of part 5 is gone (piece 5e): the founder's switch decides for such a host as for any other.
+      await setSwitches({ memberships: "off", membershipsHosts: [] });
+      const whenOff = await membershipsOnFor(host.id);
       await setSwitches({ memberships: "everyone", membershipsHosts: [] });
-      delete process.env.HOST_WAY_MEMBERSHIPS;
-      const guarded = await membershipsOnFor(host.id);
-      process.env.HOST_WAY_MEMBERSHIPS = "on";
-      check(`${country}: the guard still keeps memberships off for this host, and this check alone sets it aside`, guarded === false && (await membershipsOnFor(host.id)) === true, { guarded });
+      check(`${country}: memberships are on for this host when the founder's switch has them on, and off when it has them off`, whenOff === false && (await membershipsOnFor(host.id)) === true, { whenOff });
 
       // --- 1. A member joins, with a card from the host's own country.
       const first = await atCardStep(host, "Maria Home");
@@ -765,7 +764,6 @@ async function main() {
   } finally {
     // Only what this run made: its people by their exact ids, and at Stripe its test accounts and customers by theirs.
     await setSwitches({ memberships: before.memberships, membershipsHosts: before.membershipsHosts }).catch((error) => console.error("could not put the memberships switch back", error));
-    delete process.env.HOST_WAY_MEMBERSHIPS;
     const ids = people.map((one) => one.id);
     if (ids.length > 0) {
       const theirs = await db.select().from(schema.memberships).where(inArray(schema.memberships.hostId, ids));

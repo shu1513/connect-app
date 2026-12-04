@@ -2686,16 +2686,33 @@ is settled.
     gives back after the host collected it is taken back with the notice and the 14 days; a
     tip whose bank dispute is lost before the host collected it is taken back out of the
     host's Stripe account at once, without notice.
-16. **No memberships and no project contributions for these hosts, for now** (plan 78, part 5,
-    4 December 2026). A host in the six countries cannot offer a membership or take a
-    contribution to a project; the app refuses both. The documents such a host and their
-    customers agree to must not promise either. If memberships are built for them later, the
-    whole month's money will sit in the host's own Stripe account from the day it is taken,
-    before any time is used: is that a prepayment the host holds for the member, and does
-    the law of any of the six countries ask something for it (a trust account, a refund
-    right, a limit)?
-17. **A member's month, after the fact** (plan 78, piece 5d, built 4 December 2026 behind the
-    same switch-off as point 16: no host can reach it yet). For a host in the six countries a
+16. **Memberships for these hosts (built, plan 78, part 5, 4 December 2026; the founder chose
+    this way), and still no project contributions.** A host in the six countries can offer a
+    membership like any other host. No such host exists yet: the sign-up list is not open
+    (part 6). A contribution to a project is still refused for them, and the documents must
+    not promise one. How a membership works for them: Maria pays Tom, a host in Australia,
+    60 dollars for a month. The whole amount, less the fee, is in Tom's own Stripe account
+    from the day it is taken, before Maria has used a minute. Tom cannot collect it until
+    the month is over (one day after its end), and not while money of that month is still
+    owed back to Maria. Money that goes back to Maria before then (time Tom cancelled or
+    gave back, the cancellation in the first 14 days) comes out of Tom's Stripe account, and
+    the fee on it goes back into it. The questions:
+    - Is the month's money in Tom's account a prepayment that Tom holds for Maria, and does
+      the law of any of the six countries ask something for it (a trust account, a refund
+      right, a limit, a licence)?
+    - Tom waits up to a month for money that is already in his own account, because the app
+      does not let him collect it sooner. For a host of today a share becomes theirs call by
+      call. The Host Agreement (section 7) does not say this yet: it needs a sentence for
+      these hosts before one can apply. Is making him wait in this way sound, and does it
+      need his clear agreement at sign-up?
+    - If Tom's account is closed or emptied by Stripe during the month, money owed back to
+      Maria cannot come out of it, and Connect would have to pay her. Should the Host
+      Agreement say that Tom then owes this to Connect?
+    - The Payment Terms and the membership words Maria agrees to do not say who the seller
+      is. For these hosts the seller on her card statement is Tom ("CONNECT* TOM T"). Does
+      she have to be told before she joins?
+17. **A member's month, after the fact** (plan 78, piece 5d, built 4 December 2026). For a
+    host in the six countries a
     member's month is one earning, collected once the month is over. After the fact it
     follows the rules of a call (points 13 and 14). Time of a call that Connect gives back
     after the host collected the month: Connect pays the member, and the host's part is taken

@@ -11,7 +11,6 @@
  */
 import { eq, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
-import { payWayOf } from "@/lib/payments/pay-way";
 
 export type MembershipsSwitch = "off" | "named" | "everyone";
 /** Memberships in the phone apps: everything; only spending time already paid for; or only seeing and cancelling one's own. */
@@ -148,18 +147,13 @@ export async function setPageVisits(on: boolean, now: Date = new Date()): Promis
  * "named" and nobody on the list they are on for nobody. Every place that checks the membership
  * switch asks this, never the plain position: a host who is not covered is treated exactly as if
  * the switch were off (months that have started go on; nothing new starts and nothing renews).
- * A host in one of the six countries of plans/78 is never covered, until part 5 of that plan is built.
+ * A host in one of the six countries of plans/78, whose customers' cards are charged in the host's own name, is
+ * covered like any other since part 5 of that plan (plans/78-six-more-host-countries/05-memberships.md, piece 5e):
+ * for such a host a member's month is one earning, collected once the month is over.
  */
 export async function membershipsOnFor(hostId: string, reader: Pick<typeof db, "select"> = db): Promise<boolean> {
   const { memberships, membershipsHosts } = await switches(reader);
-  if (!(memberships === "everyone" || (memberships === "named" && membershipsHosts.includes(hostId)))) return false;
-  // A host in one of the six countries where the card is charged in the host's own name (plans/78, part 5): a
-  // membership month is not built for that way of paying yet, so for such a host memberships count as off,
-  // whatever the switch says. (A host's country never changes.)
-  const [page] = await reader.select({ country: schema.hostProfiles.country }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, hostId));
-  // (Being built in pieces, plans/78-six-more-host-countries/05-memberships.md. Until the last piece, only a check
-  // script on a test database says "on" here; the running website never does, whatever its settings say.)
-  return !(page && payWayOf(page.country) === "host") || (process.env.HOST_WAY_MEMBERSHIPS === "on" && process.env.NODE_ENV !== "production");
+  return memberships === "everyone" || (memberships === "named" && membershipsHosts.includes(hostId));
 }
 
 /** The projects switch as it was read, asked about one host. For a page that asks about several hosts and reads the switch once. */

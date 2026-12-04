@@ -132,7 +132,7 @@ export default async function StatementPage(props: PageProps<"/host/statement">)
           <strong>Payment fees on tips:</strong> the card fee your customer paid on top of a tip. You got the tip whole.
         </li>
         <li>
-          <strong>Your share:</strong> what you earned, after refunds. For a member&apos;s month it is counted as the calls happen, or when unused time runs out, so it can fall in a later month than the payment. A refund of a call
+          <strong>Your share:</strong> what you earned, after refunds. For a member&apos;s month it is counted as the calls happen, or when unused time runs out, so it can fall in a later month than the payment. (If your earnings wait in your own Stripe account, a member&apos;s month is counted whole in the month the member paid it.) A refund of a call
           lowers it, also when Connect then does not take the money back from you. A refund of a contribution or a tip lowers it in the same way (one that Connect once paid from its own money did not; that is in &quot;Carried by Connect&quot;). These columns are a record of the year, not a balance: what is still owed to you, or by you, is on your Hosting page under &quot;Your earnings&quot;.
         </li>
         <li>
@@ -140,7 +140,7 @@ export default async function StatementPage(props: PageProps<"/host/statement">)
         </li>
         <li>
           <strong>Taken back or paid back:</strong> what went back from you after it had been sent: a share taken back out of a transfer (after a lost bank dispute, or after a refund Connect gave once you had collected), or what you
-          paid back to Connect yourself. It is counted in the month Connect wrote it into its books, which can be later than the day the money moved (a payment you made on 31 December and we recorded on 2 January is in January).
+          paid back to Connect yourself. (If your earnings wait in your own Stripe account, also a share that was taken out of that account after a lost bank dispute, before you had collected it.) It is counted in the month Connect wrote it into its books, which can be later than the day the money moved (a payment you made on 31 December and we recorded on 2 January is in January).
         </li>
         <li>
           <strong>Collection charges:</strong> the charge taken for each collection, yours or one Connect started for you. It is already off &quot;Sent to you&quot;.
