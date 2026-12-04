@@ -193,37 +193,39 @@ async function main() {
     handle = `jrn_${RUN}`;
     {
       const start = await page("/host", host.jar);
-      check("the Hosting page opens with a \"Getting started\" list", start.status === 200 && start.words.includes("Getting started") && start.words.includes("1. Fill in your profile.") && start.words.includes("4. Your page goes live."), String(start.status));
+      check("the Hosting page opens with a \"Getting started\" list", start.status === 200 && start.words.includes("Getting started") && start.words.includes("1. Fill in your profile.") && start.words.includes("3. Your page goes live.") && start.words.includes("4. Confirm who you are, with a photo of your ID and a selfie. You need this to accept a call."), String(start.status));
       await profiles.createHostProfile(host.id, { handle, displayName: `Jo Journey ${RUN}`, about: "Here to talk.", pricePer15Cents: 500, country: "US", languages: ["en"], ...consent });
       // Pretended: a host from before 19 November 2026, when a host could still set a price of zero. The first half of this journey is a call without payment.
       await db.update(schema.hostProfiles).set({ pricePer15Cents: 0 }).where(eq(schema.hostProfiles.userId, host.id));
       const sent = await page("/host", host.jar);
-      check("with the profile sent, the list says that the ID check and a proven account are what the page waits for", sent.words.includes("3. Prove one Instagram, TikTok or YouTube account. Your social media accounts") && sent.words.includes("It goes live by itself once you have confirmed who you are (step 2) and proven one Instagram, TikTok or YouTube account (step 3)."));
+      // plans/82-id-check-before-the-first-call.md: a page goes live with a proven account alone; the ID check comes before the first call.
+      check("with the profile sent, the list says that a proven account is what the page waits for", sent.words.includes("2. Prove one Instagram, TikTok or YouTube account. Your social media accounts") && sent.words.includes("It goes live by itself once you have proven one Instagram, TikTok or YouTube account (step 2)."));
       check("a free host is not asked to set up payouts", !sent.words.includes("Set up payouts, so you can be paid for calls."));
       check("the page is not public yet", (await page(`/h/${handle}`)).status === 404);
 
-      await passIdCheck(host);
-      check("with the ID confirmed, the list says a proven account is still missing", (await page("/host", host.jar)).words.includes("It goes live by itself once you have proven one Instagram, TikTok or YouTube account (step 3)."));
-
       const [admin] = await db.select({ id: schema.user.id }).from(schema.user).where(eq(schema.user.email, "admin@test.local"));
       const approve = () => profiles.decideProfile({ userId: host.id, decision: "approved", by: admin?.id ?? host.id, seen: { displayName: `Jo Journey ${RUN}`, about: "Here to talk." } });
-      check("without a proven account staff cannot approve it either", (await approve().then(() => null, (e: unknown) => e)) instanceof profiles.ProfileError && (await page(`/h/${handle}`)).status === 404);
+      check("staff cannot approve it either", (await approve().then(() => null, (e: unknown) => e)) instanceof profiles.ProfileError && (await page(`/h/${handle}`)).status === 404);
 
       // The host proves her YouTube channel with the code, and Connect reads it itself (YouTube's answer is pretended).
-      // Nobody approves the page, and nobody reads the code: that was the last thing missing, so it goes live by itself
-      // (plans/62-stand-in-hosts.md, part 3; only an automatically confirmed account counts).
+      // Nobody approves the page, and nobody reads the code: that was the one thing missing, so it goes live by itself
+      // (plans/62-stand-in-hosts.md, part 3; only an automatically confirmed account counts), before the ID check (plans/82).
       await profiles.addSocialName(host.id, "youtube", `@jrn-${RUN}`);
       const [claim] = await db.select().from(schema.socialAccounts).where(eq(schema.socialAccounts.userId, host.id));
       check("the Hosting page shows the code to put in the account's bio", (await page("/host", host.jar)).words.includes(claim.code));
       await profiles.socialNameReady(host.id, claim.id, { read: async () => ({ kind: "bio", text: `Here to talk. ${claim.code}` }), settings: { instagram: null, youtube: { key: "pretend" } } });
       const [live] = await db.select().from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, host.id));
-      check("with the ID and the account confirmed, the page is live at once, and no person approved it", live.status === "approved" && live.decidedBy === null && (await page(`/h/${handle}`)).status === 200, live.status);
+      const identity = await import("../src/lib/safety/identity");
+      check("with the account confirmed, the page is live at once: no person approved it, and the ID check is not done yet", live.status === "approved" && live.decidedBy === null && (await page(`/h/${handle}`)).status === 200 && !(await identity.identityState(host.id)).passed, live.status);
+      const beforeId = await page("/host", host.jar);
+      check("the list still asks her to confirm who she is, and says that she needs it to accept a call", beforeId.words.includes("Confirm who you are, with a photo of your ID and a selfie. You need this to accept a call. Start the check") && beforeId.words.includes("You can do it now, so you can accept your first request right away."));
+      await passIdCheck(host);
       await approve(); // staff press "Approve" on a page that is live already: nothing changes
       const mail = await emailTo(host.email, "Your Connect page is approved");
       check("going live sends the host one email, with the address of their page", mail?.count === 1 && mail.body.includes(`/h/${handle}`), String(mail?.count));
 
       const approved = await page("/host", host.jar);
-      check("the list now has one step left: the calendar", approved.words.includes("Getting started") && approved.words.includes("Set up your calendar: your time zone, the call lengths you offer, and your hours. Hours and time off"));
+      check("with the ID confirmed, the list has one step left: the calendar", approved.words.includes("Getting started") && approved.words.includes("Set up your calendar: your time zone, the call lengths you offer, and your hours. Hours and time off") && !approved.words.includes("Start the check"));
       const noHours = await page(`/h/${handle}`);
       check("the page is public, and says the host is not taking calls yet", noHours.status === 200 && noHours.words.includes("is not taking calls at the moment."), String(noHours.status));
       check("a visitor sees the top bar with the ways in", barOf(noHours.text) === "visitor" && linksOf(noHours.text).includes("/signup") && linksOf(noHours.text).includes("/login"));

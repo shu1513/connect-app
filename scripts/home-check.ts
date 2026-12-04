@@ -131,6 +131,8 @@ async function main() {
   async function asHost<T extends { id: string }>(who: T, name: string, displayName: string) {
     const handle = `hm${RUN}${name}`.toLowerCase();
     await db.insert(schema.hostProfiles).values({ userId: who.id, handle, handleKey: handle, displayName, pricePer15Cents: 0, status: "approved", usConfirmedAt: now });
+    // A host needs a passed ID check to accept a call or use "Available now", a membership, a kept time or a project (plans/82): pretended here.
+    await db.insert(schema.identityChecks).values({ userId: who.id, stripeSessionId: `vs_host_${who.id}`, status: "verified", adult: true, verifiedName: "Check Host", checkedAt: new Date() });
     return { ...who, handle, displayName };
   }
   const host = async (name: string, displayName: string) => asHost(await person(name), name, displayName);

@@ -93,6 +93,8 @@ async function main() {
     const p = await person("host");
     const stamp = new Date();
     await db.insert(schema.hostProfiles).values({ userId: p.id, handle: `mc${RUN}${made}`, handleKey: `mc${RUN}${made}`, displayName: `Host ${made}`, pricePer15Cents: 1000, status: "approved", usConfirmedAt: stamp });
+    // A host needs a passed ID check to accept a call, offer a membership or start a project (plans/82): pretended here.
+    await db.insert(schema.identityChecks).values({ userId: p.id, stripeSessionId: `vs_mc_${p.id}`, status: "verified", adult: true, verifiedName: "Check Host", checkedAt: new Date() });
     // (Marked as able to be paid: a payout account cannot be made ready from a script. Only the collecting journey sends money, and it borrows the real test account.)
     await db.insert(schema.hostSettings).values({ userId: p.id, payoutsReady: true }).onConflictDoNothing();
     await db.insert(schema.hostCalendars).values({ userId: p.id, timeZone: "America/New_York", lengths: "30", noticeHours: 24, horizonWeeks: 2, breakMinutes: 5 });
@@ -361,6 +363,7 @@ async function main() {
       () => db.delete(schema.stripeCustomers).where(like(schema.stripeCustomers.userId, "mc-%")),
       () => db.delete(schema.emailOutbox).where(like(schema.emailOutbox.to, "membercheck-%")),
       () => db.delete(schema.session).where(like(schema.session.userId, "mc-%")),
+      () => db.delete(schema.identityChecks).where(like(schema.identityChecks.userId, "mc-%")),
       () => db.delete(schema.user).where(like(schema.user.id, "mc-%")),
     ];
     for (const step of steps) await step().catch((error) => console.log(`   (clean-up: ${error instanceof Error ? error.message.split("\n")[0] : error})`));

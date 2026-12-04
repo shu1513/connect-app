@@ -203,7 +203,11 @@ async function main() {
     const jay = await newPerson("jay"); // is invited by Maya
     const olga = await newPerson("olga"); // another host, whom Maya books as a customer
     await db.insert(schema.hostProfiles).values({ userId: maya.id, handle: `ac${RUN}maya`, handleKey: `ac${RUN}maya`, displayName: `Maya Hours ${RUN}`, pricePer15Cents: PRICE, status: "approved", usConfirmedAt: now });
+    // A host needs a passed ID check to accept a call or use "Available now", a membership, a kept time or a project (plans/82): pretended here.
+    await db.insert(schema.identityChecks).values({ userId: maya.id, stripeSessionId: `vs_host_${maya.id}`, status: "verified", adult: true, verifiedName: "Check Host", checkedAt: new Date() });
     await db.insert(schema.hostProfiles).values({ userId: olga.id, handle: `ac${RUN}olga`, handleKey: `ac${RUN}olga`, displayName: `Olga Other ${RUN}`, pricePer15Cents: PRICE, status: "approved", usConfirmedAt: now });
+    // A host needs a passed ID check to accept a call or use "Available now", a membership, a kept time or a project (plans/82): pretended here.
+    await db.insert(schema.identityChecks).values({ userId: olga.id, stripeSessionId: `vs_host_${olga.id}`, status: "verified", adult: true, verifiedName: "Check Host", checkedAt: new Date() });
     await setSwitches({ ...before, appMemberships: "on" });
 
     // ----------------------------------------------------------------------
@@ -578,6 +582,7 @@ async function main() {
     await quietly(db.delete(schema.hostSettings).where(inArray(schema.hostSettings.userId, ids)));
     await quietly(db.delete(schema.hostProfiles).where(inArray(schema.hostProfiles.userId, ids)));
     await quietly(db.delete(schema.emailOutbox).where(like(schema.emailOutbox.to, `appcal-${RUN}-%`)));
+    await quietly(db.delete(schema.identityChecks).where(inArray(schema.identityChecks.userId, ids)));
     await quietly(db.delete(schema.user).where(inArray(schema.user.id, ids)));
     await db.delete(schema.rateLimit);
   }

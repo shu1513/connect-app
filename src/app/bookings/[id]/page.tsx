@@ -21,6 +21,9 @@ import { NOTE_MAX } from "@/lib/people/contacts";
 import { SitePage } from "@/components/site-page";
 import { HostPhoto } from "@/components/host-photo";
 import { WriteTo } from "@/components/write-to";
+import { HostIdNeeded } from "@/components/host-id-needed";
+import { hostIdStand, identityState } from "@/lib/safety/identity";
+import { HOST_ID_WORDS } from "@/lib/safety/identity-words";
 import { conversationsOn } from "@/lib/safety/switches";
 
 export const metadata: Metadata = { title: "Request for a call" };
@@ -39,6 +42,8 @@ export default async function BookingPage(props: PageProps<"/bookings/[id]">) {
   const ended = endedWords(booking, role);
   // "Write to …" for an agreed call, while messages are switched on (plans/49). Whether the two may write is decided when it is pressed.
   const canWrite = booking.stage === "accepted" && booking.callId !== null && (await conversationsOn());
+  // A host who has not passed the identity check cannot accept yet (plans/82-id-check-before-the-first-call.md).
+  const idStand = role === "host" && booking.stage === "waiting" ? hostIdStand(await identityState(user.id)) : "passed";
 
   // The card form, for a paid request that has not been sent yet.
   // Past the card step's time the request is over, also in the moments before the helper has ended it: no card form then.
@@ -172,11 +177,16 @@ export default async function BookingPage(props: PageProps<"/bookings/[id]">) {
         </>
       )}
 
+      {role === "host" && booking.stage === "waiting" && idStand !== "passed" && (
+        <div className="mt-6">
+          <HostIdNeeded stand={idStand} line={HOST_ID_WORDS.toAccept} next={`/bookings/${booking.id}`} />
+        </div>
+      )}
       {role === "host" && booking.stage === "waiting" && (
-        <div className="mt-6 flex gap-3 text-sm">
+        <div className={`${idStand === "passed" ? "mt-6" : "mt-2"} flex gap-3 text-sm`}>
           <form action={acceptAction}>
             <input type="hidden" name="id" value={booking.id} />
-            <button type="submit" className="rounded bg-blue-600 px-4 py-2 font-medium text-white">
+            <button type="submit" disabled={idStand !== "passed"} className="rounded bg-blue-600 px-4 py-2 font-medium text-white disabled:opacity-40">
               Accept
             </button>
           </form>

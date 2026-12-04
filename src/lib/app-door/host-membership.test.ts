@@ -32,7 +32,7 @@ function member(over: Partial<HostMember> = {}, row: Partial<Membership> = {}): 
 const offer = { hostId: MAYAS_ACCOUNT, on: true, pricePer15Cents: 750, includedMinutes: 120, version: 1 } as unknown as MembershipOffer;
 
 function page(members: HostMember[], over: Partial<Extract<HostMembershipPage, { closed: false }>> = {}): HostMembershipPage {
-  return { closed: false, open: true, offer, monthlyCents: 6000, regularMonthCents: 8000, room: { hoursMinutes: 600, promisedMinutes: 240, placesLeft: 3 }, cannotOffer: null, form: { on: true, price: "7.50", minutes: 120 }, invitations: 2, members, ...over };
+  return { closed: false, open: true, offer, monthlyCents: 6000, regularMonthCents: 8000, room: { hoursMinutes: 600, promisedMinutes: 240, placesLeft: 3 }, cannotOffer: null, idNeeded: null, form: { on: true, price: "7.50", minutes: 120 }, invitations: 2, members, ...over };
 }
 
 const answerIn = (position: "on" | "use_only" | "off", from: HostMembershipPage, hostPaused = false) => hostMembershipAnswer(from, { position, hostPaused, regularPricePer15Cents: 1000, notice: null });
