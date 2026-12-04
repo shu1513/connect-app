@@ -28,6 +28,7 @@ import {
   captureAtStripe,
   markRefundFailed,
   NoLongerUnpaidError,
+  refundRequest,
   releasePayment,
   transferAtStripe,
   transferGroup,
@@ -35,7 +36,7 @@ import {
 } from "./actions";
 import { settleCancelledCall } from "./cancel";
 import { settleEmptyShare } from "./collect";
-import { noteHostSides } from "./host-side";
+import { noteHostSides, settleHostSidesAfterRefunds } from "./host-side";
 import { failOperation, failOwnedOperation, finishOperation, lockPayment, MoneyError, OutcomeUnknownError, RECONCILE_AFTER_MS, refusedRecently, SEARCH_WITHIN_MS, SETTLED_AFTER_MS } from "./operations";
 import { owedFor } from "./owed";
 import { countedSeconds } from "./pricing";
@@ -248,10 +249,7 @@ export async function reconcileOperations(now: Date, only?: OnlyThese): Promise<
             // Sent only from a look at the action that is a moment old, with a limit of time and no later repeats
             // (refund-tries.ts, repeatFromFreshLook): a helper that stood still sends nothing.
             const repeat = await repeatFromFreshLook(operation.id, canRepeat, (how) =>
-              stripe().refunds.create(
-                { payment_intent: params.intentId ?? payment.stripePaymentIntentId!, amount: params.amountCents, metadata: { paymentId: payment.id, refundId: params.refundId } },
-                { idempotencyKey: operation.label, ...how },
-              ),
+              stripe().refunds.create(refundRequest(payment.id, { ...params, intentId: params.intentId ?? payment.stripePaymentIntentId! }), { idempotencyKey: operation.label, ...how }),
             );
             if (!repeat.sent && repeat.why !== "too_late") {
               log(`unfinished refund on payment ${operation.paymentId}: not repeated (${WHY_NOT_REPEATED[repeat.why]})`);
@@ -668,4 +666,5 @@ export async function runPaymentJobs(now: Date): Promise<void> {
   await flagChangedRecords(now);
   // What arrived in a host's own Stripe account for a payment taken in the host's name (plans/78, piece 2c).
   await noteHostSides(now, log);
+  await settleHostSidesAfterRefunds(log);
 }
