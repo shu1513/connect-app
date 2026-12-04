@@ -92,6 +92,14 @@ export const user = pgTable("user", {
   messageAlerts: boolean("message_alerts").notNull().default(true),
   /** The secret in this person's unsubscribe link. Only ever switches emails off: reminders, or those about hosts they follow. */
   unsubscribeToken: text("unsubscribe_token").unique(),
+  /**
+   * For a person who hosts: when they last gave a sign of life (signed in or used a sign-in that is still valid,
+   * joined a call, pressed "Collect earnings"). Kept for as long as the account exists: the sign-in records
+   * themselves are deleted a year after they ran out (plans/79-silent-host-is-sent-her-earnings.md, decision 6).
+   * Empty for a person without a host profile: no such date is kept for someone who only books calls. Nothing
+   * Connect does moves it. Written only by `noteHostActive` (src/lib/profiles/last-active.ts).
+   */
+  hostLastActiveAt: timestamp("host_last_active_at", { withTimezone: true }),
 });
 
 /** The login library's own table for the second login step (authenticator app and backup codes). */
