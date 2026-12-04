@@ -124,6 +124,9 @@ export default async function AdminPage(props: PageProps<"/admin">) {
         <Link href="/admin/debts" className="ml-4 underline underline-offset-2">
           Money hosts owe back
         </Link>
+        <Link href="/admin/waiting-earnings" className="ml-4 underline underline-offset-2">
+          Earnings that still wait
+        </Link>
         <Link href="/admin/connection" className="ml-4 underline underline-offset-2">
           Connection record
         </Link>
