@@ -258,6 +258,9 @@ the fee with it); the five pieces.
   the 1,863 small tests pass.
 - **Astra's check:** no problem with money or with the order of locks. It pointed at one small
   test that still listed the old kinds of earnings; that test is brought up to date.
+- **CodeRabbit was at its limit again (pull request 256).** As agreed, nobody waited: I re-read
+  the whole change myself, line by line, with the order of locks in mind. It brought up nothing
+  to change.
 - **Not done in this piece:** after Tom has collected a month, time of it cannot be given back
   yet (piece 5d). The paragraph of rules above the earnings box does not mention member months
   yet (piece 5e, with the other words).
