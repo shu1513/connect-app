@@ -12775,3 +12775,5 @@ say the new sentences). Both run again after the changes from Astra's read.
 6. Taken: three notes in the code that still said such a send is free.
 7. Not taken: the founder's page opens with "nothing is sent until a host presses the button",
    which the helper has made untrue. It is older than this change and was left.
+
+**In CodeRabbit's place.** CodeRabbit was asked for a full review of pull request 255 and was at its limit, so the builder read the whole change once more as the reviewer. Looked for: any other caller that starts a collection as somebody other than the host or the helper (none, so the new refusal for an open account stops only the founder's button), a closed account still sent more than 25 cents without the charge (none), and words that still call such a send free (none in the app or in the newest drafts). Nothing was changed after it.
