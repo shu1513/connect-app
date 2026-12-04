@@ -16,6 +16,7 @@ import { keepTypedCardForCall } from "@/lib/membership/cards";
 import type Stripe from "stripe";
 import { addLedgerEntry, MoneyError, NotSentError, RECONCILE_AFTER_MS, runMoneyOperation, type OperationPlan, type Tx } from "./operations";
 import { cardPayment } from "./own";
+import { settleHostSideAfterRefund } from "./host-side";
 import { feeTermsOnCard, hostWayFeeCents } from "./pay-way";
 import { MIN_CHARGE_CENTS, splitAfterRefunds, splitCharge } from "./pricing";
 import { canMovePayment, COLLECTED_WORDS, decisionDeadline, readyToCollectAt } from "./rules";
@@ -344,7 +345,18 @@ export async function releasePayment(input: { paymentId: string; note: string } 
 // ---------------------------------------------------------------------------
 
 /** `sendByMs`: the last moment the request may first be sent to Stripe by the one who wrote it down (see refundPlan). */
-export type RefundParams = { refundId: string; amountCents: number; sendByMs?: number; /** The charge's PaymentIntent at Stripe, kept with the action so that sending needs no further look into the database. */ intentId?: string };
+export type RefundParams = {
+  refundId: string;
+  amountCents: number;
+  sendByMs?: number;
+  /** The charge's PaymentIntent at Stripe, kept with the action so that sending needs no further look into the database. */
+  intentId?: string;
+  /**
+   * Only for a payment made in the host's name (plans/78, piece 2c): Stripe is also told to take the host's part
+   * back out of the host's own Stripe account. Written down with the action, so every repeat says the same.
+   */
+  fromHostsAccount?: true;
+};
 type RefundResult = { status: string | null; failure?: string | null };
 export type RefundInput = {
   paymentId: string;
@@ -431,6 +443,9 @@ export async function refundPayment(input: RefundInput): Promise<void> {
     throw new MoneyError("This refund request is not valid. Reload the page and try again.");
   }
   await runMoneyOperation(refundPlan(input, refundId));
+  // A payment made in the host's name: the fee is given back to the cent and the host's own money written anew,
+  // at once where that works. The helper does it otherwise (host-side.ts): the refund itself is already made.
+  await settleHostSideAfterRefund(input.paymentId).catch((error) => console.error(`[payments] the host's side of payment ${input.paymentId} could not be set right after a refund yet; the helper tries again`, error));
 }
 
 /**
@@ -447,6 +462,21 @@ export async function refundPayment(input: RefundInput): Promise<void> {
  * refunds showing nothing, then really means that it did not happen. (A writer that is too late leaves the action to
  * the helper, which sends it under the same label.)
  */
+/**
+ * What Stripe is asked for one refund: by the one who writes it down and, word for word, by the helper's repeat
+ * (jobs.ts), both from what was written down with the action. For a payment made in the host's name (plans/78,
+ * piece 2c) the money is in the host's own Stripe account, so Stripe is also told to take the host's part of it back
+ * from there. (The fee is given back to the cent in a step of its own, host-side.ts.)
+ */
+export function refundRequest(paymentId: string, refund: Pick<RefundParams, "amountCents" | "refundId" | "fromHostsAccount"> & { intentId: string }) {
+  return {
+    payment_intent: refund.intentId,
+    amount: refund.amountCents,
+    metadata: { paymentId, refundId: refund.refundId },
+    ...(refund.fromHostsAccount ? { reverse_transfer: true } : {}),
+  };
+}
+
 export const REFUND_SEND_WITHIN_MS = RECONCILE_AFTER_MS / 2;
 export const REFUND_SEND_TIMEOUT_MS = RECONCILE_AFTER_MS / 6;
 export function refundPlan(input: RefundInput, refundId: string): OperationPlan<RefundParams, RefundResult> {
@@ -456,12 +486,11 @@ export function refundPlan(input: RefundInput, refundId: string): OperationPlan<
     labelBase: `refund:${refundId}`,
     prepare: async (payment, tx) => {
       cardPayment(payment);
-      // A payment made in the host's name: giving money back also takes the host's part back out of the host's own
-      // Stripe account and gives the fee back. That is the second half of piece 2c (plans/78); until it is built
-      // such a payment is not refunded here, so that no refund leaves the host's account untouched.
-      if (payment.sellerCountry) throw new MoneyError("A payment made in the host's name cannot be refunded here yet.");
       if (payment.status !== "charged" || payment.chargedCents === null) throw new MoneyError("Nothing has been charged for this call.");
       const collected = payment.transferStatus === "sent";
+      // A payment made in the host's name whose share has left for the host's bank: giving money back then means
+      // taking it out of an account that may hold nothing. That is part 3 of plans/78; until it is built it is refused.
+      if (collected && payment.sellerCountry) throw new MoneyError("This payment was made in the host's name and its share was collected, so it cannot be refunded here yet.");
       if (collected) {
         if (!(input.afterCollection && input.decidedAs === "admin")) throw new MoneyError(COLLECTED_WORDS.card);
         if (!input.reason?.trim()) throw new MoneyError("Say why Connect refunds this in the host's place: the host is told the reason.");
@@ -490,18 +519,14 @@ export function refundPlan(input: RefundInput, refundId: string): OperationPlan<
       if (!payment.stripePaymentIntentId) throw new MoneyError("This payment has nothing to refund from.");
       // The database's time for this step: the very moment the action's own line will carry as "written down at".
       const [{ writtenAt }] = await tx.select({ writtenAt: sql<string>`(extract(epoch from now()) * 1000)::bigint` }).from(schema.payments).where(eq(schema.payments.id, payment.id));
-      return { refundId, amountCents: input.amountCents, sendByMs: Number(writtenAt) + REFUND_SEND_WITHIN_MS, intentId: payment.stripePaymentIntentId };
+      return { refundId, amountCents: input.amountCents, sendByMs: Number(writtenAt) + REFUND_SEND_WITHIN_MS, intentId: payment.stripePaymentIntentId, ...(payment.sellerCountry ? { fromHostsAccount: true as const } : {}) };
     },
     execute: async (params, label) => {
       // (An action written down before the PaymentIntent was kept with it is looked up, before the clock is read.)
       const intentId = params.intentId ?? (await paymentById(input.paymentId))[0].stripePaymentIntentId!;
       if (params.sendByMs !== undefined && Date.now() > params.sendByMs) throw new NotSentError("The refund was not sent to Stripe in time, so it was not sent. Nothing was given back; please try again.");
       const refund = await stripe().refunds.create(
-        {
-          payment_intent: intentId,
-          amount: params.amountCents,
-          metadata: { paymentId: input.paymentId, refundId: params.refundId },
-        },
+        refundRequest(input.paymentId, { ...params, intentId }),
         // One try, with a limit of time: it never goes out a second time later, after the helper has begun to look.
         { idempotencyKey: label, maxNetworkRetries: 0, timeout: REFUND_SEND_TIMEOUT_MS },
       );

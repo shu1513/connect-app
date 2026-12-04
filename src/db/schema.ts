@@ -1298,6 +1298,12 @@ export const payments = pgTable(
     hostArrivedAmount: integer("host_arrived_amount"),
     hostNetAmount: integer("host_net_amount"),
     hostExchangeRate: text("host_exchange_rate"),
+    /**
+     * For a payment made in the host's name that was refunded (plans/78, piece 2c): the total of `refundedCents`
+     * up to which the host's own Stripe account has been set right: the fee given back to the cent, and
+     * `hostNetAmount` written anew. Less than `refundedCents` (or empty) means the helper still has that to do.
+     */
+    hostSideRefundedCents: integer("host_side_refunded_cents"),
 
     /** awaiting_payment, held, charged or closed_uncharged. */
     status: text("status").notNull().default("awaiting_payment"),

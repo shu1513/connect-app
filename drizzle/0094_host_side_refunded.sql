@@ -1,0 +1,1 @@
+ALTER TABLE "payments" ADD COLUMN "host_side_refunded_cents" integer;
