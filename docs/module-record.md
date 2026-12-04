@@ -12815,7 +12815,10 @@ then said "ok you can grey it".
 - *Three legal texts have a new draft*, because each said that every host had passed the check
   before her page was shown: the Terms of Service (7 December 2026: 4.4 and one clause of
   4.5), the Host Agreement (7 December 2026: the summary, 2.1 and 2.5) and the Identity Check
-  Notice (4 December 2026: sections 1 and 6). Nothing was in force.
+  Notice (4 December 2026: sections 1 and 6). Nothing was in force. (The Host Agreement's
+  draft was first named for 5 December. Two other drafts took 5 and 6 December on the main
+  line while this was built, so it became the one of 7 December: the text of 6 December
+  with these sentences changed.)
 - *The test accounts.* `npm run seed` now gives the test host a passed check if she has none,
   because the check scripts accept calls as her. **After this is merged, `npm run seed` must
   be run once on the shared test database.**
@@ -12898,5 +12901,10 @@ Not taken, and why:
   switch is off, as it is in the copy used here.
 - *The apps' sweep script found one thing:* the sentence about projects in the Identity Check
   Notice (point 4 above).
-- *A look in the browser* as a host who has not passed: Hosting, Requests, "Available now"
-  and the membership box.
+- *A look in the browser* as a host who has not passed: the "Getting started" list on
+  Hosting, a waiting request on the Requests page, on the home page and on its own page
+  (the line, the button to the check, "Accept" greyed, "Decline" as usual), "Available now"
+  (the three buttons greyed, with the line) and the membership box (greyed while it is off;
+  a membership that is already on can still be changed and switched off).
+- *After the main line was merged in again* (the two Host Agreement drafts above): the small
+  tests, 1,864 passed, and the scripts the merge touched were run again.
