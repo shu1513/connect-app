@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { HOST_COUNTRIES } from "@/lib/profiles/countries";
 import { feeExampleWords, feeParts, feeRuleWords } from "./fee-parts";
-import { feeTermsOnCard, feeWordsViewFor, homeCardCountry, homeCardCountryName, HOST_WAY_COUNTRIES, hostWayFeeCents, paymentTermsFor, payWayOf } from "./pay-way";
+import { feeTermsOnCard, feeWordsViewFor, homeCardCountry, homeCardCountryName, HOST_WAY_COUNTRIES, hostWayFeeCents, paymentTermsFor, payWayOf, smallestPayoutOf } from "./pay-way";
 import { DEFAULT_FEE_TERMS, splitCharge } from "./pricing";
 
 describe("which way a host is paid", () => {
@@ -130,5 +130,11 @@ describe("the fee Stripe is told to give Connect at a taking in the host's name"
     const near = hostWayFeeCents(payment("GI", "DE"), 10_000);
     const far = hostWayFeeCents(payment("GI", "US"), 10_000);
     expect([home, near, far]).toEqual([576, 676, 751]);
+  });
+
+  it("the smallest amount Stripe pays to a bank: a whole pound in Gibraltar, a whole dollar in Singapore, one unit elsewhere", () => {
+    expect(smallestPayoutOf("GI")).toBe(100);
+    expect(smallestPayoutOf("SG")).toBe(100);
+    for (const country of ["AU", "NZ", "JP", "HK"]) expect(smallestPayoutOf(country)).toBe(1);
   });
 });

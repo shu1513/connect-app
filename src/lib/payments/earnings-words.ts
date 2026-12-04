@@ -65,6 +65,9 @@ export const EARNINGS_WORDS = {
   afterHome: "After we send it, Stripe pays your bank on its own schedule. Your first payout from Stripe typically takes 7 to 14 days; Stripe shows you its own estimate.",
   afterAbroad:
     "The amounts here are in US dollars, as we send them. Stripe turns them into your own money and pays your bank on its own schedule; your Stripe dashboard shows what arrived and when it is paid.",
+  // For a host who is paid in the host's own name (plans/78, piece 2d): the money is in her own Stripe account already.
+  afterOwnAccount:
+    "Stripe pays your bank from your own Stripe account, in your own money. A payment usually arrives within a few working days; your first one can take longer.",
   // What a press answers on the website.
   accepted: 'Your collection was accepted. What was sent is shown under "Getting paid".',
   /** Added to a refusal: a press that was refused was refused before anything was accepted. */
@@ -96,6 +99,9 @@ export const COLLECT_REFUSALS = {
   tooSoon: "Earnings were already collected in the last 24 hours.",
   nothing: "Nothing is ready to collect right now.",
   tooLittle: "What is ready is not more than the 25-cent collection charge, so there is nothing to collect yet.",
+  // Only for a host who is paid in the host's own name (plans/78, piece 2d): the money is in her own Stripe account.
+  notAvailable: "Stripe has not made all of this money available yet. Please try again in a few hours.",
+  belowBankMinimum: "What is ready is less than the smallest amount Stripe pays to a bank in your country, so there is nothing to collect yet.",
 } as const;
 
 /** "Ready to collect: $29.36". */
@@ -115,6 +121,16 @@ export function collectWords(facts: { ready: string; charge: string; sent: strin
   return `${facts.ready}, less the ${facts.charge} collection charge: ${facts.sent} will be sent to your Stripe payout account. Stripe then pays your bank${facts.abroad ? ", in your own money at its exchange rate of that moment" : ""}.`;
 }
 
+/**
+ * The same for a host who is paid in the host's own name (plans/78, piece 2d): her money is in her own Stripe
+ * account, in her own money, and Stripe pays her bank from there. The charge is 25 US cents and is taken there in
+ * her money, at the rate of one of the payments, so its amount in her money is "about" until it is taken.
+ * Each amount is written out: "$56.16 (A$84.93)", "$0.25", "A$0.38", "A$84.55".
+ */
+export function collectWordsOwnAccount(facts: { ready: string; charge: string; chargeOwn: string; paidOwn: string }): string {
+  return `${facts.ready}, less the ${facts.charge} collection charge (about ${facts.chargeOwn}): about ${facts.paidOwn} will be paid to your bank from your own Stripe account.`;
+}
+
 /** "Not ready yet: $31.16". */
 export const waitingWords = (amount: string): string => `Not ready yet: ${amount}`;
 
@@ -128,6 +144,11 @@ export type CollectionFacts = {
   refusedCents: number;
   /** Who started it. Only "helper" (Connect, after 90 days without a sign of life from her) changes a sentence. */
   startedAs: string;
+  /**
+   * Only for a collection paid from the host's own Stripe account (plans/78, piece 2d), once Stripe has accepted
+   * the payment to her bank: its amount in her own money, written out ("A$84.55").
+   */
+  paidOwn?: string | null;
 };
 
 /**
@@ -137,7 +158,10 @@ export type CollectionFacts = {
  */
 export function lastCollectionWords(last: CollectionFacts, money: (cents: number) => string): string {
   let words =
-    last.sentCents > 0 || last.feeCents > 0
+    last.paidOwn && (last.sentCents > 0 || last.feeCents > 0)
+      ? // Paid from her own Stripe account: what her bank gets, in her own money, and the same in dollars.
+        `${last.paidOwn} paid to your bank from your own Stripe account (${money(last.sentCents)}${last.feeCents > 0 ? `, after the ${money(last.feeCents)} collection charge` : ""}).`
+      : last.sentCents > 0 || last.feeCents > 0
       ? `${money(last.sentCents)} sent to your Stripe payout account${last.feeCents > 0 ? `, after the ${money(last.feeCents)} collection charge` : ""}.`
       : last.unanswered > 0
         ? "Nothing is confirmed as sent yet."

@@ -7,15 +7,15 @@ import { disputePagesOf } from "@/lib/disputes/pages";
 import { listEntryWords, OWED_WORDS } from "@/lib/disputes/owed-words";
 import { debtsOfHost } from "@/lib/disputes/takeback";
 import { DISPUTE_MESSAGE_WAITING, disputeMessageWaiting, lastCollectionOf, unsentEarnings, wouldCollect, type Earning } from "@/lib/payments/collect";
-import { callsPiece, collectWords, EARNINGS_WORDS, fromWords, lastCollectionWords, readyWords, waitingWords } from "@/lib/payments/earnings-words";
-import { ownMoneySum, withOwnMoney } from "@/lib/payments/own-money";
+import { callsPiece, collectWords, collectWordsOwnAccount, EARNINGS_WORDS, fromWords, lastCollectionWords, readyWords, waitingWords } from "@/lib/payments/earnings-words";
+import { ownMoneySum, ownMoneyText, withOwnMoney } from "@/lib/payments/own-money";
 import { STARTED_BY_CONNECT } from "@/lib/payments/uncollected-words";
 import { collectEarningsAction } from "./actions";
 
 const sum = (earnings: Earning[]) => earnings.reduce((total, e) => total + e.shareCents, 0);
 
 /** What the host has earned and not collected yet, the button to collect it, and what their last collection really did. */
-export async function Earnings({ hostId, payoutsReady, abroad, now }: { hostId: string; payoutsReady: boolean; abroad: boolean; now: Date }) {
+export async function Earnings({ hostId, payoutsReady, abroad, ownAccount = false, now }: { hostId: string; payoutsReady: boolean; abroad: boolean; /** Paid in the host's own name (plans/78): the money is in her own Stripe account. */ ownAccount?: boolean; now: Date }) {
   const earnings = await unsentEarnings(now, hostId);
   const ready = earnings.filter((e) => e.heldBack === null);
   const waiting = earnings.filter((e) => e.heldBack !== null);
@@ -59,7 +59,11 @@ export async function Earnings({ hostId, payoutsReady, abroad, now }: { hostId: 
       {would && payoutsReady && !tooSoon && !waitForStripe && (
         <form action={collectEarningsAction} className="mt-2">
           <input type="hidden" name="collectionId" value={randomUUID()} />
-          <p>{collectWords({ ready: formatMoney(sum(ready)), charge: formatMoney(would.feeCents), sent: formatMoney(would.sendCents), abroad })}</p>
+          <p>
+            {would.own
+              ? collectWordsOwnAccount({ ready: withOwnMoney(formatMoney(sum(ready)), ownMoneySum(ready)), charge: formatMoney(would.feeCents), chargeOwn: ownMoneyText(would.own.fee), paidOwn: ownMoneyText(would.own.paid) })
+              : collectWords({ ready: formatMoney(sum(ready)), charge: formatMoney(would.feeCents), sent: formatMoney(would.sendCents), abroad })}
+          </p>
           <button type="submit" className="mt-2 rounded bg-blue-600 px-4 py-2 font-medium text-white">
             {EARNINGS_WORDS.collectButton}
           </button>
@@ -179,7 +183,11 @@ export async function Earnings({ hostId, payoutsReady, abroad, now }: { hostId: 
         </div>
       )}
 
-      {abroad ? (
+      {ownAccount ? (
+        <p className="mt-4 opacity-70" data-earnings-own-account>
+          {EARNINGS_WORDS.afterOwnAccount}
+        </p>
+      ) : abroad ? (
         // No number of days is promised to a host abroad: it was only ever measured for hosts in the United States.
         <p className="mt-4 opacity-70" data-earnings-abroad>
           {EARNINGS_WORDS.afterAbroad}

@@ -1554,6 +1554,21 @@ export const collections = pgTable(
       .generatedAlwaysAs(sql`case when started_by is null then 'helper' when started_by = host_id then 'host' else 'founder' end`),
     /** The host's 24 hours until the next collection are counted from here. */
     acceptedAt: timestamp("accepted_at", { withTimezone: true }).notNull(),
+    /**
+     * Only for a collection of a host who is paid in the host's own name (plans/78, piece 2d): the one payment
+     * Stripe made from the host's own Stripe account to the host's bank, and its amount in the host's own money
+     * (smallest unit). Empty until Stripe has accepted that payment, and always empty for Connect's own way.
+     */
+    stripePayoutId: text("stripe_payout_id"),
+    ownAmount: integer("own_amount"),
+    ownCurrency: text("own_currency"),
+    /** What the collection charge came to in the host's own money (smallest unit), once it was taken there. */
+    ownFeeAmount: integer("own_fee_amount"),
+    /**
+     * While somebody is paying this collection from the host's own Stripe account: until when it is theirs alone
+     * (own-account-collect.ts). Empty, or in the past, means nobody is at it.
+     */
+    ownSendingUntil: timestamp("own_sending_until", { withTimezone: true }),
   },
   (t) => [index("collections_host_idx").on(t.hostId, t.acceptedAt)],
 );

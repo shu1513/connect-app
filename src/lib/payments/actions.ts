@@ -555,12 +555,27 @@ export function refundPlan(input: RefundInput, refundId: string): OperationPlan<
  * month's id for a payment that belongs to a membership's month (the same group the month's own
  * PaymentIntent carries). A transfer written down before memberships existed has only `callId`.
  */
-export type TransferParams = { amountCents: number; payoutFeeCents: number; destination: string } & ({ group: string; callId?: string } | { group?: undefined; callId: string });
+export type TransferParams = {
+  amountCents: number;
+  payoutFeeCents: number;
+  destination: string;
+  /**
+   * Only for a payment made in the host's name (plans/78, piece 2d): the share is already in the host's own Stripe
+   * account, so nothing is sent there. It is paid from that account to the host's bank, with the other such shares
+   * of its collection, in one payment (own-account-collect.ts).
+   */
+  fromOwnAccount?: true;
+} & ({ group: string; callId?: string } | { group?: undefined; callId: string });
 
 /** The group a transfer belongs to at Stripe, whichever way it was written down. */
 export const transferGroup = (params: { group: string } | { group?: undefined; callId: string }): string => params.group ?? params.callId;
 
-export async function applyTransferSent(payment: Payment, params: TransferParams, stripeTransferId: string | null, tx: Tx): Promise<void> {
+/**
+ * `stripeRef` is what the books point at. It is the transfer itself, except for a share paid from the host's own
+ * Stripe account (plans/78, piece 2d): that one has no transfer of Connect's, and the books point at Stripe's
+ * payment to the host's bank.
+ */
+export async function applyTransferSent(payment: Payment, params: TransferParams, stripeTransferId: string | null, tx: Tx, stripeRef: string | null = stripeTransferId): Promise<void> {
   await tx
     .update(schema.payments)
     .set({
@@ -572,8 +587,8 @@ export async function applyTransferSent(payment: Payment, params: TransferParams
       updatedAt: new Date(),
     })
     .where(eq(schema.payments.id, payment.id));
-  await addLedgerEntry(tx, { paymentId: payment.id, kind: "host_transfer", amountCents: -params.amountCents, stripeRef: stripeTransferId });
-  await addLedgerEntry(tx, { paymentId: payment.id, kind: "payout_fee", amountCents: params.payoutFeeCents, stripeRef: stripeTransferId });
+  await addLedgerEntry(tx, { paymentId: payment.id, kind: "host_transfer", amountCents: -params.amountCents, stripeRef });
+  await addLedgerEntry(tx, { paymentId: payment.id, kind: "payout_fee", amountCents: params.payoutFeeCents, stripeRef });
 }
 
 /** Asks Stripe to send a host's share. Nothing is asked when there is nothing to send. */

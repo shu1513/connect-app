@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ownMoneySum, ownMoneyText, placesOf, ratePerDollar, withOwnMoney } from "./own-money";
+import { inOwnMoney, ownMoneySum, ownMoneyText, placesOf, ratePerDollar, withOwnMoney } from "./own-money";
 
 describe("a share in the host's own money (plans/78, piece 2d)", () => {
   it("is written in that money's own unit: cents for most, whole yen for Japan", () => {
@@ -19,6 +19,15 @@ describe("a share in the host's own money (plans/78, piece 2d)", () => {
     expect(ratePerDollar(0.772509, "gbp")).toBe("0.772509");
     expect(placesOf("jpy")).toBe(0);
     expect(placesOf("hkd")).toBe(2);
+  });
+
+  it("the 25-cent collection charge in the host's own money, at the rate of one payment", () => {
+    // $20.00 became 3,042 Australian cents, or 3,218 yen.
+    expect(inOwnMoney(25, { chargedCents: 2000, arrivedAmount: 3042 })).toBe(38);
+    expect(inOwnMoney(25, { chargedCents: 2000, arrivedAmount: 3218 })).toBe(40);
+    // Never nothing for an amount above nothing, and nothing for nothing.
+    expect(inOwnMoney(1, { chargedCents: 2000, arrivedAmount: 1000 })).toBe(1);
+    expect(inOwnMoney(0, { chargedCents: 2000, arrivedAmount: 3042 })).toBe(0);
   });
 
   it("stands in brackets after the dollars, and only where there is one", () => {

@@ -30,7 +30,9 @@ import { COLLECT_REFUSALS } from "./earnings-words";
 import { noteHostActiveQuietly } from "@/lib/profiles/last-active";
 import { refreshPayoutsReady } from "./hosts";
 import { silentLongEnough } from "./earnings-reminder-rules";
-import { payWayOf } from "./pay-way";
+import { sendFromOwnAccount } from "./own-account-collect";
+import { smallestPayoutOf } from "./pay-way";
+import { stripe } from "./stripe";
 import {
   completeMoneyOperation,
   failOperation,
@@ -42,7 +44,7 @@ import {
   type StartedOperation,
   type Tx,
 } from "./operations";
-import type { OwnMoney } from "./own-money";
+import { inOwnMoney, ownMoneySum, ownMoneyText, type OwnMoney } from "./own-money";
 import { collectionAmounts } from "./pricing";
 import { canCollectAgainAt, heldBack, type HeldBack } from "./rules";
 
@@ -254,11 +256,6 @@ export async function acceptCollection(input: CollectionInput): Promise<{ existi
   // dates it finds are kept also when this press ends up with nothing to collect. (The step below counts
   // again under its own locks before it judges anything.)
   const notAsked = await countPairsOf(input.hostId, input.now ?? new Date());
-  // A host whose customers' cards are charged in the host's own name has the money in her own Stripe account
-  // already: sending it from Connect's would pay her twice. Her "Collect earnings" is piece 2d (plans/78); until it
-  // is built nothing is collected for her.
-  const [based] = await db.select({ country: schema.hostProfiles.country }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, input.hostId));
-  if (based && payWayOf(based.country) === "host") throw new MoneyError("Collecting earnings is not ready yet for hosts in your country.");
 
   return db.transaction(async (tx) => {
     // Whether the account is closed, and by whom, is read here for every collection, with the person's row held
@@ -376,7 +373,9 @@ export async function acceptCollection(input: CollectionInput): Promise<{ existi
       const { amountCents, payoutFeeCents } = amounts[index];
       // Money of a membership's month is grouped under the month, as its charge is; a contribution's share under
       // its contribution's payment; a card payment under its call.
-      const params: TransferParams = { amountCents, payoutFeeCents, destination, group: payment.monthId ?? payment.contributionPaymentId ?? payment.callId! };
+      // (A payment made in the host's name is already in the host's own Stripe account: its share is paid from there
+      // to the host's bank, not sent from Connect. Written down with the action, so every later step knows.)
+      const params: TransferParams = { amountCents, payoutFeeCents, destination, group: payment.monthId ?? payment.contributionPaymentId ?? payment.callId!, ...(payment.sellerCountry !== null ? { fromOwnAccount: true as const } : {}) };
       const operation = await startMoneyOperation(tx, {
         paymentId: payment.id,
         kind: "transfer",
@@ -430,7 +429,14 @@ export async function settleEmptyShare(operation: { id: string; paymentId: strin
  * share Stripe refuses stays ready for a later collection. A share with no
  * clear answer stays "started" and is finished by the helper.
  */
-export async function sendCollection(started: StartedTransfer[]): Promise<void> {
+export async function sendCollection(started: StartedTransfer[], collectionId?: string): Promise<void> {
+  // The shares that are in the host's own Stripe account already (plans/78, piece 2d) are paid from there to the
+  // host's bank, all together. What does not go through at once is finished by the helper.
+  const fromOwnAccount = started.filter((s) => s.params.fromOwnAccount);
+  if (fromOwnAccount.length > 0 && collectionId) {
+    await sendFromOwnAccount(collectionId).catch((error) => console.error(`[payments] could not pay collection ${collectionId} from the host's own Stripe account yet; the helper will go on with it`, error));
+  }
+  started = started.filter((s) => !s.params.fromOwnAccount);
   const stopAt = Date.now() + SEND_FOR_MS;
   // The share that only carries the charge goes last: it depends on the others.
   const inOrder = [...started.filter((s) => s.params.amountCents >= 1), ...started.filter((s) => s.params.amountCents < 1)];
@@ -449,6 +455,27 @@ export async function sendCollection(started: StartedTransfer[]): Promise<void> 
 }
 
 /**
+ * For a host who is paid in the host's own name: why Stripe could not pay what is ready to her bank right now.
+ * Either Stripe has not yet made all of that money available in her own Stripe account, or what would be paid
+ * after the charge is less than the smallest amount Stripe pays to a bank in her country. Null for every other
+ * host, and when nothing of that kind is ready (the collection itself then says what is the matter).
+ */
+async function refusedAtStripe(hostId: string, now: Date, noCharge: boolean): Promise<string | null> {
+  const ready = (await unsentEarnings(now, hostId)).filter((share) => share.heldBack === null && share.payment.sellerCountry !== null && share.own !== null);
+  if (ready.length === 0) return null;
+  const [host] = await db.select({ accountId: schema.hostSettings.stripeAccountId }).from(schema.hostSettings).where(eq(schema.hostSettings.userId, hostId));
+  if (!host?.accountId) return null;
+  const balance = await stripe().balance.retrieve({}, { stripeAccount: host.accountId });
+  const currency = ready[0].own!.currency;
+  const available = balance.available.find((line) => line.currency === currency)?.amount ?? 0;
+  const total = ready.reduce((sum, share) => sum + share.own!.amount, 0);
+  if (available < total) return COLLECT_REFUSALS.notAvailable;
+  const paid = noCharge ? total : (wouldCollect(ready)?.own?.paid.amount ?? null);
+  if (paid !== null && paid < smallestPayoutOf(ready[0].payment.sellerCountry!)) return COLLECT_REFUSALS.belowBankMinimum;
+  return null;
+}
+
+/**
  * One press of "Collect earnings". Throws MoneyError, with words for the
  * person, when there is no collection: then nothing was charged and the 24
  * hours were not used up.
@@ -461,8 +488,16 @@ export async function collectEarnings(input: CollectionInput): Promise<void> {
   const [known] = await db.select({ id: schema.collections.id }).from(schema.collections).where(eq(schema.collections.id, input.collectionId));
   // Never trust the saved "ready" flag when money is about to move: ask Stripe now.
   if (!known) await refreshPayoutsReady(input.hostId);
+  // A host who is paid in the host's own name (plans/78, piece 2d): Stripe must have made the money available in
+  // her own Stripe account. Asked before anything is accepted, so a "not yet" costs her nothing and no 24 hours.
+  if (!known) {
+    const refusal = await refusedAtStripe(input.hostId, input.now ?? new Date(), input.noCharge ?? false);
+    // (Unless this same press arrived twice and its other copy has made the collection meanwhile: then that one
+    // may already have paid, which is what this look at Stripe's balance saw. The collection stands.)
+    if (refusal && (await db.select({ id: schema.collections.id }).from(schema.collections).where(eq(schema.collections.id, input.collectionId))).length === 0) throw new MoneyError(refusal);
+  }
   const accepted = await acceptCollection(input);
-  await sendCollection(accepted.started);
+  await sendCollection(accepted.started, input.collectionId);
 }
 
 /**
@@ -536,10 +571,19 @@ export async function unsentEarnings(now: Date, hostId?: string): Promise<Earnin
 }
 
 /** What pressing the button now would send, after the collection charge. Null when there would be no collection. */
-export function wouldCollect(ready: Earning[]): { sendCents: number; feeCents: number } | null {
+export function wouldCollect(ready: Earning[]): { sendCents: number; feeCents: number; /** For a host who is paid in the host's own name: about what the charge comes to in her own money, and about what her bank is paid. */ own: { fee: OwnMoney; paid: OwnMoney } | null } | null {
   const amounts = collectionAmounts(ready.map((e) => ({ id: e.payment.id, shareCents: e.shareCents })));
   if (!amounts) return null;
-  return { sendCents: amounts.reduce((sum, a) => sum + a.amountCents, 0), feeCents: amounts.reduce((sum, a) => sum + a.payoutFeeCents, 0) };
+  const feeCents = amounts.reduce((sum, a) => sum + a.payoutFeeCents, 0);
+  // The charge in the host's own money, at the rate of the share that carries it (own-account-collect.ts takes it so).
+  const total = ownMoneySum(ready);
+  const carrier = ready.find((e) => e.payment.id === amounts.find((a) => a.payoutFeeCents > 0)?.id)?.payment;
+  const fee = total && carrier?.chargedCents && carrier.hostArrivedAmount ? inOwnMoney(feeCents, { chargedCents: carrier.chargedCents, arrivedAmount: carrier.hostArrivedAmount }) : null;
+  return {
+    sendCents: amounts.reduce((sum, a) => sum + a.amountCents, 0),
+    feeCents,
+    own: total && fee !== null ? { fee: { amount: fee, currency: total.currency }, paid: { amount: total.amount - fee, currency: total.currency } } : null,
+  };
 }
 
 export type CollectionView = {
@@ -559,16 +603,19 @@ export type CollectionView = {
   refusedCents: number;
   /** Who started it: the host, the founder for a closed account, or the helper (for a host who deleted her account, or one silent for 90 days; before 30 November 2026 also after 12 months without a collection). */
   startedAs: Collection["startedAs"];
+  /** For a collection paid from the host's own Stripe account (plans/78, piece 2d), once Stripe accepted the payment to her bank: its amount in her own money, written out. */
+  paidOwn: string | null;
 };
 
 /** One collection as it stands now: what was sent, what is being checked, what Stripe refused. */
-export async function viewOfCollection(collection: Pick<Collection, "id" | "acceptedAt" | "startedAs">, reader: Reader = db): Promise<CollectionView> {
+export async function viewOfCollection(collection: Pick<Collection, "id" | "acceptedAt" | "startedAs"> & Partial<Pick<Collection, "ownAmount" | "ownCurrency">>, reader: Reader = db): Promise<CollectionView> {
   const items = await reader
     .select({ amountCents: schema.collectionItems.amountCents, payoutFeeCents: schema.collectionItems.payoutFeeCents, status: schema.moneyOperations.status })
     .from(schema.collectionItems)
     .innerJoin(schema.moneyOperations, eq(schema.moneyOperations.id, schema.collectionItems.operationId))
     .where(eq(schema.collectionItems.collectionId, collection.id));
-  const view: CollectionView = { id: collection.id, acceptedAt: collection.acceptedAt, sentCents: 0, feeCents: 0, checkingCents: 0, checkingFeeCents: 0, unanswered: 0, refusedCents: 0, startedAs: collection.startedAs };
+  const paidOwn = collection.ownAmount != null && collection.ownCurrency != null ? ownMoneyText({ amount: collection.ownAmount, currency: collection.ownCurrency }) : null;
+  const view: CollectionView = { id: collection.id, acceptedAt: collection.acceptedAt, sentCents: 0, feeCents: 0, checkingCents: 0, checkingFeeCents: 0, unanswered: 0, refusedCents: 0, startedAs: collection.startedAs, paidOwn };
   for (const item of items) {
     if (item.status === "succeeded") {
       view.sentCents += item.amountCents;

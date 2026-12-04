@@ -687,7 +687,7 @@ export default async function HostPage(props: PageProps<"/host">) {
           </>
         )}
         {/* Also shown while the payout account is not ready: money already earned is still theirs to see. */}
-        {stripeConfigured() && settings.stripeAccountId && <Earnings hostId={user.id} payoutsReady={settings.payoutsReady} abroad={abroad} now={now} />}
+        {stripeConfigured() && settings.stripeAccountId && <Earnings hostId={user.id} payoutsReady={settings.payoutsReady} abroad={abroad} ownAccount={profile ? payWayOf(profile.country) === "host" : false} now={now} />}
         {/* Every host has it, whatever she earned and whether or not payouts are set up (plans/46, part 5). */}
         {profile && (
           <p className="mt-4 text-sm">

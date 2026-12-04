@@ -182,7 +182,9 @@ export function collectionAmounts(
   for (const share of shares) {
     assertWholeNonNegative("shareCents", share.shareCents);
     total += share.shareCents;
-    if (!largest || share.shareCents > largest.shareCents) largest = share;
+    // (Of two shares of the same size, the one with the smaller id: the same share whatever order they come in, so
+    // what a page says before a press is what the collection then does.)
+    if (!largest || share.shareCents > largest.shareCents || (share.shareCents === largest.shareCents && share.id < largest.id)) largest = share;
   }
   if (options.noCharge) return total > 0 ? shares.map((share) => ({ id: share.id, amountCents: share.shareCents, payoutFeeCents: 0 })) : null;
   if (!largest || total <= PAYOUT_FEE_CENTS) return null;

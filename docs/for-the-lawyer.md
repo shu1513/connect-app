@@ -2494,7 +2494,7 @@ the wording named here; each point is a question for a licensed lawyer.
       picture that shows something illegal. Does the longer time make that step, and a "keep
       this, there is a case" mark, necessary before launch? Neither is built.
 
-## 44. Hosts in six more countries, paid a second way, and a fee shown in two parts (new, plan 78, 3 December 2026; a plan only, nothing is built)
+## 44. Hosts in six more countries, paid a second way, and a fee shown in two parts (new, plan 78, 3 December 2026; being built in parts, and no host from these countries can apply yet)
 
 From `plans/78-six-more-host-countries.md`. The founder wants hosts in Australia, Singapore, New
 Zealand, Japan, Hong Kong and Gibraltar. Stripe refuses the way Connect pays a host today for
@@ -2589,6 +2589,15 @@ is settled.
     account that difference first falls. The founder decided (3 December 2026) that Connect
     carries it and the host gives back only what arrived. Does the Host Agreement need a
     sentence for that?
+11. **The 25 cents, and Connect's own part, in the host's money (for the accountant too; found
+    while building, 4 December 2026).** For these hosts Stripe counts everything in the host's
+    money. The app therefore takes the collection charge as what 25 US cents are in the host's
+    money at the rate of one of the host's payments (38 Australian cents in the test), and the
+    page says "about". The Host Agreement says "25 cents": does it need a sentence that for
+    these hosts it is the same amount in their money, at Stripe's rate? And Connect's part of
+    the fee reaches Connect's Stripe balance in the host's money, not in US dollars. For the
+    accountant: in which money and at which rate is that income written into Connect's books,
+    and what Stripe keeps for turning it into US dollars (a question to Stripe).
 
 ## 45. A record is not deleted while a case about it is open (new, plan 81, 3 December 2026; built in four parts, 3 and 4 December 2026: the timers, the button for staff, the wipe of a deleted account, and the words in the documents and on the screens)
 

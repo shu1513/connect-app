@@ -14,8 +14,8 @@ import { whenFor } from "@/lib/booking/emails";
 import { disputePagesOf } from "@/lib/disputes/pages";
 import { formatMoney } from "@/lib/payments/access";
 import { collectEarnings, disputeMessageWaiting, lastCollectionOf, NOT_VALID, unsentEarnings, wouldCollect } from "@/lib/payments/collect";
-import { collectWords, earningsRules, earningsRulesAbroad, EARNINGS_WORDS as W, fromWords, lastCollectionWords, readyWords, waitingWords } from "@/lib/payments/earnings-words";
-import { ownMoneySum, withOwnMoney } from "@/lib/payments/own-money";
+import { collectWords, collectWordsOwnAccount, earningsRules, earningsRulesAbroad, EARNINGS_WORDS as W, fromWords, lastCollectionWords, readyWords, waitingWords } from "@/lib/payments/earnings-words";
+import { ownMoneySum, ownMoneyText, withOwnMoney } from "@/lib/payments/own-money";
 import { feeWordsViewFor } from "@/lib/payments/pay-way";
 import { payoutsReadyNow } from "@/lib/payments/hosts";
 import { MoneyError } from "@/lib/payments/operations";
@@ -93,7 +93,9 @@ export async function earningsFor(person: { id: string; timeZone: string | null 
           ? {
               // Made for this reading, as the website makes one when it draws its button: the same number sent twice is one collection.
               id: randomUUID(),
-              words: collectWords({ ready: formatMoney(shown.readyCents), charge: formatMoney(would.feeCents), sent: formatMoney(would.sendCents), abroad }),
+              words: would.own
+                ? collectWordsOwnAccount({ ready: withOwnMoney(formatMoney(shown.readyCents), ownMoneySum(ready)), charge: formatMoney(would.feeCents), chargeOwn: ownMoneyText(would.own.fee), paidOwn: ownMoneyText(would.own.paid) })
+                : collectWords({ ready: formatMoney(shown.readyCents), charge: formatMoney(would.feeCents), sent: formatMoney(would.sendCents), abroad }),
               button: W.collectButton,
               no: W.no,
               notKnown: W.notConfirmedApp,
@@ -114,7 +116,8 @@ export async function earningsFor(person: { id: string; timeZone: string | null 
       owed: await owedListFor(person),
       // Her bank disputes about a call or a membership month: all that are open, and the latest five that are over (part 16c).
       disputes: await disputeListFor(person),
-      after: abroad ? W.afterAbroad : W.afterHome,
+      // (A second paragraph of her own means she is paid in her own name: plans/78.)
+      after: secondRule === W.rulesOwnAccount ? W.afterOwnAccount : abroad ? W.afterAbroad : W.afterHome,
     },
     statement: profile ? W.statement : null,
   };

@@ -56,3 +56,14 @@ export function ownMoneySum(shares: readonly { own: OwnMoney | null }[]): OwnMon
 export function withOwnMoney(dollars: string, own: OwnMoney | null): string {
   return own ? `${dollars} (${ownMoneyText(own)})` : dollars;
 }
+
+/**
+ * An amount of US cents in the host's own money, at the rate of one payment: that payment's
+ * dollars became `arrivedAmount` of the host's money when it was paid. Used for the collection
+ * charge, which is 25 US cents and is taken from the host's Stripe account in the host's money.
+ * Never less than one unit for an amount above nothing.
+ */
+export function inOwnMoney(cents: number, payment: { chargedCents: number; arrivedAmount: number }): number {
+  if (cents <= 0 || payment.chargedCents <= 0) return 0;
+  return Math.max(1, Math.round((cents * payment.arrivedAmount) / payment.chargedCents));
+}
