@@ -378,8 +378,9 @@ export async function debtMayNotify(reader: Pick<typeof db, "select">, debt: { p
   const [share] = await reader.select({ kind: schema.payments.kind }).from(schema.payments).where(eq(schema.payments.id, debt.paymentId));
   if (!share || !NAMED_KINDS.includes(share.kind)) return false;
   const [dispute] = debt.disputeId ? await reader.select({ monthId: schema.disputes.monthId }).from(schema.disputes).where(eq(schema.disputes.id, debt.disputeId)) : [];
-  // (A month's expired time is the month's own money, whatever the take-back came from.)
-  const aboutMonth = Boolean(dispute?.monthId) || share.kind === "member_expired";
+  // (A month's expired time is the month's own money, whatever the take-back came from. So is the one payment of a
+  // month charged in the host's name.)
+  const aboutMonth = Boolean(dispute?.monthId) || share.kind === "member_expired" || share.kind === "member_month";
   return aboutMonth ? membershipsFullyOnForApps(reader) : true;
 }
 

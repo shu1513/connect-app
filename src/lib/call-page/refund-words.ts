@@ -357,11 +357,11 @@ export type GiveBackWords = {
 };
 
 /** What the call's host can still do with one payment once its money was taken. Nobody else is offered anything. */
-export function giveBackWords(input: { payment: Payment; role: Role; monthFrozen: boolean }): GiveBackWords {
+export function giveBackWords(input: { payment: Payment; role: Role; monthFrozen: boolean; /** The call's month was charged in the host's name, and she has collected it. */ monthCollected?: boolean }): GiveBackWords {
   const { payment } = input;
   const paid = paidCents(payment);
   const hers = input.role === "host" && payment.status === "charged" && paid > 0;
-  const collected = payment.transferStatus === "sent";
+  const collected = payment.transferStatus === "sent" || input.monthCollected === true;
   // Paid from a membership: money set aside in the member's month, never a hold or a charge on a card.
   const fromMembership = payment.kind === "member_call";
   return {
