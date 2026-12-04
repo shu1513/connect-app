@@ -91,25 +91,37 @@ async function cannotPay(account: string, currency: string, shares: Share[], cha
  * comes takes the collection for a limited time, written on the collection itself (so no database
  * connection is held while Stripe is asked); whoever finds it taken leaves it to that one. The
  * helper comes back in any case, also after a runner that died: its time runs out.
+ *
+ * A runner that is slow must never work past its time, when the next one may have begun: it gives
+ * itself less time than it took the collection for, looks at the clock before every step that
+ * changes anything, and stops when that time is over (the helper then goes on from what is
+ * written down). And it lets go only of its own taking, never of the next runner's.
  */
 export async function sendFromOwnAccount(collectionId: string): Promise<void> {
-  const mine = await db
+  const [mine] = await db
     .update(schema.collections)
-    .set({ ownSendingUntil: sql`now() + interval '10 minutes'` })
+    .set({ ownSendingUntil: sql`date_trunc('milliseconds', now()) + interval '10 minutes'` })
     .where(and(eq(schema.collections.id, collectionId), or(isNull(schema.collections.ownSendingUntil), lt(schema.collections.ownSendingUntil, sql`now()`))))
-    .returning({ id: schema.collections.id });
-  if (mine.length === 0) return;
+    .returning({ until: schema.collections.ownSendingUntil });
+  if (!mine?.until) return;
+  const stopAt = Date.now() + WORK_FOR_MS;
+  const inTime = () => {
+    if (Date.now() > stopAt) throw new Error(`Collection ${collectionId}: paying it from the host's own account took too long, so this runner stops; the helper goes on.`);
+  };
   try {
-    await payFromOwnAccount(collectionId);
+    await payFromOwnAccount(collectionId, inTime);
   } finally {
-    await db.update(schema.collections).set({ ownSendingUntil: null }).where(eq(schema.collections.id, collectionId));
+    await db.update(schema.collections).set({ ownSendingUntil: null }).where(and(eq(schema.collections.id, collectionId), eq(schema.collections.ownSendingUntil, mine.until)));
   }
 }
+
+/** For how long a runner lets itself work on a collection: well inside the ten minutes it took it for (above). */
+const WORK_FOR_MS = 7 * 60_000;
 
 /** A request made while the collection is taken: Stripe gets a limited time to answer. */
 const HELD = { timeout: 20_000, maxNetworkRetries: 1 };
 
-async function payFromOwnAccount(collectionId: string): Promise<void> {
+async function payFromOwnAccount(collectionId: string, inTime: () => void): Promise<void> {
   const shares = await openShares(collectionId);
   if (shares.length === 0) return;
   const [collection] = await db.select().from(schema.collections).where(eq(schema.collections.id, collectionId));
@@ -154,6 +166,7 @@ async function payFromOwnAccount(collectionId: string): Promise<void> {
         // Nothing of this collection has moved yet. A last look, before the charge is taken: can Stripe pay this?
         const amount = Math.min(inOwnMoney(carrier.params.payoutFeeCents, { chargedCents: carrier.payment.chargedCents!, arrivedAmount: carrier.payment.hostArrivedAmount! }), carrier.payment.hostNetAmount!);
         const no = await cannotPay(account, currency, shares, amount);
+        inTime();
         if (no) {
           for (const share of shares) await failOperation(share.operationId, share.payment.id, `${no} Nothing was paid and no charge was taken.`);
           return;
@@ -164,16 +177,19 @@ async function payFromOwnAccount(collectionId: string): Promise<void> {
       feeAmount = taken;
       // What is the host's of the carrying share now, after the charge: Stripe's own number, written down anew.
       carrierOwn = await seen.ownNow();
+      inTime();
       await db.update(schema.payments).set({ hostNetAmount: carrierOwn, updatedAt: new Date() }).where(eq(schema.payments.id, carrier.payment.id));
     } else {
       // (A collection without the charge, for a closed account.) The same last look.
       const no = await cannotPay(account, currency, shares, 0);
+      inTime();
       if (no) {
         for (const share of shares) await failOperation(share.operationId, share.payment.id, `${no} Nothing was paid.`);
         return;
       }
     }
     const amount = shares.reduce((sum, share) => sum + (share === carrier ? carrierOwn! : share.payment.hostNetAmount!), 0);
+    inTime();
     if (amount > 0) {
       const payout = await stripe().payouts.create({ amount, currency, metadata: { collectionId, feeAmount: String(feeAmount) } }, { stripeAccount: account, idempotencyKey: `payout:${collectionId}`, ...HELD });
       payoutId = payout.id;
@@ -187,6 +203,7 @@ async function payFromOwnAccount(collectionId: string): Promise<void> {
   // Every share is marked as sent. (It carries no transfer of Connect's: the books point at Stripe's payment to the bank.)
   const ref = payoutId;
   for (const share of shares) {
+    inTime();
     await finishOperation(share.operationId, share.payment.id, ref, (payment, tx) => applyTransferSent(payment, share.params, null, tx, ref));
   }
 }

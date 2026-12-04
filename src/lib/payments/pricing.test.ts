@@ -176,9 +176,11 @@ describe("the collection charge", () => {
       { id: "c", amountCents: 523, payoutFeeCents: 0 },
     ]);
   });
-  it("with two equal shares, the first one carries it", () => {
+  it("with two equal shares, the one with the smaller id carries it, whatever order they come in", () => {
     const amounts = collectionAmounts([{ id: "a", shareCents: 1238 }, { id: "b", shareCents: 1238 }]);
     expect(amounts).toEqual([{ id: "a", amountCents: 1213, payoutFeeCents: 25 }, { id: "b", amountCents: 1238, payoutFeeCents: 0 }]);
+    // (The page's estimate reads the shares in one order and the collection in another: both must pick the same one.)
+    expect(collectionAmounts([{ id: "b", shareCents: 1238 }, { id: "a", shareCents: 1238 }])).toEqual([{ id: "b", amountCents: 1238, payoutFeeCents: 0 }, { id: "a", amountCents: 1213, payoutFeeCents: 25 }]);
   });
   it("is never more than the share it is taken from, and never spread over several", () => {
     // Two shares of 20 cents: the charge is 20 cents, taken from one; the host receives the other 20.

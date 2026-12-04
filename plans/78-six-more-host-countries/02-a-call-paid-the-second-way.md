@@ -521,3 +521,22 @@ at the end Tom's Stripe account holds exactly the money of the calls not collect
    then, it stands and he is shown it.
 4. What the charge came to is now written on Stripe's payment too, so it is not lost if
    Stripe's answer is.
+
+**CodeRabbit's review (pull request 243):** three points. Two taken, one not.
+
+1. **Taken.** A runner that worked on a collection for more than its ten minutes could have
+   gone on while the next runner had already paid the bank, and written "nothing was paid"
+   over that payment. Now a runner gives itself seven minutes, looks at the clock before every
+   step that changes anything, and stops when they are over. And it lets go only of its own
+   turn, not of the next runner's.
+2. **Taken.** When Tom's two largest shares are of the same size, the page's estimate and the
+   collection could each have picked a different one to carry the 25 cents, and the charge in
+   Tom's money could then differ by a cent. Now both pick the same one (the smaller id). For
+   today's hosts no amount changes.
+3. **Not taken.** If Stripe's balance drops in the moment between the question before a press
+   and the last look, the collection is accepted, nothing is paid, and Tom must wait 24 hours
+   to press again. CodeRabbit itself calls the change a poor trade: the moment is very short,
+   no money is lost, and Tom can collect a day later.
+
+Run again after these: the type check, the lint, all unit tests, and in Stripe's test mode
+`scripts/host-way-call-check.ts` (five countries) and `scripts/payments-check.ts`: all passed.
