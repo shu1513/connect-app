@@ -1468,6 +1468,14 @@ I did not check them at the source.
 10. **Paid membership time that expires** may fall under the rules for gift cards (Regulation
     E, 12 C.F.R. § 1005.20) in some readings. My review named California's gift certificate
     law only.
+11. **California's courts do not enforce a promise, made before any dispute, to give up a
+    jury** (Grafton Partners v. Superior Court, Cal. 2005). ToS 21.2 gives up the jury only "to
+    the fullest extent the law allows", so it stands elsewhere and falls away there.
+
+Astra's review also ends with its own lists of the founder's work and of changes to the app.
+They match mine in substance. Where they go further (a server-side list of allowed countries;
+an urgent queue for staff; a record of what each version of each screen showed), they are
+worth reading before the app work is planned.
 
 ## Not taken, and why
 
