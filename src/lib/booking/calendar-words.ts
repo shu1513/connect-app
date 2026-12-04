@@ -61,7 +61,7 @@ export const CALENDAR_WORDS = {
   shortest: "Shortest call",
   longest: "Longest call",
   lengthsHint:
-    "A customer picks any length between the two, in steps of 5 minutes. The price of a call follows its length: a 5-minute call costs a third of your 15-minute price. Our fee includes 30 cents for each paid call, whatever its length, so on a short call at a low price it takes a larger part. The same 30 cents is taken again each time paid time is added during a call.",
+    "A customer picks any length between the two, in steps of 5 minutes. The price of a call follows its length: a 5-minute call costs a third of your 15-minute price. Stripe's part of the fee includes 30 cents for each paid call, whatever its length, so on a short call at a low price it takes a larger part. The same 30 cents is taken again each time paid time is added during a call.",
   noticeLabel: "Shortest notice",
   noticeHint: "Paid calls sometimes need a little longer than this, so there is time for you to answer and for the payment to be arranged.",
   horizonLabel: "How far ahead you can be booked",

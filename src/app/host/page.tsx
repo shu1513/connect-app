@@ -7,6 +7,7 @@ import { hoursAndTimeOff } from "@/lib/booking/calendar";
 import { readNotice } from "@/lib/notice";
 import { formatMoney } from "@/lib/payments/access";
 import { EARNINGS_WORDS } from "@/lib/payments/earnings-words";
+import { EXAMPLE_PRICE_PER_15_CENTS, feeExampleWords } from "@/lib/payments/fee-parts";
 import { getHostSettings, refreshPayoutsReady } from "@/lib/payments/hosts";
 import { PAYOUT_WORDS } from "@/lib/payments/payout-words";
 import { MAX_PRICE_PER_15_CENTS, topPriceOf } from "@/lib/payments/pricing";
@@ -312,6 +313,10 @@ export default async function HostPage(props: PageProps<"/host">) {
               <label className="block text-sm">
                 {HOSTING_WORDS.priceLabel}
                 <input name="price" type="number" min={5} max={MAX_PRICE_PER_15_CENTS / 100} step="0.01" defaultValue="20" required className={field} />
+                {/* The fee in its two parts, worked out for the price the form starts with (plans/78, part 1). */}
+                <span className="mt-1 block opacity-70" data-fee-example>
+                  {feeExampleWords(EXAMPLE_PRICE_PER_15_CENTS, { example: true })}
+                </span>
               </label>
               <label className="block text-sm">
                 Where are you based?
@@ -390,6 +395,11 @@ export default async function HostPage(props: PageProps<"/host">) {
                 {HOSTING_WORDS.priceLabel}
                 {/* A host from before free calls were taken away is shown the lowest price, and must save one. */}
                 <input name="price" type="number" min={5} max={topPriceOf(profile) / 100} step="0.01" defaultValue={(Math.max(profile.pricePer15Cents, 500) / 100).toFixed(2)} required className={field} />
+                {/* The fee in its two parts, for the price in the field as it opens (plans/78, part 1): her saved price, or the lowest one
+                    as an example for a host from before free calls ended. It does not follow the field while she types. */}
+                <span className="mt-1 block opacity-70" data-fee-example>
+                  {feeExampleWords(Math.max(profile.pricePer15Cents, 500), { example: profile.pricePer15Cents === 0 })}
+                </span>
                 {/* Only a host the founder gave a higher top price than everyone's is told about it (plans/48). */}
                 {profile.topPricePer15Cents !== null && (
                   <span className="mt-1 block text-sm" data-top-price>

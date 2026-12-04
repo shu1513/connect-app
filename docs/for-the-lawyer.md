@@ -2437,6 +2437,13 @@ is settled.
    list by country; 30 days' notice when Stripe changes a price or an exchange rate moves the
    fixed part)? Australia has its own law on unfair terms in contracts with small businesses;
    does 6.7 pass it?
+   **Built since (part 1, 3 December 2026), for the 33 countries of today:** the Hosting page,
+   the results page of a call and the phone apps now name the two parts ("Stripe's part: 2.9%
+   plus 30 cents … Connect's part: 2% … Together that is 4.9% plus 30 cents"), and say that a
+   difference to Stripe's own bill is Connect's. No amount changed. Host Agreement 6.2 still
+   names one fee, "we keep 4.9% …", with the same total. Is it right for the pages to call
+   2.9% plus 30 cents "Stripe's part" while the agreement says Connect keeps the whole fee, or
+   must 6.2 name the two parts first?
 6. **Tax, for the accountant too.** As seller of record the host sells from Australia,
    Singapore, New Zealand, Japan, Hong Kong or Gibraltar. Does the host owe goods and services
    tax or consumption tax on calls, does Connect owe it on its fee to that host or on the

@@ -119,7 +119,7 @@ export default async function StatementPage(props: PageProps<"/host/statement">)
           decision off its books again (the bank decided for you after all, say), that shows as a minus.
         </li>
         <li>
-          <strong>Connect&apos;s fees:</strong> our fee on calls, memberships and contributions. A fee we returned with a refund is taken off again, so a month can show a minus.
+          <strong>Connect&apos;s fees:</strong> the fee on calls, memberships and contributions: Stripe&apos;s part and Connect&apos;s part together. A fee we returned with a refund is taken off again, so a month can show a minus.
         </li>
         <li>
           <strong>Payment fees on tips:</strong> the card fee your customer paid on top of a tip. You got the tip whole.

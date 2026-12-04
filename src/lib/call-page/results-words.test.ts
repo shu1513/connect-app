@@ -24,6 +24,7 @@ const charged = {
   frozenHostSeconds: 1800,
   frozenTogetherSeconds: 1500,
   cardCountry: "US",
+  feePercentBps: 490,
   feeForeignCardBps: 150,
   transferStatus: "due",
   transferDueAt: new Date("2026-11-22T12:00:00.000Z"),
@@ -51,9 +52,12 @@ describe("a receipt, by who reads it", () => {
     const words = receiptWords(input());
     expect(words.title).toBe("Payment");
     expect(words.headline).toBe("Charged $40.00 of the $40.00 booked.");
-    expect(labels(words)).toEqual(["Price", "Why this amount", "Time together", "Time the host waited", "Paid by the customer", "Our fee", "Your share", "Payout"]);
-    expect(words.rows.find((row) => row.label === "Our fee")?.value).toEqual(["$1.96"]);
-    expect(words.rows.find((row) => row.label === "Your share")?.value).toEqual(["$38.04"]);
+    expect(labels(words)).toEqual(["Price", "Why this amount", "Time together", "Time the host waited", "Paid by the customer", "Stripe's part", "Connect's part", "The fee in total", "Your share", "Payout"]);
+    // The fee of $1.96 in its two parts (plans/78, part 1): Connect's 2% of the $40.00, and the rest is Stripe's.
+    expect(words.rows.find((row) => row.label === "Stripe's part")?.value).toEqual(["$1.16 (2.9% of the payment)"]);
+    expect(words.rows.find((row) => row.label === "Connect's part")?.value).toEqual(["$0.80 (2%)"]);
+    expect(words.rows.find((row) => row.label === "The fee in total")?.value).toEqual(["$1.96 (4.9%)"]);
+    expect(words.rows.find((row) => row.label === "Your share")?.value).toEqual(["$38.04 (95.1%)"]);
     expect(words.rows.find((row) => row.label === "Payout")?.value).toEqual(["Not collected yet. Ready to collect from ", { time: "2026-11-22T12:00:00.000Z" }]);
   });
 
@@ -62,12 +66,17 @@ describe("a receipt, by who reads it", () => {
     expect(labels(words)).toEqual(["Price", "Why this amount", "Time together", "Time the host waited", "Paid by the customer"]);
     const all = JSON.stringify(words);
     expect(all).not.toContain("1.96");
+    expect(all).not.toContain("1.16");
     expect(all).not.toContain("38.04");
-    expect(all).not.toMatch(/fee|share|payout|collect/i);
+    expect(all).not.toMatch(/fee|share|payout|collect|Stripe|Connect's part/i);
   });
 
   it("a card from outside the US is said in the fee's label, to the host", () => {
-    expect(labels(receiptWords(input({}, { cardCountry: "DE" })))).toContain("Our fee (includes 1.5% for a card from outside the US)");
+    expect(labels(receiptWords(input({}, { cardCountry: "DE" })))).toContain("Stripe's part (includes 1.5% for a card from outside the US)");
+    // After a full refund nothing is left paid: the rows say $0.00, with no percentage and no "includes".
+    const refunded = receiptWords(input({ split: { feeCents: 0, hostShareCents: 0 } }, { cardCountry: "DE", refundedCents: 4000 }));
+    expect(refunded.rows.find((row) => row.label === "Stripe's part")?.value).toEqual(["$0.00"]);
+    expect(refunded.rows.find((row) => row.label === "Your share")?.value).toEqual(["$0.00"]);
   });
 });
 

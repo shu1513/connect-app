@@ -17,6 +17,7 @@ import type { Part } from "@/lib/booking/book-words";
 import { EMAILS } from "@/lib/follows/rules";
 import { formatDuration } from "@/lib/format";
 import { formatMoney } from "@/lib/payments/access";
+import { feeParts, percentText } from "@/lib/payments/fee-parts";
 import { RATING } from "@/lib/ratings/rules";
 import { STAND_IN_WORDS, standInReferenceOf } from "@/lib/safety/stand-in-words";
 import { END_WORDS } from "./end-words";
@@ -227,10 +228,18 @@ export function receiptWords(input: ReceiptInput): ReceiptWords {
     if (fromMembership && cameBack > 0) row("Not used", `${formatMoney(cameBack)}: it ${whereBack}`);
     if (payment.refundedCents > 0) row(fromMembership ? "Given back afterwards" : "Refunded", formatMoney(payment.refundedCents));
     row(fromMembership ? "Paid from the membership" : "Paid by the customer", formatMoney(paid));
-    // Connect's fee, the host's share and whether it has been paid out: the host's (and the founder's) to see, never the customer's.
+    // The fee in its two parts (plans/78, part 1), the host's share and whether it has been paid out: the host's (and the founder's) to see, never the customer's.
     if (role !== "customer") {
-      row(`Our fee${payment.cardCountry && payment.cardCountry !== "US" ? ` (includes ${payment.feeForeignCardBps / 100}% for a card from outside the US)` : ""}`, formatMoney(split.feeCents));
-      row(role === "host" ? "Your share" : "Host's share", formatMoney(split.hostShareCents));
+      const parts = feeParts({ paidCents: paid, feeCents: split.feeCents, percentBps: payment.feePercentBps });
+      // Each figure with what part of the payment it is. Nothing was paid after a full refund, and then there is no percentage to say.
+      const withPercent = (cents: number, after = "") => `${formatMoney(cents)}${paid > 0 ? ` (${percentText(cents, paid)}${after})` : ""}`;
+      row(
+        `Stripe's part${paid > 0 && payment.cardCountry && payment.cardCountry !== "US" ? ` (includes ${payment.feeForeignCardBps / 100}% for a card from outside the US)` : ""}`,
+        withPercent(parts.stripeCents, " of the payment"),
+      );
+      row("Connect's part", withPercent(parts.connectCents));
+      row("The fee in total", withPercent(split.feeCents));
+      row(role === "host" ? "Your share" : "Host's share", withPercent(split.hostShareCents));
       row(
         "Payout",
         ...(input.monthFrozen && payment.transferStatus !== "sent"

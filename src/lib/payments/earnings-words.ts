@@ -8,12 +8,13 @@
  * page, and the app's door cannot read them from here. The test of this file reads this very file
  * for those names and must find none, so nothing of that kind is written here, in a note either.
  */
+import { feeRuleWords } from "./fee-parts";
 
 export const EARNINGS_WORDS = {
   title: "Your earnings",
   // Above the box on the website's Hosting page, for a host whose payout account is ready.
   rules:
-    "You collect your earnings yourself, with the button below. The money for a call is ready 24 hours after the call ends, once the customer's payment has gone through. If the customer asks for a refund, it is ready 2 days after the call at the earliest, and only once you have answered them. You can collect once every 24 hours. Our fee is 4.9% plus 30 cents per paid call (1.5% more when the customer's card is from outside the United States), and 25 cents each time you collect.",
+    "You collect your earnings yourself, with the button below. The money for a call is ready 24 hours after the call ends, once the customer's payment has gone through. If the customer asks for a refund, it is ready 2 days after the call at the earliest, and only once you have answered them. You can collect once every 24 hours. " + feeRuleWords(),
   rulesAbroad:
     "Your earnings are counted in US dollars. When you collect, Stripe turns them into your own money at its exchange rate of that moment, and pays your bank. What that exchange costs is in Stripe's rate.",
   // What "Ready to collect" is made of, beside the count of calls.
