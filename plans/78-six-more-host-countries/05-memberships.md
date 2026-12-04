@@ -226,6 +226,9 @@ the fee with it); the five pieces.
   Stripe's own list: if an earlier try already took the money from Tom's account, the try is not
   sent, the taking is written down, and the try after it pays without touching Tom's account.
   The check pretends exactly this and shows that nothing more leaves Tom's account.
+- **CodeRabbit was at its limit (pull request 252).** As agreed, nobody waited: I re-read the
+  whole change myself, line by line. It brought up nothing to change. After Astra's fix the real
+  check for Australia and the membership check for hosts of today were run again, and passed.
 - **Not done in this piece:** after Tom has collected a month (piece 5c makes that possible),
   time of that month cannot be given back yet. The app says so in a plain sentence. Piece 5d
   builds it.
