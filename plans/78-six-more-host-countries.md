@@ -236,8 +236,8 @@ the rate at which that payment arrived.
 Tried in all six countries: a refund that Connect pays alone, and taking an amount back from
 the host with no refund. Both accepted. In all six a full refund was also made **after** the
 money had left for the host's bank: Stripe accepted it and the host's account went below zero
-by that amount. **Not tried:** what happens next to an account
-below zero in each country, and how long Connect waits before the loss is Connect's.
+by that amount. **Not tried:** what happens next to an account below zero in each country, and
+how long Connect waits before the loss is Connect's.
 
 ### 6. Bank disputes
 
@@ -246,7 +246,10 @@ give in or to fight, the app answers the bank, and if the dispute is lost after 
 collected, the app takes the host's part back as in place 5.
 
 For Tom: the same. Stripe's page and the test agree that the bank's money is taken from
-Connect, not from Tom, also when Tom is the named seller.
+Connect, not from Tom, also when Tom is the named seller. One difference: when a dispute is
+lost over a share Tom has not collected yet, his part is still in his Stripe account and is
+taken back from there at once, as in place 4. The 14 days' notice is for money that has
+already gone to his bank.
 
 Tried in all six countries: a payment made with Stripe's "this one gets disputed" test card.
 The disputed amount was taken from Connect in the host's currency, with Stripe's dispute fee on
@@ -394,7 +397,7 @@ notice the Host Agreement gives for any change of fee:
 
 - **Australia:** 3.65% and 20 cents with an Australian card; 5.5% and 20 cents with any other.
 - **Singapore:** 5.4% and 39 cents with a Singapore card; 5.9% and 39 cents with any other.
-- **New Zealand:** 4.65% and 17 cents with a New Zealand card; 5.5% and 17 cents with any other.
+- **New Zealand:** 4.65% and 16 cents with a New Zealand card; 5.5% and 16 cents with any other.
 - **Japan:** 5.6% with every card, and no fixed piece.
 - **Hong Kong:** 5.4% and 30 cents with a Hong Kong card; 5.9% and 30 cents with any other.
 - **Gibraltar:** 3.5% and 26 cents with a Gibraltar card; 5.25% and 26 cents with any other.
@@ -415,9 +418,9 @@ Connect gains on some payments and loses on others.
 > Connect's part: $0.40 (2%).
 > **You get $18.30, which is 91.5% of the payment. In total 8.5% is taken.**
 > With an Australian card Stripe's part is $0.93, and you get $18.67.
-> Stripe's part is what Stripe charges for a card payment to a host in Australia, turned into
-> your money. If Stripe keeps a little more or less on one payment, that is Connect's, not
-> yours. Each time you collect, 25 cents are taken.
+> Stripe's part is what Stripe charges for a card payment to a host in Australia. It includes
+> Stripe's 2% for turning dollars into Australian dollars. If Stripe keeps a little more or
+> less on one payment, that is Connect's, not yours. Each time you collect, 25 cents are taken.
 
 The same call for a host in the United States, for comparison: Stripe's part 88 cents, Connect's
 part 40 cents, the host gets $18.72, and 6.4% is taken in total.
