@@ -10,7 +10,7 @@
 
 export const HOSTING_WORDS = {
   startTitle: "Getting started",
-  startIntro: "These steps take you to your first call. People can ask you for a call once your page is live and your calendar is set up.",
+  startIntro: "People can ask you for a call once these steps are done. Confirming who you are can wait until your first request.",
 
   // "Business or private" (plans/46, decision 10).
   sellerQuestion: "Do you offer calls as a business, or as a private person?",
@@ -126,6 +126,8 @@ export type StartFacts = {
   proven: boolean;
   /** Her account is paused: the one thing besides the proven account that keeps a page from going live. */
   paused?: boolean;
+  /** Her ID check gave an age under 18 and she has not passed one: her page is not shown. */
+  underage?: boolean;
   /** Her price is above zero, so she needs a payout account. */
   paid: boolean;
   payoutsReady: boolean;
@@ -148,7 +150,9 @@ export function gettingStarted(facts: StartFacts): StartStep[] {
   const approvalNote = !has
     ? "This happens by itself after steps 1 and 2."
     : facts.status === "pending"
-      ? facts.proven
+      ? facts.underage
+        ? "Your page is not shown, because your ID check gave an age under 18. Contact support if that is wrong."
+        : facts.proven
         ? facts.paused
           ? "Step 2 is done. Your page goes live when your account is no longer paused."
           : "Step 2 is done. If your page is not live in a few minutes, contact support."

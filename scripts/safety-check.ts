@@ -370,19 +370,6 @@ async function main() {
       await underage(young.id, youngCheck.id);
       check("one check pauses once: a pause the founder lifted is not made again, and nothing is sent twice", (await reloadUser(young.id)).pausedAt === null && (await emails(young.email, "is paused")) === 1 && (await emails(adminUser.email, "age under 18")) === toldBefore + 1);
 
-      // plans/82-id-check-before-the-first-call.md: a page can be live before the identity check, and the page of a
-      // paused account is still shown. So a result under 18 takes a live page down in the same step as the pause,
-      // and lifting the pause does not bring it back, although her account is proven.
-      const youngHost = await person("younghost82");
-      await makeHost(youngHost, 0);
-      await db.insert(schema.socialAccounts).values({ userId: youngHost.id, network: "youtube", nameTyped: `sf82-${RUN}`, nameKey: `sf82-${RUN}`, url: `https://example.test/sf82-${RUN}`, code: `connect-${randomUUID().slice(0, 10)}`, codeExpiresAt: now, claimedAt: now, confirmedAt: now });
-      const pageOf = async (userId: string) => (await db.select({ status: schema.hostProfiles.status }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, userId)))[0]?.status;
-      const youngHostCheck = await openCheck(youngHost.id);
-      await underage(youngHost.id, youngHostCheck.id);
-      check("for a host whose page was live before her check, the same step takes the page down", (await reloadUser(youngHost.id)).pausedAt !== null && (await pageOf(youngHost.id)) === "pending", String(await pageOf(youngHost.id)));
-      await R.liftPause({ adminId: adminUser.id, userId: youngHost.id });
-      check("and lifting the pause does not bring her page back", (await reloadUser(youngHost.id)).pausedAt === null && (await pageOf(youngHost.id)) === "pending", String(await pageOf(youngHost.id)));
-
       const already = await person("already6");
       const alreadyCheck = await openCheck(already.id);
       await R.pauseAccount({ adminId: adminUser.id, userId: already.id, ruleKey: "scam", note: "", requestId: randomUUID() });
@@ -417,6 +404,19 @@ async function main() {
       await db.update(schema.user).set({ closedAt: new Date() }).where(eq(schema.user.id, shut.id));
       await underage(shut.id, shutCheck.id);
       check("a closed account is paused as well, and gets no email that says it can still log in", (await reloadUser(shut.id)).pausedAt !== null && (await emails(shut.email, "is paused")) === 0 && (await emails(adminUser.email, "age under 18")) === toldBefore + 3);
+
+      // plans/82-id-check-before-the-first-call.md: a page can be live before the identity check, and the page of a
+      // paused account is still shown. So a result under 18 takes a live page down in the same step as the pause,
+      // and lifting the pause does not bring it back, although her account is proven.
+      const youngHost = await person("younghost82");
+      await makeHost(youngHost, 0);
+      await db.insert(schema.socialAccounts).values({ userId: youngHost.id, network: "youtube", nameTyped: `sf82-${RUN}`, nameKey: `sf82-${RUN}`, url: `https://example.test/sf82-${RUN}`, code: `connect-${randomUUID().slice(0, 10)}`, codeExpiresAt: now, claimedAt: now, confirmedAt: now });
+      const pageOf = async (userId: string) => (await db.select({ status: schema.hostProfiles.status }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, userId)))[0]?.status;
+      const youngHostCheck = await openCheck(youngHost.id);
+      await underage(youngHost.id, youngHostCheck.id);
+      check("for a host whose page was live before her check, the same step takes the page down", (await reloadUser(youngHost.id)).pausedAt !== null && (await pageOf(youngHost.id)) === "pending", String(await pageOf(youngHost.id)));
+      await R.liftPause({ adminId: adminUser.id, userId: youngHost.id });
+      check("and lifting the pause does not bring her page back", (await reloadUser(youngHost.id)).pausedAt === null && (await pageOf(youngHost.id)) === "pending", String(await pageOf(youngHost.id)));
 
       // A pause that was interrupted: the account is marked, but the server stopped before the call ahead was
       // cancelled. The helper finds it and finishes the pause.

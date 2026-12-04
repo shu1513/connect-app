@@ -8,7 +8,7 @@
 import { config } from "dotenv";
 config({ path: ".env.local", quiet: true });
 
-import { randomBytes } from "node:crypto";
+import { randomBytes, randomUUID } from "node:crypto";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { and, eq, inArray } from "drizzle-orm";
 import { TERMS_VERSION } from "../src/lib/terms";
@@ -89,7 +89,7 @@ async function main() {
       .select({ id: schema.identityChecks.id })
       .from(schema.identityChecks)
       .where(and(eq(schema.identityChecks.userId, host.id), eq(schema.identityChecks.status, "verified"), eq(schema.identityChecks.adult, true)));
-    if (!passed) await db.insert(schema.identityChecks).values({ userId: host.id, stripeSessionId: `vs_seed_${host.id}`, status: "verified", adult: true, verifiedName: host.name, checkedAt: now });
+    if (!passed) await db.insert(schema.identityChecks).values({ userId: host.id, stripeSessionId: `vs_seed_${randomUUID()}`, status: "verified", adult: true, verifiedName: host.name, checkedAt: now });
   }
 
   console.log(`Accounts created: ${created}. Existing: ${ACCOUNTS.length - created}. Details are in ${OUT_FILE}.`);

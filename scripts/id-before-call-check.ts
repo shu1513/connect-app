@@ -16,7 +16,7 @@ config({ path: ".env.local", quiet: true });
 
 import { randomUUID } from "node:crypto";
 import { Temporal } from "@js-temporal/polyfill";
-import { eq, inArray, like, or } from "drizzle-orm";
+import { eq, inArray, like, or, sql } from "drizzle-orm";
 import { TERMS_VERSION } from "../src/lib/terms";
 import { requireLocalDatabase } from "./local-only";
 
@@ -29,6 +29,9 @@ function check(label: string, ok: boolean, detail: unknown = "") {
 async function main() {
   requireLocalDatabase();
   const { db, schema } = await import("../src/db");
+  // It switches "no new requests" off while it runs, which is everyone's switch: only on a database made for checking.
+  const [{ name: database }] = (await db.execute(sql`select current_database() as name`)) as unknown as { name: string }[];
+  if (!database.endsWith("_check")) throw new Error(`This script changes the founder's switches, so it only runs against a database made for checking (a name ending in "_check"), not "${database}".`);
   const B = await import("../src/lib/booking/bookings");
   const K = await import("../src/lib/booking/kept-times");
   const N = await import("../src/lib/booking/now");

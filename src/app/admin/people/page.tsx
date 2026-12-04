@@ -93,6 +93,8 @@ export default async function AdminPeoplePage(props: PageProps<"/admin/people">)
     // Only an account confirmed automatically counts (decision 25): one that staff confirmed by reading its bio is an extra.
     ...(confirmed.some((account) => account.userId === userId && countsForLive(account)) ? [] : ["no Instagram, YouTube or TikTok account is confirmed automatically"]),
     ...(paused ? ["the account is paused"] : []),
+    // A page is never shown after a result under 18, until its owner has passed a check (plans/82).
+    ...(identity.get(userId)?.underage ? ["an identity check gave an age under 18, and none has passed since"] : []),
   ];
   // A page with nothing missing that is still not live should not exist: each step makes it live in its own database
   // step. If one ever does, staff's "Approve" is there for it, so that it is never stuck.

@@ -162,7 +162,7 @@ export default async function HostPage(props: PageProps<"/host">) {
   const photoFromTikTok = tiktokOn && socials.some((social) => social.network === "tiktok" && social.confirmedAt);
   // The list's own words are the app's too (src/lib/profiles/hosting-words.ts); where a line leads is this page's.
   const stepHref = { profile: "#profile", identity: "/identity?next=%2Fhost", account: "#social", approval: undefined, payouts: "#paid", calendar: "/host/calendar" } as const;
-  const steps = gettingStarted({ status: profile?.status ?? null, identityPassed: identity.passed, proven, paused: Boolean(user.paused), paid, payoutsReady: settings.payoutsReady, hasHours: hours.length > 0 }).map((step) => ({
+  const steps = gettingStarted({ status: profile?.status ?? null, identityPassed: identity.passed, proven, paused: Boolean(user.paused), underage: identity.underage, paid, payoutsReady: settings.payoutsReady, hasHours: hours.length > 0 }).map((step) => ({
     ...step,
     href: step.go ? stepHref[step.key] : undefined,
   }));

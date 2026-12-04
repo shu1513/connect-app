@@ -51,4 +51,6 @@ export const HOST_ID_WORDS = {
   refusedKeep: "Confirm who you are before you keep or propose a time for someone.",
   /** In the email about a new request, for a host who has not passed. The address of the check follows it. */
   inEmail: "Before you can accept it, confirm who you are with a photo of your ID and a selfie. It takes a few minutes:",
+  inEmailPending: "Before you can accept it, your ID check has to be finished. See where it stands:",
+  inEmailNoTries: `Before you can accept it, you need to confirm who you are, and you have used all ${IDENTITY_TRIES} tries of the ID check. Please write to us.`,
 } as const;

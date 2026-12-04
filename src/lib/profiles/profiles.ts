@@ -366,12 +366,8 @@ export async function approveIfReadyIn(tx: Tx, userId: string): Promise<boolean>
   if ((await countingAccounts(tx, userId)) === 0) return false;
   // A page may be live before the identity check, but never after a check that gave an age under 18: such a
   // result pauses the account and takes the page down, and lifting that pause does not bring the page back.
-  const [young] = await tx
-    .select({ id: schema.identityChecks.id })
-    .from(schema.identityChecks)
-    .where(and(eq(schema.identityChecks.userId, userId), eq(schema.identityChecks.status, "verified"), eq(schema.identityChecks.adult, false)))
-    .limit(1);
-  if (young) return false;
+  // (Unless she has passed since: a wrong result that was put right with a new check.)
+  if ((await identityState(userId, tx)).underage) return false;
   const at = new Date();
   // Nobody decided: `decidedBy` stays empty, which is how a page that went live by itself is told from one staff approved.
   await tx.update(schema.hostProfiles).set({ status: "approved", decidedBy: null, decidedAt: at, decidedReason: null, updatedAt: at }).where(eq(schema.hostProfiles.userId, userId));

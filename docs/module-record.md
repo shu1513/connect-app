@@ -12636,3 +12636,102 @@ found. What was looked at in particular: each new document differs from the vers
 only in the intended sentences; both drafts carry the same day and are named in both lists;
 the tests that read "the version in effect today" hold on 4, 5 and 6 December; and every
 sentence on a screen or in an email matches the one the tests pin.
+
+## A host's page goes live before the ID check; the check comes before her first call (plan 82, part 1, 4 December 2026)
+
+**What the founder asked for.** `plans/82-id-check-before-the-first-call.md`. Until now a new
+host's page stayed hidden until she had passed the ID check at Stripe and proven one Instagram,
+TikTok or YouTube account. The founder wants fewer people to give up on becoming a host: the
+page may go live before the ID check, and the check is needed before she accepts a call.
+"Available now" is only for hosts who have passed; the founder first thought of hiding it and
+then said "ok you can grey it".
+
+**What was changed.**
+
+- *The page goes live with a proven account alone.* The step that makes a waiting page live
+  (`approveIfReadyIn`) no longer asks for a passed check.
+- *A passed check is needed, on the server, for six things:* accepting a request (also the
+  answer to a request for a call right now, and a kept time someone books), switching on
+  "Available now", switching on a membership, keeping a time for one person, proposing another
+  time, and starting a project. Each refusal has its own sentence. Switching off always works.
+- *The screens of the website.* A host who has not passed sees Accept greyed, with "Confirm
+  who you are to accept this request." and a button to the check that brings her back to the
+  same page (the Requests list and a request's own page). "Propose another time", the
+  "Available now" switch and the membership form are greyed with "Confirm who you are to use
+  this." While her check is not finished the line says so; after three tries it says to write
+  to us.
+- *"Getting started"* is now: profile, proven account, "Your page goes live", "Confirm who you
+  are ... You need this to accept a call", then payouts and the calendar.
+- *The email about a new request* tells a host who has not passed to confirm who she is, with
+  the link.
+- *A result of "under 18"* pauses the account as before, and now also sets a live page back to
+  "not live" in the same step. A paused account's page is otherwise still shown, and before
+  this plan such a person never had a page. Lifting the pause does not bring the page back,
+  unless she has passed a new check since.
+- *Staff's People page* no longer lists the ID check as "missing" for a page that waits, and
+  says "ID check not done yet: she cannot accept a call." on a live page.
+- *The home page for visitors:* "Every host confirms their ID before a call."
+- *Three legal texts have a new draft*, because each said that every host had passed the check
+  before her page was shown: the Terms of Service (7 December 2026: 4.4 and one clause of
+  4.5), the Host Agreement (5 December 2026: the summary, 2.1 and 2.5) and the Identity Check
+  Notice (4 December 2026: sections 1 and 6). Nothing was in force.
+- *The test accounts.* `npm run seed` now gives the test host a passed check if she has none,
+  because the check scripts accept calls as her. **After this is merged, `npm run seed` must
+  be run once on the shared test database.**
+
+**The founder's decisions.** The page before the check; the check before a call; "Available
+now" greyed, not hidden. The founder was told the one real cost and went on: someone under 18
+who lies about her age now has a public page, and can be sent requests, until the check stops
+her. She is never on a call and never paid.
+
+**The builder's choices (the founder has not confirmed them).** A proven account is still
+needed for the page. Memberships, a kept time, "Propose another time" and projects need the
+check too (the builder read "ok you can grey it" as covering them). The customer is told
+nothing new: a request to a host who does not pass in time runs out like any unanswered
+request. Staff's "Approve" still needs a passed check. The wording of every sentence. All of
+it is in the file for the lawyer (section 46).
+
+**What Astra found** (gpt-6.2-astra, high effort, on the code). Its first sentence: no path
+lets a host who has never passed the check accept a call or be paid. Requests, answers to
+"Available now" and booked kept times all go through the one guarded step, also from the phone
+app; a member's booking needs a membership, which she cannot switch on.
+
+Taken:
+
+1. *A page could go live beside an under-18 result.* If Mia's YouTube account was confirmed at
+   the very moment Stripe's result arrived, the two steps did not see each other, and she could
+   end up paused with a live page. The under-18 step now takes the same locks, in the same
+   order, as the step that makes a page live.
+2. *Wrong words after an under-18 result.* Her "Getting started" list said the page goes live
+   when the pause ends; it now says the page is not shown because the check gave an age under
+   18. Staff's People page said "Nothing is missing, press Approve"; it now names the result as
+   what is missing. The founder's email for an account that was paused already said "nothing
+   was changed"; it now says that the pause stays and that her page is no longer shown.
+3. *The email about a new request* told every host who had not passed to take a photo and a
+   selfie, also one whose check was not finished or who had used all three tries. It now says
+   the right thing for each.
+4. *The words.* "People can ask you for a call once your page is live and your calendar is set
+   up" left out payouts for a host who charges; the list's first line is now "People can ask
+   you for a call once these steps are done. Confirming who you are can wait until your first
+   request." The new Host Agreement and Identity Check Notice name "start a project" among the
+   things that need the check.
+5. *The check scripts.* The safety script's counts of the founder's emails; the phone apps'
+   scripts, whose own test hosts need a passed check now; the new script only runs on a
+   database made for checking, because it touches the founder's "no new requests" switch; the
+   seed can be run again after a check was set aside.
+
+Not taken, and why:
+
+- *A call that could not be cancelled when staff set a host's check aside can still be
+  entered.* As before this plan: staff are told on the spot which calls could not be ended.
+- *Two checks at once, one "adult" and a later one "under 18".* She is paused all the same, and
+  only a person on staff lifts that pause, after looking.
+- *An admin who also hosts and whose check says under 18.* Admins are Connect's own people;
+  the app already writes a line for a person to look at it.
+- *A membership stays "on" in the database after a check is set aside.* Her page is suspended
+  in the same press, so nothing is sold.
+- *"Available now" for a host with no hours yet shows the calendar step, not the greyed
+  switch.* One thing at a time: the greyed switch appears once she has hours.
+- *The new Terms take effect on 7 December and the Host Agreement on 5 December, the rule at
+  once.* Every document is a draft and there are no hosts yet.
+- *A stricter membership line in the new script*, which depends on Stripe's test setup.

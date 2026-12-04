@@ -7,7 +7,7 @@ const noteOf = (facts: Partial<StartFacts>) => gettingStarted({ ...nobody, ...fa
 
 describe("the words of the Hosting page, as the website and the app both say them", () => {
   it("the sentences the website's page has always shown, to the letter", () => {
-    expect(HOSTING_WORDS.startIntro).toBe("These steps take you to your first call. People can ask you for a call once your page is live and your calendar is set up.");
+    expect(HOSTING_WORDS.startIntro).toBe("People can ask you for a call once these steps are done. Confirming who you are can wait until your first request.");
     expect(HOSTING_WORDS.sellerQuestion).toBe("Do you offer calls as a business, or as a private person?");
     expect(HOSTING_WORDS.sellerBusiness).toBe("As a business (it is part of your work or trade, or you do it regularly to earn money)");
     expect(HOSTING_WORDS.handleHint).toBe("3 to 30 letters, numbers and underscores. Choose carefully: only support can change it later.");
@@ -74,6 +74,8 @@ describe("the words of the Hosting page, as the website and the app both say the
     expect(noteOf({ status: "declined" })).toBe("Your page was not approved. Contact support if you think this is a mistake.");
     expect(noteOf({ status: "suspended" })).toBe("Your page is suspended. Contact support if you think this is a mistake.");
     expect(noteOf({ status: "approved" })).toBeUndefined();
+    // plans/82: after a result under 18 the page is not shown, whatever else is done, and the list says so.
+    expect(noteOf({ status: "pending", proven: true, paused: true, underage: true })).toBe("Your page is not shown, because your ID check gave an age under 18. Contact support if that is wrong.");
   });
 
   it("payouts are a step only for a host who charges; with a profile the account's step leads somewhere", () => {

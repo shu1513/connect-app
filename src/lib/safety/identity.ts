@@ -41,7 +41,16 @@ export class IdentityError extends Error {}
 export { hostIdStand, IDENTITY_TRIES };
 export type { HostIdStand };
 
-export type IdentityState = { passed: boolean; adult: boolean | null; verifiedName: string | null; triesLeft: number; pending: boolean; checkId: string | null };
+export type IdentityState = {
+  passed: boolean;
+  adult: boolean | null;
+  verifiedName: string | null;
+  triesLeft: number;
+  pending: boolean;
+  checkId: string | null;
+  /** A check gave an age under 18, and the person has not passed one. Such a person's host page is never shown (plans/82). */
+  underage: boolean;
+};
 
 type Reader = Pick<typeof db, "select">;
 
@@ -52,6 +61,7 @@ export async function identityState(userId: string, reader: Reader = db): Promis
   const used = checks.filter((c) => c.status !== "canceled" && c.status !== SET_ASIDE).length;
   return {
     passed: Boolean(passed),
+    underage: !passed && checks.some((c) => c.status === "verified" && c.adult === false),
     checkId: passed?.id ?? null,
     adult: passed?.adult ?? null,
     verifiedName: passed?.verifiedName ?? null,

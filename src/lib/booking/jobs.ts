@@ -23,7 +23,7 @@ import { placeHoldWithSavedCard, syncHold } from "@/lib/payments/hold";
 import { MayNotActError, OutcomeUnknownError } from "@/lib/payments/operations";
 import { payOpensAt } from "@/lib/payments/rules";
 import { stripe, stripeConfigured } from "@/lib/payments/stripe";
-import { identityState } from "@/lib/safety/identity";
+import { hostIdStand, identityState } from "@/lib/safety/identity";
 import { HOST_ID_WORDS } from "@/lib/safety/identity-words";
 import { refreshPayoutsReady } from "@/lib/payments/hosts";
 import { mayStillAct } from "@/lib/safety/may-act";
@@ -89,7 +89,9 @@ export async function tellHostsAboutNewRequests(now: Date, onlyHostId?: string):
       const base = (process.env.BETTER_AUTH_URL || "http://localhost:3000").replace(/\/$/, "");
       // A host who has not passed the identity check cannot accept yet: she is told here, when it matters, with
       // the way to the check (plans/82-id-check-before-the-first-call.md).
-      const idPassed = (await identityState(hostId, tx)).passed;
+      const idStand = hostIdStand(await identityState(hostId, tx));
+      const idLink = `${base}/identity?next=${encodeURIComponent("/host/requests")}`;
+      const idLines = idStand === "passed" ? [] : idStand === "no_tries" ? ["", HOST_ID_WORDS.inEmailNoTries] : ["", idStand === "pending" ? HOST_ID_WORDS.inEmailPending : HOST_ID_WORDS.inEmail, idLink];
       const told = await queueEmail(tx, {
         to: host.email,
         subject: fresh.length === 1 ? "You have a new call request" : `You have ${fresh.length} new call requests`,
@@ -101,7 +103,7 @@ export async function tellHostsAboutNewRequests(now: Date, onlyHostId?: string):
           "Several people may ask for the same time. You choose who you take.",
           "",
           `${base}/host/requests`,
-          ...(idPassed ? [] : ["", HOST_ID_WORDS.inEmail, `${base}/identity?next=${encodeURIComponent("/host/requests")}`]),
+          ...idLines,
         ].join("\n"),
         key: `requests:${hostId}:${now.getTime()}`,
       });

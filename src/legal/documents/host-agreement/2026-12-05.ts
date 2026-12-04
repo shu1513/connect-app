@@ -44,9 +44,10 @@ ask you to accept a new version.
 account of a kind the Service accepts (today Instagram, TikTok, YouTube or X); live in one of
 the countries where we can pay hosts; give true information on your page; and pass the
 identity check. Once you have shown that you control an Instagram, TikTok or YouTube account,
-the Service shows your page by itself, and people can ask you for a call. **You must pass the identity check before
-you can accept a request for a call, switch on "available now", offer a membership, or keep or
-propose a time for someone.** **Nobody at Connect looks at a page before it is shown, and
+the Service shows your page by itself. People can ask you for a call once your calendar is set
+up and, for paid calls, your payouts. **You must pass the identity check before you can accept
+a request for a call, switch on "available now", offer a membership, start a project, or keep
+or propose a time for someone.** **Nobody at Connect looks at a page before it is shown, and
 showing it is not our approval of you or of anything on it.** We may refuse or take down a page, or take an account off it, at any time
 under section 17, and we may ask you for more.
 
