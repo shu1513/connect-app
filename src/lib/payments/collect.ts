@@ -39,6 +39,7 @@ import {
   type StartedOperation,
   type Tx,
 } from "./operations";
+import type { OwnMoney } from "./own-money";
 import { collectionAmounts } from "./pricing";
 import { canCollectAgainAt, heldBack, type HeldBack } from "./rules";
 
@@ -98,10 +99,12 @@ async function heldBackNow(reader: Reader, payments: Payment[], now: Date, waiti
         now,
         readyAt: p.transferDueAt,
         disputeOpen: p.disputeOpen || (p.monthId !== null && frozen.has(p.monthId)) || of(p, cpDisputed),
-        refundOnItsWay: refunding.has(p.id) || of(p, cpRefunding),
+        // (A payment made in the host's name: also while the host's own Stripe account is not yet set right after a refund.)
+        refundOnItsWay: refunding.has(p.id) || of(p, cpRefunding) || (p.sellerCountry !== null && p.refundedCents > (p.hostSideRefundedCents ?? 0)),
         founderHolds: of(p, cpHeld),
         actionUnfinished: busy.has(p.id) || of(p, cpUnderWay) || (waitingPairs?.has(p.id) ?? false),
         request: p.callId ? (requests.get(p.callId) ?? null) : null,
+        ...(p.sellerCountry !== null ? { availableAtStripe: p.hostAvailableAt } : {}),
       }),
     ]),
   );
@@ -480,7 +483,7 @@ export async function collectForClosedHost(input: { collectionId: string; hostId
  * is kept like a contribution's, with no call on its own line: `tip` then names the call the tip was
  * given for. `hostId` is whose money it is.
  */
-export type Earning = { payment: Payment; call: Call | null; month: MembershipMonth | null; project: string | null; tip: { callId: string; callStartsAt: Date | null } | null; hostId: string; shareCents: number; heldBack: HeldBack | null };
+export type Earning = { payment: Payment; call: Call | null; month: MembershipMonth | null; project: string | null; tip: { callId: string; callStartsAt: Date | null } | null; hostId: string; shareCents: number; heldBack: HeldBack | null; /** For a payment made in the host's name: the same share in the host's own money, as it stands in the host's Stripe account. */ own: OwnMoney | null };
 
 /** The call a tip was given for: a second look at `calls`, beside the call a payment itself is for. */
 const tipCalls = alias(schema.calls, "tip_calls");
@@ -518,6 +521,8 @@ export async function unsentEarnings(now: Date, hostId?: string): Promise<Earnin
     hostId: owner,
     shareCents: currentSplit(payment).hostShareCents,
     heldBack: judged.get(payment.id) ?? null,
+    // (Not while the host's side is still to be set right after a refund: the amount written down is then the one from before it.)
+    own: payment.hostNetAmount !== null && payment.hostCurrency !== null && payment.refundedCents <= (payment.hostSideRefundedCents ?? 0) ? { amount: payment.hostNetAmount, currency: payment.hostCurrency } : null,
   }));
 }
 

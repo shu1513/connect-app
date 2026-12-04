@@ -329,6 +329,27 @@ describe("when a share can be collected", () => {
     expect(heldBack({ ...share, request: "answer_applying" })).toBe("answer_applying");
     expect(heldBack({ ...share, request: null })).toBeNull();
   });
+
+  it("a payment made in the host's name also waits for Stripe to make the money available, and the later wait is the one said", () => {
+    const share = { readyAt: at("2027-01-15T10:00:00Z"), disputeOpen: false, refundOnItsWay: false, actionUnfinished: false };
+    const before = at("2027-01-15T09:00:00Z");
+    const after = at("2027-01-15T11:00:00Z");
+    // Connect's own way: nothing about Stripe is asked.
+    expect(heldBack({ ...share, now: after })).toBeNull();
+    // Stripe's date is later than Connect's: that is the wait, before and after Connect's own is over.
+    expect(heldBack({ ...share, now: before, availableAtStripe: at("2027-01-18T00:00:00Z") })).toBe("at_stripe");
+    expect(heldBack({ ...share, now: after, availableAtStripe: at("2027-01-18T00:00:00Z") })).toBe("at_stripe");
+    expect(heldBack({ ...share, now: at("2027-01-18T00:00:00Z"), availableAtStripe: at("2027-01-18T00:00:00Z") })).toBeNull();
+    // Stripe's date is the earlier one: Connect's own date is said, and then nothing holds the share.
+    expect(heldBack({ ...share, now: before, availableAtStripe: at("2027-01-15T00:00:00Z") })).toBe("not_yet");
+    expect(heldBack({ ...share, now: after, availableAtStripe: at("2027-01-15T00:00:00Z") })).toBeNull();
+    // Stripe's date is not known yet: Connect's own date while it is ahead, then the wait for Stripe.
+    expect(heldBack({ ...share, now: before, availableAtStripe: null })).toBe("not_yet");
+    expect(heldBack({ ...share, now: after, availableAtStripe: null })).toBe("at_stripe");
+    // Every other reason still comes first.
+    expect(heldBack({ ...share, now: after, availableAtStripe: null, refundOnItsWay: true })).toBe("refund");
+    expect(heldBack({ ...share, now: after, availableAtStripe: null, actionUnfinished: true })).toBe("being_sent");
+  });
   it("a host can collect again exactly 24 hours after the last time", () => {
     expect(canCollectAgainAt(null)).toBeNull();
     expect(canCollectAgainAt(at("2027-01-15T15:10:00Z"))).toEqual(at("2027-01-16T15:10:00Z"));

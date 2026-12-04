@@ -12,6 +12,7 @@ import { db, schema } from "@/db";
 import type { Payment } from "@/db/schema";
 import { statementSuffix } from "./host-account";
 import { lockPayment, MoneyError } from "./operations";
+import { ratePerDollar } from "./own-money";
 import { splitAfterRefunds } from "./pricing";
 import { stripe } from "./stripe";
 
@@ -39,7 +40,14 @@ export async function hostWayHold(payment: Pick<Payment, "sellerCountry">, hostI
 }
 
 /** What arrived in the host's own Stripe account for one taking, in the host's own money (its smallest unit). */
-export type HostSide = { currency: string; arrivedAmount: number; netAmount: number; exchangeRate: string | null };
+export type HostSide = {
+  currency: string;
+  arrivedAmount: number;
+  netAmount: number;
+  exchangeRate: string | null;
+  /** From when Stripe counts the money as available in the host's account (Stripe gives a day, as its first moment). */
+  availableAt: Date;
+};
 
 /**
  * Asks Stripe what a charge made in a host's name became in the host's account: the whole payment
@@ -59,7 +67,7 @@ export async function readHostSide(chargeId: string): Promise<HostSide | null> {
   // reported: what arrived is written down once, whole.
   const own = charge.balance_transaction && typeof charge.balance_transaction === "object" ? charge.balance_transaction : null;
   if (!own) return null;
-  return { currency: line.currency, arrivedAmount: line.amount, netAmount: line.net, exchangeRate: own.exchange_rate != null ? String(own.exchange_rate) : null };
+  return { currency: line.currency, arrivedAmount: line.amount, netAmount: line.net, exchangeRate: own.exchange_rate != null ? ratePerDollar(own.exchange_rate, line.currency) : null, availableAt: new Date(line.available_on * 1000) };
 }
 
 /**
@@ -74,7 +82,7 @@ export async function noteHostSide(paymentId: string): Promise<boolean> {
   if (!side) return false;
   const written = await db
     .update(schema.payments)
-    .set({ hostCurrency: side.currency, hostArrivedAmount: side.arrivedAmount, hostNetAmount: side.netAmount, hostExchangeRate: side.exchangeRate, updatedAt: new Date() })
+    .set({ hostCurrency: side.currency, hostArrivedAmount: side.arrivedAmount, hostNetAmount: side.netAmount, hostExchangeRate: side.exchangeRate, hostAvailableAt: side.availableAt, updatedAt: new Date() })
     .where(and(eq(schema.payments.id, paymentId), eq(schema.payments.status, "charged"), isNull(schema.payments.hostNetAmount)))
     .returning({ id: schema.payments.id });
   return written.length > 0;

@@ -18,7 +18,11 @@
  * helper that died, so that the helper's own repeat makes it. Each must take the host's part back
  * out of the host's Stripe account and give the fee back to the cent; afterwards the host's Stripe
  * balance is again exactly what the app wrote down. Last, that "Collect earnings" is refused for
- * now (piece 2d).
+ * now (piece 2d, second half).
+ *
+ * Between the takings and the refunds (piece 2d, first half): the day from which Stripe counts the
+ * money as available is written down, the share waits for the later of Connect's own rule and
+ * Stripe's day, and it is also shown in the host's own money.
  *
  * What is real and what is pretended:
  *   real       the hold, the taking and the letting go (the app's own functions, at Stripe);
@@ -62,11 +66,12 @@ async function main() {
   const { startMoneyOperation } = await import("../src/lib/payments/operations");
   const { reconcileOperations } = await import("../src/lib/payments/jobs");
   const { settleHostSideAfterRefund } = await import("../src/lib/payments/host-side");
-  const { collectEarnings } = await import("../src/lib/payments/collect");
+  const { collectEarnings, unsentEarnings } = await import("../src/lib/payments/collect");
   const { MoneyError } = await import("../src/lib/payments/operations");
   const { refreshPayoutsReady } = await import("../src/lib/payments/hosts");
   const { payoutAccountRequest, HOST_WAY_STATEMENT_NAME, statementSuffix } = await import("../src/lib/payments/host-account");
-  const { noteHostSide } = await import("../src/lib/payments/host-side");
+  const { noteHostSide, readHostSide } = await import("../src/lib/payments/host-side");
+  const { placesOf } = await import("../src/lib/payments/own-money");
   const { feeTermsOnCard, paymentTermsFor } = await import("../src/lib/payments/pay-way");
   const { splitCharge } = await import("../src/lib/payments/pricing");
 
@@ -192,6 +197,11 @@ async function main() {
       }
       const arrived = await reload(payment.id);
       check(`${country}, ${what}: what arrived in the host's account is written down, in ${test.currency}`, noted && arrived.hostCurrency === test.currency && (arrived.hostArrivedAmount ?? 0) > 0 && (arrived.hostNetAmount ?? 0) > 0 && (arrived.hostNetAmount ?? 0) < (arrived.hostArrivedAmount ?? 0) && Number(arrived.hostExchangeRate) > 0, { noted, currency: arrived.hostCurrency, arrived: arrived.hostArrivedAmount, net: arrived.hostNetAmount, rate: arrived.hostExchangeRate });
+      // The exchange is Stripe's own sum: the $13.33 Maria paid, times the rate per dollar that was written down, is
+      // what arrived, to a unit of rounding. (Arrived amounts are in the money's smallest unit: cents, or whole yen.)
+      const byRate = 13.33 * Number(arrived.hostExchangeRate) * 10 ** placesOf(test.currency);
+      check(`${country}, ${what}: what arrived is the dollars paid times Stripe's own exchange rate`, Math.abs((arrived.hostArrivedAmount ?? 0) - byRate) <= 1, { arrived: arrived.hostArrivedAmount, byRate, rate: arrived.hostExchangeRate });
+      console.log(`      (${country}: 1 US dollar became ${arrived.hostExchangeRate} of ${test.currency})`);
       // The host's part of the arrival is the same share of it as the host's share is of the dollars (to a unit or two of rounding).
       const byShare = ((arrived.hostArrivedAmount ?? 0) * (charged.originalHostShareCents ?? 0)) / 1333;
       check(`${country}, ${what}: the host's part of it is the host's share of the payment`, Math.abs((arrived.hostNetAmount ?? 0) - byShare) <= 2, { net: arrived.hostNetAmount, byShare });
@@ -208,6 +218,26 @@ async function main() {
     };
     const afterTakings = await balances();
     check(`${country}: the host's Stripe account holds exactly what the app wrote down for the calls that were taken`, afterTakings.inAccount === afterTakings.written && afterTakings.written > 0, afterTakings);
+
+    // Piece 2d, first half: Stripe's own day for the money, and what the earnings page says while a share waits.
+    {
+      const first = await reload(taken[0]);
+      const atStripeNow = await readHostSide(first.stripeChargeId!);
+      const due = first.transferDueAt;
+      const available = first.hostAvailableAt;
+      check(`${country}: the day from which Stripe counts the money as available is written down beside the payment`, available !== null && atStripeNow?.availableAt.getTime() === available.getTime(), { written: available, stripe: atStripeNow?.availableAt });
+      if (due && available && first.chargedAt) {
+        console.log(`      (${country}: Stripe makes the money available ${Math.round((available.getTime() - first.chargedAt.getTime()) / (24 * 60 * MIN))} day(s) after the payment, in test mode)`);
+        const later = new Date(Math.max(due.getTime(), available.getTime()));
+        const mine = async (at: Date) => (await unsentEarnings(at, host.id)).find((share) => share.payment.id === first.id);
+        const before = await mine(new Date(later.getTime() - MIN));
+        const wanted = available.getTime() > due.getTime() ? "at_stripe" : "not_yet";
+        check(`${country}: a minute before the later of the two waits is over, the share waits for ${wanted === "at_stripe" ? "Stripe" : "Connect's own rule"}`, before?.heldBack === wanted, before?.heldBack);
+        const after = await mine(new Date(later.getTime() + MIN));
+        check(`${country}: a minute after it, nothing holds the share back`, after !== undefined && after.heldBack === null, after?.heldBack);
+        check(`${country}: the share is also shown in the host's own money, as the app wrote it down`, after?.own?.amount === first.hostNetAmount && after?.own?.currency === test.currency, after?.own);
+      }
+    }
 
     /** What Stripe has after a refund of this payment: the refund with its take-back from the host's account, and the fee. */
     const atStripeAfterRefund = async (paymentId: string) => {
